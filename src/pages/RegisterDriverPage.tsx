@@ -94,35 +94,64 @@ export default function RegisterDriverPage() {
   };
 
   const updateField = (field: keyof RegisterDriverRequest, value: RegisterDriverRequest[keyof RegisterDriverRequest]) => {
-    setFormData({ ...formData, [field]: value } as RegisterDriverRequest);
+    setFormData((prev) => ({ ...prev, [field]: value } as RegisterDriverRequest));
   };
 
   const updateVehicleField = (field: keyof VehicleRequest, value: string | number) => {
-    setFormData({
-      ...formData,
-      vehicle: { ...formData.vehicle!, [field]: value },
-    });
+    setFormData((prev) => ({
+      ...prev,
+      vehicle: { ...(prev.vehicle ?? ({} as VehicleRequest)), [field]: value },
+    }));
   };
 
   // Handle make selection
   const handleMakeChange = (makeValue: string) => {
     setSelectedMake(makeValue);
-    updateVehicleField('make', makeValue);
-    // Reset model when make changes
-    updateVehicleField('model', '');
+
+    // Update make + reset model in one state update
+    setFormData((prev) => ({
+      ...prev,
+      vehicle: {
+        ...(prev.vehicle ?? ({} as VehicleRequest)),
+        make: makeValue,
+        model: '',
+      },
+    }));
   };
 
   // Handle model selection - auto-populate vehicle type and capacity
   const handleModelChange = (modelValue: string) => {
-    updateVehicleField('model', modelValue);
-    
-    if (selectedMake && modelValue) {
-      const spec = findModelSpec(selectedMake, modelValue);
-      if (spec) {
-        updateVehicleField('vehicleType', spec.vehicleType);
-        updateVehicleField('capacity', spec.capacity);
+    setFormData((prev) => {
+      const nextVehicle: VehicleRequest = {
+        ...(prev.vehicle ?? ({} as VehicleRequest)),
+        model: modelValue,
+      };
+
+      if (selectedMake && modelValue) {
+        const spec = findModelSpec(selectedMake, modelValue);
+        if (spec) {
+          const allowedVehicleTypes: Array<VehicleRequest['vehicleType']> = [
+            'compact',
+            'sedan',
+            'suv',
+            'van',
+            'truck',
+            'luxury',
+            'other',
+          ];
+          const normalizedVehicleType = String(spec.vehicleType).toLowerCase();
+          nextVehicle.vehicleType = (allowedVehicleTypes.includes(normalizedVehicleType as VehicleRequest['vehicleType'])
+            ? (normalizedVehicleType as VehicleRequest['vehicleType'])
+            : 'other');
+          nextVehicle.capacity = spec.capacity;
+        }
       }
-    }
+
+      return {
+        ...prev,
+        vehicle: nextVehicle,
+      };
+    });
   };
 
   // Handle license file selection
