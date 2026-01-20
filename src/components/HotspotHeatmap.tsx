@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { MapContainer, TileLayer, Polygon, useMap, Popup } from 'react-leaflet';
 import { useQuery } from '@tanstack/react-query';
-import { getHotspotVisualization } from '../api';
+import { buildHotspotsForRange, getHotspotVisualization } from '../api';
 import type { HotspotVisualizationRequest, HotspotHexagon } from '../api';
 import 'leaflet/dist/leaflet.css';
 
@@ -71,6 +71,7 @@ export default function HotspotHeatmap({
     };
   });
   const [hoveredHex, setHoveredHex] = useState<HotspotHexagon | null>(null);
+  const [isBuildingHotspots, setIsBuildingHotspots] = useState(false);
 
   // Build request params
   const requestParams: HotspotVisualizationRequest = useMemo(() => ({
@@ -91,6 +92,25 @@ export default function HotspotHeatmap({
   const handleRefresh = useCallback(() => {
     refetch();
   }, [refetch]);
+
+  const handleBuildHotspots = useCallback(async () => {
+    if (isBuildingHotspots) return;
+    setIsBuildingHotspots(true);
+    try {
+      await buildHotspotsForRange({
+        fromDate: dateRange.start,
+        toDate: dateRange.end,
+        resolution,
+      });
+      await refetch();
+    } catch (e) {
+      // Keep UX minimal; failure will usually be visible via refetch error state.
+      // (Most common causes: not logged in as admin, or backend unavailable.)
+      console.error('Failed to build hotspots', e);
+    } finally {
+      setIsBuildingHotspots(false);
+    }
+  }, [dateRange.end, dateRange.start, isBuildingHotspots, refetch, resolution]);
 
   // Format metric value for display
   const formatMetricValue = (value: number, type: string): string => {
@@ -137,26 +157,50 @@ export default function HotspotHeatmap({
               Visualize ride demand and driver activity across zones
             </p>
           </div>
-          <button
-            onClick={handleRefresh}
-            disabled={isLoading}
-            className="btn-secondary flex items-center gap-2"
-          >
-            <svg 
-              className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} 
-              fill="none" 
-              stroke="currentColor" 
-              viewBox="0 0 24 24"
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleBuildHotspots}
+              disabled={isLoading || isBuildingHotspots}
+              className="btn-secondary flex items-center gap-2"
+              title="Build hotspot aggregates for the selected date range"
             >
-              <path 
-                strokeLinecap="round" 
-                strokeLinejoin="round" 
-                strokeWidth={2} 
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" 
-              />
-            </svg>
-            Refresh
-          </button>
+              <svg
+                className={`w-4 h-4 ${isBuildingHotspots ? 'animate-spin' : ''}`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v4m0 0l-2-2m2 2l2-2M6 12a6 6 0 1012 0 6 6 0 10-12 0z"
+                />
+              </svg>
+              Build hotspots
+            </button>
+
+            <button
+              onClick={handleRefresh}
+              disabled={isLoading}
+              className="btn-secondary flex items-center gap-2"
+            >
+              <svg 
+                className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} 
+                fill="none" 
+                stroke="currentColor" 
+                viewBox="0 0 24 24"
+              >
+                <path 
+                  strokeLinecap="round" 
+                  strokeLinejoin="round" 
+                  strokeWidth={2} 
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" 
+                />
+              </svg>
+              Refresh
+            </button>
+          </div>
         </div>
       </div>
 

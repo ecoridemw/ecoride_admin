@@ -244,6 +244,42 @@ export async function getHotspotVisualization(params: HotspotVisualizationReques
   return response.data;
 }
 
+export interface BuildHotspotsResponse {
+  success: boolean;
+  message: string;
+  date?: string;
+  hotspotsGenerated?: number;
+  totalHexagons?: number;
+}
+
+export async function buildHotspots(date: string = 'today'): Promise<BuildHotspotsResponse> {
+  const queryParams = new URLSearchParams();
+  if (date) queryParams.append('date', date);
+
+  const response = await api.post<BuildHotspotsResponse>(
+    `/admin/hotspots/build?${queryParams.toString()}`,
+  );
+  return response.data;
+}
+
+export async function buildHotspotsForRange(params: {
+  fromDate: string;
+  toDate: string;
+  resolution?: number;
+}): Promise<BuildHotspotsResponse> {
+  const queryParams = new URLSearchParams();
+  queryParams.append('fromDate', params.fromDate);
+  queryParams.append('toDate', params.toDate);
+  if (params.resolution !== undefined) {
+    queryParams.append('resolution', params.resolution.toString());
+  }
+
+  const response = await api.post<BuildHotspotsResponse>(
+    `/admin/hotspots/build-range?${queryParams.toString()}`,
+  );
+  return response.data;
+}
+
 export async function downloadGrowthFinanceXlsx(days = 30): Promise<void> {
   const response = await api.get(`/admin/reports/growth-finance/xlsx?days=${days}`, {
     responseType: 'blob',
