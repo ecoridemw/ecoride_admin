@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { getVehicleCatalogMakes, getVehicleCatalogModels, registerDriver } from '../api';
-import type { RegisterDriverRequest, VehicleCatalogMake, VehicleCatalogModel, VehicleRequest } from '../types';
+import { registerDriver, uploadDriverLicense } from '../api';
+import type { RegisterDriverRequest, VehicleRequest } from '../types';
+import { getCarMakes, getModelsForMake, findModelSpec } from '../utils/carMakesLoader';
+import { VEHICLE_COLORS } from '../utils/vehicleColors';
+import { getPasswordStrengthUI } from '../utils/passwordStrength';
+import { toTitleCase, toUpperCase, toLowerCase, formatPhoneNumber } from '../utils/inputFormatters';
 
 export default function RegisterDriverPage() {
   const navigate = useNavigate();
@@ -11,10 +15,20 @@ export default function RegisterDriverPage() {
   const registrationType = (searchParams.get('type') ?? 'individual').toLowerCase();
   const [error, setError] = useState('');
   const [includeVehicle, setIncludeVehicle] = useState(true);
+  const [selectedMake, setSelectedMake] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [licenseFile, setLicenseFile] = useState<File | null>(null);
+  const [licenseUploadError, setLicenseUploadError] = useState('');
+  const licenseInputRef = useRef<HTMLInputElement>(null);
 
-  const [catalogMakes, setCatalogMakes] = useState<VehicleCatalogMake[]>([]);
-  const [catalogModels, setCatalogModels] = useState<VehicleCatalogModel[]>([]);
-  const [selectedMakeId, setSelectedMakeId] = useState<string>('');
+  // Get car makes from local JSON files
+  const carMakes = useMemo(() => getCarMakes(), []);
+  
+  // Get models for selected make
+  const carModels = useMemo(() => {
+    if (!selectedMake) return [];
+    return getModelsForMake(selectedMake);
+  }, [selectedMake]);
 
   const [formData, setFormData] = useState<RegisterDriverRequest>({
     email: '',
@@ -40,8 +54,25 @@ export default function RegisterDriverPage() {
     },
   });
 
+  // Password strength UI
+  const passwordStrength = useMemo(() => getPasswordStrengthUI(formData.password), [formData.password]);
+
   const mutation = useMutation({
-    mutationFn: registerDriver,
+    mutationFn: async (data: RegisterDriverRequest) => {
+      const driver = await registerDriver(data);
+      
+      // Upload license file if provided
+      if (licenseFile) {
+        try {
+          await uploadDriverLicense(driver.id, licenseFile);
+        } catch (err) {
+          console.error('License upload failed:', err);
+          // Non-blocking - driver is already registered
+        }
+      }
+      
+      return driver;
+    },
     onSuccess: (driver) => {
       navigate(`/drivers/${driver.id}`);
     },
@@ -73,70 +104,60 @@ export default function RegisterDriverPage() {
     });
   };
 
-  const normalizedMakes = useMemo(() => {
-    return catalogMakes.map((m) => ({
-      ...m,
-      _nameLower: m.name.trim().toLowerCase(),
-      _idLower: m.id.trim().toLowerCase(),
-    }));
-  }, [catalogMakes]);
+  // Handle make selection
+  const handleMakeChange = (makeValue: string) => {
+    setSelectedMake(makeValue);
+    updateVehicleField('make', makeValue);
+    // Reset model when make changes
+    updateVehicleField('model', '');
+  };
 
-  const modelOptions = useMemo(() => {
-    const makeName = (formData.vehicle?.make ?? '').trim();
-    const makePrefix = makeName ? `${makeName} ` : '';
-
-    return catalogModels.map((m) => {
-      const full = (m.model ?? '').trim();
-      const display = makePrefix && full.toLowerCase().startsWith(makePrefix.toLowerCase())
-        ? full.slice(makePrefix.length)
-        : full;
-      return {
-        ...m,
-        _fullLower: full.toLowerCase(),
-        _display: display,
-        _displayLower: display.toLowerCase(),
-      };
-    });
-  }, [catalogModels, formData.vehicle?.make]);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const makes = await getVehicleCatalogMakes();
-        if (cancelled) return;
-        setCatalogMakes(makes);
-      } catch (e) {
-        // Non-blocking: vehicle catalog is optional, fall back to manual entry.
-        if (!cancelled) setCatalogMakes([]);
+  // Handle model selection - auto-populate vehicle type and capacity
+  const handleModelChange = (modelValue: string) => {
+    updateVehicleField('model', modelValue);
+    
+    if (selectedMake && modelValue) {
+      const spec = findModelSpec(selectedMake, modelValue);
+      if (spec) {
+        updateVehicleField('vehicleType', spec.vehicleType);
+        updateVehicleField('capacity', spec.capacity);
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    }
+  };
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (!includeVehicle || !selectedMakeId) {
-        setCatalogModels([]);
-        return;
+  // Handle license file selection
+  const handleLicenseFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setLicenseUploadError('');
+    const file = e.target.files?.[0];
+    
+    if (!file) {
+      setLicenseFile(null);
+      return;
+    }
+
+    // Check file size (2MB limit)
+    if (file.size > 2 * 1024 * 1024) {
+      setLicenseUploadError('File size must be less than 2MB');
+      setLicenseFile(null);
+      if (licenseInputRef.current) {
+        licenseInputRef.current.value = '';
       }
+      return;
+    }
 
-      try {
-        const models = await getVehicleCatalogModels(selectedMakeId);
-        if (cancelled) return;
-        setCatalogModels(models);
-      } catch (e) {
-        if (!cancelled) setCatalogModels([]);
+    // Check file type
+    const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
+    if (!validTypes.includes(file.type)) {
+      setLicenseUploadError('Only images (JPEG, PNG, GIF, WebP) or PDF files are allowed');
+      setLicenseFile(null);
+      if (licenseInputRef.current) {
+        licenseInputRef.current.value = '';
       }
-    })();
+      return;
+    }
 
-    return () => {
-      cancelled = true;
-    };
-  }, [includeVehicle, selectedMakeId]);
+    setLicenseFile(file);
+  };
 
   const handleClose = () => {
     navigate('/drivers');
@@ -179,10 +200,11 @@ export default function RegisterDriverPage() {
                 type="text"
                 required
                 value={formData.firstName}
-                onChange={(e) => updateField('firstName', e.target.value)}
+                onChange={(e) => updateField('firstName', toTitleCase(e.target.value))}
                 className="input"
                 placeholder="John"
               />
+              <p className="mt-1 text-xs text-gray-400">Auto-formatted to Title Case</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -192,10 +214,11 @@ export default function RegisterDriverPage() {
                 type="text"
                 required
                 value={formData.lastName}
-                onChange={(e) => updateField('lastName', e.target.value)}
+                onChange={(e) => updateField('lastName', toTitleCase(e.target.value))}
                 className="input"
                 placeholder="Doe"
               />
+              <p className="mt-1 text-xs text-gray-400">Auto-formatted to Title Case</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -205,10 +228,11 @@ export default function RegisterDriverPage() {
                 type="email"
                 required
                 value={formData.email}
-                onChange={(e) => updateField('email', e.target.value)}
+                onChange={(e) => updateField('email', toLowerCase(e.target.value))}
                 className="input"
                 placeholder="driver@example.com"
               />
+              <p className="mt-1 text-xs text-gray-400">Auto-formatted to lowercase</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -217,10 +241,11 @@ export default function RegisterDriverPage() {
               <input
                 type="tel"
                 value={formData.phone || ''}
-                onChange={(e) => updateField('phone', e.target.value)}
+                onChange={(e) => updateField('phone', formatPhoneNumber(e.target.value))}
                 className="input"
-                placeholder="+27 12 345 6789"
+                placeholder="+265 999 123 456"
               />
+              <p className="mt-1 text-xs text-gray-400">Numbers and + only</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -230,30 +255,65 @@ export default function RegisterDriverPage() {
                 type="text"
                 required
                 value={formData.nationalId}
-                onChange={(e) => updateField('nationalId', e.target.value)}
+                onChange={(e) => updateField('nationalId', toUpperCase(e.target.value))}
                 className="input"
-                placeholder="e.g., 9001015009087"
+                placeholder="e.g., AB123456"
               />
-              <p className="mt-1 text-sm text-gray-500">
-                South African ID number or passport number for foreign nationals.
-              </p>
+              <p className="mt-1 text-xs text-gray-400">Auto-formatted to UPPERCASE</p>
             </div>
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Password *
               </label>
-              <input
-                type="password"
-                autoComplete="new-password"
-                required
-                value={formData.password}
-                onChange={(e) => updateField('password', e.target.value)}
-                className="input"
-                placeholder="Min 8 characters"
-                minLength={8}
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  value={formData.password}
+                  onChange={(e) => updateField('password', e.target.value)}
+                  className="input pr-10"
+                  placeholder="Min 8 characters"
+                  minLength={8}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  {showPassword ? (
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                    </svg>
+                  ) : (
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+              {/* Password strength indicator */}
+              {formData.password && (
+                <div className="mt-2">
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div
+                        className="h-full transition-all duration-300"
+                        style={{
+                          width: `${passwordStrength.fraction * 100}%`,
+                          backgroundColor: passwordStrength.color,
+                        }}
+                      />
+                    </div>
+                    <span className="text-xs font-medium" style={{ color: passwordStrength.color }}>
+                      {passwordStrength.label}
+                    </span>
+                  </div>
+                </div>
+              )}
               <p className="mt-1 text-sm text-gray-500">
-                The driver will use this password to log in to the driver app.
+                The driver will use this password to log in. A welcome email with credentials will be sent automatically.
               </p>
             </div>
           </div>
@@ -271,10 +331,11 @@ export default function RegisterDriverPage() {
                 type="text"
                 required
                 value={formData.licenseNumber}
-                onChange={(e) => updateField('licenseNumber', e.target.value)}
+                onChange={(e) => updateField('licenseNumber', toUpperCase(e.target.value))}
                 className="input"
                 placeholder="DL1234567890"
               />
+              <p className="mt-1 text-xs text-gray-400">Auto-formatted to UPPERCASE</p>
             </div>
             <div>
               <label htmlFor="licenseExpiry" className="block text-sm font-medium text-gray-700 mb-1">
@@ -289,6 +350,56 @@ export default function RegisterDriverPage() {
                 className="input"
                 min={new Date().toISOString().split('T')[0]}
               />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                License Document Scan (Optional)
+              </label>
+              <div className="flex items-center gap-4">
+                <input
+                  ref={licenseInputRef}
+                  type="file"
+                  accept="image/*,.pdf"
+                  onChange={handleLicenseFileChange}
+                  className="hidden"
+                  id="licenseFileInput"
+                />
+                <label
+                  htmlFor="licenseFileInput"
+                  className="btn-secondary cursor-pointer flex items-center gap-2"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                  Upload License
+                </label>
+                {licenseFile && (
+                  <div className="flex items-center gap-2 text-sm text-green-600">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>{licenseFile.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLicenseFile(null);
+                        if (licenseInputRef.current) licenseInputRef.current.value = '';
+                      }}
+                      className="text-red-500 hover:text-red-700"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                )}
+              </div>
+              {licenseUploadError && (
+                <p className="mt-1 text-sm text-red-600">{licenseUploadError}</p>
+              )}
+              <p className="mt-1 text-sm text-gray-500">
+                Max file size: 2MB. Accepted formats: JPEG, PNG, GIF, WebP, PDF
+              </p>
             </div>
           </div>
         </div>
@@ -368,64 +479,53 @@ export default function RegisterDriverPage() {
 
           {includeVehicle && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Make Dropdown */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Make *
                 </label>
-                <input
-                  type="text"
-                  list="vehicle-make-options"
+                <select
                   required={includeVehicle}
-                  value={formData.vehicle?.make || ''}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    updateVehicleField('make', next);
-
-                    const key = next.trim().toLowerCase();
-                    const match = normalizedMakes.find((m) => m._nameLower === key || m._idLower === key);
-                    setSelectedMakeId(match?.id ?? '');
-
-                    // Reset model + inferred fields if make changes.
-                    updateVehicleField('model', '');
-                  }}
+                  value={selectedMake}
+                  onChange={(e) => handleMakeChange(e.target.value)}
                   className="input"
-                  placeholder="Toyota"
-                />
-                <datalist id="vehicle-make-options">
-                  {catalogMakes.map((m) => (
-                    <option key={m.id} value={m.name} />
+                >
+                  <option value="">Select Make</option>
+                  {carMakes.map((make) => (
+                    <option key={make.id} value={make.id}>
+                      {make.name}
+                    </option>
                   ))}
-                </datalist>
+                </select>
               </div>
+
+              {/* Model Dropdown */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Model *
                 </label>
-                <input
-                  type="text"
-                  list="vehicle-model-options"
+                <select
                   required={includeVehicle}
                   value={formData.vehicle?.model || ''}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    updateVehicleField('model', next);
-
-                    const key = next.trim().toLowerCase();
-                    const match = modelOptions.find((m) => m._displayLower === key || m._fullLower === key);
-                    if (match) {
-                      updateVehicleField('vehicleType', match.vehicleType);
-                      updateVehicleField('capacity', match.capacity);
-                    }
-                  }}
+                  onChange={(e) => handleModelChange(e.target.value)}
                   className="input"
-                  placeholder="Corolla"
-                />
-                <datalist id="vehicle-model-options">
-                  {modelOptions.map((m) => (
-                    <option key={m.model} value={m._display} />
+                  disabled={!selectedMake}
+                >
+                  <option value="">
+                    {selectedMake ? 'Select Model' : 'Select Make first'}
+                  </option>
+                  {carModels.map((model) => (
+                    <option key={model.fullName} value={model.displayName}>
+                      {model.displayName}
+                    </option>
                   ))}
-                </datalist>
+                </select>
+                {!selectedMake && (
+                  <p className="mt-1 text-xs text-gray-400">Select a make first to see models</p>
+                )}
               </div>
+
+              {/* Year */}
               <div>
                 <label htmlFor="vehicleYear" className="block text-sm font-medium text-gray-700 mb-1">
                   Year *
@@ -441,19 +541,28 @@ export default function RegisterDriverPage() {
                   max={new Date().getFullYear() + 1}
                 />
               </div>
+
+              {/* Color Dropdown */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Color *
                 </label>
-                <input
-                  type="text"
+                <select
                   required={includeVehicle}
                   value={formData.vehicle?.color || ''}
                   onChange={(e) => updateVehicleField('color', e.target.value)}
                   className="input"
-                  placeholder="White"
-                />
+                >
+                  <option value="">Select Color</option>
+                  {VEHICLE_COLORS.map((color) => (
+                    <option key={color} value={color}>
+                      {color}
+                    </option>
+                  ))}
+                </select>
               </div>
+
+              {/* License Plate */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   License Plate *
@@ -462,11 +571,14 @@ export default function RegisterDriverPage() {
                   type="text"
                   required={includeVehicle}
                   value={formData.vehicle?.licensePlate || ''}
-                  onChange={(e) => updateVehicleField('licensePlate', e.target.value.toUpperCase())}
+                  onChange={(e) => updateVehicleField('licensePlate', toUpperCase(e.target.value))}
                   className="input"
                   placeholder="ABC 123 GP"
                 />
+                <p className="mt-1 text-xs text-gray-400">Auto-formatted to UPPERCASE</p>
               </div>
+
+              {/* License Plate Color */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   License Plate Color *
@@ -483,6 +595,8 @@ export default function RegisterDriverPage() {
                   <option value="bluewhite">Blue / White</option>
                 </select>
               </div>
+
+              {/* Vehicle Type */}
               <div>
                 <label htmlFor="vehicleType" className="block text-sm font-medium text-gray-700 mb-1">
                   Vehicle Type *
@@ -502,7 +616,14 @@ export default function RegisterDriverPage() {
                   <option value="luxury">Luxury</option>
                   <option value="other">Other</option>
                 </select>
+                {selectedMake && formData.vehicle?.model && (
+                  <p className="mt-1 text-xs text-green-600">
+                    Auto-selected based on model
+                  </p>
+                )}
               </div>
+
+              {/* Passenger Capacity */}
               <div>
                 <label htmlFor="vehicleCapacity" className="block text-sm font-medium text-gray-700 mb-1">
                   Passenger Capacity *
@@ -514,10 +635,15 @@ export default function RegisterDriverPage() {
                   onChange={(e) => updateVehicleField('capacity', parseInt(e.target.value))}
                   className="input"
                 >
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12].map((n) => (
                     <option key={n} value={n}>{n} passengers</option>
                   ))}
                 </select>
+                {selectedMake && formData.vehicle?.model && (
+                  <p className="mt-1 text-xs text-green-600">
+                    Auto-selected based on model
+                  </p>
+                )}
               </div>
             </div>
           )}

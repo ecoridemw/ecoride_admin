@@ -194,6 +194,56 @@ export async function downloadGrowthFinancePdf(days = 30): Promise<void> {
   triggerBrowserDownload(response.data as Blob, filename);
 }
 
+// =====================================================
+// Hotspot Visualization API
+// =====================================================
+
+export interface HotspotVisualizationRequest {
+  startDate?: string;
+  endDate?: string;
+  metric?: 'ride_count' | 'total_earnings' | 'total_km' | 'avg_earnings' | 'avg_km';
+  minValue?: number;
+  maxValue?: number;
+  resolution?: number;
+}
+
+export interface HotspotHexagon {
+  h3Index: string;
+  boundary: number[][];
+  center: number[];
+  normalizedValue: number;
+  rawValue: number;
+  color: string;
+  rideCount: number;
+  totalEarnings: number;
+  totalKm: number;
+  avgEarnings: number;
+  avgKm: number;
+}
+
+export interface HotspotVisualizationResponse {
+  hexagons: HotspotHexagon[];
+  startDate: string;
+  endDate: string;
+  metric: string;
+  minValue: number;
+  maxValue: number;
+  totalHexagons: number;
+}
+
+export async function getHotspotVisualization(params: HotspotVisualizationRequest = {}): Promise<HotspotVisualizationResponse> {
+  const queryParams = new URLSearchParams();
+  if (params.startDate) queryParams.append('startDate', params.startDate);
+  if (params.endDate) queryParams.append('endDate', params.endDate);
+  if (params.metric) queryParams.append('metric', params.metric);
+  if (params.minValue !== undefined) queryParams.append('minValue', params.minValue.toString());
+  if (params.maxValue !== undefined) queryParams.append('maxValue', params.maxValue.toString());
+  if (params.resolution !== undefined) queryParams.append('resolution', params.resolution.toString());
+  
+  const response = await api.get<HotspotVisualizationResponse>(`/admin/hotspots/visualization?${queryParams.toString()}`);
+  return response.data;
+}
+
 export async function downloadGrowthFinanceXlsx(days = 30): Promise<void> {
   const response = await api.get(`/admin/reports/growth-finance/xlsx?days=${days}`, {
     responseType: 'blob',
@@ -241,6 +291,22 @@ export async function downloadDriverReportPdf(driverId: string, fallbackName?: s
 
 export async function registerDriver(data: RegisterDriverRequest): Promise<Driver> {
   const response = await api.post<Driver>('/admin/drivers', data);
+  return response.data;
+}
+
+export async function uploadDriverLicense(driverId: string, file: File): Promise<{ url: string; hash: string }> {
+  const formData = new FormData();
+  formData.append('file', file);
+  
+  const response = await api.post<{ url: string; hash: string }>(
+    `/admin/drivers/${driverId}/license`,
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
+  );
   return response.data;
 }
 

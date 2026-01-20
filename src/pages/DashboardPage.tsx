@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { adminCancelRide, adminReassignRide, downloadGrowthFinancePdf, downloadGrowthFinanceXlsx, getCharts, getGrowthFinance, getLiveRides, getPulse, getPromoStats, getStats } from '../api';
 import AdminLiveMap from '../components/AdminLiveMap';
+import HotspotHeatmap from '../components/HotspotHeatmap';
 
 /**
  * Format currency as MK with thousands separators
@@ -425,6 +426,14 @@ export default function DashboardPage() {
           </div>
           <AdminLiveMap center={mapCenters[mapCity]} zoom={12} />
         </div>
+      </div>
+
+      {/* Hotspot Heatmap */}
+      <div className="mb-8">
+        <HotspotHeatmap 
+          defaultCenter={mapCenters[mapCity]} 
+          defaultZoom={12} 
+        />
       </div>
 
       {/* Summary KPIs (replace 100% pie charts) */}
