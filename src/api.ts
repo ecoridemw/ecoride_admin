@@ -40,6 +40,13 @@ import type {
   CorporateUser,
   CsvImportResult,
   CorporateDashboardStats,
+  // Compliance types
+  VehicleDocument,
+  VehicleDocumentRequest,
+  ApproveDocumentRequest,
+  DriverComplianceSummary,
+  InsuranceCompany,
+  ReactivateDriverRequest,
 } from './types';
 
 function stripTrailingSlash(url: string) {
@@ -881,6 +888,224 @@ export async function downloadCorporateXlsxTemplate(): Promise<void> {
     tryGetFilenameFromContentDisposition(response.headers?.['content-disposition']) ||
     'corporate-users-template.xlsx';
   triggerBrowserDownload(response.data as Blob, filename);
+}
+
+// =====================================================
+// Compliance API
+// =====================================================
+
+/**
+ * Get list of available insurance companies for dropdown
+ */
+export async function getInsuranceCompanies(): Promise<InsuranceCompany[]> {
+  const response = await api.get<InsuranceCompany[]>('/compliance/insurance-companies');
+  return response.data;
+}
+
+/**
+ * Get all compliance documents for a vehicle
+ */
+export async function getVehicleDocuments(vehicleId: string): Promise<VehicleDocument[]> {
+  const response = await api.get<VehicleDocument[]>(`/compliance/vehicles/${vehicleId}/documents`);
+  return response.data;
+}
+
+/**
+ * Get a specific compliance document
+ */
+export async function getDocument(documentId: string): Promise<VehicleDocument> {
+  const response = await api.get<VehicleDocument>(`/compliance/documents/${documentId}`);
+  return response.data;
+}
+
+/**
+ * Add or update a compliance document for a vehicle
+ */
+export async function addOrUpdateDocument(
+  vehicleId: string,
+  request: VehicleDocumentRequest
+): Promise<VehicleDocument> {
+  const response = await api.post<VehicleDocument>(
+    `/compliance/vehicles/${vehicleId}/documents`,
+    request
+  );
+  return response.data;
+}
+
+/**
+ * Approve or reject a compliance document
+ */
+export async function approveDocument(
+  documentId: string,
+  request: ApproveDocumentRequest
+): Promise<VehicleDocument> {
+  const response = await api.post<VehicleDocument>(
+    `/compliance/documents/${documentId}/approve`,
+    request
+  );
+  return response.data;
+}
+
+/**
+ * Delete a compliance document
+ */
+export async function deleteDocument(documentId: string): Promise<void> {
+  await api.delete(`/compliance/documents/${documentId}`);
+}
+
+/**
+ * Get compliance summary for a driver
+ */
+export async function getDriverComplianceSummary(driverId: string): Promise<DriverComplianceSummary> {
+  const response = await api.get<DriverComplianceSummary>(`/compliance/drivers/${driverId}/summary`);
+  return response.data;
+}
+
+/**
+ * Check if a driver can go online (has valid compliance documents)
+ */
+export async function canDriverGoOnline(driverId: string): Promise<boolean> {
+  const response = await api.get<{ canGoOnline: boolean }>(`/compliance/drivers/${driverId}/can-go-online`);
+  return response.data.canGoOnline;
+}
+
+/**
+ * Reactivate a driver who was deactivated for compliance issues
+ */
+export async function reactivateDriverForCompliance(
+  driverId: string,
+  request: ReactivateDriverRequest
+): Promise<Driver> {
+  const response = await api.post<Driver>(`/compliance/drivers/${driverId}/reactivate`, request);
+  return response.data;
+}
+
+// =====================================================
+// Corporate Admin API Functions
+// =====================================================
+
+import type {
+  CorporateAdminDashboardStats,
+  CorporateRideHistoryQuery,
+  CorporateRideHistoryResponse,
+  CorporateDriversResponse,
+  CorporateUsersListResponse,
+} from './types';
+
+/**
+ * Get dashboard statistics for corporate admin (own company only)
+ */
+export async function getCorporateAdminDashboard(): Promise<CorporateAdminDashboardStats> {
+  const response = await api.get<CorporateAdminDashboardStats>('/corporate/admin/dashboard');
+  return response.data;
+}
+
+/**
+ * Get ride history for corporate admin (own company's rides only)
+ */
+export async function getCorporateAdminRides(query: CorporateRideHistoryQuery = {}): Promise<CorporateRideHistoryResponse> {
+  const response = await api.get<CorporateRideHistoryResponse>('/corporate/admin/rides', {
+    params: {
+      page: query.page ?? 1,
+      pageSize: query.pageSize ?? 20,
+      from: query.from,
+      to: query.to,
+      search: query.search,
+      status: query.status,
+      sortBy: query.sortBy ?? 'requested_at',
+      sortOrder: query.sortOrder ?? 'desc',
+    },
+  });
+  return response.data;
+}
+
+/**
+ * Get drivers who have served the corporate admin's company
+ */
+export async function getCorporateAdminDrivers(page = 1, pageSize = 20): Promise<CorporateDriversResponse> {
+  const response = await api.get<CorporateDriversResponse>('/corporate/admin/drivers', {
+    params: { page, pageSize },
+  });
+  return response.data;
+}
+
+/**
+ * Get employees (corporate users) for corporate admin's company
+ */
+export async function getCorporateAdminEmployees(query: {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  isActive?: boolean;
+  isMatched?: boolean;
+  sortBy?: string;
+  sortOrder?: string;
+} = {}): Promise<CorporateUsersListResponse> {
+  const response = await api.get<CorporateUsersListResponse>('/corporate/admin/employees', {
+    params: {
+      page: query.page ?? 1,
+      pageSize: query.pageSize ?? 20,
+      search: query.search,
+      isActive: query.isActive,
+      isMatched: query.isMatched,
+      sortBy: query.sortBy ?? 'last_name',
+      sortOrder: query.sortOrder ?? 'asc',
+    },
+  });
+  return response.data;
+}
+
+// =====================================================
+// Fleet Manager API Functions
+// =====================================================
+
+import type {
+  FleetManagerDashboardStats,
+  FleetDriversResponse,
+  FleetDriversQuery,
+  DeactivateFleetDriverRequest,
+  RequestDriverRegistrationDto,
+} from './types';
+
+/**
+ * Get fleet manager dashboard stats
+ */
+export async function getFleetManagerDashboard(): Promise<FleetManagerDashboardStats> {
+  const response = await api.get<FleetManagerDashboardStats>('/fleets/manager/dashboard');
+  return response.data;
+}
+
+/**
+ * Get fleet drivers list for fleet manager
+ */
+export async function getFleetManagerDrivers(query: FleetDriversQuery = {}): Promise<FleetDriversResponse> {
+  const response = await api.get<FleetDriversResponse>('/fleets/manager/drivers', {
+    params: {
+      page: query.page ?? 1,
+      pageSize: query.pageSize ?? 20,
+      search: query.search,
+      status: query.status,
+      approvalStatus: query.approvalStatus,
+      sortBy: query.sortBy ?? 'name',
+      sortOrder: query.sortOrder ?? 'asc',
+    },
+  });
+  return response.data;
+}
+
+/**
+ * Deactivate a fleet driver (fleet manager only)
+ */
+export async function deactivateFleetDriver(driverId: string, request: DeactivateFleetDriverRequest): Promise<void> {
+  await api.post(`/fleets/manager/drivers/${driverId}/deactivate`, request);
+}
+
+/**
+ * Request driver registration for fleet (fleet manager only, pending super admin approval)
+ */
+export async function requestDriverRegistration(request: RequestDriverRegistrationDto): Promise<{ requestId: string }> {
+  const response = await api.post<{ message: string; requestId: string }>('/fleets/manager/drivers/request', request);
+  return { requestId: response.data.requestId };
 }
 
 export default api;

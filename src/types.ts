@@ -10,8 +10,9 @@ export interface User {
   lastName: string;
   profilePictureUrl?: string;
   role: 'rider' | 'driver' | 'admin';
-  adminRole?: 'admin' | 'super_admin' | 'fleet_manager';
+  adminRole?: 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
   fleetId?: string;
+  companyId?: string;
   isCorporate?: boolean;
   kycStatus: string;
 }
@@ -37,18 +38,21 @@ export interface ChangeAdminPasswordRequest {
 
 export interface GrantAdminAccessRequest {
   email: string;
-  adminRole: 'admin' | 'super_admin' | 'fleet_manager';
+  adminRole: 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
   firstName?: string;
   lastName?: string;
   phone?: string;
   fleetId?: string; // Required for fleet_manager role
+  companyId?: string; // Required for corporate_admin role
 }
 
 export interface GrantAdminAccessResponse {
   userId: string;
   email: string;
   role: 'admin';
-  adminRole?: 'admin' | 'super_admin' | 'fleet_manager';
+  adminRole?: 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
+  fleetId?: string;
+  companyId?: string;
   created: boolean;
   temporaryPassword?: string;
 }
@@ -129,6 +133,96 @@ export interface Vehicle {
   capacity: number;
   isActive: boolean;
   createdAt: string;
+  // Compliance documents
+  documents?: VehicleDocument[];
+  complianceStatus?: 'compliant' | 'documents_expiring' | 'documents_expired' | 'pending_documents';
+  hasValidCof?: boolean;
+  hasValidInsurance?: boolean;
+}
+
+// =====================================================
+// Vehicle Compliance Document Types
+// =====================================================
+
+export interface VehicleDocument {
+  id: string;
+  vehicleId: string;
+  documentType: 'cof' | 'insurance';
+  status: 'valid' | 'expiring_soon' | 'expired' | 'pending_review';
+  // COF fields
+  cofNumber?: string;
+  cofExpiryDate?: string;
+  cofExpiryDateFormatted?: string;
+  cofPictureUrl?: string;
+  // Insurance fields
+  insuranceNumber?: string;
+  insuranceProvider?: string;
+  insuranceProviderDisplayName?: string;
+  insuranceExpiryDate?: string;
+  insuranceExpiryDateFormatted?: string;
+  insurancePictureUrl?: string;
+  // Computed fields
+  daysUntilExpiry?: number;
+  isExpired: boolean;
+  isExpiringSoon: boolean;
+  canRenew: boolean;
+  // Approval tracking
+  approvedAt?: string;
+  approvedBy?: string;
+  approvedByName?: string;
+  rejectionReason?: string;
+  // Timestamps
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VehicleDocumentRequest {
+  documentType: 'cof' | 'insurance';
+  // COF fields
+  cofNumber?: string;
+  cofExpiryDate?: string;
+  cofPictureUrl?: string;
+  // Insurance fields
+  insuranceNumber?: string;
+  insuranceProvider?: string;
+  insuranceExpiryDate?: string;
+  insurancePictureUrl?: string;
+}
+
+export interface ApproveDocumentRequest {
+  approved: boolean;
+  rejectionReason?: string;
+}
+
+export interface DriverComplianceSummary {
+  driverId: string;
+  driverName: string;
+  complianceStatus: 'compliant' | 'documents_expiring' | 'documents_expired' | 'pending_documents';
+  isDeactivatedForCompliance: boolean;
+  vehicles: VehicleComplianceSummary[];
+}
+
+export interface VehicleComplianceSummary {
+  vehicleId: string;
+  licensePlate: string;
+  cofStatus: 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'pending_review';
+  cofExpiryDate?: string;
+  cofDaysUntilExpiry?: number;
+  insuranceStatus: 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'pending_review';
+  insuranceExpiryDate?: string;
+  insuranceDaysUntilExpiry?: number;
+}
+
+export interface InsuranceCompany {
+  code: string;
+  displayName: string;
+  contactName?: string;
+  contactNumber?: string;
+  contactEmail?: string;
+}
+
+export interface ReactivateDriverRequest {
+  notes?: string;
 }
 
 export interface DriversListResponse {
@@ -238,6 +332,9 @@ export interface VehicleRequest {
   licensePlateColor: 'blackyellow' | 'redwhite' | 'blackwhite' | 'bluewhite';
   vehicleType: 'sedan' | 'suv' | 'van' | 'luxury' | 'compact' | 'truck' | 'other';
   capacity: number;
+  // Compliance documents (optional at registration)
+  cofDocument?: VehicleDocumentRequest;
+  insuranceDocument?: VehicleDocumentRequest;
 }
 
 export interface VehicleCatalogMake {
@@ -498,6 +595,14 @@ export interface CorporateUser {
   updatedAt: string;
 }
 
+export interface CorporateUsersListResponse {
+  users: CorporateUser[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 export interface CsvImportResult {
   id: string;
   companyId: string;
@@ -518,6 +623,88 @@ export interface CorporateDashboardStats {
   totalCorporateRides: number;
   totalCorporateSpend: number;
   companiesByRides: Array<{ companyName: string; rides: number; spend: number }>;
+}
+
+// =====================================================
+// Corporate Admin Types (for corporate_admin role)
+// =====================================================
+
+export interface CorporateAdminDashboardStats {
+  companyId: string;
+  companyName: string;
+  companyCode: string;
+  totalEmployees: number;
+  linkedAccounts: number;
+  totalRides: number;
+  totalDistanceKm: number;
+  totalSpend: number;
+  ridesToday: number;
+  ridesThisWeek: number;
+  ridesThisMonth: number;
+  spendThisMonth: number;
+  billingCycle: string;
+  creditLimit?: number;
+  currentBalance: number;
+}
+
+export interface CorporateRideHistoryItem {
+  rideId: string;
+  requestedAt: string;
+  completedAt?: string;
+  riderName: string;
+  riderEmployeeId?: string;
+  riderDepartment?: string;
+  driverName?: string;
+  vehicleMake?: string;
+  vehicleModel?: string;
+  vehicleLicensePlate?: string;
+  pickupAddress: string;
+  dropoffAddress: string;
+  status: string;
+  distanceKm?: number;
+  durationMinutes?: number;
+  fare?: number;
+}
+
+export interface CorporateRideHistoryQuery {
+  page?: number;
+  pageSize?: number;
+  from?: string;
+  to?: string;
+  search?: string;
+  status?: string;
+  sortBy?: string;
+  sortOrder?: string;
+}
+
+export interface CorporateRideHistoryResponse {
+  rides: CorporateRideHistoryItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  completedRides: number;
+  totalSpend: number;
+  totalDistanceKm: number;
+}
+
+export interface CorporateDriverInfo {
+  driverId: string;
+  fullName: string;
+  licenseNumber?: string;
+  rating: number;
+  tripsForCompany: number;
+  vehicleMake?: string;
+  vehicleModel?: string;
+  vehicleLicensePlate?: string;
+}
+
+export interface CorporateDriversResponse {
+  drivers: CorporateDriverInfo[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 }
 
 // =====================================================
@@ -546,4 +733,91 @@ export interface AdminPromoStats {
   totalActualFareMwk: number;
   topPromos: PromoUsageItem[];
   dailyUsage: DailyPromoUsage[];
+}
+
+// =====================================================
+// Fleet Manager Types
+// =====================================================
+
+export interface FleetRecentRide {
+  rideId: string;
+  driverName: string;
+  pickupAddress: string;
+  dropoffAddress: string;
+  fare: number;
+  status: string;
+  completedAt: string;
+}
+
+export interface FleetManagerDashboardStats {
+  fleetName: string;
+  fleetCode: string;
+  totalDrivers: number;
+  onlineDrivers: number;
+  offlineDrivers: number;
+  pendingDrivers: number;
+  deactivatedDrivers: number;
+  totalVehicles: number;
+  activeVehicles: number;
+  pendingVehicleRequests: number;
+  totalTripsToday: number;
+  totalTripsThisWeek: number;
+  totalTripsThisMonth: number;
+  totalEarningsToday: number;
+  totalEarningsThisWeek: number;
+  totalEarningsThisMonth: number;
+  totalCommissionThisMonth: number;
+  recentRides: FleetRecentRide[];
+}
+
+export interface FleetDriverInfo {
+  driverId: string;
+  userId: string;
+  name: string;
+  email: string;
+  phone?: string;
+  profilePictureUrl?: string;
+  status: string;
+  approvalStatus: string;
+  rating: number;
+  totalTrips: number;
+  totalEarnings: number;
+  vehicleId?: string;
+  vehicleMake?: string;
+  vehicleModel?: string;
+  licensePlate?: string;
+  vehicleCode?: string;
+  joinedAt: string;
+  lastActiveAt?: string;
+}
+
+export interface FleetDriversResponse {
+  drivers: FleetDriverInfo[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface FleetDriversQuery {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  status?: string;
+  approvalStatus?: string;
+  sortBy?: string;
+  sortOrder?: string;
+}
+
+export interface DeactivateFleetDriverRequest {
+  reason: string;
+}
+
+export interface RequestDriverRegistrationDto {
+  email: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  licenseNumber?: string;
+  notes?: string;
 }

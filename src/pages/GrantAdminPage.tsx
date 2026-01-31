@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { grantAdminAccess } from '../api';
+import { useQuery } from '@tanstack/react-query';
+import { grantAdminAccess, getCompanies, getFleets } from '../api';
 import { useAuth } from '../context/AuthContext';
 import type { GrantAdminAccessResponse } from '../types';
+
+type AdminRoleType = 'admin' | 'super_admin' | 'corporate_admin' | 'fleet_manager';
 
 export default function GrantAdminPage() {
   const { user } = useAuth();
   const isSuperAdmin = user?.adminRole === 'super_admin';
 
   const [email, setEmail] = useState('');
-  const [adminRole, setAdminRole] = useState<'admin' | 'super_admin'>('admin');
+  const [adminRole, setAdminRole] = useState<AdminRoleType>('admin');
+  const [companyId, setCompanyId] = useState<string>('');
+  const [fleetId, setFleetId] = useState<string>('');
   const [firstName, setFirstName] = useState('Admin');
   const [lastName, setLastName] = useState('User');
   const [phone, setPhone] = useState('');
@@ -17,6 +22,20 @@ export default function GrantAdminPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<GrantAdminAccessResponse | null>(null);
+
+  // Fetch companies for corporate_admin selection
+  const { data: companies = [] } = useQuery({
+    queryKey: ['companies'],
+    queryFn: getCompanies,
+    enabled: isSuperAdmin,
+  });
+
+  // Fetch fleets for fleet_manager selection
+  const { data: fleets = [] } = useQuery({
+    queryKey: ['fleets'],
+    queryFn: getFleets,
+    enabled: isSuperAdmin,
+  });
 
   // const: reference to the computePassword function is immutable
   // cannot reassign but can mutate internal state
@@ -61,6 +80,18 @@ export default function GrantAdminPage() {
       return;
     }
 
+    // Validate company is selected for corporate_admin
+    if (adminRole === 'corporate_admin' && !companyId) {
+      setError('Company must be selected for corporate admin');
+      return;
+    }
+
+    // Validate fleet is selected for fleet_manager
+    if (adminRole === 'fleet_manager' && !fleetId) {
+      setError('Fleet must be selected for fleet manager');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const response = await grantAdminAccess({
@@ -69,8 +100,18 @@ export default function GrantAdminPage() {
         firstName: firstName.trim() || undefined,
         lastName: lastName.trim(),
         phone: phone.trim(),
+        companyId: adminRole === 'corporate_admin' ? companyId : undefined,
+        fleetId: adminRole === 'fleet_manager' ? fleetId : undefined,
       });
       setResult(response);
+      // Reset form on success
+      setEmail('');
+      setAdminRole('admin');
+      setCompanyId('');
+      setFleetId('');
+      setFirstName('Admin');
+      setLastName('User');
+      setPhone('');
     } catch (err: any) {
       setError(err?.response?.data?.error ?? err?.message ?? 'Failed to grant admin access');
     } finally {
@@ -122,13 +163,67 @@ export default function GrantAdminPage() {
             <label className="block text-sm sm:text-sm md:text-base font-medium text-gray-700 mb-1">Admin Tier *</label>
             <select
               value={adminRole}
-              onChange={(e) => setAdminRole(e.target.value as 'admin' | 'super_admin')}
+              onChange={(e) => {
+                setAdminRole(e.target.value as AdminRoleType);
+                if (e.target.value !== 'corporate_admin') {
+                  setCompanyId('');
+                }
+                if (e.target.value !== 'fleet_manager') {
+                  setFleetId('');
+                }
+              }}
               className="input placeholder-sm"
             >
               <option value="admin">admin</option>
               <option value="super_admin">super_admin</option>
+              <option value="fleet_manager">fleet_manager</option>
+              <option value="corporate_admin">corporate_admin</option>
             </select>
           </div>
+
+          {adminRole === 'fleet_manager' && (
+            <div className="md:col-span-2">
+              <label className="block text-sm sm:text-sm md:text-base font-medium text-gray-700 mb-1">Fleet *</label>
+              <select
+                value={fleetId}
+                onChange={(e) => setFleetId(e.target.value)}
+                className="input placeholder-sm"
+                required={adminRole === 'fleet_manager'}
+              >
+                <option value="">Select a fleet...</option>
+                {fleets.map((fleet) => (
+                  <option key={fleet.id} value={fleet.id}>
+                    {fleet.fleetName} ({fleet.fleetCode})
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-gray-500">
+                Fleet managers can manage drivers and vehicles for their assigned fleet
+              </p>
+            </div>
+          )}
+
+          {adminRole === 'corporate_admin' && (
+            <div className="md:col-span-2">
+              <label className="block text-sm sm:text-sm md:text-base font-medium text-gray-700 mb-1">Company *</label>
+              <select
+                value={companyId}
+                onChange={(e) => setCompanyId(e.target.value)}
+                className="input placeholder-sm"
+                required={adminRole === 'corporate_admin'}
+              >
+                <option value="">Select a company...</option>
+                {companies.map((company) => (
+                  <option key={company.id} value={company.id}>
+                    {company.companyName}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-gray-500">
+                Corporate admins can only view data for their assigned company
+              </p>
+            </div>
+          )}
 
           <div>
             <label className="block text-sm sm:text-sm md:text-base font-medium text-gray-700 mb-1">First Name *</label>

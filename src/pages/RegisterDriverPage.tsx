@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useMutation } from '@tanstack/react-query';
-import { registerDriver, uploadDriverLicense } from '../api';
-import type { RegisterDriverRequest, VehicleRequest } from '../types';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { registerDriver, uploadDriverLicense, getInsuranceCompanies } from '../api';
+import type { RegisterDriverRequest, VehicleRequest, VehicleDocumentRequest, InsuranceCompany } from '../types';
 import { getCarMakes, getModelsForMake, findModelSpec } from '../utils/carMakesLoader';
+import { getLocalInsuranceCompanies } from '../utils/insuranceCompaniesLoader';
 import { VEHICLE_COLORS } from '../utils/vehicleColors';
 import { getPasswordStrengthUI } from '../utils/passwordStrength';
 import { toTitleCase, toUpperCase, toLowerCase, formatPhoneNumber } from '../utils/inputFormatters';
@@ -20,6 +21,36 @@ export default function RegisterDriverPage() {
   const [licenseFile, setLicenseFile] = useState<File | null>(null);
   const [licenseUploadError, setLicenseUploadError] = useState('');
   const licenseInputRef = useRef<HTMLInputElement>(null);
+
+  // Compliance documents state
+  const [includeComplianceDocs, setIncludeComplianceDocs] = useState(false);
+  const [cofData, setCofData] = useState<VehicleDocumentRequest>({
+    documentType: 'cof',
+    cofNumber: '',
+    cofExpiryDate: '',
+    cofPictureUrl: '',
+  });
+  const [insuranceData, setInsuranceData] = useState<VehicleDocumentRequest>({
+    documentType: 'insurance',
+    insuranceNumber: '',
+    insuranceProvider: '',
+    insuranceExpiryDate: '',
+    insurancePictureUrl: '',
+  });
+
+  // Fetch insurance companies from API (with local fallback)
+  const { data: insuranceCompanies = [] } = useQuery<InsuranceCompany[]>({
+    queryKey: ['insuranceCompanies'],
+    queryFn: async () => {
+      try {
+        return await getInsuranceCompanies();
+      } catch {
+        // Fall back to local JSON files
+        return getLocalInsuranceCompanies();
+      }
+    },
+    staleTime: 1000 * 60 * 60, // Cache for 1 hour
+  });
 
   // Get car makes from local JSON files
   const carMakes = useMemo(() => getCarMakes(), []);
@@ -86,9 +117,27 @@ export default function RegisterDriverPage() {
     e.preventDefault();
     setError('');
 
+    // Build vehicle with compliance documents if included
+    let vehicleWithDocs: VehicleRequest | undefined = undefined;
+    if (includeVehicle && formData.vehicle) {
+      vehicleWithDocs = {
+        ...formData.vehicle,
+      };
+      
+      // Add compliance documents if enabled
+      if (includeComplianceDocs) {
+        if (cofData.cofNumber && cofData.cofExpiryDate) {
+          vehicleWithDocs.cofDocument = cofData;
+        }
+        if (insuranceData.insuranceNumber && insuranceData.insuranceExpiryDate && insuranceData.insuranceProvider) {
+          vehicleWithDocs.insuranceDocument = insuranceData;
+        }
+      }
+    }
+
     const data: RegisterDriverRequest = {
       ...formData,
-      vehicle: includeVehicle ? formData.vehicle : undefined,
+      vehicle: vehicleWithDocs,
     };
 
     mutation.mutate(data);
@@ -699,6 +748,160 @@ export default function RegisterDriverPage() {
             </p>
           )}
         </div>
+
+        {/* Compliance Documents */}
+        {includeVehicle && (
+          <div className="card">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-lg font-semibold text-gray-900">Compliance Documents</h2>
+                <p className="text-sm text-gray-500">Certificate of Fitness & Insurance Badge</p>
+              </div>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeComplianceDocs}
+                  onChange={(e) => setIncludeComplianceDocs(e.target.checked)}
+                  className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                />
+                <span className="text-sm text-gray-600">Add documents now</span>
+              </label>
+            </div>
+
+            {includeComplianceDocs && (
+              <div className="space-y-6">
+                {/* Certificate of Fitness (COF) */}
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                  <h3 className="text-md font-medium text-gray-900 mb-3 flex items-center gap-2">
+                    <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Certificate of Fitness (COF)
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        COF Number
+                      </label>
+                      <input
+                        type="text"
+                        value={cofData.cofNumber || ''}
+                        onChange={(e) => setCofData((prev) => ({ ...prev, cofNumber: toUpperCase(e.target.value) }))}
+                        className="input"
+                        placeholder="COF-123456"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        COF Expiry Date
+                      </label>
+                      <input
+                        type="date"
+                        value={cofData.cofExpiryDate || ''}
+                        onChange={(e) => setCofData((prev) => ({ ...prev, cofExpiryDate: e.target.value }))}
+                        className="input"
+                        min={new Date().toISOString().split('T')[0]}
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        COF Picture URL
+                      </label>
+                      <input
+                        type="url"
+                        value={cofData.cofPictureUrl || ''}
+                        onChange={(e) => setCofData((prev) => ({ ...prev, cofPictureUrl: e.target.value }))}
+                        className="input"
+                        placeholder="https://..."
+                      />
+                      <p className="mt-1 text-xs text-gray-400">
+                        Upload the COF image to cloud storage and paste the URL here
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Insurance Badge */}
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                  <h3 className="text-md font-medium text-gray-900 mb-3 flex items-center gap-2">
+                    <svg className="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    Insurance Badge
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Insurance Number
+                      </label>
+                      <input
+                        type="text"
+                        value={insuranceData.insuranceNumber || ''}
+                        onChange={(e) => setInsuranceData((prev) => ({ ...prev, insuranceNumber: toUpperCase(e.target.value) }))}
+                        className="input"
+                        placeholder="INS-123456"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Insurance Provider
+                      </label>
+                      <select
+                        value={insuranceData.insuranceProvider || ''}
+                        onChange={(e) => setInsuranceData((prev) => ({ ...prev, insuranceProvider: e.target.value }))}
+                        className="input"
+                      >
+                        <option value="">Select Provider</option>
+                        {insuranceCompanies.map((company) => (
+                          <option key={company.code} value={company.code}>
+                            {company.displayName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Insurance Expiry Date
+                      </label>
+                      <input
+                        type="date"
+                        value={insuranceData.insuranceExpiryDate || ''}
+                        onChange={(e) => setInsuranceData((prev) => ({ ...prev, insuranceExpiryDate: e.target.value }))}
+                        className="input"
+                        min={new Date().toISOString().split('T')[0]}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Insurance Badge Picture URL
+                      </label>
+                      <input
+                        type="url"
+                        value={insuranceData.insurancePictureUrl || ''}
+                        onChange={(e) => setInsuranceData((prev) => ({ ...prev, insurancePictureUrl: e.target.value }))}
+                        className="input"
+                        placeholder="https://..."
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-amber-50 rounded-lg border border-amber-200">
+                  <p className="text-sm text-amber-800">
+                    <strong>Note:</strong> Documents added during registration will require admin approval before the driver can go online.
+                    Drivers must have valid COF and Insurance documents to accept rides.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {!includeComplianceDocs && (
+              <p className="text-sm text-gray-500">
+                Compliance documents can be added later. Drivers cannot go online until documents are uploaded and approved.
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Actions */}
         <div className="flex items-center justify-end gap-4">

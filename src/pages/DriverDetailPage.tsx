@@ -591,16 +591,36 @@ export default function DriverDetailPage() {
   );
 }
 
-// Vehicle Card Component
+// Vehicle Card Component with Compliance Documents
 function VehicleCard({ vehicle, onDeactivate }: { vehicle: any; driverId: string; onDeactivate: () => void }) {
   const deactivateMutation = useMutation({
     mutationFn: () => deactivateVehicle(vehicle.id),
     onSuccess: onDeactivate,
   });
 
+  // Helper function to get compliance status badge
+  const getStatusBadge = (status: string | undefined) => {
+    switch (status) {
+      case 'valid':
+        return <span className="badge badge-green text-xs">Valid</span>;
+      case 'expiring_soon':
+        return <span className="badge badge-yellow text-xs">Expiring Soon</span>;
+      case 'expired':
+        return <span className="badge badge-red text-xs">Expired</span>;
+      case 'pending_review':
+        return <span className="badge badge-blue text-xs">Pending Review</span>;
+      default:
+        return <span className="badge badge-gray text-xs">Missing</span>;
+    }
+  };
+
+  // Find COF and Insurance documents
+  const cofDoc = vehicle.documents?.find((d: any) => d.documentType === 'cof');
+  const insuranceDoc = vehicle.documents?.find((d: any) => d.documentType === 'insurance');
+
   return (
     <div className={`p-4 rounded-lg border ${vehicle.isActive ? 'border-gray-200' : 'border-red-200 bg-red-50'}`}>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
             <svg className="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -633,6 +653,79 @@ function VehicleCard({ vehicle, onDeactivate }: { vehicle: any; driverId: string
             </button>
           )}
         </div>
+      </div>
+
+      {/* Compliance Documents Section */}
+      <div className="mt-3 pt-3 border-t border-gray-100">
+        <div className="grid grid-cols-2 gap-4">
+          {/* COF Document */}
+          <div className="p-3 bg-gray-50 rounded-lg">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-gray-700">Certificate of Fitness</span>
+              {getStatusBadge(cofDoc?.status)}
+            </div>
+            {cofDoc ? (
+              <div className="text-xs text-gray-500 space-y-1">
+                <p>Number: {cofDoc.cofNumber || 'N/A'}</p>
+                <p>Expires: {cofDoc.cofExpiryDateFormatted || 'N/A'}</p>
+                {cofDoc.daysUntilExpiry !== undefined && cofDoc.daysUntilExpiry !== null && (
+                  <p className={cofDoc.daysUntilExpiry <= 14 ? 'text-red-600 font-medium' : cofDoc.daysUntilExpiry <= 60 ? 'text-amber-600' : ''}>
+                    {cofDoc.daysUntilExpiry > 0 ? `${cofDoc.daysUntilExpiry} days remaining` : 'Expired'}
+                  </p>
+                )}
+                {cofDoc.cofPictureUrl && (
+                  <a href={cofDoc.cofPictureUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                    View Document
+                  </a>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-gray-400">No COF document uploaded</p>
+            )}
+          </div>
+
+          {/* Insurance Document */}
+          <div className="p-3 bg-gray-50 rounded-lg">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-gray-700">Insurance Badge</span>
+              {getStatusBadge(insuranceDoc?.status)}
+            </div>
+            {insuranceDoc ? (
+              <div className="text-xs text-gray-500 space-y-1">
+                <p>Number: {insuranceDoc.insuranceNumber || 'N/A'}</p>
+                <p>Provider: {insuranceDoc.insuranceProviderDisplayName || insuranceDoc.insuranceProvider || 'N/A'}</p>
+                <p>Expires: {insuranceDoc.insuranceExpiryDateFormatted || 'N/A'}</p>
+                {insuranceDoc.daysUntilExpiry !== undefined && insuranceDoc.daysUntilExpiry !== null && (
+                  <p className={insuranceDoc.daysUntilExpiry <= 14 ? 'text-red-600 font-medium' : insuranceDoc.daysUntilExpiry <= 60 ? 'text-amber-600' : ''}>
+                    {insuranceDoc.daysUntilExpiry > 0 ? `${insuranceDoc.daysUntilExpiry} days remaining` : 'Expired'}
+                  </p>
+                )}
+                {insuranceDoc.insurancePictureUrl && (
+                  <a href={insuranceDoc.insurancePictureUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                    View Document
+                  </a>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-gray-400">No insurance document uploaded</p>
+            )}
+          </div>
+        </div>
+
+        {/* Compliance Status Banner */}
+        {vehicle.complianceStatus && vehicle.complianceStatus !== 'compliant' && (
+          <div className={`mt-3 p-2 rounded text-xs font-medium ${
+            vehicle.complianceStatus === 'documents_expired' 
+              ? 'bg-red-100 text-red-700' 
+              : vehicle.complianceStatus === 'documents_expiring'
+              ? 'bg-amber-100 text-amber-700'
+              : 'bg-blue-100 text-blue-700'
+          }`}>
+            {vehicle.complianceStatus === 'documents_expired' && '⚠️ Documents expired - Driver cannot go online'}
+            {vehicle.complianceStatus === 'documents_expiring' && '⏰ Documents expiring soon - Renewal required'}
+            {vehicle.complianceStatus === 'pending_documents' && '📄 Documents pending review or missing'}
+          </div>
+        )}
       </div>
     </div>
   );

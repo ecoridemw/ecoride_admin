@@ -15,6 +15,9 @@ import PromotionsPage from './pages/PromotionsPage';
 import VehicleApprovalsPage from './pages/VehicleApprovalsPage';
 import FleetsPage from './pages/FleetsPage';
 import CorporatePage from './pages/CorporatePage';
+import CorporateAdminDashboardPage from './pages/CorporateAdminDashboardPage';
+import CorporateAdminRidesPage from './pages/CorporateAdminRidesPage';
+import FleetManagerDashboardPage from './pages/FleetManagerDashboardPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -38,6 +41,22 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Component that renders appropriate dashboard based on admin role
+function RoleBasedDashboard() {
+  const { user } = useAuth();
+  
+  if (user?.adminRole === 'corporate_admin') {
+    return <CorporateAdminDashboardPage />;
+  }
+  
+  if (user?.adminRole === 'fleet_manager') {
+    return <FleetManagerDashboardPage />;
+  }
+  
+  // Default dashboard for super_admin and admin
+  return <DashboardPage />;
+}
+
 function AppRoutes() {
   return (
     <Routes>
@@ -50,7 +69,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<DashboardPage />} />
+        <Route index element={<RoleBasedDashboard />} />
         <Route path="account" element={<AccountSettingsPage />} />
         <Route path="pending-approvals" element={<PendingDriversPage />} />
         <Route path="drivers" element={<DriversPage />} />
@@ -62,6 +81,10 @@ function AppRoutes() {
         <Route path="fleets" element={<FleetsPage />} />
         <Route path="corporate" element={<CorporatePage />} />
         <Route path="grant-admin" element={<GrantAdminPage />} />
+        {/* Corporate Admin Routes */}
+        <Route path="company-rides" element={<CorporateAdminRidesPage />} />
+        <Route path="company-employees" element={<div className="p-6"><h1 className="text-2xl font-bold">Company Employees</h1><p className="mt-2 text-gray-600">Coming soon...</p></div>} />
+        <Route path="company-drivers" element={<div className="p-6"><h1 className="text-2xl font-bold">Our Drivers</h1><p className="mt-2 text-gray-600">Coming soon...</p></div>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
