@@ -39,6 +39,7 @@ export default function RegisterDriverPage() {
     nationalId: '',
     licenseNumber: '',
     licenseExpiry: '',
+    isCorporateDriver: false,
     registrationFeePaid: false,
     registrationFeeAmountMwk: undefined,
     registrationFeeNotes: '',
@@ -275,6 +276,21 @@ export default function RegisterDriverPage() {
                 placeholder="+265 999 123 456"
               />
               <p className="mt-1 text-xs text-gray-400">Numbers and + only</p>
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 bg-gray-50">
+                <input
+                  type="checkbox"
+                  checked={Boolean(formData.isCorporateDriver)}
+                  onChange={(e) => updateField('isCorporateDriver', e.target.checked)}
+                  className="h-4 w-4"
+                />
+                <div>
+                  <div className="text-sm font-medium text-gray-900">Corporate driver</div>
+                  <div className="text-xs text-gray-500">Receives corporate ride requests (ecoride_corporate)</div>
+                </div>
+              </label>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">

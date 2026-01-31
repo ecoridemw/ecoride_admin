@@ -7,8 +7,8 @@ import {
   updateCompany,
   deleteCompany,
   getCompanyUsers,
-  uploadCorporateCsv,
-  downloadCsvTemplate,
+  uploadCorporateXlsx,
+  downloadCorporateXlsxTemplate,
   getCsvImportHistory,
 } from '../api';
 import type { Company, CreateCompanyRequest, UpdateCompanyRequest } from '../types';
@@ -591,7 +591,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
   );
 }
 
-// CSV Upload Modal
+// XLSX Upload Modal
 function CsvUploadModal({ company, onClose }: { company: Company; onClose: () => void }) {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -606,7 +606,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
 
   // Upload mutation
   const uploadMutation = useMutation({
-    mutationFn: (file: File) => uploadCorporateCsv(company.id, file),
+    mutationFn: (file: File) => uploadCorporateXlsx(company.id, file),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['csvImports', company.id] });
       queryClient.invalidateQueries({ queryKey: ['companyUsers', company.id] });
@@ -627,7 +627,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
     e.preventDefault();
     setDragOver(false);
     const file = e.dataTransfer.files?.[0];
-    if (file && file.name.endsWith('.csv')) {
+    if (file && file.name.toLowerCase().endsWith('.xlsx')) {
       setSelectedFile(file);
     }
   };
@@ -640,7 +640,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
 
   const handleDownloadTemplate = async () => {
     try {
-      await downloadCsvTemplate();
+      await downloadCorporateXlsxTemplate();
     } catch (error) {
       console.error('Failed to download template:', error);
     }
@@ -663,7 +663,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
         <div className="p-6 border-b border-gray-200">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-xl font-semibold text-gray-900">Upload Employee CSV</h3>
+              <h3 className="text-xl font-semibold text-gray-900">Upload Employee XLSX</h3>
               <p className="text-sm text-gray-500">{company.companyName}</p>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
@@ -684,7 +684,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
               </svg>
               <div className="flex-1">
                 <p className="text-sm text-blue-800">
-                  Download the CSV template to see the required format. Include columns: phone, first_name, last_name, email, employee_id, department, job_title.
+                  Download the XLSX template to see the required format. Include columns: phone, first_name, last_name, email, employee_id, department, job_title.
                 </p>
                 <button
                   onClick={handleDownloadTemplate}
@@ -711,7 +711,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
             <input
               ref={fileInputRef}
               type="file"
-              accept=".csv"
+              accept=".xlsx"
               onChange={handleFileSelect}
               className="hidden"
             />
@@ -719,7 +719,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
             </svg>
             <p className="mt-2 text-sm text-gray-600">
-              {selectedFile ? selectedFile.name : 'Click to select or drag and drop a CSV file'}
+              {selectedFile ? selectedFile.name : 'Click to select or drag and drop an XLSX file'}
             </p>
           </div>
 

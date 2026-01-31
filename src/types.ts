@@ -221,6 +221,7 @@ export interface RegisterDriverRequest {
   profilePictureUrl?: string;
   licenseNumber: string;
   licenseExpiry: string;
+  isCorporateDriver?: boolean;
   registrationFeeAmountMwk?: number;
   registrationFeePaid?: boolean;
   registrationFeeNotes?: string;

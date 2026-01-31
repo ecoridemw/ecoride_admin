@@ -49,7 +49,7 @@ function stripTrailingSlash(url: string) {
 function resolveApiBase() {
   const configured = import.meta.env.VITE_API_URL;
   // For local development, fall back to production API
-  if (!configured) return 'https://ecoride-4560.onrender.com/api';
+  if (!configured) return 'https://ecoride-api.computemore.com/api';
 
   const base = stripTrailingSlash(configured);
   // If a full origin is provided without /api, add it.
@@ -826,6 +826,32 @@ export async function uploadCorporateCsv(companyId: string, file: File): Promise
   };
 }
 
+export async function uploadCorporateXlsx(companyId: string, file: File): Promise<CsvImportResult> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await api.post<BackendCsvImportResponse>(
+    `/corporate/companies/${companyId}/import-xlsx`,
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
+  );
+  return {
+    id: response.data.importId,
+    companyId: response.data.companyId,
+    filename: response.data.fileName,
+    totalRows: response.data.totalRows,
+    successfulRows: response.data.rowsCreated + response.data.rowsUpdated,
+    failedRows: response.data.rowsFailed,
+    status: response.data.status as CsvImportResult['status'],
+    createdAt: response.data.createdAt,
+    completedAt: response.data.completedAt ?? undefined,
+  };
+}
+
 export async function getCsvImportHistory(companyId: string): Promise<CsvImportResult[]> {
   const response = await api.get<BackendCsvImportHistoryResponse>(`/corporate/companies/${companyId}/imports`);
   return response.data.imports.map((imp) => ({
@@ -845,6 +871,16 @@ export async function downloadCsvTemplate(): Promise<void> {
   const csvHeader = 'phone,first_name,last_name,email,employee_id,department,job_title\n';
   const blob = new Blob([csvHeader], { type: 'text/csv;charset=utf-8' });
   triggerBrowserDownload(blob, 'corporate-users-template.csv');
+}
+
+export async function downloadCorporateXlsxTemplate(): Promise<void> {
+  const response = await api.get(`/corporate/companies/import-template-xlsx`, {
+    responseType: 'blob',
+  });
+  const filename =
+    tryGetFilenameFromContentDisposition(response.headers?.['content-disposition']) ||
+    'corporate-users-template.xlsx';
+  triggerBrowserDownload(response.data as Blob, filename);
 }
 
 export default api;
