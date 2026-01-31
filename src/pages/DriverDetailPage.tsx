@@ -88,6 +88,7 @@ export default function DriverDetailPage() {
       lastName: driver?.lastName,
       licenseNumber: driver?.licenseNumber,
       licenseExpiry: driver?.licenseExpiry ? new Date(driver.licenseExpiry).toISOString().split('T')[0] : '',
+      isCorporateDriver: Boolean(driver?.isCorporateDriver),
     });
     setIsEditing(true);
   };
@@ -331,6 +332,22 @@ export default function DriverDetailPage() {
                   className="input"
                 />
               </div>
+
+              <div>
+                <label className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 bg-gray-50">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editForm.isCorporateDriver)}
+                    onChange={(e) => setEditForm({ ...editForm, isCorporateDriver: e.target.checked })}
+                    className="h-4 w-4"
+                  />
+                  <div>
+                    <div className="text-sm font-medium text-gray-900">Corporate driver</div>
+                    <div className="text-xs text-gray-500">Receives corporate ride requests</div>
+                  </div>
+                </label>
+              </div>
+
               <div className="flex gap-2">
                 <button type="submit" className="btn-primary" disabled={updateMutation.isPending}>
                   Save
@@ -359,6 +376,15 @@ export default function DriverDetailPage() {
                 <dd>
                   <span className={`badge ${driver.kycStatus === 'verified' ? 'badge-green' : driver.kycStatus === 'rejected' ? 'badge-red' : 'badge-yellow'}`}>
                     {driver.kycStatus}
+                  </span>
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-sm text-gray-500">Corporate Driver</dt>
+                <dd>
+                  <span className={`badge ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}>
+                    {driver.isCorporateDriver ? 'Yes' : 'No'}
                   </span>
                 </dd>
               </div>

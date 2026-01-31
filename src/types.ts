@@ -69,6 +69,7 @@ export interface Driver {
   licenseNumber: string;
   licenseExpiry: string;
   status: 'offline' | 'online' | 'busy' | 'on_trip';
+  isCorporateDriver: boolean;
   rating: number;
   totalTrips: number;
   totalEarnings: number;
@@ -260,6 +261,7 @@ export interface UpdateDriverRequest {
   licenseNumber?: string;
   licenseExpiry?: string;
   status?: string;
+  isCorporateDriver?: boolean;
 }
 
 export interface ListDriversQuery {
