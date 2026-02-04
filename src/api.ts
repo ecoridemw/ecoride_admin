@@ -353,6 +353,55 @@ export async function uploadDriverLicense(driverId: string, file: File): Promise
   return response.data;
 }
 
+export type UploadVehicleComplianceDocumentRequest =
+  | {
+      documentType: 'cof';
+      file: File;
+      cofNumber?: string;
+      cofExpiryDate?: string;
+    }
+  | {
+      documentType: 'insurance';
+      file: File;
+      insuranceNumber?: string;
+      insuranceProvider?: string;
+      insuranceExpiryDate?: string;
+    };
+
+/**
+ * Upload a compliance document file (COF/Insurance) for a vehicle.
+ * Backend stores the file in R2 and creates/updates the document record.
+ */
+export async function uploadVehicleComplianceDocument(
+  vehicleId: string,
+  request: UploadVehicleComplianceDocumentRequest
+): Promise<VehicleDocument> {
+  const formData = new FormData();
+  formData.append('documentType', request.documentType);
+  formData.append('file', request.file);
+
+  if (request.documentType === 'cof') {
+    if (request.cofNumber) formData.append('cofNumber', request.cofNumber);
+    if (request.cofExpiryDate) formData.append('cofExpiryDate', request.cofExpiryDate);
+  } else {
+    if (request.insuranceNumber) formData.append('insuranceNumber', request.insuranceNumber);
+    if (request.insuranceProvider) formData.append('insuranceProvider', request.insuranceProvider);
+    if (request.insuranceExpiryDate) formData.append('insuranceExpiryDate', request.insuranceExpiryDate);
+  }
+
+  const response = await api.post<VehicleDocument>(
+    `/compliance/vehicles/${vehicleId}/documents/upload`,
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
+  );
+
+  return response.data;
+}
+
 export async function updateDriver(id: string, data: UpdateDriverRequest): Promise<Driver> {
   const response = await api.put<Driver>(`/admin/drivers/${id}`, data);
   return response.data;

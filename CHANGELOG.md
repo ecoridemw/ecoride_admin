@@ -2,7 +2,17 @@
 
 All notable changes to the **driver-admin** portal will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.6.5-alpha] - 2026-01-31
+## Contents
+
+- [Ecoride Driver Admin Portal Changelog](#ecoride-driver-admin-portal-changelog)
+  - [Contents](#contents)
+  - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
+    - [Changes and Additions](#changes-and-additions)
+    - [Fixes](#fixes)
+
+---
+
+## [0.8.5-alpha] - 2026-01-31
 
 ### Changes and Additions
 

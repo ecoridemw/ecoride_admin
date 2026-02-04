@@ -4,8 +4,6 @@
 export interface PasswordStrengthResult {
   score: 0 | 1 | 2 | 3;
   label: string;
-  color: string;
-  fraction: number;
 }
 
 /**
@@ -44,29 +42,21 @@ export function getPasswordStrengthUI(password: string): PasswordStrengthResult 
       return {
         score: 3,
         label: 'Strong',
-        color: '#10B981', // green-500
-        fraction: 1.0,
       };
     case 2:
       return {
         score: 2,
         label: 'Medium',
-        color: '#F59E0B', // amber-500
-        fraction: 2 / 3,
       };
     case 1:
       return {
         score: 1,
         label: 'Weak',
-        color: '#EF4444', // red-500
-        fraction: 1 / 3,
       };
     default:
       return {
         score: 0,
         label: '—',
-        color: '#D1D5DB', // gray-300
-        fraction: 0,
       };
   }
 }

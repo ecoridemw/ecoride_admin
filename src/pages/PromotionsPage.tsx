@@ -33,11 +33,24 @@ const defaultFormData: PromotionFormData = {
   maxUsesPerUser: '',
   totalMaxUses: '',
   icon: '🎉',
-  startsAt: new Date().toISOString().slice(0, 16),
+  startsAt: formatLocalDateTimeForInput(new Date()),
   expiresAt: '',
   eligibleRideTypes: 'all_normal',
   isReferralPromo: false,
 };
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+function formatLocalDateTimeForInput(date: Date): string {
+  const y = date.getFullYear();
+  const m = pad2(date.getMonth() + 1);
+  const d = pad2(date.getDate());
+  const hh = pad2(date.getHours());
+  const mm = pad2(date.getMinutes());
+  return `${y}-${m}-${d}T${hh}:${mm}`;
+}
 
 function formatDate(dateStr: string | undefined): string {
   if (!dateStr) return 'No expiry';
@@ -47,7 +60,21 @@ function formatDate(dateStr: string | undefined): string {
 
 function formatDateForInput(dateStr: string | undefined): string {
   if (!dateStr) return '';
-  return new Date(dateStr).toISOString().slice(0, 16);
+  const date = new Date(dateStr);
+  if (Number.isNaN(date.getTime())) return '';
+  return formatLocalDateTimeForInput(date);
+}
+
+function splitLocalDateTime(value: string): { date: string; time: string } {
+  if (!value) return { date: '', time: '' };
+  const [date, time] = value.split('T');
+  return { date: date || '', time: (time || '').slice(0, 5) };
+}
+
+function mergeLocalDateTime(date: string, time: string): string {
+  if (!date) return '';
+  const normalizedTime = time || '00:00';
+  return `${date}T${normalizedTime}`;
 }
 
 function getDiscountBadge(type: PromotionDiscountType, value: number): string {
@@ -445,6 +472,7 @@ export default function PromotionsPage() {
                 </h3>
                 <button
                   onClick={closeModal}
+                  aria-label="Close"
                   className="text-gray-400 hover:text-gray-600"
                 >
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -598,10 +626,11 @@ export default function PromotionsPage() {
                   <div className="grid grid-cols-2 gap-4">
                     {/* Discount Type */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="promoDiscountType" className="block text-sm font-medium text-gray-700 mb-1">
                         Discount Type <span className="text-red-500">*</span>
                       </label>
                       <select
+                        id="promoDiscountType"
                         value={formData.discountType}
                         onChange={(e) => setFormData({ ...formData, discountType: e.target.value as PromotionDiscountType })}
                         className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
@@ -696,37 +725,79 @@ export default function PromotionsPage() {
                   <div className="grid grid-cols-2 gap-4">
                     {/* Starts At */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="promoStartsAtDate" className="block text-sm font-medium text-gray-700 mb-1">
                         Starts At
                       </label>
-                      <input
-                        type="datetime-local"
-                        value={formData.startsAt}
-                        onChange={(e) => setFormData({ ...formData, startsAt: e.target.value })}
-                        className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
-                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          id="promoStartsAtDate"
+                          type="date"
+                          value={splitLocalDateTime(formData.startsAt).date}
+                          onChange={(e) => {
+                            const next = mergeLocalDateTime(e.target.value, splitLocalDateTime(formData.startsAt).time);
+                            setFormData({ ...formData, startsAt: next });
+                          }}
+                          className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                        />
+                        <input
+                          id="promoStartsAtTime"
+                          type="time"
+                          step={60}
+                          aria-label="Starts at time"
+                          value={splitLocalDateTime(formData.startsAt).time}
+                          onChange={(e) => {
+                            const next = mergeLocalDateTime(splitLocalDateTime(formData.startsAt).date, e.target.value);
+                            setFormData({ ...formData, startsAt: next });
+                          }}
+                          className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                        />
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">You can type the time directly (HH:MM).</p>
                     </div>
 
                     {/* Expires At */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="promoExpiresAtDate" className="block text-sm font-medium text-gray-700 mb-1">
                         Expires At
                       </label>
-                      <input
-                        type="datetime-local"
-                        value={formData.expiresAt}
-                        onChange={(e) => setFormData({ ...formData, expiresAt: e.target.value })}
-                        className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
-                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          id="promoExpiresAtDate"
+                          type="date"
+                          value={splitLocalDateTime(formData.expiresAt).date}
+                          onChange={(e) => {
+                            const current = splitLocalDateTime(formData.expiresAt);
+                            const next = e.target.value ? mergeLocalDateTime(e.target.value, current.time) : '';
+                            setFormData({ ...formData, expiresAt: next });
+                          }}
+                          className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                        />
+                        <input
+                          id="promoExpiresAtTime"
+                          type="time"
+                          step={60}
+                          aria-label="Expires at time"
+                          value={splitLocalDateTime(formData.expiresAt).time}
+                          onChange={(e) => {
+                            const current = splitLocalDateTime(formData.expiresAt);
+                            const next = current.date ? mergeLocalDateTime(current.date, e.target.value) : '';
+                            setFormData({ ...formData, expiresAt: next });
+                          }}
+                          disabled={!splitLocalDateTime(formData.expiresAt).date}
+                          className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:bg-gray-100"
+                        />
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">Leave blank for no expiry.</p>
                     </div>
                   </div>
 
                   {/* Eligible Ride Types */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="promoEligibleRideTypes" className="block text-sm font-medium text-gray-700 mb-1">
                       Eligible Ride Types
                     </label>
                     <select
+                      id="promoEligibleRideTypes"
                       value={formData.eligibleRideTypes}
                       onChange={(e) => setFormData({ ...formData, eligibleRideTypes: e.target.value })}
                       className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { registerDriver, uploadDriverLicense, getInsuranceCompanies } from '../api';
+import { registerDriver, uploadDriverLicense, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../api';
 import type { RegisterDriverRequest, VehicleRequest, VehicleDocumentRequest, InsuranceCompany } from '../types';
 import { getCarMakes, getModelsForMake, findModelSpec } from '../utils/carMakesLoader';
 import { getLocalInsuranceCompanies } from '../utils/insuranceCompaniesLoader';
@@ -37,6 +37,13 @@ export default function RegisterDriverPage() {
     insuranceExpiryDate: '',
     insurancePictureUrl: '',
   });
+
+  const [cofFile, setCofFile] = useState<File | null>(null);
+  const [insuranceFile, setInsuranceFile] = useState<File | null>(null);
+  const [cofUploadError, setCofUploadError] = useState('');
+  const [insuranceUploadError, setInsuranceUploadError] = useState('');
+  const cofInputRef = useRef<HTMLInputElement>(null);
+  const insuranceInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch insurance companies from API (with local fallback)
   const { data: insuranceCompanies = [] } = useQuery<InsuranceCompany[]>({
@@ -102,6 +109,55 @@ export default function RegisterDriverPage() {
           // Non-blocking - driver is already registered
         }
       }
+
+      // Upload compliance documents to R2 (if provided)
+      if (includeVehicle && includeComplianceDocs) {
+        const vehicleId = driver.vehicles?.[0]?.id;
+
+        if (!vehicleId) {
+          console.warn('Compliance upload skipped: no vehicle returned on driver registration response');
+        } else {
+          const uploadFailures: string[] = [];
+
+          if (cofFile && cofData.cofNumber && cofData.cofExpiryDate) {
+            try {
+              await uploadVehicleComplianceDocument(vehicleId, {
+                documentType: 'cof',
+                file: cofFile,
+                cofNumber: cofData.cofNumber,
+                cofExpiryDate: cofData.cofExpiryDate,
+              });
+            } catch (err) {
+              console.error('COF upload failed:', err);
+              uploadFailures.push('COF upload failed');
+            }
+          }
+
+          if (insuranceFile && insuranceData.insuranceNumber && insuranceData.insuranceProvider && insuranceData.insuranceExpiryDate) {
+            try {
+              await uploadVehicleComplianceDocument(vehicleId, {
+                documentType: 'insurance',
+                file: insuranceFile,
+                insuranceNumber: insuranceData.insuranceNumber,
+                insuranceProvider: insuranceData.insuranceProvider,
+                insuranceExpiryDate: insuranceData.insuranceExpiryDate,
+              });
+            } catch (err) {
+              console.error('Insurance upload failed:', err);
+              uploadFailures.push('Insurance upload failed');
+            }
+          }
+
+          if (uploadFailures.length > 0) {
+            // Non-blocking, but visible to the admin
+            window.alert(
+              `Driver registered, but some compliance uploads failed. You can retry from the driver details page.\n\n- ${uploadFailures.join(
+                '\n- '
+              )}`
+            );
+          }
+        }
+      }
       
       return driver;
     },
@@ -117,22 +173,50 @@ export default function RegisterDriverPage() {
     e.preventDefault();
     setError('');
 
+    // Validate compliance docs before registration (so we don't create a driver and then immediately fail validation)
+    if (includeVehicle && includeComplianceDocs) {
+      const wantsCof = Boolean(cofData.cofNumber || cofData.cofExpiryDate || cofFile);
+      const wantsInsurance = Boolean(
+        insuranceData.insuranceNumber || insuranceData.insuranceProvider || insuranceData.insuranceExpiryDate || insuranceFile
+      );
+
+      if (wantsCof) {
+        if (!cofData.cofNumber || !cofData.cofExpiryDate) {
+          setError('COF number and expiry date are required when uploading COF.');
+          return;
+        }
+        if (!cofFile) {
+          setError('Please select a COF file to upload.');
+          return;
+        }
+        if (cofUploadError) {
+          setError(cofUploadError);
+          return;
+        }
+      }
+
+      if (wantsInsurance) {
+        if (!insuranceData.insuranceNumber || !insuranceData.insuranceProvider || !insuranceData.insuranceExpiryDate) {
+          setError('Insurance number, provider and expiry date are required when uploading Insurance.');
+          return;
+        }
+        if (!insuranceFile) {
+          setError('Please select an Insurance file to upload.');
+          return;
+        }
+        if (insuranceUploadError) {
+          setError(insuranceUploadError);
+          return;
+        }
+      }
+    }
+
     // Build vehicle with compliance documents if included
     let vehicleWithDocs: VehicleRequest | undefined = undefined;
     if (includeVehicle && formData.vehicle) {
       vehicleWithDocs = {
         ...formData.vehicle,
       };
-      
-      // Add compliance documents if enabled
-      if (includeComplianceDocs) {
-        if (cofData.cofNumber && cofData.cofExpiryDate) {
-          vehicleWithDocs.cofDocument = cofData;
-        }
-        if (insuranceData.insuranceNumber && insuranceData.insuranceExpiryDate && insuranceData.insuranceProvider) {
-          vehicleWithDocs.insuranceDocument = insuranceData;
-        }
-      }
     }
 
     const data: RegisterDriverRequest = {
@@ -141,6 +225,38 @@ export default function RegisterDriverPage() {
     };
 
     mutation.mutate(data);
+  };
+
+  const validateAndSetFile = (
+    file: File | undefined,
+    setFile: (f: File | null) => void,
+    setFileError: (msg: string) => void,
+    inputRef: React.RefObject<HTMLInputElement>
+  ) => {
+    setFileError('');
+
+    if (!file) {
+      setFile(null);
+      return;
+    }
+
+    // 10MB limit (matches backend)
+    if (file.size > 10 * 1024 * 1024) {
+      setFileError('File size must be less than 10MB');
+      setFile(null);
+      if (inputRef.current) inputRef.current.value = '';
+      return;
+    }
+
+    const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
+    if (!validTypes.includes(file.type)) {
+      setFileError('Only images (JPEG, PNG, GIF, WebP) or PDF files are allowed');
+      setFile(null);
+      if (inputRef.current) inputRef.current.value = '';
+      return;
+    }
+
+    setFile(file);
   };
 
   const updateField = (field: keyof RegisterDriverRequest, value: RegisterDriverRequest[keyof RegisterDriverRequest]) => {
@@ -373,6 +489,7 @@ export default function RegisterDriverPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 >
                   {showPassword ? (
@@ -391,16 +508,34 @@ export default function RegisterDriverPage() {
               {formData.password && (
                 <div className="mt-2">
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                    <div className="flex-1 flex gap-1">
                       <div
-                        className="h-full transition-all duration-300"
-                        style={{
-                          width: `${passwordStrength.fraction * 100}%`,
-                          backgroundColor: passwordStrength.color,
-                        }}
+                        className={`h-2 flex-1 rounded-full ${
+                          passwordStrength.score >= 1 ? 'bg-red-500' : 'bg-gray-200'
+                        }`}
+                      />
+                      <div
+                        className={`h-2 flex-1 rounded-full ${
+                          passwordStrength.score >= 2 ? 'bg-amber-500' : 'bg-gray-200'
+                        }`}
+                      />
+                      <div
+                        className={`h-2 flex-1 rounded-full ${
+                          passwordStrength.score >= 3 ? 'bg-green-500' : 'bg-gray-200'
+                        }`}
                       />
                     </div>
-                    <span className="text-xs font-medium" style={{ color: passwordStrength.color }}>
+                    <span
+                      className={`text-xs font-medium ${
+                        passwordStrength.score >= 3
+                          ? 'text-green-600'
+                          : passwordStrength.score === 2
+                            ? 'text-amber-600'
+                            : passwordStrength.score === 1
+                              ? 'text-red-600'
+                              : 'text-gray-400'
+                      }`}
+                    >
                       {passwordStrength.label}
                     </span>
                   </div>
@@ -479,6 +614,7 @@ export default function RegisterDriverPage() {
                         setLicenseFile(null);
                         if (licenseInputRef.current) licenseInputRef.current.value = '';
                       }}
+                      aria-label="Remove selected license file"
                       className="text-red-500 hover:text-red-700"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -575,10 +711,11 @@ export default function RegisterDriverPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Make Dropdown */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="vehicleMake" className="block text-sm font-medium text-gray-700 mb-1">
                   Make *
                 </label>
                 <select
+                  id="vehicleMake"
                   required={includeVehicle}
                   value={selectedMake}
                   onChange={(e) => handleMakeChange(e.target.value)}
@@ -595,10 +732,11 @@ export default function RegisterDriverPage() {
 
               {/* Model Dropdown */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="vehicleModel" className="block text-sm font-medium text-gray-700 mb-1">
                   Model *
                 </label>
                 <select
+                  id="vehicleModel"
                   required={includeVehicle}
                   value={formData.vehicle?.model || ''}
                   onChange={(e) => handleModelChange(e.target.value)}
@@ -638,10 +776,11 @@ export default function RegisterDriverPage() {
 
               {/* Color Dropdown */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="vehicleColor" className="block text-sm font-medium text-gray-700 mb-1">
                   Color *
                 </label>
                 <select
+                  id="vehicleColor"
                   required={includeVehicle}
                   value={formData.vehicle?.color || ''}
                   onChange={(e) => updateVehicleField('color', e.target.value)}
@@ -674,10 +813,11 @@ export default function RegisterDriverPage() {
 
               {/* License Plate Color */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="licensePlateColor" className="block text-sm font-medium text-gray-700 mb-1">
                   License Plate Color *
                 </label>
                 <select
+                  id="licensePlateColor"
                   required={includeVehicle}
                   value={formData.vehicle?.licensePlateColor || 'blackyellow'}
                   onChange={(e) => updateVehicleField('licensePlateColor', e.target.value)}
@@ -780,10 +920,11 @@ export default function RegisterDriverPage() {
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="cofNumber" className="block text-sm font-medium text-gray-700 mb-1">
                         COF Number
                       </label>
                       <input
+                        id="cofNumber"
                         type="text"
                         value={cofData.cofNumber || ''}
                         onChange={(e) => setCofData((prev) => ({ ...prev, cofNumber: toUpperCase(e.target.value) }))}
@@ -792,10 +933,11 @@ export default function RegisterDriverPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="cofExpiryDate" className="block text-sm font-medium text-gray-700 mb-1">
                         COF Expiry Date
                       </label>
                       <input
+                        id="cofExpiryDate"
                         type="date"
                         value={cofData.cofExpiryDate || ''}
                         onChange={(e) => setCofData((prev) => ({ ...prev, cofExpiryDate: e.target.value }))}
@@ -804,18 +946,27 @@ export default function RegisterDriverPage() {
                       />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        COF Picture URL
+                      <label htmlFor="cofFile" className="block text-sm font-medium text-gray-700 mb-1">
+                        COF File (Image or PDF)
                       </label>
                       <input
-                        type="url"
-                        value={cofData.cofPictureUrl || ''}
-                        onChange={(e) => setCofData((prev) => ({ ...prev, cofPictureUrl: e.target.value }))}
+                        ref={cofInputRef}
+                        id="cofFile"
+                        type="file"
+                        accept="image/*,application/pdf"
+                        onChange={(e) =>
+                          validateAndSetFile(
+                            e.target.files?.[0],
+                            setCofFile,
+                            setCofUploadError,
+                            cofInputRef
+                          )
+                        }
                         className="input"
-                        placeholder="https://..."
                       />
-                      <p className="mt-1 text-xs text-gray-400">
-                        Upload the COF image to cloud storage and paste the URL here
+                      {cofUploadError && <p className="mt-1 text-xs text-red-600">{cofUploadError}</p>}
+                      <p className="mt-1 text-xs text-gray-500">
+                        This will be uploaded to your backend (stored in R2) after the driver is created.
                       </p>
                     </div>
                   </div>
@@ -831,10 +982,11 @@ export default function RegisterDriverPage() {
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="insuranceNumber" className="block text-sm font-medium text-gray-700 mb-1">
                         Insurance Number
                       </label>
                       <input
+                        id="insuranceNumber"
                         type="text"
                         value={insuranceData.insuranceNumber || ''}
                         onChange={(e) => setInsuranceData((prev) => ({ ...prev, insuranceNumber: toUpperCase(e.target.value) }))}
@@ -843,10 +995,11 @@ export default function RegisterDriverPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="insuranceProvider" className="block text-sm font-medium text-gray-700 mb-1">
                         Insurance Provider
                       </label>
                       <select
+                        id="insuranceProvider"
                         value={insuranceData.insuranceProvider || ''}
                         onChange={(e) => setInsuranceData((prev) => ({ ...prev, insuranceProvider: e.target.value }))}
                         className="input"
@@ -860,10 +1013,11 @@ export default function RegisterDriverPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="insuranceExpiryDate" className="block text-sm font-medium text-gray-700 mb-1">
                         Insurance Expiry Date
                       </label>
                       <input
+                        id="insuranceExpiryDate"
                         type="date"
                         value={insuranceData.insuranceExpiryDate || ''}
                         onChange={(e) => setInsuranceData((prev) => ({ ...prev, insuranceExpiryDate: e.target.value }))}
@@ -872,16 +1026,25 @@ export default function RegisterDriverPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Insurance Badge Picture URL
+                      <label htmlFor="insuranceFile" className="block text-sm font-medium text-gray-700 mb-1">
+                        Insurance File (Image or PDF)
                       </label>
                       <input
-                        type="url"
-                        value={insuranceData.insurancePictureUrl || ''}
-                        onChange={(e) => setInsuranceData((prev) => ({ ...prev, insurancePictureUrl: e.target.value }))}
+                        ref={insuranceInputRef}
+                        id="insuranceFile"
+                        type="file"
+                        accept="image/*,application/pdf"
+                        onChange={(e) =>
+                          validateAndSetFile(
+                            e.target.files?.[0],
+                            setInsuranceFile,
+                            setInsuranceUploadError,
+                            insuranceInputRef
+                          )
+                        }
                         className="input"
-                        placeholder="https://..."
                       />
+                      {insuranceUploadError && <p className="mt-1 text-xs text-red-600">{insuranceUploadError}</p>}
                     </div>
                   </div>
                 </div>
