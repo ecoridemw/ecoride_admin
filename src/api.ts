@@ -47,6 +47,8 @@ import type {
   DriverComplianceSummary,
   InsuranceCompany,
   ReactivateDriverRequest,
+  FinanceSummaryResponse,
+  PaymentProviderAdmin,
 } from './types';
 
 function stripTrailingSlash(url: string) {
@@ -176,6 +178,31 @@ export async function getPulse(): Promise<AdminPulse> {
 
 export async function getGrowthFinance(days = 30): Promise<AdminGrowthFinance> {
   const response = await api.get<AdminGrowthFinance>(`/admin/stats/growth?days=${days}`);
+  return response.data;
+}
+
+// =====================================================
+// Finance API (AdminTier)
+// =====================================================
+
+export async function getFinanceSummary(params?: {
+  fromUtc?: string;
+  toUtc?: string;
+}): Promise<FinanceSummaryResponse> {
+  const query = new URLSearchParams();
+  if (params?.fromUtc) query.set('fromUtc', params.fromUtc);
+  if (params?.toUtc) query.set('toUtc', params.toUtc);
+
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  const response = await api.get<FinanceSummaryResponse>(`/admin/finances/summary${suffix}`);
+  return response.data;
+}
+
+export async function setPaymentProviderActive(code: string, isActive: boolean): Promise<PaymentProviderAdmin> {
+  const response = await api.patch<PaymentProviderAdmin>(
+    `/admin/finances/payment-providers/${encodeURIComponent(code)}/active`,
+    { isActive }
+  );
   return response.data;
 }
 

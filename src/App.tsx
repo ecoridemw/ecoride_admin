@@ -18,6 +18,7 @@ import CorporatePage from './pages/CorporatePage';
 import CorporateAdminDashboardPage from './pages/CorporateAdminDashboardPage';
 import CorporateAdminRidesPage from './pages/CorporateAdminRidesPage';
 import FleetManagerDashboardPage from './pages/FleetManagerDashboardPage';
+import FinancesPage from './pages/FinancesPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -77,6 +78,7 @@ function AppRoutes() {
         <Route path="drivers/new" element={<RegisterDriverPage />} />
         <Route path="drivers/:id" element={<DriverDetailPage />} />
         <Route path="promotions" element={<PromotionsPage />} />
+        <Route path="finances" element={<FinancesPage />} />
         <Route path="vehicle-requests" element={<VehicleApprovalsPage />} />
         <Route path="fleets" element={<FleetsPage />} />
         <Route path="corporate" element={<CorporatePage />} />

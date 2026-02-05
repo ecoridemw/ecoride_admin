@@ -821,3 +821,53 @@ export interface RequestDriverRegistrationDto {
   licenseNumber?: string;
   notes?: string;
 }
+
+// =====================================================
+// Finance (Admin)
+// =====================================================
+
+export interface PaymentMethodBreakdown {
+  method: 'cash' | 'mobile_money' | 'corporate' | string;
+  providerCode?: string | null;
+  count: number;
+  amount: number;
+  currency: string;
+}
+
+export interface FinanceKpi {
+  rideCount: number;
+  totalFare: number;
+  driverEarnings: number;
+  promoDiscounts: number;
+  referralBalanceUsed: number;
+}
+
+export interface DiscountReferralKpi {
+  ridesWithPromo: number;
+  ridesWithReferralBalance: number;
+  promoDiscounts: number;
+  referralBalanceUsed: number;
+  otherDiscounts: number;
+  referralEventsCompleted: number;
+  referralRewardsTotal: number;
+}
+
+export interface PaymentProviderAdmin {
+  name: string;
+  code: string;
+  phonePrefix: string;
+  operatorId: string;
+  isActive: boolean;
+  logoUrl?: string | null;
+}
+
+export interface FinanceSummaryResponse {
+  fromUtc: string;
+  toUtc: string;
+  paymentsByMethod: PaymentMethodBreakdown[];
+  fleetEarnings: FinanceKpi;
+  pureDriverEarnings: FinanceKpi;
+  corporateSpending: FinanceKpi;
+  promosDiscountsReferrals: DiscountReferralKpi;
+  mobileMoneyProviders: PaymentProviderAdmin[];
+}
