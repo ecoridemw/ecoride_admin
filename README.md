@@ -128,8 +128,8 @@ src/
 
 ## Role-Based Access
 
-Only users with the `admin` role can access the admin API endpoints. The portal checks the user's role from the JWT token and redirects non-admins to the login page.
+Only users with the `admin` role can access the admin API endpoints. With the multi-role system (v0.9.0+), users with an `admin` role in their `user_roles` will have the appropriate JWT claims. The portal checks the user's role from the JWT token and redirects non-admins to the login page.
 
 ## Version
 
-**0.6.4-alpha**
+**0.9.0-alpha**

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getCorporateAdminDashboard, getCorporateAdminRides } from '../api';
-import type { CorporateRideHistoryItem } from '../types';
+import { getCorporateAdminDashboard, getCorporateAdminRides, getCorporateAdminDepartmentSpending } from '../api';
+import type { CorporateRideHistoryItem, DepartmentSpendingItem } from '../types';
 
 /**
  * Format currency as MK with thousands separators
@@ -48,6 +48,13 @@ export default function CorporateAdminDashboardPage() {
     queryKey: ['corporateAdminRides', ridesPage],
     queryFn: () => getCorporateAdminRides({ page: ridesPage, pageSize: 10, sortBy: 'requested_at', sortOrder: 'desc' }),
     refetchInterval: 30000,
+  });
+
+  // Fetch department spending breakdown
+  const { data: deptSpending } = useQuery({
+    queryKey: ['corporateAdminDeptSpending'],
+    queryFn: getCorporateAdminDepartmentSpending,
+    refetchInterval: 60000,
   });
 
   if (isLoadingDashboard) {
@@ -157,6 +164,58 @@ export default function CorporateAdminDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Spending by Department */}
+      {deptSpending && deptSpending.departments.length > 0 && (
+        <div className="bg-white border border-gray-200 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-gray-900">Spending by Department</h2>
+            <div className="text-sm text-gray-500">
+              {deptSpending.departments.length} department{deptSpending.departments.length !== 1 ? 's' : ''}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {deptSpending.departments.map((dept: DepartmentSpendingItem) => {
+              const pct = deptSpending.grandTotalSpend > 0
+                ? (dept.totalSpend / deptSpending.grandTotalSpend) * 100
+                : 0;
+              return (
+                <div key={dept.department} className="border border-gray-100 p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <div>
+                      <p className="font-medium text-gray-900">{dept.department}</p>
+                      <p className="text-xs text-gray-500">
+                        {dept.employeeCount} employee{dept.employeeCount !== 1 ? 's' : ''} · {dept.rideCount} ride{dept.rideCount !== 1 ? 's' : ''}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-semibold text-gray-900">{formatMK(dept.totalSpend)}</p>
+                      <p className="text-xs text-gray-500">{pct.toFixed(1)}%</p>
+                    </div>
+                  </div>
+                  {/* Progress bar */}
+                  <div className="w-full bg-gray-100 h-2">
+                    <div
+                      className="bg-accent-600 h-2 transition-all duration-300"
+                      style={{ width: `${Math.min(pct, 100)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Grand total footer */}
+          <div className="mt-4 pt-4 border-t border-gray-200 flex items-center justify-between">
+            <p className="text-sm font-medium text-gray-500">Grand Total</p>
+            <div className="text-right">
+              <p className="text-lg font-bold text-gray-900">{formatMK(deptSpending.grandTotalSpend)}</p>
+              <p className="text-xs text-gray-500">{deptSpending.grandTotalRides} ride{deptSpending.grandTotalRides !== 1 ? 's' : ''}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Recent Rides */}
       <div className="bg-white border border-gray-200">

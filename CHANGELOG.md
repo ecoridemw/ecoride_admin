@@ -6,9 +6,22 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Driver Admin Portal Changelog](#ecoride-driver-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.0-alpha\] - 2026-06-15](#090-alpha---2026-06-15)
+    - [Multi-Role System Support](#multi-role-system-support)
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes)
+
+---
+
+## [0.9.0-alpha] - 2026-06-15
+
+### Multi-Role System Support
+
+- Backend now supports multi-role system — admin users can also hold rider/driver roles simultaneously.
+- JWT tokens include multiple role claims, enabling seamless role-based authorization across the admin portal.
+- API responses now include a `roles` array in the user object with role details (`role`, `adminRole`, `roleOrder`, `grantedAt`).
+- Future: admin portal will be able to grant/revoke roles for users.
 
 ---
 

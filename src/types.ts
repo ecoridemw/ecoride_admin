@@ -707,6 +707,22 @@ export interface CorporateDriversResponse {
   totalPages: number;
 }
 
+export interface DepartmentSpendingItem {
+  department: string;
+  employeeCount: number;
+  rideCount: number;
+  totalSpend: number;
+  totalDistanceKm: number;
+}
+
+export interface DepartmentSpendingResponse {
+  companyId: string;
+  companyName: string;
+  departments: DepartmentSpendingItem[];
+  grandTotalSpend: number;
+  grandTotalRides: number;
+}
+
 // =====================================================
 // Promo Stats Types
 // =====================================================

@@ -1066,6 +1066,7 @@ import type {
   CorporateRideHistoryResponse,
   CorporateDriversResponse,
   CorporateUsersListResponse,
+  DepartmentSpendingResponse,
 } from './types';
 
 /**
@@ -1128,6 +1129,14 @@ export async function getCorporateAdminEmployees(query: {
       sortOrder: query.sortOrder ?? 'asc',
     },
   });
+  return response.data;
+}
+
+/**
+ * Get spending breakdown by department for the corporate admin's company
+ */
+export async function getCorporateAdminDepartmentSpending(): Promise<DepartmentSpendingResponse> {
+  const response = await api.get<DepartmentSpendingResponse>('/corporate/admin/department-spending');
   return response.data;
 }
 
