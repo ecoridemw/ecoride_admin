@@ -1248,4 +1248,61 @@ export async function deleteSystemConfiguration(key: string): Promise<void> {
   await api.delete(`/admin/system-configurations/${key}`);
 }
 
+// =====================================================
+// Pricing Rules
+// =====================================================
+
+export interface PricingRule {
+  id: string;
+  rideType: string;
+  baseFare: number;
+  perKmRate: number;
+  perMinuteRate: number;
+  minimumFare: number;
+  surgeMultiplier: number;
+  luxuryMarkupPercent: number;
+  isActive: boolean;
+  effectiveFrom: string;
+  effectiveUntil: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateUpdatePricingRuleDto {
+  rideType: string;
+  baseFare: number;
+  perKmRate: number;
+  perMinuteRate: number;
+  minimumFare: number;
+  surgeMultiplier: number;
+  luxuryMarkupPercent: number;
+  isActive: boolean;
+  effectiveFrom?: string | null;
+  effectiveUntil?: string | null;
+}
+
+export async function getPricingRules(): Promise<PricingRule[]> {
+  const res = await api.get<PricingRule[]>('/admin/pricing-rules');
+  return res.data;
+}
+
+export async function getPricingRule(id: string): Promise<PricingRule> {
+  const res = await api.get<PricingRule>(`/admin/pricing-rules/${id}`);
+  return res.data;
+}
+
+export async function createPricingRule(dto: CreateUpdatePricingRuleDto): Promise<PricingRule> {
+  const res = await api.post<PricingRule>('/admin/pricing-rules', dto);
+  return res.data;
+}
+
+export async function updatePricingRule(id: string, dto: CreateUpdatePricingRuleDto): Promise<PricingRule> {
+  const res = await api.put<PricingRule>(`/admin/pricing-rules/${id}`, dto);
+  return res.data;
+}
+
+export async function deletePricingRule(id: string): Promise<void> {
+  await api.delete(`/admin/pricing-rules/${id}`);
+}
+
 export default api;

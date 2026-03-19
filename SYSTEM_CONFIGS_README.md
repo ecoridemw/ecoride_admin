@@ -1,0 +1,215 @@
+# System Configurations & Pricing Rules Guide
+
+This guide explains how to manage **system configurations** and **pricing rules** for the Ecoride platform via the admin dashboard.
+
+## Accessing the System Configs Page
+
+Navigate to: **https://ecoride-admin.computemore.com/system-configs**
+
+The page has two tabs:
+- **General Settings** — Key-value system configurations
+- **Pricing Rules** — Ride fare parameters (base fare, per-km rate, etc.)
+
+## Contents
+
+- [System Configurations \& Pricing Rules Guide](#system-configurations--pricing-rules-guide)
+  - [Accessing the System Configs Page](#accessing-the-system-configs-page)
+  - [Contents](#contents)
+  - [Tab 1: General Settings](#tab-1-general-settings)
+    - [Adding a Configuration](#adding-a-configuration)
+    - [Editing a Configuration](#editing-a-configuration)
+    - [Deleting a Configuration](#deleting-a-configuration)
+  - [Tab 2: Pricing Rules](#tab-2-pricing-rules)
+    - [Understanding the Fare Formula](#understanding-the-fare-formula)
+    - [Pricing Rule Fields](#pricing-rule-fields)
+    - [Adding a Pricing Rule](#adding-a-pricing-rule)
+    - [Editing a Pricing Rule](#editing-a-pricing-rule)
+    - [Changing Ride Prices](#changing-ride-prices)
+    - [Activating Surge Pricing](#activating-surge-pricing)
+    - [Deactivating a Pricing Rule](#deactivating-a-pricing-rule)
+  - [API Endpoints Reference](#api-endpoints-reference)
+    - [System Configurations](#system-configurations)
+    - [Pricing Rules](#pricing-rules)
+    - [Example: Create a pricing rule via API](#example-create-a-pricing-rule-via-api)
+  - [How Pricing Rules Are Selected at Runtime](#how-pricing-rules-are-selected-at-runtime)
+  - [Quick Reference: Common Tasks](#quick-reference-common-tasks)
+
+---
+
+## Tab 1: General Settings
+
+General settings are simple key-value pairs used throughout the system.
+
+### Adding a Configuration
+
+1. Click **"+ Add Configuration"**
+2. Fill in:
+   - **Key** — Unique identifier (e.g., `max_ride_radius_km`)
+   - **Value** — The config value (e.g., `50`)
+   - **Description** — What this config controls
+   - **Active** — Toggle on/off
+3. Click **Save**
+
+### Editing a Configuration
+
+1. Find the row in the table
+2. Click **Edit**
+3. Modify the value/description/status
+4. Click **Save**
+
+> **Note:** The Key cannot be changed after creation. Create a new config if you need a different key.
+
+### Deleting a Configuration
+
+1. Click **Delete** on the row
+2. Confirm the deletion
+
+---
+
+## Tab 2: Pricing Rules
+
+Pricing rules control how ride fares are calculated. The system uses these rules in real-time when riders request a ride.
+
+### Understanding the Fare Formula
+
+```
+totalFare = (baseFare + perKmRate × distance_km + perMinuteRate × duration_min) × surgeMultiplier
+```
+
+If the calculated fare is below the **Minimum Fare**, the minimum fare is charged instead.
+
+For **Luxury rides**, the base fare, distance fare, and time fare all get an extra percentage added (the **Luxury Markup %**).
+
+### Pricing Rule Fields
+
+| Field | Description | Example |
+|---|---|---|
+| **Ride Type** | Which ride tier this rule applies to | `Ecoride Fast` or `Ecoride Luxury` |
+| **Base Fare** | Fixed fee charged per ride (MWK) | `1500` |
+| **Per Km Rate** | Amount charged per kilometre (MWK) | `750` |
+| **Per Minute Rate** | Amount charged per minute of ride time (MWK) | `150` |
+| **Minimum Fare** | Lowest possible fare (MWK) | `3500` |
+| **Surge Multiplier** | Fare multiplier. `1.0` = normal, `1.5` = 50% surge | `1.0` |
+| **Luxury Markup %** | Extra percentage added for luxury rides | `65` |
+| **Effective From** | Date when this rule starts applying | `2026-01-01` |
+| **Effective Until** | Date when this rule expires (blank = no end) | blank |
+| **Active** | Whether this rule is currently in use | ✅ |
+
+### Adding a Pricing Rule
+
+1. Go to the **Pricing Rules** tab
+2. Click **"+ Add Pricing Rule"**
+3. Select the **Ride Type** (Fast or Luxury)
+4. Fill in the fare parameters
+5. Optionally set **Effective From** / **Effective Until** dates
+6. The **formula preview** at the bottom shows a sample 10km/20min fare
+7. Click **Create**
+
+### Editing a Pricing Rule
+
+1. Find the pricing rule card
+2. Click **Edit**
+3. Modify the fare parameters
+4. Click **Update**
+
+### Changing Ride Prices
+
+To change ride prices **immediately**:
+
+1. Open the **existing active rule** for the ride type
+2. Click **Edit**
+3. Change the values you want (e.g., increase `Per Km Rate` from 750 → 850)
+4. Click **Update**
+
+To **schedule a future price change**:
+
+1. Click **"+ Add Pricing Rule"** to create a new rule
+2. Set the same ride type
+3. Enter the new price values
+4. Set **Effective From** to the future date
+5. The system will automatically switch to the new rule on that date
+
+### Activating Surge Pricing
+
+1. Edit the active pricing rule
+2. Change **Surge Multiplier** from `1.0` to the desired multiplier (e.g., `1.5` for 50% increase)
+3. Click **Update**
+4. **Remember to set it back to `1.0`** when the surge period ends
+
+### Deactivating a Pricing Rule
+
+Toggle the **Active** checkbox off. The system will fall back to the next most recent active rule for that ride type.
+
+> ⚠️ **Important:** Always ensure at least one pricing rule is active for each ride type (`ecoride_fast` and `ecoride_luxury`). If no active rule exists, rides for that type will fail with an error.
+
+---
+
+## API Endpoints Reference
+
+### System Configurations
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/admin/system-configurations` | List all configs |
+| `GET` | `/api/admin/system-configurations/{key}` | Get config by key |
+| `POST` | `/api/admin/system-configurations` | Create config |
+| `PUT` | `/api/admin/system-configurations/{key}` | Update config |
+| `DELETE` | `/api/admin/system-configurations/{key}` | Delete config |
+
+### Pricing Rules
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/admin/pricing-rules` | List all pricing rules |
+| `GET` | `/api/admin/pricing-rules/{id}` | Get rule by ID |
+| `POST` | `/api/admin/pricing-rules` | Create pricing rule |
+| `PUT` | `/api/admin/pricing-rules/{id}` | Update pricing rule |
+| `DELETE` | `/api/admin/pricing-rules/{id}` | Delete pricing rule |
+
+### Example: Create a pricing rule via API
+
+```bash
+curl -X POST https://ecoride-api.computemore.com/api/admin/pricing-rules \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "rideType": "ecoride_fast",
+    "baseFare": 1500,
+    "perKmRate": 750,
+    "perMinuteRate": 150,
+    "minimumFare": 3500,
+    "surgeMultiplier": 1.0,
+    "luxuryMarkupPercent": 65,
+    "isActive": true
+  }'
+```
+
+---
+
+## How Pricing Rules Are Selected at Runtime
+
+The backend (`PricingService.cs`) selects the active pricing rule with this logic:
+
+1. Filter rules where `rideType` matches the requested ride type
+2. Filter where `isActive = true`
+3. Filter where `effectiveFrom <= now`
+4. Filter where `effectiveUntil` is null OR `effectiveUntil > now`
+5. Pick the **most recently effective** rule (latest `effectiveFrom`)
+
+This means:
+- Creating a rule with a future `effectiveFrom` date will auto-activate it on that date
+- Setting `effectiveUntil` to a past date effectively expires the rule
+- The newest active rule always takes priority
+
+---
+
+## Quick Reference: Common Tasks
+
+| Task | Steps |
+|---|---|
+| **Raise prices by 10%** | Edit active rule → multiply Base Fare, Per Km, Per Min by 1.1 |
+| **Enable surge pricing** | Edit active rule → set Surge Multiplier to 1.5 (or desired) |
+| **Disable surge pricing** | Edit active rule → set Surge Multiplier back to 1.0 |
+| **Schedule holiday pricing** | Create new rule with future Effective From + set Effective Until |
+| **Add new ride type** | Create new rule (would need backend changes for new ride types) |
+| **Compare old vs new pricing** | Keep old rule (inactive) + create new active rule |

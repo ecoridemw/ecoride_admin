@@ -7,14 +7,29 @@ import {
   createSystemConfiguration,
   updateSystemConfiguration,
   deleteSystemConfiguration,
+  PricingRule,
+  CreateUpdatePricingRuleDto,
+  getPricingRules,
+  createPricingRule,
+  updatePricingRule,
+  deletePricingRule,
 } from '../api';
+
+type TabType = 'configs' | 'pricing';
+
+const RIDE_TYPE_LABELS: Record<string, string> = {
+  ecoride_fast: 'Ecoride Fast',
+  ecoride_luxury: 'Ecoride Luxury',
+};
 
 export default function SystemConfigsPage() {
   const queryClient = useQueryClient();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingConfig, setEditingConfig] = useState<SystemConfiguration | null>(null);
+  const [activeTab, setActiveTab] = useState<TabType>('configs');
 
-  const [formData, setFormData] = useState<CreateUpdateSystemConfigurationDto>({
+  // ── System Configurations state ──
+  const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+  const [editingConfig, setEditingConfig] = useState<SystemConfiguration | null>(null);
+  const [configForm, setConfigForm] = useState<CreateUpdateSystemConfigurationDto>({
     key: '',
     value: '',
     description: '',
@@ -22,159 +37,367 @@ export default function SystemConfigsPage() {
     isActive: true,
   });
 
-  const { data: configs, isLoading } = useQuery({
+  // ── Pricing Rules state ──
+  const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
+  const [editingRule, setEditingRule] = useState<PricingRule | null>(null);
+  const [pricingForm, setPricingForm] = useState<CreateUpdatePricingRuleDto>({
+    rideType: 'ecoride_fast',
+    baseFare: 1500,
+    perKmRate: 750,
+    perMinuteRate: 150,
+    minimumFare: 3500,
+    surgeMultiplier: 1.0,
+    luxuryMarkupPercent: 65,
+    isActive: true,
+    effectiveFrom: null,
+    effectiveUntil: null,
+  });
+
+  // ── Queries ──
+  const { data: configs, isLoading: configsLoading } = useQuery({
     queryKey: ['systemConfigs'],
     queryFn: getSystemConfigurations,
   });
 
-  const createMutation = useMutation({
+  const { data: pricingRules, isLoading: pricingLoading } = useQuery({
+    queryKey: ['pricingRules'],
+    queryFn: getPricingRules,
+  });
+
+  // ── Config mutations ──
+  const createConfigMutation = useMutation({
     mutationFn: createSystemConfiguration,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['systemConfigs'] });
-      setIsModalOpen(false);
-      resetForm();
+      setIsConfigModalOpen(false);
+      resetConfigForm();
     },
   });
 
-  const updateMutation = useMutation({
+  const updateConfigMutation = useMutation({
     mutationFn: ({ key, dto }: { key: string; dto: CreateUpdateSystemConfigurationDto }) =>
       updateSystemConfiguration(key, dto),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['systemConfigs'] });
-      setIsModalOpen(false);
-      resetForm();
+      setIsConfigModalOpen(false);
+      resetConfigForm();
     },
   });
 
-  const deleteMutation = useMutation({
+  const deleteConfigMutation = useMutation({
     mutationFn: deleteSystemConfiguration,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['systemConfigs'] }),
+  });
+
+  // ── Pricing mutations ──
+  const createPricingMutation = useMutation({
+    mutationFn: createPricingRule,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['systemConfigs'] });
+      queryClient.invalidateQueries({ queryKey: ['pricingRules'] });
+      setIsPricingModalOpen(false);
+      resetPricingForm();
     },
   });
 
-  const resetForm = () => {
+  const updatePricingMutation = useMutation({
+    mutationFn: ({ id, dto }: { id: string; dto: CreateUpdatePricingRuleDto }) =>
+      updatePricingRule(id, dto),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pricingRules'] });
+      setIsPricingModalOpen(false);
+      resetPricingForm();
+    },
+  });
+
+  const deletePricingMutation = useMutation({
+    mutationFn: deletePricingRule,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pricingRules'] }),
+  });
+
+  // ── Form helpers ──
+  const resetConfigForm = () => {
     setEditingConfig(null);
-    setFormData({
-      key: '',
-      value: '',
-      description: '',
-      dataType: 'string',
+    setConfigForm({ key: '', value: '', description: '', dataType: 'string', isActive: true });
+  };
+
+  const resetPricingForm = () => {
+    setEditingRule(null);
+    setPricingForm({
+      rideType: 'ecoride_fast',
+      baseFare: 1500,
+      perKmRate: 750,
+      perMinuteRate: 150,
+      minimumFare: 3500,
+      surgeMultiplier: 1.0,
+      luxuryMarkupPercent: 65,
       isActive: true,
+      effectiveFrom: null,
+      effectiveUntil: null,
     });
   };
 
-  const handleEdit = (config: SystemConfiguration) => {
+  const handleEditConfig = (config: SystemConfiguration) => {
     setEditingConfig(config);
-    setFormData({
+    setConfigForm({
       key: config.key,
       value: config.value,
       description: config.description,
       dataType: config.dataType,
       isActive: config.isActive,
     });
-    setIsModalOpen(true);
+    setIsConfigModalOpen(true);
   };
 
-  const handleDelete = (key: string) => {
-    if (window.confirm(`Are you sure you want to delete ${key}?`)) {
-      deleteMutation.mutate(key);
+  const handleEditPricing = (rule: PricingRule) => {
+    setEditingRule(rule);
+    setPricingForm({
+      rideType: rule.rideType,
+      baseFare: rule.baseFare,
+      perKmRate: rule.perKmRate,
+      perMinuteRate: rule.perMinuteRate,
+      minimumFare: rule.minimumFare,
+      surgeMultiplier: rule.surgeMultiplier,
+      luxuryMarkupPercent: rule.luxuryMarkupPercent,
+      isActive: rule.isActive,
+      effectiveFrom: rule.effectiveFrom ? rule.effectiveFrom.split('T')[0] : null,
+      effectiveUntil: rule.effectiveUntil ? rule.effectiveUntil.split('T')[0] : null,
+    });
+    setIsPricingModalOpen(true);
+  };
+
+  const handleSubmitConfig = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingConfig) {
+      updateConfigMutation.mutate({ key: editingConfig.key, dto: configForm });
+    } else {
+      createConfigMutation.mutate(configForm);
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmitPricing = (e: React.FormEvent) => {
     e.preventDefault();
-    if (editingConfig) {
-      updateMutation.mutate({ key: editingConfig.key, dto: formData });
+    const dto: CreateUpdatePricingRuleDto = {
+      ...pricingForm,
+      effectiveFrom: pricingForm.effectiveFrom || null,
+      effectiveUntil: pricingForm.effectiveUntil || null,
+    };
+    if (editingRule) {
+      updatePricingMutation.mutate({ id: editingRule.id, dto });
     } else {
-      createMutation.mutate(formData);
+      createPricingMutation.mutate(dto);
     }
   };
 
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">System Configurations</h1>
-        <button
-          onClick={() => {
-            resetForm();
-            setIsModalOpen(true);
-          }}
-          className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-        >
-          Add Configuration
-        </button>
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">System Configurations</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Manage system-wide settings and pricing rules
+          </p>
+        </div>
       </div>
 
-      {isLoading ? (
-        <p>Loading configurations...</p>
-      ) : (
-        <div className="bg-white rounded-lg shadow overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Key</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {configs?.map((config) => (
-                <tr key={config.id}>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{config.key}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{config.value}</td>
-                  <td className="px-6 py-4 whitespace-normal text-sm text-gray-500">{config.description}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
-                    <span
-                      className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        config.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                      }`}
-                    >
-                      {config.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <button
-                      onClick={() => handleEdit(config)}
-                      className="text-indigo-600 hover:text-indigo-900 mr-4"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(config.key)}
-                      className="text-red-600 hover:text-red-900"
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {/* Tabs */}
+      <div className="mb-8 border-b border-gray-200">
+        <div className="flex gap-8">
+          <button
+            onClick={() => setActiveTab('configs')}
+            className={`py-3 px-1 font-medium text-sm transition-colors ${
+              activeTab === 'configs'
+                ? 'text-blue-600 border-b-2 border-blue-600'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            General Settings
+            {(configs?.length || 0) > 0 && (
+              <span className="ml-2 inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold leading-none text-gray-600 bg-gray-100 rounded-full">
+                {configs?.length}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => setActiveTab('pricing')}
+            className={`py-3 px-1 font-medium text-sm transition-colors ${
+              activeTab === 'pricing'
+                ? 'text-blue-600 border-b-2 border-blue-600'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            Pricing Rules
+            {(pricingRules?.length || 0) > 0 && (
+              <span className="ml-2 inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold leading-none text-gray-600 bg-gray-100 rounded-full">
+                {pricingRules?.length}
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* ──────────── TAB 1: GENERAL SETTINGS ──────────── */}
+      {activeTab === 'configs' && (
+        <div>
+          <div className="flex justify-end mb-4">
+            <button
+              onClick={() => { resetConfigForm(); setIsConfigModalOpen(true); }}
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium"
+            >
+              + Add Configuration
+            </button>
+          </div>
+
+          {configsLoading ? (
+            <p>Loading configurations...</p>
+          ) : (
+            <div className="bg-white rounded-lg shadow overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Key</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {configs?.map((config) => (
+                    <tr key={config.id}>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{config.key}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{config.value}</td>
+                      <td className="px-6 py-4 whitespace-normal text-sm text-gray-500">{config.description}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                          config.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                        }`}>
+                          {config.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button onClick={() => handleEditConfig(config)} className="text-indigo-600 hover:text-indigo-900 mr-4">Edit</button>
+                        <button onClick={() => { if (window.confirm(`Delete "${config.key}"?`)) deleteConfigMutation.mutate(config.key); }} className="text-red-600 hover:text-red-900">Delete</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 
-      {isModalOpen && (
+      {/* ──────────── TAB 2: PRICING RULES ──────────── */}
+      {activeTab === 'pricing' && (
+        <div>
+          <div className="flex justify-end mb-4">
+            <button
+              onClick={() => { resetPricingForm(); setIsPricingModalOpen(true); }}
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium"
+            >
+              + Add Pricing Rule
+            </button>
+          </div>
+
+          {pricingLoading ? (
+            <p>Loading pricing rules...</p>
+          ) : !pricingRules?.length ? (
+            <div className="bg-white rounded-lg shadow p-8 text-center">
+              <p className="text-gray-500">No pricing rules configured yet.</p>
+              <p className="text-gray-400 text-sm mt-1">Add a pricing rule to set base fare, per km rate, etc.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {pricingRules.map((rule) => (
+                <div key={rule.id} className={`bg-white rounded-lg shadow p-5 border-l-4 ${rule.isActive ? 'border-green-500' : 'border-gray-300'}`}>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <h3 className="text-lg font-semibold text-gray-900">
+                        {RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}
+                      </h3>
+                      <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
+                        rule.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                      }`}>
+                        {rule.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => handleEditPricing(rule)} className="text-indigo-600 hover:text-indigo-900 text-sm font-medium">Edit</button>
+                      <button
+                        onClick={() => { if (window.confirm('Delete this pricing rule?')) deletePricingMutation.mutate(rule.id); }}
+                        className="text-red-600 hover:text-red-900 text-sm font-medium"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide">Base Fare</p>
+                      <p className="text-lg font-bold text-gray-900">MWK {rule.baseFare.toLocaleString()}</p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide">Per Km Rate</p>
+                      <p className="text-lg font-bold text-gray-900">MWK {rule.perKmRate.toLocaleString()}</p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide">Per Minute Rate</p>
+                      <p className="text-lg font-bold text-gray-900">MWK {rule.perMinuteRate.toLocaleString()}</p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide">Minimum Fare</p>
+                      <p className="text-lg font-bold text-gray-900">MWK {rule.minimumFare.toLocaleString()}</p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide">Surge Multiplier</p>
+                      <p className="text-lg font-bold text-gray-900">{rule.surgeMultiplier}x</p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide">Luxury Markup</p>
+                      <p className="text-lg font-bold text-gray-900">{rule.luxuryMarkupPercent}%</p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide">Effective From</p>
+                      <p className="text-sm font-medium text-gray-900">{new Date(rule.effectiveFrom).toLocaleDateString()}</p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide">Effective Until</p>
+                      <p className="text-sm font-medium text-gray-900">{rule.effectiveUntil ? new Date(rule.effectiveUntil).toLocaleDateString() : 'No end date'}</p>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-gray-400 mt-3">
+                    Last updated: {new Date(rule.updatedAt).toLocaleString()}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ──────────── CONFIG MODAL ──────────── */}
+      {isConfigModalOpen && (
         <div className="fixed inset-0 z-10 overflow-y-auto">
           <div className="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div className="fixed inset-0 transition-opacity" onClick={() => setIsModalOpen(false)}>
+            <div className="fixed inset-0 transition-opacity" onClick={() => setIsConfigModalOpen(false)}>
               <div className="absolute inset-0 bg-gray-500 opacity-75"></div>
             </div>
-
             <span className="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
-
             <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
-              <form onSubmit={handleSubmit}>
+              <form onSubmit={handleSubmitConfig}>
                 <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                    {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
+                  </h3>
                   <div className="mb-4">
                     <label className="block text-gray-700 text-sm font-bold mb-2">Key</label>
                     <input
                       type="text"
                       className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-                      value={formData.key}
-                      onChange={(e) => setFormData({ ...formData, key: e.target.value })}
+                      value={configForm.key}
+                      onChange={(e) => setConfigForm({ ...configForm, key: e.target.value })}
                       required
                       disabled={!!editingConfig}
                     />
@@ -184,8 +407,8 @@ export default function SystemConfigsPage() {
                     <input
                       type="text"
                       className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-                      value={formData.value}
-                      onChange={(e) => setFormData({ ...formData, value: e.target.value })}
+                      value={configForm.value}
+                      onChange={(e) => setConfigForm({ ...configForm, value: e.target.value })}
                       required
                     />
                   </div>
@@ -194,8 +417,8 @@ export default function SystemConfigsPage() {
                     <input
                       type="text"
                       className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-                      value={formData.description}
-                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      value={configForm.description}
+                      onChange={(e) => setConfigForm({ ...configForm, description: e.target.value })}
                       required
                     />
                   </div>
@@ -203,24 +426,181 @@ export default function SystemConfigsPage() {
                     <input
                       type="checkbox"
                       className="mr-2 leading-tight"
-                      checked={formData.isActive}
-                      onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                      checked={configForm.isActive}
+                      onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })}
                     />
                     <label className="text-sm text-gray-700 font-bold">Active</label>
                   </div>
                 </div>
                 <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                  <button
-                    type="submit"
-                    className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-sm"
-                  >
+                  <button type="submit" className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-sm">
                     Save
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsModalOpen(false)}
-                    className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
-                  >
+                  <button type="button" onClick={() => setIsConfigModalOpen(false)} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ──────────── PRICING MODAL ──────────── */}
+      {isPricingModalOpen && (
+        <div className="fixed inset-0 z-10 overflow-y-auto">
+          <div className="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div className="fixed inset-0 transition-opacity" onClick={() => setIsPricingModalOpen(false)}>
+              <div className="absolute inset-0 bg-gray-500 opacity-75"></div>
+            </div>
+            <span className="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
+            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
+              <form onSubmit={handleSubmitPricing}>
+                <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                    {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
+                  </h3>
+
+                  {/* Ride Type */}
+                  <div className="mb-4">
+                    <label className="block text-gray-700 text-sm font-bold mb-2">Ride Type</label>
+                    <select
+                      className="shadow border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                      value={pricingForm.rideType}
+                      onChange={(e) => setPricingForm({ ...pricingForm, rideType: e.target.value })}
+                    >
+                      <option value="ecoride_fast">Ecoride Fast</option>
+                      <option value="ecoride_luxury">Ecoride Luxury</option>
+                    </select>
+                  </div>
+
+                  {/* Fare fields in 2-column grid */}
+                  <div className="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                      <label className="block text-gray-700 text-sm font-bold mb-2">Base Fare (MWK)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        value={pricingForm.baseFare}
+                        onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })}
+                        required
+                      />
+                      <p className="text-xs text-gray-400 mt-1">Fixed fee charged per ride</p>
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 text-sm font-bold mb-2">Per Km Rate (MWK)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        value={pricingForm.perKmRate}
+                        onChange={(e) => setPricingForm({ ...pricingForm, perKmRate: parseFloat(e.target.value) || 0 })}
+                        required
+                      />
+                      <p className="text-xs text-gray-400 mt-1">Amount charged per kilometre</p>
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 text-sm font-bold mb-2">Per Minute Rate (MWK)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        value={pricingForm.perMinuteRate}
+                        onChange={(e) => setPricingForm({ ...pricingForm, perMinuteRate: parseFloat(e.target.value) || 0 })}
+                        required
+                      />
+                      <p className="text-xs text-gray-400 mt-1">Amount charged per minute of ride</p>
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 text-sm font-bold mb-2">Minimum Fare (MWK)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        value={pricingForm.minimumFare}
+                        onChange={(e) => setPricingForm({ ...pricingForm, minimumFare: parseFloat(e.target.value) || 0 })}
+                        required
+                      />
+                      <p className="text-xs text-gray-400 mt-1">Lowest fare a ride can cost</p>
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 text-sm font-bold mb-2">Surge Multiplier</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        value={pricingForm.surgeMultiplier}
+                        onChange={(e) => setPricingForm({ ...pricingForm, surgeMultiplier: parseFloat(e.target.value) || 1 })}
+                        required
+                      />
+                      <p className="text-xs text-gray-400 mt-1">1.0 = no surge, 1.5 = 50% increase</p>
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 text-sm font-bold mb-2">Luxury Markup %</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        value={pricingForm.luxuryMarkupPercent}
+                        onChange={(e) => setPricingForm({ ...pricingForm, luxuryMarkupPercent: parseFloat(e.target.value) || 0 })}
+                        required
+                      />
+                      <p className="text-xs text-gray-400 mt-1">Extra % added for luxury rides</p>
+                    </div>
+                  </div>
+
+                  {/* Effective dates */}
+                  <div className="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                      <label className="block text-gray-700 text-sm font-bold mb-2">Effective From</label>
+                      <input
+                        type="date"
+                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        value={pricingForm.effectiveFrom || ''}
+                        onChange={(e) => setPricingForm({ ...pricingForm, effectiveFrom: e.target.value || null })}
+                      />
+                      <p className="text-xs text-gray-400 mt-1">Leave blank for immediate effect</p>
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 text-sm font-bold mb-2">Effective Until</label>
+                      <input
+                        type="date"
+                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        value={pricingForm.effectiveUntil || ''}
+                        onChange={(e) => setPricingForm({ ...pricingForm, effectiveUntil: e.target.value || null })}
+                      />
+                      <p className="text-xs text-gray-400 mt-1">Leave blank for no end date</p>
+                    </div>
+                  </div>
+
+                  <div className="mb-4 flex items-center">
+                    <input
+                      type="checkbox"
+                      className="mr-2 leading-tight"
+                      checked={pricingForm.isActive}
+                      onChange={(e) => setPricingForm({ ...pricingForm, isActive: e.target.checked })}
+                    />
+                    <label className="text-sm text-gray-700 font-bold">Active</label>
+                  </div>
+
+                  {/* Pricing formula preview */}
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <p className="text-xs font-semibold text-blue-800 mb-1">📐 Fare Formula Preview</p>
+                    <p className="text-xs text-blue-700 font-mono">
+                      fare = ({pricingForm.baseFare} + {pricingForm.perKmRate} × km + {pricingForm.perMinuteRate} × min) × {pricingForm.surgeMultiplier}
+                    </p>
+                    <p className="text-xs text-blue-600 mt-1">
+                      Example 10km / 20min ride: <strong>MWK {Math.round((pricingForm.baseFare + pricingForm.perKmRate * 10 + pricingForm.perMinuteRate * 20) * pricingForm.surgeMultiplier).toLocaleString()}</strong>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                  <button type="submit" className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-sm">
+                    {editingRule ? 'Update' : 'Create'}
+                  </button>
+                  <button type="button" onClick={() => setIsPricingModalOpen(false)} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
                     Cancel
                   </button>
                 </div>
