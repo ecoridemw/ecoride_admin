@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { downloadDriverReportPdf, getDriver, updateDriver, deactivateDriver, activateDriver, addVehicle, deactivateVehicle, approveDriver, rejectDriver } from '../api';
+import { downloadDriverReportPdf, getDriver, updateDriver, deactivateDriver, activateDriver, addVehicle, deactivateVehicle, approveDriver, rejectDriver, approveDocument } from '../api';
 import type { UpdateDriverRequest, VehicleRequest } from '../types';
 import { useAuth } from '../context/AuthContext';
 
@@ -591,12 +591,49 @@ export default function DriverDetailPage() {
   );
 }
 
-// Vehicle Card Component with Compliance Documents
-function VehicleCard({ vehicle, onDeactivate }: { vehicle: any; driverId: string; onDeactivate: () => void }) {
+// Vehicle Card Component with Compliance Documents & Approval Buttons
+function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driverId: string; onDeactivate: () => void }) {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const isSuperAdmin = user?.adminRole === 'super_admin';
+
+  // Document rejection state
+  const [rejectingDocId, setRejectingDocId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [docError, setDocError] = useState('');
+
   const deactivateMutation = useMutation({
     mutationFn: () => deactivateVehicle(vehicle.id),
     onSuccess: onDeactivate,
   });
+
+  // Document approval / rejection mutation
+  const approveDocMutation = useMutation({
+    mutationFn: (variables: { id: string; approved: boolean; rejectionReason?: string }) =>
+      approveDocument(variables.id, { approved: variables.approved, rejectionReason: variables.rejectionReason }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['driver', driverId] });
+      queryClient.invalidateQueries({ queryKey: ['pendingDocuments'] });
+      setRejectingDocId(null);
+      setRejectReason('');
+      setDocError('');
+    },
+    onError: (err: Error) => setDocError(err.message),
+  });
+
+  const handleApproveDoc = (docId: string) => {
+    if (confirm('Approve this document? The driver will be marked as compliant for this document.')) {
+      approveDocMutation.mutate({ id: docId, approved: true });
+    }
+  };
+
+  const handleRejectDoc = (docId: string) => {
+    if (!rejectReason.trim()) {
+      setDocError('Please provide a reason for rejection');
+      return;
+    }
+    approveDocMutation.mutate({ id: docId, approved: false, rejectionReason: rejectReason });
+  };
 
   // Helper function to get compliance status badge
   const getStatusBadge = (status: string | undefined) => {
@@ -612,6 +649,71 @@ function VehicleCard({ vehicle, onDeactivate }: { vehicle: any; driverId: string
       default:
         return <span className="badge badge-gray text-xs">Missing</span>;
     }
+  };
+
+  // Render approve/reject buttons for a single document
+  const renderDocActions = (doc: any) => {
+    if (!doc || doc.status !== 'pending_review') return null;
+    
+    return (
+      <div className="mt-2">
+        {docError && rejectingDocId === doc.id && (
+          <p className="text-xs text-red-600 mb-1">{docError}</p>
+        )}
+        
+        {rejectingDocId === doc.id ? (
+          // Inline reject form
+          <div className="p-2 bg-red-50 border border-red-200 rounded-lg space-y-2">
+            <p className="text-xs text-red-600 font-medium">Rejection reason:</p>
+            <textarea
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              className="w-full text-xs border border-red-200 rounded p-2 resize-none h-16 focus:outline-none focus:ring-1 focus:ring-red-400"
+              placeholder="Enter rejection reason..."
+            />
+            <div className="flex gap-2">
+              <button
+                onClick={() => { setRejectingDocId(null); setRejectReason(''); setDocError(''); }}
+                className="flex-1 px-2 py-1 text-xs bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleRejectDoc(doc.id)}
+                disabled={approveDocMutation.isPending || !rejectReason.trim()}
+                className="flex-1 px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
+              >
+                {approveDocMutation.isPending ? 'Rejecting...' : 'Reject'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          // Approve / Reject buttons
+          <div className="flex gap-2">
+            {isSuperAdmin ? (
+              <>
+                <button
+                  onClick={() => handleApproveDoc(doc.id)}
+                  disabled={approveDocMutation.isPending}
+                  className="flex-1 px-2 py-1 text-xs font-medium bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
+                >
+                  {approveDocMutation.isPending ? 'Approving...' : '✓ Approve'}
+                </button>
+                <button
+                  onClick={() => setRejectingDocId(doc.id)}
+                  disabled={approveDocMutation.isPending}
+                  className="flex-1 px-2 py-1 text-xs font-medium bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
+                >
+                  ✕ Reject
+                </button>
+              </>
+            ) : (
+              <span className="text-xs text-gray-500">Super admin approval required</span>
+            )}
+          </div>
+        )}
+      </div>
+    );
   };
 
   // Find COF and Insurance documents
@@ -678,6 +780,16 @@ function VehicleCard({ vehicle, onDeactivate }: { vehicle: any; driverId: string
                     View Document
                   </a>
                 )}
+                {cofDoc.approvedAt && (
+                  <p className="text-green-600">
+                    Approved {new Date(cofDoc.approvedAt).toLocaleDateString()}
+                    {cofDoc.approvedByName && ` by ${cofDoc.approvedByName}`}
+                  </p>
+                )}
+                {cofDoc.rejectionReason && (
+                  <p className="text-red-600">Rejected: {cofDoc.rejectionReason}</p>
+                )}
+                {renderDocActions(cofDoc)}
               </div>
             ) : (
               <p className="text-xs text-gray-400">No COF document uploaded</p>
@@ -705,6 +817,16 @@ function VehicleCard({ vehicle, onDeactivate }: { vehicle: any; driverId: string
                     View Document
                   </a>
                 )}
+                {insuranceDoc.approvedAt && (
+                  <p className="text-green-600">
+                    Approved {new Date(insuranceDoc.approvedAt).toLocaleDateString()}
+                    {insuranceDoc.approvedByName && ` by ${insuranceDoc.approvedByName}`}
+                  </p>
+                )}
+                {insuranceDoc.rejectionReason && (
+                  <p className="text-red-600">Rejected: {insuranceDoc.rejectionReason}</p>
+                )}
+                {renderDocActions(insuranceDoc)}
               </div>
             ) : (
               <p className="text-xs text-gray-400">No insurance document uploaded</p>
