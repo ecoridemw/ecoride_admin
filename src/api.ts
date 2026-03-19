@@ -684,7 +684,7 @@ function mapVehicleRequestToUi(request: VehicleRequestsListResponse['requests'][
 }
 
 export async function getVehicleRequests(status?: 'pending' | 'approved' | 'rejected'): Promise<DriverVehicleRequest[]> {
-  const response = await api.get<VehicleRequestsListResponse>('/VehicleRequests', {
+  const response = await api.get<VehicleRequestsListResponse>('/vehicle-requests', {
     params: {
       status,
       page: 1,
@@ -698,12 +698,12 @@ export async function getVehicleRequests(status?: 'pending' | 'approved' | 'reje
 }
 
 export async function getVehicleRequest(id: string): Promise<DriverVehicleRequest> {
-  const response = await api.get<VehicleRequestsListResponse['requests'][number]>(`/VehicleRequests/${id}`);
+  const response = await api.get<VehicleRequestsListResponse['requests'][number]>(`/vehicle-requests/${id}`);
   return mapVehicleRequestToUi(response.data);
 }
 
 export async function reviewVehicleRequest(id: string, data: VehicleRequestApproval): Promise<DriverVehicleRequest> {
-  const response = await api.post<VehicleRequestsListResponse['requests'][number]>(`/VehicleRequests/${id}/review`, data);
+  const response = await api.post<VehicleRequestsListResponse['requests'][number]>(`/vehicle-requests/${id}/review`, data);
   return mapVehicleRequestToUi(response.data);
 }
 
@@ -1191,6 +1191,53 @@ export async function deactivateFleetDriver(driverId: string, request: Deactivat
 export async function requestDriverRegistration(request: RequestDriverRegistrationDto): Promise<{ requestId: string }> {
   const response = await api.post<{ message: string; requestId: string }>('/fleets/manager/drivers/request', request);
   return { requestId: response.data.requestId };
+}
+
+// =====================================================
+// System Configurations
+// =====================================================
+
+export interface SystemConfiguration {
+  id: string;
+  key: string;
+  value: string;
+  description: string;
+  dataType: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateUpdateSystemConfigurationDto {
+  key: string;
+  value: string;
+  description: string;
+  dataType: string;
+  isActive: boolean;
+}
+
+export async function getSystemConfigurations(): Promise<SystemConfiguration[]> {
+  const res = await api.get<SystemConfiguration[]>('/admin/system-configurations');
+  return res.data;
+}
+
+export async function getSystemConfiguration(key: string): Promise<SystemConfiguration> {
+  const res = await api.get<SystemConfiguration>(`/admin/system-configurations/${key}`);
+  return res.data;
+}
+
+export async function createSystemConfiguration(dto: CreateUpdateSystemConfigurationDto): Promise<SystemConfiguration> {
+  const res = await api.post<SystemConfiguration>('/admin/system-configurations', dto);
+  return res.data;
+}
+
+export async function updateSystemConfiguration(key: string, dto: CreateUpdateSystemConfigurationDto): Promise<SystemConfiguration> {
+  const res = await api.put<SystemConfiguration>(`/admin/system-configurations/${key}`, dto);
+  return res.data;
+}
+
+export async function deleteSystemConfiguration(key: string): Promise<void> {
+  await api.delete(`/admin/system-configurations/${key}`);
 }
 
 export default api;
