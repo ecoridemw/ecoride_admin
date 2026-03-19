@@ -147,6 +147,10 @@ export interface Vehicle {
 export interface VehicleDocument {
   id: string;
   vehicleId: string;
+  driverId?: string;
+  driverName?: string;
+  vehicleMakeModel?: string;
+  vehiclePlateNumber?: string;
   documentType: 'cof' | 'insurance';
   status: 'valid' | 'expiring_soon' | 'expired' | 'pending_review';
   // COF fields

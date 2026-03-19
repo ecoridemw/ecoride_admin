@@ -1009,6 +1009,14 @@ export async function addOrUpdateDocument(
 }
 
 /**
+ * Get all pending compliance documents across the system
+ */
+export async function getPendingDocuments(): Promise<VehicleDocument[]> {
+  const response = await api.get<VehicleDocument[]>('/compliance/documents/pending');
+  return response.data;
+}
+
+/**
  * Approve or reject a compliance document
  */
 export async function approveDocument(
