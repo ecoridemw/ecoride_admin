@@ -49,6 +49,13 @@ import type {
   ReactivateDriverRequest,
   FinanceSummaryResponse,
   PaymentProviderAdmin,
+  AdminPaymentsListResponse,
+  AdminVerifyPaymentsRequest,
+  AdminVerifyPaymentsResponse,
+  AdminAccreditPaymentResponse,
+  AdminDisbursementsListResponse,
+  AdminBankDisbursementBreakdownResponse,
+  BankDto,
 } from './types';
 
 function stripTrailingSlash(url: string) {
@@ -203,6 +210,84 @@ export async function setPaymentProviderActive(code: string, isActive: boolean):
     `/admin/finances/payment-providers/${encodeURIComponent(code)}/active`,
     { isActive }
   );
+  return response.data;
+}
+
+export async function getAdminPayments(params?: {
+  fromUtc?: string;
+  toUtc?: string;
+  status?: string;
+  intent?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<AdminPaymentsListResponse> {
+  const query = new URLSearchParams();
+  if (params?.fromUtc) query.set('fromUtc', params.fromUtc);
+  if (params?.toUtc) query.set('toUtc', params.toUtc);
+  if (params?.status) query.set('status', params.status);
+  if (params?.intent) query.set('intent', params.intent);
+  if (params?.page) query.set('page', String(params.page));
+  if (params?.pageSize) query.set('pageSize', String(params.pageSize));
+
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  const response = await api.get<AdminPaymentsListResponse>(`/admin/finances/payments${suffix}`);
+  return response.data;
+}
+
+export async function verifyAdminPayments(data: AdminVerifyPaymentsRequest): Promise<AdminVerifyPaymentsResponse> {
+  const response = await api.post<AdminVerifyPaymentsResponse>(`/admin/finances/payments/verify`, data);
+  return response.data;
+}
+
+export async function accreditAdminPayment(paymentId: string): Promise<AdminAccreditPaymentResponse> {
+  const response = await api.post<AdminAccreditPaymentResponse>(
+    `/admin/finances/payments/${encodeURIComponent(paymentId)}/accredit`
+  );
+  return response.data;
+}
+
+export async function getAdminDisbursements(params?: {
+  fromUtc?: string;
+  toUtc?: string;
+  status?: string;
+  methodType?: string;
+  providerCode?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<AdminDisbursementsListResponse> {
+  const query = new URLSearchParams();
+  if (params?.fromUtc) query.set('fromUtc', params.fromUtc);
+  if (params?.toUtc) query.set('toUtc', params.toUtc);
+  if (params?.status) query.set('status', params.status);
+  if (params?.methodType) query.set('methodType', params.methodType);
+  if (params?.providerCode) query.set('providerCode', params.providerCode);
+  if (params?.page) query.set('page', String(params.page));
+  if (params?.pageSize) query.set('pageSize', String(params.pageSize));
+
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  const response = await api.get<AdminDisbursementsListResponse>(`/admin/finances/disbursements${suffix}`);
+  return response.data;
+}
+
+export async function getAdminBankDisbursementBreakdown(params?: {
+  fromUtc?: string;
+  toUtc?: string;
+  status?: string;
+}): Promise<AdminBankDisbursementBreakdownResponse> {
+  const query = new URLSearchParams();
+  if (params?.fromUtc) query.set('fromUtc', params.fromUtc);
+  if (params?.toUtc) query.set('toUtc', params.toUtc);
+  if (params?.status) query.set('status', params.status);
+
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  const response = await api.get<AdminBankDisbursementBreakdownResponse>(
+    `/admin/finances/disbursements/banks-breakdown${suffix}`
+  );
+  return response.data;
+}
+
+export async function getMalawiBanks(): Promise<BankDto[]> {
+  const response = await api.get<BankDto[]>(`/payments/banks/malawi`);
   return response.data;
 }
 

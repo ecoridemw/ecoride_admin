@@ -19,6 +19,8 @@ import CorporateAdminDashboardPage from './pages/CorporateAdminDashboardPage';
 import CorporateAdminRidesPage from './pages/CorporateAdminRidesPage';
 import FleetManagerDashboardPage from './pages/FleetManagerDashboardPage';
 import FinancesPage from './pages/FinancesPage';
+import PaymentsHistoryPage from './pages/PaymentsHistoryPage';
+import DisbursementsPage from './pages/DisbursementsPage';
 import SystemConfigsPage from './pages/SystemConfigsPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -80,6 +82,8 @@ function AppRoutes() {
         <Route path="drivers/:id" element={<DriverDetailPage />} />
         <Route path="promotions" element={<PromotionsPage />} />
         <Route path="finances" element={<FinancesPage />} />
+        <Route path="finances/payments" element={<PaymentsHistoryPage />} />
+        <Route path="finances/disbursements" element={<DisbursementsPage />} />
         <Route path="vehicle-requests" element={<VehicleApprovalsPage />} />
         <Route path="fleets" element={<FleetsPage />} />
         <Route path="corporate" element={<CorporatePage />} />

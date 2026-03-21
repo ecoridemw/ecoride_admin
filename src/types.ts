@@ -891,3 +891,105 @@ export interface FinanceSummaryResponse {
   promosDiscountsReferrals: DiscountReferralKpi;
   mobileMoneyProviders: PaymentProviderAdmin[];
 }
+
+export interface AdminPaymentListItem {
+  paymentId: string;
+  userId: string;
+  userEmail?: string | null;
+  userPhone?: string | null;
+  userName: string;
+  rideId?: string | null;
+
+  intent: string;
+  paymentType: string;
+  providerCode?: string | null;
+
+  amount: number;
+  currency: string;
+
+  status: string;
+  statusMessage?: string | null;
+  txRef?: string | null;
+  txId?: string | null;
+
+  createdAt: string;
+  completedAt?: string | null;
+
+  isWalletAccredited: boolean;
+  canVerify: boolean;
+  canAccredit: boolean;
+}
+
+export interface AdminPaymentsListResponse {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  items: AdminPaymentListItem[];
+}
+
+export interface AdminVerifyPaymentsRequest {
+  paymentIds: string[];
+}
+
+export interface AdminPaymentVerifyResult {
+  paymentId: string;
+  success: boolean;
+  error?: string | null;
+}
+
+export interface AdminVerifyPaymentsResponse {
+  results: AdminPaymentVerifyResult[];
+}
+
+export interface AdminAccreditPaymentResponse {
+  paymentId: string;
+  accredited: boolean;
+  message: string;
+}
+
+export interface AdminDisbursementListItem {
+  id: string;
+  kind: string;
+  status: string;
+
+  userId?: string | null;
+  userEmail?: string | null;
+  userPhone?: string | null;
+  userName?: string | null;
+
+  methodType: string;
+  providerCode?: string | null;
+  providerName?: string | null;
+
+  amount: number;
+  currency: string;
+
+  rideId?: string | null;
+  paymentId?: string | null;
+
+  reference?: string | null;
+  createdAt: string;
+}
+
+export interface AdminDisbursementsListResponse {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  items: AdminDisbursementListItem[];
+}
+
+export interface AdminBankDisbursementBreakdownItem {
+  bankUuid: string;
+  bankName?: string | null;
+  totalAmount: number;
+  count: number;
+}
+
+export interface AdminBankDisbursementBreakdownResponse {
+  items: AdminBankDisbursementBreakdownItem[];
+}
+
+export interface BankDto {
+  uuid: string;
+  name: string;
+}

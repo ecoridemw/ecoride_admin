@@ -3,6 +3,7 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { getFinanceSummary, setPaymentProviderActive } from '../api';
 import { useAuth } from '../context/AuthContext';
 import type { FinanceSummaryResponse, PaymentMethodBreakdown, PaymentProviderAdmin } from '../types';
+import { useNavigate } from 'react-router-dom';
 
 function formatMoney(amount: number, currency = 'MWK') {
   try {
@@ -32,6 +33,7 @@ function KpiCard({ title, subtitle, value, hint }: { title: string; subtitle?: s
 
 export default function FinancesPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const isAdminTier = user?.role === 'admin' && (user?.adminRole === 'admin' || user?.adminRole === 'super_admin');
 
@@ -109,6 +111,12 @@ export default function FinancesPage() {
         </div>
 
         <div className="flex gap-2">
+          <button className="px-3 py-2 border bg-white border-gray-300" onClick={() => navigate('/finances/payments')}>
+            Payments history
+          </button>
+          <button className="px-3 py-2 border bg-white border-gray-300" onClick={() => navigate('/finances/disbursements')}>
+            Disbursements
+          </button>
           <button
             className={`px-3 py-2 border ${rangeDays === 7 ? 'bg-black text-white border-black' : 'bg-white border-gray-300'}`}
             onClick={() => setRangeDays(7)}
