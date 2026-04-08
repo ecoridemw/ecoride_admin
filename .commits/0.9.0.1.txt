@@ -1,0 +1,22 @@
+Ecoride Admin v0.9.0.1 Release Notes
+Release Date: April 8, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.0.1] - 2026-04-08
+
+### Fixes
+
+- Mostly security fixes due to vite vulnerabilities (simple-git, react, axios)
+- Updated vite and all other subpackages to latest versions, and fixed all resulting type errors and breaking changes (e.g. react-refresh plugin is now built-in to vite, so removed the old one)
+- Updated all other dependencies to latest versions, and fixed all resulting type errors and breaking changes
+- Regressed version numbering, will start with 0.6.4.2 and develop frm there, the driver-admin is far behind the other apps
+- Removed from ecoride monorepo, as is now own repo
+
+## Corresponding Versions
+
+- Driver App: v1.0.11 (in development, not released yet, latest dev is v1.0.10.14)
+- Rider App: v1.0.13 (in development, not released yet, latest dev is v1.0.12.10)
+- Ecoride API + Backend: v0.9.8-alpha (released April 4, 2026)

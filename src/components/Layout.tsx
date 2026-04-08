@@ -148,7 +148,7 @@ export default function Layout() {
         {/* Connection Status */}
         <div className={`px-4 py-3 border-b border-white/20 ${sidebarCollapsed ? 'px-2' : ''}`}>
           <div className="flex items-center gap-2" title={isConnected ? 'Real-time updates active' : 'Connecting...'}>
-            <span className={`w-2 h-2 ${isConnected ? 'bg-[#00FF00]' : 'bg-yellow-500 animate-pulse'}`}></span>
+            <span className={`w-4 h-4 ${isConnected ? 'bg-[#00FF00]' : 'bg-yellow-500 animate-pulse'}`}></span>
             {!sidebarCollapsed && (
               <span className="text-xs text-gray-400">{isConnected ? 'Live' : 'Connecting...'}</span>
             )}

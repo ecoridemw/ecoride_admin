@@ -273,7 +273,7 @@ export default function LoginPage() {
             </div> */}
 
             <p className="mt-4 text-center text-base text-white/80">
-              Ecoride Admin Portal App v0.6.4-alpha
+              Ecoride Admin Portal App v0.9.0.1-
             </p>
           </div>
         </div>

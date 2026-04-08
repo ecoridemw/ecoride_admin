@@ -132,4 +132,4 @@ Only users with the `admin` role can access the admin API endpoints. With the mu
 
 ## Version
 
-**0.9.5-alpha**
+**0.9.9-alpha**

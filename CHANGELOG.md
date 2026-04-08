@@ -6,15 +6,35 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Driver Admin Portal Changelog](#ecoride-driver-admin-portal-changelog)
   - [Contents](#contents)
-  - [\[0.9.0-alpha\] - 2026-06-15](#090-alpha---2026-06-15)
+  - [\[0.9.0.1\] - 2026-04-08](#0901---2026-04-08)
+    - [Fixes](#fixes)
+  - [Corresponding Versions](#corresponding-versions)
+  - [\[0.9.0-alpha\] - 2026-02-15](#090-alpha---2026-02-15)
     - [Multi-Role System Support](#multi-role-system-support)
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
-    - [Fixes](#fixes)
+    - [Fixes](#fixes-1)
 
 ---
 
-## [0.9.0-alpha] - 2026-06-15
+## [0.9.0.1] - 2026-04-08
+
+### Fixes
+
+- Mostly security fixes due to vite vulnerabilities (simple-git, react, axios)
+- Updated vite and all other subpackages to latest versions, and fixed all resulting type errors and breaking changes (e.g. react-refresh plugin is now built-in to vite, so removed the old one)
+- Updated all other dependencies to latest versions, and fixed all resulting type errors and breaking changes
+- Regressed version numbering, will start with 0.6.4.2 and develop frm there, the driver-admin is far behind the other apps
+
+## Corresponding Versions
+
+- Driver App: v1.0.11 (in development, not released yet, latest dev is v1.0.10.14)
+- Rider App: v1.0.13 (in development, not released yet, latest dev is v1.0.12.10)
+- Ecoride API + Backend: v0.9.8-alpha (released April 4, 2026)
+
+---
+
+## [0.9.0-alpha] - 2026-02-15
 
 ### Multi-Role System Support
 
