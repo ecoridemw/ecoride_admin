@@ -367,7 +367,7 @@ export default function LoginPage() {
               <div className="text-center mb-6">
                 <h1 className="text-2xl sm:text-xl font-bold text-gray-900">Admin Portal</h1>
                 {loginChallenge ? (
-                  <div className="mt-3 space-y-2">
+                  <div className="space-y-2">
                     <p className="text-gray-600">
                       Verify your login attempt by entering the OTP we sent to <span className="font-medium text-gray-900">{challengeDestination}</span>
                     </p>
@@ -376,7 +376,7 @@ export default function LoginPage() {
                     </div>
                   </div>
                 ) : (
-                  <p className="text-gray-500 mt-2">Sign in to manage your fleet</p>
+                  <p className="text-gray-500">Sign in to manage your fleet</p>
                 )}
               </div>
 
