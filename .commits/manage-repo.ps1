@@ -248,19 +248,47 @@ function Invoke-GitPush {
     param(
         [string]$Remote,
         [string]$Branch,
-        [string]$Deploy
+        [string]$Deploy,
+        [int]$Retries = 3,
+        [int]$RetryDelaySeconds = 10
     )
-    
-    Write-Info "Pushing to $Remote/$Branch..."
-    git push $Remote $Branch
-    
-    if ($LASTEXITCODE -eq 0) {
-        Write-Success "Pushed to $Remote/$Branch successfully"
-        return $true
-    } else {
-        Write-Error "Failed to push to $Remote/$Branch"
-        return $false
+
+    for ($attempt = 1; $attempt -le $Retries; $attempt++) {
+        Write-Info "Pushing to $Remote/$Branch... (attempt $attempt of $Retries)"
+        git push $Remote $Branch
+
+        if ($LASTEXITCODE -eq 0) {
+            Write-Success "Pushed to $Remote/$Branch successfully"
+            return $true
+        }
+
+        if ($attempt -lt $Retries) {
+            Write-Warning "Push failed. Waiting $RetryDelaySeconds seconds before retrying..."
+            Start-Sleep -Seconds $RetryDelaySeconds
+        }
     }
+
+    Write-Error "Failed to push to $Remote/$Branch after $Retries attempts"
+    return $false
+}
+
+function Get-RepositoryWebUrl {
+    param([string]$Remote = 'origin')
+
+    $remoteUrl = git remote get-url $Remote 2>$null
+    if ([string]::IsNullOrWhiteSpace($remoteUrl)) {
+        return $null
+    }
+
+    if ($remoteUrl -match '^https://github.com/(?<owner>[^/]+)/(?<repo>[^/]+?)(\.git)?$') {
+        return "https://github.com/$($Matches.owner)/$($Matches.repo)"
+    }
+
+    if ($remoteUrl -match '^git@github\.com:(?<owner>[^/]+)/(?<repo>[^/]+?)(\.git)?$') {
+        return "https://github.com/$($Matches.owner)/$($Matches.repo)"
+    }
+
+    return $null
 }
 
 # Set back to private automatically after public deployment (if needed)
@@ -335,7 +363,7 @@ function Invoke-Release {
     if ($Deploy -eq "public") {
         if (-not (Set-RepoPublic)) { return }
     }
-    if (-not (Invoke-GitPush -Remote $Remote -Branch $Branch)) { return }
+     if (-not (Invoke-GitPush -Remote $Remote -Branch $Branch -Deploy $Deploy)) { return }
     if (-not (Invoke-GitTag -VersionNumber $VersionNumber -Remote $Remote)) { return }
     if ($Release -eq "private") {
        if(-not (Set-RepoPrivate -Sleep 180)) { return }
@@ -347,7 +375,12 @@ function Invoke-Release {
     Write-Host "========================================" -ForegroundColor Green
     Write-Host ""
     Write-Info "View release on GitHub:"
-    Write-Host "  https://github.com/computemore/ecoride_driver/releases/tag/$VersionNumber" -ForegroundColor Cyan
+    $repoUrl = Get-RepositoryWebUrl -Remote $Remote
+    if ($repoUrl) {
+        Write-Host "  $repoUrl/releases/tag/$VersionNumber" -ForegroundColor Cyan
+    } else {
+        Write-Host "  Unable to determine repository URL from remote '$Remote'" -ForegroundColor Yellow
+    }
     Write-Host ""
 }
 
