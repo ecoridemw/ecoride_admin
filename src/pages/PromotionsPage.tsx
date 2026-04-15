@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getPromotions, createPromotion, updatePromotion, deletePromotion } from '../api';
 import type { Promotion, CreatePromotionRequest, UpdatePromotionRequest, PromotionDiscountType } from '../types';
+import { formatDate, formatDateForInput, formatLocalDateTimeForInput } from '../utils/formatters';
 
 type ModalMode = 'closed' | 'create' | 'edit' | 'view';
 
@@ -39,31 +40,8 @@ const defaultFormData: PromotionFormData = {
   isReferralPromo: false,
 };
 
-function pad2(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-function formatLocalDateTimeForInput(date: Date): string {
-  const y = date.getFullYear();
-  const m = pad2(date.getMonth() + 1);
-  const d = pad2(date.getDate());
-  const hh = pad2(date.getHours());
-  const mm = pad2(date.getMinutes());
-  return `${y}-${m}-${d}T${hh}:${mm}`;
-}
-
-function formatDate(dateStr: string | undefined): string {
-  if (!dateStr) return 'No expiry';
-  const date = new Date(dateStr);
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function formatDateForInput(dateStr: string | undefined): string {
-  if (!dateStr) return '';
-  const date = new Date(dateStr);
-  if (Number.isNaN(date.getTime())) return '';
-  return formatLocalDateTimeForInput(date);
-}
+const formatPromotionDate = (dateStr: string | undefined) =>
+  formatDate(dateStr, { locale: 'en-GB', emptyText: 'No expiry' });
 
 function splitLocalDateTime(value: string): { date: string; time: string } {
   if (!value) return { date: '', time: '' };
@@ -268,10 +246,10 @@ export default function PromotionsPage() {
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Promotions & Discounts</h1>
-          <p className="text-sm sm:text-base text-gray-500 mt-1">
+          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Promotions & Discounts</h1>
+          <p className="text-xs text-gray-600">
             Manage promotional codes and discount programs
           </p>
         </div>
@@ -284,28 +262,28 @@ export default function PromotionsPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
         <div className="card">
-          <div className="text-sm font-medium text-gray-500">Total Promotions</div>
-          <div className="mt-1 text-2xl font-bold text-gray-900">{promotions.length}</div>
+          <div className="text-xs font-medium text-gray-500">Total Promotions</div>
+          <div className="mt-1 text-xl font-bold text-gray-900">{promotions.length}</div>
         </div>
         <div className="card">
-          <div className="text-sm font-medium text-gray-500">Active Promotions</div>
-          <div className="mt-1 text-2xl font-bold text-green-600">{activeCount}</div>
+          <div className="text-xs font-medium text-gray-500">Active Promotions</div>
+          <div className="mt-1 text-xl font-bold text-green-600">{activeCount}</div>
         </div>
         <div className="card">
-          <div className="text-sm font-medium text-gray-500">Expired</div>
-          <div className="mt-1 text-2xl font-bold text-red-600">{expiredCount}</div>
+          <div className="text-xs font-medium text-gray-500">Expired</div>
+          <div className="mt-1 text-xl font-bold text-red-600">{expiredCount}</div>
         </div>
         <div className="card">
-          <div className="text-sm font-medium text-gray-500">Total Uses</div>
-          <div className="mt-1 text-2xl font-bold text-blue-600">{totalUsage}</div>
+          <div className="text-xs font-medium text-gray-500">Total Uses</div>
+          <div className="mt-1 text-xl font-bold text-blue-600">{totalUsage}</div>
         </div>
       </div>
 
       {/* Filters */}
       <div className="flex items-center gap-4 mb-6">
-        <label className="flex items-center gap-2 text-sm text-gray-700">
+        <label className="flex items-center gap-2 text-xs text-gray-700">
           <input
             type="checkbox"
             checked={includeInactive}
@@ -369,14 +347,14 @@ export default function PromotionsPage() {
                           <span className="text-2xl mr-3">{promo.icon || '🎉'}</span>
                           <div>
                             <div className="font-medium text-gray-900">{promo.title}</div>
-                            <div className="text-sm text-gray-500 max-w-xs truncate">
+                            <div className="text-xs text-gray-500 max-w-xs truncate">
                               {promo.description}
                             </div>
                           </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <code className="px-2 py-1 bg-gray-100 rounded text-sm font-mono">
+                        <code className="px-2 py-1 bg-gray-100 rounded text-xs font-mono">
                           {promo.code}
                         </code>
                       </td>
@@ -385,7 +363,7 @@ export default function PromotionsPage() {
                           {getDiscountBadge(promo.discountType, promo.discountValue)}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-900">
                         {promo.usageCount}
                         {promo.totalMaxUses && (
                           <span className="text-gray-500">/{promo.totalMaxUses}</span>
@@ -398,10 +376,10 @@ export default function PromotionsPage() {
                           {status.text}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {formatDate(promo.expiresAt)}
+                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">
+                        {formatPromotionDate(promo.expiresAt)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-xs font-medium">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => openViewModal(promo)}
@@ -488,32 +466,32 @@ export default function PromotionsPage() {
                     <span className="text-4xl">{selectedPromotion.icon || '🎉'}</span>
                     <div>
                       <h4 className="text-xl font-semibold text-gray-900">{selectedPromotion.title}</h4>
-                      <code className="text-sm bg-gray-100 px-2 py-1 rounded">{selectedPromotion.code}</code>
+                      <code className="text-xs bg-gray-100 px-2 py-1 rounded">{selectedPromotion.code}</code>
                     </div>
-                    <span className={`ml-auto px-3 py-1 rounded-full text-sm font-medium ${getStatusBadge(selectedPromotion).className}`}>
+                    <span className={`ml-auto px-3 py-1 rounded-full text-xs font-medium ${getStatusBadge(selectedPromotion).className}`}>
                       {getStatusBadge(selectedPromotion).text}
                     </span>
                   </div>
-                  <p className="text-gray-600">{selectedPromotion.description}</p>
+                  <p className="text-xs text-gray-600">{selectedPromotion.description}</p>
                   <div className="grid grid-cols-2 gap-4 pt-4 border-t">
                     <div>
-                      <div className="text-sm text-gray-500">Discount</div>
+                      <div className="text-xs text-gray-500">Discount</div>
                       <div className="font-medium">{getDiscountBadge(selectedPromotion.discountType, selectedPromotion.discountValue)}</div>
                     </div>
                     {selectedPromotion.maxDiscount && (
                       <div>
-                        <div className="text-sm text-gray-500">Max Discount</div>
+                        <div className="text-xs text-gray-500">Max Discount</div>
                         <div className="font-medium">K{selectedPromotion.maxDiscount}</div>
                       </div>
                     )}
                     {selectedPromotion.minRideFare && (
                       <div>
-                        <div className="text-sm text-gray-500">Min Ride Fare</div>
+                        <div className="text-xs text-gray-500">Min Ride Fare</div>
                         <div className="font-medium">K{selectedPromotion.minRideFare}</div>
                       </div>
                     )}
                     <div>
-                      <div className="text-sm text-gray-500">Usage Count</div>
+                      <div className="text-xs text-gray-500">Usage Count</div>
                       <div className="font-medium">
                         {selectedPromotion.usageCount}
                         {selectedPromotion.totalMaxUses && ` / ${selectedPromotion.totalMaxUses}`}
@@ -521,24 +499,24 @@ export default function PromotionsPage() {
                     </div>
                     {selectedPromotion.maxUsesPerUser && (
                       <div>
-                        <div className="text-sm text-gray-500">Uses Per User</div>
+                        <div className="text-xs text-gray-500">Uses Per User</div>
                         <div className="font-medium">{selectedPromotion.maxUsesPerUser}</div>
                       </div>
                     )}
                     <div>
-                      <div className="text-sm text-gray-500">Starts At</div>
-                      <div className="font-medium">{formatDate(selectedPromotion.startsAt)}</div>
+                      <div className="text-xs text-gray-500">Starts At</div>
+                      <div className="font-medium">{formatPromotionDate(selectedPromotion.startsAt)}</div>
                     </div>
                     <div>
-                      <div className="text-sm text-gray-500">Expires At</div>
-                      <div className="font-medium">{formatDate(selectedPromotion.expiresAt)}</div>
+                      <div className="text-xs text-gray-500">Expires At</div>
+                      <div className="font-medium">{formatPromotionDate(selectedPromotion.expiresAt)}</div>
                     </div>
                     <div>
-                      <div className="text-sm text-gray-500">Eligible Ride Types</div>
+                      <div className="text-xs text-gray-500">Eligible Ride Types</div>
                       <div className="font-medium capitalize">{(selectedPromotion.eligibleRideTypes || 'all_normal').replace(/_/g, ' ')}</div>
                     </div>
                     <div>
-                      <div className="text-sm text-gray-500">Referral Promo</div>
+                      <div className="text-xs text-gray-500">Referral Promo</div>
                       <div className="font-medium">{selectedPromotion.isReferralPromo ? 'Yes' : 'No'}</div>
                     </div>
                   </div>
@@ -557,7 +535,7 @@ export default function PromotionsPage() {
               {(modalMode === 'create' || modalMode === 'edit') && (
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {formError && (
-                    <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-600 text-sm">
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-600 text-xs">
                       {formError}
                     </div>
                   )}
@@ -565,7 +543,7 @@ export default function PromotionsPage() {
                   <div className="grid grid-cols-2 gap-4">
                     {/* Code - only editable on create */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
                         Promo Code <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -581,7 +559,7 @@ export default function PromotionsPage() {
 
                     {/* Icon */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
                         Icon
                       </label>
                       <input
@@ -597,7 +575,7 @@ export default function PromotionsPage() {
 
                   {/* Title */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
                       Title <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -611,7 +589,7 @@ export default function PromotionsPage() {
 
                   {/* Description */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
                       Description
                     </label>
                     <textarea
@@ -626,7 +604,7 @@ export default function PromotionsPage() {
                   <div className="grid grid-cols-2 gap-4">
                     {/* Discount Type */}
                     <div>
-                      <label htmlFor="promoDiscountType" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="promoDiscountType" className="block text-xs font-medium text-gray-700 mb-1">
                         Discount Type <span className="text-red-500">*</span>
                       </label>
                       <select
@@ -643,7 +621,7 @@ export default function PromotionsPage() {
 
                     {/* Discount Value */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
                         Discount Value <span className="text-red-500">*</span>
                       </label>
                       <input
@@ -661,7 +639,7 @@ export default function PromotionsPage() {
                   <div className="grid grid-cols-2 gap-4">
                     {/* Max Discount */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
                         Max Discount (K)
                       </label>
                       <input
@@ -676,7 +654,7 @@ export default function PromotionsPage() {
 
                     {/* Min Ride Fare */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
                         Min Ride Fare (K)
                       </label>
                       <input
@@ -693,7 +671,7 @@ export default function PromotionsPage() {
                   <div className="grid grid-cols-2 gap-4">
                     {/* Max Uses Per User */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
                         Uses Per User
                       </label>
                       <input
@@ -708,7 +686,7 @@ export default function PromotionsPage() {
 
                     {/* Total Max Uses */}
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
                         Total Max Uses
                       </label>
                       <input
@@ -725,7 +703,7 @@ export default function PromotionsPage() {
                   <div className="grid grid-cols-2 gap-4">
                     {/* Starts At */}
                     <div>
-                      <label htmlFor="promoStartsAtDate" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="promoStartsAtDate" className="block text-xs font-medium text-gray-700 mb-1">
                         Starts At
                       </label>
                       <div className="grid grid-cols-2 gap-2">
@@ -757,7 +735,7 @@ export default function PromotionsPage() {
 
                     {/* Expires At */}
                     <div>
-                      <label htmlFor="promoExpiresAtDate" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="promoExpiresAtDate" className="block text-xs font-medium text-gray-700 mb-1">
                         Expires At
                       </label>
                       <div className="grid grid-cols-2 gap-2">
@@ -793,7 +771,7 @@ export default function PromotionsPage() {
 
                   {/* Eligible Ride Types */}
                   <div>
-                    <label htmlFor="promoEligibleRideTypes" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="promoEligibleRideTypes" className="block text-xs font-medium text-gray-700 mb-1">
                       Eligible Ride Types
                     </label>
                     <select
@@ -823,7 +801,7 @@ export default function PromotionsPage() {
                         onChange={(e) => setFormData({ ...formData, isReferralPromo: e.target.checked })}
                         className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                       />
-                      <label htmlFor="isReferralPromo" className="text-sm text-gray-700">
+                      <label htmlFor="isReferralPromo" className="text-xs text-gray-700">
                         This is a referral promotion (auto-granted to referred users)
                       </label>
                     </div>

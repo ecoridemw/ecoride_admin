@@ -6,6 +6,13 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Driver Admin Portal Changelog](#ecoride-driver-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.0.2\] - 2026-04-15](#0902---2026-04-15)
+    - [Dashboard polish](#dashboard-polish)
+    - [Styling foundation](#styling-foundation)
+    - [Cleanup and reuse](#cleanup-and-reuse)
+    - [Secure admin sign-in](#secure-admin-sign-in)
+    - [Verification](#verification)
+    - [Future](#future)
   - [\[0.9.0.1\] - 2026-04-08](#0901---2026-04-08)
     - [Fixes](#fixes)
   - [Corresponding Versions](#corresponding-versions)
@@ -14,6 +21,41 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.0.2] - 2026-04-15
+
+### Dashboard polish
+
+- Replaced the old square-corner admin look with a shared ~20px rounded system across cards, panels, filters, buttons, inputs, alerts, modals, and table shells.
+- Refreshed the admin shell with rounded sidebar/navigation surfaces, softer panel layering, and a cleaner desktop dashboard frame.
+- Updated the login experience to match the new visual language with rounded feature tiles, a refined sign-in card, and stronger glass/overlay treatment.
+
+### Styling foundation
+
+- Removed the global square-corner override from the admin stylesheet and introduced shared surface helpers, radius tokens, and spinner rounding.
+- Normalized common rounded Tailwind utilities so existing rounded controls now resolve to the new admin radius consistently.
+- Updated dashboard chart tooltip styling and rounded data bars to better match the new UI system.
+
+### Cleanup and reuse
+
+- Consolidated repeated money/date/status formatting logic into shared helpers in `src/utils/formatters.ts`.
+- Reconciled duplicated formatter logic across dashboard, finance, promotions, corporate, fleets, and vehicle approval flows.
+
+### Secure admin sign-in
+
+- Converted admin email/password sign-in into a two-step flow that keeps the user on the same page until OTP verification succeeds.
+- Added a 6-digit OTP entry interface with a 5-minute expiry window, a 60-second resend cooldown, and a recovery path to restart with another email.
+- Updated the admin auth client and context to use the backend login challenge contract so tokens are only persisted after successful OTP verification.
+
+### Verification
+
+- Production build verified successfully with `npm run build` on April 15, 2026.
+
+### Future
+
+- Dashboard layout (dat views) need major work in the Finaces and Dashboard tabs
 
 ---
 

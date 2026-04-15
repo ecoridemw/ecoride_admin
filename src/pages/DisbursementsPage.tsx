@@ -10,28 +10,7 @@ import type {
   AdminDisbursementsListResponse,
   BankDto,
 } from '../types';
-
-function formatMoney(amount: number, currency = 'MWK') {
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
-  } catch {
-    return `${currency} ${amount.toFixed(0)}`;
-  }
-}
-
-function dateStrToUtcIsoStart(dateStr: string | null): string | undefined {
-  if (!dateStr) return undefined;
-  const [y, m, d] = dateStr.split('-').map((p) => Number(p));
-  if (!y || !m || !d) return undefined;
-  return new Date(Date.UTC(y, m - 1, d, 0, 0, 0)).toISOString();
-}
-
-function dateStrToUtcIsoNextDay(dateStr: string | null): string | undefined {
-  if (!dateStr) return undefined;
-  const [y, m, d] = dateStr.split('-').map((p) => Number(p));
-  if (!y || !m || !d) return undefined;
-  return new Date(Date.UTC(y, m - 1, d + 1, 0, 0, 0)).toISOString();
-}
+import { dateStrToUtcIsoNextDay, dateStrToUtcIsoStart, formatMoney } from '../utils/formatters';
 
 export default function DisbursementsPage() {
   const [fromDate, setFromDate] = useState<string | null>(null);
@@ -87,7 +66,7 @@ export default function DisbursementsPage() {
         <div className="text-sm text-gray-600 mt-1">Payouts and ride refunds with date/status filtering.</div>
       </div>
 
-      <div className="bg-white border border-gray-200 p-4 space-y-4">
+      <div className="admin-panel p-4 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
             <div className="text-xs text-gray-500 uppercase tracking-wide">From</div>
@@ -173,7 +152,7 @@ export default function DisbursementsPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-gray-200">
+      <div className="admin-table-shell">
         <div className="p-4 border-b border-gray-200">
           <div className="font-semibold">Bank breakdown</div>
           <div className="text-sm text-gray-600 mt-1">Successful bank payouts grouped by bank.</div>
@@ -214,7 +193,7 @@ export default function DisbursementsPage() {
         )}
       </div>
 
-      <div className="bg-white border border-gray-200">
+      <div className="admin-table-shell">
         <div className="p-4 border-b border-gray-200 flex items-center justify-between gap-4 flex-wrap">
           <div className="text-sm text-gray-700">
             Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, totalCount)} of {totalCount}

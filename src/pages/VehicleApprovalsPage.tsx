@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getVehicleRequests, reviewVehicleRequest } from '../api';
 import type { DriverVehicleRequest, VehicleRequestStatus } from '../types';
+import { formatDate as formatAdminDate } from '../utils/formatters';
 
 type TabStatus = 'pending' | 'reviewed';
 
@@ -72,13 +73,7 @@ export default function VehicleApprovalsPage() {
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatAdminDate(dateStr, { locale: 'en-US', mode: 'dateTimeWithYear' });
   };
 
   const getStatusBadge = (status: VehicleRequestStatus) => {
@@ -115,19 +110,19 @@ export default function VehicleApprovalsPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Vehicle Requests</h1>
-        <p className="text-gray-600">Review and approve driver vehicle additions, updates, and removals</p>
+        <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Vehicle Requests</h1>
+        <p className="text-xs text-gray-600">Review and approve driver vehicle additions, updates, and removals</p>
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-gray-200">
-        <nav className="-mb-px flex space-x-8">
+      <div className="mb-6">
+        <div className="flex gap-3 pb-3">
           <button
             onClick={() => setActiveTab('pending')}
-            className={`py-4 px-1 border-b-2 font-medium text-sm ${
+            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
               activeTab === 'pending'
-                ? 'border-accent-600 text-accent-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                ? 'border-primary-600 bg-primary-50 text-primary-700'
+                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
             }`}
           >
             Pending
@@ -139,15 +134,15 @@ export default function VehicleApprovalsPage() {
           </button>
           <button
             onClick={() => setActiveTab('reviewed')}
-            className={`py-4 px-1 border-b-2 font-medium text-sm ${
+            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
               activeTab === 'reviewed'
-                ? 'border-accent-600 text-accent-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                ? 'border-primary-600 bg-primary-50 text-primary-700'
+                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
             }`}
           >
             Reviewed
           </button>
-        </nav>
+        </div>
       </div>
 
       {/* Loading */}
@@ -173,10 +168,10 @@ export default function VehicleApprovalsPage() {
               d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <h3 className="mt-2 text-sm font-medium text-gray-900">
+          <h3 className="mt-2 text-xs font-medium text-gray-900">
             {activeTab === 'pending' ? 'No pending requests' : 'No reviewed requests'}
           </h3>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-xs text-gray-500">
             {activeTab === 'pending'
               ? 'All vehicle requests have been processed.'
               : 'Vehicle requests you review will appear here.'}
@@ -209,7 +204,7 @@ export default function VehicleApprovalsPage() {
                     <h3 className="text-lg font-semibold text-gray-900">
                       {request.driverName || 'Unknown Driver'}
                     </h3>
-                    <p className="text-sm text-gray-600">
+                    <p className="text-xs text-gray-600">
                       Submitted {formatDate(request.createdAt)}
                     </p>
                   </div>
@@ -217,8 +212,8 @@ export default function VehicleApprovalsPage() {
                   {/* Vehicle details */}
                   {(request.make || request.vehicleCode) && (
                     <div className="bg-gray-50 rounded-lg p-4">
-                      <h4 className="text-sm font-medium text-gray-900 mb-2">Vehicle Details</h4>
-                      <div className="grid grid-cols-2 gap-2 text-sm">
+                      <h4 className="text-xs font-medium text-gray-900 mb-2">Vehicle Details</h4>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
                         {request.vehicleCode && (
                           <div>
                             <span className="text-gray-500">Code:</span>{' '}
@@ -273,7 +268,7 @@ export default function VehicleApprovalsPage() {
 
                   {/* Notes */}
                   {request.notes && (
-                    <div className="text-sm">
+                    <div className="text-xs">
                       <span className="text-gray-500">Notes:</span>{' '}
                       <span className="text-gray-700">{request.notes}</span>
                     </div>
@@ -282,7 +277,7 @@ export default function VehicleApprovalsPage() {
                   {/* Rejection reason */}
                   {request.status === 'rejected' && request.rejectionReason && (
                     <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-                      <p className="text-sm text-red-800">
+                      <p className="text-xs text-red-800">
                         <strong>Rejection reason:</strong> {request.rejectionReason}
                       </p>
                     </div>
@@ -290,7 +285,7 @@ export default function VehicleApprovalsPage() {
 
                   {/* Reviewed info */}
                   {request.reviewedAt && (
-                    <p className="text-sm text-gray-500">
+                    <p className="text-xs text-gray-500">
                       Reviewed {formatDate(request.reviewedAt)}
                       {request.reviewedByName && ` by ${request.reviewedByName}`}
                     </p>
@@ -303,14 +298,14 @@ export default function VehicleApprovalsPage() {
                     <button
                       onClick={() => handleApprove(request)}
                       disabled={approveMutation.isPending}
-                      className="flex-1 lg:flex-none px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium text-sm"
+                      className="flex-1 lg:flex-none px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium text-xs"
                     >
                       Approve
                     </button>
                     <button
                       onClick={() => openRejectModal(request)}
                       disabled={rejectMutation.isPending}
-                      className="flex-1 lg:flex-none px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium text-sm"
+                      className="flex-1 lg:flex-none px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium text-xs"
                     >
                       Reject
                     </button>
@@ -327,7 +322,7 @@ export default function VehicleApprovalsPage() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Reject Request</h3>
-            <p className="text-sm text-gray-600 mb-4">
+            <p className="text-xs text-gray-600 mb-4">
               Please provide a reason for rejecting this {selectedRequest.requestType} request from{' '}
               {selectedRequest.driverName || 'the driver'}.
             </p>
@@ -345,14 +340,14 @@ export default function VehicleApprovalsPage() {
                   setRejectionReason('');
                   setSelectedRequest(null);
                 }}
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-sm"
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
               >
                 Cancel
               </button>
               <button
                 onClick={handleReject}
                 disabled={!rejectionReason.trim() || rejectMutation.isPending}
-                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium text-sm"
+                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium text-xs"
               >
                 {rejectMutation.isPending ? 'Rejecting...' : 'Reject'}
               </button>

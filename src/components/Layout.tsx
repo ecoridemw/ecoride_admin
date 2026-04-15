@@ -10,7 +10,7 @@ import './Layout.css';
  * Admin Dashboard Layout with Left Sidebar Navigation
  * Design principles:
  * - Persistent left-hand navigation pane
- * - No border-radius (strictly rectangular containers)
+ * - Rounded, layered surfaces for better hierarchy
  * - Solid fill colors for active states, flat text for secondary
  * - Notification badges for pending approvals
  * - High-contrast, utility-first, professional logistics tool
@@ -105,11 +105,11 @@ export default function Layout() {
       : fullAdminNavItems;
 
   return (
-    <div className="min-h-screen bg-gray-100 flex">
+    <div className="min-h-screen bg-transparent lg:p-4 flex gap-4">
       {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div 
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-40 lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
@@ -121,6 +121,8 @@ export default function Layout() {
           ${sidebarCollapsed ? 'w-16' : 'w-64'}
           admin-header-bg text-white
           transform transition-all duration-200 ease-in-out
+          lg:rounded-[28px] lg:overflow-hidden lg:border lg:border-white/10
+          lg:shadow-[0_32px_90px_-56px_rgba(15,23,42,0.82)]
           ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         `}
       >
@@ -136,27 +138,27 @@ export default function Layout() {
           )}
           <button
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="p-2 hover:bg-gray-800 hidden lg:block"
+            className="p-1 rounded-[16px] hover:bg-white/10 hidden lg:block"
             title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={sidebarCollapsed ? 'M13 5l7 7-7 7M5 5l7 7-7 7' : 'M11 19l-7-7 7-7m8 14l-7-7 7-7'} />
             </svg>
           </button>
         </div>
 
         {/* Connection Status */}
-        <div className={`px-4 py-3 border-b border-white/20 ${sidebarCollapsed ? 'px-2' : ''}`}>
+        <div className={`px-6 py-3 border-b border-white/20 ${sidebarCollapsed ? 'px-6' : ''}`}>
           <div className="flex items-center gap-2" title={isConnected ? 'Real-time updates active' : 'Connecting...'}>
-            <span className={`w-4 h-4 ${isConnected ? 'bg-[#00FF00]' : 'bg-yellow-500 animate-pulse'}`}></span>
+            <span className={`${sidebarCollapsed ? 'w-3 h-3' : 'w-4 h-4'} rounded-full shadow-[0_0_0_4px_rgba(255,255,255,0.08)] ${isConnected ? 'bg-[#00FF00]' : 'bg-yellow-500 animate-pulse'}`}></span>
             {!sidebarCollapsed && (
-              <span className="text-xs text-gray-400">{isConnected ? 'Live' : 'Connecting...'}</span>
+              <span className="text-sm font-semibold text-[#00FF00]">{isConnected ? 'Live' : 'Connecting...'}</span>
             )}
           </div>
         </div>
 
         {/* Navigation Links */}
-        <nav className="flex-1 py-4 overflow-y-auto">
+        <nav className="flex-1 py-4 overflow-y-auto space-y-1">
           {navItems.map((item) => (
             <SidebarNavLink
               key={item.to}
@@ -170,14 +172,14 @@ export default function Layout() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} />
               </svg>
               {!sidebarCollapsed && (
-                <span className="flex-1 flex items-center justify-between">
+                <span className="flex-1 flex items-center justify-between text-xs font-medium">
                   <span>{item.label}</span>
                   {item.badge !== undefined && (
                     <span 
                       className={`
-                        min-w-[20px] h-5 px-1.5 flex items-center justify-center 
-                        text-xs font-bold text-white
-                        ${item.badge > 0 ? 'bg-[#FF0000]' : 'bg-green-600'}
+                        min-w-[20px] h-5.5 w-5,5 flex items-center justify-center rounded-full
+                        text-sm font-bold text-white
+                        ${item.badge > 0 ? 'bg-green-500' : 'bg-green-500'}
                       `}
                     >
                       {item.badge}
@@ -196,10 +198,10 @@ export default function Layout() {
         <div className={`border-t border-white/20 p-4 ${sidebarCollapsed ? 'p-2' : ''}`}>
           <button
             onClick={() => navigate('/account')}
-            className="w-full flex items-center gap-3 p-2 hover:bg-gray-800 transition-colors"
+            className="w-full flex items-center gap-3 p-0 rounded-[18px] hover:bg-white/10 transition-colors"
             title="Account settings"
           >
-            <div className="w-8 h-8 bg-gray-700 flex items-center justify-center flex-shrink-0 overflow-hidden">
+            <div className={`${sidebarCollapsed ? 'w-8 h-8' : 'w-8 h-8'} bg-gray-700 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden`}>
               {user?.profilePictureUrl ? (
                 <img src={user.profilePictureUrl} alt="" className="h-full w-full object-cover" />
               ) : (
@@ -221,12 +223,12 @@ export default function Layout() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 lg:rounded-[28px] lg:border lg:border-white/60 lg:bg-white/55 lg:backdrop-blur-sm lg:shadow-[0_32px_90px_-60px_rgba(15,23,42,0.38)]">
         {/* Mobile Header */}
-        <header className="lg:hidden h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4">
+        <header className="lg:hidden h-16 bg-white/95 backdrop-blur-sm border-b border-gray-200 flex items-center justify-between px-4">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="p-2 hover:bg-gray-100"
+            className="p-2 rounded-[14px] hover:bg-gray-100"
             aria-label="Open menu"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -241,7 +243,7 @@ export default function Layout() {
           </div>
           <button
             onClick={() => navigate('/account')}
-            className="p-2 hover:bg-gray-100"
+            className="p-2 rounded-[14px] hover:bg-gray-100"
             title="Account"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -251,7 +253,7 @@ export default function Layout() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-auto">
+        <main className="flex-1 overflow-auto lg:rounded-[28px]">
           <div className="p-4 sm:p-6 lg:p-8">
             <Outlet />
           </div>
@@ -284,10 +286,10 @@ function SidebarNavLink({
       className={({ isActive }) => {
         const computedIsActive = activeOverride ?? isActive;
         return `
-          relative flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors
+          relative mx-3 flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-[18px] transition-colors
           ${collapsed ? 'justify-center px-2' : ''}
           ${computedIsActive 
-            ? 'bg-[#FF0000] text-white' 
+            ? 'bg-[#FF0000] text-white shadow-[0_18px_40px_-26px_rgba(220,38,38,0.85)]' 
             : 'text-white/90 hover:bg-white/10 hover:text-white'
           }
         `;

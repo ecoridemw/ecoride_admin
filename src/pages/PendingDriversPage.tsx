@@ -113,45 +113,42 @@ export default function PendingDriversPage() {
   }
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-xl sm:text-xl md:text-2xl font-bold text-gray-900">Pending Approvals</h1>
-          <p className="text-sm sm:text-sm md:text-lg text-gray-500 mt-1">
-            Review and approve or reject driver registrations and compliance documents
-          </p>
-        </div>
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl sm:text-base md:text-xl font-bold text-gray-900">Pending Driver Approvals</h1>
+        <p className="text-xs text-gray-600">Review and approve or reject driver registrations and compliance documents</p>
       </div>
 
       {/* Tabs Navigation */}
-      <div className="mb-8 border-b border-gray-200">
-        <div className="flex gap-8">
+      <div className="mb-6 border-none border-gray-200">
+        <div className="flex gap-3 pb-3">
           <button
             onClick={() => setActiveTab('drivers')}
-            className={`py-3 px-1 font-medium text-sm transition-colors ${
+            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
               activeTab === 'drivers'
-                ? 'text-primary-600 border-b-2 border-primary-600'
-                : 'text-gray-600 hover:text-gray-900'
+                ? 'border-primary-600 bg-primary-50 text-primary-700'
+                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
             }`}
           >
             Driver Accounts
             {(data?.totalCount || 0) > 0 && (
-              <span className="ml-2 inline-flex items-center justify-center px-2 py-1 text-xs font-semibold leading-none text-white bg-yellow-500 rounded-full">
+              <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-xs font-semibold leading-none text-white bg-green-500 rounded-full">
                 {data?.totalCount}
               </span>
             )}
           </button>
           <button
             onClick={() => setActiveTab('documents')}
-            className={`py-3 px-1 font-medium text-sm transition-colors ${
+            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
               activeTab === 'documents'
-                ? 'text-primary-600 border-b-2 border-primary-600'
-                : 'text-gray-600 hover:text-gray-900'
+                ? 'border-primary-600 bg-primary-50 text-primary-700'
+                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
             }`}
           >
             Compliance Documents
             {(docsData?.length || 0) > 0 && (
-              <span className="ml-2 inline-flex items-center justify-center px-2 py-1 text-xs font-semibold leading-none text-white bg-yellow-500 rounded-full">
+              <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-xs font-semibold leading-none text-white bg-green-500 rounded-full">
                 {docsData?.length}
               </span>
             )}
@@ -164,7 +161,7 @@ export default function PendingDriversPage() {
         <div>
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-sm text-red-600">{error}</p>
+              <p className="text-xs text-red-600">{error}</p>
             </div>
           )}
 
@@ -187,7 +184,7 @@ export default function PendingDriversPage() {
                   d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
                 />
               </svg>
-              <h3 className="mt-2 text-lg font-medium text-gray-900">All caught up!</h3>
+              <h3 className="mt-2 text-base font-medium text-gray-900">All caught up!</h3>
               <p className="mt-1 text-gray-500">No pending driver approvals at this time.</p>
               <div className="mt-6">
                 <Link to="/drivers" className="btn-secondary">
@@ -209,7 +206,7 @@ export default function PendingDriversPage() {
                             className="w-14 h-14 rounded-full object-cover"
                           />
                         ) : (
-                          <span className="text-primary-700 font-medium text-lg">
+                          <span className="text-primary-700 font-medium text-base">
                             {driver.fullName
                               .split(' ')
                               .map((n) => n[0])
@@ -220,15 +217,15 @@ export default function PendingDriversPage() {
                       <div>
                         <Link
                           to={`/drivers/${driver.id}`}
-                          className="text-lg font-semibold text-gray-900 hover:text-primary-600"
+                          className="text-base font-semibold text-gray-900 hover:text-primary-600"
                         >
                           {driver.fullName}
                         </Link>
-                        <div className="text-sm text-gray-500 mt-1">
+                        <div className="text-xs text-gray-500 mt-1">
                           <span>{driver.email}</span>
                           {driver.phone && <span className="ml-3">{driver.phone}</span>}
                         </div>
-                        <div className="flex flex-wrap items-center gap-4 mt-3 text-sm">
+                        <div className="flex flex-wrap items-center gap-4 mt-3 text-xs">
                           <div>
                             <span className="text-gray-500">National ID:</span>{' '}
                             <span className="font-mono text-gray-900">{driver.nationalId || 'Not provided'}</span>
@@ -245,7 +242,7 @@ export default function PendingDriversPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <Link to={`/drivers/${driver.id}`} className="btn-secondary text-sm">
+                      <Link to={`/drivers/${driver.id}`} className="btn-secondary text-xs">
                         View Details
                       </Link>
                       {isSuperAdmin ? (
@@ -260,14 +257,14 @@ export default function PendingDriversPage() {
                                 approveMutation.mutate(driver.id);
                               }
                             }}
-                            className="btn-primary text-sm"
+                            className="btn-primary text-xs"
                             disabled={approveMutation.isPending}
                           >
                             {approveMutation.isPending ? 'Approving...' : 'Approve'}
                           </button>
                           <button
                             onClick={() => setRejectingDriverId(driver.id)}
-                            className="btn-danger text-sm"
+                            className="btn-danger text-xs"
                           >
                             Reject
                           </button>
@@ -282,7 +279,7 @@ export default function PendingDriversPage() {
                   {rejectingDriverId === driver.id && (
                     <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
                       <h4 className="font-medium text-red-800 mb-2">Reject {driver.fullName}</h4>
-                      <p className="text-sm text-red-600 mb-3">
+                      <p className="text-xs text-red-600 mb-3">
                         Please provide a reason for rejecting this registration. This will be sent to the driver.
                       </p>
                       <textarea
@@ -297,13 +294,13 @@ export default function PendingDriversPage() {
                             setRejectingDriverId(null);
                             setRejectReason('');
                           }}
-                          className="btn-secondary text-sm"
+                          className="btn-secondary text-xs"
                         >
                           Cancel
                         </button>
                         <button
                           onClick={() => handleRejectDriver(driver.id)}
-                          className="btn-danger text-sm"
+                          className="btn-danger text-xs"
                           disabled={rejectMutation.isPending || !rejectReason.trim()}
                         >
                           {rejectMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
@@ -323,7 +320,7 @@ export default function PendingDriversPage() {
         <div>
           {docError && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-sm text-red-600">{docError}</p>
+              <p className="text-xs text-red-600">{docError}</p>
             </div>
           )}
 
@@ -346,7 +343,7 @@ export default function PendingDriversPage() {
                   d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
                 />
               </svg>
-              <h3 className="mt-2 text-lg font-medium text-gray-900">All caught up!</h3>
+              <h3 className="mt-2 text-base font-medium text-gray-900">All caught up!</h3>
               <p className="mt-1 text-gray-500">No pending compliance documents at this time.</p>
             </div>
           ) : (
@@ -366,7 +363,7 @@ export default function PendingDriversPage() {
                           href={doc.cofPictureUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-2 text-primary-600 text-sm font-medium hover:text-primary-700 inline-flex items-center gap-1"
+                          className="mt-2 text-primary-600 text-xs font-medium hover:text-primary-700 inline-flex items-center gap-1"
                         >
                           View COF Document
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -390,7 +387,7 @@ export default function PendingDriversPage() {
                           href={doc.insurancePictureUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-2 text-primary-600 text-sm font-medium hover:text-primary-700 inline-flex items-center gap-1"
+                          className="mt-2 text-primary-600 text-xs font-medium hover:text-primary-700 inline-flex items-center gap-1"
                         >
                           View Insurance Document
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -405,7 +402,7 @@ export default function PendingDriversPage() {
                       </div>
                     ) : (
                       <div className="w-full h-40 bg-gray-100 rounded-lg flex items-center justify-center">
-                        <span className="text-gray-400 text-sm">No image available</span>
+                        <span className="text-gray-400 text-xs">No image available</span>
                       </div>
                     )}
                   </div>
@@ -422,7 +419,7 @@ export default function PendingDriversPage() {
                       </span>
                     </div>
 
-                    <div className="space-y-2 text-sm">
+                    <div className="space-y-2 text-xs">
                       <div>
                         <p className="text-gray-500 text-xs uppercase tracking-wide">Driver Name</p>
                         <p className="font-medium text-gray-900">{doc.driverName}</p>
@@ -432,7 +429,7 @@ export default function PendingDriversPage() {
                         <p className="text-gray-500 text-xs uppercase tracking-wide">Vehicle</p>
                         <p className="font-medium text-gray-900">
                           {doc.vehicleMakeModel}
-                          {doc.vehiclePlateNumber && <span className="text-gray-600"> • {doc.vehiclePlateNumber}</span>}
+                          {doc.vehiclePlateNumber && <span className="text-xs text-gray-600"> • {doc.vehiclePlateNumber}</span>}
                         </p>
                       </div>
 
@@ -463,14 +460,14 @@ export default function PendingDriversPage() {
                           <button
                             onClick={() => handleApproveDocument(doc.id)}
                             disabled={approveDocMutation.isPending}
-                            className="flex-1 btn-primary text-sm"
+                            className="flex-1 btn-primary text-xs"
                           >
                             {approveDocMutation.isPending ? 'Approving...' : 'Approve'}
                           </button>
                           <button
                             onClick={() => setRejectingDocId(doc.id)}
                             disabled={approveDocMutation.isPending}
-                            className="flex-1 btn-danger text-sm"
+                            className="flex-1 btn-danger text-xs"
                           >
                             Reject
                           </button>

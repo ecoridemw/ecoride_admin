@@ -1,5 +1,6 @@
 import axios from 'axios';
 import type {
+  AdminLoginChallenge,
   AuthResponse,
   User,
   Driver,
@@ -57,6 +58,21 @@ import type {
   AdminBankDisbursementBreakdownResponse,
   BankDto,
 } from './types';
+
+function toApiError(error: unknown, fallbackMessage: string): Error {
+  if (axios.isAxiosError(error)) {
+    const apiMessage = error.response?.data?.error ?? error.response?.data?.message;
+    if (typeof apiMessage === 'string' && apiMessage.trim()) {
+      return new Error(apiMessage);
+    }
+  }
+
+  if (error instanceof Error && error.message.trim()) {
+    return error;
+  }
+
+  return new Error(fallbackMessage);
+}
 
 function stripTrailingSlash(url: string) {
   return url.endsWith('/') ? url.slice(0, -1) : url;
@@ -121,7 +137,7 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && localStorage.getItem('admin_token')) {
       localStorage.removeItem('admin_token');
       localStorage.removeItem('admin_user');
       window.location.href = '/login';
@@ -135,14 +151,45 @@ api.interceptors.response.use(
 // =====================================================
 
 export async function login(email: string, password: string): Promise<AuthResponse> {
-  const response = await api.post<AuthResponse>('/auth/login', { email, password });
-  
-  // Verify user is admin
-  if (response.data.user.role !== 'admin') {
-    throw new Error('Access denied. Admin privileges required.');
+  try {
+    const response = await api.post<AuthResponse>('/auth/login', { email, password });
+
+    if (response.data.user.role !== 'admin') {
+      throw new Error('Access denied. Admin privileges required.');
+    }
+
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Login failed. Please check your credentials.');
   }
-  
-  return response.data;
+}
+
+export async function verifyAdminLoginOtp(challengeToken: string, otpCode: string): Promise<AuthResponse> {
+  try {
+    const response = await api.post<AuthResponse>('/auth/admin/verify-login-otp', {
+      challengeToken,
+      otpCode,
+    });
+
+    if (response.data.user.role !== 'admin') {
+      throw new Error('Access denied. Admin privileges required.');
+    }
+
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'OTP verification failed. Please try again.');
+  }
+}
+
+export async function resendAdminLoginOtp(challengeToken: string): Promise<AdminLoginChallenge> {
+  try {
+    const response = await api.post<AdminLoginChallenge>('/auth/admin/resend-login-otp', {
+      challengeToken,
+    });
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Unable to resend the OTP right now.');
+  }
 }
 
 // =====================================================

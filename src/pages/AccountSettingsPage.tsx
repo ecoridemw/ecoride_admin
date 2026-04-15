@@ -76,10 +76,10 @@ export default function AccountSettingsPage() {
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-4 mb-8">
+      <div className="flex items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-xl sm:text-xl md:text-2xl font-bold text-gray-900">Account Settings</h1>
-          <p className="text-sm sm:text-sm md:text-base text-gray-500 mt-1">
+          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Account Settings</h1>
+          <p className="text-xs text-gray-600">
             Manage your account, password, and privacy preferences.
           </p>
         </div>
@@ -98,30 +98,30 @@ export default function AccountSettingsPage() {
                 profileError ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'
               }`}
             >
-              <p className={`text-sm ${profileError ? 'text-red-600' : 'text-green-700'}`}>{profileError || profileSuccess}</p>
+              <p className={`text-xs ${profileError ? 'text-red-600' : 'text-green-700'}`}>{profileError || profileSuccess}</p>
             </div>
           )}
 
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="account-first-name" className="block text-sm font-medium text-gray-700 mb-1">First name</label>
+                <label htmlFor="account-first-name" className="block text-xs font-medium text-gray-700 mb-1">First name</label>
                 <input id="account-first-name" className="input" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
               </div>
               <div>
-                <label htmlFor="account-last-name" className="block text-sm font-medium text-gray-700 mb-1">Last name</label>
+                <label htmlFor="account-last-name" className="block text-xs font-medium text-gray-700 mb-1">Last name</label>
                 <input id="account-last-name" className="input" value={lastName} onChange={(e) => setLastName(e.target.value)} />
               </div>
               <div className="md:col-span-2">
-                <label htmlFor="account-email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <label htmlFor="account-email" className="block text-xs font-medium text-gray-700 mb-1">Email</label>
                 <input id="account-email" className="input" value={displayEmail} disabled />
               </div>
               <div>
-                <label htmlFor="account-phone" className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                <label htmlFor="account-phone" className="block text-xs font-medium text-gray-700 mb-1">Phone</label>
                 <input id="account-phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Optional" />
               </div>
               <div>
-                <label htmlFor="account-profile-picture" className="block text-sm font-medium text-gray-700 mb-1">Profile picture URL</label>
+                <label htmlFor="account-profile-picture" className="block text-xs font-medium text-gray-700 mb-1">Profile picture URL</label>
                 <input
                   id="account-profile-picture"
                   className="input"
@@ -172,13 +172,13 @@ export default function AccountSettingsPage() {
                 passwordError ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'
               }`}
             >
-              <p className={`text-sm ${passwordError ? 'text-red-600' : 'text-green-700'}`}>{passwordError || passwordSuccess}</p>
+              <p className={`text-xs ${passwordError ? 'text-red-600' : 'text-green-700'}`}>{passwordError || passwordSuccess}</p>
             </div>
           )}
 
           <div className="space-y-4">
             <div>
-              <label htmlFor="account-current-password" className="block text-sm font-medium text-gray-700 mb-1">Current password</label>
+              <label htmlFor="account-current-password" className="block text-xs font-medium text-gray-700 mb-1">Current password</label>
               <input
                 id="account-current-password"
                 type="password"
@@ -190,7 +190,7 @@ export default function AccountSettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="account-new-password" className="block text-sm font-medium text-gray-700 mb-1">New password</label>
+              <label htmlFor="account-new-password" className="block text-xs font-medium text-gray-700 mb-1">New password</label>
               <input
                 id="account-new-password"
                 type="password"
@@ -202,7 +202,7 @@ export default function AccountSettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="account-confirm-password" className="block text-sm font-medium text-gray-700 mb-1">Confirm new password</label>
+              <label htmlFor="account-confirm-password" className="block text-xs font-medium text-gray-700 mb-1">Confirm new password</label>
               <input
                 id="account-confirm-password"
                 type="password"
@@ -255,12 +255,12 @@ export default function AccountSettingsPage() {
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Privacy Settings</h2>
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="text-sm font-medium text-gray-700">Mask my details on this device</div>
+              <div className="text-xs font-medium text-gray-700">Mask my details on this device</div>
               <div className="text-xs text-gray-500 mt-1">Masks your email display in the admin portal UI.</div>
             </div>
             <button
               type="button"
-              className={`px-3 py-2 rounded-xl border text-sm font-medium transition-colors ${
+              className={`px-3 py-2 rounded-xl border text-xs font-medium transition-colors ${
                 maskMyDetails
                   ? 'bg-primary-600 text-white border-primary-600'
                   : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
@@ -275,7 +275,7 @@ export default function AccountSettingsPage() {
         <div className="card">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Admin Access</h2>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="text-sm text-gray-600">
+            <div className="text-xs text-gray-600">
               {isSuperAdmin
                 ? 'Grant admin access to a user.'
                 : 'Only super admins can grant admin access.'}

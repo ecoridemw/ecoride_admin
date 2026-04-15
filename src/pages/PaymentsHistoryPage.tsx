@@ -2,28 +2,7 @@ import { useMemo, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { accreditAdminPayment, getAdminPayments, verifyAdminPayments } from '../api';
 import type { AdminPaymentListItem, AdminPaymentsListResponse } from '../types';
-
-function formatMoney(amount: number, currency = 'MWK') {
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
-  } catch {
-    return `${currency} ${amount.toFixed(0)}`;
-  }
-}
-
-function dateStrToUtcIsoStart(dateStr: string | null): string | undefined {
-  if (!dateStr) return undefined;
-  const [y, m, d] = dateStr.split('-').map((p) => Number(p));
-  if (!y || !m || !d) return undefined;
-  return new Date(Date.UTC(y, m - 1, d, 0, 0, 0)).toISOString();
-}
-
-function dateStrToUtcIsoNextDay(dateStr: string | null): string | undefined {
-  if (!dateStr) return undefined;
-  const [y, m, d] = dateStr.split('-').map((p) => Number(p));
-  if (!y || !m || !d) return undefined;
-  return new Date(Date.UTC(y, m - 1, d + 1, 0, 0, 0)).toISOString();
-}
+import { dateStrToUtcIsoNextDay, dateStrToUtcIsoStart, formatMoney } from '../utils/formatters';
 
 function StatusPill({ status }: { status: string }) {
   const normalized = status.toLowerCase();
@@ -117,7 +96,7 @@ export default function PaymentsHistoryPage() {
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold">Payments History</h1>
+          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Payments History</h1>
           <div className="text-sm text-gray-600 mt-1">Verify mismatched payments and accredit verified top-ups.</div>
         </div>
 
@@ -132,7 +111,7 @@ export default function PaymentsHistoryPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-gray-200 p-4 space-y-4">
+      <div className="admin-panel p-4 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
             <div className="text-xs text-gray-500 uppercase tracking-wide">From</div>
@@ -196,7 +175,7 @@ export default function PaymentsHistoryPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-gray-200">
+      <div className="admin-table-shell">
         <div className="p-4 border-b border-gray-200 flex items-center justify-between gap-4 flex-wrap">
           <div className="text-sm text-gray-700">
             Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, totalCount)} of {totalCount}

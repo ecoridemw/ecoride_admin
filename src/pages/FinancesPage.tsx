@@ -4,14 +4,7 @@ import { getFinanceSummary, setPaymentProviderActive } from '../api';
 import { useAuth } from '../context/AuthContext';
 import type { FinanceSummaryResponse, PaymentMethodBreakdown, PaymentProviderAdmin } from '../types';
 import { useNavigate } from 'react-router-dom';
-
-function formatMoney(amount: number, currency = 'MWK') {
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
-  } catch {
-    return `${currency} ${amount.toFixed(0)}`;
-  }
-}
+import { formatMoney } from '../utils/formatters';
 
 function formatMethod(row: PaymentMethodBreakdown) {
   if (row.method === 'mobile_money') return row.providerCode ? `Mobile Money (${row.providerCode})` : 'Mobile Money';
@@ -22,10 +15,10 @@ function formatMethod(row: PaymentMethodBreakdown) {
 
 function KpiCard({ title, subtitle, value, hint }: { title: string; subtitle?: string; value: string; hint?: string }) {
   return (
-    <div className="bg-white border border-gray-200 p-4">
+    <div className="admin-panel p-4">
       <div className="text-xs text-gray-500 uppercase tracking-wide">{title}</div>
       {subtitle ? <div className="text-xs text-gray-400 mt-1">{subtitle}</div> : null}
-      <div className="text-2xl font-bold text-gray-900 mt-2">{value}</div>
+      <div className="text-xl font-bold text-gray-900 mt-2">{value}</div>
       {hint ? <div className="text-xs text-gray-500 mt-1">{hint}</div> : null}
     </div>
   );
@@ -66,7 +59,7 @@ export default function FinancesPage() {
 
   if (!isAdminTier) {
     return (
-      <div className="bg-white border border-gray-200 p-6">
+      <div className="admin-panel p-6">
         <h1 className="text-2xl font-bold">Finances</h1>
         <p className="mt-2 text-gray-600">Access denied. This page is only available to admin and super_admin.</p>
       </div>
@@ -75,7 +68,7 @@ export default function FinancesPage() {
 
   if (summaryQuery.isLoading) {
     return (
-      <div className="bg-white border border-gray-200 p-6">
+      <div className="admin-panel p-6">
         <h1 className="text-2xl font-bold">Finances</h1>
         <div className="mt-4 text-gray-600">Loading finance summary…</div>
       </div>
@@ -84,10 +77,10 @@ export default function FinancesPage() {
 
   if (summaryQuery.isError) {
     return (
-      <div className="bg-white border border-gray-200 p-6">
+      <div className="admin-panel p-6">
         <h1 className="text-2xl font-bold">Finances</h1>
         <div className="mt-4 text-red-600">Failed to load finance data.</div>
-        <div className="mt-2 text-sm text-gray-600">{String((summaryQuery.error as Error)?.message ?? '')}</div>
+        <div className="mt-2 text-xs text-gray-600">{String((summaryQuery.error as Error)?.message ?? '')}</div>
       </div>
     );
   }
@@ -104,8 +97,8 @@ export default function FinancesPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold">Finances</h1>
-          <div className="text-sm text-gray-600 mt-1">
+          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Finances</h1>
+          <div className="text-xs text-gray-600">
             Window: {new Date(data.fromUtc).toLocaleString()} → {new Date(data.toUtc).toLocaleString()}
           </div>
         </div>
@@ -162,8 +155,8 @@ export default function FinancesPage() {
 
       {/* KPIs */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white border border-gray-200 p-4">
-          <div className="text-sm font-semibold">Fleet earnings</div>
+        <div className="admin-panel p-4">
+          <div className="text-xs font-semibold">Fleet earnings</div>
           <div className="grid grid-cols-2 gap-3 mt-3">
             <KpiCard title="Total Fare" value={formatMoney(data.fleetEarnings.totalFare)} hint={`${data.fleetEarnings.rideCount} rides`} />
             <KpiCard title="Driver Earnings" value={formatMoney(data.fleetEarnings.driverEarnings)} hint="Net for drivers (stored)" />
@@ -172,8 +165,8 @@ export default function FinancesPage() {
           </div>
         </div>
 
-        <div className="bg-white border border-gray-200 p-4">
-          <div className="text-sm font-semibold">Pure driver earnings (no fleet)</div>
+        <div className="admin-panel p-4">
+          <div className="text-xs font-semibold">Pure driver earnings (no fleet)</div>
           <div className="grid grid-cols-2 gap-3 mt-3">
             <KpiCard title="Total Fare" value={formatMoney(data.pureDriverEarnings.totalFare)} hint={`${data.pureDriverEarnings.rideCount} rides`} />
             <KpiCard title="Driver Earnings" value={formatMoney(data.pureDriverEarnings.driverEarnings)} hint="Net for drivers (stored)" />
@@ -182,8 +175,8 @@ export default function FinancesPage() {
           </div>
         </div>
 
-        <div className="bg-white border border-gray-200 p-4">
-          <div className="text-sm font-semibold">Corporate spending</div>
+        <div className="admin-panel p-4">
+          <div className="text-xs font-semibold">Corporate spending</div>
           <div className="grid grid-cols-2 gap-3 mt-3">
             <KpiCard title="Total Fare" value={formatMoney(data.corporateSpending.totalFare)} hint={`${data.corporateSpending.rideCount} rides`} />
             <KpiCard title="Driver Earnings" value={formatMoney(data.corporateSpending.driverEarnings)} hint="Paid later / settlement" />
@@ -192,8 +185,8 @@ export default function FinancesPage() {
           </div>
         </div>
 
-        <div className="bg-white border border-gray-200 p-4">
-          <div className="text-sm font-semibold">Promos, discounts & referrals</div>
+        <div className="admin-panel p-4">
+          <div className="text-xs font-semibold">Promos, discounts & referrals</div>
           <div className="grid grid-cols-2 gap-3 mt-3">
             <KpiCard title="Promo Discounts" value={formatMoney(data.promosDiscountsReferrals.promoDiscounts)} hint={`${data.promosDiscountsReferrals.ridesWithPromo} rides`} />
             <KpiCard title="Referral Balance Used" value={formatMoney(data.promosDiscountsReferrals.referralBalanceUsed)} hint={`${data.promosDiscountsReferrals.ridesWithReferralBalance} rides`} />
@@ -204,12 +197,12 @@ export default function FinancesPage() {
       </div>
 
       {/* Payments table */}
-      <div className="bg-white border border-gray-200">
+      <div className="admin-table-shell">
         <div className="p-4 border-b border-gray-200 flex items-center justify-between">
           <div className="font-semibold">Payments received by method</div>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
+          <table className="min-w-full text-xs">
             <thead className="bg-gray-50 text-gray-700">
               <tr>
                 <th className="text-left font-medium px-4 py-3">Method</th>
@@ -231,7 +224,7 @@ export default function FinancesPage() {
       </div>
 
       {/* Provider toggles */}
-      <div className="bg-white border border-gray-200">
+      <div className="admin-table-shell">
         <div className="p-4 border-b border-gray-200 flex items-center justify-between">
           <div className="font-semibold">Mobile money providers</div>
           {toggleProviderMutation.isPending ? <div className="text-xs text-gray-500">Updating…</div> : null}

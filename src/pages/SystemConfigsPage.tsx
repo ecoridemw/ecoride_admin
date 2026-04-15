@@ -189,45 +189,45 @@ export default function SystemConfigsPage() {
   };
 
   return (
-    <div className="p-6">
+    <div className="p-0">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">System Configurations</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="text-2xl sm:text-base md:text-xl font-bold text-gray-900">System Configurations</h1>
+          <p className="text-xs text-gray-600">
             Manage system-wide settings and pricing rules
           </p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="mb-8 border-b border-gray-200">
-        <div className="flex gap-8">
+      <div className="mb-2 border-none border-gray-200">
+        <div className="flex gap-3 pb-3">
           <button
             onClick={() => setActiveTab('configs')}
-            className={`py-3 px-1 font-medium text-sm transition-colors ${
+            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
               activeTab === 'configs'
-                ? 'text-blue-600 border-b-2 border-blue-600'
-                : 'text-gray-600 hover:text-gray-900'
+                ? 'border-primary-600 bg-primary-50 text-primary-700'
+                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
             }`}
           >
             General Settings
             {(configs?.length || 0) > 0 && (
-              <span className="ml-2 inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold leading-none text-gray-600 bg-gray-100 rounded-full">
+              <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-sm font-semibold leading-none text-white bg-green-500 rounded-full">
                 {configs?.length}
               </span>
             )}
           </button>
           <button
             onClick={() => setActiveTab('pricing')}
-            className={`py-3 px-1 font-medium text-sm transition-colors ${
+            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
               activeTab === 'pricing'
-                ? 'text-blue-600 border-b-2 border-blue-600'
-                : 'text-gray-600 hover:text-gray-900'
+                ? 'border-primary-600 bg-primary-50 text-primary-700'
+                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
             }`}
           >
             Pricing Rules
             {(pricingRules?.length || 0) > 0 && (
-              <span className="ml-2 inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold leading-none text-gray-600 bg-gray-100 rounded-full">
+              <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-sm font-semibold leading-none text-white bg-green-500 rounded-full">
                 {pricingRules?.length}
               </span>
             )}
@@ -241,9 +241,12 @@ export default function SystemConfigsPage() {
           <div className="flex justify-end mb-4">
             <button
               onClick={() => { resetConfigForm(); setIsConfigModalOpen(true); }}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium"
+              className="btn-blue px-4 py-2 text-xs font-semibold inline-flex items-center gap-2"
             >
-              + Add Configuration
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+              Add Configuration
             </button>
           </div>
 
@@ -264,17 +267,17 @@ export default function SystemConfigsPage() {
                 <tbody className="bg-white divide-y divide-gray-200">
                   {configs?.map((config) => (
                     <tr key={config.id}>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{config.key}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{config.value}</td>
-                      <td className="px-6 py-4 whitespace-normal text-sm text-gray-500">{config.description}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                      <td className="px-6 py-4 whitespace-nowrap text-xs font-medium text-gray-900">{config.key}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">{config.value}</td>
+                      <td className="px-6 py-4 whitespace-normal text-xs text-gray-500">{config.description}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-xs">
                         <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
                           config.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                         }`}>
                           {config.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-xs font-medium">
                         <button onClick={() => handleEditConfig(config)} className="text-indigo-600 hover:text-indigo-900 mr-4">Edit</button>
                         <button onClick={() => { if (window.confirm(`Delete "${config.key}"?`)) deleteConfigMutation.mutate(config.key); }} className="text-red-600 hover:text-red-900">Delete</button>
                       </td>
@@ -293,7 +296,7 @@ export default function SystemConfigsPage() {
           <div className="flex justify-end mb-4">
             <button
               onClick={() => { resetPricingForm(); setIsPricingModalOpen(true); }}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium"
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-xs font-medium"
             >
               + Add Pricing Rule
             </button>
@@ -304,7 +307,7 @@ export default function SystemConfigsPage() {
           ) : !pricingRules?.length ? (
             <div className="bg-white rounded-lg shadow p-8 text-center">
               <p className="text-gray-500">No pricing rules configured yet.</p>
-              <p className="text-gray-400 text-sm mt-1">Add a pricing rule to set base fare, per km rate, etc.</p>
+              <p className="text-gray-400 text-xs mt-1">Add a pricing rule to set base fare, per km rate, etc.</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -312,7 +315,7 @@ export default function SystemConfigsPage() {
                 <div key={rule.id} className={`bg-white rounded-lg shadow p-5 border-l-4 ${rule.isActive ? 'border-green-500' : 'border-gray-300'}`}>
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
-                      <h3 className="text-lg font-semibold text-gray-900">
+                      <h3 className="text-base font-semibold text-gray-900">
                         {RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}
                       </h3>
                       <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
@@ -321,13 +324,16 @@ export default function SystemConfigsPage() {
                         {rule.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button onClick={() => handleEditPricing(rule)} className="text-indigo-600 hover:text-indigo-900 text-sm font-medium">Edit</button>
+                    <div className="flex items-center gap-4">
+                      <button 
+                        onClick={() => handleEditPricing(rule)} 
+                        className="text-indigo-600 hover:text-indigo-900 text-sm font-medium">
+                          Edit
+                      </button>
                       <button
                         onClick={() => { if (window.confirm('Delete this pricing rule?')) deletePricingMutation.mutate(rule.id); }}
-                        className="text-red-600 hover:text-red-900 text-sm font-medium"
-                      >
-                        Delete
+                        className="text-red-600 hover:text-red-900 text-sm font-medium">
+                          Delete
                       </button>
                     </div>
                   </div>
@@ -335,35 +341,35 @@ export default function SystemConfigsPage() {
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Base Fare</p>
-                      <p className="text-lg font-bold text-gray-900">MWK {rule.baseFare.toLocaleString()}</p>
+                      <p className="text-base font-bold text-gray-900">MWK {rule.baseFare.toLocaleString()}</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Per Km Rate</p>
-                      <p className="text-lg font-bold text-gray-900">MWK {rule.perKmRate.toLocaleString()}</p>
+                      <p className="text-base font-bold text-gray-900">MWK {rule.perKmRate.toLocaleString()}</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Per Minute Rate</p>
-                      <p className="text-lg font-bold text-gray-900">MWK {rule.perMinuteRate.toLocaleString()}</p>
+                      <p className="text-base font-bold text-gray-900">MWK {rule.perMinuteRate.toLocaleString()}</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Minimum Fare</p>
-                      <p className="text-lg font-bold text-gray-900">MWK {rule.minimumFare.toLocaleString()}</p>
+                      <p className="text-base font-bold text-gray-900">MWK {rule.minimumFare.toLocaleString()}</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Surge Multiplier</p>
-                      <p className="text-lg font-bold text-gray-900">{rule.surgeMultiplier}x</p>
+                      <p className="text-base font-bold text-gray-900">{rule.surgeMultiplier}x</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Luxury Markup</p>
-                      <p className="text-lg font-bold text-gray-900">{rule.luxuryMarkupPercent}%</p>
+                      <p className="text-base font-bold text-gray-900">{rule.luxuryMarkupPercent}%</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Effective From</p>
-                      <p className="text-sm font-medium text-gray-900">{new Date(rule.effectiveFrom).toLocaleDateString()}</p>
+                      <p className="text-xs font-medium text-gray-900">{new Date(rule.effectiveFrom).toLocaleDateString()}</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Effective Until</p>
-                      <p className="text-sm font-medium text-gray-900">{rule.effectiveUntil ? new Date(rule.effectiveUntil).toLocaleDateString() : 'No end date'}</p>
+                      <p className="text-xs font-medium text-gray-900">{rule.effectiveUntil ? new Date(rule.effectiveUntil).toLocaleDateString() : 'No end date'}</p>
                     </div>
                   </div>
 
@@ -388,11 +394,11 @@ export default function SystemConfigsPage() {
             <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
               <form onSubmit={handleSubmitConfig}>
                 <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                  <h3 className="text-base font-semibold text-gray-900 mb-4">
                     {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
                   </h3>
                   <div className="mb-4">
-                    <label className="block text-gray-700 text-sm font-bold mb-2">Key</label>
+                    <label className="block text-gray-700 text-xs font-bold mb-2">Key</label>
                     <input
                       type="text"
                       className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
@@ -403,7 +409,7 @@ export default function SystemConfigsPage() {
                     />
                   </div>
                   <div className="mb-4">
-                    <label className="block text-gray-700 text-sm font-bold mb-2">Value</label>
+                    <label className="block text-gray-700 text-xs font-bold mb-2">Value</label>
                     <input
                       type="text"
                       className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
@@ -413,7 +419,7 @@ export default function SystemConfigsPage() {
                     />
                   </div>
                   <div className="mb-4">
-                    <label className="block text-gray-700 text-sm font-bold mb-2">Description</label>
+                    <label className="block text-gray-700 text-xs font-bold mb-2">Description</label>
                     <input
                       type="text"
                       className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
@@ -429,14 +435,14 @@ export default function SystemConfigsPage() {
                       checked={configForm.isActive}
                       onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })}
                     />
-                    <label className="text-sm text-gray-700 font-bold">Active</label>
+                    <label className="text-xs text-gray-700 font-bold">Active</label>
                   </div>
                 </div>
                 <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                  <button type="submit" className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-sm">
+                  <button type="submit" className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-xs">
                     Save
                   </button>
-                  <button type="button" onClick={() => setIsConfigModalOpen(false)} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                  <button type="button" onClick={() => setIsConfigModalOpen(false)} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:ml-3 sm:w-auto sm:text-xs">
                     Cancel
                   </button>
                 </div>
@@ -457,13 +463,13 @@ export default function SystemConfigsPage() {
             <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
               <form onSubmit={handleSubmitPricing}>
                 <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                  <h3 className="text-base font-semibold text-gray-900 mb-4">
                     {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
                   </h3>
 
                   {/* Ride Type */}
                   <div className="mb-4">
-                    <label className="block text-gray-700 text-sm font-bold mb-2">Ride Type</label>
+                    <label className="block text-gray-700 text-xs font-bold mb-2">Ride Type</label>
                     <select
                       className="shadow border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                       value={pricingForm.rideType}
@@ -477,7 +483,7 @@ export default function SystemConfigsPage() {
                   {/* Fare fields in 2-column grid */}
                   <div className="grid grid-cols-2 gap-4 mb-4">
                     <div>
-                      <label className="block text-gray-700 text-sm font-bold mb-2">Base Fare (MWK)</label>
+                      <label className="block text-gray-700 text-xs font-bold mb-2">Base Fare (MWK)</label>
                       <input
                         type="number"
                         step="0.01"
@@ -489,7 +495,7 @@ export default function SystemConfigsPage() {
                       <p className="text-xs text-gray-400 mt-1">Fixed fee charged per ride</p>
                     </div>
                     <div>
-                      <label className="block text-gray-700 text-sm font-bold mb-2">Per Km Rate (MWK)</label>
+                      <label className="block text-gray-700 text-xs font-bold mb-2">Per Km Rate (MWK)</label>
                       <input
                         type="number"
                         step="0.01"
@@ -501,7 +507,7 @@ export default function SystemConfigsPage() {
                       <p className="text-xs text-gray-400 mt-1">Amount charged per kilometre</p>
                     </div>
                     <div>
-                      <label className="block text-gray-700 text-sm font-bold mb-2">Per Minute Rate (MWK)</label>
+                      <label className="block text-gray-700 text-xs font-bold mb-2">Per Minute Rate (MWK)</label>
                       <input
                         type="number"
                         step="0.01"
@@ -513,7 +519,7 @@ export default function SystemConfigsPage() {
                       <p className="text-xs text-gray-400 mt-1">Amount charged per minute of ride</p>
                     </div>
                     <div>
-                      <label className="block text-gray-700 text-sm font-bold mb-2">Minimum Fare (MWK)</label>
+                      <label className="block text-gray-700 text-xs font-bold mb-2">Minimum Fare (MWK)</label>
                       <input
                         type="number"
                         step="0.01"
@@ -525,7 +531,7 @@ export default function SystemConfigsPage() {
                       <p className="text-xs text-gray-400 mt-1">Lowest fare a ride can cost</p>
                     </div>
                     <div>
-                      <label className="block text-gray-700 text-sm font-bold mb-2">Surge Multiplier</label>
+                      <label className="block text-gray-700 text-xs font-bold mb-2">Surge Multiplier</label>
                       <input
                         type="number"
                         step="0.01"
@@ -537,7 +543,7 @@ export default function SystemConfigsPage() {
                       <p className="text-xs text-gray-400 mt-1">1.0 = no surge, 1.5 = 50% increase</p>
                     </div>
                     <div>
-                      <label className="block text-gray-700 text-sm font-bold mb-2">Luxury Markup %</label>
+                      <label className="block text-gray-700 text-xs font-bold mb-2">Luxury Markup %</label>
                       <input
                         type="number"
                         step="0.01"
@@ -553,7 +559,7 @@ export default function SystemConfigsPage() {
                   {/* Effective dates */}
                   <div className="grid grid-cols-2 gap-4 mb-4">
                     <div>
-                      <label className="block text-gray-700 text-sm font-bold mb-2">Effective From</label>
+                      <label className="block text-gray-700 text-xs font-bold mb-2">Effective From</label>
                       <input
                         type="date"
                         className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
@@ -563,7 +569,7 @@ export default function SystemConfigsPage() {
                       <p className="text-xs text-gray-400 mt-1">Leave blank for immediate effect</p>
                     </div>
                     <div>
-                      <label className="block text-gray-700 text-sm font-bold mb-2">Effective Until</label>
+                      <label className="block text-gray-700 text-xs font-bold mb-2">Effective Until</label>
                       <input
                         type="date"
                         className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
@@ -581,7 +587,7 @@ export default function SystemConfigsPage() {
                       checked={pricingForm.isActive}
                       onChange={(e) => setPricingForm({ ...pricingForm, isActive: e.target.checked })}
                     />
-                    <label className="text-sm text-gray-700 font-bold">Active</label>
+                    <label className="text-xs text-gray-700 font-bold">Active</label>
                   </div>
 
                   {/* Pricing formula preview */}
@@ -597,10 +603,10 @@ export default function SystemConfigsPage() {
                 </div>
 
                 <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                  <button type="submit" className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-sm">
+                  <button type="submit" className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-xs">
                     {editingRule ? 'Update' : 'Create'}
                   </button>
-                  <button type="button" onClick={() => setIsPricingModalOpen(false)} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                  <button type="button" onClick={() => setIsPricingModalOpen(false)} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:ml-3 sm:w-auto sm:text-xs">
                     Cancel
                   </button>
                 </div>

@@ -5,7 +5,7 @@
 # .\.commits\manage-repo.ps1
 
 # # Complete release (recommended)
-# .\.commits\manage-repo.ps1 -Action release -Version v0.1.0-alpha
+# .\.commits\manage-repo.ps1 -Action release -Version v0.1.0-alpha -Deploy public -Release private
 
 # # Individual steps
 # .\.commits\manage-repo.ps1 -Action add
@@ -27,7 +27,13 @@ param(
     [string]$Remote = "origin",
     
     [Parameter(Mandatory=$false)]
-    [string]$Branch = "main"
+    [string]$Branch = "main",
+
+    [Parameter(Mandatory=$false)]
+    [string]$Deploy = "private",
+
+    [Parameter(Mandatory=$false)]
+    [string]$Release = "private"
 )
 
 # Color output functions
@@ -133,6 +139,20 @@ function Show-GitStatus {
     Write-Host ""
 }
 
+# Force repository to be public (if needed)
+function Set-RepoPublic {
+    Write-Info "Making repository public..."
+    gh repo edit --visibility public --accept-visibility-change-consequences
+
+    if ($LASTEXITCODE -eq 0) {
+        Write-Success "Repository visibility set to public"
+        return $true
+    } else {
+        Write-Error "Failed to change repository visibility"
+        return $false
+    }
+}
+
 # Stage all changes
 function Invoke-GitAdd {
     Write-Info "Staging all changes..."
@@ -227,7 +247,8 @@ function Invoke-GitTag {
 function Invoke-GitPush {
     param(
         [string]$Remote,
-        [string]$Branch
+        [string]$Branch,
+        [string]$Deploy
     )
     
     Write-Info "Pushing to $Remote/$Branch..."
@@ -241,6 +262,34 @@ function Invoke-GitPush {
         return $false
     }
 }
+
+# Set back to private automatically after public deployment (if needed)
+function Set-RepoPrivate {
+    param (
+        [int]$Sleep = 180
+    )
+
+    Write-Info "Deployment: Sleeping $Sleep seconds to allow deployment..."
+    $sleepEnd = (Get-Date).AddSeconds($Sleep)
+
+    while ((Get-Date) -lt $sleepEnd) {
+        $remaining = $sleepEnd - (Get-Date)
+        Write-Host -NoNewline "`rTime remaining: $([math]::Ceiling($remaining.TotalSeconds)) seconds     " -ForegroundColor DarkGray
+        Start-Sleep -Milliseconds 1000
+    }
+
+    Write-Info "Setting repository back to private..."
+    gh repo edit --visibility private
+    
+    if ($LASTEXITCODE -eq 0) {
+        Write-Success "Repository visibility set to private"
+        return $true
+    } else {
+        Write-Error "Failed to change repository visibility"
+        return $false
+    }
+}
+
 
 # Complete release workflow
 function Invoke-Release {
@@ -283,8 +332,14 @@ function Invoke-Release {
     # Execute workflow
     if (-not (Invoke-GitAdd)) { return }
     if (-not (Invoke-GitCommit -VersionNumber $VersionNumber)) { return }
+    if ($Deploy -eq "public") {
+        if (-not (Set-RepoPublic)) { return }
+    }
     if (-not (Invoke-GitPush -Remote $Remote -Branch $Branch)) { return }
     if (-not (Invoke-GitTag -VersionNumber $VersionNumber -Remote $Remote)) { return }
+    if ($Release -eq "private") {
+       if(-not (Set-RepoPrivate -Sleep 180)) { return }
+    }
     
     Write-Host ""
     Write-Host "========================================" -ForegroundColor Green

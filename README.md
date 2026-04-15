@@ -1,10 +1,22 @@
 # Ecoride Driver Admin Portal
 
-A React-based administration dashboard for managing drivers in the Ecoride platform.
+[![Version](https://img.shields.io/badge/version-0.9.0.2-blue)](https://github.com/computemore/ecoride/releases/tag/0.9.0.2)
+[![TypeScript](https://img.shields.io/badge/TypeScript-4.9-blue)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-18-blue)](https://reactjs.org/)
+[![Vite](https://img.shields.io/badge/Vite-4.0-blue)](https://vitejs.dev/)
+[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.2-blue)](https://tailwindcss.com/)
+[![React Router](https://img.shields.io/badge/React%20Router-6-blue)](https://reactrouter.com/)
+[![TanStack React Query](https://img.shields.io/badge/TanStack%20React%20Query-4-blue)](https://tanstack.com/query/v4)
+[![Axios](https://img.shields.io/badge/Axios-1.4-blue)](https://axios-http.com/)
+<!-- [![Google Sign-In](https://img.shields.io/badge/Google%20Sign--In-OAuth%202.0-red)](https://developers.google.com/identity)
+[![Microsoft Identity](https://img.shields.io/badge/Microsoft-OIDC-blue)](https://learn.microsoft.com/en-us/entra/identity-platform/) -->
+
+> **A React-based administration dashboard for managing drivers in the Ecoride platform.**
 
 ## Overview
 
 This portal allows administrators to:
+
 - View dashboard statistics (total drivers, active drivers, pending approvals)
 - Register new drivers with user accounts and vehicles
 - View and manage existing drivers
@@ -50,11 +62,15 @@ This portal allows administrators to:
 ### Development
 
 ```bash
-# Install dependencies
+# always remove first npm and isntall latest version even if they break the app, as the world is evolving quickly
+npm install -D vite@latest
+Remove-Item -Path "node_modules", "package-lock.json" -Force -Recurse
 npm install
+npm audit fix --force
 
-# Start development server
+# then run the dev server
 npm run dev
+# App runs at http://localhost:3000
 ```
 
 The dev server runs on `http://localhost:3002`.
@@ -132,4 +148,6 @@ Only users with the `admin` role can access the admin API endpoints. With the mu
 
 ## Version
 
-**0.9.9-alpha**
+Check the [CHANGELOG.md](./CHANGELOG.md) for the latest updates and release notes. The current version of the Ecoride Driver Admin Portal is:
+
+- **v0.9.0.2** (April 15, 2026) from [CHANGELOG.md](./CHANGELOG.md).

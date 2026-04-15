@@ -360,10 +360,12 @@ export default function RegisterDriverPage() {
 
   const content = (
     <div className="max-w-3xl mx-auto">
-      <div className="flex items-start justify-between gap-4 mb-8">
+      <div className="flex items-start justify-between gap-4 mb-6">
+        {/* Header */}
         <div>
-          <h1 className="text-xl sm:text-xl md:text-2xl font-bold text-gray-900">Register New Driver</h1>
-          <p className="text-sm text-gray-500 mt-1">Type: {registrationType}</p>
+          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">
+            Register New Driver</h1>
+          <p className="text-xs text-gray-600">Type: <strong>{registrationType.toUpperCase()}</strong></p>
         </div>
         {isModal && (
           <button
@@ -378,14 +380,14 @@ export default function RegisterDriverPage() {
 
       {error && (
         <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-sm text-red-600">{error}</p>
+          <p className="text-xs text-red-600">{error}</p>
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* Personal Information */}
         <div className="card">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Personal Information</h2>
+          <h2 className="text-base font-semibold text-gray-900 mb-4">Personal Information</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -452,7 +454,7 @@ export default function RegisterDriverPage() {
                   className="h-4 w-4"
                 />
                 <div>
-                  <div className="text-sm font-medium text-gray-900">Corporate driver</div>
+                  <div className="text-xs font-medium text-gray-900">Corporate driver</div>
                   <div className="text-xs text-gray-500">Receives corporate ride requests (ecoride_corporate)</div>
                 </div>
               </label>
@@ -541,7 +543,7 @@ export default function RegisterDriverPage() {
                   </div>
                 </div>
               )}
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-xs text-gray-500">
                 The driver will use this password to log in. A welcome email with credentials will be sent automatically.
               </p>
             </div>
@@ -550,7 +552,7 @@ export default function RegisterDriverPage() {
 
         {/* License Information */}
         <div className="card">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">License Information</h2>
+          <h2 className="text-base font-semibold text-gray-900 mb-4">License Information</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -603,7 +605,7 @@ export default function RegisterDriverPage() {
                   Upload License
                 </label>
                 {licenseFile && (
-                  <div className="flex items-center gap-2 text-sm text-green-600">
+                  <div className="flex items-center gap-2 text-xs text-green-600">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
@@ -625,9 +627,9 @@ export default function RegisterDriverPage() {
                 )}
               </div>
               {licenseUploadError && (
-                <p className="mt-1 text-sm text-red-600">{licenseUploadError}</p>
+                <p className="mt-1 text-xs text-red-600">{licenseUploadError}</p>
               )}
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-xs text-gray-500">
                 Max file size: 2MB. Accepted formats: JPEG, PNG, GIF, WebP, PDF
               </p>
             </div>
@@ -637,7 +639,7 @@ export default function RegisterDriverPage() {
         {/* Registration Fee */}
         <div className="card">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-900">Registration Fee</h2>
+            <h2 className="text-base font-semibold text-gray-900">Registration Fee</h2>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -651,7 +653,7 @@ export default function RegisterDriverPage() {
                 }}
                 className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
               />
-              <span className="text-sm text-gray-600">Fee captured (MWK)</span>
+              <span className="text-xs text-gray-600">Fee captured (MWK)</span>
             </label>
           </div>
 
@@ -673,7 +675,7 @@ export default function RegisterDriverPage() {
                 disabled={!formData.registrationFeePaid}
                 placeholder="e.g., 5000"
               />
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-xs text-gray-500">
                 If not captured, the driver remains pending.
               </p>
             </div>
@@ -695,7 +697,7 @@ export default function RegisterDriverPage() {
         {/* Vehicle Information */}
         <div className="card">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-900">Vehicle Information</h2>
+            <h2 className="text-base font-semibold text-gray-900">Vehicle Information</h2>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -703,7 +705,7 @@ export default function RegisterDriverPage() {
                 onChange={(e) => setIncludeVehicle(e.target.checked)}
                 className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
               />
-              <span className="text-sm text-gray-600">Add vehicle now</span>
+              <span className="text-xs text-gray-600">Add vehicle now</span>
             </label>
           </div>
 
@@ -883,7 +885,7 @@ export default function RegisterDriverPage() {
           )}
 
           {!includeVehicle && (
-            <p className="text-sm text-gray-500">
+            <p className="text-xs text-gray-500">
               You can add vehicles later from the driver's detail page.
             </p>
           )}
@@ -894,8 +896,8 @@ export default function RegisterDriverPage() {
           <div className="card">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">Compliance Documents</h2>
-                <p className="text-sm text-gray-500">Certificate of Fitness & Insurance Badge</p>
+                <h2 className="text-base font-semibold text-gray-900">Compliance Documents</h2>
+                <p className="text-xs text-gray-500">Certificate of Fitness & Insurance Badge</p>
               </div>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -904,7 +906,7 @@ export default function RegisterDriverPage() {
                   onChange={(e) => setIncludeComplianceDocs(e.target.checked)}
                   className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
                 />
-                <span className="text-sm text-gray-600">Add documents now</span>
+                <span className="text-xs text-gray-600">Add documents now</span>
               </label>
             </div>
 
@@ -1050,7 +1052,7 @@ export default function RegisterDriverPage() {
                 </div>
 
                 <div className="p-3 bg-amber-50 rounded-lg border border-amber-200">
-                  <p className="text-sm text-amber-800">
+                  <p className="text-xs text-amber-800">
                     <strong>Note:</strong> Documents added during registration will require admin approval before the driver can go online.
                     Drivers must have valid COF and Insurance documents to accept rides.
                   </p>
@@ -1059,7 +1061,7 @@ export default function RegisterDriverPage() {
             )}
 
             {!includeComplianceDocs && (
-              <p className="text-sm text-gray-500">
+              <p className="text-xs text-gray-500">
                 Compliance documents can be added later. Drivers cannot go online until documents are uploaded and approved.
               </p>
             )}

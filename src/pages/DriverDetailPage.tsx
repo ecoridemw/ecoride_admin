@@ -140,7 +140,7 @@ export default function DriverDetailPage() {
   return (
     <div className="max-w-4xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
           <Link to="/drivers" className="text-gray-400 hover:text-gray-600">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -288,7 +288,7 @@ export default function DriverDetailPage() {
       )}
 
       {/* Driver Info */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         {/* Personal Info */}
         <div className="card">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Personal Information</h2>

@@ -22,7 +22,30 @@ export interface AuthResponse {
   refreshToken: string;
   expiresAt: string;
   user: User;
+  requiresTwoFactorVerification?: boolean;
+  loginChallenge?: AdminLoginChallenge | null;
 }
+
+export interface AdminLoginChallenge {
+  challengeToken: string;
+  deliveryDestination: string;
+  maskedDestination: string;
+  deliveryChannel: 'email' | 'phone';
+  expiresAt: string;
+  resendAvailableAt: string;
+  resendAvailableInSeconds: number;
+}
+
+export type LoginResult =
+  | {
+      status: 'authenticated';
+      user: User;
+    }
+  | {
+      status: 'otp_required';
+      user: User;
+      challenge: AdminLoginChallenge;
+    };
 
 export interface UpdateAdminMeRequest {
   firstName: string;

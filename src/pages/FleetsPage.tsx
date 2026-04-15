@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getFleets, createFleet, updateFleet, deleteFleet, getFleetVehicles, getFleetDrivers } from '../api';
 import type { Fleet, CreateFleetRequest, UpdateFleetRequest } from '../types';
+import { formatDate as formatAdminDate, formatMoney } from '../utils/formatters';
 
 type ModalMode = 'create' | 'edit' | 'view' | null;
 
@@ -106,15 +107,11 @@ export default function FleetsPage() {
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
+    return formatAdminDate(dateStr, { locale: 'en-US' });
   };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'MWK' }).format(amount);
+    return formatMoney(amount);
   };
 
   return (
@@ -122,8 +119,8 @@ export default function FleetsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Fleet Management</h1>
-          <p className="text-gray-600">Manage vehicle fleets and their drivers</p>
+          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Fleet Management</h1>
+          <p className="text-xs text-gray-600">Manage vehicle fleets and their drivers</p>
         </div>
         <button
           onClick={openCreateModal}
@@ -392,11 +389,7 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
   });
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
+    return formatAdminDate(dateStr, { locale: 'en-US' });
   };
 
   return (

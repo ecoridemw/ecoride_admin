@@ -2,36 +2,10 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getCorporateAdminDashboard, getCorporateAdminRides, getCorporateAdminDepartmentSpending } from '../api';
 import type { CorporateRideHistoryItem, DepartmentSpendingItem } from '../types';
+import { formatDate, formatMK, formatStatus } from '../utils/formatters';
 
-/**
- * Format currency as MK with thousands separators
- */
-function formatMK(value: number | null | undefined): string {
-  if (value === null || value === undefined) return '—';
-  return `MK ${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-}
-
-/**
- * Format date for display
- */
-function formatDate(dateStr: string | undefined | null): string {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-/**
- * Format ride status for display
- */
-function formatStatus(status: string): string {
-  return status
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
+const formatRideDate = (dateStr: string | undefined | null) =>
+  formatDate(dateStr, { mode: 'dateTime', locale: 'en-US' });
 
 export default function CorporateAdminDashboardPage() {
   const [ridesPage, setRidesPage] = useState(1);
@@ -78,7 +52,7 @@ export default function CorporateAdminDashboardPage() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900">{dashboard.companyName}</h1>
-        <p className="text-gray-600">Corporate Dashboard • Code: {dashboard.companyCode}</p>
+        <p className="text-sm text-gray-600">Corporate Dashboard • Code: {dashboard.companyCode}</p>
       </div>
 
       {/* Stats Cards */}
@@ -145,7 +119,7 @@ export default function CorporateAdminDashboardPage() {
       </div>
 
       {/* Billing Info */}
-      <div className="bg-white border border-gray-200 p-6">
+      <div className="admin-panel p-6">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Billing Information</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
@@ -167,7 +141,7 @@ export default function CorporateAdminDashboardPage() {
 
       {/* Spending by Department */}
       {deptSpending && deptSpending.departments.length > 0 && (
-        <div className="bg-white border border-gray-200 p-6">
+        <div className="admin-panel p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-gray-900">Spending by Department</h2>
             <div className="text-sm text-gray-500">
@@ -218,7 +192,7 @@ export default function CorporateAdminDashboardPage() {
       )}
 
       {/* Recent Rides */}
-      <div className="bg-white border border-gray-200">
+      <div className="admin-table-shell">
         <div className="px-6 py-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900">Recent Rides</h2>
         </div>
@@ -245,7 +219,7 @@ export default function CorporateAdminDashboardPage() {
                   {ridesData.rides.map((ride: CorporateRideHistoryItem) => (
                     <tr key={ride.rideId} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">
-                        {formatDate(ride.requestedAt)}
+                        {formatRideDate(ride.requestedAt)}
                       </td>
                       <td className="px-4 py-3 text-sm">
                         <div className="font-medium text-gray-900">{ride.riderName}</div>

@@ -1,13 +1,19 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { login as apiLogin } from '../api';
-import type { User } from '../types';
+import {
+  login as apiLogin,
+  resendAdminLoginOtp as apiResendAdminLoginOtp,
+  verifyAdminLoginOtp as apiVerifyAdminLoginOtp,
+} from '../api';
+import type { AdminLoginChallenge, AuthResponse, LoginResult, User } from '../types';
 
 interface AuthContextType {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<LoginResult>;
+  verifyLoginOtp: (challengeToken: string, otpCode: string) => Promise<void>;
+  resendLoginOtp: (challengeToken: string) => Promise<AdminLoginChallenge>;
   logout: () => void;
   updateUser: (user: User) => void;
 }
@@ -43,14 +49,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(false);
   }, []);
 
-  const login = async (email: string, password: string) => {
-    const response = await apiLogin(email, password);
-    
+  const applyAuthenticatedSession = (response: AuthResponse) => {
+    if (!response.accessToken || response.user.role !== 'admin') {
+      throw new Error('Access denied. Admin privileges required.');
+    }
+
     setToken(response.accessToken);
     setUser(response.user);
-    
+
     localStorage.setItem('admin_token', response.accessToken);
     localStorage.setItem('admin_user', JSON.stringify(response.user));
+  };
+
+  const login = async (email: string, password: string): Promise<LoginResult> => {
+    const response = await apiLogin(email, password);
+
+    if (response.requiresTwoFactorVerification) {
+      if (!response.loginChallenge) {
+        throw new Error('Login challenge could not be created. Please try again.');
+      }
+
+      return {
+        status: 'otp_required',
+        user: response.user,
+        challenge: response.loginChallenge,
+      };
+    }
+
+    applyAuthenticatedSession(response);
+
+    return {
+      status: 'authenticated',
+      user: response.user,
+    };
+  };
+
+  const verifyLoginOtp = async (challengeToken: string, otpCode: string) => {
+    const response = await apiVerifyAdminLoginOtp(challengeToken, otpCode);
+    applyAuthenticatedSession(response);
+  };
+
+  const resendLoginOtp = async (challengeToken: string) => {
+    return apiResendAdminLoginOtp(challengeToken);
   };
 
   const logout = () => {
@@ -73,6 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!token && user?.role === 'admin',
         isLoading,
         login,
+        verifyLoginOtp,
+        resendLoginOtp,
         logout,
         updateUser,
       }}

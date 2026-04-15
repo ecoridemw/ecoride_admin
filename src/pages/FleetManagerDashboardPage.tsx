@@ -34,8 +34,8 @@ export default function FleetManagerDashboardPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Fleet Dashboard</h1>
-          <p className="text-gray-500 mt-1">
+          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Fleet Dashboard</h1>
+          <p className="text-xs text-gray-600">
             {stats.fleetName} ({stats.fleetCode})
           </p>
         </div>

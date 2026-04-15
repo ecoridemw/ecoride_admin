@@ -121,19 +121,19 @@ export default function GrantAdminPage() {
 
   return (
     <div>
-      <h1 className="text-xl sm:text-xl md:text-2xl font-bold text-gray-900">Grant Admin</h1>
-      <p className="text-sm sm:text-sm md:text-lg text-gray-500 mt-1 mb-8">
+      <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Grant Admin</h1>
+      <p className="text-sm sm:text-sm md:text-base text-gray-600">
         Grant and manage admin access for platform administration
       </p>
 
       {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+        <div className="my-6 p-4 bg-red-50 border border-red-200 rounded-lg">
           <p className="text-sm text-red-600">{error}</p>
         </div>
       )}
 
       {result && (
-        <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+        <div className="my-6 p-4 bg-green-50 border border-green-200 rounded-lg">
           <p className="text-sm text-green-700">
             {result.created ? 'Admin account created.' : 'Admin access granted.'} ({result.email})
           </p>
@@ -145,7 +145,7 @@ export default function GrantAdminPage() {
         </div>
       )}
 
-      <form onSubmit={onSubmit} className="card space-y-4 max-w-2xl">
+      <form onSubmit={onSubmit} className="card space-y-4 max-w-2xl my-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm sm:text-sm md:text-base font-medium text-gray-700 mb-1">Email *</label>

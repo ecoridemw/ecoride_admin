@@ -12,6 +12,7 @@ import {
   getCsvImportHistory,
 } from '../api';
 import type { Company, CreateCompanyRequest, UpdateCompanyRequest } from '../types';
+import { formatDate as formatAdminDate, formatMoney } from '../utils/formatters';
 
 type ModalMode = 'create' | 'edit' | 'view' | 'upload' | null;
 
@@ -129,7 +130,7 @@ export default function CorporatePage() {
   };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'MWK' }).format(amount);
+    return formatMoney(amount);
   };
 
   const totalCorporateSpend = stats?.totalCorporateSpend ?? 0;
@@ -141,12 +142,12 @@ export default function CorporatePage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Corporate Program</h1>
-          <p className="text-gray-600">Manage corporate clients and employee riders</p>
+          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Corporate Program</h1>
+          <p className="text-xs text-gray-600">Manage corporate clients and employee riders</p>
         </div>
         <button
           onClick={openCreateModal}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-accent-600 text-white hover:bg-accent-700 font-medium text-sm"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-accent-600 text-white hover:bg-accent-700 font-medium text-xs"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -160,19 +161,19 @@ export default function CorporatePage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="bg-white border border-gray-200 p-4">
             <p className="text-3xl font-bold text-accent-600">{stats.totalCompanies}</p>
-            <p className="text-sm text-gray-500">Companies</p>
+            <p className="text-xs text-gray-500">Companies</p>
           </div>
           <div className="bg-white border border-gray-200 p-4">
             <p className="text-3xl font-bold text-accent-600">{stats.totalCorporateUsers}</p>
-            <p className="text-sm text-gray-500">Corporate Users</p>
+            <p className="text-xs text-gray-500">Corporate Users</p>
           </div>
           <div className="bg-white border border-gray-200 p-4">
             <p className="text-3xl font-bold text-green-600">{stats.linkedUsers}</p>
-            <p className="text-sm text-gray-500">Linked Accounts</p>
+            <p className="text-xs text-gray-500">Linked Accounts</p>
           </div>
           <div className="bg-white border border-gray-200 p-4">
             <p className="text-3xl font-bold text-accent-600">{formatCurrency(stats.totalCorporateSpend)}</p>
-            <p className="text-sm text-gray-500">Total Spend</p>
+            <p className="text-xs text-gray-500">Total Spend</p>
           </div>
         </div>
       )}
@@ -180,11 +181,11 @@ export default function CorporatePage() {
       {stats && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="bg-white border border-gray-200 p-4">
-            <p className="text-sm text-gray-500">Platform (10%)</p>
+            <p className="text-xs text-gray-500">Platform (10%)</p>
             <p className="text-2xl font-bold text-gray-900">{formatCurrency(platformShareTotal)}</p>
           </div>
           <div className="bg-white border border-gray-200 p-4">
-            <p className="text-sm text-gray-500">Driver/Fleet (90%)</p>
+            <p className="text-xs text-gray-500">Driver/Fleet (90%)</p>
             <p className="text-2xl font-bold text-gray-900">{formatCurrency(driverOrFleetShareTotal)}</p>
           </div>
         </div>
@@ -213,11 +214,11 @@ export default function CorporatePage() {
               d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
             />
           </svg>
-          <h3 className="mt-2 text-sm font-medium text-gray-900">No companies yet</h3>
-          <p className="mt-1 text-sm text-gray-500">Get started by adding a corporate client.</p>
+          <h3 className="mt-2 text-xs font-medium text-gray-900">No companies yet</h3>
+          <p className="mt-1 text-xs text-gray-500">Get started by adding a corporate client.</p>
           <button
             onClick={openCreateModal}
-            className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-accent-600 text-white hover:bg-accent-700 font-medium text-sm"
+            className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-accent-600 text-white hover:bg-accent-700 font-medium text-xs"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -270,16 +271,16 @@ export default function CorporatePage() {
                       <div>
                         <p className="font-medium text-gray-900">{company.companyName}</p>
                         {company.contactEmail && (
-                          <p className="text-sm text-gray-500">{company.contactEmail}</p>
+                          <p className="text-xs text-gray-500">{company.contactEmail}</p>
                         )}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="font-mono text-sm text-gray-600">{company.companyCode}</span>
+                      <span className="font-mono text-xs text-gray-600">{company.companyCode}</span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="text-gray-900">{company.totalEmployees}</span>
-                      <span className="text-gray-500 text-sm"> ({company.activeEmployees} active)</span>
+                      <span className="text-gray-500 text-xs"> ({company.activeEmployees} active)</span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-gray-900">
                       {company.totalRides}
@@ -361,7 +362,7 @@ export default function CorporatePage() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-gray-700 mb-1">
                   Company Name *
                 </label>
                 <input
@@ -375,7 +376,7 @@ export default function CorporatePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-gray-700 mb-1">
                   Contact Email
                 </label>
                 <input
@@ -388,7 +389,7 @@ export default function CorporatePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-gray-700 mb-1">
                   Contact Phone
                 </label>
                 <input
@@ -401,7 +402,7 @@ export default function CorporatePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-gray-700 mb-1">
                   Billing Address
                 </label>
                 <textarea
@@ -414,7 +415,7 @@ export default function CorporatePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-gray-700 mb-1">
                   Tax ID
                 </label>
                 <input
@@ -430,14 +431,14 @@ export default function CorporatePage() {
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-sm"
+                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={createMutation.isPending || updateMutation.isPending}
-                  className="flex-1 px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 disabled:opacity-50 font-medium text-sm"
+                  className="flex-1 px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 disabled:opacity-50 font-medium text-xs"
                 >
                   {createMutation.isPending || updateMutation.isPending
                     ? 'Saving...'
@@ -473,7 +474,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
   });
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'MWK' }).format(amount);
+    return formatMoney(amount);
   };
 
   return (
@@ -484,7 +485,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-xl font-semibold text-gray-900">{company.companyName}</h3>
-              <p className="text-sm text-gray-500">Company Code: {company.companyCode}</p>
+              <p className="text-xs text-gray-500">Company Code: {company.companyCode}</p>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
               <svg className="w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -496,19 +497,19 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
           {/* Company stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
             <div>
-              <p className="text-2xl font-bold text-accent-600">{company.totalEmployees}</p>
+              <p className="text-xl font-bold text-accent-600">{company.totalEmployees}</p>
               <p className="text-xs text-gray-500">Total Employees</p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-green-600">{company.activeEmployees}</p>
+              <p className="text-xl font-bold text-green-600">{company.activeEmployees}</p>
               <p className="text-xs text-gray-500">Active Employees</p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-accent-600">{company.totalRides}</p>
+              <p className="text-xl font-bold text-accent-600">{company.totalRides}</p>
               <p className="text-xs text-gray-500">Total Rides</p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-accent-600">{formatCurrency(company.totalSpend)}</p>
+              <p className="text-xl font-bold text-accent-600">{formatCurrency(company.totalSpend)}</p>
               <p className="text-xs text-gray-500">Total Spend</p>
             </div>
           </div>
@@ -556,8 +557,8 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-600">{user.phone}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600">{user.department || '-'}</td>
+                      <td className="px-4 py-3 text-xs text-gray-600">{user.phone}</td>
+                      <td className="px-4 py-3 text-xs text-gray-600">{user.department || '-'}</td>
                       <td className="px-4 py-3">
                         <span
                           className={`px-2 py-1 rounded-full text-xs font-medium ${
@@ -567,8 +568,8 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                           {user.isLinked ? 'Yes' : 'No'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-900">{user.totalRides}</td>
-                      <td className="px-4 py-3 text-sm text-gray-900">{formatCurrency(user.totalSpend)}</td>
+                      <td className="px-4 py-3 text-xs text-gray-900">{user.totalRides}</td>
+                      <td className="px-4 py-3 text-xs text-gray-900">{formatCurrency(user.totalSpend)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -581,7 +582,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
         <div className="p-4 border-t border-gray-200">
           <button
             onClick={onClose}
-            className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-sm"
+            className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
           >
             Close
           </button>
@@ -647,13 +648,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatAdminDate(dateStr, { locale: 'en-US', mode: 'dateTimeWithYear' });
   };
 
   return (
@@ -664,7 +659,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-xl font-semibold text-gray-900">Upload Employee XLSX</h3>
-              <p className="text-sm text-gray-500">{company.companyName}</p>
+              <p className="text-xs text-gray-500">{company.companyName}</p>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
               <svg className="w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -683,12 +678,12 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <div className="flex-1">
-                <p className="text-sm text-blue-800">
+                <p className="text-xs text-blue-800">
                   Download the XLSX template to see the required format. Include columns: phone, first_name, last_name, email, employee_id, department, job_title.
                 </p>
                 <button
                   onClick={handleDownloadTemplate}
-                  className="mt-2 text-sm font-medium text-blue-600 hover:text-blue-800"
+                  className="mt-2 text-xs font-medium text-blue-600 hover:text-blue-800"
                 >
                   Download Template →
                 </button>
@@ -718,7 +713,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
             <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
             </svg>
-            <p className="mt-2 text-sm text-gray-600">
+            <p className="mt-2 text-xs text-gray-600">
               {selectedFile ? selectedFile.name : 'Click to select or drag and drop an XLSX file'}
             </p>
           </div>
@@ -732,13 +727,13 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
                 </svg>
                 <div>
                   <p className="font-medium text-gray-900">{selectedFile.name}</p>
-                  <p className="text-sm text-gray-500">{(selectedFile.size / 1024).toFixed(1)} KB</p>
+                  <p className="text-xs text-gray-500">{(selectedFile.size / 1024).toFixed(1)} KB</p>
                 </div>
               </div>
               <button
                 onClick={handleUpload}
                 disabled={uploadMutation.isPending}
-                className="px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 disabled:opacity-50 font-medium text-sm"
+                className="px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 disabled:opacity-50 font-medium text-xs"
               >
                 {uploadMutation.isPending ? 'Uploading...' : 'Upload'}
               </button>
@@ -748,7 +743,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
           {/* Upload result */}
           {uploadMutation.isSuccess && uploadMutation.data && (
             <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <p className="text-sm text-green-800">
+              <p className="text-xs text-green-800">
                 ✓ Successfully processed {uploadMutation.data.successfulRows} of {uploadMutation.data.totalRows} rows
                 {uploadMutation.data.failedRows > 0 && ` (${uploadMutation.data.failedRows} failed)`}
               </p>
@@ -757,7 +752,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
 
           {uploadMutation.isError && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-sm text-red-800">
+              <p className="text-xs text-red-800">
                 Failed to upload CSV. Please check the format and try again.
               </p>
             </div>
@@ -771,7 +766,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
                 {imports.slice(0, 5).map((imp) => (
                   <div
                     key={imp.id}
-                    className="flex items-center justify-between bg-gray-50 rounded-lg p-3 text-sm"
+                    className="flex items-center justify-between bg-gray-50 rounded-lg p-3 text-xs"
                   >
                     <div>
                       <p className="font-medium text-gray-900">{imp.filename}</p>
@@ -804,7 +799,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
         <div className="p-4 border-t border-gray-200">
           <button
             onClick={onClose}
-            className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-sm"
+            className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
           >
             Close
           </button>

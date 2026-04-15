@@ -83,72 +83,88 @@ export default function DriversPage() {
 
   return (
     <div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
-          <h1 className="text-xl sm:text-xl md:text-2xl font-bold text-gray-900">{isActiveView ? 'Drivers' : 'Deactivated Drivers'}</h1>
-          <p className="text-sm sm:text-sm md:text-base text-gray-500 mt-1 mb-2 sm:mb-2 md:mb-4 lg:mb-5">
+          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">{isActiveView ? 'Drivers' : 'Deactivated Drivers'}</h1>
+          <p className="text-xs text-gray-600">
             {isActiveView
               ? 'List of all drivers, you can click to see their details'
               : 'Drivers that have been deactivated due to various reasons'}
           </p>
-
-          <div className="inline-flex items-center border border-gray-200 bg-white p-1">
+        </div>
+      </div>
+        
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        {/* Tabs */}
+        <div className="mb-2 border-none border-gray-200">
+          <div className="flex gap-3 pb-3">
             <button
-              type="button"
               onClick={() => {
-                const next = new URLSearchParams(searchParams);
-                next.set('view', 'active');
-                setSearchParams(next, { replace: true });
-              }}
-              className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                  const next = new URLSearchParams(searchParams);
+                  next.set('view', 'active');
+                  setSearchParams(next, { replace: true });
+                }}
+              className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
                 isActiveView
-                  ? 'bg-primary-600 text-white'
-                  : 'text-gray-700 hover:bg-gray-100'
+                  ? 'border-primary-600 bg-primary-50 text-primary-700'
+                  : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
               }`}
             >
-              Active
+              Active Drivers
+              {(data?.totalCount || 0) > 0 && (
+                <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-sm font-semibold leading-none text-white bg-green-500 rounded-full">
+                  {data?.totalCount}
+                </span>
+              )}
             </button>
             <button
-              type="button"
               onClick={() => {
-                const next = new URLSearchParams(searchParams);
-                next.set('view', 'deactivated');
-                setSearchParams(next, { replace: true });
-              }}
-              className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                  const next = new URLSearchParams(searchParams);
+                  next.set('view', 'deactivated');
+                  setSearchParams(next, { replace: true });
+                }}
+              className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
                 !isActiveView
-                  ? 'bg-primary-600 text-white'
-                  : 'text-gray-700 hover:bg-gray-100'
+                  ? 'border-primary-600 bg-primary-50 text-primary-700'
+                  : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
               }`}
             >
-              Deactivated
+              Deactivated/Removed
+              {(data?.totalCount || 0) > 0 && (
+                <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-sm font-semibold leading-none text-white bg-green-500 rounded-full">
+                  {data?.totalCount}
+                </span>
+              )}
             </button>
           </div>
         </div>
+      </div>
+
+      <div className="flex items-center justify-end mb-4">
         <Link to="/drivers/new?modal=1&type=individual" className="btn-green flex items-center gap-2">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
           </svg>
-          Register Driver
+          Register New Driver
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
         <div className="card">
-          <div className="text-sm font-medium text-gray-500">Total Drivers</div>
-          <div className="mt-1 text-2xl font-bold text-gray-900">{stats?.totalDrivers ?? '—'}</div>
+          <div className="text-xs font-medium text-gray-500">Total Drivers</div>
+          <div className="mt-1 text-xl font-bold text-gray-900">{stats?.totalDrivers ?? '—'}</div>
         </div>
         <div className="card">
-          <div className="text-sm font-medium text-gray-500">Active Drivers</div>
-          <div className="mt-1 text-2xl font-bold text-gray-900">{stats?.activeDrivers ?? '—'}</div>
+          <div className="text-xs font-medium text-gray-500">Active Drivers</div>
+          <div className="mt-1 text-xl font-bold text-gray-900">{stats?.activeDrivers ?? '—'}</div>
         </div>
         <div className="card">
-          <div className="text-sm font-medium text-gray-500">Online Drivers</div>
-          <div className="mt-1 text-2xl font-bold text-gray-900">{stats?.onlineDrivers ?? '—'}</div>
+          <div className="text-xs font-medium text-gray-500">Online Drivers</div>
+          <div className="mt-1 text-xl font-bold text-gray-900">{stats?.onlineDrivers ?? '—'}</div>
         </div>
         <div className="card">
-          <div className="text-sm font-medium text-gray-500">On Trip</div>
-          <div className="mt-1 text-2xl font-bold text-gray-900">{stats?.onTripDrivers ?? '—'}</div>
+          <div className="text-xs font-medium text-gray-500">On Trip</div>
+          <div className="mt-1 text-xl font-bold text-gray-900">{stats?.onTripDrivers ?? '—'}</div>
         </div>
       </div>
 
@@ -176,7 +192,7 @@ export default function DriversPage() {
             className="input w-full md:w-1/4 lg:w-1/4"
             style={{ paddingLeft: '0.6rem' }}
           >
-            <option value="">All Statuses</option>
+            <option value="">All</option>
             <option value="online">Online</option>
             <option value="offline">Offline</option>
             <option value="busy">Busy</option>
@@ -206,7 +222,7 @@ export default function DriversPage() {
                             {driver.profilePictureUrl ? (
                               <img src={driver.profilePictureUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
                             ) : (
-                              <span className="text-primary-700 font-medium text-sm">
+                              <span className="text-primary-700 font-medium text-xs">
                                 {driver.fullName
                                   .split(' ')
                                   .map((n) => n[0])
@@ -218,11 +234,11 @@ export default function DriversPage() {
                             <Link to={`/drivers/${driver.id}`} className="font-medium text-gray-900 hover:text-primary-600 truncate block">
                               {driver.fullName}
                             </Link>
-                            <p className="text-sm text-gray-500 truncate">{driver.email}</p>
+                            <p className="text-xs text-gray-500 truncate">{driver.email}</p>
                           </div>
                         </div>
 
-                        <div className="text-sm text-gray-500">
+                        <div className="text-xs text-gray-500">
                           {driver.licenseNumber}
                         </div>
 
@@ -235,14 +251,14 @@ export default function DriversPage() {
                           <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                           </svg>
-                          <span className="text-sm text-gray-700">{driver.rating.toFixed(2)}</span>
+                          <span className="text-xs text-gray-700">{driver.rating.toFixed(2)}</span>
                         </div>
                       </div>
 
                       {/* Line 2: Total Trips / Vehicles / Actions */}
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                        <div className="text-sm text-gray-500">Trips {driver.totalTrips}</div>
-                        <div className="text-sm text-gray-500">Vehicles {driver.vehicleCount}</div>
+                        <div className="text-xs text-gray-500">Trips {driver.totalTrips}</div>
+                        <div className="text-xs text-gray-500">Vehicles {driver.vehicleCount}</div>
 
                         <div className="flex items-center gap-3 ml-auto">
                           <Link to={`/drivers/${driver.id}`} className="text-primary-600 hover:text-primary-800">
@@ -300,7 +316,7 @@ export default function DriversPage() {
                             {driver.profilePictureUrl ? (
                               <img src={driver.profilePictureUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
                             ) : (
-                              <span className="text-primary-700 font-medium text-sm">
+                              <span className="text-primary-700 font-medium text-xs">
                                 {driver.fullName
                                   .split(' ')
                                   .map((n) => n[0])
@@ -312,11 +328,11 @@ export default function DriversPage() {
                             <Link to={`/drivers/${driver.id}`} className="font-medium text-gray-900 hover:text-primary-600">
                               {driver.fullName}
                             </Link>
-                            <p className="text-sm text-gray-500">{driver.email}</p>
+                            <p className="text-xs text-gray-500">{driver.email}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{driver.licenseNumber}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">{driver.licenseNumber}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`badge ${getStatusBadge(driver.status)}`}>{driver.status}</span>
                         {!driver.isActive && <span className="badge badge-red ml-2">Inactive</span>}
@@ -326,11 +342,11 @@ export default function DriversPage() {
                           <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                           </svg>
-                          <span className="text-sm text-gray-700">{driver.rating.toFixed(2)}</span>
+                          <span className="text-xs text-gray-700">{driver.rating.toFixed(2)}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{driver.totalTrips}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{driver.vehicleCount}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">{driver.totalTrips}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">{driver.vehicleCount}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end gap-2">
                           <Link to={`/drivers/${driver.id}`} className="text-primary-600 hover:text-primary-800">
@@ -371,8 +387,8 @@ export default function DriversPage() {
                 <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
-                <h3 className="mt-2 text-sm font-medium text-gray-900">No drivers found</h3>
-                <p className="mt-1 text-sm text-gray-500">
+                <h3 className="mt-2 text-xs font-medium text-gray-900">No drivers found</h3>
+                <p className="mt-1 text-xs text-gray-500">
                   {query.search ? 'Try adjusting your search or filters.' : 'Get started by registering a new driver.'}
                 </p>
                 <div className="mt-6">
@@ -386,7 +402,7 @@ export default function DriversPage() {
             {/* Pagination */}
             {data && data.totalPages > 1 && (
               <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200">
-                <p className="text-sm text-gray-500">
+                <p className="text-xs text-gray-500">
                   Showing {((data.page - 1) * data.pageSize) + 1} to {Math.min(data.page * data.pageSize, data.totalCount)} of {data.totalCount} drivers
                 </p>
                 <div className="flex gap-2">

@@ -4,10 +4,11 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Enforce purely rectangular UI across the admin portal.
-   This intentionally overrides any Tailwind `rounded-*` utilities. */
-* {
-  border-radius: 0 !important;
+:root {
+  --admin-radius: 20px;
+  --admin-radius-tight: 14px;
+  --admin-panel-shadow: 0 24px 60px -42px rgba(15, 23, 42, 0.45);
+  --admin-panel-shadow-strong: 0 36px 90px -48px rgba(15, 23, 42, 0.48);
 }
 
 /* ============================================
@@ -48,7 +49,7 @@ input:-webkit-autofill::first-line {
 }
 
 .input {
-  @apply text-sm; /* change to text-base / text-lg as needed */
+  @apply text-xs; /* change to text-base / text-lg as needed */
 }
 
 .input {
@@ -62,12 +63,23 @@ html, body, #root {
 }
 
 body {
-  @apply bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100;
+  @apply text-gray-900 dark:bg-gray-950 dark:text-gray-100;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background:
+    radial-gradient(circle at top right, rgba(239, 68, 68, 0.12), transparent 24%),
+    radial-gradient(circle at left center, rgba(6, 182, 212, 0.08), transparent 18%),
+    linear-gradient(180deg, #fdfdfd 0%, #f3f6fb 100%);
+}
+
+html.dark body {
+  background:
+    radial-gradient(circle at top right, rgba(239, 68, 68, 0.14), transparent 24%),
+    radial-gradient(circle at left center, rgba(6, 182, 212, 0.1), transparent 18%),
+    linear-gradient(180deg, #030712 0%, #0f172a 100%);
 }
 
 /* Keep Leaflet map "flat" in the page: controls shouldn't overlay the sticky header */
@@ -80,67 +92,136 @@ body {
   z-index: 20;
 }
 
+button:not(.leaflet-control-zoom-in):not(.leaflet-control-zoom-out) {
+  border-radius: var(--admin-radius);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  border-radius: var(--admin-radius);
+}
+
+.rounded,
+.rounded-sm,
+.rounded-md,
+.rounded-lg,
+.rounded-xl,
+.rounded-2xl,
+.rounded-3xl {
+  border-radius: var(--admin-radius) !important;
+}
+
+.bg-white.border.border-gray-200,
+.bg-red-50.border,
+.bg-blue-50.border,
+.bg-green-50.border,
+.bg-yellow-50.border,
+.bg-gray-50.border,
+.bg-white.shadow,
+.bg-white.shadow-sm,
+.bg-white.shadow-lg,
+.bg-white.shadow-xl,
+.bg-white.max-w-md.w-full,
+.bg-white.max-w-lg.w-full,
+.bg-white.max-w-2xl.w-full,
+.bg-white.max-w-4xl.w-full,
+.inline-block.align-bottom.bg-white {
+  border-radius: var(--admin-radius);
+  box-shadow: var(--admin-panel-shadow);
+}
+
+.border-dashed,
+.inline-flex.items-center.border.border-gray-200.bg-white.p-1,
+.inline-flex.border.border-gray-200.bg-white.p-1 {
+  border-radius: var(--admin-radius);
+}
+
+.inline-flex.items-center.border.border-gray-200.bg-white.p-1 > button,
+.inline-flex.border.border-gray-200.bg-white.p-1 > button {
+  border-radius: calc(var(--admin-radius) - 8px);
+}
+
 /* ============================================
    COMPONENT CLASSES (Shared across all apps)
    ============================================ */
 
-/* Buttons - No rounded corners for admin dashboard */
 .btn-primary {
-  @apply bg-[#FF0000] text-white px-4 py-2.5 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply bg-[#FF0000] text-white px-3 py-1.5 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  border-radius: var(--admin-radius);
+  box-shadow: 0 18px 40px -28px rgba(220, 38, 38, 0.7);
 }
 
 .btn-secondary {
-  @apply bg-gray-100 text-gray-800 px-4 py-2.5 font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700;
+  @apply bg-gray-100 text-gray-800 px-3 py-1.5 font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
+  border-radius: var(--admin-radius);
 }
 
 .btn-danger {
-  @apply bg-[#FF0000] text-white px-4 py-2.5 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply bg-[#FF0000] text-white px-3 py-1.5 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  border-radius: var(--admin-radius);
+  box-shadow: 0 18px 40px -28px rgba(220, 38, 38, 0.7);
 }
 
 .btn-outline {
-  @apply border-2 border-gray-300 text-gray-700 px-4 py-2.5 font-medium hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:hover:bg-gray-900;
+  @apply border-2 border-gray-300 text-gray-700 px-3 py-1.5 font-medium hover:bg-gray-900 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:hover:bg-gray-900 text-xs;
+  border-radius: var(--admin-radius);
 }
 
 .btn-green {
-  @apply border-2 border-green-500 text-green-600 px-4 py-2.5 font-medium hover:bg-green-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply border-2 bg-green-500 border-green-500 text-white px-3 py-1.5 font-medium hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  border-radius: var(--admin-radius);
+}
+
+.btn-blue {
+  @apply border-2 bg-blue-500 border-blue-500 text-white px-3 py-1.5 font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  border-radius: var(--admin-radius);
 }
 
 .btn-red {
-  @apply border-2 border-[#FF0000] text-[#FF0000] px-4 py-2.5 font-medium hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply border-2 bg-[#FF0000] border-[#FF0000] text-white px-3 py-1.5 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  border-radius: var(--admin-radius);
 }
 
-/* Inputs - No rounded corners for admin dashboard */
 .input {
-  @apply w-full px-4 py-3 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-sm bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  @apply w-full px-4 py-3 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-xs bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  border-radius: var(--admin-radius);
+  box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.02);
 }
 
 /* Input field with gray background - use for inputs WITHOUT icons */
 .input-field {
-  @apply w-full px-4 py-3 bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-sm text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  @apply w-full px-4 py-3 bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  border-radius: var(--admin-radius);
 }
 
 /* Input with left icon - use pl-11 to leave room for the icon */
 .input-with-icon {
-  @apply w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-sm text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  @apply w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  border-radius: var(--admin-radius);
 }
 
 /* Input with left and right icons - use pl-11 pr-11 */
 .input-with-icons {
-  @apply w-full pl-11 pr-11 py-3 bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-sm text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  @apply w-full pl-11 pr-11 py-3 bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  border-radius: var(--admin-radius);
 }
 
-/* Cards - No rounded corners for admin dashboard */
 .card {
   @apply bg-white shadow-sm border border-gray-200 p-6 text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
+  border-radius: var(--admin-radius);
+  box-shadow: var(--admin-panel-shadow);
 }
 
 .card-elevated {
   @apply bg-white shadow-lg p-6 text-gray-900 dark:bg-gray-900 dark:text-gray-100;
+  border-radius: var(--admin-radius);
+  box-shadow: var(--admin-panel-shadow-strong);
 }
 
-/* Badges - No rounded corners */
 .badge {
-  @apply inline-flex items-center px-2.5 py-0.5 text-xs font-medium;
+  @apply inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full;
 }
 
 .badge-green {
@@ -165,6 +246,42 @@ body {
 
 .badge-primary {
   @apply bg-primary-100 text-primary-800 dark:bg-primary-900/30 dark:text-primary-200;
+}
+
+.admin-panel {
+  @apply bg-white border border-gray-200 text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
+  border-radius: var(--admin-radius);
+  box-shadow: var(--admin-panel-shadow);
+}
+
+.admin-panel-muted {
+  @apply bg-gray-50 border border-gray-200 text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
+  border-radius: var(--admin-radius);
+}
+
+.admin-table-shell {
+  @apply bg-white border border-gray-200 overflow-hidden dark:bg-gray-900 dark:border-gray-800;
+  border-radius: var(--admin-radius);
+  box-shadow: var(--admin-panel-shadow);
+}
+
+.spinner {
+  display: inline-block;
+  border-style: solid;
+  border-color: currentColor;
+  border-top-color: transparent;
+  border-radius: 9999px;
+  animation: admin-spin 1s linear infinite;
+}
+
+.animate-spin {
+  border-radius: 9999px;
+}
+
+@keyframes admin-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .app-content, .page-content, .main-body { 

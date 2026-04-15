@@ -2,37 +2,10 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getCorporateAdminRides, getCorporateAdminDashboard } from '../api';
 import type { CorporateRideHistoryItem, CorporateRideHistoryQuery } from '../types';
+import { formatDate, formatMK, formatStatus } from '../utils/formatters';
 
-/**
- * Format currency as MK with thousands separators
- */
-function formatMK(value: number | null | undefined): string {
-  if (value === null || value === undefined) return '—';
-  return `MK ${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-}
-
-/**
- * Format date for display
- */
-function formatDate(dateStr: string | undefined | null): string {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-/**
- * Format ride status for display
- */
-function formatStatus(status: string): string {
-  return status
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
+const formatRideDate = (dateStr: string | undefined | null) =>
+  formatDate(dateStr, { mode: 'dateTimeWithYear', locale: 'en-US' });
 
 export default function CorporateAdminRidesPage() {
   const [query, setQuery] = useState<CorporateRideHistoryQuery>({
@@ -81,7 +54,7 @@ export default function CorporateAdminRidesPage() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Ride History</h1>
-        <p className="text-gray-600">{dashboard?.companyName || 'Your company'}'s ride activity</p>
+        <p className="text-sm text-gray-600">{dashboard?.companyName || 'Your company'}'s ride activity</p>
       </div>
 
       {/* Summary Stats */}
@@ -103,7 +76,7 @@ export default function CorporateAdminRidesPage() {
       )}
 
       {/* Filters */}
-      <div className="bg-white border border-gray-200 p-4">
+      <div className="admin-panel p-4">
         <div className="flex flex-wrap gap-4">
           {/* Search */}
           <div className="flex-1 min-w-[200px]">
@@ -165,7 +138,7 @@ export default function CorporateAdminRidesPage() {
       </div>
 
       {/* Rides Table */}
-      <div className="bg-white border border-gray-200">
+      <div className="admin-table-shell">
         {isLoading ? (
           <div className="p-8 flex justify-center">
             <div className="animate-spin h-8 w-8 border-4 border-accent-600 border-t-transparent"></div>
@@ -192,10 +165,10 @@ export default function CorporateAdminRidesPage() {
                   {ridesData.rides.map((ride: CorporateRideHistoryItem) => (
                     <tr key={ride.rideId} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">
-                        {formatDate(ride.requestedAt)}
+                        {formatRideDate(ride.requestedAt)}
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-500 whitespace-nowrap">
-                        {formatDate(ride.completedAt)}
+                        {formatRideDate(ride.completedAt)}
                       </td>
                       <td className="px-4 py-3 text-sm">
                         <div className="font-medium text-gray-900">{ride.riderName}</div>

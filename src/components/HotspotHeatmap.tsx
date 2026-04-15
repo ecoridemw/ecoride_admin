@@ -152,8 +152,8 @@ export default function HotspotHeatmap({
       <div className="p-4 border-b border-gray-200">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">Hotspot Heatmap</h2>
-            <p className="text-sm text-gray-500">
+            <h2 className="text-xl sm:text-base md:text-lg font-bold text-gray-900">Hotspot Heatmap</h2>
+            <p className="text-xs text-gray-600">
               Visualize ride demand and driver activity across zones
             </p>
           </div>
@@ -161,7 +161,7 @@ export default function HotspotHeatmap({
             <button
               onClick={handleBuildHotspots}
               disabled={isLoading || isBuildingHotspots}
-              className="btn-secondary flex items-center gap-2"
+              className="btn-secondary flex items-center gap-2 text-xs"
               title="Build hotspot aggregates for the selected date range"
             >
               <svg
@@ -183,7 +183,7 @@ export default function HotspotHeatmap({
             <button
               onClick={handleRefresh}
               disabled={isLoading}
-              className="btn-secondary flex items-center gap-2"
+              className="btn-secondary flex items-center gap-2 text-xs"
             >
               <svg 
                 className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} 
@@ -209,7 +209,7 @@ export default function HotspotHeatmap({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Metric Type */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-gray-700 mb-1">
               Metric
             </label>
             <select
@@ -227,7 +227,7 @@ export default function HotspotHeatmap({
 
           {/* Resolution */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-gray-700 mb-1">
               Resolution
             </label>
             <select
@@ -244,7 +244,7 @@ export default function HotspotHeatmap({
 
           {/* Start Date */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-gray-700 mb-1">
               From
             </label>
             <input
@@ -258,7 +258,7 @@ export default function HotspotHeatmap({
 
           {/* End Date */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-gray-700 mb-1">
               To
             </label>
             <input
@@ -293,7 +293,7 @@ export default function HotspotHeatmap({
           <div className="absolute inset-0 bg-red-50 z-[1000] flex items-center justify-center">
             <div className="text-center">
               <p className="text-red-600 font-medium">Failed to load hotspot data</p>
-              <p className="text-sm text-red-500 mt-1">{(error as Error).message}</p>
+              <p className="text-xs text-red-500 mt-1">{(error as Error).message}</p>
               <button onClick={handleRefresh} className="btn-primary mt-4">
                 Retry
               </button>
@@ -338,7 +338,7 @@ export default function HotspotHeatmap({
                     <p className="font-semibold text-gray-900 mb-2">
                       {getMetricLabel(metricType)}
                     </p>
-                    <div className="space-y-1 text-sm">
+                    <div className="space-y-1 text-xs">
                       <p>
                         <span className="text-gray-500">Value:</span>{' '}
                         <span className="font-medium">
@@ -368,7 +368,7 @@ export default function HotspotHeatmap({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           {/* Color scale */}
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-500">Intensity:</span>
+            <span className="text-xs text-gray-500">Intensity:</span>
             <div className="flex items-center gap-1">
               <div className="w-8 h-4 rounded" style={{ background: 'rgba(34, 197, 94, 0.5)' }}></div>
               <div className="w-8 h-4 rounded" style={{ background: 'rgba(234, 179, 8, 0.7)' }}></div>
@@ -380,7 +380,7 @@ export default function HotspotHeatmap({
 
           {/* Stats */}
           {data && (
-            <div className="flex items-center gap-4 text-sm text-gray-500">
+            <div className="flex items-center gap-4 text-xs text-gray-500">
               <span>{data.hexagons?.length || 0} zones</span>
               <span>•</span>
               <span>
