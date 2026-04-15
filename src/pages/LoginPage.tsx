@@ -352,7 +352,7 @@ export default function LoginPage() {
         </div>
 
         {/* Right Panel - Login Form */}
-        <div className="flex-1 flex items-center justify-center p-6 sm:p-8">
+        <div className="flex-1 flex items-center justify-center p-6 sm:p-6">
           <div className="w-full max-w-md">
             {/* Mobile Logo */}
             <div className="relative z-10 lg:hidden flex flex-col items-center justify-center mb-6 rounded-[20px] border border-white/15 bg-white/10 px-6 py-5 backdrop-blur-md">
@@ -363,7 +363,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="border border-white/70 bg-white/95 rounded-[28px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-8 sm:p-10">
+            <div className="border border-white/70 bg-white/95 rounded-[28px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
               <div className="text-center mb-6">
                 <h1 className="text-2xl sm:text-xl font-bold text-gray-900">Admin Portal</h1>
                 {loginChallenge ? (
@@ -393,10 +393,10 @@ export default function LoginPage() {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form onSubmit={handleSubmit} className="space-y-4">
                 {loginChallenge ? (
                   <>
-                    <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-5">
+                    <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-6">
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <p className="text-sm font-medium text-slate-700">One-time password</p>
@@ -408,7 +408,7 @@ export default function LoginPage() {
                         </div>
                       </div>
 
-                      <div className="mt-5 flex items-center justify-between gap-2 sm:gap-3">
+                      <div className="mt-5 grid grid-cols-6 gap-2 sm:gap-3">
                         {otpDigits.map((digit, index) => (
                           <input
                             key={index}
@@ -423,7 +423,7 @@ export default function LoginPage() {
                             onChange={(event) => handleOtpChange(index, event.target.value)}
                             onKeyDown={(event) => handleOtpKeyDown(index, event)}
                             onPaste={handleOtpPaste}
-                            className="h-14 w-11 sm:h-16 sm:w-12 rounded-[20px] border border-slate-200 bg-white text-center text-xl font-semibold text-slate-900 outline-none transition focus:border-primary-500 focus:bg-primary-50/40 focus:shadow-[0_0_0_4px_rgba(239,68,68,0.12)]"
+                            className="h-12 w-full min-w-0 rounded-[18px] border border-slate-200 bg-white px-0 text-center text-lg font-semibold text-slate-900 outline-none transition focus:border-primary-500 focus:bg-primary-50/40 focus:shadow-[0_0_0_4px_rgba(239,68,68,0.12)] sm:h-16 sm:rounded-[20px] sm:text-xl"
                             aria-label={`OTP digit ${index + 1}`}
                           />
                         ))}
@@ -439,7 +439,7 @@ export default function LoginPage() {
                           type="button"
                           onClick={handleResendOtp}
                           disabled={isResending || resendAvailableInSeconds > 0 || challengeExpiresInSeconds <= 0}
-                          className="inline-flex items-center rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="btn-blue inline-flex items-center rounded-full disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {isResending
                             ? 'Resending...'
@@ -528,7 +528,7 @@ export default function LoginPage() {
                     <button
                       type="submit"
                       disabled={isLoading}
-                      className="btn-primary w-full flex items-center justify-center gap-2"
+                      className="btn-primary w-full inline-flex items-center justify-center gap-2"
                     >
                       {isLoading ? (
                         <>
@@ -536,7 +536,12 @@ export default function LoginPage() {
                           <span>Signing in...</span>
                         </>
                       ) : (
-                        'Sign in'
+                        <>
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h14m0 0l-6-6m6 6l-6 6" />
+                        </svg>
+                        Sign In
+                        </>
                       )}
                     </button>
                   </>
@@ -545,7 +550,7 @@ export default function LoginPage() {
             </div>
 
             <p className="mt-5 text-center text-base text-white/80">
-              Ecoride Admin Portal v0.9.0.2
+              Ecoride Admin Portal v0.9.0.3
             </p>
           </div>
         </div>

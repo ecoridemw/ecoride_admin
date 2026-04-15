@@ -1,0 +1,21 @@
+Ecoride Admin v0.9.0.3 Release Notes
+Release Date: April 15, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.0.3] - 2026-04-15
+
+### Secure admin sign-in
+
+- Tweaked the 6-digit otp pin field to not overflow laterally
+- Tweked Sign-In button styling
+
+### Verification
+
+- Production build verified successfully with `npm run build` on April 15, 2026.
+
+### Future
+
+- Dashboard layout (dat views) need major work in the Finaces and Dashboard tabs

@@ -307,7 +307,7 @@ function Set-RepoPrivate {
     }
 
     Write-Info "Setting repository back to private..."
-    gh repo edit --visibility private
+    gh repo edit --visibility private --accept-visibility-change-consequences
     
     if ($LASTEXITCODE -eq 0) {
         Write-Success "Repository visibility set to private"

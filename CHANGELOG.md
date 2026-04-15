@@ -6,13 +6,17 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Driver Admin Portal Changelog](#ecoride-driver-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.0.3\] - 2026-04-15](#0903---2026-04-15)
+    - [Secure admin sign-in](#secure-admin-sign-in)
+    - [Verification](#verification)
+    - [Future](#future)
   - [\[0.9.0.2\] - 2026-04-15](#0902---2026-04-15)
     - [Dashboard polish](#dashboard-polish)
     - [Styling foundation](#styling-foundation)
     - [Cleanup and reuse](#cleanup-and-reuse)
-    - [Secure admin sign-in](#secure-admin-sign-in)
-    - [Verification](#verification)
-    - [Future](#future)
+    - [Secure admin sign-in](#secure-admin-sign-in-1)
+    - [Verification](#verification-1)
+    - [Future](#future-1)
   - [\[0.9.0.1\] - 2026-04-08](#0901---2026-04-08)
     - [Fixes](#fixes)
   - [Corresponding Versions](#corresponding-versions)
@@ -21,6 +25,23 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.0.3] - 2026-04-15
+
+### Secure admin sign-in
+
+- Tweaked the 6-digit otp pin field to not overflow laterally
+- Tweked Sign-In button styling
+
+### Verification
+
+- Production build verified successfully with `npm run build` on April 15, 2026.
+
+### Future
+
+- Dashboard layout (dat views) need major work in the Finaces and Dashboard tabs
 
 ---
 
