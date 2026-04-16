@@ -1,0 +1,30 @@
+Ecoride Admin v0.9.0.5 Release Notes
+Release Date: April 16, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.0.5] - 2026-04-16
+
+### Secure Admin Sign-In and Session Recovery
+
+- Added dedicated storage helpers for `admin_token`, `admin_refresh_token`, expiry, and cached admin user so the portal now persists a full authenticated session instead of only a bearer token.
+- Admin password login and OTP challenge completion now submit browser-derived `deviceInfo`, allowing backend session records and audit logs to capture browser, platform, and OS metadata consistently with the mobile clients.
+- Axios interceptors now implement a single refresh-in-flight path: authenticated `401` responses call `/auth/refresh`, replay the failed request once on success, and clear state plus emit `admin-auth-expired` on failure.
+- `AuthContext` bootstrap now validates stored admin state, refreshes near-expired sessions on load, revalidates live admin user data with `/admin/me`, and synchronizes logout or expiry across browser tabs.
+
+### Pending Approvals and Corporate Rides Review
+
+- Expanded the pending approvals surface from two tabs to three by adding a dedicated `Corporate Rides` queue beside driver registrations and compliance documents.
+- Introduced corporate-request API types and client helpers so the portal can list pending post-registration corporate-driver requests and submit admin approve or reject decisions with optional rejection reasons.
+- Corporate review cards now show driver linkage, contact details, submitted timestamp, license number, current corporate-flag state, and any driver note while keeping quick access to the full driver profile.
+- Added inline corporate rejection forms and real-time queue refresh via SignalR events `CorporateDriverRequestSubmitted` and `CorporateDriverRequestReviewed`, with query invalidation for corporate requests, driver detail, and admin stats.
+
+### Verification
+
+- Production build verified successfully with `npm run build` on April 16, 2026.
+
+### Future
+
+- Dashboard layout and data views still need major work in the Finances and Dashboard tabs.

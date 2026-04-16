@@ -129,6 +129,28 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       queryClient.invalidateQueries({ queryKey: ['driver', driver.id] });
     });
 
+    newConnection.on('CorporateDriverRequestSubmitted', (payload: DriverEvent) => {
+      console.log('Corporate driver request submitted:', payload);
+      showToast({
+        title: 'Corporate request submitted',
+        message: `${payload.driverName || payload.fullName || 'A driver'} is waiting for corporate rides approval.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['corporateDriverRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+    });
+
+    newConnection.on('CorporateDriverRequestReviewed', (payload: DriverEvent) => {
+      console.log('Corporate driver request reviewed:', payload);
+      showToast({
+        title: 'Corporate request reviewed',
+        message: `${payload.driverName || payload.fullName || 'A driver'} was ${String(payload.status || 'reviewed')}.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['corporateDriverRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['drivers'] });
+      queryClient.invalidateQueries({ queryKey: ['driver', payload.driverId as string] });
+      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+    });
+
     newConnection.on('DriverStatusChanged', (data: DriverEvent) => {
       console.log('Driver status changed:', data);
       queryClient.invalidateQueries({ queryKey: ['drivers'] });

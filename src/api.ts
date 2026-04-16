@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
 import type {
   AdminLoginChallenge,
   AuthResponse,
@@ -34,6 +34,9 @@ import type {
   // Vehicle request types
   DriverVehicleRequest,
   VehicleRequestApproval,
+  CorporateDriverRequest,
+  CorporateDriverRequestsListResponse,
+  ReviewCorporateDriverRequestPayload,
   // Corporate types
   Company,
   CreateCompanyRequest,
@@ -58,6 +61,13 @@ import type {
   AdminBankDisbursementBreakdownResponse,
   BankDto,
 } from './types';
+
+const ADMIN_TOKEN_STORAGE_KEY = 'admin_token';
+const ADMIN_REFRESH_TOKEN_STORAGE_KEY = 'admin_refresh_token';
+const ADMIN_EXPIRES_AT_STORAGE_KEY = 'admin_expires_at';
+const ADMIN_USER_STORAGE_KEY = 'admin_user';
+
+type RetryableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
 function toApiError(error: unknown, fallbackMessage: string): Error {
   if (axios.isAxiosError(error)) {
@@ -93,6 +103,161 @@ function resolveApiBase() {
 
 const API_BASE = resolveApiBase();
 
+let refreshPromise: Promise<AuthResponse> | null = null;
+
+function parseStoredAdminUser(raw: string | null): User | null {
+  if (!raw) return null;
+
+  try {
+    const parsed = JSON.parse(raw) as User;
+    return parsed.role === 'admin' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function detectBrowserName(userAgent: string) {
+  if (/edg\//i.test(userAgent)) return 'Edge';
+  if (/chrome|crios/i.test(userAgent) && !/edg\//i.test(userAgent)) return 'Chrome';
+  if (/firefox|fxios/i.test(userAgent)) return 'Firefox';
+  if (/safari/i.test(userAgent) && !/chrome|crios|edg\//i.test(userAgent)) return 'Safari';
+  return 'Browser';
+}
+
+function detectOperatingSystem(userAgent: string, platform: string) {
+  const macMatch = /Mac OS X ([\d_]+)/i.exec(userAgent);
+  if (macMatch) return `macOS ${macMatch[1].replace(/_/g, '.')}`;
+
+  const iosMatch = /(?:iPhone|CPU (?:iPhone )?OS) ([\d_]+)/i.exec(userAgent);
+  if (iosMatch) return `iOS ${iosMatch[1].replace(/_/g, '.')}`;
+
+  const androidMatch = /Android ([\d.]+)/i.exec(userAgent);
+  if (androidMatch) return `Android ${androidMatch[1]}`;
+
+  if (/Windows NT 10\.0/i.test(userAgent)) return 'Windows 10/11';
+  if (/Windows NT 6\.3/i.test(userAgent)) return 'Windows 8.1';
+  if (/Windows NT 6\.2/i.test(userAgent)) return 'Windows 8';
+  if (/Windows NT 6\.1/i.test(userAgent)) return 'Windows 7';
+  if (/Linux/i.test(platform) || /Linux/i.test(userAgent)) return 'Linux';
+
+  return platform || undefined;
+}
+
+function getWebDeviceInfo() {
+  if (typeof window === 'undefined') return undefined;
+
+  const { navigator } = window;
+  const userAgent = navigator.userAgent || '';
+  const platform = navigator.platform || 'web';
+
+  return {
+    platform: 'web',
+    manufacturer: navigator.vendor || undefined,
+    model: detectBrowserName(userAgent),
+    deviceName: platform || undefined,
+    osVersion: detectOperatingSystem(userAgent, platform),
+  };
+}
+
+function setAuthorizationHeader(config: { headers?: unknown }, token: string) {
+  const headers = (config.headers ??= {} as Record<string, string>) as {
+    Authorization?: string;
+    set?: (name: string, value: string) => void;
+  };
+
+  if (typeof headers.set === 'function') {
+    headers.set('Authorization', `Bearer ${token}`);
+    return;
+  }
+
+  headers.Authorization = `Bearer ${token}`;
+}
+
+function shouldAttemptRefresh(url?: string) {
+  const normalized = (url ?? '').toLowerCase();
+  return !(
+    normalized.includes('/auth/login') ||
+    normalized.includes('/auth/admin/verify-login-otp') ||
+    normalized.includes('/auth/admin/resend-login-otp') ||
+    normalized.includes('/auth/refresh')
+  );
+}
+
+function assertAdminUser(user: User) {
+  if (user.role !== 'admin') {
+    throw new Error('Access denied. Admin privileges required.');
+  }
+  return user;
+}
+
+function notifyAdminSessionExpired() {
+  clearAdminSessionStorage();
+
+  if (typeof window === 'undefined') return;
+
+  window.dispatchEvent(new Event('admin-auth-expired'));
+  if (window.location.pathname !== '/login') {
+    window.location.href = '/login';
+  }
+}
+
+export function getStoredAdminToken() {
+  return localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+}
+
+export function getStoredAdminRefreshToken() {
+  return localStorage.getItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY);
+}
+
+export function getStoredAdminExpiresAt() {
+  return localStorage.getItem(ADMIN_EXPIRES_AT_STORAGE_KEY);
+}
+
+export function getStoredAdminUser() {
+  return parseStoredAdminUser(localStorage.getItem(ADMIN_USER_STORAGE_KEY));
+}
+
+export function persistAdminUser(user: User) {
+  localStorage.setItem(ADMIN_USER_STORAGE_KEY, JSON.stringify(assertAdminUser(user)));
+}
+
+export function persistAdminSession(response: AuthResponse) {
+  const user = assertAdminUser(response.user);
+  localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, response.accessToken);
+  localStorage.setItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY, response.refreshToken);
+  localStorage.setItem(ADMIN_EXPIRES_AT_STORAGE_KEY, response.expiresAt);
+  localStorage.setItem(ADMIN_USER_STORAGE_KEY, JSON.stringify(user));
+}
+
+export function clearAdminSessionStorage() {
+  localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+  localStorage.removeItem(ADMIN_REFRESH_TOKEN_STORAGE_KEY);
+  localStorage.removeItem(ADMIN_EXPIRES_AT_STORAGE_KEY);
+  localStorage.removeItem(ADMIN_USER_STORAGE_KEY);
+}
+
+export async function refreshAdminSession(refreshToken: string): Promise<AuthResponse> {
+  try {
+    const response = await axios.post<AuthResponse>(
+      `${API_BASE}/auth/refresh`,
+      { refreshToken },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+      }
+    );
+
+    assertAdminUser(response.data.user);
+    persistAdminSession(response.data);
+    return response.data;
+  } catch (error) {
+    clearAdminSessionStorage();
+    throw toApiError(error, 'Your session expired. Please sign in again.');
+  }
+}
+
 // Create axios instance
 const api = axios.create({
   baseURL: API_BASE,
@@ -126,9 +291,9 @@ function triggerBrowserDownload(blob: Blob, filename: string) {
 
 // Add auth token to requests
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('admin_token');
+  const token = getStoredAdminToken();
   if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+    setAuthorizationHeader(config, token);
   }
   return config;
 });
@@ -136,12 +301,42 @@ api.interceptors.request.use((config) => {
 // Handle 401 responses
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401 && localStorage.getItem('admin_token')) {
-      localStorage.removeItem('admin_token');
-      localStorage.removeItem('admin_user');
-      window.location.href = '/login';
+  async (error) => {
+    if (!axios.isAxiosError(error)) {
+      return Promise.reject(error);
     }
+
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
+    const hasStoredToken = !!getStoredAdminToken();
+    const hasRefreshToken = !!getStoredAdminRefreshToken();
+
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      hasRefreshToken &&
+      shouldAttemptRefresh(originalRequest.url)
+    ) {
+      originalRequest._retry = true;
+
+      try {
+        refreshPromise ??= refreshAdminSession(getStoredAdminRefreshToken()!).finally(() => {
+          refreshPromise = null;
+        });
+
+        const refreshed = await refreshPromise;
+        setAuthorizationHeader(originalRequest, refreshed.accessToken);
+        return api(originalRequest);
+      } catch (refreshError) {
+        notifyAdminSessionExpired();
+        return Promise.reject(refreshError);
+      }
+    }
+
+    if (error.response?.status === 401 && hasStoredToken) {
+      notifyAdminSessionExpired();
+    }
+
     return Promise.reject(error);
   }
 );
@@ -152,11 +347,13 @@ api.interceptors.response.use(
 
 export async function login(email: string, password: string): Promise<AuthResponse> {
   try {
-    const response = await api.post<AuthResponse>('/auth/login', { email, password });
+    const response = await api.post<AuthResponse>('/auth/login', {
+      email,
+      password,
+      deviceInfo: getWebDeviceInfo(),
+    });
 
-    if (response.data.user.role !== 'admin') {
-      throw new Error('Access denied. Admin privileges required.');
-    }
+    assertAdminUser(response.data.user);
 
     return response.data;
   } catch (error) {
@@ -169,11 +366,10 @@ export async function verifyAdminLoginOtp(challengeToken: string, otpCode: strin
     const response = await api.post<AuthResponse>('/auth/admin/verify-login-otp', {
       challengeToken,
       otpCode,
+      deviceInfo: getWebDeviceInfo(),
     });
 
-    if (response.data.user.role !== 'admin') {
-      throw new Error('Access denied. Admin privileges required.');
-    }
+    assertAdminUser(response.data.user);
 
     return response.data;
   } catch (error) {
@@ -599,6 +795,36 @@ export async function rejectDriver(id: string, rejectionReason: string, notes?: 
     rejectionReason,
     notes,
   } satisfies DriverApprovalRequest);
+  return response.data;
+}
+
+export async function getCorporateDriverRequests(params: {
+  status?: string;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<CorporateDriverRequestsListResponse> {
+  const query = new URLSearchParams();
+  if (params.status) query.set('status', params.status);
+  if (params.search) query.set('search', params.search);
+  if (params.page) query.set('page', String(params.page));
+  if (params.pageSize) query.set('pageSize', String(params.pageSize));
+
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  const response = await api.get<CorporateDriverRequestsListResponse>(
+    `/admin/corporate-driver-requests${suffix}`,
+  );
+  return response.data;
+}
+
+export async function reviewCorporateDriverRequest(
+  id: string,
+  payload: ReviewCorporateDriverRequestPayload,
+): Promise<CorporateDriverRequest> {
+  const response = await api.post<CorporateDriverRequest>(
+    `/admin/corporate-driver-requests/${encodeURIComponent(id)}/review`,
+    payload,
+  );
   return response.data;
 }
 

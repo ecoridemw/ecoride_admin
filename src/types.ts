@@ -6,11 +6,16 @@ export interface User {
   id: string;
   email: string;
   phone?: string;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+  mfaPhoneEnabled?: boolean;
+  mfaEmailEnabled?: boolean;
   firstName: string;
   lastName: string;
   profilePictureUrl?: string;
   role: 'rider' | 'driver' | 'admin';
   adminRole?: 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
+  roles?: string[];
   fleetId?: string;
   companyId?: string;
   isCorporate?: boolean;
@@ -24,6 +29,8 @@ export interface AuthResponse {
   user: User;
   requiresTwoFactorVerification?: boolean;
   loginChallenge?: AdminLoginChallenge | null;
+  isNewUser?: boolean;
+  requiresPhoneVerification?: boolean;
 }
 
 export interface AdminLoginChallenge {
@@ -559,6 +566,42 @@ export interface DriverVehicleRequest {
 
 export interface VehicleRequestApproval {
   approved: boolean;
+  rejectionReason?: string;
+}
+
+export type CorporateDriverRequestStatus = 'pending' | 'approved' | 'rejected';
+
+export interface CorporateDriverRequest {
+  id: string;
+  driverId: string;
+  driverName: string;
+  driverEmail?: string;
+  driverPhone?: string;
+  licenseNumber: string;
+  isCorporateDriver: boolean;
+  termsAccepted: boolean;
+  status: CorporateDriverRequestStatus;
+  reviewedBy?: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
+  rejectionReason?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  nextEligibleAt?: string;
+}
+
+export interface CorporateDriverRequestsListResponse {
+  requests: CorporateDriverRequest[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface ReviewCorporateDriverRequestPayload {
+  approved: boolean;
+  notes?: string;
   rejectionReason?: string;
 }
 

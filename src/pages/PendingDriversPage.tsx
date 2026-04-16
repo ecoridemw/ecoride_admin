@@ -1,42 +1,62 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { getDrivers, approveDriver, rejectDriver, getPendingDocuments, approveDocument } from '../api';
+import {
+  getDrivers,
+  approveDriver,
+  rejectDriver,
+  getPendingDocuments,
+  approveDocument,
+  getCorporateDriverRequests,
+  reviewCorporateDriverRequest,
+} from '../api';
 import { useAuth } from '../context/AuthContext';
+import type { CorporateDriverRequest } from '../types';
+import { formatDate as formatAdminDate } from '../utils/formatters';
 
-type TabType = 'drivers' | 'documents';
+type TabType = 'drivers' | 'documents' | 'corporate';
 
 export default function PendingDriversPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = user?.adminRole === 'super_admin';
+  const canReviewCorporate = user?.adminRole === 'super_admin' || user?.adminRole === 'admin';
   const [activeTab, setActiveTab] = useState<TabType>('drivers');
-  
-  // Driver tab state
+
   const [rejectingDriverId, setRejectingDriverId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [error, setError] = useState('');
-  
-  // Documents tab state
+
   const [rejectingDocId, setRejectingDocId] = useState<string | null>(null);
   const [docRejectReason, setDocRejectReason] = useState('');
   const [docError, setDocError] = useState('');
 
-  // Fetch pending drivers
+  const [rejectingCorporateId, setRejectingCorporateId] = useState<string | null>(null);
+  const [corporateRejectReason, setCorporateRejectReason] = useState('');
+  const [corporateError, setCorporateError] = useState('');
+
   const { data, isLoading, error: loadError } = useQuery({
     queryKey: ['pendingDrivers'],
     queryFn: () => getDrivers({ approvalStatus: 'pending_approval', pageSize: 50 }),
     refetchInterval: 30000,
   });
 
-  // Fetch pending documents
   const { data: docsData, isLoading: docsLoading, error: docsLoadError } = useQuery({
     queryKey: ['pendingDocuments'],
     queryFn: () => getPendingDocuments(),
     refetchInterval: 30000,
   });
 
-  // Driver approval mutation
+  const {
+    data: corporateData,
+    isLoading: corporateLoading,
+    error: corporateLoadError,
+  } = useQuery({
+    queryKey: ['corporateDriverRequests', 'pending'],
+    queryFn: () => getCorporateDriverRequests({ status: 'pending', pageSize: 50 }),
+    refetchInterval: 30000,
+  });
+
   const approveMutation = useMutation({
     mutationFn: approveDriver,
     onSuccess: () => {
@@ -47,7 +67,6 @@ export default function PendingDriversPage() {
     onError: (err: Error) => setError(err.message),
   });
 
-  // Driver rejection mutation
   const rejectMutation = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) => rejectDriver(id, reason),
     onSuccess: () => {
@@ -60,7 +79,6 @@ export default function PendingDriversPage() {
     onError: (err: Error) => setError(err.message),
   });
 
-  // Document approval mutation
   const approveDocMutation = useMutation({
     mutationFn: (variables: { id: string; approved: boolean; rejectionReason?: string }) =>
       approveDocument(variables.id, { approved: variables.approved, rejectionReason: variables.rejectionReason }),
@@ -72,6 +90,20 @@ export default function PendingDriversPage() {
       setDocError('');
     },
     onError: (err: Error) => setDocError(err.message),
+  });
+
+  const reviewCorporateMutation = useMutation({
+    mutationFn: ({ id, approved, rejectionReason }: { id: string; approved: boolean; rejectionReason?: string }) =>
+      reviewCorporateDriverRequest(id, { approved, rejectionReason }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['corporateDriverRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['drivers'] });
+      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      setRejectingCorporateId(null);
+      setCorporateRejectReason('');
+      setCorporateError('');
+    },
+    onError: (err: Error) => setCorporateError(err.message),
   });
 
   const handleRejectDriver = (driverId: string) => {
@@ -96,6 +128,21 @@ export default function PendingDriversPage() {
     approveDocMutation.mutate({ id: docId, approved: false, rejectionReason: docRejectReason });
   };
 
+  const handleRejectCorporate = (requestId: string) => {
+    if (!corporateRejectReason.trim()) {
+      setCorporateError('Please provide a reason for rejection');
+      return;
+    }
+    reviewCorporateMutation.mutate({
+      id: requestId,
+      approved: false,
+      rejectionReason: corporateRejectReason,
+    });
+  };
+
+  const formatDateTime = (value: string) =>
+    formatAdminDate(value, { locale: 'en-US', mode: 'dateTimeWithYear' });
+
   if (loadError && activeTab === 'drivers') {
     return (
       <div className="bg-red-50 border border-red-200 rounded-lg p-4">
@@ -112,15 +159,21 @@ export default function PendingDriversPage() {
     );
   }
 
+  if (corporateLoadError && activeTab === 'corporate') {
+    return (
+      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <p className="text-red-600">Failed to load pending corporate driver requests</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
         <h1 className="text-2xl sm:text-base md:text-xl font-bold text-gray-900">Pending Driver Approvals</h1>
-        <p className="text-xs text-gray-600">Review and approve or reject driver registrations and compliance documents</p>
+        <p className="text-xs text-gray-600">Review driver registrations, compliance documents, and corporate rides enablement requests</p>
       </div>
 
-      {/* Tabs Navigation */}
       <div className="mb-6 border-none border-gray-200">
         <div className="flex gap-3 pb-3">
           <button
@@ -153,10 +206,24 @@ export default function PendingDriversPage() {
               </span>
             )}
           </button>
+          <button
+            onClick={() => setActiveTab('corporate')}
+            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
+              activeTab === 'corporate'
+                ? 'border-primary-600 bg-primary-50 text-primary-700'
+                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
+            }`}
+          >
+            Corporate Rides
+            {(corporateData?.total || 0) > 0 && (
+              <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-xs font-semibold leading-none text-white bg-green-500 rounded-full">
+                {corporateData?.total}
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
-      {/* TAB 1: DRIVER ACCOUNTS */}
       {activeTab === 'drivers' && (
         <div>
           {error && (
@@ -275,7 +342,6 @@ export default function PendingDriversPage() {
                     </div>
                   </div>
 
-                  {/* Reject Modal inline */}
                   {rejectingDriverId === driver.id && (
                     <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
                       <h4 className="font-medium text-red-800 mb-2">Reject {driver.fullName}</h4>
@@ -315,7 +381,6 @@ export default function PendingDriversPage() {
         </div>
       )}
 
-      {/* TAB 2: COMPLIANCE DOCUMENTS */}
       {activeTab === 'documents' && (
         <div>
           {docError && (
@@ -350,7 +415,6 @@ export default function PendingDriversPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {docsData?.map((doc) => (
                 <div key={doc.id} className="card flex flex-col">
-                  {/* Document Thumbnail */}
                   <div className="mb-4">
                     {doc.documentType === 'cof' && doc.cofPictureUrl ? (
                       <div className="relative">
@@ -407,7 +471,6 @@ export default function PendingDriversPage() {
                     )}
                   </div>
 
-                  {/* Document Info */}
                   <div className="flex-grow">
                     <div className="mb-3">
                       <span
@@ -452,7 +515,6 @@ export default function PendingDriversPage() {
                     </div>
                   </div>
 
-                  {/* Action Buttons */}
                   <div className="mt-4 pt-4 border-t border-gray-200">
                     {isSuperAdmin ? (
                       <>
@@ -473,7 +535,6 @@ export default function PendingDriversPage() {
                           </button>
                         </div>
 
-                        {/* Inline Reject Form */}
                         {rejectingDocId === doc.id && (
                           <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
                             <p className="text-xs text-red-600 mb-2">Provide a reason for rejection:</p>
@@ -508,6 +569,163 @@ export default function PendingDriversPage() {
                       <p className="text-xs text-gray-500 text-center">Super admin approval required</p>
                     )}
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'corporate' && (
+        <div>
+          {corporateError && (
+            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-xs text-red-600">{corporateError}</p>
+            </div>
+          )}
+
+          {corporateLoading ? (
+            <div className="flex items-center justify-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+            </div>
+          ) : corporateData?.requests.length === 0 ? (
+            <div className="card text-center py-12">
+              <svg
+                className="mx-auto h-12 w-12 text-green-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+              <h3 className="mt-2 text-base font-medium text-gray-900">All caught up!</h3>
+              <p className="mt-1 text-gray-500">No pending corporate rides requests at this time.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {corporateData?.requests.map((request: CorporateDriverRequest) => (
+                <div key={request.id} className="card">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
+                          Corporate rides request
+                        </span>
+                        <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-1 text-xs font-medium text-yellow-800">
+                          Pending
+                        </span>
+                      </div>
+
+                      <div className="mt-3">
+                        <Link
+                          to={`/drivers/${request.driverId}`}
+                          className="text-base font-semibold text-gray-900 hover:text-primary-600"
+                        >
+                          {request.driverName}
+                        </Link>
+                        <div className="mt-1 text-xs text-gray-500">
+                          {request.driverEmail && <span>{request.driverEmail}</span>}
+                          {request.driverPhone && <span className="ml-3">{request.driverPhone}</span>}
+                        </div>
+                      </div>
+
+                      <div className="mt-3 grid gap-2 text-xs text-gray-700 sm:grid-cols-2 lg:grid-cols-4">
+                        <div>
+                          <span className="text-gray-500">License:</span>{' '}
+                          <span className="font-mono">{request.licenseNumber}</span>
+                        </div>
+                        <div>
+                          <span className="text-gray-500">Submitted:</span>{' '}
+                          <span className="font-medium">{formatDateTime(request.createdAt)}</span>
+                        </div>
+                        <div>
+                          <span className="text-gray-500">Terms:</span>{' '}
+                          <span className="font-medium">{request.termsAccepted ? 'Accepted' : 'Missing'}</span>
+                        </div>
+                        <div>
+                          <span className="text-gray-500">Current flag:</span>{' '}
+                          <span className="font-medium">{request.isCorporateDriver ? 'Enabled' : 'Disabled'}</span>
+                        </div>
+                      </div>
+
+                      {request.notes && (
+                        <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">
+                          <span className="font-medium text-gray-900">Driver note:</span> {request.notes}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <Link to={`/drivers/${request.driverId}`} className="btn-secondary text-xs">
+                        View Driver
+                      </Link>
+                      {canReviewCorporate ? (
+                        <>
+                          <button
+                            onClick={() => {
+                              if (
+                                confirm(
+                                  `Approve corporate rides for ${request.driverName}? This will enable corporate trips on the driver's profile.`
+                                )
+                              ) {
+                                reviewCorporateMutation.mutate({ id: request.id, approved: true });
+                              }
+                            }}
+                            className="btn-primary text-xs"
+                            disabled={reviewCorporateMutation.isPending}
+                          >
+                            {reviewCorporateMutation.isPending ? 'Approving...' : 'Approve'}
+                          </button>
+                          <button
+                            onClick={() => setRejectingCorporateId(request.id)}
+                            className="btn-danger text-xs"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-xs text-gray-500">Admin approval required</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {rejectingCorporateId === request.id && (
+                    <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
+                      <h4 className="mb-2 font-medium text-red-800">Reject {request.driverName}</h4>
+                      <p className="mb-3 text-xs text-red-600">
+                        Provide a reason. The driver must wait 7 days before resubmitting after rejection.
+                      </p>
+                      <textarea
+                        value={corporateRejectReason}
+                        onChange={(e) => setCorporateRejectReason(e.target.value)}
+                        className="input mb-3 h-24 w-full resize-none"
+                        placeholder="Enter rejection reason..."
+                      />
+                      <div className="flex justify-end gap-2">
+                        <button
+                          onClick={() => {
+                            setRejectingCorporateId(null);
+                            setCorporateRejectReason('');
+                          }}
+                          className="btn-secondary text-xs"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => handleRejectCorporate(request.id)}
+                          className="btn-danger text-xs"
+                          disabled={reviewCorporateMutation.isPending || !corporateRejectReason.trim()}
+                        >
+                          {reviewCorporateMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

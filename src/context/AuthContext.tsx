@@ -1,6 +1,15 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import {
+  clearAdminSessionStorage,
+  getAdminMe,
+  getStoredAdminExpiresAt,
+  getStoredAdminRefreshToken,
+  getStoredAdminToken,
+  getStoredAdminUser,
   login as apiLogin,
+  persistAdminSession,
+  persistAdminUser,
+  refreshAdminSession,
   resendAdminLoginOtp as apiResendAdminLoginOtp,
   verifyAdminLoginOtp as apiVerifyAdminLoginOtp,
 } from '../api';
@@ -26,27 +35,91 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check for existing auth on mount
-    const savedToken = localStorage.getItem('admin_token');
-    const savedUser = localStorage.getItem('admin_user');
-    
-    if (savedToken && savedUser) {
+    let isMounted = true;
+
+    const syncFromStorage = () => {
+      if (!isMounted) return;
+
+      const storedToken = getStoredAdminToken();
+      const storedUser = getStoredAdminUser();
+
+      if (storedToken && storedUser?.role === 'admin') {
+        setToken(storedToken);
+        setUser(storedUser);
+        return;
+      }
+
+      setToken(null);
+      setUser(null);
+    };
+
+    const handleSessionExpired = () => {
+      if (!isMounted) return;
+      setToken(null);
+      setUser(null);
+      setIsLoading(false);
+    };
+
+    const bootstrap = async () => {
+      const storedToken = getStoredAdminToken();
+      const storedRefreshToken = getStoredAdminRefreshToken();
+      const storedExpiresAt = getStoredAdminExpiresAt();
+      const storedUser = getStoredAdminUser();
+
+      if (!storedToken || !storedRefreshToken || !storedUser || storedUser.role !== 'admin') {
+        clearAdminSessionStorage();
+        if (isMounted) {
+          setToken(null);
+          setUser(null);
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      if (isMounted) {
+        setToken(storedToken);
+        setUser(storedUser);
+      }
+
       try {
-        const parsedUser = JSON.parse(savedUser);
-        if (parsedUser.role === 'admin') {
-          setToken(savedToken);
-          setUser(parsedUser);
+        const expiresAtMs = storedExpiresAt ? Date.parse(storedExpiresAt) : Number.NaN;
+
+        if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now() + 60_000) {
+          const refreshed = await refreshAdminSession(storedRefreshToken);
+          if (!isMounted) return;
+
+          setToken(refreshed.accessToken);
+          setUser(refreshed.user);
         } else {
-          // Not an admin, clear storage
-          localStorage.removeItem('admin_token');
-          localStorage.removeItem('admin_user');
+          const refreshedUser = await getAdminMe();
+          if (!isMounted) return;
+
+          persistAdminUser(refreshedUser);
+          setUser(refreshedUser);
         }
       } catch {
-        localStorage.removeItem('admin_token');
-        localStorage.removeItem('admin_user');
+        clearAdminSessionStorage();
+        if (isMounted) {
+          setToken(null);
+          setUser(null);
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
-    }
-    setIsLoading(false);
+    };
+
+    void bootstrap();
+
+    window.addEventListener('storage', syncFromStorage);
+    window.addEventListener('admin-auth-expired', handleSessionExpired);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('storage', syncFromStorage);
+      window.removeEventListener('admin-auth-expired', handleSessionExpired);
+    };
   }, []);
 
   const applyAuthenticatedSession = (response: AuthResponse) => {
@@ -54,11 +127,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error('Access denied. Admin privileges required.');
     }
 
+    persistAdminSession(response);
     setToken(response.accessToken);
     setUser(response.user);
-
-    localStorage.setItem('admin_token', response.accessToken);
-    localStorage.setItem('admin_user', JSON.stringify(response.user));
   };
 
   const login = async (email: string, password: string): Promise<LoginResult> => {
@@ -96,13 +167,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     setToken(null);
     setUser(null);
-    localStorage.removeItem('admin_token');
-    localStorage.removeItem('admin_user');
+    clearAdminSessionStorage();
   };
 
   const updateUser = (updatedUser: User) => {
     setUser(updatedUser);
-    localStorage.setItem('admin_user', JSON.stringify(updatedUser));
+    persistAdminUser(updatedUser);
   };
 
   return (
