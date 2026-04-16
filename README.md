@@ -1,4 +1,4 @@
-# Ecoride Driver Admin Portal
+# Ecoride Admin Portal README
 
 [![Version](https://img.shields.io/badge/version-0.9.0.7-blue)](https://github.com/computemore/ecoride/releases/tag/0.9.0.7)
 [![TypeScript](https://img.shields.io/badge/TypeScript-4.9-blue)](https://www.typescriptlang.org/)
@@ -26,7 +26,7 @@ This portal allows administrators to:
 
 ## Contents
 
-- [Ecoride Driver Admin Portal](#ecoride-driver-admin-portal)
+- [Ecoride Admin Portal README](#ecoride-admin-portal-readme)
   - [Overview](#overview)
   - [Contents](#contents)
   - [Tech Stack](#tech-stack)

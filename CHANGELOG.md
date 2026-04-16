@@ -1,10 +1,10 @@
-# Ecoride Driver Admin Portal Changelog
+# Ecoride Admin Portal CHANGELOG
 
 All notable changes to the **driver-admin** portal will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Contents
 
-- [Ecoride Driver Admin Portal Changelog](#ecoride-driver-admin-portal-changelog)
+- [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
   - [\[0.9.0.7\] - 2026-04-16](#0907---2026-04-16)
     - [Overhaul of the Admin Dashboard UI and Theming](#overhaul-of-the-admin-dashboard-ui-and-theming)
