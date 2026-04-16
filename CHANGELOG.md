@@ -6,6 +6,13 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.0.9\] - 2026-04-16](#0909---2026-04-16)
+    - [Unified finances destination](#unified-finances-destination)
+    - [Finance API client and type-surface overhaul](#finance-api-client-and-type-surface-overhaul)
+    - [Mobile money settings relocation](#mobile-money-settings-relocation)
+    - [Route consolidation and dead-surface cleanup](#route-consolidation-and-dead-surface-cleanup)
+    - [Finance window and chart correctness](#finance-window-and-chart-correctness)
+    - [Verification](#verification)
   - [\[0.9.0.8\] - 2026-04-16](#0908---2026-04-16)
     - [Changes to Cached Files after Naming Overhaul](#changes-to-cached-files-after-naming-overhaul)
   - [\[0.9.0.7\] - 2026-04-16](#0907---2026-04-16)
@@ -13,27 +20,27 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.9.0.6\] - 2026-04-16](#0906---2026-04-16)
     - [Secure Admin Sign-In and Session Recovery](#secure-admin-sign-in-and-session-recovery)
     - [Pending Approvals and Corporate Rides Review](#pending-approvals-and-corporate-rides-review)
-    - [Verification](#verification)
+    - [Verification](#verification-1)
     - [Future](#future)
   - [\[0.9.0.5\] - 2026-04-16](#0905---2026-04-16)
     - [Secure Admin Sign-In and Session Recovery](#secure-admin-sign-in-and-session-recovery-1)
     - [Pending Approvals and Corporate Rides Review](#pending-approvals-and-corporate-rides-review-1)
-    - [Verification](#verification-1)
+    - [Verification](#verification-2)
     - [Future](#future-1)
   - [\[0.9.0.4\] - 2026-04-15](#0904---2026-04-15)
     - [Secure admin sign-in](#secure-admin-sign-in)
-    - [Verification](#verification-2)
+    - [Verification](#verification-3)
     - [Future](#future-2)
   - [\[0.9.0.3\] - 2026-04-15](#0903---2026-04-15)
     - [Secure admin sign-in](#secure-admin-sign-in-1)
-    - [Verification](#verification-3)
+    - [Verification](#verification-4)
     - [Future](#future-3)
   - [\[0.9.0.2\] - 2026-04-15](#0902---2026-04-15)
     - [Dashboard polish](#dashboard-polish)
     - [Styling foundation](#styling-foundation)
     - [Cleanup and reuse](#cleanup-and-reuse)
     - [Secure admin sign-in](#secure-admin-sign-in-2)
-    - [Verification](#verification-4)
+    - [Verification](#verification-5)
     - [Future](#future-4)
   - [\[0.9.0.1\] - 2026-04-08](#0901---2026-04-08)
     - [Fixes](#fixes)
@@ -43,6 +50,48 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.0.9] - 2026-04-16
+
+### Unified finances destination
+
+- Rebuilt the finances area into a single analytics-first destination in `src/pages/finances-page.tsx`, replacing the earlier summary-style surface with a data-driven overview that consumes the new backend finance overview and ledger endpoints.
+- Added custom start-date and end-date inputs that map to UTC range helpers instead of relying on fixed preset windows, so the finance UI can support precise investigation windows that match the rest of the admin reporting model.
+- Reworked the top section into icon-free KPI cards that render typed headline metrics from the API, including delta percentages, previous-window values, and tracked-record counts.
+- Added a `Revenue vs. Disbursements` area chart using Recharts with a dedicated daily series from the backend, keeping the trend visualization aligned with persisted rides, payouts, and refunds instead of recomputing chart data in the browser.
+- Added a multi-mode pie section that can switch between driver earnings composition, revenue type composition, and discounts composition. Revenue slices support `All ride fares`, `Normal`, `Luxury`, and `Corporate` views, while the discounts view can toggle between amount mode and count mode directly from the chart interaction.
+- Added a segmented `Recent Financial Transactions` section backed by the new unified ledger endpoint. The page now supports top-level categories for `Rides`, `Riders`, and `Drivers`, category-specific filters, and paginated table browsing without sending the user to separate finance subpages.
+- Added lightweight custom selector menus for chart mode and ledger category with outside-click and `Escape` dismissal behavior so the new finance controls match the portal's existing interaction model without bringing in another UI dependency.
+
+### Finance API client and type-surface overhaul
+
+- Extended `src/types.ts` with `FinanceOverviewResponse`, typed finance metrics, trend points, breakdown slices, and the unified `AdminFinanceLedgerResponse` contract so the page can consume the expanded backend payloads without `any`-style fallback typing.
+- Added `getFinanceOverview(...)`, `getPaymentProviders()`, and `getAdminFinanceLedger(...)` in `src/api.ts` to represent the new finance API shape directly in the admin client.
+- Kept the older `getFinanceSummary(...)` surface intact for compatibility where needed, but moved the new finances page itself to the dedicated overview and ledger endpoints.
+
+### Mobile money settings relocation
+
+- Moved mobile money provider activation controls out of the finances page and into a new `Mobile Money Settings` tab on `src/pages/system-configs-page.tsx`.
+- The new tab loads provider inventory from `getPaymentProviders()` and uses `setPaymentProviderActive(...)` mutations with query invalidation so provider state updates refresh immediately inside the system-config context where they now belong.
+
+### Route consolidation and dead-surface cleanup
+
+- Consolidated `/finances` as the single finance destination in `src/app.tsx`, and changed `/finances/payments` plus `/finances/disbursements` to redirect back to `/finances` instead of rendering separate page implementations.
+- Removed the now-dormant `src/pages/payments-history-page.tsx` and `src/pages/disbursements-page.tsx` files after confirming they were no longer imported by the route tree.
+- Removed the unused admin payment/disbursement client helpers and response types from `src/api.ts` and `src/types.ts` so the admin repo no longer carries dead finance-specific page infrastructure that the new unified ledger has replaced.
+
+### Finance window and chart correctness
+
+- Fixed the finance window label so it displays the actual user-selected inclusive date range instead of echoing the exclusive `toUtc` query boundary.
+- Fixed the finance trend rendering path so the chart no longer shows an extra zero-value day when the end date is passed to the backend as the start of the next UTC day.
+
+### Verification
+
+- Admin portal production build verified successfully with `npm run build` on April 16, 2026.
+- Cleanup of the legacy finance pages, API helpers, and type definitions completed without leaving unresolved imports or diagnostics in the touched finance files.
+- The build still reports the existing Vite chunk-size warning for the main bundle, but no new TypeScript or build regressions were introduced by the finance consolidation work.
 
 ---
 

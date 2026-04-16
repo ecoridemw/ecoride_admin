@@ -13,9 +13,11 @@ import {
   createPricingRule,
   updatePricingRule,
   deletePricingRule,
+  getPaymentProviders,
+  setPaymentProviderActive,
 } from '../api';
 
-type TabType = 'configs' | 'pricing';
+type TabType = 'configs' | 'pricing' | 'mobile_money';
 
 const RIDE_TYPE_LABELS: Record<string, string> = {
   ecoride_fast: 'Ecoride Fast',
@@ -62,6 +64,11 @@ export default function SystemConfigsPage() {
   const { data: pricingRules, isLoading: pricingLoading } = useQuery({
     queryKey: ['pricingRules'],
     queryFn: getPricingRules,
+  });
+
+  const { data: paymentProviders, isLoading: paymentProvidersLoading } = useQuery({
+    queryKey: ['paymentProviders'],
+    queryFn: getPaymentProviders,
   });
 
   // ── Config mutations ──
@@ -112,6 +119,13 @@ export default function SystemConfigsPage() {
   const deletePricingMutation = useMutation({
     mutationFn: deletePricingRule,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pricingRules'] }),
+  });
+
+  const toggleProviderMutation = useMutation({
+    mutationFn: ({ code, isActive }: { code: string; isActive: boolean }) => setPaymentProviderActive(code, isActive),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['paymentProviders'] });
+    },
   });
 
   // ── Form helpers ──
@@ -229,6 +243,21 @@ export default function SystemConfigsPage() {
             {(pricingRules?.length || 0) > 0 && (
               <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-sm font-semibold leading-none text-white bg-green-500 rounded-full">
                 {pricingRules?.length}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => setActiveTab('mobile_money')}
+            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
+              activeTab === 'mobile_money'
+                ? 'border-primary-600 bg-primary-50 text-primary-700'
+                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
+            }`}
+          >
+            Mobile Money Settings
+            {(paymentProviders?.length || 0) > 0 && (
+              <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-sm font-semibold leading-none text-white bg-green-500 rounded-full">
+                {paymentProviders?.length}
               </span>
             )}
           </button>
@@ -404,6 +433,57 @@ export default function SystemConfigsPage() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* ──────────── TAB 3: MOBILE MONEY SETTINGS ──────────── */}
+      {activeTab === 'mobile_money' && (
+        <div className="space-y-4">
+          <div className="admin-panel p-4">
+            <h2 className="text-base font-semibold text-gray-900">Mobile Money Providers</h2>
+            <p className="mt-1 text-xs text-gray-500">
+              Enable or disable supported mobile money operators used for rider payments and collections.
+            </p>
+          </div>
+
+          <div className="admin-table-shell">
+            <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+              <div className="font-semibold">Provider Activation</div>
+              {toggleProviderMutation.isPending ? <div className="text-xs text-gray-500">Updating…</div> : null}
+            </div>
+
+            {paymentProvidersLoading ? (
+              <div className="p-4 text-sm text-gray-600">Loading mobile money providers…</div>
+            ) : !paymentProviders?.length ? (
+              <div className="p-8 text-center">
+                <p className="text-sm text-gray-500">No mobile money providers found.</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {paymentProviders.map((provider) => (
+                  <div key={provider.code} className="p-4 flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="font-medium text-gray-900 truncate">{provider.name}</div>
+                      <div className="mt-1 text-xs text-gray-500">
+                        code: {provider.code} • prefix: {provider.phonePrefix} • operator: {provider.operatorId}
+                      </div>
+                    </div>
+                    <label className="flex items-center gap-3">
+                      <span className={`text-xs font-medium ${provider.isActive ? 'text-green-700' : 'text-gray-500'}`}>
+                        {provider.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={provider.isActive}
+                        onChange={(event) => toggleProviderMutation.mutate({ code: provider.code, isActive: event.target.checked })}
+                        aria-label={`Toggle ${provider.name} active`}
+                      />
+                    </label>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

@@ -1,0 +1,46 @@
+Ecoride Admin v0.9.0.9 Release Notes
+Release Date: April 16, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.0.9] - 2026-04-16
+
+### Unified finances destination
+
+- Rebuilt the finances area into a single analytics-first destination in `src/pages/finances-page.tsx`, replacing the earlier summary-style surface with a data-driven overview that consumes the new backend finance overview and ledger endpoints.
+- Added custom start-date and end-date inputs that map to UTC range helpers instead of relying on fixed preset windows, so the finance UI can support precise investigation windows that match the rest of the admin reporting model.
+- Reworked the top section into icon-free KPI cards that render typed headline metrics from the API, including delta percentages, previous-window values, and tracked-record counts.
+- Added a `Revenue vs. Disbursements` area chart using Recharts with a dedicated daily series from the backend, keeping the trend visualization aligned with persisted rides, payouts, and refunds instead of recomputing chart data in the browser.
+- Added a multi-mode pie section that can switch between driver earnings composition, revenue type composition, and discounts composition. Revenue slices support `All ride fares`, `Normal`, `Luxury`, and `Corporate` views, while the discounts view can toggle between amount mode and count mode directly from the chart interaction.
+- Added a segmented `Recent Financial Transactions` section backed by the new unified ledger endpoint. The page now supports top-level categories for `Rides`, `Riders`, and `Drivers`, category-specific filters, and paginated table browsing without sending the user to separate finance subpages.
+- Added lightweight custom selector menus for chart mode and ledger category with outside-click and `Escape` dismissal behavior so the new finance controls match the portal's existing interaction model without bringing in another UI dependency.
+
+### Finance API client and type-surface overhaul
+
+- Extended `src/types.ts` with `FinanceOverviewResponse`, typed finance metrics, trend points, breakdown slices, and the unified `AdminFinanceLedgerResponse` contract so the page can consume the expanded backend payloads without `any`-style fallback typing.
+- Added `getFinanceOverview(...)`, `getPaymentProviders()`, and `getAdminFinanceLedger(...)` in `src/api.ts` to represent the new finance API shape directly in the admin client.
+- Kept the older `getFinanceSummary(...)` surface intact for compatibility where needed, but moved the new finances page itself to the dedicated overview and ledger endpoints.
+
+### Mobile money settings relocation
+
+- Moved mobile money provider activation controls out of the finances page and into a new `Mobile Money Settings` tab on `src/pages/system-configs-page.tsx`.
+- The new tab loads provider inventory from `getPaymentProviders()` and uses `setPaymentProviderActive(...)` mutations with query invalidation so provider state updates refresh immediately inside the system-config context where they now belong.
+
+### Route consolidation and dead-surface cleanup
+
+- Consolidated `/finances` as the single finance destination in `src/app.tsx`, and changed `/finances/payments` plus `/finances/disbursements` to redirect back to `/finances` instead of rendering separate page implementations.
+- Removed the now-dormant `src/pages/payments-history-page.tsx` and `src/pages/disbursements-page.tsx` files after confirming they were no longer imported by the route tree.
+- Removed the unused admin payment/disbursement client helpers and response types from `src/api.ts` and `src/types.ts` so the admin repo no longer carries dead finance-specific page infrastructure that the new unified ledger has replaced.
+
+### Finance window and chart correctness
+
+- Fixed the finance window label so it displays the actual user-selected inclusive date range instead of echoing the exclusive `toUtc` query boundary.
+- Fixed the finance trend rendering path so the chart no longer shows an extra zero-value day when the end date is passed to the backend as the start of the next UTC day.
+
+### Verification
+
+- Admin portal production build verified successfully with `npm run build` on April 16, 2026.
+- Cleanup of the legacy finance pages, API helpers, and type definitions completed without leaving unresolved imports or diagnostics in the touched finance files.
+- The build still reports the existing Vite chunk-size warning for the main bundle, but no new TypeScript or build regressions were introduced by the finance consolidation work.
