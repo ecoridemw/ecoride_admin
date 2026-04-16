@@ -6,25 +6,33 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Driver Admin Portal Changelog](#ecoride-driver-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.0.7\] - 2026-04-16](#0907---2026-04-16)
+    - [Overhaul of the Admin Dashboard UI and Theming](#overhaul-of-the-admin-dashboard-ui-and-theming)
+  - [\[0.9.0.6\] - 2026-04-16](#0906---2026-04-16)
     - [Secure Admin Sign-In and Session Recovery](#secure-admin-sign-in-and-session-recovery)
     - [Pending Approvals and Corporate Rides Review](#pending-approvals-and-corporate-rides-review)
     - [Verification](#verification)
     - [Future](#future)
-  - [\[0.9.0.4\] - 2026-04-15](#0904---2026-04-15)
-    - [Secure admin sign-in](#secure-admin-sign-in)
+  - [\[0.9.0.5\] - 2026-04-16](#0905---2026-04-16)
+    - [Secure Admin Sign-In and Session Recovery](#secure-admin-sign-in-and-session-recovery-1)
+    - [Pending Approvals and Corporate Rides Review](#pending-approvals-and-corporate-rides-review-1)
     - [Verification](#verification-1)
     - [Future](#future-1)
-  - [\[0.9.0.3\] - 2026-04-15](#0903---2026-04-15)
-    - [Secure admin sign-in](#secure-admin-sign-in-1)
+  - [\[0.9.0.4\] - 2026-04-15](#0904---2026-04-15)
+    - [Secure admin sign-in](#secure-admin-sign-in)
     - [Verification](#verification-2)
     - [Future](#future-2)
+  - [\[0.9.0.3\] - 2026-04-15](#0903---2026-04-15)
+    - [Secure admin sign-in](#secure-admin-sign-in-1)
+    - [Verification](#verification-3)
+    - [Future](#future-3)
   - [\[0.9.0.2\] - 2026-04-15](#0902---2026-04-15)
     - [Dashboard polish](#dashboard-polish)
     - [Styling foundation](#styling-foundation)
     - [Cleanup and reuse](#cleanup-and-reuse)
     - [Secure admin sign-in](#secure-admin-sign-in-2)
-    - [Verification](#verification-3)
-    - [Future](#future-3)
+    - [Verification](#verification-4)
+    - [Future](#future-4)
   - [\[0.9.0.1\] - 2026-04-08](#0901---2026-04-08)
     - [Fixes](#fixes)
   - [Corresponding Versions](#corresponding-versions)
@@ -35,6 +43,43 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [Fixes](#fixes-1)
 
 ---
+
+## [0.9.0.7] - 2026-04-16
+
+### Overhaul of the Admin Dashboard UI and Theming
+
+- Overhauled file naming aggressively to kebab-case for all components, pages, and icons to improve consistency and readability across the codebase.
+- Introduced a icons-barrel file to centralize and simplify imports of Material-UI (MUI) icon components, reducing import path complexity and improving maintainability.
+
+---
+
+## [0.9.0.6] - 2026-04-16
+
+### Secure Admin Sign-In and Session Recovery
+
+- Added dedicated storage helpers for `admin_token`, `admin_refresh_token`, expiry, and cached admin user so the portal now persists a full authenticated session instead of only a bearer token.
+- Admin password login and OTP challenge completion now submit browser-derived `deviceInfo`, allowing backend session records and audit logs to capture browser, platform, and OS metadata consistently with the mobile clients.
+- Axios interceptors now implement a single refresh-in-flight path: authenticated `401` responses call `/auth/refresh`, replay the failed request once on success, and clear state plus emit `admin-auth-expired` on failure.
+- `AuthContext` bootstrap now validates stored admin state, refreshes near-expired sessions on load, revalidates live admin user data with `/admin/me`, and synchronizes logout or expiry across browser tabs.
+
+### Pending Approvals and Corporate Rides Review
+
+- Expanded the pending approvals surface from two tabs to three by adding a dedicated `Corporate Rides` queue beside driver registrations and compliance documents.
+- Introduced corporate-request API types and client helpers so the portal can list pending post-registration corporate-driver requests and submit admin approve or reject decisions with optional rejection reasons.
+- Corporate review cards now show driver linkage, contact details, submitted timestamp, license number, current corporate-flag state, and any driver note while keeping quick access to the full driver profile.
+- Added inline corporate rejection forms and real-time queue refresh via SignalR events `CorporateDriverRequestSubmitted` and `CorporateDriverRequestReviewed`, with query invalidation for corporate requests, driver detail, and admin stats.
+
+### Verification
+
+- Production build verified successfully with `npm run build` on April 16, 2026.
+
+### Future
+
+- Dashboard layout and data views still need major work in the Finances and Dashboard tabs.
+
+---
+
+## [0.9.0.5] - 2026-04-16
 
 ### Secure Admin Sign-In and Session Recovery
 

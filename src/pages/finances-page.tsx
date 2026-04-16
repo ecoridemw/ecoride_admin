@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { getFinanceSummary, setPaymentProviderActive } from '../api';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
 import type { FinanceSummaryResponse, PaymentMethodBreakdown, PaymentProviderAdmin } from '../types';
 import { useNavigate } from 'react-router-dom';
 import { formatMoney } from '../utils/formatters';

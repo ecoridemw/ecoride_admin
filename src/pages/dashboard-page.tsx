@@ -12,7 +12,7 @@ import {
 } from 'recharts';
 import { adminCancelRide, adminReassignRide, downloadGrowthFinancePdf, downloadGrowthFinanceXlsx, getCharts, getGrowthFinance, getLiveRides, getPulse, getPromoStats, getStats } from '../api';
 import type { DailyMetricPoint } from '../types';
-import HotspotHeatmap from '../components/HotspotHeatmap';
+import HotspotHeatmap from '../components/hotspot-heatmap';
 import { formatMK, formatMKDecimal } from '../utils/formatters';
 
 const dayOptions = [365, 180, 90, 30, 14, 7, 3] as const;
@@ -318,10 +318,10 @@ export default function DashboardPage() {
       ? ((earningsTodayValue - earningsYesterday) / earningsYesterday) * 100
       : null;
   const earningsTrendIsUp = earningsTrendPct !== null ? earningsTrendPct >= 0 : true;
-  const completionRate =
-    (stats?.totalDrivers ?? 0) > 0
-      ? Math.round(((stats?.activeDrivers ?? 0) / (stats?.totalDrivers ?? 1)) * 100)
-      : 0;
+  // const completionRate =
+  //   (stats?.totalDrivers ?? 0) > 0
+  //     ? Math.round(((stats?.activeDrivers ?? 0) / (stats?.totalDrivers ?? 1)) * 100)
+  //     : 0;
 
   const approvalBreakdown = charts?.driversByApprovalStatus ?? [];
   const approvalTotal = approvalBreakdown.reduce((sum, p) => sum + (p.value ?? 0), 0);

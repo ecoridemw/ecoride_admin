@@ -3,11 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { registerDriver, uploadDriverLicense, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../api';
 import type { RegisterDriverRequest, VehicleRequest, VehicleDocumentRequest, InsuranceCompany } from '../types';
-import { getCarMakes, getModelsForMake, findModelSpec } from '../utils/carMakesLoader';
-import { getLocalInsuranceCompanies } from '../utils/insuranceCompaniesLoader';
-import { VEHICLE_COLORS } from '../utils/vehicleColors';
-import { getPasswordStrengthUI } from '../utils/passwordStrength';
-import { toTitleCase, toUpperCase, toLowerCase, formatPhoneNumber } from '../utils/inputFormatters';
+import { getCarMakes, getModelsForMake, findModelSpec } from '../utils/car-makes-loader';
+import { getLocalInsuranceCompanies } from '../utils/insurance-companies-loader';
+import { VEHICLE_COLORS } from '../utils/vehicle-colors';
+import { getPasswordStrengthUI } from '../utils/password-strength';
+import { toTitleCase, toUpperCase, toLowerCase, formatPhoneNumber } from '../utils/input-formatters';
 
 export default function RegisterDriverPage() {
   const navigate = useNavigate();
@@ -1107,8 +1107,8 @@ export default function RegisterDriverPage() {
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/30" onClick={handleClose} />
       <div className="absolute inset-0 overflow-y-auto">
-        <div className="min-h-full flex items-start justify-center p-6">
-          <div className="w-full max-w-4xl bg-white rounded-xl shadow-lg p-6">
+        <div className="min-h-full flex items-start justify-center p-4">
+          <div className="w-full max-w-4xl bg-white rounded-xl shadow-lg p-4">
             {content}
           </div>
         </div>

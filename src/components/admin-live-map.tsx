@@ -4,7 +4,7 @@ import L, { type LatLngBoundsExpression } from 'leaflet';
 import 'leaflet.heat';
 import { useQuery } from '@tanstack/react-query';
 import { getDrivers, getLiveRides } from '../api';
-import { useSignalR } from '../context/SignalRContext';
+import { useSignalR } from '../context/signal-r-context';
 
 type DriverLocation = {
   latitude: number;

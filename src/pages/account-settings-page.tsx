@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { changeAdminPassword, getAdminMe, updateAdminMe } from '../api';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
 
 const PRIVACY_MASK_KEY = 'ecoride_admin_privacy_mask_my_details';
 

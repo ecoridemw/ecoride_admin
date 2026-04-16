@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { downloadDriverReportPdf, getDriver, updateDriver, deactivateDriver, activateDriver, addVehicle, deactivateVehicle, approveDriver, rejectDriver, approveDocument } from '../api';
 import type { UpdateDriverRequest, VehicleRequest } from '../types';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
 
 export default function DriverDetailPage() {
   const { id } = useParams<{ id: string }>();

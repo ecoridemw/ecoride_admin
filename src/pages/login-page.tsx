@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
 import type { AdminLoginChallenge } from '../types';
 import logo from '@/assets/ecoride.svg';
 import background from '@/assets/background.png';
@@ -550,7 +550,7 @@ export default function LoginPage() {
             </div>
 
             <p className="mt-5 text-center text-base text-white/80">
-              Ecoride Admin Portal v0.9.0.6
+              Ecoride Admin Portal v0.9.0.7
             </p>
           </div>
         </div>

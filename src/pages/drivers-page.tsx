@@ -148,7 +148,7 @@ export default function DriversPage() {
       </div>
 
       <div className="flex items-center justify-end mb-4">
-        <Link to="/drivers/new?modal=1&type=individual" className="btn-green flex items-center gap-2">
+        <Link to="/drivers/new" className="btn-green flex items-center gap-2">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
           </svg>
@@ -209,10 +209,11 @@ export default function DriversPage() {
       </div>
 
       {/* Table */}
-      <div className="card p-0">
         {isLoading ? (
-          <div className="flex items-center justify-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+          <div className="card p-0">
+            <div className="flex items-center justify-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+            </div>
           </div>
         ) : (
           <>
@@ -301,91 +302,93 @@ export default function DriversPage() {
             </div>
 
             {/* Desktop table */}
-            <div className="overflow-x-auto hidden sm:block">
-              <table className="w-full min-w-[980px]">
-                <thead className="bg-gray-50 border-b border-gray-200">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Driver</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">License</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rating</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Trips</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicles</th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {data?.drivers.map((driver) => (
-                    <tr key={driver.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
-                            {driver.profilePictureUrl ? (
-                              <img src={driver.profilePictureUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
+            <div className="bg-white border border-gray-200 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[980px]">
+                  <thead className="bg-gray-100 border-b border-gray-200">
+                    <tr>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Driver</th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">License</th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rating</th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Trips</th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicles</th>
+                      <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {data?.drivers.map((driver) => (
+                      <tr key={driver.id} className="hover:bg-gray-50">
+                        <td className="p-4 whitespace-nowrap">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
+                              {driver.profilePictureUrl ? (
+                                <img src={driver.profilePictureUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
+                              ) : (
+                                <span className="text-primary-700 font-medium text-xs">
+                                  {driver.fullName
+                                    .split(' ')
+                                    .map((n) => n[0])
+                                    .join('')}
+                                </span>
+                              )}
+                            </div>
+                            <div>
+                              <Link to={`/drivers/${driver.id}`} className="font-medium text-gray-900 hover:text-primary-600">
+                                {driver.fullName}
+                              </Link>
+                              <p className="text-xs text-gray-500">{driver.email}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-4 whitespace-nowrap text-xs text-gray-500">{driver.licenseNumber}</td>
+                        <td className="p-4 whitespace-nowrap">
+                          <span className={`badge ${getStatusBadge(driver.status)}`}>{driver.status}</span>
+                          {!driver.isActive && <span className="badge badge-red ml-2">Inactive</span>}
+                        </td>
+                        <td className="p-4 whitespace-nowrap">
+                          <div className="flex items-center gap-1">
+                            <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                            </svg>
+                            <span className="text-xs text-gray-700">{driver.rating.toFixed(2)}</span>
+                          </div>
+                        </td>
+                        <td className="p-4 whitespace-nowrap text-xs text-gray-500">{driver.totalTrips}</td>
+                        <td className="p-4 whitespace-nowrap text-xs text-gray-500">{driver.vehicleCount}</td>
+                        <td className="p-4 whitespace-nowrap text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <Link to={`/drivers/${driver.id}`} className="text-primary-600 hover:text-primary-800">
+                              View
+                            </Link>
+                            {driver.isActive ? (
+                              <button
+                                onClick={() => {
+                                  if (confirm('Are you sure you want to deactivate this driver?')) {
+                                    deactivateMutation.mutate(driver.id);
+                                  }
+                                }}
+                                className="text-red-600 hover:text-red-800"
+                                disabled={deactivateMutation.isPending}
+                              >
+                                Deactivate
+                              </button>
                             ) : (
-                              <span className="text-primary-700 font-medium text-xs">
-                                {driver.fullName
-                                  .split(' ')
-                                  .map((n) => n[0])
-                                  .join('')}
-                              </span>
+                              <button
+                                onClick={() => activateMutation.mutate(driver.id)}
+                                className="text-green-600 hover:text-green-800"
+                                disabled={activateMutation.isPending}
+                              >
+                                Activate
+                              </button>
                             )}
                           </div>
-                          <div>
-                            <Link to={`/drivers/${driver.id}`} className="font-medium text-gray-900 hover:text-primary-600">
-                              {driver.fullName}
-                            </Link>
-                            <p className="text-xs text-gray-500">{driver.email}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">{driver.licenseNumber}</td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`badge ${getStatusBadge(driver.status)}`}>{driver.status}</span>
-                        {!driver.isActive && <span className="badge badge-red ml-2">Inactive</span>}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1">
-                          <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                          </svg>
-                          <span className="text-xs text-gray-700">{driver.rating.toFixed(2)}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">{driver.totalTrips}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">{driver.vehicleCount}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Link to={`/drivers/${driver.id}`} className="text-primary-600 hover:text-primary-800">
-                            View
-                          </Link>
-                          {driver.isActive ? (
-                            <button
-                              onClick={() => {
-                                if (confirm('Are you sure you want to deactivate this driver?')) {
-                                  deactivateMutation.mutate(driver.id);
-                                }
-                              }}
-                              className="text-red-600 hover:text-red-800"
-                              disabled={deactivateMutation.isPending}
-                            >
-                              Deactivate
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => activateMutation.mutate(driver.id)}
-                              className="text-green-600 hover:text-green-800"
-                              disabled={activateMutation.isPending}
-                            >
-                              Activate
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             {/* Empty state */}
@@ -408,7 +411,7 @@ export default function DriversPage() {
 
             {/* Pagination */}
             {data && data.totalPages > 1 && (
-              <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200">
+              <div className="flex items-center justify-between p-4 border-t border-gray-200">
                 <p className="text-xs text-gray-500">
                   Showing {((data.page - 1) * data.pageSize) + 1} to {Math.min(data.page * data.pageSize, data.totalCount)} of {data.totalCount} drivers
                 </p>
@@ -432,7 +435,6 @@ export default function DriversPage() {
             )}
           </>
         )}
-      </div>
     </div>
   );
 }

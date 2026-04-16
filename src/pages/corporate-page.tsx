@@ -147,7 +147,7 @@ export default function CorporatePage() {
         </div>
         <button
           onClick={openCreateModal}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-accent-600 text-white hover:bg-accent-700 font-medium text-xs"
+          className="inline-flex items-center gap-2 btn-blue"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -160,19 +160,19 @@ export default function CorporatePage() {
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="bg-white border border-gray-200 p-4">
-            <p className="text-3xl font-bold text-accent-600">{stats.totalCompanies}</p>
+            <p className="text-2xl font-bold text-accent-600">{stats.totalCompanies}</p>
             <p className="text-xs text-gray-500">Companies</p>
           </div>
           <div className="bg-white border border-gray-200 p-4">
-            <p className="text-3xl font-bold text-accent-600">{stats.totalCorporateUsers}</p>
+            <p className="text-2xl font-bold text-accent-600">{stats.totalCorporateUsers}</p>
             <p className="text-xs text-gray-500">Corporate Users</p>
           </div>
           <div className="bg-white border border-gray-200 p-4">
-            <p className="text-3xl font-bold text-green-600">{stats.linkedUsers}</p>
+            <p className="text-2xl font-bold text-green-600">{stats.linkedUsers}</p>
             <p className="text-xs text-gray-500">Linked Accounts</p>
           </div>
           <div className="bg-white border border-gray-200 p-4">
-            <p className="text-3xl font-bold text-accent-600">{formatCurrency(stats.totalCorporateSpend)}</p>
+            <p className="text-2xl font-bold text-accent-600">{formatCurrency(stats.totalCorporateSpend)}</p>
             <p className="text-xs text-gray-500">Total Spend</p>
           </div>
         </div>
@@ -218,7 +218,7 @@ export default function CorporatePage() {
           <p className="mt-1 text-xs text-gray-500">Get started by adding a corporate client.</p>
           <button
             onClick={openCreateModal}
-            className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-accent-600 text-white hover:bg-accent-700 font-medium text-xs"
+            className="mt-4 inline-flex items-center gap-2 btn-blue"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -232,34 +232,34 @@ export default function CorporatePage() {
       {companies && companies.length > 0 && (
         <div className="bg-white border border-gray-200 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full rounded-lg divide-y divide-gray-200">
+              <thead className="bg-gray-100">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Company
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Code
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Employees
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Rides
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Total Spend
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Platform (10%)
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Driver/Fleet (90%)
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
@@ -267,7 +267,7 @@ export default function CorporatePage() {
               <tbody className="bg-white divide-y divide-gray-200">
                 {companies.map((company) => (
                   <tr key={company.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="p-4 whitespace-nowrap">
                       <div>
                         <p className="font-medium text-gray-900">{company.companyName}</p>
                         {company.contactEmail && (
@@ -275,26 +275,26 @@ export default function CorporatePage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="p-4 whitespace-nowrap">
                       <span className="font-mono text-xs text-gray-600">{company.companyCode}</span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="p-4 whitespace-nowrap">
                       <span className="text-gray-900">{company.totalEmployees}</span>
                       <span className="text-gray-500 text-xs"> ({company.activeEmployees} active)</span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                    <td className="p-4 whitespace-nowrap text-gray-900">
                       {company.totalRides}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                    <td className="p-4 whitespace-nowrap text-gray-900">
                       {formatCurrency(company.totalSpend)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                    <td className="p-4 whitespace-nowrap text-gray-900">
                       {formatCurrency(company.totalSpend * 0.1)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-gray-900">
+                    <td className="p-4 whitespace-nowrap text-gray-900">
                       {formatCurrency(company.totalSpend * 0.9)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="p-4 whitespace-nowrap">
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium ${
                           company.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
@@ -303,11 +303,11 @@ export default function CorporatePage() {
                         {company.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right">
+                    <td className="p-4 whitespace-nowrap text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => openViewModal(company)}
-                          className="p-2 text-gray-400 hover:text-gray-600"
+                          className="text-gray-400 hover:text-gray-600"
                           title="View details"
                         >
                           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -317,7 +317,7 @@ export default function CorporatePage() {
                         </button>
                         <button
                           onClick={() => openUploadModal(company)}
-                          className="p-2 text-gray-400 hover:text-accent-600"
+                          className="text-gray-400 hover:text-accent-600"
                           title="Upload CSV"
                         >
                           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -326,7 +326,7 @@ export default function CorporatePage() {
                         </button>
                         <button
                           onClick={() => openEditModal(company)}
-                          className="p-2 text-gray-400 hover:text-accent-600"
+                          className="text-gray-400 hover:text-accent-600"
                           title="Edit"
                         >
                           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -335,7 +335,7 @@ export default function CorporatePage() {
                         </button>
                         <button
                           onClick={() => handleDelete(company)}
-                          className="p-2 text-gray-400 hover:text-red-600"
+                          className="text-gray-400 hover:text-red-600"
                           title="Delete"
                         >
                           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -431,14 +431,14 @@ export default function CorporatePage() {
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
+                  className="w-full btn-secondary inline-flex items-center gap-2 justify-center disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={createMutation.isPending || updateMutation.isPending}
-                  className="flex-1 px-4 py-2 bg-accent-600 text-white rounded-lg hover:bg-accent-700 disabled:opacity-50 font-medium text-xs"
+                  className="w-full btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
                 >
                   {createMutation.isPending || updateMutation.isPending
                     ? 'Saving...'

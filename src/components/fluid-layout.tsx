@@ -1,5 +1,5 @@
 import React, { ReactNode } from 'react';
-import '../FluidBackground.css'; // Import the CSS file created above
+import '../fluid-background.css'; // Import the CSS file created above
 
 interface FluidLayoutProps {
   children: ReactNode;

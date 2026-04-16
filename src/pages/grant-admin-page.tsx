@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { grantAdminAccess, getCompanies, getFleets } from '../api';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
 import type { GrantAdminAccessResponse } from '../types';
 
 type AdminRoleType = 'admin' | 'super_admin' | 'corporate_admin' | 'fleet_manager';

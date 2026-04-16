@@ -253,57 +253,59 @@ export default function SystemConfigsPage() {
           {configsLoading ? (
             <p>Loading configurations...</p>
           ) : (
-            <div className="bg-white rounded-lg shadow overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Key</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {configs?.map((config) => (
-                    <tr key={config.id}>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs font-medium text-gray-900">{config.key}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">{config.value}</td>
-                      <td className="px-6 py-4 whitespace-normal text-xs text-gray-500">{config.description}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs">
-                        <span className={`px-2.5 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                          config.isActive ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
-                        }`}>
-                          {config.isActive ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-xs font-semibold gap-4 flex justify-end">
-                        <button
-                          onClick={() => handleEditConfig(config)}
-                          className="text-blue-600 hover:text-blue-900"
-                          title="Edit"
-                        >
-                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                        </button>
-                        <button
-                          onClick={() => { 
-                            if (window.confirm(`Delete "${config.key}"?`)) 
-                            deleteConfigMutation.mutate(config.key); 
-                          }} 
-                          className="text-red-600 hover:text-red-900"
-                          title="Delete"
-                        >
-                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </td>
+            <div className="bg-white border border-gray-200 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="min-w-full rounded-lg divide-y divide-gray-200">
+                  <thead className="bg-gray-100">
+                    <tr>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Key</th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                      <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {configs?.map((config) => (
+                      <tr key={config.id}>
+                        <td className="p-4 whitespace-nowrap text-xs font-medium text-gray-900">{config.key}</td>
+                        <td className="p-4 whitespace-nowrap text-xs text-gray-500">{config.value}</td>
+                        <td className="p-4 whitespace-normal text-xs text-gray-500">{config.description}</td>
+                        <td className="p-4 whitespace-nowrap text-xs">
+                          <span className={`px-2.5 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                            config.isActive ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
+                          }`}>
+                            {config.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td className="p-4 whitespace-nowrap text-right text-xs font-semibold gap-4 flex justify-end">
+                          <button
+                            onClick={() => handleEditConfig(config)}
+                            className="text-blue-600 hover:text-blue-900"
+                            title="Edit"
+                          >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                          </button>
+                          <button
+                            onClick={() => { 
+                              if (window.confirm(`Delete "${config.key}"?`)) 
+                              deleteConfigMutation.mutate(config.key); 
+                            }} 
+                            className="text-red-600 hover:text-red-900"
+                            title="Delete"
+                          >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>
@@ -315,9 +317,12 @@ export default function SystemConfigsPage() {
           <div className="flex justify-end mb-4">
             <button
               onClick={() => { resetPricingForm(); setIsPricingModalOpen(true); }}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-xs font-medium"
+              className="btn-blue px-4 py-2 text-xs font-semibold inline-flex items-center gap-2"
             >
-              + Add Pricing Rule
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+              Add Pricing Rule
             </button>
           </div>
 
@@ -334,7 +339,7 @@ export default function SystemConfigsPage() {
                 <div key={rule.id} className={`bg-white rounded-lg shadow p-5 border-l-4 ${rule.isActive ? 'border-green-500' : 'border-gray-300'}`}>
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
-                      <h3 className="text-base font-semibold text-gray-900">
+                      <h3 className="text-sm font-semibold text-gray-900">
                         {RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}
                       </h3>
                       <span className={`px-2.5 py-0.5 text-xs rounded-full ${
@@ -360,35 +365,35 @@ export default function SystemConfigsPage() {
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Base Fare</p>
-                      <p className="text-base font-bold text-gray-900">MWK {rule.baseFare.toLocaleString()}</p>
+                      <p className="text-sm font-bold text-gray-900">MWK {rule.baseFare.toLocaleString()}</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Per Km Rate</p>
-                      <p className="text-base font-bold text-gray-900">MWK {rule.perKmRate.toLocaleString()}</p>
+                      <p className="text-sm font-bold text-gray-900">MWK {rule.perKmRate.toLocaleString()}</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Per Minute Rate</p>
-                      <p className="text-base font-bold text-gray-900">MWK {rule.perMinuteRate.toLocaleString()}</p>
+                      <p className="text-sm font-bold text-gray-900">MWK {rule.perMinuteRate.toLocaleString()}</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Minimum Fare</p>
-                      <p className="text-base font-bold text-gray-900">MWK {rule.minimumFare.toLocaleString()}</p>
+                      <p className="text-sm font-bold text-gray-900">MWK {rule.minimumFare.toLocaleString()}</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Surge Multiplier</p>
-                      <p className="text-base font-bold text-gray-900">{rule.surgeMultiplier}x</p>
+                      <p className="text-sm font-bold text-gray-900">{rule.surgeMultiplier}x</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Luxury Markup</p>
-                      <p className="text-base font-bold text-gray-900">{rule.luxuryMarkupPercent}%</p>
+                      <p className="text-sm font-bold text-gray-900">{rule.luxuryMarkupPercent}%</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Effective From</p>
-                      <p className="text-xs font-medium text-gray-900">{new Date(rule.effectiveFrom).toLocaleDateString()}</p>
+                      <p className="text-sm font-medium text-gray-900">{new Date(rule.effectiveFrom).toLocaleDateString()}</p>
                     </div>
                     <div className="bg-gray-50 rounded-lg p-3">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Effective Until</p>
-                      <p className="text-xs font-medium text-gray-900">{rule.effectiveUntil ? new Date(rule.effectiveUntil).toLocaleDateString() : 'No end date'}</p>
+                      <p className="text-sm font-medium text-gray-900">{rule.effectiveUntil ? new Date(rule.effectiveUntil).toLocaleDateString() : 'No end date'}</p>
                     </div>
                   </div>
 
@@ -481,7 +486,7 @@ export default function SystemConfigsPage() {
             <span className="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
             <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
               <form onSubmit={handleSubmitPricing}>
-                <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                <div className="bg-white p-4">
                   <h3 className="text-base font-semibold text-gray-900 mb-4">
                     {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
                   </h3>
@@ -621,7 +626,7 @@ export default function SystemConfigsPage() {
                   </div>
                 </div>
 
-                <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                <div className="bg-gray-50 px-4 pt-2 pb-4 sm:flex sm:flex-row-reverse">
                   <button type="submit" className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-xs">
                     {editingRule ? 'Update' : 'Create'}
                   </button>

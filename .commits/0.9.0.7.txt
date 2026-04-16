@@ -1,0 +1,13 @@
+Ecoride Admin v0.9.0.7 Release Notes
+Release Date: April 16, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.0.7] - 2026-04-16
+
+### Overhaul of the Admin Dashboard UI and Theming
+
+- Overhauled file naming aggressively to kebab-case for all components, pages, and icons to improve consistency and readability across the codebase.
+- Introduced a icons-barrel file to centralize and simplify imports of Material-UI (MUI) icon components, reducing import path complexity and improving maintainability.
