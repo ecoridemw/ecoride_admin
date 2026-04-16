@@ -513,7 +513,7 @@ export default function DashboardPage() {
                     aria-expanded={isChartMetricMenuOpen}
                     aria-haspopup="menu"
                     onClick={() => setIsChartMetricMenuOpen((isOpen) => !isOpen)}
-                    className="inline-flex min-w-[240px] max-w-full items-center justify-between gap-3 rounded-full border border-gray-200 bg-[var(--metric-bg)] px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--metric-bg-hover)]"
+                    className="inline-flex min-w-[240px] max-w-full items-center justify-between gap-3 rounded-full border border-gray-200 bg-[var(--metric-bg)] px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[var(--metric-bg-hover)]"
                     style={
                       {
                         "--metric-bg": activeChartMetric.color,
@@ -552,7 +552,7 @@ export default function DashboardPage() {
                                 setChartMetric(metricOption.key);
                                 setIsChartMetricMenuOpen(false);
                               }}
-                              className="flex w-full items-center justify-between gap-2 rounded-[16px] px-4 py-1.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
+                              className="flex w-full items-center justify-between gap-2 rounded-[16px] px-4 py-1.5 text-left text-xs font-medium text-gray-700 hover:bg-gray-50"
                               style={isActive ? { backgroundColor: `color-mix(in srgb, ${metricOption.color} 12%, white)`, color: metricOption.color } : undefined}
                             >
                               <span>{metricOption.label}</span>
