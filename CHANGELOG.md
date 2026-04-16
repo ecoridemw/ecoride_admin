@@ -6,6 +6,8 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.0.8\] - 2026-04-16](#0908---2026-04-16)
+    - [Changes to Cached Files after Naming Overhaul](#changes-to-cached-files-after-naming-overhaul)
   - [\[0.9.0.7\] - 2026-04-16](#0907---2026-04-16)
     - [Overhaul of the Admin Dashboard UI and Theming](#overhaul-of-the-admin-dashboard-ui-and-theming)
   - [\[0.9.0.6\] - 2026-04-16](#0906---2026-04-16)
@@ -41,6 +43,14 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.0.8] - 2026-04-16
+
+### Changes to Cached Files after Naming Overhaul
+
+- After the aggressive renaming of files to kebab-case and the introduction of the icons-barrel file, all cached files in the admin portal that reference component imports or icon imports needed to be updated to reflect the new file paths and naming conventions. This included updating import statements across all components, pages, and icons to ensure they point to the correct kebab-case filenames and utilize the new icons-barrel for icon imports. The cache was cleared and rebuilt to ensure all references were correctly updated and there are no broken imports due to the renaming changes.
 
 ---
 

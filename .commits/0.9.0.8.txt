@@ -1,0 +1,12 @@
+Ecoride Admin v0.9.0.8 Release Notes
+Release Date: April 16, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.0.8] - 2026-04-16
+
+### Changes to Cached Files after Naming Overhaul
+
+- After the aggressive renaming of files to kebab-case and the introduction of the icons-barrel file, all cached files in the admin portal that reference component imports or icon imports needed to be updated to reflect the new file paths and naming conventions. This included updating import statements across all components, pages, and icons to ensure they point to the correct kebab-case filenames and utilize the new icons-barrel for icon imports. The cache was cleared and rebuilt to ensure all references were correctly updated and there are no broken imports due to the renaming changes.
