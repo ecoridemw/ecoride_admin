@@ -297,6 +297,9 @@ export interface AdminChartsResponse {
   days: number;
   ridesPerDay: DailyMetricPoint[];
   earningsPerDay: DailyMetricPoint[];
+  userSignupsPerDay: DailyMetricPoint[];
+  driverRegistrationsPerDay: DailyMetricPoint[];
+  driverApprovalsPerDay: DailyMetricPoint[];
   driversByApprovalStatus: CategoryMetricPoint[];
   driversByKycStatus: CategoryMetricPoint[];
   driversByRegistrationFeeStatus: CategoryMetricPoint[];

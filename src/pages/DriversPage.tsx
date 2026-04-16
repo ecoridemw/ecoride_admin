@@ -40,10 +40,16 @@ export default function DriversPage() {
     refetchInterval: 30000,
   });
 
+  const activeDriversCount = stats?.activeDrivers ?? (isActiveView ? data?.totalCount : undefined);
+  const deactivatedDriversCount = stats
+    ? Math.max(stats.totalDrivers - stats.activeDrivers, 0)
+    : (!isActiveView ? data?.totalCount : undefined);
+
   const deactivateMutation = useMutation({
     mutationFn: deactivateDriver,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['drivers'] });
+      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
     },
   });
 
@@ -51,6 +57,7 @@ export default function DriversPage() {
     mutationFn: activateDriver,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['drivers'] });
+      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
     },
   });
 
@@ -111,9 +118,9 @@ export default function DriversPage() {
               }`}
             >
               Active Drivers
-              {(data?.totalCount || 0) > 0 && (
+              {activeDriversCount !== undefined && (
                 <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-sm font-semibold leading-none text-white bg-green-500 rounded-full">
-                  {data?.totalCount}
+                  {activeDriversCount}
                 </span>
               )}
             </button>
@@ -130,9 +137,9 @@ export default function DriversPage() {
               }`}
             >
               Deactivated/Removed
-              {(data?.totalCount || 0) > 0 && (
+              {deactivatedDriversCount !== undefined && (
                 <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-sm font-semibold leading-none text-white bg-green-500 rounded-full">
-                  {data?.totalCount}
+                  {deactivatedDriversCount}
                 </span>
               )}
             </button>

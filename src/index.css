@@ -5,6 +5,11 @@
 @tailwind utilities;
 
 :root {
+  --yellow-card-bg: #eab308;
+  --blue-card-bg: #3b82f6;
+  --red-card-bg: #ef4444;
+  --green-card-bg: #22c55e;
+  --teal-card-bg: #2c9c8e;
   --admin-radius: 20px;
   --admin-radius-tight: 14px;
   --admin-panel-shadow: 0 24px 60px -42px rgba(15, 23, 42, 0.45);
@@ -154,18 +159,18 @@ textarea {
 }
 
 .btn-secondary {
-  @apply bg-gray-100 text-gray-800 px-3 py-1.5 font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
+  @apply border-2 border-gray-300 text-gray-700 bg-gray-100 text-gray-800 px-3 py-1.5 font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-danger {
-  @apply bg-[#FF0000] text-white px-3 py-1.5 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply border-2 border-[#FF0000] text-[#FF0000] bg-[#FF0000] text-white px-3 py-1.5 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
   box-shadow: 0 18px 40px -28px rgba(220, 38, 38, 0.7);
 }
 
 .btn-outline {
-  @apply border-2 border-gray-300 text-gray-700 px-3 py-1.5 font-medium hover:bg-gray-900 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:hover:bg-gray-900 text-xs;
+  @apply border-2 border-gray-300 text-gray-700 px-3 py-1.5 font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:hover:bg-gray-900 text-xs;
   border-radius: var(--admin-radius);
 }
 

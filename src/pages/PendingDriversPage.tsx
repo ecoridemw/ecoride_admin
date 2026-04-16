@@ -171,7 +171,7 @@ export default function PendingDriversPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl sm:text-base md:text-xl font-bold text-gray-900">Pending Driver Approvals</h1>
-        <p className="text-xs text-gray-600">Review driver registrations, compliance documents, and corporate rides enablement requests</p>
+        <p className="text-xs text-gray-600">Review driver registrations, compliance documents, and corporate driver enrolment requests</p>
       </div>
 
       <div className="mb-6 border-none border-gray-200">
@@ -214,7 +214,7 @@ export default function PendingDriversPage() {
                 : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
             }`}
           >
-            Corporate Rides
+            Corporate Driver Enrolment
             {(corporateData?.total || 0) > 0 && (
               <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-xs font-semibold leading-none text-white bg-green-500 rounded-full">
                 {corporateData?.total}
@@ -309,7 +309,7 @@ export default function PendingDriversPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <Link to={`/drivers/${driver.id}`} className="btn-secondary text-xs">
+                      <Link to={`/drivers/${driver.id}`} className="btn-blue text-xs">
                         View Details
                       </Link>
                       {isSuperAdmin ? (
@@ -324,7 +324,7 @@ export default function PendingDriversPage() {
                                 approveMutation.mutate(driver.id);
                               }
                             }}
-                            className="btn-primary text-xs"
+                            className="btn-green text-xs"
                             disabled={approveMutation.isPending}
                           >
                             {approveMutation.isPending ? 'Approving...' : 'Approve'}
@@ -604,7 +604,7 @@ export default function PendingDriversPage() {
                 />
               </svg>
               <h3 className="mt-2 text-base font-medium text-gray-900">All caught up!</h3>
-              <p className="mt-1 text-gray-500">No pending corporate rides requests at this time.</p>
+              <p className="mt-1 text-gray-500">No pending corporate driver enrolment requests at this time.</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -614,7 +614,7 @@ export default function PendingDriversPage() {
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
-                          Corporate rides request
+                          Corporate driver enrolment request
                         </span>
                         <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-1 text-xs font-medium text-yellow-800">
                           Pending
@@ -670,7 +670,7 @@ export default function PendingDriversPage() {
                             onClick={() => {
                               if (
                                 confirm(
-                                  `Approve corporate rides for ${request.driverName}? This will enable corporate trips on the driver's profile.`
+                                  `Approve corporate driver enrolment for ${request.driverName}? This will enable corporate trips on the driver's profile.`
                                 )
                               ) {
                                 reviewCorporateMutation.mutate({ id: request.id, approved: true });

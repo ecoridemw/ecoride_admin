@@ -120,7 +120,7 @@ export default function DriverDetailPage() {
   const getStatusBadge = (status: string) => {
     const badges: Record<string, string> = {
       online: 'badge-green',
-      offline: 'badge-gray',
+      offline: 'badge-yellow',
       busy: 'badge-yellow',
       on_trip: 'badge-blue',
     };
@@ -198,7 +198,7 @@ export default function DriverDetailPage() {
                         approveMutation.mutate();
                       }
                     }}
-                    className="btn-primary"
+                    className="btn-green"
                     disabled={approveMutation.isPending}
                   >
                     {approveMutation.isPending ? 'Approving...' : 'Approve'}
@@ -236,7 +236,7 @@ export default function DriverDetailPage() {
           ) : driver.approvalStatus === 'approved' && !driver.isActive && isSuperAdmin ? (
             <button
               onClick={() => activateMutation.mutate()}
-              className="btn-primary"
+              className="btn-green"
               disabled={activateMutation.isPending}
             >
               Activate
@@ -250,7 +250,7 @@ export default function DriverDetailPage() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Reject Driver Registration</h3>
-            <p className="text-sm text-gray-600 mb-4">
+            <p className="text-xs text-gray-600 mb-4">
               Please provide a reason for rejecting this driver's registration. This will be sent to the driver via email.
             </p>
             <textarea
@@ -283,7 +283,7 @@ export default function DriverDetailPage() {
 
       {error && (
         <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-sm text-red-600">{error}</p>
+          <p className="text-xs text-red-600">{error}</p>
         </div>
       )}
 
@@ -296,7 +296,7 @@ export default function DriverDetailPage() {
             <form onSubmit={handleUpdate} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">First Name</label>
                   <input
                     type="text"
                     value={editForm.firstName || ''}
@@ -305,7 +305,7 @@ export default function DriverDetailPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">Last Name</label>
                   <input
                     type="text"
                     value={editForm.lastName || ''}
@@ -315,7 +315,7 @@ export default function DriverDetailPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Email</label>
                 <input
                   type="email"
                   value={editForm.email || ''}
@@ -324,7 +324,7 @@ export default function DriverDetailPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Phone</label>
                 <input
                   type="tel"
                   value={editForm.phone || ''}
@@ -342,7 +342,7 @@ export default function DriverDetailPage() {
                     className="h-4 w-4"
                   />
                   <div>
-                    <div className="text-sm font-medium text-gray-900">Corporate driver</div>
+                    <div className="text-xs font-medium text-gray-900">Corporate driver</div>
                     <div className="text-xs text-gray-500">Receives corporate ride requests</div>
                   </div>
                 </label>
@@ -360,19 +360,19 @@ export default function DriverDetailPage() {
           ) : (
             <dl className="space-y-3">
               <div>
-                <dt className="text-sm text-gray-500">Email</dt>
+                <dt className="text-xs text-gray-500">Email</dt>
                 <dd className="text-gray-900">{driver.email}</dd>
               </div>
               <div>
-                <dt className="text-sm text-gray-500">Phone</dt>
+                <dt className="text-xs text-gray-500">Phone</dt>
                 <dd className="text-gray-900">{driver.phone || '-'}</dd>
               </div>
               <div>
-                <dt className="text-sm text-gray-500">National ID / Passport</dt>
+                <dt className="text-xs text-gray-500">National ID / Passport</dt>
                 <dd className="text-gray-900 font-mono">{driver.nationalId || '-'}</dd>
               </div>
               <div>
-                <dt className="text-sm text-gray-500">KYC Status</dt>
+                <dt className="text-xs text-gray-500">KYC Status</dt>
                 <dd>
                   <span className={`badge ${driver.kycStatus === 'verified' ? 'badge-green' : driver.kycStatus === 'rejected' ? 'badge-red' : 'badge-yellow'}`}>
                     {driver.kycStatus}
@@ -381,7 +381,7 @@ export default function DriverDetailPage() {
               </div>
 
               <div>
-                <dt className="text-sm text-gray-500">Corporate Driver</dt>
+                <dt className="text-xs text-gray-500">Corporate Driver</dt>
                 <dd>
                   <span className={`badge ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}>
                     {driver.isCorporateDriver ? 'Yes' : 'No'}
@@ -398,7 +398,7 @@ export default function DriverDetailPage() {
           {isEditing ? (
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">License Number</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">License Number</label>
                 <input
                   type="text"
                   value={editForm.licenseNumber || ''}
@@ -407,7 +407,7 @@ export default function DriverDetailPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">License Expiry</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">License Expiry</label>
                 <input
                   type="date"
                   value={editForm.licenseExpiry || ''}
@@ -419,11 +419,11 @@ export default function DriverDetailPage() {
           ) : (
             <dl className="space-y-3">
               <div>
-                <dt className="text-sm text-gray-500">License Number</dt>
+                <dt className="text-xs text-gray-500">License Number</dt>
                 <dd className="text-gray-900 font-mono">{driver.licenseNumber}</dd>
               </div>
               <div>
-                <dt className="text-sm text-gray-500">License Expiry</dt>
+                <dt className="text-xs text-gray-500">License Expiry</dt>
                 <dd className="text-gray-900">
                   {new Date(driver.licenseExpiry).toLocaleDateString()}
                   {new Date(driver.licenseExpiry) < new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) && (
@@ -433,7 +433,7 @@ export default function DriverDetailPage() {
               </div>
 
               <div>
-                <dt className="text-sm text-gray-500">License Document</dt>
+                <dt className="text-xs text-gray-500">License Document</dt>
                 <dd className="text-gray-900">
                   {driver.licenseUrl ? (
                     <div className="space-y-2">
@@ -477,7 +477,7 @@ export default function DriverDetailPage() {
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Performance</h2>
           <dl className="space-y-3">
             <div className="flex items-center justify-between">
-              <dt className="text-sm text-gray-500">Rating</dt>
+              <dt className="text-xs text-gray-500">Rating</dt>
               <dd className="flex items-center gap-1">
                 <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                   <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
@@ -486,19 +486,19 @@ export default function DriverDetailPage() {
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-sm text-gray-500">Total Trips</dt>
+              <dt className="text-xs text-gray-500">Total Trips</dt>
               <dd className="font-semibold">{driver.totalTrips}</dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-sm text-gray-500">Total Earnings</dt>
+              <dt className="text-xs text-gray-500">Total Earnings</dt>
               <dd className="font-semibold text-green-600">MWK {driver.totalEarnings.toLocaleString('en-US', { minimumFractionDigits: 2 })}</dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-sm text-gray-500">Cash Collected</dt>
+              <dt className="text-xs text-gray-500">Cash Collected</dt>
               <dd className="font-semibold">MWK {(driver.actualEarnings ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-sm text-gray-500">
+              <dt className="text-xs text-gray-500">
                 {(driver.totalEarnings - (driver.actualEarnings ?? 0)) >= 0 ? 'Owed to Driver' : 'Driver Owes'}
               </dt>
               <dd className={`font-semibold ${(driver.totalEarnings - (driver.actualEarnings ?? 0)) >= 0 ? 'text-emerald-600' : 'text-orange-500'}`}>
@@ -506,11 +506,11 @@ export default function DriverDetailPage() {
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-sm text-gray-500">Kilometres Driven</dt>
+              <dt className="text-xs text-gray-500">Kilometres Driven</dt>
               <dd className="font-semibold">{(driver.totalKilometres ?? 0).toFixed(1)} km</dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-sm text-gray-500">Hours Driven</dt>
+              <dt className="text-xs text-gray-500">Hours Driven</dt>
               <dd className="font-semibold">{(driver.totalHours ?? 0).toFixed(1)} hrs</dd>
             </div>
           </dl>
@@ -521,27 +521,27 @@ export default function DriverDetailPage() {
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Account</h2>
           <dl className="space-y-3">
             <div>
-              <dt className="text-sm text-gray-500">Registered (SAST)</dt>
+              <dt className="text-xs text-gray-500">Registered (SAST)</dt>
               <dd className="text-gray-900 font-medium">{driver.registeredAtSast || new Date(driver.createdAt).toLocaleString()}</dd>
             </div>
             <div>
-              <dt className="text-sm text-gray-500">Last Updated</dt>
+              <dt className="text-xs text-gray-500">Last Updated</dt>
               <dd className="text-gray-900">{new Date(driver.updatedAt).toLocaleString()}</dd>
             </div>
             {driver.approvalStatus === 'approved' && driver.approvedAt && (
               <div>
-                <dt className="text-sm text-gray-500">Approved At</dt>
+                <dt className="text-xs text-gray-500">Approved At</dt>
                 <dd className="text-gray-900">{new Date(driver.approvedAt).toLocaleString()}</dd>
               </div>
             )}
             {driver.approvalStatus === 'rejected' && driver.rejectedAt && (
               <>
                 <div>
-                  <dt className="text-sm text-gray-500">Rejected At</dt>
+                  <dt className="text-xs text-gray-500">Rejected At</dt>
                   <dd className="text-gray-900">{new Date(driver.rejectedAt).toLocaleString()}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-gray-500">Rejection Reason</dt>
+                  <dt className="text-xs text-gray-500">Rejection Reason</dt>
                   <dd className="text-red-600">{driver.rejectionReason}</dd>
                 </div>
               </>
@@ -554,7 +554,7 @@ export default function DriverDetailPage() {
       <div className="card">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-gray-900">Vehicles</h2>
-          <button onClick={() => setShowAddVehicle(true)} className="btn-secondary text-sm">
+          <button onClick={() => setShowAddVehicle(true)} className="btn-secondary text-xs">
             + Add Vehicle
           </button>
         </div>
@@ -573,7 +573,7 @@ export default function DriverDetailPage() {
             ))}
           </div>
         ) : (
-          <p className="text-gray-500 text-sm">No vehicles registered</p>
+          <p className="text-gray-500 text-xs">No vehicles registered</p>
         )}
 
         {showAddVehicle && (
@@ -734,7 +734,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
             <p className="font-medium text-gray-900">
               {vehicle.year} {vehicle.make} {vehicle.model}
             </p>
-            <p className="text-sm text-gray-500">
+            <p className="text-xs text-gray-500">
               {vehicle.color} • {vehicle.licensePlate} • {vehicle.licensePlateColor} • {vehicle.vehicleType}
             </p>
           </div>
@@ -748,7 +748,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
                   deactivateMutation.mutate();
                 }
               }}
-              className="text-sm text-red-600 hover:text-red-800"
+              className="text-xs text-red-600 hover:text-red-800"
               disabled={deactivateMutation.isPending}
             >
               Deactivate
@@ -763,7 +763,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
           {/* COF Document */}
           <div className="p-3 bg-gray-50 rounded-lg">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700">Certificate of Fitness</span>
+              <span className="text-xs font-medium text-gray-700">Certificate of Fitness</span>
               {getStatusBadge(cofDoc?.status)}
             </div>
             {cofDoc ? (
@@ -799,7 +799,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
           {/* Insurance Document */}
           <div className="p-3 bg-gray-50 rounded-lg">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700">Insurance Badge</span>
+              <span className="text-xs font-medium text-gray-700">Insurance Badge</span>
               {getStatusBadge(insuranceDoc?.status)}
             </div>
             {insuranceDoc ? (
@@ -885,14 +885,14 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
 
         {error && (
           <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-sm text-red-600">{error}</p>
+            <p className="text-xs text-red-600">{error}</p>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Make</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Make</label>
               <input
                 type="text"
                 required
@@ -902,7 +902,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Model</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Model</label>
               <input
                 type="text"
                 required
@@ -912,7 +912,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Year</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Year</label>
               <input
                 type="number"
                 required
@@ -922,7 +922,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Color</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Color</label>
               <input
                 type="text"
                 required
@@ -932,7 +932,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">License Plate</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">License Plate</label>
               <input
                 type="text"
                 required
@@ -942,7 +942,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">License Plate Color</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">License Plate Color</label>
               <select
                 required
                 value={form.licensePlateColor}
@@ -956,7 +956,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Type</label>
               <select
                 value={form.vehicleType}
                 onChange={(e) => setForm({ ...form, vehicleType: e.target.value as any })}

@@ -550,7 +550,7 @@ export default function LoginPage() {
             </div>
 
             <p className="mt-5 text-center text-base text-white/80">
-              Ecoride Admin Portal v0.9.0.3
+              Ecoride Admin Portal v0.9.0.6
             </p>
           </div>
         </div>

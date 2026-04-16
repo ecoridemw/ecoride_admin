@@ -1,0 +1,27 @@
+Ecoride Admin v0.9.0.6 Release Notes
+Release Date: April 16, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.0.6] - 2026-04-16
+
+### Drivers Tab Count Accuracy
+
+- Fixed the Drivers page tab badges so they no longer reuse the currently open paginated list count for both tabs.
+- `Active Drivers` now reads from the stable admin stats payload via `activeDrivers`, keeping the badge aligned with the actual active-driver inventory even when the current table view changes.
+- `Deactivated/Removed` now derives its badge count from `max(totalDrivers - activeDrivers, 0)`, which keeps the inactive total independent from the active list payload and avoids adding a second list query just for counts.
+- Driver activate and deactivate mutations now invalidate both the `drivers` query cache and the `adminStats` cache so badge totals and summary cards refresh together immediately after a status change.
+
+### More data points for admin dashboard metrics
+
+- The API contract was extended in `AdminDtos.cs`, and the new daily series plus the 365-day cap are generated in `AdminService.cs`. The admin type surface was updated in `types.ts`. Daily User Signups is currently wired to non-admin account creation so it stays distinct from the dedicated driver registration series.
+
+### UX Feel changes
+
+- Many small UI polish changes were made across the admin portal to improve spacing, sizing, and visual balance. These include tweaks to table padding, card spacing, badge sizing, and form layout that add up to a more refined feel without changing any core interactions or visual language.
+
+### Verification
+
+- Scoped change implemented in `src/pages/DriversPage.tsx` and documented here for the admin release stream.

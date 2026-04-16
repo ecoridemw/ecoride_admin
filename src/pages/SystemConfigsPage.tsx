@@ -271,15 +271,34 @@ export default function SystemConfigsPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">{config.value}</td>
                       <td className="px-6 py-4 whitespace-normal text-xs text-gray-500">{config.description}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-xs">
-                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                          config.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                        <span className={`px-2.5 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                          config.isActive ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
                         }`}>
                           {config.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-xs font-medium">
-                        <button onClick={() => handleEditConfig(config)} className="text-indigo-600 hover:text-indigo-900 mr-4">Edit</button>
-                        <button onClick={() => { if (window.confirm(`Delete "${config.key}"?`)) deleteConfigMutation.mutate(config.key); }} className="text-red-600 hover:text-red-900">Delete</button>
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-xs font-semibold gap-4 flex justify-end">
+                        <button
+                          onClick={() => handleEditConfig(config)}
+                          className="text-blue-600 hover:text-blue-900"
+                          title="Edit"
+                        >
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                          </svg>
+                        </button>
+                        <button
+                          onClick={() => { 
+                            if (window.confirm(`Delete "${config.key}"?`)) 
+                            deleteConfigMutation.mutate(config.key); 
+                          }} 
+                          className="text-red-600 hover:text-red-900"
+                          title="Delete"
+                        >
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -318,8 +337,8 @@ export default function SystemConfigsPage() {
                       <h3 className="text-base font-semibold text-gray-900">
                         {RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}
                       </h3>
-                      <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
-                        rule.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                      <span className={`px-2.5 py-0.5 text-xs rounded-full ${
+                        rule.isActive ? 'bg-green-100 text-green-700 font-semibold' : 'bg-yellow-100 text-yellow-700'
                       }`}>
                         {rule.isActive ? 'Active' : 'Inactive'}
                       </span>
@@ -398,10 +417,10 @@ export default function SystemConfigsPage() {
                     {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
                   </h3>
                   <div className="mb-4">
-                    <label className="block text-gray-700 text-xs font-bold mb-2">Key</label>
+                    <label className="block text-gray-700 text-xs font-semibold mb-2">Key</label>
                     <input
                       type="text"
-                      className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                      className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                       value={configForm.key}
                       onChange={(e) => setConfigForm({ ...configForm, key: e.target.value })}
                       required
@@ -409,20 +428,20 @@ export default function SystemConfigsPage() {
                     />
                   </div>
                   <div className="mb-4">
-                    <label className="block text-gray-700 text-xs font-bold mb-2">Value</label>
+                    <label className="block text-gray-700 text-xs font-semibold mb-2">Value</label>
                     <input
                       type="text"
-                      className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                      className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                       value={configForm.value}
                       onChange={(e) => setConfigForm({ ...configForm, value: e.target.value })}
                       required
                     />
                   </div>
                   <div className="mb-4">
-                    <label className="block text-gray-700 text-xs font-bold mb-2">Description</label>
+                    <label className="block text-gray-700 text-xs font-semibold mb-2">Description</label>
                     <input
                       type="text"
-                      className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                      className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                       value={configForm.description}
                       onChange={(e) => setConfigForm({ ...configForm, description: e.target.value })}
                       required
@@ -438,11 +457,11 @@ export default function SystemConfigsPage() {
                     <label className="text-xs text-gray-700 font-bold">Active</label>
                   </div>
                 </div>
-                <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                  <button type="submit" className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-xs">
+                <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-3">
+                  <button type="submit" className="btn-green">
                     Save
                   </button>
-                  <button type="button" onClick={() => setIsConfigModalOpen(false)} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:ml-3 sm:w-auto sm:text-xs">
+                  <button type="button" onClick={() => setIsConfigModalOpen(false)} className="btn-outline">
                     Cancel
                   </button>
                 </div>
@@ -471,7 +490,7 @@ export default function SystemConfigsPage() {
                   <div className="mb-4">
                     <label className="block text-gray-700 text-xs font-bold mb-2">Ride Type</label>
                     <select
-                      className="shadow border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                      className="shadow border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                       value={pricingForm.rideType}
                       onChange={(e) => setPricingForm({ ...pricingForm, rideType: e.target.value })}
                     >
@@ -487,7 +506,7 @@ export default function SystemConfigsPage() {
                       <input
                         type="number"
                         step="0.01"
-                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         value={pricingForm.baseFare}
                         onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })}
                         required
@@ -499,7 +518,7 @@ export default function SystemConfigsPage() {
                       <input
                         type="number"
                         step="0.01"
-                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         value={pricingForm.perKmRate}
                         onChange={(e) => setPricingForm({ ...pricingForm, perKmRate: parseFloat(e.target.value) || 0 })}
                         required
@@ -511,7 +530,7 @@ export default function SystemConfigsPage() {
                       <input
                         type="number"
                         step="0.01"
-                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         value={pricingForm.perMinuteRate}
                         onChange={(e) => setPricingForm({ ...pricingForm, perMinuteRate: parseFloat(e.target.value) || 0 })}
                         required
@@ -523,7 +542,7 @@ export default function SystemConfigsPage() {
                       <input
                         type="number"
                         step="0.01"
-                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         value={pricingForm.minimumFare}
                         onChange={(e) => setPricingForm({ ...pricingForm, minimumFare: parseFloat(e.target.value) || 0 })}
                         required
@@ -535,7 +554,7 @@ export default function SystemConfigsPage() {
                       <input
                         type="number"
                         step="0.01"
-                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         value={pricingForm.surgeMultiplier}
                         onChange={(e) => setPricingForm({ ...pricingForm, surgeMultiplier: parseFloat(e.target.value) || 1 })}
                         required
@@ -547,7 +566,7 @@ export default function SystemConfigsPage() {
                       <input
                         type="number"
                         step="0.01"
-                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         value={pricingForm.luxuryMarkupPercent}
                         onChange={(e) => setPricingForm({ ...pricingForm, luxuryMarkupPercent: parseFloat(e.target.value) || 0 })}
                         required
@@ -562,7 +581,7 @@ export default function SystemConfigsPage() {
                       <label className="block text-gray-700 text-xs font-bold mb-2">Effective From</label>
                       <input
                         type="date"
-                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         value={pricingForm.effectiveFrom || ''}
                         onChange={(e) => setPricingForm({ ...pricingForm, effectiveFrom: e.target.value || null })}
                       />
@@ -572,7 +591,7 @@ export default function SystemConfigsPage() {
                       <label className="block text-gray-700 text-xs font-bold mb-2">Effective Until</label>
                       <input
                         type="date"
-                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         value={pricingForm.effectiveUntil || ''}
                         onChange={(e) => setPricingForm({ ...pricingForm, effectiveUntil: e.target.value || null })}
                       />

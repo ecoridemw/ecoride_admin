@@ -74,7 +74,7 @@ function getStatusBadge(promo: Promotion): { text: string; className: string } {
   const expiresAt = promo.expiresAt ? new Date(promo.expiresAt) : null;
 
   if (!promo.isActive) {
-    return { text: 'Inactive', className: 'bg-gray-100 text-gray-700' };
+    return { text: 'Inactive', className: 'bg-yellow-100 text-yellow-700' };
   }
   if (startsAt > now) {
     return { text: 'Scheduled', className: 'bg-blue-100 text-blue-700' };
@@ -85,7 +85,15 @@ function getStatusBadge(promo: Promotion): { text: string; className: string } {
   if (promo.totalMaxUses && promo.usageCount >= promo.totalMaxUses) {
     return { text: 'Limit Reached', className: 'bg-yellow-100 text-yellow-700' };
   }
-  return { text: 'Active', className: 'bg-green-100 text-green-700' };
+  return { text: 'Active', className: 'bg-green-100 text-green-700 font-semibold' };
+}
+
+function isInteractiveTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+
+  return Boolean(target.closest('button, a, input, select, textarea, label'));
 }
 
 export default function PromotionsPage() {
@@ -309,8 +317,8 @@ export default function PromotionsPage() {
           </button>
         </div>
       ) : (
-        <div className="card overflow-hidden">
-          <div className="overflow-x-auto">
+        // <div className="card overflow-hidden">
+          <div className="bg-white rounded-lg shadow overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
@@ -341,7 +349,24 @@ export default function PromotionsPage() {
                 {promotions.map((promo) => {
                   const status = getStatusBadge(promo);
                   return (
-                    <tr key={promo.id} className="hover:bg-gray-50">
+                    <tr
+                      key={promo.id}
+                      className="cursor-pointer hover:bg-gray-50"
+                      onClick={() => openViewModal(promo)}
+                      onKeyDown={(e) => {
+                        if (isInteractiveTarget(e.target)) {
+                          return;
+                        }
+
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openViewModal(promo);
+                        }
+                      }}
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`View promotion ${promo.title}`}
+                    >
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
                           <span className="text-2xl mr-3">{promo.icon || '🎉'}</span>
@@ -358,7 +383,7 @@ export default function PromotionsPage() {
                           {promo.code}
                         </code>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      {/* <td className="px-6 py-4 whitespace-nowrap">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
                           {getDiscountBadge(promo.discountType, promo.discountValue)}
                         </span>
@@ -368,7 +393,7 @@ export default function PromotionsPage() {
                         {promo.totalMaxUses && (
                           <span className="text-gray-500">/{promo.totalMaxUses}</span>
                         )}
-                      </td>
+                      </td> */}
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${status.className}`}
@@ -382,7 +407,10 @@ export default function PromotionsPage() {
                       <td className="px-6 py-4 whitespace-nowrap text-right text-xs font-medium">
                         <div className="flex items-center justify-end gap-2">
                           <button
-                            onClick={() => openViewModal(promo)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openViewModal(promo);
+                            }}
                             className="text-gray-600 hover:text-gray-900"
                             title="View details"
                           >
@@ -392,8 +420,11 @@ export default function PromotionsPage() {
                             </svg>
                           </button>
                           <button
-                            onClick={() => openEditModal(promo)}
-                            className="text-primary-600 hover:text-primary-900"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditModal(promo);
+                            }}
+                            className="text-blue-600 hover:text-blue-900"
                             title="Edit"
                           >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -401,7 +432,10 @@ export default function PromotionsPage() {
                             </svg>
                           </button>
                           <button
-                            onClick={() => handleToggleActive(promo)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleToggleActive(promo);
+                            }}
                             className={promo.isActive ? 'text-yellow-600 hover:text-yellow-900' : 'text-green-600 hover:text-green-900'}
                             title={promo.isActive ? 'Deactivate' : 'Activate'}
                           >
@@ -416,7 +450,10 @@ export default function PromotionsPage() {
                             )}
                           </button>
                           <button
-                            onClick={() => handleDelete(promo)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleDelete(promo);
+                            }}
                             className="text-red-600 hover:text-red-900"
                             title="Delete"
                           >
@@ -432,10 +469,10 @@ export default function PromotionsPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        /* </div> */
       )}
 
-      {/* Modal */}
+      {/* Modal/Edit or Add Promotion Overlay */}
       {modalMode !== 'closed' && (
         <div className="fixed inset-0 z-50 overflow-y-auto">
           <div className="flex min-h-full items-center justify-center p-4">
@@ -468,7 +505,7 @@ export default function PromotionsPage() {
                       <h4 className="text-xl font-semibold text-gray-900">{selectedPromotion.title}</h4>
                       <code className="text-xs bg-gray-100 px-2 py-1 rounded">{selectedPromotion.code}</code>
                     </div>
-                    <span className={`ml-auto px-3 py-1 rounded-full text-xs font-medium ${getStatusBadge(selectedPromotion).className}`}>
+                    <span className={`ml-auto px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadge(selectedPromotion).className}`}>
                       {getStatusBadge(selectedPromotion).text}
                     </span>
                   </div>
@@ -551,7 +588,7 @@ export default function PromotionsPage() {
                         value={formData.code}
                         onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
                         disabled={modalMode === 'edit'}
-                        className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:bg-gray-100 uppercase"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline disabled:bg-gray-100 uppercase"
                         placeholder="SAVE20"
                         maxLength={20}
                       />
@@ -566,7 +603,7 @@ export default function PromotionsPage() {
                         type="text"
                         value={formData.icon}
                         onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                        className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         placeholder="🎉"
                         maxLength={4}
                       />
@@ -582,7 +619,7 @@ export default function PromotionsPage() {
                       type="text"
                       value={formData.title}
                       onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                      className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                      className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                       placeholder="First Ride Discount"
                     />
                   </div>
@@ -596,7 +633,7 @@ export default function PromotionsPage() {
                       value={formData.description}
                       onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                       rows={2}
-                      className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                      className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                       placeholder="Get a discount on your first ride!"
                     />
                   </div>
@@ -611,7 +648,7 @@ export default function PromotionsPage() {
                         id="promoDiscountType"
                         value={formData.discountType}
                         onChange={(e) => setFormData({ ...formData, discountType: e.target.value as PromotionDiscountType })}
-                        className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                       >
                         <option value="percentage">Percentage (%)</option>
                         <option value="fixed">Fixed Amount (K)</option>
@@ -628,7 +665,7 @@ export default function PromotionsPage() {
                         type="number"
                         value={formData.discountValue}
                         onChange={(e) => setFormData({ ...formData, discountValue: e.target.value })}
-                        className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         placeholder={formData.discountType === 'percentage' ? '20' : '500'}
                         min="0"
                         step="0.01"
@@ -646,7 +683,7 @@ export default function PromotionsPage() {
                         type="number"
                         value={formData.maxDiscount}
                         onChange={(e) => setFormData({ ...formData, maxDiscount: e.target.value })}
-                        className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         placeholder="1000"
                         min="0"
                       />
@@ -661,7 +698,7 @@ export default function PromotionsPage() {
                         type="number"
                         value={formData.minRideFare}
                         onChange={(e) => setFormData({ ...formData, minRideFare: e.target.value })}
-                        className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         placeholder="500"
                         min="0"
                       />
@@ -678,7 +715,7 @@ export default function PromotionsPage() {
                         type="number"
                         value={formData.maxUsesPerUser}
                         onChange={(e) => setFormData({ ...formData, maxUsesPerUser: e.target.value })}
-                        className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         placeholder="1"
                         min="1"
                       />
@@ -693,7 +730,7 @@ export default function PromotionsPage() {
                         type="number"
                         value={formData.totalMaxUses}
                         onChange={(e) => setFormData({ ...formData, totalMaxUses: e.target.value })}
-                        className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         placeholder="1000"
                         min="1"
                       />
@@ -715,7 +752,7 @@ export default function PromotionsPage() {
                             const next = mergeLocalDateTime(e.target.value, splitLocalDateTime(formData.startsAt).time);
                             setFormData({ ...formData, startsAt: next });
                           }}
-                          className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                          className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         />
                         <input
                           id="promoStartsAtTime"
@@ -727,7 +764,7 @@ export default function PromotionsPage() {
                             const next = mergeLocalDateTime(splitLocalDateTime(formData.startsAt).date, e.target.value);
                             setFormData({ ...formData, startsAt: next });
                           }}
-                          className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                          className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         />
                       </div>
                       <p className="text-xs text-gray-500 mt-1">You can type the time directly (HH:MM).</p>
@@ -748,7 +785,7 @@ export default function PromotionsPage() {
                             const next = e.target.value ? mergeLocalDateTime(e.target.value, current.time) : '';
                             setFormData({ ...formData, expiresAt: next });
                           }}
-                          className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                          className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         />
                         <input
                           id="promoExpiresAtTime"
@@ -762,7 +799,7 @@ export default function PromotionsPage() {
                             setFormData({ ...formData, expiresAt: next });
                           }}
                           disabled={!splitLocalDateTime(formData.expiresAt).date}
-                          className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:bg-gray-100"
+                          className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline disabled:bg-gray-100"
                         />
                       </div>
                       <p className="text-xs text-gray-500 mt-1">Leave blank for no expiry.</p>
@@ -778,7 +815,7 @@ export default function PromotionsPage() {
                       id="promoEligibleRideTypes"
                       value={formData.eligibleRideTypes}
                       onChange={(e) => setFormData({ ...formData, eligibleRideTypes: e.target.value })}
-                      className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                      className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                     >
                       <option value="all_normal">All Normal (Fast &amp; Luxury)</option>
                       <option value="ecoride_fast">Fast Only</option>
@@ -799,7 +836,7 @@ export default function PromotionsPage() {
                         id="isReferralPromo"
                         checked={formData.isReferralPromo}
                         onChange={(e) => setFormData({ ...formData, isReferralPromo: e.target.checked })}
-                        className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                        className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 p-1.5"
                       />
                       <label htmlFor="isReferralPromo" className="text-xs text-gray-700">
                         This is a referral promotion (auto-granted to referred users)

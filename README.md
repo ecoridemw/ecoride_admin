@@ -1,6 +1,6 @@
 # Ecoride Driver Admin Portal
 
-[![Version](https://img.shields.io/badge/version-0.9.0.5-blue)](https://github.com/computemore/ecoride/releases/tag/0.9.0.5)
+[![Version](https://img.shields.io/badge/version-0.9.0.6-blue)](https://github.com/computemore/ecoride/releases/tag/0.9.0.6)
 [![TypeScript](https://img.shields.io/badge/TypeScript-4.9-blue)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-blue)](https://reactjs.org/)
 [![Vite](https://img.shields.io/badge/Vite-4.0-blue)](https://vitejs.dev/)

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
@@ -11,8 +11,22 @@ import {
   YAxis,
 } from 'recharts';
 import { adminCancelRide, adminReassignRide, downloadGrowthFinancePdf, downloadGrowthFinanceXlsx, getCharts, getGrowthFinance, getLiveRides, getPulse, getPromoStats, getStats } from '../api';
+import type { DailyMetricPoint } from '../types';
 import HotspotHeatmap from '../components/HotspotHeatmap';
 import { formatMK, formatMKDecimal } from '../utils/formatters';
+
+const dayOptions = [365, 180, 90, 30, 14, 7, 3] as const;
+
+type DashboardDayOption = (typeof dayOptions)[number];
+type DashboardChartMetric = 'earnings' | 'rides' | 'userSignups' | 'driverRegistrations' | 'driverApprovals';
+
+const dashboardChartMetrics: Array<{ key: DashboardChartMetric; label: string; color: string }> = [
+  { key: 'earnings', label: 'Earnings', color: 'var(--red-card-bg)' },
+  { key: 'rides', label: 'Rides', color: 'var(--teal-card-bg)' },
+  { key: 'userSignups', label: 'Daily User Signups', color: 'var(--blue-card-bg)' },
+  { key: 'driverRegistrations', label: 'Driver Registrations', color: 'var(--yellow-card-bg)' },
+  { key: 'driverApprovals', label: 'Driver Approvals', color: 'var(--green-card-bg)' },
+];
 
 function formatDashboardChartDate(dateValue: string): string {
   const date = new Date(dateValue);
@@ -26,9 +40,71 @@ function formatDashboardChartDate(dateValue: string): string {
   }).format(date);
 }
 
+function formatDashboardPeriodLabel(days: number): string {
+  if (days === 365) {
+    return '1yr';
+  }
+
+  return `${days}d`;
+}
+
+function formatCompactMetricValue(value: number): string {
+  if (!Number.isFinite(value)) {
+    return '0';
+  }
+
+  return new Intl.NumberFormat('en-US', {
+    notation: 'compact',
+    maximumFractionDigits: value >= 100 ? 0 : 1,
+  }).format(value);
+}
+
+function formatDashboardMetricValue(metric: DashboardChartMetric, value: number, mode: 'full' | 'compact' = 'full'): string {
+  const safeValue = Number.isFinite(value) ? value : 0;
+
+  if (metric === 'earnings') {
+    return mode === 'compact' ? `MWK ${formatCompactMetricValue(safeValue)}` : formatMK(safeValue);
+  }
+
+  if (mode === 'compact') {
+    return formatCompactMetricValue(safeValue);
+  }
+
+  return safeValue.toLocaleString('en-US', {
+    maximumFractionDigits: 0,
+  });
+}
+
+function getDashboardAxisLambda(maxValue: number): number {
+  let lambda = 0.5;
+  let threshold = 10;
+
+  while (maxValue > threshold) {
+    lambda *= 10;
+    threshold *= 10;
+  }
+
+  return lambda;
+}
+
+function getDashboardChartAxis(series: DailyMetricPoint[]) {
+  const maxValue = series.reduce((max, point) => Math.max(max, Number.isFinite(point.value) ? point.value : 0), 0);
+  const lambda = getDashboardAxisLambda(maxValue);
+  const paddedMax = maxValue > 0 ? maxValue * 1.05 : lambda;
+  const domainMax = Math.max(lambda, Math.ceil(paddedMax / lambda) * lambda);
+  const roundedDomainMax = Number(domainMax.toFixed(2));
+  const midTick = Number((roundedDomainMax / 2).toFixed(2));
+
+  return {
+    domainMax: roundedDomainMax,
+    ticks: [0, midTick, roundedDomainMax],
+  };
+}
+
 export default function DashboardPage() {
 
   const queryClient = useQueryClient();
+  const chartMetricMenuRef = useRef<HTMLDivElement | null>(null);
 
   const mapCenters = {
     blantyre: [-15.7861, 35.0058] as [number, number],
@@ -37,11 +113,39 @@ export default function DashboardPage() {
 
   const [mapCity] = useState<keyof typeof mapCenters>('blantyre');
 
-  // days options
-  const dayOptions = [90, 30, 14, 7, 3] as const;
-  const [ridesDays, setRidesDays] = useState<(typeof dayOptions)[number]>(14);
-  const [ridesSummaryDays, setRidesSummaryDays] = useState<(typeof dayOptions)[number]>(14);
-  const [earningsSummaryDays, setEarningsSummaryDays] = useState<(typeof dayOptions)[number]>(14);
+  const [chartMetric, setChartMetric] = useState<DashboardChartMetric>('rides');
+  const [isChartMetricMenuOpen, setIsChartMetricMenuOpen] = useState(false);
+  const [chartDays, setChartDays] = useState<DashboardDayOption>(90);
+  const [ridesSummaryDays, setRidesSummaryDays] = useState<DashboardDayOption>(14);
+  const [earningsSummaryDays, setEarningsSummaryDays] = useState<DashboardDayOption>(14);
+
+  useEffect(() => {
+    if (!isChartMetricMenuOpen) {
+      return undefined;
+    }
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (chartMetricMenuRef.current?.contains(event.target as Node)) {
+        return;
+      }
+
+      setIsChartMetricMenuOpen(false);
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsChartMetricMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isChartMetricMenuOpen]);
 
   const { data: stats, isLoading, error } = useQuery({
     queryKey: ['adminStats'],
@@ -110,9 +214,9 @@ export default function DashboardPage() {
     refetchInterval: 60000,
   });
 
-  const { data: ridesCharts } = useQuery({
-    queryKey: ['adminCharts', ridesDays],
-    queryFn: () => getCharts(ridesDays),
+  const { data: chartData } = useQuery({
+    queryKey: ['adminCharts', chartDays],
+    queryFn: () => getCharts(chartDays),
     refetchInterval: 60000,
   });
 
@@ -128,13 +232,72 @@ export default function DashboardPage() {
     refetchInterval: 60000,
   });
 
-  // rides per period of time
-  const ridesDaysLabel = ridesCharts?.days ?? charts?.days ?? ridesDays;
-  const ridesPerDay = ridesCharts?.ridesPerDay ?? charts?.ridesPerDay ?? [];
-  const ridesChartTotal = useMemo(
-    () => ridesPerDay.reduce((sum, point) => sum + (Number.isFinite(point.value) ? point.value : 0), 0),
-    [ridesPerDay],
-  );
+  const chartDaysLabel = chartData?.days ?? chartDays;
+
+  const chartMetricConfig = useMemo(() => {
+    const buildConfig = (
+      label: string,
+      color: string,
+      tooltipLabel: string,
+      description: string,
+      series: DailyMetricPoint[],
+    ) => ({
+      label,
+      color,
+      tooltipLabel,
+      description,
+      series,
+      total: series.reduce((sum, point) => sum + (Number.isFinite(point.value) ? point.value : 0), 0),
+    });
+
+    switch (chartMetric) {
+      case 'earnings':
+        return buildConfig(
+          'Earnings',
+          'var(--red-card-bg)',
+          'Earnings',
+          `Total earnings over the last ${chartDaysLabel} days`,
+          chartData?.earningsPerDay ?? [],
+        );
+      case 'userSignups':
+        return buildConfig(
+          'Daily User Signups',
+          'var(--blue-card-bg)',
+          'User Signups',
+          `New user accounts over the last ${chartDaysLabel} days`,
+          chartData?.userSignupsPerDay ?? [],
+        );
+      case 'driverRegistrations':
+        return buildConfig(
+          'Driver Registrations',
+          'var(--yellow-card-bg)',
+          'Driver Registrations',
+          `Driver registrations over the last ${chartDaysLabel} days`,
+          chartData?.driverRegistrationsPerDay ?? [],
+        );
+      case 'driverApprovals':
+        return buildConfig(
+          'Driver Approvals',
+          'var(--green-card-bg)',
+          'Driver Approvals',
+          `Driver approvals over the last ${chartDaysLabel} days`,
+          chartData?.driverApprovalsPerDay ?? [],
+        );
+      case 'rides':
+      default:
+        return buildConfig(
+          'Rides',
+          'var(--teal-card-bg)',
+          'Rides',
+          `Total rides over the last ${chartDaysLabel} days`,
+          chartData?.ridesPerDay ?? [],
+        );
+    }
+  }, [chartData, chartDaysLabel, chartMetric]);
+
+  const chartAxis = useMemo(() => getDashboardChartAxis(chartMetricConfig.series), [chartMetricConfig.series]);
+  const chartTotalLabel = formatDashboardMetricValue(chartMetric, chartMetricConfig.total);
+  const activeChartMetric = dashboardChartMetrics.find((metricOption) => metricOption.key === chartMetric) ?? dashboardChartMetrics[0];
 
   const ridesSummarySeries = ridesSummaryCharts?.ridesPerDay ?? [];
   const ridesToday = stats?.totalRidesToday ?? 0;
@@ -254,24 +417,24 @@ export default function DashboardPage() {
         <div className="bg-white border border-gray-200 p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-xs font-semibold text-gray-500 uppercase">Rides Today</h3>
+              <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Rides Today</h3>
+              <div className="inline-flex items-center border border-gray-200 bg-white p-1 mb-2">
+                {dayOptions.map((d) => (
+                  <button
+                    key={`rides_${d}`}
+                    type="button"
+                    onClick={() => setRidesSummaryDays(d)}
+                    className={
+                      ridesSummaryDays === d
+                        ? 'px-3 py-1 text-xs font-medium bg-[#FF0000] text-white'
+                        : 'px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100'
+                    }
+                  >
+                    {formatDashboardPeriodLabel(d)}
+                  </button>
+                ))}
+              </div>
               <div className="text-xs text-gray-400">Trend window: last {ridesSummaryDays} days</div>
-            </div>
-            <div className="inline-flex items-center border border-gray-200 bg-white p-1">
-              {dayOptions.map((d) => (
-                <button
-                  key={`rides_${d}`}
-                  type="button"
-                  onClick={() => setRidesSummaryDays(d)}
-                  className={
-                    ridesSummaryDays === d
-                      ? 'px-2.5 py-1 text-xs font-medium bg-[#FF0000] text-white'
-                      : 'px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100'
-                  }
-                >
-                  {d}d
-                </button>
-              ))}
             </div>
           </div>
 
@@ -284,7 +447,7 @@ export default function DashboardPage() {
                     ? '— vs yesterday'
                     : `${ridesTrendIsUp ? '↑' : '↓'} ${Math.abs(ridesTrendPct).toFixed(0)}% vs yesterday`}
                 </small>
-                <small className="text-xs text-gray-500">{completionRate}% Completion Rate</small>
+                {/* <small className="text-xs text-gray-500">{completionRate}% Completion Rate</small> */}
               </div>
             </div>
             <div className="w-28 h-10 text-[#FF0000] flex-shrink-0">
@@ -292,27 +455,29 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Earnings Today with trend sparkline */}
         <div className="bg-white border border-gray-200 p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-xs font-semibold text-gray-500 uppercase">Earnings Today</h3>
+              <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Earnings Today</h3>
+              <div className="inline-flex items-center border border-gray-200 bg-white p-1 mb-2">
+                {dayOptions.map((d) => (
+                  <button
+                    key={`earnings_${d}`}
+                    type="button"
+                    onClick={() => setEarningsSummaryDays(d)}
+                    className={
+                      earningsSummaryDays === d
+                        ? 'px-3 py-1 text-xs font-medium bg-[#FF0000] text-white'
+                        : 'px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100'
+                    }
+                  >
+                    {formatDashboardPeriodLabel(d)}
+                  </button>
+                ))}
+              </div>
               <div className="text-xs text-gray-400">Trend window: last {earningsSummaryDays} days</div>
-            </div>
-            <div className="inline-flex items-center border border-gray-200 bg-white p-1">
-              {dayOptions.map((d) => (
-                <button
-                  key={`earnings_${d}`}
-                  type="button"
-                  onClick={() => setEarningsSummaryDays(d)}
-                  className={
-                    earningsSummaryDays === d
-                      ? 'px-2.5 py-1 text-xs font-medium bg-[#FF0000] text-white'
-                      : 'px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100'
-                  }
-                >
-                  {d}d
-                </button>
-              ))}
             </div>
           </div>
 
@@ -337,59 +502,129 @@ export default function DashboardPage() {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
-        {charts && (
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+        {chartData && (
           <div className="admin-table-shell lg:col-span-12 overflow-hidden bg-white">
-            <div className="flex flex-col gap-5 border-b border-gray-200 px-6 py-5 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gray-500">Rides</p>
-                <p className="mt-2 text-4xl font-semibold tracking-tight text-gray-900 sm:text-5xl">
-                  {ridesChartTotal.toLocaleString('en-US')}
+            <div className="flex flex-col gap-5 border-b border-gray-200 p-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 flex-1">
+                <div ref={chartMetricMenuRef} className="relative inline-flex max-w-full flex-col">
+                  <button
+                    type="button"
+                    aria-expanded={isChartMetricMenuOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setIsChartMetricMenuOpen((isOpen) => !isOpen)}
+                    className="inline-flex min-w-[240px] max-w-full items-center justify-between gap-3 rounded-full border border-gray-200 bg-[var(--metric-bg)] px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--metric-bg-hover)]"
+                    style={
+                      {
+                        "--metric-bg": activeChartMetric.color,
+                        "--metric-bg-hover": `color-mix(in srgb, ${activeChartMetric.color} 88%, black)`,
+                      } as React.CSSProperties
+                    }
+                  >
+                    <span className="min-w-0 truncate">{activeChartMetric.label}</span>
+                    <svg
+                      className={`h-5 w-5 flex-shrink-0 text-white transition-transform ${isChartMetricMenuOpen ? 'rotate-180' : ''}`}
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 011.08 1.04l-4.25 4.51a.75.75 0 01-1.08 0l-4.25-4.51a.75.75 0 01.02-1.06z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </button>
+
+                  {isChartMetricMenuOpen && (
+                    <div className="absolute left-0 top-[calc(100%+0.75rem)] z-10 min-w-[240px] overflow-hidden rounded-[20px] border border-gray-200 bg-white shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
+                      <div className="p-3">
+                        {dashboardChartMetrics.map((metricOption) => {
+                          const isActive = metricOption.key === chartMetric;
+
+                          return (
+                            <button
+                              key={metricOption.key}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={isActive}
+                              onClick={() => {
+                                setChartMetric(metricOption.key);
+                                setIsChartMetricMenuOpen(false);
+                              }}
+                              className="flex w-full items-center justify-between gap-2 rounded-[16px] px-4 py-1.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
+                              style={isActive ? { backgroundColor: `color-mix(in srgb, ${metricOption.color} 12%, white)`, color: metricOption.color } : undefined}
+                            >
+                              <span>{metricOption.label}</span>
+                              <span
+                                className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
+                                style={{ backgroundColor: metricOption.color }}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <p className="mt-2 text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl">
+                  {chartTotalLabel}
                 </p>
-                <p className="mt-2 text-sm text-gray-500">Total rides over the last {ridesDaysLabel} days</p>
+                <p className="mt-2 text-xs text-gray-500">{chartMetricConfig.description}</p>
               </div>
 
-              <div className="inline-flex border border-gray-200 bg-white p-1 self-start">
+              <div className="flex flex-wrap items-center border border-gray-200 bg-white p-1 self-start">
                 {dayOptions.map((d) => (
                   <button
                     key={d}
                     type="button"
-                    onClick={() => setRidesDays(d)}
+                    onClick={() => setChartDays(d)}
                     className={
-                      d === ridesDays
-                        ? 'px-3 py-1.5 text-xs font-medium bg-gray-900 text-white'
-                        : 'px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100'
+                      d === chartDays
+                        ? 'px-3 py-1 text-xs font-medium bg-gray-900 text-white'
+                        : 'px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100'
                     }
                   >
-                    {d}d
+                    {formatDashboardPeriodLabel(d)}
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="w-full h-[420px] bg-white">
+            <div className="w-full h-[440px] bg-white px-0 pb-2 pt-2 sm:px-4">
               <ResponsiveContainer>
-                <AreaChart data={ridesPerDay} margin={{ top: 14, right: 0, left: 0, bottom: 0 }}>
+                <AreaChart data={chartMetricConfig.series} margin={{ top: 16, right: 12, left: 0, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="ridesAreaFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#10b981" stopOpacity={0.18} />
-                      <stop offset="100%" stopColor="#10b981" stopOpacity={0.04} />
+                    <linearGradient id="dashboardAreaFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={chartMetricConfig.color} stopOpacity={0.18} />
+                      <stop offset="100%" stopColor={chartMetricConfig.color} stopOpacity={0.04} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="#d1d5db" strokeDasharray="0" horizontal={false} vertical />
+                  <CartesianGrid stroke="#d1d5db" strokeDasharray="0" horizontal vertical />
                   <XAxis
                     dataKey="date"
                     tickFormatter={formatDashboardChartDate}
                     tickLine={false}
                     axisLine={false}
-                    tickMargin={16}
+                    height={52}
+                    tickMargin={12}
                     minTickGap={28}
                     tick={{ fill: '#9ca3af', fontSize: 12 }}
                   />
-                  <YAxis hide />
+                  <YAxis
+                    domain={[0, chartAxis.domainMax]}
+                    ticks={chartAxis.ticks}
+                    axisLine={false}
+                    tickLine={false}
+                    tickMargin={5}
+                    width={50}
+                    tick={{ fill: '#9ca3af', fontSize: 12 }}
+                    tickFormatter={(value: number) => formatDashboardMetricValue(chartMetric, Number(value), 'compact')}
+                  />
                   <Tooltip
                     labelFormatter={(label) => formatDashboardChartDate(String(label))}
-                    formatter={(value: number) => [`${Number(value).toLocaleString('en-US')} rides`, 'Rides']}
+                    formatter={(value: number) => [formatDashboardMetricValue(chartMetric, Number(value)), chartMetricConfig.tooltipLabel]}
                     contentStyle={{
                       borderRadius: 20,
                       border: '1px solid #e5e7eb',
@@ -399,11 +634,11 @@ export default function DashboardPage() {
                   <Area
                     type="monotone"
                     dataKey="value"
-                    stroke="#10b981"
+                    stroke={chartMetricConfig.color}
                     strokeWidth={3}
-                    fill="url(#ridesAreaFill)"
+                    fill="url(#dashboardAreaFill)"
                     dot={false}
-                    activeDot={{ r: 5, strokeWidth: 0, fill: '#10b981' }}
+                    activeDot={{ r: 5, strokeWidth: 0, fill: chartMetricConfig.color }}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -668,7 +903,7 @@ export default function DashboardPage() {
                       d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
                     />
                   </svg>
-                  <span className="absolute -top-2 -right-2 bg-orange-500 text-white text-xs font-bold px-2 py-0.5">
+                  <span className="absolute -top-2 -right-2 bg-orange-500 text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full">
                     {stats?.pendingApprovalCount}
                   </span>
                 </div>
@@ -691,6 +926,9 @@ export default function DashboardPage() {
                       d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
                     />
                   </svg>
+                  <span className="absolute -top-2 -right-2 bg-yellow-500 text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full">
+                    {stats?.pendingKycCount}
+                  </span>
                 </div>
                 <div>
                   <h3 className="text-xs font-medium text-gray-900">Pending KYC</h3>
