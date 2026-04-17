@@ -63,6 +63,7 @@ export default function Layout() {
   });
 
   const pendingApprovalCount = stats?.pendingApprovalCount ?? 0;
+  const isSuperAdmin = user?.adminRole === 'super_admin';
   const isCorporateAdmin = user?.adminRole === 'corporate_admin';
   const isFleetManager = user?.adminRole === 'fleet_manager';
   const isAdminTier = user?.adminRole === 'admin' || user?.adminRole === 'super_admin';
@@ -71,6 +72,10 @@ export default function Layout() {
   const driversNavActive =
     (location.pathname === '/drivers' || location.pathname.startsWith('/drivers/')) &&
     !location.pathname.startsWith('/drivers/new');
+
+  const superAdminNavActive =
+    location.pathname === '/super-admin' ||
+    location.pathname.startsWith('/super-admin/');
 
   const accountNavActive =
     location.pathname === '/account' ||
@@ -87,6 +92,16 @@ export default function Layout() {
     { to: '/vehicle-requests', label: 'Vehicle Requests', icon: EcorideRidesIcon },
     { to: '/fleets', label: 'Fleets', icon: EcorideFleetsIcon },
     { to: '/corporate', label: 'Corporate', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
+    ...(isSuperAdmin
+      ? [
+          {
+            to: '/super-admin',
+            label: 'Super Admin',
+            icon: 'M12 4l7 4v4c0 5-3.5 9.5-7 10-3.5-.5-7-5-7-10V8l7-4zm0 4.8a1.8 1.8 0 00-1.8 1.8v.9H9a1 1 0 00-1 1v3.5a1 1 0 001 1h6a1 1 0 001-1v-3.5a1 1 0 00-1-1h-1.2v-.9A1.8 1.8 0 0012 8.8zm-.8 2.7a.8.8 0 111.6 0v.8h-1.6v-.8z',
+            activeOverride: superAdminNavActive,
+          },
+        ]
+      : []),
     ...(isAdminTier
       ? [
           {

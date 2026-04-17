@@ -6,6 +6,9 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.0.11\] - 2026-04-18](#09011---2026-04-18)
+    - [Super Admin Directory](#super-admin-directory)
+    - [Admin Forgot Password Flow](#admin-forgot-password-flow)
   - [\[0.9.0.10\] - 2026-04-17](#09010---2026-04-17)
     - [No New Features, Just Polishing](#no-new-features-just-polishing)
     - [Augmenting Admin Account Settings](#augmenting-admin-account-settings)
@@ -54,6 +57,24 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.0.11] - 2026-04-18
+
+### Super Admin Directory
+
+- Added a new `Super Admin` left-pane navigation item that is only visible to `super_admin` users and routes to a read-only admin oversight page.
+- Added `super-admin-page.tsx`, which reuses the drivers-page interaction pattern for search, dropdown filtering, mobile/desktop list rendering, and pagination, but targets admin accounts instead of drivers.
+- Added new admin-directory types and API helpers in `types.ts` and `api.ts` so the admin client can query `/api/admin/users` with search, admin-tier filter, and pagination.
+- Kept the new page intentionally read-only: super admins can see other super admins, admins, fleet managers, and corporate admins, including their fleet or company scope, but cannot change them yet.
+
+### Admin Forgot Password Flow
+
+- Added a dedicated `forgot-password-page.tsx` route reachable from the login screen so admin users can request a password reset OTP, submit the OTP, and set a new password without leaving the admin web app.
+- Added `requestAdminPasswordResetOtp` and `resetAdminPassword` API helpers that reuse the backend auth endpoints (`/api/auth/request-otp` and `/api/auth/password-reset`) with `purpose: password_reset` and `appSource: admin`.
+- Added a shared `otp-code-input.tsx` component so the login OTP challenge and forgot-password OTP verification use the same segmented input styling, paste handling, backspace navigation, and focus behavior.
+- Integrated the existing password strength utility into the forgot-password flow and clear admin session storage after a successful reset so the user returns to sign in with the new password cleanly.
 
 ---
 

@@ -118,6 +118,49 @@ export interface GrantAdminAccessResponse {
   temporaryPassword?: string;
 }
 
+export interface ListAdminUsersQuery {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  adminRole?: 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
+  sortBy?: 'created_at' | 'name' | 'role';
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface AdminUserSummary {
+  id: string;
+  email: string;
+  phone?: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  profilePictureUrl?: string;
+  adminRole: 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
+  isActive: boolean;
+  fleetId?: string;
+  fleetName?: string;
+  companyId?: string;
+  companyName?: string;
+  createdAt: string;
+  createdAtSAST: string;
+}
+
+export interface AdminUsersListResponse {
+  users: AdminUserSummary[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+export interface AdminPasswordResetRequest {
+  email: string;
+  otpCode: string;
+  newPassword: string;
+}
+
 export interface Driver {
   id: string;
   userId: string;

@@ -1,6 +1,8 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import type {
+  AdminPasswordResetRequest,
   AdminLoginChallenge,
+  AdminUsersListResponse,
   AuthResponse,
   User,
   Driver,
@@ -25,6 +27,7 @@ import type {
   EditAdminContactDetailsResponse,
   GrantAdminAccessRequest,
   GrantAdminAccessResponse,
+  ListAdminUsersQuery,
   Promotion,
   CreatePromotionRequest,
   UpdatePromotionRequest,
@@ -387,6 +390,30 @@ export async function resendAdminLoginOtp(challengeToken: string): Promise<Admin
   }
 }
 
+export async function requestAdminPasswordResetOtp(email: string): Promise<void> {
+  try {
+    await api.post('/auth/request-otp', {
+      email,
+      purpose: 'password_reset',
+      appSource: 'admin',
+    });
+  } catch (error) {
+    throw toApiError(error, 'Unable to send a password reset OTP right now.');
+  }
+}
+
+export async function resetAdminPassword(data: AdminPasswordResetRequest): Promise<void> {
+  try {
+    await api.post<AuthResponse>('/auth/password-reset', {
+      email: data.email,
+      otpCode: data.otpCode,
+      newPassword: data.newPassword,
+    });
+  } catch (error) {
+    throw toApiError(error, 'Unable to reset the password right now.');
+  }
+}
+
 // =====================================================
 // Admin API
 // =====================================================
@@ -444,6 +471,20 @@ export async function changeAdminPassword(data: ChangeAdminPasswordRequest): Pro
 
 export async function grantAdminAccess(data: GrantAdminAccessRequest): Promise<GrantAdminAccessResponse> {
   const response = await api.post<GrantAdminAccessResponse>('/admin/grant-access', data);
+  return response.data;
+}
+
+export async function getAdminUsers(query: ListAdminUsersQuery = {}): Promise<AdminUsersListResponse> {
+  const params = new URLSearchParams();
+  if (query.page) params.append('page', query.page.toString());
+  if (query.pageSize) params.append('pageSize', query.pageSize.toString());
+  if (query.search) params.append('search', query.search);
+  if (query.adminRole) params.append('adminRole', query.adminRole);
+  if (query.sortBy) params.append('sortBy', query.sortBy);
+  if (query.sortOrder) params.append('sortOrder', query.sortOrder);
+
+  const suffix = params.toString() ? `?${params.toString()}` : '';
+  const response = await api.get<AdminUsersListResponse>(`/admin/users${suffix}`);
   return response.data;
 }
 

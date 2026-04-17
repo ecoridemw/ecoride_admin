@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/auth-context';
 import { SignalRProvider } from './context/signal-r-context';
 import Layout from './components/layout';
 import LoginPage from './pages/login-page';
+import ForgotPasswordPage from './pages/forgot-password-page';
 import DashboardPage from './pages/dashboard-page';
 import DriversPage from './pages/drivers-page';
 import DeactivatedDriversPage from './pages/deactivated-drivers-page';
@@ -10,6 +11,7 @@ import DriverDetailPage from './pages/driver-detail-page';
 import RegisterDriverPage from './pages/register-driver-page';
 import PendingDriversPage from './pages/pending-drivers-page';
 import GrantAdminPage from './pages/grant-admin-page';
+import SuperAdminPage from './pages/super-admin-page';
 import AccountSettingsPage from './pages/account-settings-page';
 import PromotionsPage from './pages/promotions-page';
 import VehicleApprovalsPage from './pages/vehicle-approvals-page';
@@ -63,6 +65,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route
         path="/"
         element={
@@ -86,6 +89,7 @@ function AppRoutes() {
         <Route path="fleets" element={<FleetsPage />} />
         <Route path="corporate" element={<CorporatePage />} />
         <Route path="grant-admin" element={<GrantAdminPage />} />
+        <Route path="super-admin" element={<SuperAdminPage />} />
         <Route path="system-configs" element={<SystemConfigsPage />} />
         {/* Corporate Admin Routes */}
         <Route path="company-rides" element={<CorporateAdminRidesPage />} />

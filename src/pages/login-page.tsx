@@ -1,18 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import OtpCodeInput, { OTP_LENGTH, formatOtpCountdown } from '../components/otp-code-input';
 import { useAuth } from '../context/auth-context';
 import type { AdminLoginChallenge } from '../types';
 import logo from '@/assets/ecoride.svg';
 import background from '@/assets/background.png';
-
-const OTP_LENGTH = 6;
-
-function formatCountdown(totalSeconds: number) {
-  const safeSeconds = Math.max(0, totalSeconds);
-  const minutes = Math.floor(safeSeconds / 60);
-  const seconds = safeSeconds % 60;
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-}
 
 // Icons as Image components
 const EcorideIcon = () => (
@@ -54,7 +46,6 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [currentTime, setCurrentTime] = useState(() => Date.now());
-  const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const { login, verifyLoginOtp, resendLoginOtp, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
@@ -90,13 +81,6 @@ export default function LoginPage() {
     : 0;
   const challengeDestination = loginChallenge?.deliveryDestination ?? email.trim();
 
-  const focusOtpInput = (index: number) => {
-    window.requestAnimationFrame(() => {
-      otpInputRefs.current[index]?.focus();
-      otpInputRefs.current[index]?.select();
-    });
-  };
-
   const resetOtpDigits = () => {
     setOtpDigits(Array(OTP_LENGTH).fill(''));
   };
@@ -109,68 +93,6 @@ export default function LoginPage() {
     setIsLoading(false);
     setIsResending(false);
     setCurrentTime(Date.now());
-  };
-
-  const applyOtpString = (value: string) => {
-    const digits = value.replace(/\D/g, '').slice(0, OTP_LENGTH).split('');
-    const nextDigits = Array.from({ length: OTP_LENGTH }, (_, index) => digits[index] ?? '');
-    setOtpDigits(nextDigits);
-
-    const nextFocusIndex = Math.min(digits.length, OTP_LENGTH - 1);
-    focusOtpInput(nextFocusIndex);
-  };
-
-  const handleOtpChange = (index: number, value: string) => {
-    const digitsOnly = value.replace(/\D/g, '');
-
-    if (digitsOnly.length > 1) {
-      applyOtpString(digitsOnly);
-      return;
-    }
-
-    const nextDigits = [...otpDigits];
-    nextDigits[index] = digitsOnly;
-    setOtpDigits(nextDigits);
-
-    if (digitsOnly && index < OTP_LENGTH - 1) {
-      focusOtpInput(index + 1);
-    }
-  };
-
-  const handleOtpKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Backspace') {
-      event.preventDefault();
-      const nextDigits = [...otpDigits];
-
-      if (nextDigits[index]) {
-        nextDigits[index] = '';
-        setOtpDigits(nextDigits);
-        return;
-      }
-
-      if (index > 0) {
-        nextDigits[index - 1] = '';
-        setOtpDigits(nextDigits);
-        focusOtpInput(index - 1);
-      }
-      return;
-    }
-
-    if (event.key === 'ArrowLeft' && index > 0) {
-      event.preventDefault();
-      focusOtpInput(index - 1);
-      return;
-    }
-
-    if (event.key === 'ArrowRight' && index < OTP_LENGTH - 1) {
-      event.preventDefault();
-      focusOtpInput(index + 1);
-    }
-  };
-
-  const handleOtpPaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
-    event.preventDefault();
-    applyOtpString(event.clipboardData.getData('text'));
   };
 
   const handleCredentialSubmit = async () => {
@@ -200,7 +122,6 @@ export default function LoginPage() {
       setShowPassword(false);
       setCurrentTime(Date.now());
       setError('');
-      focusOtpInput(0);
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
@@ -256,7 +177,6 @@ export default function LoginPage() {
       setLoginChallenge(refreshedChallenge);
       resetOtpDigits();
       setCurrentTime(Date.now());
-      focusOtpInput(0);
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
@@ -372,7 +292,7 @@ export default function LoginPage() {
                       Verify your login attempt by entering the OTP we sent to <span className="font-medium text-gray-900">{challengeDestination}</span>
                     </p>
                     <div className="inline-flex items-center gap-2 rounded-full border border-primary-100 bg-primary-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-primary-700">
-                      <span>Code expires in {formatCountdown(challengeExpiresInSeconds)}</span>
+                      <span>Code expires in {formatOtpCountdown(challengeExpiresInSeconds)}</span>
                     </div>
                   </div>
                 ) : (
@@ -408,31 +328,19 @@ export default function LoginPage() {
                         </div>
                       </div>
 
-                      <div className="mt-5 grid grid-cols-6 gap-2 sm:gap-3">
-                        {otpDigits.map((digit, index) => (
-                          <input
-                            key={index}
-                            ref={(node) => {
-                              otpInputRefs.current[index] = node;
-                            }}
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            maxLength={OTP_LENGTH}
-                            value={digit}
-                            onChange={(event) => handleOtpChange(index, event.target.value)}
-                            onKeyDown={(event) => handleOtpKeyDown(index, event)}
-                            onPaste={handleOtpPaste}
-                            className="h-12 w-full min-w-0 rounded-[18px] border border-slate-200 bg-white px-0 text-center text-lg font-semibold text-slate-900 outline-none transition focus:border-primary-500 focus:bg-primary-50/40 focus:shadow-[0_0_0_4px_rgba(239,68,68,0.12)] sm:h-16 sm:rounded-[20px] sm:text-xl"
-                            aria-label={`OTP digit ${index + 1}`}
-                          />
-                        ))}
+                      <div className="mt-5">
+                        <OtpCodeInput
+                          digits={otpDigits}
+                          onDigitsChange={setOtpDigits}
+                          autoFocusKey={loginChallenge.challengeToken}
+                          disabled={isLoading || challengeExpiresInSeconds <= 0}
+                        />
                       </div>
 
                       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
                         <div className="text-slate-500">
                           {challengeExpiresInSeconds > 0
-                            ? `This code expires in ${formatCountdown(challengeExpiresInSeconds)}.`
+                            ? `This code expires in ${formatOtpCountdown(challengeExpiresInSeconds)}.`
                             : 'This code has expired. Sign in again to request a new one.'}
                         </div>
                         <button
@@ -444,7 +352,7 @@ export default function LoginPage() {
                           {isResending
                             ? 'Resending...'
                             : resendAvailableInSeconds > 0
-                              ? `Resend in ${formatCountdown(resendAvailableInSeconds)}`
+                              ? `Resend in ${formatOtpCountdown(resendAvailableInSeconds)}`
                               : 'Resend OTP'}
                         </button>
                       </div>
@@ -525,6 +433,15 @@ export default function LoginPage() {
                       </div>
                     </div>
 
+                    <div className="flex items-center justify-end">
+                      <Link
+                        to="/forgot-password"
+                        className="text-sm font-medium text-primary-600 transition hover:text-primary-700"
+                      >
+                        Forgot password?
+                      </Link>
+                    </div>
+
                     <button
                       type="submit"
                       disabled={isLoading}
@@ -550,7 +467,7 @@ export default function LoginPage() {
             </div>
 
             <p className="mt-5 text-center text-base text-white/80">
-              Ecoride Admin Portal v0.9.0.10
+              Ecoride Admin Portal v0.9.0.11
             </p>
           </div>
         </div>
