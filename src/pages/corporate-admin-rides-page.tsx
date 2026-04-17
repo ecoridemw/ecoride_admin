@@ -1,11 +1,21 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getCorporateAdminRides, getCorporateAdminDashboard } from '../api';
+import { SelectorMenu } from '../components/selector-menu';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { CorporateRideHistoryItem, CorporateRideHistoryQuery } from '../types';
 import { formatDate, formatMK, formatStatus } from '../utils/formatters';
 
 const formatRideDate = (dateStr: string | undefined | null) =>
   formatDate(dateStr, { mode: 'dateTimeWithYear', locale: 'en-US' });
+
+const rideStatusFilterOptions = [
+  { value: '', label: 'All Statuses' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'cancelled', label: 'Cancelled' },
+  { value: 'in_progress', label: 'In Progress' },
+  { value: 'requested', label: 'Requested' },
+];
 
 export default function CorporateAdminRidesPage() {
   const [query, setQuery] = useState<CorporateRideHistoryQuery>({
@@ -15,6 +25,7 @@ export default function CorporateAdminRidesPage() {
     sortOrder: 'desc',
   });
   const [searchInput, setSearchInput] = useState('');
+  const statusFilterMenu = useDropdownMenu();
 
   // Get company info
   const { data: dashboard } = useQuery({
@@ -40,6 +51,8 @@ export default function CorporateAdminRidesPage() {
   const handleDateFilter = (from: string | null, to: string | null) => {
     setQuery(q => ({ ...q, page: 1, from: from || undefined, to: to || undefined }));
   };
+
+  const statusFilterLabel = rideStatusFilterOptions.find((option) => option.value === (query.status || ''))?.label ?? 'All Statuses';
 
   if (error) {
     return (
@@ -102,17 +115,18 @@ export default function CorporateAdminRidesPage() {
           {/* Status Filter */}
           <div className="w-40">
             <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-            <select
-              value={query.status || ''}
-              onChange={(e) => handleStatusFilter(e.target.value || null)}
-              className="w-full px-3 py-2 border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500"
-            >
-              <option value="">All Statuses</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
-              <option value="in_progress">In Progress</option>
-              <option value="requested">Requested</option>
-            </select>
+            <SelectorMenu
+              menuRef={statusFilterMenu.menuRef}
+              isOpen={statusFilterMenu.isOpen}
+              selectedLabel={statusFilterLabel}
+              options={rideStatusFilterOptions}
+              onToggle={statusFilterMenu.toggleMenu}
+              onSelect={(value) => {
+                handleStatusFilter(value || null);
+                statusFilterMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+            />
           </div>
 
           {/* Date Filter */}

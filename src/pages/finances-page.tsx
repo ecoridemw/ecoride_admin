@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -10,10 +10,11 @@ import {
   ResponsiveContainer,
   Tooltip,
   XAxis,
-  YAxis,
 } from 'recharts';
 import { getAdminFinanceLedger, getFinanceOverview } from '../api';
+import { SelectorMenu } from '../components/selector-menu';
 import { useAuth } from '../context/auth-context';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type {
   AdminFinanceLedgerItem,
   AdminFinanceLedgerResponse,
@@ -43,6 +44,29 @@ const chartModeOptions: Array<{ value: FinanceChartMode; label: string; descript
     value: 'discountsBreakdown',
     label: 'Discounts Breakdown',
     description: 'Discounted vs full-fare rides',
+  },
+];
+
+const revenueViewOptions: Array<{ value: FinanceRevenueView; label: string; description: string }> = [
+  {
+    value: 'all',
+    label: 'All ride fares',
+    description: 'Fast, luxury, and corporate fare totals together',
+  },
+  {
+    value: 'fast',
+    label: 'Normal fares',
+    description: 'Standard ecoride_fast ride revenue only',
+  },
+  {
+    value: 'luxury',
+    label: 'Luxury fares',
+    description: 'Premium ecoride_luxury ride revenue only',
+  },
+  {
+    value: 'corporate',
+    label: 'Corporate fares',
+    description: 'Corporate account ride revenue only',
   },
 ];
 
@@ -88,12 +112,12 @@ const ledgerFilters: Record<FinanceLedgerCategory, Array<{ value: string; label:
 
 const pieColors: Record<string, string> = {
   fleet: '#2563eb',
-  corporate: '#ef4444',
+  corporate: '#2196F3',
   solo: '#2c9c8e',
-  fast: '#16a34a',
-  luxury: '#f59e0b',
+  fast: '#2c9c8e',
+  luxury: '#2c9c8e',
   discounted: '#ef4444',
-  full_fare: '#2c9c8e',
+  full_fare: '#4CAF50',
 };
 
 function getInitialDateRange() {
@@ -112,6 +136,15 @@ function formatCompactMoney(amount: number) {
     notation: 'compact',
     maximumFractionDigits: amount >= 100 ? 0 : 1,
   }).format(amount);
+}
+
+function formatSlicePercentage(value: number, total: number) {
+  if (total <= 0) {
+    return '0%';
+  }
+
+  const percentage = (value / total) * 100;
+  return `${percentage >= 10 ? percentage.toFixed(0) : percentage.toFixed(1)}%`;
 }
 
 function formatDayLabel(dayUtc: string) {
@@ -178,6 +211,8 @@ function formatLedgerAmount(item: AdminFinanceLedgerItem) {
   return absolute;
 }
 
+// For rider-related ledger items, we want to show positive amounts
+// in green and negative amounts in red. For other categories, we'll use a neutral color.
 function getLedgerAmountClasses(item: AdminFinanceLedgerItem) {
   if (item.category === 'riders') {
     return item.amount < 0 ? 'text-red-600' : 'text-green-700';
@@ -186,75 +221,32 @@ function getLedgerAmountClasses(item: AdminFinanceLedgerItem) {
   return 'text-gray-900';
 }
 
-function SelectorMenu({
-  menuRef,
-  isOpen,
-  selectedLabel,
-  options,
-  onToggle,
-  onSelect,
-}: {
-  menuRef: React.RefObject<HTMLDivElement>;
-  isOpen: boolean;
-  selectedLabel: string;
-  options: Array<{ value: string; label: string; description?: string }>;
-  onToggle: () => void;
-  onSelect: (value: string) => void;
-}) {
-  return (
-    <div ref={menuRef} className="relative">
-      <button
-        type="button"
-        onClick={onToggle}
-        className="inline-flex items-center gap-2 border border-gray-200 bg-white px-4 py-3 text-xs font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900"
-      >
-        <span>{selectedLabel}</span>
-        <svg className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-      {isOpen ? (
-        <div className="absolute right-0 z-20 mt-2 w-64 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_24px_60px_-32px_rgba(15,23,42,0.35)]">
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => onSelect(option.value)}
-              className="flex w-full flex-col items-start gap-1 border-b border-gray-100 px-4 py-3 text-left last:border-b-0 hover:bg-gray-50"
-            >
-              <span className="text-xs font-semibold text-gray-900">{option.label}</span>
-              {option.description ? <span className="text-xs text-gray-500">{option.description}</span> : null}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
+// A card component for displaying a headline finance metric with its delta percentage
 function FinanceHeadlineCard({ metric }: { metric: FinanceOverviewMetric }) {
   const deltaLabel = `${metric.deltaPercent >= 0 ? '+' : ''}${metric.deltaPercent.toFixed(1)}%`;
 
+  // For deltas, we'll use green for positive, red for negative, and gray for neutral
   return (
-    <div className="admin-panel p-5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="admin-panel flex min-h-[100px] flex-col justify-center p-4">
+      <div className="mb-2">
         <div>
-          <div className="text-[11px] uppercase tracking-[0.24em] text-gray-500">{metric.label}</div>
-          <div className="mt-3 text-2xl font-bold text-gray-900">{formatMoney(metric.currentValue, metric.currency)}</div>
+          <div className="text-xs text-gray-500">{metric.label}</div>
+          <div className="text-xl font-bold text-gray-900">{formatMoney(metric.currentValue, metric.currency)}</div>
         </div>
-        <span className={`inline-flex items-center px-2.5 py-1 text-[11px] font-semibold ${getDeltaClasses(metric.deltaPercent)}`}>
-          {deltaLabel}
-        </span>
       </div>
-      <div className="mt-3 flex items-center justify-between gap-4 text-xs text-gray-500">
-        <span>{metric.count.toLocaleString()} tracked records</span>
+      <span className={`inline-flex self-start items-center px-2.5 py-1.5 text-xs font-semibold ${getDeltaClasses(metric.deltaPercent)}`}>
+        {deltaLabel}
+      </span>
+
+      {/* <div className="mt-3 flex items-center justify-between gap-4 text-xs text-gray-500">
+        <span>{metric.count.toLocaleString()} entries</span>
         <span>Prev {formatMoney(metric.previousValue, metric.currency)}</span>
-      </div>
-      {metric.note ? <div className="mt-3 text-xs text-gray-500">{metric.note}</div> : null}
+      </div> */}
     </div>
   );
 }
 
+// The main finances page component
 export default function FinancesPage() {
   const { user } = useAuth();
 
@@ -267,43 +259,13 @@ export default function FinancesPage() {
   const [ledgerCategory, setLedgerCategory] = useState<FinanceLedgerCategory>('rides');
   const [ledgerFilter, setLedgerFilter] = useState('all');
   const [ledgerPage, setLedgerPage] = useState(1);
-  const [isChartModeMenuOpen, setIsChartModeMenuOpen] = useState(false);
-  const [isLedgerCategoryMenuOpen, setIsLedgerCategoryMenuOpen] = useState(false);
-
-  const chartModeMenuRef = useRef<HTMLDivElement>(null);
-  const ledgerCategoryMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-
-      if (!chartModeMenuRef.current?.contains(target)) {
-        setIsChartModeMenuOpen(false);
-      }
-
-      if (!ledgerCategoryMenuRef.current?.contains(target)) {
-        setIsLedgerCategoryMenuOpen(false);
-      }
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsChartModeMenuOpen(false);
-        setIsLedgerCategoryMenuOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
+  const chartModeMenu = useDropdownMenu();
+  const revenueViewMenu = useDropdownMenu();
+  const ledgerCategoryMenu = useDropdownMenu();
 
   const availableLedgerFilters = ledgerFilters[ledgerCategory];
 
+  // Reset ledger filter to 'all' if the current filter is not valid for the newly selected category
   useEffect(() => {
     if (!availableLedgerFilters.some((option) => option.value === ledgerFilter)) {
       setLedgerFilter(availableLedgerFilters[0]?.value ?? 'all');
@@ -313,6 +275,8 @@ export default function FinancesPage() {
   const fromUtc = useMemo(() => dateStrToUtcIsoStart(dateRange.start), [dateRange.start]);
   const toUtc = useMemo(() => dateStrToUtcIsoNextDay(dateRange.end), [dateRange.end]);
 
+  // Fetch the finance overview data, which includes headline metrics and data for the charts
+  // This is the main query that drives the content of the page. The ledger query is separate since it has its own pagination and filtering state.
   const overviewQuery = useQuery<FinanceOverviewResponse>({
     queryKey: ['financeOverview', fromUtc, toUtc],
     queryFn: () => getFinanceOverview({ fromUtc, toUtc }),
@@ -320,6 +284,8 @@ export default function FinancesPage() {
     staleTime: 30_000,
   });
 
+  // Fetch the ledger data based on the selected category, filter, and date range
+  // This query is paginated and can be kept in the background while the user interacts with the overview data.
   const ledgerQuery = useQuery<AdminFinanceLedgerResponse>({
     queryKey: ['adminFinanceLedger', ledgerCategory, ledgerFilter, fromUtc, toUtc, ledgerPage],
     queryFn: () =>
@@ -336,49 +302,39 @@ export default function FinancesPage() {
     placeholderData: keepPreviousData,
   });
 
-  if (!isAdminTier) {
-    return (
-      <div className="admin-panel p-6">
-        <h1 className="text-2xl font-bold">Finances</h1>
-        <p className="mt-2 text-gray-600">Access denied. This page is only available to admin and super_admin.</p>
-      </div>
-    );
-  }
+  // Derive commonly used values from the overview query for easier access
+  const overview = overviewQuery.data;
+  const revenueMetric = overview ? getMetric(overview.headlineMetrics, 'total_revenue') : null;
+  const disbursementMetric = overview ? getMetric(overview.headlineMetrics, 'driver_disbursements') : null;
 
-  if (overviewQuery.isLoading) {
-    return (
-      <div className="admin-panel p-6">
-        <h1 className="text-2xl font-bold">Finances</h1>
-        <div className="mt-4 text-gray-600">Loading finance overview…</div>
-      </div>
-    );
-  }
-
-  if (overviewQuery.isError) {
-    return (
-      <div className="admin-panel p-6">
-        <h1 className="text-2xl font-bold">Finances</h1>
-        <div className="mt-4 text-red-600">Failed to load finance data.</div>
-        <div className="mt-2 text-xs text-gray-600">{String((overviewQuery.error as Error)?.message ?? '')}</div>
-      </div>
-    );
-  }
-
-  const overview = overviewQuery.data!;
-  const revenueMetric = getMetric(overview.headlineMetrics, 'total_revenue');
-  const disbursementMetric = getMetric(overview.headlineMetrics, 'driver_disbursements');
-
+  // Derive labels for the currently selected options
   const chartModeLabel = chartModeOptions.find((option) => option.value === chartMode)?.label ?? 'Driver Earnings';
+  const revenueViewLabel = revenueViewOptions.find((option) => option.value === revenueView)?.label ?? 'All ride fares';
   const ledgerCategoryLabel = ledgerCategoryOptions.find((option) => option.value === ledgerCategory)?.label ?? 'Rides';
   const totalLedgerPages = Math.max(1, Math.ceil((ledgerQuery.data?.totalCount ?? 0) / 12));
 
-  const trendSeries = overview.revenueVsDisbursements.map((point) => ({
-    ...point,
-    dayLabel: formatDayLabel(point.dayUtc),
-    fullDayLabel: formatFullDayLabel(point.dayUtc),
-  }));
+  // Transform the revenue vs disbursements data into a format suitable for the area chart,
+  // including formatted labels for the x-axis and tooltips
+  const trendSeries = overview
+    ? overview.revenueVsDisbursements.map((point) => ({
+        ...point,
+        dayLabel: formatDayLabel(point.dayUtc),
+        fullDayLabel: formatFullDayLabel(point.dayUtc),
+      }))
+    : [];
 
   const pieState = useMemo(() => {
+    if (!overview) {
+      return {
+        title: 'Driver earnings mix',
+        subtitle: 'Loading finance breakdown…',
+        totalLabel: formatMoney(0),
+        data: [] as FinanceBreakdownSlice[],
+        activeKey: null as string | null,
+        clickable: false,
+      };
+    }
+
     if (chartMode === 'driverEarnings') {
       return {
         title: 'Driver earnings mix',
@@ -449,69 +405,108 @@ export default function FinancesPage() {
     };
   }, [chartMode, discountView, overview, revenueView]);
 
-  return (
-    <div className="space-y-6">
-      <div className="admin-panel p-5">
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-          <div>
-            <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Financial Oversight</h1>
-            <p className="mt-1 text-xs text-gray-600">
-              Unified revenue, disbursement, rider wallet, and driver payout visibility for the selected window.
-            </p>
-          </div>
+  const hasPieValues = pieState.data.some((slice) => slice.value > 0);
+  const pieCenterLabel = chartMode === 'discountsBreakdown' && discountView === 'count' ? 'RIDES' : 'TOTAL';
+  const pieTotalValue = pieState.data.reduce((sum, slice) => sum + slice.value, 0);
+  const pieCenterValue = chartMode === 'discountsBreakdown' && discountView === 'count'
+    ? pieTotalValue.toLocaleString()
+    : formatCompactMoney(pieTotalValue);
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:min-w-[420px]">
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500">Start Date</span>
-              <input
-                type="date"
-                className="input"
-                value={dateRange.start}
-                onChange={(event) => {
-                  setLedgerPage(1);
-                  setDateRange((current) => ({ ...current, start: event.target.value }));
-                }}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500">End Date</span>
-              <input
-                type="date"
-                className="input"
-                value={dateRange.end}
-                onChange={(event) => {
-                  setLedgerPage(1);
-                  setDateRange((current) => ({ ...current, end: event.target.value }));
-                }}
-              />
-            </label>
-            <div className="sm:col-span-2 text-xs text-gray-500">
-              Window: {formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}
-            </div>
+  if (!isAdminTier) {
+    return (
+      <div className="admin-panel p-6">
+        <h1 className="text-2xl font-bold">Finances</h1>
+        <p className="mt-2 text-gray-600">Access denied. This page is only available to admin and super_admin.</p>
+      </div>
+    );
+  }
+
+  if (overviewQuery.isLoading) {
+    return (
+      <div className="admin-panel p-6">
+        <h1 className="text-2xl font-bold">Finances</h1>
+        <div className="mt-4 text-gray-600">Loading finance overview…</div>
+      </div>
+    );
+  }
+
+  if (overviewQuery.isError) {
+    return (
+      <div className="admin-panel p-6">
+        <h1 className="text-2xl font-bold">Finances</h1>
+        <div className="mt-4 text-red-600">Failed to load finance data.</div>
+        <div className="mt-2 text-xs text-gray-600">{String((overviewQuery.error as Error)?.message ?? '')}</div>
+      </div>
+    );
+  }
+
+  if (!overview) {
+    return (
+      <div className="admin-panel p-6">
+        <h1 className="text-2xl font-bold">Finances</h1>
+        <div className="mt-4 text-gray-600">Finance data is unavailable.</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Date Range */}
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+        <div>
+          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Financial Oversight</h1>
+          <div className="sm:col-span-2 text-xs text-gray-500">
+            Window: {formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}
           </div>
+        </div>
+
+        {/* Date Inputs */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:min-w-[420px]">
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500">Start Date</span>
+            <input
+              type="date"
+              className="input"
+              value={dateRange.start}
+              onChange={(event) => {
+                setLedgerPage(1);
+                setDateRange((current) => ({ ...current, start: event.target.value }));
+              }}
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500">End Date</span>
+            <input
+              type="date"
+              className="input"
+              value={dateRange.end}
+              onChange={(event) => {
+                setLedgerPage(1);
+                setDateRange((current) => ({ ...current, end: event.target.value }));
+              }}
+            />
+          </label>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Headline Metrics */}
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
         {overview.headlineMetrics.map((metric) => (
           <FinanceHeadlineCard key={metric.key} metric={metric} />
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,0.95fr)]">
-        <div className="admin-panel p-5">
+      {/* Left side */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(440px,1fr)]">
+        <div className="admin-panel p-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-gray-900">Revenue vs. Disbursements</h2>
-              <p className="mt-1 text-xs text-gray-500">
-                Compare completed ride revenue against posted driver disbursements and successful refunds.
-              </p>
-            </div>
+            <h2 className="text-base font-semibold text-gray-900">Revenue vs. Disbursements</h2>
             <div className="rounded-2xl bg-gray-50 px-3 py-2 text-xs text-gray-600">
               Revenue {revenueMetric ? formatCompactMoney(revenueMetric.currentValue) : '0'} • Disbursed {disbursementMetric ? formatCompactMoney(disbursementMetric.currentValue) : '0'}
             </div>
           </div>
 
+          {/* Chart */}
           <div className="mt-6 h-[320px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trendSeries} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
@@ -527,12 +522,6 @@ export default function FinancesPage() {
                 </defs>
                 <CartesianGrid stroke="#e5e7eb" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="dayLabel" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 12, fill: '#6b7280' }}
-                  tickFormatter={(value: number) => `MK ${formatCompactMoney(value)}`}
-                />
                 <Tooltip
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) {
@@ -566,46 +555,52 @@ export default function FinancesPage() {
           </div>
         </div>
 
-        <div className="admin-panel p-5">
+        <div className="admin-panel p-4">
           <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <h2 className="text-base font-semibold text-gray-900">Earnings Composition</h2>
-                <p className="mt-1 text-xs text-gray-500">Toggle between driver earnings, tracked fare types, and discounts composition.</p>
-              </div>
-              <SelectorMenu
-                menuRef={chartModeMenuRef}
-                isOpen={isChartModeMenuOpen}
-                selectedLabel={chartModeLabel}
-                options={chartModeOptions}
-                onToggle={() => setIsChartModeMenuOpen((current) => !current)}
-                onSelect={(value) => {
-                  setChartMode(value as FinanceChartMode);
-                  setIsChartModeMenuOpen(false);
-                }}
-              />
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <h2 className="text-base font-semibold text-gray-900">Earnings Composition</h2>
             </div>
 
-            {chartMode === 'revenueTypes' ? (
-              <label className="block max-w-[220px]">
-                <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500">Revenue View</span>
-                <select
-                  className="input"
-                  value={revenueView}
-                  onChange={(event) => setRevenueView(event.target.value as FinanceRevenueView)}
-                >
-                  <option value="all">All ride fares</option>
-                  <option value="fast">Normal fares</option>
-                  <option value="luxury">Luxury fares</option>
-                  <option value="corporate">Corporate fares</option>
-                </select>
-              </label>
-            ) : null}
-          </div>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <SelectorMenu
+                menuRef={chartModeMenu.menuRef}
+                isOpen={chartModeMenu.isOpen}
+                selectedLabel={chartModeLabel}
+                options={chartModeOptions}
+                onToggle={chartModeMenu.toggleMenu}
+                onSelect={(value) => {
+                  setChartMode(value as FinanceChartMode);
+                  chartModeMenu.closeMenu();
+                }}
+                variant="compact"
+                showDescriptions
+              />
 
-          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_220px] lg:items-center">
+            {chartMode === 'revenueTypes' ? (
+              <div className="max-w-[220px]">
+                {/* <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500">Revenue View</span> */}
+                <SelectorMenu
+                  menuRef={revenueViewMenu.menuRef}
+                  isOpen={revenueViewMenu.isOpen}
+                  selectedLabel={revenueViewLabel}
+                  options={revenueViewOptions}
+                  onToggle={revenueViewMenu.toggleMenu}
+                  onSelect={(value) => {
+                    setRevenueView(value as FinanceRevenueView);
+                    revenueViewMenu.closeMenu();
+                  }}
+                  variant="compact"
+                  showDescriptions
+                />
+              </div>
+            ) : null}
+            </div>
+          </div>
+          
+          {/* Pie Chart Section */}
+          <div className="mt-0 grid grid-cols-1 gap-12 md:min-h-[320px] md:grid-cols-[220px_minmax(0,1fr)] md:items-center">
             <div
-              className={`relative h-[280px] ${pieState.clickable ? 'cursor-pointer' : ''}`}
+              className={`relative mx-auto h-[260px] w-full max-w-[220px] ${pieState.clickable ? 'cursor-pointer' : ''}`}
               onClick={() => {
                 if (chartMode === 'discountsBreakdown') {
                   setDiscountView((current) => (current === 'amount' ? 'count' : 'amount'));
@@ -619,9 +614,22 @@ export default function FinancesPage() {
                   setDiscountView((current) => (current === 'amount' ? 'count' : 'amount'));
                 }
               }}
-            >
+            > 
+              {/* Center Label and Pie Chart */}
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
+                  <Pie
+                    data={[{ key: 'track', value: 1 }]}
+                    dataKey="value"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={72}
+                    outerRadius={108}
+                    stroke="none"
+                    isAnimationActive={false}
+                  >
+                    <Cell fill="#eef2f7" />
+                  </Pie>
                   <Tooltip
                     content={({ active, payload }) => {
                       if (!active || !payload?.length) {
@@ -629,16 +637,17 @@ export default function FinancesPage() {
                       }
 
                       const entry = payload[0]?.payload as FinanceBreakdownSlice | undefined;
-                      if (!entry) {
+                      if (!entry || typeof entry.label !== 'string') {
                         return null;
                       }
-
+                      
+                      // For the discounts breakdown in count view, we want to show ride counts instead of revenue values in the tooltip
                       return (
                         <div className="rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
                           <div className="text-xs font-semibold text-gray-900">{entry.label}</div>
                           <div className="mt-2 text-xs text-gray-600">
                             <div className="flex items-center justify-between gap-4">
-                              <span>Value</span>
+                              <span>{chartMode === 'discountsBreakdown' && discountView === 'count' ? 'Rides' : 'Value'}</span>
                               <span className="font-semibold text-gray-900">
                                 {chartMode === 'discountsBreakdown' && discountView === 'count'
                                   ? `${entry.value.toLocaleString()} rides`
@@ -646,92 +655,83 @@ export default function FinancesPage() {
                               </span>
                             </div>
                             <div className="mt-1 flex items-center justify-between gap-4">
-                              <span>Count</span>
-                              <span className="font-semibold text-gray-900">{entry.count.toLocaleString()}</span>
+                              <span>Share</span>
+                              <span className="font-semibold text-gray-900">{formatSlicePercentage(entry.value, pieTotalValue)}</span>
                             </div>
                           </div>
                         </div>
                       );
                     }}
                   />
-                  <Pie
-                    data={pieState.data}
-                    dataKey="value"
-                    nameKey="label"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={72}
-                    outerRadius={108}
-                    paddingAngle={4}
-                    stroke="none"
-                  >
-                    {pieState.data.map((slice) => (
-                      <Cell
-                        key={slice.key}
-                        fill={pieColors[slice.key] ?? '#94a3b8'}
-                        fillOpacity={pieState.activeKey && pieState.activeKey !== slice.key ? 0.3 : 1}
-                      />
-                    ))}
-                  </Pie>
+
+                  {/* Pie Chart */}
+                  {hasPieValues ? (
+                    <Pie
+                      data={pieState.data}
+                      dataKey="value"
+                      nameKey="label"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={72}
+                      outerRadius={108}
+                      paddingAngle={4}
+                      stroke="none"
+                    >
+                      {pieState.data.map((slice) => (
+                        <Cell
+                          key={slice.key}
+                          fill={pieColors[slice.key] ?? '#94a3b8'}
+                          fillOpacity={pieState.activeKey && pieState.activeKey !== slice.key ? 0.3 : 1}
+                        />
+                      ))}
+                    </Pie>
+                  ) : null}
                 </PieChart>
               </ResponsiveContainer>
-
+              
+              {/* Center Label */}
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                <div className="text-[11px] uppercase tracking-[0.22em] text-gray-400">{chartModeLabel}</div>
-                <div className="mt-2 max-w-[160px] text-lg font-semibold leading-tight text-gray-900">{pieState.title}</div>
-                <div className="mt-3 text-sm font-semibold text-gray-700">{pieState.totalLabel}</div>
+                <div className="text-[10px] uppercase tracking-[0.22em] text-gray-400">{pieCenterLabel}</div>
+                <div className="mt-3 text-2xl font-bold text-gray-900">{pieCenterValue}</div>
               </div>
             </div>
-
-            <div className="space-y-3">
-              <div>
-                <h3 className="text-sm font-semibold text-gray-900">{pieState.title}</h3>
-                <p className="mt-1 text-xs text-gray-500">{pieState.subtitle}</p>
-              </div>
-              <div className="space-y-3">
-                {pieState.data.map((slice) => (
-                  <div key={slice.key} className="flex items-start justify-between gap-3 rounded-2xl border border-gray-100 bg-gray-50 px-3 py-3">
-                    <div className="flex items-start gap-3">
-                      <span className="mt-0.5 h-3.5 w-3.5 rounded-full" style={{ backgroundColor: pieColors[slice.key] ?? '#94a3b8' }} />
-                      <div>
-                        <div className="text-xs font-semibold text-gray-900">{slice.label}</div>
-                        <div className="text-xs text-gray-500">{slice.count.toLocaleString()} records</div>
-                      </div>
-                    </div>
-                    <div className="text-right text-xs font-semibold text-gray-900">
-                      {chartMode === 'discountsBreakdown' && discountView === 'count'
-                        ? `${slice.value.toLocaleString()} rides`
-                        : formatMoney(slice.value)}
+            
+            {/* Legend */}
+            <div className="w-full self-center">
+              {pieState.data.map((slice) => (
+                <div key={slice.key} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0">
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 h-9 w-2 rounded-full" style={{ backgroundColor: pieColors[slice.key] ?? '#94a3b8' }} />
+                    <div>
+                      <div className="text-xs font-medium text-gray-500">{slice.label}</div>
+                      <div className="text-xl font-bold text-gray-900">{formatSlicePercentage(slice.value, pieTotalValue)}</div>
                     </div>
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </div>
 
       <div className="admin-table-shell">
-        <div className="flex flex-col gap-4 border-b border-gray-200 p-5">
+        <div className="flex flex-col gap-4 border-b border-gray-200 p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-gray-900">Recent Financial Transactions</h2>
-              <p className="mt-1 text-xs text-gray-500">
-                Segment activity by rides, riders, or drivers, then filter within each stream.
-              </p>
-            </div>
+            <h2 className="text-base font-semibold text-gray-900">Recent Financial Transactions</h2>
             <SelectorMenu
-              menuRef={ledgerCategoryMenuRef}
-              isOpen={isLedgerCategoryMenuOpen}
+              menuRef={ledgerCategoryMenu.menuRef}
+              isOpen={ledgerCategoryMenu.isOpen}
               selectedLabel={ledgerCategoryLabel}
               options={ledgerCategoryOptions}
-              onToggle={() => setIsLedgerCategoryMenuOpen((current) => !current)}
+              onToggle={ledgerCategoryMenu.toggleMenu}
               onSelect={(value) => {
                 setLedgerCategory(value as FinanceLedgerCategory);
                 setLedgerFilter(ledgerFilters[value as FinanceLedgerCategory][0]?.value ?? 'all');
                 setLedgerPage(1);
-                setIsLedgerCategoryMenuOpen(false);
+                ledgerCategoryMenu.closeMenu();
               }}
+              variant="compact"
+              showDescriptions
             />
           </div>
 
@@ -753,9 +753,9 @@ export default function FinancesPage() {
         </div>
 
         {ledgerQuery.isLoading ? (
-          <div className="p-5 text-sm text-gray-600">Loading ledger entries…</div>
+          <div className="p-4 text-sm text-gray-600">Loading ledger entries…</div>
         ) : ledgerQuery.isError ? (
-          <div className="p-5">
+          <div className="p-4">
             <div className="text-sm text-red-600">Failed to load finance ledger.</div>
             <div className="mt-2 text-xs text-gray-600">{String((ledgerQuery.error as Error)?.message ?? '')}</div>
           </div>

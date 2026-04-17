@@ -1,11 +1,21 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { grantAdminAccess, getCompanies, getFleets } from '../api';
+import { grantAdminAccess, getCompanies, getFleets, uploadAdminProfilePicture } from '../api';
+import { SelectorMenu } from '../components/selector-menu';
 import { useAuth } from '../context/auth-context';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { GrantAdminAccessResponse } from '../types';
+import { MAX_ADMIN_PROFILE_PICTURE_LABEL, validateAdminProfileImageFile } from '../utils/profile-picture.ts';
 
 type AdminRoleType = 'admin' | 'super_admin' | 'corporate_admin' | 'fleet_manager';
+
+const adminRoleOptions: Array<{ value: AdminRoleType; label: string }> = [
+  { value: 'admin', label: 'admin' },
+  { value: 'super_admin', label: 'super_admin' },
+  { value: 'fleet_manager', label: 'fleet_manager' },
+  { value: 'corporate_admin', label: 'corporate_admin' },
+];
 
 export default function GrantAdminPage() {
   const { user } = useAuth();
@@ -15,13 +25,19 @@ export default function GrantAdminPage() {
   const [adminRole, setAdminRole] = useState<AdminRoleType>('admin');
   const [companyId, setCompanyId] = useState<string>('');
   const [fleetId, setFleetId] = useState<string>('');
-  const [firstName, setFirstName] = useState('Admin');
-  const [lastName, setLastName] = useState('User');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
+  const [profilePictureFile, setProfilePictureFile] = useState<File | null>(null);
+  const adminRoleMenu = useDropdownMenu();
+  const fleetMenu = useDropdownMenu();
+  const companyMenu = useDropdownMenu();
+  const profilePictureInputRef = useRef<HTMLInputElement>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<GrantAdminAccessResponse | null>(null);
+  const [resultNote, setResultNote] = useState('');
 
   // Fetch companies for corporate_admin selection
   const { data: companies = [] } = useQuery({
@@ -43,13 +59,20 @@ export default function GrantAdminPage() {
     const initial = firstName.trim().charAt(0).toLocaleLowerCase();
     const surname = lastName.trim().toLocaleLowerCase().replace(/[^a-z0-9]/g, '');
     const digits = phone.replace(/\D/g, '');
-    if (!surname) return null;
+    if (!initial || !surname) return null;
     if (digits.length < 4) return null;
     const last4 = digits.slice(-4);
     return `${initial}.${surname}-${last4}@ecoride`;
   };
 
   const passwordPreview = computePassword();
+  const hasAnyNewAdminIdentityField = Boolean(firstName.trim() || lastName.trim() || phone.trim());
+  const hasCompleteNewAdminIdentity = Boolean(firstName.trim() && lastName.trim() && phone.trim());
+  const adminRoleLabel = adminRoleOptions.find((option) => option.value === adminRole)?.label ?? 'admin';
+  const fleetOptions = fleets.map((fleet) => ({ value: fleet.id, label: `${fleet.fleetName} (${fleet.fleetCode})` }));
+  const companyOptions = companies.map((company) => ({ value: company.id, label: company.companyName }));
+  const fleetLabel = fleetOptions.find((option) => option.value === fleetId)?.label ?? 'Select a fleet...';
+  const companyLabel = companyOptions.find((option) => option.value === companyId)?.label ?? 'Select a company...';
 
   if (!isSuperAdmin) {
     return <Navigate to="/" replace />;
@@ -59,24 +82,15 @@ export default function GrantAdminPage() {
     e.preventDefault();
     setError('');
     setResult(null);
+    setResultNote('');
 
     if (!email.trim()) {
       setError('Email is required');
       return;
     }
 
-    if (!lastName.trim()) {
-      setError('Last name is required');
-      return;
-    }
-
-    if (!phone.trim()) {
-      setError('Phone is required');
-      return;
-    }
-
-    if (!passwordPreview) {
-      setError('Phone must contain at least 4 digits (for password generation)');
+    if (hasAnyNewAdminIdentityField && !hasCompleteNewAdminIdentity) {
+      setError('First name, last name, and phone must all be provided when creating a new admin user.');
       return;
     }
 
@@ -98,20 +112,38 @@ export default function GrantAdminPage() {
         email: email.trim(),
         adminRole,
         firstName: firstName.trim() || undefined,
-        lastName: lastName.trim(),
-        phone: phone.trim(),
+        lastName: lastName.trim() || undefined,
+        phone: phone.trim() || undefined,
         companyId: adminRole === 'corporate_admin' ? companyId : undefined,
         fleetId: adminRole === 'fleet_manager' ? fleetId : undefined,
       });
+
+      let nextResultNote = '';
+      if (profilePictureFile) {
+        try {
+          await uploadAdminProfilePicture(response.userId, profilePictureFile);
+          nextResultNote = 'Profile picture uploaded.';
+        } catch (err: any) {
+          nextResultNote = err?.message
+            ? `Admin access was granted, but the profile picture upload failed: ${err.message}`
+            : 'Admin access was granted, but the profile picture upload failed.';
+        }
+      }
+
       setResult(response);
+      setResultNote(nextResultNote);
       // Reset form on success
       setEmail('');
       setAdminRole('admin');
       setCompanyId('');
       setFleetId('');
-      setFirstName('Admin');
-      setLastName('User');
+      setFirstName('');
+      setLastName('');
       setPhone('');
+      setProfilePictureFile(null);
+      if (profilePictureInputRef.current) {
+        profilePictureInputRef.current.value = '';
+      }
     } catch (err: any) {
       setError(err?.response?.data?.error ?? err?.message ?? 'Failed to grant admin access');
     } finally {
@@ -122,81 +154,84 @@ export default function GrantAdminPage() {
   return (
     <div>
       <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Grant Admin</h1>
-      <p className="text-sm sm:text-sm md:text-base text-gray-600">
+      <p className="text-xs text-gray-600">
         Grant and manage admin access for platform administration
       </p>
 
       {error && (
-        <div className="my-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-sm text-red-600">{error}</p>
+        <div className="my-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+          <p className="text-xs text-red-600">{error}</p>
         </div>
       )}
 
       {result && (
-        <div className="my-6 p-4 bg-green-50 border border-green-200 rounded-lg">
-          <p className="text-sm text-green-700">
+        <div className="my-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+          <p className="text-xs text-green-700">
             {result.created ? 'Admin account created.' : 'Admin access granted.'} ({result.email})
           </p>
           {result.temporaryPassword && (
-            <p className="mt-2 text-sm text-green-700">
+            <p className="mt-2 text-xs text-green-700">
               Temporary password: <span className="font-mono">{result.temporaryPassword}</span>
             </p>
+          )}
+          {resultNote && (
+            <p className="mt-2 text-xs text-green-700">{resultNote}</p>
           )}
         </div>
       )}
 
-      <form onSubmit={onSubmit} className="card space-y-4 max-w-2xl my-6">
+      {/* Form To Grant Admin Access */}
+      <form onSubmit={onSubmit} className="card space-y-4 max-w-2xl my-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm sm:text-sm md:text-base font-medium text-gray-700 mb-1">Email *</label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Email *</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="input placeholder-sm"
+              className="input placeholder-xs"
               placeholder="admin@example.com"
             />
           </div>
 
           <div>
-            <label className="block text-sm sm:text-sm md:text-base font-medium text-gray-700 mb-1">Admin Tier *</label>
-            <select
-              value={adminRole}
-              onChange={(e) => {
-                setAdminRole(e.target.value as AdminRoleType);
-                if (e.target.value !== 'corporate_admin') {
+            <label className="block text-xs font-medium text-gray-700 mb-1">Admin Tier *</label>
+            <SelectorMenu
+              menuRef={adminRoleMenu.menuRef}
+              isOpen={adminRoleMenu.isOpen}
+              selectedLabel={adminRoleLabel}
+              options={adminRoleOptions}
+              onToggle={adminRoleMenu.toggleMenu}
+              onSelect={(value) => {
+                setAdminRole(value as AdminRoleType);
+                if (value !== 'corporate_admin') {
                   setCompanyId('');
                 }
-                if (e.target.value !== 'fleet_manager') {
+                if (value !== 'fleet_manager') {
                   setFleetId('');
                 }
+                adminRoleMenu.closeMenu();
               }}
-              className="input placeholder-sm"
-            >
-              <option value="admin">admin</option>
-              <option value="super_admin">super_admin</option>
-              <option value="fleet_manager">fleet_manager</option>
-              <option value="corporate_admin">corporate_admin</option>
-            </select>
+              wrapperClassName="w-full"
+            />
           </div>
 
           {adminRole === 'fleet_manager' && (
             <div className="md:col-span-2">
-              <label className="block text-sm sm:text-sm md:text-base font-medium text-gray-700 mb-1">Fleet *</label>
-              <select
-                value={fleetId}
-                onChange={(e) => setFleetId(e.target.value)}
-                className="input placeholder-sm"
-                required={adminRole === 'fleet_manager'}
-              >
-                <option value="">Select a fleet...</option>
-                {fleets.map((fleet) => (
-                  <option key={fleet.id} value={fleet.id}>
-                    {fleet.fleetName} ({fleet.fleetCode})
-                  </option>
-                ))}
-              </select>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Fleet *</label>
+              <SelectorMenu
+                menuRef={fleetMenu.menuRef}
+                isOpen={fleetMenu.isOpen}
+                selectedLabel={fleetLabel}
+                options={fleetOptions}
+                onToggle={fleetMenu.toggleMenu}
+                onSelect={(value) => {
+                  setFleetId(value);
+                  fleetMenu.closeMenu();
+                }}
+                wrapperClassName="w-full"
+              />
               <p className="mt-1 text-xs text-gray-500">
                 Fleet managers can manage drivers and vehicles for their assigned fleet
               </p>
@@ -205,20 +240,19 @@ export default function GrantAdminPage() {
 
           {adminRole === 'corporate_admin' && (
             <div className="md:col-span-2">
-              <label className="block text-sm sm:text-sm md:text-base font-medium text-gray-700 mb-1">Company *</label>
-              <select
-                value={companyId}
-                onChange={(e) => setCompanyId(e.target.value)}
-                className="input placeholder-sm"
-                required={adminRole === 'corporate_admin'}
-              >
-                <option value="">Select a company...</option>
-                {companies.map((company) => (
-                  <option key={company.id} value={company.id}>
-                    {company.companyName}
-                  </option>
-                ))}
-              </select>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Company *</label>
+              <SelectorMenu
+                menuRef={companyMenu.menuRef}
+                isOpen={companyMenu.isOpen}
+                selectedLabel={companyLabel}
+                options={companyOptions}
+                onToggle={companyMenu.toggleMenu}
+                onSelect={(value) => {
+                  setCompanyId(value);
+                  companyMenu.closeMenu();
+                }}
+                wrapperClassName="w-full"
+              />
               <p className="mt-1 text-xs text-gray-500">
                 Corporate admins can only view data for their assigned company
               </p>
@@ -226,42 +260,102 @@ export default function GrantAdminPage() {
           )}
 
           <div>
-            <label className="block text-sm sm:text-sm md:text-base font-medium text-gray-700 mb-1">First Name *</label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">First Name</label>
             <input
               type="text"
-              required
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               className="input placeholder-sm"
+              placeholder="Required when creating a new admin user"
             />
           </div>
 
           <div>
-            <label className="block text-sm sm:text-sm md:text-base font-medium text-gray-700 mb-1">Last Name *</label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Last Name</label>
             <input
               type="text"
-              required
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               className="input placeholder-sm"
+              placeholder="Required when creating a new admin user"
             />
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-sm sm:text-sm md:text-base font-medium text-gray-700 mb-1">Phone *</label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Phone</label>
             <input
               type="tel"
-              required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="input placeholder-sm"
+              placeholder="Required when creating a new admin user"
             />
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-sm sm:text-sm md:text-base font-medium text-gray-700 mb-1">Initial Password</label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">Profile Picture</label>
+            <input
+              ref={profilePictureInputRef}
+              type="file"
+              accept="image/png,image/jpeg,.jpg,.jpeg"
+              className="hidden"
+              onChange={(event) => {
+                const nextFile = event.target.files?.[0] ?? null;
+                if (!nextFile) {
+                  return;
+                }
+
+                const validationError = validateAdminProfileImageFile(nextFile);
+                if (validationError) {
+                  event.target.value = '';
+                  setProfilePictureFile(null);
+                  setError(validationError);
+                  return;
+                }
+
+                setError('');
+                setProfilePictureFile(nextFile);
+              }}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => profilePictureInputRef.current?.click()}
+              >
+                {profilePictureFile ? 'Replace Picture' : 'Choose Picture'}
+              </button>
+              {profilePictureFile ? (
+                <>
+                  <span className="text-xs text-gray-600">{profilePictureFile.name}</span>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => {
+                      setProfilePictureFile(null);
+                      if (profilePictureInputRef.current) {
+                        profilePictureInputRef.current.value = '';
+                      }
+                    }}
+                  >
+                    Remove
+                  </button>
+                </>
+              ) : (
+                <span className="text-xs text-gray-500">Optional. Upload after access is granted in the same flow.</span>
+              )}
+            </div>
+            <p className="mt-1 text-xs text-gray-500">Single PNG or JPEG image only. Max {MAX_ADMIN_PROFILE_PICTURE_LABEL}.</p>
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="block text-xs font-medium text-gray-700 mb-1">Initial Password</label>
             <input type="text" className="input placeholder-sm" value={passwordPreview ?? ''} readOnly />
-            <p className="mt-1 text-xs text-gray-500">Pattern: initial.surname-last4phonedigits@ecoride</p>
+            <p className="mt-1 text-xs text-gray-500">
+              {passwordPreview
+                ? 'Pattern: initial.surname-last4phonedigits@ecoride'
+                : 'Preview appears when first name, last name, and phone are all filled for a new admin account.'}
+            </p>
           </div>
         </div>
 

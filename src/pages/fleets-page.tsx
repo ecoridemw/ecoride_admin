@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getFleets, createFleet, updateFleet, deleteFleet, getFleetVehicles, getFleetDrivers } from '../api';
 import type { Fleet, CreateFleetRequest, UpdateFleetRequest } from '../types';
 import { formatDate as formatAdminDate, formatMoney } from '../utils/formatters';
+import { EcorideFleetsIcon } from '@/icons-barrel';
 
 type ModalMode = 'create' | 'edit' | 'view' | null;
 
@@ -143,19 +144,7 @@ export default function FleetsPage() {
       {/* Empty state */}
       {!isLoading && fleets?.length === 0 && (
         <div className="text-center py-12 bg-white border border-gray-200">
-          <svg
-            className="mx-auto h-12 w-12 text-gray-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-            />
-          </svg>
+          <EcorideFleetsIcon sx={{ fontSize: 60 }} className="mx-auto text-gray-400" />
           <h3 className="mt-2 text-sm font-medium text-gray-900">No fleets yet</h3>
           <p className="mt-1 text-sm text-gray-500">Get started by creating a new fleet.</p>
           <button
@@ -176,7 +165,7 @@ export default function FleetsPage() {
           {fleets.map((fleet) => (
             <div
               key={fleet.id}
-              className="bg-white border border-gray-200 p-6 hover:shadow-md transition-shadow"
+              className="bg-white border border-gray-200 p-4 hover:shadow-md transition-shadow"
             >
               <div className="flex items-start justify-between mb-4">
                 <div>
@@ -267,14 +256,14 @@ export default function FleetsPage() {
       {/* Create/Edit Modal */}
       {(modalMode === 'create' || modalMode === 'edit') && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+          <div className="bg-white max-w-lg w-full px-4 pb-4 pt-3 max-h-[90vh] overflow-y-auto">
+            <h3 className="text-base font-semibold text-gray-900 mb-3">
               {modalMode === 'create' ? 'Create New Fleet' : 'Edit Fleet'}
             </h3>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-gray-700 mb-1">
                   Fleet Name *
                 </label>
                 <input
@@ -282,59 +271,59 @@ export default function FleetsPage() {
                   value={formData.fleetName}
                   onChange={(e) => setFormData({ ...formData, fleetName: e.target.value })}
                   required
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  className="input-corporate"
                   placeholder="Enter fleet name"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-gray-700 mb-1">
                   Owner Name
                 </label>
                 <input
                   type="text"
                   value={formData.ownerName}
                   onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  className="input-corporate"
                   placeholder="Enter owner name"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-gray-700 mb-1">
                   Contact Email
                 </label>
                 <input
                   type="email"
                   value={formData.contactEmail}
                   onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  className="input-corporate"
                   placeholder="contact@fleet.com"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-gray-700 mb-1">
                   Contact Phone
                 </label>
                 <input
                   type="tel"
                   value={formData.contactPhone}
                   onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                  placeholder="+1 234 567 8900"
+                  className="input-corporate"
+                  placeholder="+265912345678"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-gray-700 mb-1">
                   Address
                 </label>
                 <textarea
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   rows={2}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+                  className="input-corporate"
                   placeholder="Fleet headquarters address"
                 />
               </div>
@@ -396,7 +385,7 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="p-6 border-b border-gray-200">
+        <div className="p-4 border-b border-gray-200">
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-xl font-semibold text-gray-900">{fleet.fleetName}</h3>
@@ -460,7 +449,7 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4">
           {/* Vehicles Tab */}
           {activeTab === 'vehicles' && (
             <div>

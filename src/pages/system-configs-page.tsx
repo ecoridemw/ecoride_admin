@@ -16,6 +16,8 @@ import {
   getPaymentProviders,
   setPaymentProviderActive,
 } from '../api';
+import { SelectorMenu } from '../components/selector-menu';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 
 type TabType = 'configs' | 'pricing' | 'mobile_money';
 
@@ -24,9 +26,12 @@ const RIDE_TYPE_LABELS: Record<string, string> = {
   ecoride_luxury: 'Ecoride Luxury',
 };
 
+const pricingRideTypeOptions = Object.entries(RIDE_TYPE_LABELS).map(([value, label]) => ({ value, label }));
+
 export default function SystemConfigsPage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabType>('configs');
+  const pricingRideTypeMenu = useDropdownMenu();
 
   // ── System Configurations state ──
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
@@ -214,7 +219,7 @@ export default function SystemConfigsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="mb-2 border-none border-gray-200">
+      <div className="mb-1 border-none border-gray-200">
         <div className="flex gap-3 pb-3">
           <button
             onClick={() => setActiveTab('configs')}
@@ -267,7 +272,7 @@ export default function SystemConfigsPage() {
       {/* ──────────── TAB 1: GENERAL SETTINGS ──────────── */}
       {activeTab === 'configs' && (
         <div>
-          <div className="flex justify-end mb-4">
+          <div className="flex justify-start mb-4">
             <button
               onClick={() => { resetConfigForm(); setIsConfigModalOpen(true); }}
               className="btn-blue px-4 py-2 text-xs font-semibold inline-flex items-center gap-2"
@@ -287,11 +292,11 @@ export default function SystemConfigsPage() {
                 <table className="min-w-full rounded-lg divide-y divide-gray-200">
                   <thead className="bg-gray-100">
                     <tr>
-                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Key</th>
-                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>
-                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
-                      <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                      <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                      <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Key</th>
+                      <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>
+                      <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                      <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                      <th className="px-4 py-4 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
@@ -343,7 +348,7 @@ export default function SystemConfigsPage() {
       {/* ──────────── TAB 2: PRICING RULES ──────────── */}
       {activeTab === 'pricing' && (
         <div>
-          <div className="flex justify-end mb-4">
+          <div className="flex justify-start mb-4">
             <button
               onClick={() => { resetPricingForm(); setIsPricingModalOpen(true); }}
               className="btn-blue px-4 py-2 text-xs font-semibold inline-flex items-center gap-2"
@@ -497,7 +502,7 @@ export default function SystemConfigsPage() {
             <span className="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
             <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
               <form onSubmit={handleSubmitConfig}>
-                <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                <div className="bg-white p-4">
                   <h3 className="text-base font-semibold text-gray-900 mb-4">
                     {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
                   </h3>
@@ -574,14 +579,18 @@ export default function SystemConfigsPage() {
                   {/* Ride Type */}
                   <div className="mb-4">
                     <label className="block text-gray-700 text-xs font-bold mb-2">Ride Type</label>
-                    <select
-                      className="shadow border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-                      value={pricingForm.rideType}
-                      onChange={(e) => setPricingForm({ ...pricingForm, rideType: e.target.value })}
-                    >
-                      <option value="ecoride_fast">Ecoride Fast</option>
-                      <option value="ecoride_luxury">Ecoride Luxury</option>
-                    </select>
+                    <SelectorMenu
+                      menuRef={pricingRideTypeMenu.menuRef}
+                      isOpen={pricingRideTypeMenu.isOpen}
+                      selectedLabel={RIDE_TYPE_LABELS[pricingForm.rideType] ?? 'Ecoride Fast'}
+                      options={pricingRideTypeOptions}
+                      onToggle={pricingRideTypeMenu.toggleMenu}
+                      onSelect={(value) => {
+                        setPricingForm({ ...pricingForm, rideType: value });
+                        pricingRideTypeMenu.closeMenu();
+                      }}
+                      wrapperClassName="w-full"
+                    />
                   </div>
 
                   {/* Fare fields in 2-column grid */}

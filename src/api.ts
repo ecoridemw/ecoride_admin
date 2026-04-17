@@ -20,6 +20,9 @@ import type {
   DriverApprovalRequest,
   ChangeAdminPasswordRequest,
   UpdateAdminMeRequest,
+  AdminProfilePictureUploadResponse,
+  EditAdminContactDetailsRequest,
+  EditAdminContactDetailsResponse,
   GrantAdminAccessRequest,
   GrantAdminAccessResponse,
   Promotion,
@@ -395,6 +398,43 @@ export async function getAdminMe(): Promise<User> {
 
 export async function updateAdminMe(data: UpdateAdminMeRequest): Promise<User> {
   const response = await api.put<User>('/admin/me', data);
+  return response.data;
+}
+
+export async function uploadAdminMyProfilePicture(file: File): Promise<AdminProfilePictureUploadResponse> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await api.post<AdminProfilePictureUploadResponse>('/admin/me/profile-picture', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+
+  return response.data;
+}
+
+export async function uploadAdminProfilePicture(userId: string, file: File): Promise<AdminProfilePictureUploadResponse> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await api.post<AdminProfilePictureUploadResponse>(
+    `/admin/admins/${encodeURIComponent(userId)}/profile-picture`,
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
+  );
+
+  return response.data;
+}
+
+export async function editAdminContactDetails(
+  data: EditAdminContactDetailsRequest,
+): Promise<EditAdminContactDetailsResponse> {
+  const response = await api.post<EditAdminContactDetailsResponse>('/auth/edit-details', data);
   return response.data;
 }
 

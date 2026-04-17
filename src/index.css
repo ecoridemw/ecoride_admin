@@ -59,7 +59,7 @@ input:-webkit-autofill::first-line {
 
 .input {
   font-size: 0.875rem; /* 14px — change as needed */
-  line-height: 1.25;
+  line-height: 1;
 }
 
 html, body, #root {
@@ -153,63 +153,75 @@ textarea {
    ============================================ */
 
 .btn-primary {
-  @apply bg-[#FF0000] text-white px-3 py-2.5 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm;
+  @apply bg-[#FF0000] text-white px-3 py-2  font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
   box-shadow: 0 18px 40px -28px rgba(220, 38, 38, 0.7);
 }
 
 .btn-secondary {
-  @apply border-2 border-gray-300 text-gray-700 bg-gray-100 text-gray-800 px-3 py-1.5 font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
+  @apply border-2 border-gray-300 text-gray-700 bg-gray-100 text-gray-800 px-3 py-2  font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-danger {
-  @apply border-2 border-[#FF0000] text-[#FF0000] bg-[#FF0000] text-white px-3 py-1.5 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply border-2 border-[#FF0000] text-[#FF0000] bg-[#FF0000] text-white px-3 py-2  font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
   box-shadow: 0 18px 40px -28px rgba(220, 38, 38, 0.7);
 }
 
 .btn-outline {
-  @apply border-2 border-gray-300 text-gray-700 px-3 py-1.5 font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:hover:bg-gray-900 text-xs;
+  @apply border-2 border-gray-300 text-gray-700 px-3 py-2  font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:hover:bg-gray-900 text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-green {
-  @apply border-2 bg-green-500 border-green-500 text-white px-3 py-1.5 font-medium hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply border-2 bg-green-500 border-green-500 text-white px-3 py-2  font-medium hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-blue {
-  @apply border-2 bg-blue-500 border-blue-500 text-white px-3 py-1.5 font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply border-2 bg-blue-500 border-blue-500 text-white px-3 py-2  font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-red {
-  @apply border-2 bg-[#FF0000] border-[#FF0000] text-white px-3 py-1.5 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply border-2 bg-[#FF0000] border-[#FF0000] text-white px-3 py-2  font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
 }
 
 .input {
-  @apply w-full px-4 py-3 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-xs bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  @apply w-full px-3 py-2 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-xs bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  border-radius: var(--admin-radius);
+  box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.02);
+}
+
+.input-promotion {
+  @apply w-full px-3 py-2 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-xs bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  border-radius: var(--admin-radius);
+  box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.02);
+}
+
+.input-corporate {
+  @apply w-full px-3 py-2 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#2196F3] focus:border-transparent transition-all text-xs bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
   border-radius: var(--admin-radius);
   box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.02);
 }
 
 /* Input field with gray background - use for inputs WITHOUT icons */
 .input-field {
-  @apply w-full px-4 py-3 bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  @apply w-full px-3 py-2 bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
   border-radius: var(--admin-radius);
 }
 
 /* Input with left icon - use pl-11 to leave room for the icon */
 .input-with-icon {
-  @apply w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  @apply w-full pl-11 pr-3 py-2 bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
   border-radius: var(--admin-radius);
 }
 
 /* Input with left and right icons - use pl-11 pr-11 */
 .input-with-icons {
-  @apply w-full pl-11 pr-11 py-3 bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+  @apply w-full pl-11 pr-11 py-2 bg-gray-50 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF0000] focus:border-transparent transition-all text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
   border-radius: var(--admin-radius);
 }
 

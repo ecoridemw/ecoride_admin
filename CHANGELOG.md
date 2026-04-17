@@ -6,6 +6,10 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.0.10\] - 2026-04-17](#09010---2026-04-17)
+    - [No New Features, Just Polishing](#no-new-features-just-polishing)
+    - [Augmenting Admin Account Settings](#augmenting-admin-account-settings)
+    - [UX Polish and Bug Fixes](#ux-polish-and-bug-fixes)
   - [\[0.9.0.9\] - 2026-04-16](#0909---2026-04-16)
     - [Unified finances destination](#unified-finances-destination)
     - [Finance API client and type-surface overhaul](#finance-api-client-and-type-surface-overhaul)
@@ -50,6 +54,33 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.0.10] - 2026-04-17
+
+### No New Features, Just Polishing
+
+- This release focuses on polishing the existing features, improving performance, and fixing minor bugs. There are no major new features or breaking changes in this version.
+- Key improvements include:
+  - Optimized database queries for the driver report generation, resulting in faster report generation times.
+  - Improved error handling and logging across the admin portal for better debugging and maintenance.
+  - Updated dependencies to the latest stable versions to ensure security and compatibility.
+  - Minor UI tweaks for better consistency and user experience in the admin portal.
+  - Many UI tweaks using MUI more extensively, although not entirely
+  - UX features adding notifier circles to pane items   
+
+### Augmenting Admin Account Settings
+
+- Changed the Account Settings page to allow the following:
+  - Update profile picture additions to query the local input dialog for a file instead of relying on the earlier drag-and-drop upload method, which was less discoverable and had some edge-case issues with mobile devices and certain browsers.
+  - Update the email and phone number augmentation flows to pass through an OTP gate, without proper passage, no change allowed.
+  - Updated the UI to use the new green button style for save actions, and added more specific success/error messages for better user feedback.
+  - Disallow users form changing their first or last name, this is solid ground truth and cannot be changed after signup
+
+### UX Polish and Bug Fixes
+
+- Added back and logout buttons to the account settings page for easier navigation and session management.
 
 ---
 

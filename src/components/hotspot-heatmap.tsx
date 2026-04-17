@@ -2,6 +2,8 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { MapContainer, TileLayer, Polygon, useMap, Popup } from 'react-leaflet';
 import { useQuery } from '@tanstack/react-query';
 import { buildHotspotsForRange, getHotspotVisualization } from '../api';
+import { SelectorMenu } from './selector-menu';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { HotspotVisualizationRequest, HotspotHexagon } from '../api';
 import 'leaflet/dist/leaflet.css';
 
@@ -54,6 +56,21 @@ interface HotspotHeatmapProps {
   defaultZoom?: number;
 }
 
+const hotspotMetricOptions = [
+  { value: 'ride_count', label: 'Ride Count' },
+  { value: 'total_earnings', label: 'Total Earnings' },
+  { value: 'total_km', label: 'Total Distance' },
+  { value: 'avg_earnings', label: 'Avg Earnings' },
+  { value: 'avg_km', label: 'Avg Distance' },
+];
+
+const hotspotResolutionOptions = [
+  { value: '7', label: 'Low (H3-7, ~5km)' },
+  { value: '8', label: 'Medium (H3-8, ~1km)' },
+  { value: '9', label: 'High (H3-9, ~500m)' },
+  { value: '10', label: 'Very High (H3-10, ~150m)' },
+];
+
 export default function HotspotHeatmap({
   className = '',
   defaultCenter = [-13.9631, 33.7741], // Lilongwe, Malawi
@@ -61,6 +78,8 @@ export default function HotspotHeatmap({
 }: HotspotHeatmapProps) {
   const [metricType, setMetricType] = useState<'ride_count' | 'total_earnings' | 'total_km' | 'avg_earnings' | 'avg_km'>('ride_count');
   const [resolution, setResolution] = useState<number>(8);
+  const metricTypeMenu = useDropdownMenu();
+  const resolutionMenu = useDropdownMenu();
   const [dateRange, setDateRange] = useState<{ start: string; end: string }>(() => {
     const now = new Date();
     const weekAgo = new Date(now);
@@ -88,6 +107,9 @@ export default function HotspotHeatmap({
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: false,
   });
+
+  const metricTypeLabel = hotspotMetricOptions.find((option) => option.value === metricType)?.label ?? 'Ride Count';
+  const resolutionLabel = hotspotResolutionOptions.find((option) => option.value === String(resolution))?.label ?? 'Medium (H3-8, ~1km)';
 
   const handleRefresh = useCallback(() => {
     refetch();
@@ -147,9 +169,9 @@ export default function HotspotHeatmap({
   };
 
   return (
-    <div className={`bg-white rounded-xl shadow-sm border border-gray-200 ${className}`}>
+    <div className={`bg-white rounded-[20px] shadow-sm border border-gray-200 ${className}`}>
       {/* Header */}
-      <div className="p-4 border-b border-gray-200">
+      <div className="p-4 border-gray-200">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 className="text-xl sm:text-base md:text-lg font-bold text-gray-900">Hotspot Heatmap</h2>
@@ -212,17 +234,19 @@ export default function HotspotHeatmap({
             <label className="block text-xs font-medium text-gray-700 mb-1">
               Metric
             </label>
-            <select
-              value={metricType}
-              onChange={(e) => setMetricType(e.target.value as typeof metricType)}
-              className="input w-full"
-            >
-              <option value="ride_count">Ride Count</option>
-              <option value="total_earnings">Total Earnings</option>
-              <option value="total_km">Total Distance</option>
-              <option value="avg_earnings">Avg Earnings</option>
-              <option value="avg_km">Avg Distance</option>
-            </select>
+            <SelectorMenu
+              menuRef={metricTypeMenu.menuRef}
+              isOpen={metricTypeMenu.isOpen}
+              selectedLabel={metricTypeLabel}
+              options={hotspotMetricOptions}
+              onToggle={metricTypeMenu.toggleMenu}
+              onSelect={(value) => {
+                setMetricType(value as typeof metricType);
+                metricTypeMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+              menuClassName="z-[1100]"
+            />
           </div>
 
           {/* Resolution */}
@@ -230,16 +254,19 @@ export default function HotspotHeatmap({
             <label className="block text-xs font-medium text-gray-700 mb-1">
               Resolution
             </label>
-            <select
-              value={resolution}
-              onChange={(e) => setResolution(parseInt(e.target.value))}
-              className="input w-full"
-            >
-              <option value={7}>Low (H3-7, ~5km)</option>
-              <option value={8}>Medium (H3-8, ~1km)</option>
-              <option value={9}>High (H3-9, ~500m)</option>
-              <option value={10}>Very High (H3-10, ~150m)</option>
-            </select>
+            <SelectorMenu
+              menuRef={resolutionMenu.menuRef}
+              isOpen={resolutionMenu.isOpen}
+              selectedLabel={resolutionLabel}
+              options={hotspotResolutionOptions}
+              onToggle={resolutionMenu.toggleMenu}
+              onSelect={(value) => {
+                setResolution(parseInt(value, 10));
+                resolutionMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+              menuClassName="z-[1100]"
+            />
           </div>
 
           {/* Start Date */}
@@ -304,7 +331,7 @@ export default function HotspotHeatmap({
         <MapContainer
           center={defaultCenter}
           zoom={defaultZoom}
-          className="h-full w-full rounded-b-xl"
+          className="h-full w-full"
           style={{ background: '#f3f4f6' }}
         >
           <TileLayer
@@ -364,18 +391,20 @@ export default function HotspotHeatmap({
       </div>
 
       {/* Legend */}
-      <div className="p-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+      <div className="pt-3 px-4 pb-4 border-b border-gray-200 bg-gray-50 rounded-b-[20px]">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           {/* Color scale */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-500">Intensity:</span>
-            <div className="flex items-center gap-1">
-              <div className="w-8 h-4 rounded" style={{ background: 'rgba(34, 197, 94, 0.5)' }}></div>
-              <div className="w-8 h-4 rounded" style={{ background: 'rgba(234, 179, 8, 0.7)' }}></div>
-              <div className="w-8 h-4 rounded" style={{ background: 'rgba(249, 115, 22, 0.8)' }}></div>
-              <div className="w-8 h-4 rounded" style={{ background: 'rgba(239, 68, 68, 0.9)' }}></div>
+          <div className="flex items-center">
+            <div className="gap-4 space-y-1">
+              <span className="text-xs text-gray-500">Intensity:</span>
+              <div className="flex items-center gap-1">
+                <div className="w-8 h-4 rounded" style={{ background: 'rgba(34, 197, 94, 0.5)' }}></div>
+                <div className="w-8 h-4 rounded" style={{ background: 'rgba(234, 179, 8, 0.7)' }}></div>
+                <div className="w-8 h-4 rounded" style={{ background: 'rgba(249, 115, 22, 0.8)' }}></div>
+                <div className="w-8 h-4 rounded" style={{ background: 'rgba(239, 68, 68, 0.9)' }}></div>
+              </div>
             </div>
-            <span className="text-xs text-gray-400">Low → High</span>
+            {/* <span className="text-xs text-gray-400">Low → High</span> */}
           </div>
 
           {/* Stats */}

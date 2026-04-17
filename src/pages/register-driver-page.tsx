@@ -2,9 +2,12 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { registerDriver, uploadDriverLicense, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../api';
+import { SelectorMenu } from '../components/selector-menu';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { RegisterDriverRequest, VehicleRequest, VehicleDocumentRequest, InsuranceCompany } from '../types';
 import { getCarMakes, getModelsForMake, findModelSpec } from '../utils/car-makes-loader';
 import { getLocalInsuranceCompanies } from '../utils/insurance-companies-loader';
+import { LICENSE_PLATE_COLOR_OPTIONS, PASSENGER_CAPACITY_OPTIONS, VEHICLE_TYPE_OPTIONS } from '../utils/selector-options';
 import { VEHICLE_COLORS } from '../utils/vehicle-colors';
 import { getPasswordStrengthUI } from '../utils/password-strength';
 import { toTitleCase, toUpperCase, toLowerCase, formatPhoneNumber } from '../utils/input-formatters';
@@ -44,6 +47,13 @@ export default function RegisterDriverPage() {
   const [insuranceUploadError, setInsuranceUploadError] = useState('');
   const cofInputRef = useRef<HTMLInputElement>(null);
   const insuranceInputRef = useRef<HTMLInputElement>(null);
+  const makeMenu = useDropdownMenu();
+  const modelMenu = useDropdownMenu();
+  const colorMenu = useDropdownMenu();
+  const licensePlateColorMenu = useDropdownMenu();
+  const vehicleTypeMenu = useDropdownMenu();
+  const capacityMenu = useDropdownMenu();
+  const insuranceProviderMenu = useDropdownMenu();
 
   // Fetch insurance companies from API (with local fallback)
   const { data: insuranceCompanies = [] } = useQuery<InsuranceCompany[]>({
@@ -92,6 +102,18 @@ export default function RegisterDriverPage() {
       capacity: 4,
     },
   });
+
+  const makeOptions = carMakes.map((make) => ({ value: make.id, label: make.name }));
+  const modelOptions = carModels.map((model) => ({ value: model.displayName, label: model.displayName }));
+  const vehicleColorOptions = VEHICLE_COLORS.map((color) => ({ value: color, label: color }));
+  const insuranceProviderOptions = insuranceCompanies.map((company) => ({ value: company.code, label: company.displayName }));
+  const selectedMakeLabel = makeOptions.find((option) => option.value === selectedMake)?.label ?? 'Select Make';
+  const selectedModelLabel = modelOptions.find((option) => option.value === (formData.vehicle?.model || ''))?.label ?? (selectedMake ? 'Select Model' : 'Select Make first');
+  const selectedColorLabel = vehicleColorOptions.find((option) => option.value === (formData.vehicle?.color || ''))?.label ?? 'Select Color';
+  const selectedLicensePlateColorLabel = LICENSE_PLATE_COLOR_OPTIONS.find((option) => option.value === (formData.vehicle?.licensePlateColor || 'blackyellow'))?.label ?? 'Black / Yellow';
+  const selectedVehicleTypeLabel = VEHICLE_TYPE_OPTIONS.find((option) => option.value === (formData.vehicle?.vehicleType || 'sedan'))?.label ?? 'Sedan';
+  const selectedCapacityLabel = PASSENGER_CAPACITY_OPTIONS.find((option) => option.value === String(formData.vehicle?.capacity || 4))?.label ?? '4 passengers';
+  const selectedInsuranceProviderLabel = insuranceProviderOptions.find((option) => option.value === (insuranceData.insuranceProvider || ''))?.label ?? 'Select Provider';
 
   // Password strength UI
   const passwordStrength = useMemo(() => getPasswordStrengthUI(formData.password), [formData.password]);
@@ -172,6 +194,13 @@ export default function RegisterDriverPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (includeVehicle && formData.vehicle) {
+      if (!formData.vehicle.make || !formData.vehicle.model || !formData.vehicle.color) {
+        setError('Vehicle make, model and color are required when adding a vehicle.');
+        return;
+      }
+    }
 
     // Validate compliance docs before registration (so we don't create a driver and then immediately fail validation)
     if (includeVehicle && includeComplianceDocs) {
@@ -359,8 +388,8 @@ export default function RegisterDriverPage() {
   };
 
   const content = (
-    <div className="max-w-3xl mx-auto">
-      <div className="flex items-start justify-between gap-4 mb-6">
+    <div className="max-w-2xl mx-auto p">
+      <div className="flex items-start justify-between gap-4 mb-4">
         {/* Header */}
         <div>
           <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">
@@ -379,18 +408,18 @@ export default function RegisterDriverPage() {
       </div>
 
       {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
           <p className="text-xs text-red-600">{error}</p>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-8">
+      <form onSubmit={handleSubmit} className="space-y-2">
         {/* Personal Information */}
         <div className="card">
-          <h2 className="text-base font-semibold text-gray-900 mb-4">Personal Information</h2>
+          <h2 className="text-base font-semibold text-gray-900 mb-2">Personal Information</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-gray-700 mb-1">
                 First Name *
               </label>
               <input
@@ -404,7 +433,7 @@ export default function RegisterDriverPage() {
               <p className="mt-1 text-xs text-gray-400">Auto-formatted to Title Case</p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-gray-700 mb-1">
                 Last Name *
               </label>
               <input
@@ -418,7 +447,7 @@ export default function RegisterDriverPage() {
               <p className="mt-1 text-xs text-gray-400">Auto-formatted to Title Case</p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-gray-700 mb-1">
                 Email Address *
               </label>
               <input
@@ -432,7 +461,7 @@ export default function RegisterDriverPage() {
               <p className="mt-1 text-xs text-gray-400">Auto-formatted to lowercase</p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-gray-700 mb-1">
                 Phone Number
               </label>
               <input
@@ -460,7 +489,7 @@ export default function RegisterDriverPage() {
               </label>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-gray-700 mb-1">
                 National ID / Passport Number *
               </label>
               <input
@@ -474,7 +503,7 @@ export default function RegisterDriverPage() {
               <p className="mt-1 text-xs text-gray-400">Auto-formatted to UPPERCASE</p>
             </div>
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-gray-700 mb-1">
                 Password *
               </label>
               <div className="relative">
@@ -555,7 +584,7 @@ export default function RegisterDriverPage() {
           <h2 className="text-base font-semibold text-gray-900 mb-4">License Information</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-gray-700 mb-1">
                 Driver License Number *
               </label>
               <input
@@ -569,7 +598,7 @@ export default function RegisterDriverPage() {
               <p className="mt-1 text-xs text-gray-400">Auto-formatted to UPPERCASE</p>
             </div>
             <div>
-              <label htmlFor="licenseExpiry" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="licenseExpiry" className="block text-xs font-medium text-gray-700 mb-1">
                 License Expiry Date *
               </label>
               <input
@@ -583,7 +612,7 @@ export default function RegisterDriverPage() {
               />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-gray-700 mb-1">
                 License Document Scan (Optional)
               </label>
               <div className="flex items-center gap-4">
@@ -659,7 +688,7 @@ export default function RegisterDriverPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-gray-700 mb-1">
                 Amount (MWK)
               </label>
               <input
@@ -680,7 +709,7 @@ export default function RegisterDriverPage() {
               </p>
             </div>
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-gray-700 mb-1">
                 Notes (optional)
               </label>
               <textarea
@@ -713,47 +742,41 @@ export default function RegisterDriverPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Make Dropdown */}
               <div>
-                <label htmlFor="vehicleMake" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="vehicleMake" className="block text-xs font-medium text-gray-700 mb-1">
                   Make *
                 </label>
-                <select
-                  id="vehicleMake"
-                  required={includeVehicle}
-                  value={selectedMake}
-                  onChange={(e) => handleMakeChange(e.target.value)}
-                  className="input"
-                >
-                  <option value="">Select Make</option>
-                  {carMakes.map((make) => (
-                    <option key={make.id} value={make.id}>
-                      {make.name}
-                    </option>
-                  ))}
-                </select>
+                <SelectorMenu
+                  menuRef={makeMenu.menuRef}
+                  isOpen={makeMenu.isOpen}
+                  selectedLabel={selectedMakeLabel}
+                  options={makeOptions}
+                  onToggle={makeMenu.toggleMenu}
+                  onSelect={(value) => {
+                    handleMakeChange(value);
+                    makeMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
               </div>
 
               {/* Model Dropdown */}
               <div>
-                <label htmlFor="vehicleModel" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="vehicleModel" className="block text-xs font-medium text-gray-700 mb-1">
                   Model *
                 </label>
-                <select
-                  id="vehicleModel"
-                  required={includeVehicle}
-                  value={formData.vehicle?.model || ''}
-                  onChange={(e) => handleModelChange(e.target.value)}
-                  className="input"
+                <SelectorMenu
+                  menuRef={modelMenu.menuRef}
+                  isOpen={modelMenu.isOpen}
+                  selectedLabel={selectedModelLabel}
+                  options={modelOptions}
+                  onToggle={modelMenu.toggleMenu}
+                  onSelect={(value) => {
+                    handleModelChange(value);
+                    modelMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
                   disabled={!selectedMake}
-                >
-                  <option value="">
-                    {selectedMake ? 'Select Model' : 'Select Make first'}
-                  </option>
-                  {carModels.map((model) => (
-                    <option key={model.fullName} value={model.displayName}>
-                      {model.displayName}
-                    </option>
-                  ))}
-                </select>
+                />
                 {!selectedMake && (
                   <p className="mt-1 text-xs text-gray-400">Select a make first to see models</p>
                 )}
@@ -761,7 +784,7 @@ export default function RegisterDriverPage() {
 
               {/* Year */}
               <div>
-                <label htmlFor="vehicleYear" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="vehicleYear" className="block text-xs font-medium text-gray-700 mb-1">
                   Year *
                 </label>
                 <input
@@ -778,28 +801,26 @@ export default function RegisterDriverPage() {
 
               {/* Color Dropdown */}
               <div>
-                <label htmlFor="vehicleColor" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="vehicleColor" className="block text-xs font-medium text-gray-700 mb-1">
                   Color *
                 </label>
-                <select
-                  id="vehicleColor"
-                  required={includeVehicle}
-                  value={formData.vehicle?.color || ''}
-                  onChange={(e) => updateVehicleField('color', e.target.value)}
-                  className="input"
-                >
-                  <option value="">Select Color</option>
-                  {VEHICLE_COLORS.map((color) => (
-                    <option key={color} value={color}>
-                      {color}
-                    </option>
-                  ))}
-                </select>
+                <SelectorMenu
+                  menuRef={colorMenu.menuRef}
+                  isOpen={colorMenu.isOpen}
+                  selectedLabel={selectedColorLabel}
+                  options={vehicleColorOptions}
+                  onToggle={colorMenu.toggleMenu}
+                  onSelect={(value) => {
+                    updateVehicleField('color', value);
+                    colorMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
               </div>
 
               {/* License Plate */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-gray-700 mb-1">
                   License Plate *
                 </label>
                 <input
@@ -815,43 +836,40 @@ export default function RegisterDriverPage() {
 
               {/* License Plate Color */}
               <div>
-                <label htmlFor="licensePlateColor" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="licensePlateColor" className="block text-xs font-medium text-gray-700 mb-1">
                   License Plate Color *
                 </label>
-                <select
-                  id="licensePlateColor"
-                  required={includeVehicle}
-                  value={formData.vehicle?.licensePlateColor || 'blackyellow'}
-                  onChange={(e) => updateVehicleField('licensePlateColor', e.target.value)}
-                  className="input"
-                >
-                  <option value="blackyellow">Black / Yellow</option>
-                  <option value="redwhite">Red / White</option>
-                  <option value="blackwhite">Black / White</option>
-                  <option value="bluewhite">Blue / White</option>
-                </select>
+                <SelectorMenu
+                  menuRef={licensePlateColorMenu.menuRef}
+                  isOpen={licensePlateColorMenu.isOpen}
+                  selectedLabel={selectedLicensePlateColorLabel}
+                  options={LICENSE_PLATE_COLOR_OPTIONS}
+                  onToggle={licensePlateColorMenu.toggleMenu}
+                  onSelect={(value) => {
+                    updateVehicleField('licensePlateColor', value as VehicleRequest['licensePlateColor']);
+                    licensePlateColorMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
               </div>
 
               {/* Vehicle Type */}
               <div>
-                <label htmlFor="vehicleType" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="vehicleType" className="block text-xs font-medium text-gray-700 mb-1">
                   Vehicle Type *
                 </label>
-                <select
-                  id="vehicleType"
-                  required={includeVehicle}
-                  value={formData.vehicle?.vehicleType || 'sedan'}
-                  onChange={(e) => updateVehicleField('vehicleType', e.target.value)}
-                  className="input"
-                >
-                  <option value="compact">Compact</option>
-                  <option value="sedan">Sedan</option>
-                  <option value="suv">SUV</option>
-                  <option value="van">Van</option>
-                  <option value="truck">Truck</option>
-                  <option value="luxury">Luxury</option>
-                  <option value="other">Other</option>
-                </select>
+                <SelectorMenu
+                  menuRef={vehicleTypeMenu.menuRef}
+                  isOpen={vehicleTypeMenu.isOpen}
+                  selectedLabel={selectedVehicleTypeLabel}
+                  options={VEHICLE_TYPE_OPTIONS}
+                  onToggle={vehicleTypeMenu.toggleMenu}
+                  onSelect={(value) => {
+                    updateVehicleField('vehicleType', value as VehicleRequest['vehicleType']);
+                    vehicleTypeMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
                 {selectedMake && formData.vehicle?.model && (
                   <p className="mt-1 text-xs text-green-600">
                     Auto-selected based on model
@@ -861,20 +879,21 @@ export default function RegisterDriverPage() {
 
               {/* Passenger Capacity */}
               <div>
-                <label htmlFor="vehicleCapacity" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="vehicleCapacity" className="block text-xs font-medium text-gray-700 mb-1">
                   Passenger Capacity *
                 </label>
-                <select
-                  id="vehicleCapacity"
-                  required={includeVehicle}
-                  value={formData.vehicle?.capacity || 4}
-                  onChange={(e) => updateVehicleField('capacity', parseInt(e.target.value))}
-                  className="input"
-                >
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12].map((n) => (
-                    <option key={n} value={n}>{n} passengers</option>
-                  ))}
-                </select>
+                <SelectorMenu
+                  menuRef={capacityMenu.menuRef}
+                  isOpen={capacityMenu.isOpen}
+                  selectedLabel={selectedCapacityLabel}
+                  options={PASSENGER_CAPACITY_OPTIONS}
+                  onToggle={capacityMenu.toggleMenu}
+                  onSelect={(value) => {
+                    updateVehicleField('capacity', parseInt(value, 10));
+                    capacityMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
                 {selectedMake && formData.vehicle?.model && (
                   <p className="mt-1 text-xs text-green-600">
                     Auto-selected based on model
@@ -922,7 +941,7 @@ export default function RegisterDriverPage() {
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor="cofNumber" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="cofNumber" className="block text-xs font-medium text-gray-700 mb-1">
                         COF Number
                       </label>
                       <input
@@ -935,7 +954,7 @@ export default function RegisterDriverPage() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="cofExpiryDate" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="cofExpiryDate" className="block text-xs font-medium text-gray-700 mb-1">
                         COF Expiry Date
                       </label>
                       <input
@@ -948,7 +967,7 @@ export default function RegisterDriverPage() {
                       />
                     </div>
                     <div className="md:col-span-2">
-                      <label htmlFor="cofFile" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="cofFile" className="block text-xs font-medium text-gray-700 mb-1">
                         COF File (Image or PDF)
                       </label>
                       <input
@@ -984,7 +1003,7 @@ export default function RegisterDriverPage() {
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor="insuranceNumber" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="insuranceNumber" className="block text-xs font-medium text-gray-700 mb-1">
                         Insurance Number
                       </label>
                       <input
@@ -997,25 +1016,24 @@ export default function RegisterDriverPage() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="insuranceProvider" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="insuranceProvider" className="block text-xs font-medium text-gray-700 mb-1">
                         Insurance Provider
                       </label>
-                      <select
-                        id="insuranceProvider"
-                        value={insuranceData.insuranceProvider || ''}
-                        onChange={(e) => setInsuranceData((prev) => ({ ...prev, insuranceProvider: e.target.value }))}
-                        className="input"
-                      >
-                        <option value="">Select Provider</option>
-                        {insuranceCompanies.map((company) => (
-                          <option key={company.code} value={company.code}>
-                            {company.displayName}
-                          </option>
-                        ))}
-                      </select>
+                      <SelectorMenu
+                        menuRef={insuranceProviderMenu.menuRef}
+                        isOpen={insuranceProviderMenu.isOpen}
+                        selectedLabel={selectedInsuranceProviderLabel}
+                        options={insuranceProviderOptions}
+                        onToggle={insuranceProviderMenu.toggleMenu}
+                        onSelect={(value) => {
+                          setInsuranceData((prev) => ({ ...prev, insuranceProvider: value }));
+                          insuranceProviderMenu.closeMenu();
+                        }}
+                        wrapperClassName="w-full"
+                      />
                     </div>
                     <div>
-                      <label htmlFor="insuranceExpiryDate" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="insuranceExpiryDate" className="block text-xs font-medium text-gray-700 mb-1">
                         Insurance Expiry Date
                       </label>
                       <input
@@ -1028,7 +1046,7 @@ export default function RegisterDriverPage() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="insuranceFile" className="block text-sm font-medium text-gray-700 mb-1">
+                      <label htmlFor="insuranceFile" className="block text-xs font-medium text-gray-700 mb-1">
                         Insurance File (Image or PDF)
                       </label>
                       <input

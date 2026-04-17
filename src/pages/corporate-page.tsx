@@ -138,41 +138,32 @@ export default function CorporatePage() {
   const driverOrFleetShareTotal = totalCorporateSpend * 0.9;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Corporate Program</h1>
           <p className="text-xs text-gray-600">Manage corporate clients and employee riders</p>
         </div>
-        <button
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-2 btn-blue"
-        >
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
-          Add Company
-        </button>
       </div>
 
       {/* Stats Cards */}
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="bg-white border border-gray-200 p-4">
-            <p className="text-2xl font-bold text-accent-600">{stats.totalCompanies}</p>
+            <p className="text-lg font-bold text-[#2196F3]">{stats.totalCompanies}</p>
             <p className="text-xs text-gray-500">Companies</p>
           </div>
           <div className="bg-white border border-gray-200 p-4">
-            <p className="text-2xl font-bold text-accent-600">{stats.totalCorporateUsers}</p>
+            <p className="text-lg font-bold text-[#2196F3]">{stats.totalCorporateUsers}</p>
             <p className="text-xs text-gray-500">Corporate Users</p>
           </div>
           <div className="bg-white border border-gray-200 p-4">
-            <p className="text-2xl font-bold text-green-600">{stats.linkedUsers}</p>
+            <p className="text-lg font-bold text-[#2196F3]  ">{stats.linkedUsers}</p>
             <p className="text-xs text-gray-500">Linked Accounts</p>
           </div>
           <div className="bg-white border border-gray-200 p-4">
-            <p className="text-2xl font-bold text-accent-600">{formatCurrency(stats.totalCorporateSpend)}</p>
+            <p className="text-lg font-bold text-gray-900">{formatCurrency(stats.totalCorporateSpend)}</p>
             <p className="text-xs text-gray-500">Total Spend</p>
           </div>
         </div>
@@ -181,15 +172,26 @@ export default function CorporatePage() {
       {stats && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="bg-white border border-gray-200 p-4">
-            <p className="text-xs text-gray-500">Platform (10%)</p>
-            <p className="text-2xl font-bold text-gray-900">{formatCurrency(platformShareTotal)}</p>
+            <p className="text-xs text-gray-500">Our Earnings from Corporate Rides (10%)</p>
+            <p className="text-lg font-bold text-gray-900">{formatCurrency(platformShareTotal)}</p>
           </div>
           <div className="bg-white border border-gray-200 p-4">
-            <p className="text-xs text-gray-500">Driver/Fleet (90%)</p>
-            <p className="text-2xl font-bold text-gray-900">{formatCurrency(driverOrFleetShareTotal)}</p>
+            <p className="text-xs text-gray-500">Driver/Fleet Corporate-Linked Earnings (90%)</p>
+            <p className="text-lg font-bold text-gray-900">{formatCurrency(driverOrFleetShareTotal)}</p>
           </div>
         </div>
       )}
+
+      {/* Add Company Button */}
+      <button
+        onClick={openCreateModal}
+        className="inline-flex items-center gap-2 btn-blue"
+      >
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+        </svg>
+        Add Company
+      </button>
 
       {/* Loading */}
       {isLoading && (
@@ -355,8 +357,8 @@ export default function CorporatePage() {
       {/* Create/Edit Modal */}
       {(modalMode === 'create' || modalMode === 'edit') && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+          <div className="bg-white rounded-xl max-w-lg w-full p-4 max-h-[90vh] overflow-y-auto">
+            <h3 className="text-base font-semibold text-gray-900 mb-4">
               {modalMode === 'create' ? 'Add New Company' : 'Edit Company'}
             </h3>
 
@@ -397,7 +399,7 @@ export default function CorporatePage() {
                   value={formData.contactPhone}
                   onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
-                  placeholder="+1 234 567 8900"
+                  placeholder="+265912345678"
                 />
               </div>
 
@@ -497,19 +499,19 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
           {/* Company stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
             <div>
-              <p className="text-xl font-bold text-accent-600">{company.totalEmployees}</p>
+              <p className="text-base font-bold text-accent-600">{company.totalEmployees}</p>
               <p className="text-xs text-gray-500">Total Employees</p>
             </div>
             <div>
-              <p className="text-xl font-bold text-green-600">{company.activeEmployees}</p>
+              <p className="text-base font-bold text-green-600">{company.activeEmployees}</p>
               <p className="text-xs text-gray-500">Active Employees</p>
             </div>
             <div>
-              <p className="text-xl font-bold text-accent-600">{company.totalRides}</p>
+              <p className="text-base font-bold text-accent-600">{company.totalRides}</p>
               <p className="text-xs text-gray-500">Total Rides</p>
             </div>
             <div>
-              <p className="text-xl font-bold text-accent-600">{formatCurrency(company.totalSpend)}</p>
+              <p className="text-base font-bold text-accent-600">{formatCurrency(company.totalSpend)}</p>
               <p className="text-xs text-gray-500">Total Spend</p>
             </div>
           </div>
@@ -670,7 +672,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-6 space-y-4">
           {/* Download template */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <div className="flex items-start gap-3">

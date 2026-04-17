@@ -143,6 +143,32 @@ export default function PendingDriversPage() {
   const formatDateTime = (value: string) =>
     formatAdminDate(value, { locale: 'en-US', mode: 'dateTimeWithYear' });
 
+  const pendingDriverCount = data?.totalCount ?? 0;
+  const pendingDocumentCount = docsData?.length ?? 0;
+  const pendingCorporateCount = corporateData?.total ?? 0;
+
+  const renderDocumentPill = (label: string, href?: string | null) => {
+    const isEnabled = Boolean(href);
+
+    return isEnabled ? (
+      <a
+        href={href!}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 transition-colors hover:border-primary-300 hover:bg-primary-100"
+      >
+        {label}
+      </a>
+    ) : (
+      <span
+        className="inline-flex cursor-not-allowed items-center rounded-full border border-gray-200 bg-gray-100 px-3 py-1 text-xs font-medium text-gray-400"
+        aria-disabled="true"
+      >
+        {label}
+      </span>
+    );
+  };
+
   if (loadError && activeTab === 'drivers') {
     return (
       <div className="bg-red-50 border border-red-200 rounded-lg p-4">
@@ -168,56 +194,56 @@ export default function PendingDriversPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
         <h1 className="text-2xl sm:text-base md:text-xl font-bold text-gray-900">Pending Driver Approvals</h1>
         <p className="text-xs text-gray-600">Review driver registrations, compliance documents, and corporate driver enrolment requests</p>
       </div>
 
-      <div className="mb-6 border-none border-gray-200">
-        <div className="flex gap-3 pb-3">
+      <div className="mb-4 border-none border-gray-200">
+        <div className="flex gap-4">
           <button
             onClick={() => setActiveTab('drivers')}
-            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
+            className={`inline-flex items-center rounded-full border px-4 h-12 font-medium text-xs transition-colors ${
               activeTab === 'drivers'
                 ? 'border-primary-600 bg-primary-50 text-primary-700'
                 : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
             }`}
           >
             Driver Accounts
-            {(data?.totalCount || 0) > 0 && (
-              <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-xs font-semibold leading-none text-white bg-green-500 rounded-full">
-                {data?.totalCount}
+            {pendingDriverCount > 0 && (
+              <span className={`ml-2 inline-flex items-center justify-center ${pendingDriverCount > 9 ? 'px-2 h-5' : 'w-5 h-5'} text-sm font-bold leading-none text-white bg-green-500 rounded-full`}>
+                {pendingDriverCount}
               </span>
             )}
           </button>
           <button
             onClick={() => setActiveTab('documents')}
-            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
+            className={`inline-flex items-center rounded-full border px-4 h-12 font-medium text-xs transition-colors ${
               activeTab === 'documents'
                 ? 'border-primary-600 bg-primary-50 text-primary-700'
                 : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
             }`}
           >
             Compliance Documents
-            {(docsData?.length || 0) > 0 && (
-              <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-xs font-semibold leading-none text-white bg-green-500 rounded-full">
-                {docsData?.length}
+            {pendingDocumentCount > 0 && (
+              <span className={`ml-2 inline-flex items-center justify-center ${pendingDocumentCount > 9 ? 'px-2 h-5' : 'w-5 h-5'} text-sm font-bold leading-none text-white bg-green-500 rounded-full`}>
+                {pendingDocumentCount}
               </span>
             )}
           </button>
           <button
             onClick={() => setActiveTab('corporate')}
-            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
+            className={`inline-flex items-center rounded-full border px-4 h-12 font-medium text-xs transition-colors ${
               activeTab === 'corporate'
                 ? 'border-primary-600 bg-primary-50 text-primary-700'
                 : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
             }`}
           >
             Corporate Driver Enrolment
-            {(corporateData?.total || 0) > 0 && (
-              <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-xs font-semibold leading-none text-white bg-green-500 rounded-full">
-                {corporateData?.total}
+            {pendingCorporateCount > 0 && (
+              <span className={`ml-2 inline-flex items-center justify-center ${pendingCorporateCount > 9 ? 'px-2 h-5' : 'w-5 h-5'} text-sm font-bold leading-none text-white bg-green-500 rounded-full`}>
+                {pendingCorporateCount}
               </span>
             )}
           </button>
@@ -227,7 +253,7 @@ export default function PendingDriversPage() {
       {activeTab === 'drivers' && (
         <div>
           {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
               <p className="text-xs text-red-600">{error}</p>
             </div>
           )}
@@ -253,7 +279,7 @@ export default function PendingDriversPage() {
               </svg>
               <h3 className="mt-2 text-base font-medium text-gray-900">All caught up!</h3>
               <p className="mt-1 text-gray-500">No pending driver approvals at this time.</p>
-              <div className="mt-6">
+              <div className="mt-4">
                 <Link to="/drivers" className="btn-secondary">
                   View All Drivers
                 </Link>
@@ -264,52 +290,72 @@ export default function PendingDriversPage() {
               {data?.drivers.map((driver) => (
                 <div key={driver.id} className="card">
                   <div className="flex items-start justify-between">
-                    <div className="flex items-start gap-4">
-                      <div className="w-14 h-14 bg-primary-100 rounded-full flex items-center justify-center flex-shrink-0">
-                        {driver.profilePictureUrl ? (
-                          <img
-                            src={driver.profilePictureUrl}
-                            alt=""
-                            className="w-14 h-14 rounded-full object-cover"
-                          />
-                        ) : (
-                          <span className="text-primary-700 font-medium text-base">
-                            {driver.fullName
-                              .split(' ')
-                              .map((n) => n[0])
-                              .join('')}
-                          </span>
-                        )}
-                      </div>
-                      <div>
+                    <div className="flex flex-col">
+                      <div className="flex items-start gap-4">
                         <Link
                           to={`/drivers/${driver.id}`}
-                          className="text-base font-semibold text-gray-900 hover:text-primary-600"
+                          className="flex h-20 w-20 flex-shrink-0 items-center justify-center rounded-full bg-primary-100"
+                          aria-label={`View ${driver.fullName}`}
                         >
-                          {driver.fullName}
+                          {driver.profilePictureUrl ? (
+                            <img
+                              src={driver.profilePictureUrl}
+                              alt=""
+                              className="h-20 w-20 rounded-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-base font-medium text-primary-700">
+                              {driver.fullName
+                                .split(' ')
+                                .map((n) => n[0])
+                                .join('')}
+                            </span>
+                          )}
                         </Link>
-                        <div className="text-xs text-gray-500 mt-1">
-                          <span>{driver.email}</span>
-                          {driver.phone && <span className="ml-3">{driver.phone}</span>}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-4 mt-3 text-xs">
-                          <div>
-                            <span className="text-gray-500">National ID:</span>{' '}
-                            <span className="font-mono text-gray-900">{driver.nationalId || 'Not provided'}</span>
+                        <div>
+                          <Link
+                            to={`/drivers/${driver.id}`}
+                            className="text-base font-semibold text-gray-900 hover:text-primary-600"
+                          >
+                            {driver.fullName}
+                          </Link>
+                          <div className="flex flex-wrap items-center gap-4 mt-1 text-xs">
+                            <div>
+                              <span className="text-gray-500">Email:</span>{' '}
+                              <span className="font-mono text-gray-900">{driver.email}</span>
+                            </div>
+                            <div>
+                              <span className="text-gray-500">Phone Number:</span>{' '}
+                              <span className="font-mono text-gray-900">{driver.phone}</span>
+                            </div>
                           </div>
-                          <div>
-                            <span className="text-gray-500">License:</span>{' '}
-                            <span className="font-mono text-gray-900">{driver.licenseNumber}</span>
+                          <div className="flex flex-wrap items-center gap-4 mt text-xs">
+                            <div>
+                              <span className="text-gray-500">National ID/Passport No.:</span>{' '}
+                              <span className="font-mono text-gray-900">{driver.nationalId || 'Not provided'}</span>
+                            </div>
+                            <div>
+                              <span className="text-gray-500">Driver's License:</span>{' '}
+                              <span className="font-mono text-gray-900">{driver.licenseNumber}</span>
+                            </div>
                           </div>
-                          <div>
-                            <span className="text-gray-500">Registered:</span>{' '}
-                            <span className="text-gray-900 font-medium">{driver.registeredAtSast}</span>
+                          <div className="flex flex-wrap items-center gap-4 mt text-xs">
+                            <div>
+                              <span className="text-gray-500">Registered:</span>{' '}
+                              <span className="text-gray-900 font-medium">{driver.registeredAtSast || formatDateTime(driver.createdAt)}</span>
+                            </div>
                           </div>
                         </div>
                       </div>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {renderDocumentPill("Driver's License", driver.licenseUrl)}
+                        {renderDocumentPill("Insurance Badge", driver.insurancePictureUrl)}
+                        {renderDocumentPill("COF Badge", driver.cofPictureUrl)}
+                      </div>
                     </div>
+
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <Link to={`/drivers/${driver.id}`} className="btn-blue text-xs">
+                      <Link to={`/drivers/${driver.id}`} className="btn-secondary">
                         View Details
                       </Link>
                       {isSuperAdmin ? (
@@ -342,6 +388,7 @@ export default function PendingDriversPage() {
                     </div>
                   </div>
 
+                  {/* Popup for rejecting driver */}
                   {rejectingDriverId === driver.id && (
                     <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
                       <h4 className="font-medium text-red-800 mb-2">Reject {driver.fullName}</h4>
@@ -381,14 +428,17 @@ export default function PendingDriversPage() {
         </div>
       )}
 
+      {/* Documents Tab */}
       {activeTab === 'documents' && (
         <div>
+          {/* Error */}
           {docError && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
               <p className="text-xs text-red-600">{docError}</p>
             </div>
           )}
 
+          {/* Loading Overlay */}
           {docsLoading ? (
             <div className="flex items-center justify-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
@@ -579,7 +629,7 @@ export default function PendingDriversPage() {
       {activeTab === 'corporate' && (
         <div>
           {corporateError && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
               <p className="text-xs text-red-600">{corporateError}</p>
             </div>
           )}
@@ -604,7 +654,7 @@ export default function PendingDriversPage() {
                 />
               </svg>
               <h3 className="mt-2 text-base font-medium text-gray-900">All caught up!</h3>
-              <p className="mt-1 text-gray-500">No pending corporate driver enrolment requests at this time.</p>
+              <p className="mt-1 text-gray-500">No pending corporate driver enrolment requests at this time</p>
             </div>
           ) : (
             <div className="space-y-4">

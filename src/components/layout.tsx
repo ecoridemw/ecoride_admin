@@ -5,9 +5,13 @@ import { useSignalR } from '../context/signal-r-context';
 import { useQuery } from '@tanstack/react-query';
 import { getStats } from '../api';
 import './layout.css';
-import { EcorideConfigsIcon, EcorideDashboardIcon, EcorideFinancesIcon, EcorideRidesIcon } from '@/icons-barrel';
+import { 
+  EcorideConfigsIcon, EcorideDashboardIcon, 
+  EcorideFinancesIcon, EcorideRidesIcon,
+  EcorideFleetsIcon 
+} from '@/icons-barrel';
 
-/**
+/*
  * Admin Dashboard Layout with Left Sidebar Navigation
  * Design principles:
  * - Persistent left-hand navigation pane
@@ -44,7 +48,7 @@ function renderNavIcon(icon: NavIcon) {
 
 export default function Layout() {
   const { user } = useAuth();
-  const { isConnected } = useSignalR();
+  useSignalR();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -68,6 +72,12 @@ export default function Layout() {
     (location.pathname === '/drivers' || location.pathname.startsWith('/drivers/')) &&
     !location.pathname.startsWith('/drivers/new');
 
+  const accountNavActive =
+    location.pathname === '/account' ||
+    location.pathname.startsWith('/account/') ||
+    location.pathname === '/grant-admin' ||
+    location.pathname.startsWith('/grant-admin/');
+
   // Full admin nav items (super_admin and admin)
   const fullAdminNavItems: NavItem[] = [
     { to: '/', label: 'Dashboard', icon: EcorideDashboardIcon, end: true },
@@ -75,19 +85,19 @@ export default function Layout() {
     { to: '/drivers/new', label: 'Register Driver', icon: 'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z' },
     { to: '/drivers', label: 'View Drivers', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', activeOverride: driversNavActive },
     { to: '/vehicle-requests', label: 'Vehicle Requests', icon: EcorideRidesIcon },
-    { to: '/fleets', label: 'Fleets', icon: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10' },
+    { to: '/fleets', label: 'Fleets', icon: EcorideFleetsIcon },
     { to: '/corporate', label: 'Corporate', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
     ...(isAdminTier
       ? [
           {
-            to: '/finances',
-            label: 'Finances',
-            icon: EcorideFinancesIcon,
-          },
-          {
             to: '/promotions',
             label: 'Promotions',
             icon: 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z',
+          },
+          {
+            to: '/finances',
+            label: 'Finances',
+            icon: EcorideFinancesIcon,
           },
           {
             to: '/system-configs',
@@ -121,7 +131,7 @@ export default function Layout() {
       : fullAdminNavItems;
 
   return (
-    <div className="min-h-screen bg-transparent lg:p-4 flex gap-4">
+    <div className="min-h-screen bg-transparent flex gap-4 lg:h-[100dvh] lg:overflow-hidden lg:p-4">
       {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div 
@@ -134,8 +144,9 @@ export default function Layout() {
       <aside 
         className={`
           fixed lg:static inset-y-0 left-0 z-50
-          ${sidebarCollapsed ? 'w-16' : 'w-64'}
+          ${sidebarCollapsed ? 'w-16' : 'w-60'}
           admin-header-bg text-white
+          lg:flex lg:h-full lg:flex-col
           transform transition-all duration-200 ease-in-out
           lg:rounded-[28px] lg:overflow-hidden lg:border lg:border-white/10
           lg:shadow-[0_32px_90px_-56px_rgba(15,23,42,0.82)]
@@ -143,11 +154,11 @@ export default function Layout() {
         `}
       >
         {/* Sidebar Header */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-white/20">
+        <div className="h-16 flex items-center justify-between px-4">
           {!sidebarCollapsed && (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <div className="h-8 w-8 flex items-center justify-center flex-shrink-0">
-                <img src="/ecoride.svg" alt="Ecoride" className="h-7 w-7 object-contain" />
+                <img src="/ecoride.svg" alt="Ecoride" className="h-8 w-8 object-contain" />
               </div>
               <span className="font-bold text-sm tracking-wide">ECORIDE ADMIN</span>
             </div>
@@ -164,17 +175,17 @@ export default function Layout() {
         </div>
 
         {/* Connection Status */}
-        <div className={`px-6 py-3 border-b border-white/20 ${sidebarCollapsed ? 'px-6' : ''}`}>
+        {/* <div className={`px-6 pb-4 border-b border-white/20 ${sidebarCollapsed ? 'px-6' : ''}`}>
           <div className="flex items-center gap-2" title={isConnected ? 'Real-time updates active' : 'Connecting...'}>
             <span className={`${sidebarCollapsed ? 'w-3 h-3' : 'w-4 h-4'} rounded-full shadow-[0_0_0_4px_rgba(255,255,255,0.08)] ${isConnected ? 'bg-[#00FF00]' : 'bg-yellow-500 animate-pulse'}`}></span>
             {!sidebarCollapsed && (
               <span className="text-sm font-semibold text-[#00FF00]">{isConnected ? 'Live' : 'Connecting...'}</span>
             )}
           </div>
-        </div>
+        </div> */}
 
         {/* Navigation Links */}
-        <nav className="flex-1 py-4 overflow-y-auto space-y-1">
+        <nav className="flex-1 pb-4 overflow-y-auto space-y-1">
           {navItems.map((item) => (
             <SidebarNavLink
               key={item.to}
@@ -191,7 +202,7 @@ export default function Layout() {
                   {item.badge !== undefined && (
                     <span 
                       className={`
-                        min-w-[20px] h-5.5 w-5,5 flex items-center justify-center rounded-full
+                        min-w-[20px] h-5 w-5 flex items-center justify-center rounded-full
                         text-sm font-bold text-white
                         ${item.badge > 0 ? 'bg-green-500' : 'bg-green-500'}
                       `}
@@ -209,10 +220,17 @@ export default function Layout() {
         </nav>
 
         {/* User Section at bottom */}
-        <div className={`border-t border-white/20 p-4 ${sidebarCollapsed ? 'p-2' : ''}`}>
+        <div className={`p-3 ${sidebarCollapsed ? 'p-2' : ''}`}>
           <button
-            onClick={() => navigate('/account')}
-            className="w-full flex items-center gap-3 p-0 rounded-[18px] hover:bg-white/10 transition-colors"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              navigate('/account');
+            }}
+            className={`w-full flex items-center gap-3 rounded-full transition-colors ${
+              accountNavActive
+                ? 'bg-teal-600/80 text-white shadow-[0_18px_40px_-26px_rgba(0,128,128,0.85)]'
+                : 'hover:bg-white/10 text-white/90 hover:text-white'
+            } ${sidebarCollapsed ? 'justify-center p-2' : 'px-4 py-3'}`}
             title="Account settings"
           >
             <div className={`${sidebarCollapsed ? 'w-8 h-8' : 'w-8 h-8'} bg-gray-700 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden`}>
@@ -229,7 +247,7 @@ export default function Layout() {
                 <div className="text-sm font-medium truncate">
                   {user?.firstName} {user?.lastName}
                 </div>
-                <div className="text-xs text-gray-400 truncate">{user?.email}</div>
+                <div className={`text-xs ${accountNavActive ? 'text-white/60' : 'text-gray-400'} truncate`}>{user?.email}</div>
               </div>
             )}
           </button>
@@ -237,7 +255,7 @@ export default function Layout() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 lg:rounded-[28px] lg:border lg:border-white/60 lg:bg-white/55 lg:backdrop-blur-sm lg:shadow-[0_32px_90px_-60px_rgba(15,23,42,0.38)]">
+      <div className="flex-1 flex min-w-0 flex-col lg:min-h-0 lg:rounded-[28px] lg:border lg:border-white/60 lg:bg-white/55 lg:backdrop-blur-sm lg:shadow-[0_32px_90px_-60px_rgba(15,23,42,0.38)]">
         {/* Mobile Header */}
         <header className="lg:hidden h-16 bg-white/95 backdrop-blur-sm border-b border-gray-200 flex items-center justify-between px-4">
           <button
@@ -267,8 +285,8 @@ export default function Layout() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-auto lg:rounded-[28px]">
-          <div className="p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-auto lg:min-h-0 lg:rounded-[28px]">
+          <div className="p-2 sm:p-2 lg:p-4">
             <Outlet />
           </div>
         </main>
@@ -303,7 +321,7 @@ function SidebarNavLink({
           relative mx-3 flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-[18px] transition-colors
           ${collapsed ? 'justify-center px-2' : ''}
           ${computedIsActive 
-            ? 'bg-[#FF0000] text-white shadow-[0_18px_40px_-26px_rgba(220,38,38,0.85)]' 
+            ? 'bg-teal-600/80 text-white shadow-[0_18px_40px_-26px_rgba(0,128,128,0.85)]' 
             : 'text-white/90 hover:bg-white/10 hover:text-white'
           }
         `;

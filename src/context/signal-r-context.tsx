@@ -83,6 +83,8 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     const token = localStorage.getItem('admin_token');
     if (!token) return;
 
+    let isDisposed = false;
+
     const hubBaseUrl = resolveHubBaseUrl();
 
     const newConnection = new signalR.HubConnectionBuilder()
@@ -179,12 +181,20 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     // Start connection
     newConnection.start()
       .then(() => {
+        if (isDisposed) {
+          return;
+        }
+
         console.log('SignalR Connected to Admin Hub');
         setConnectionState(signalR.HubConnectionState.Connected);
         // Join admin room
         newConnection.invoke('JoinAdminRoom').catch((e: Error) => console.error(e));
       })
       .catch((err: Error) => {
+        if (isDisposed && err.name === 'AbortError') {
+          return;
+        }
+
         console.error('SignalR Connection Error:', err);
         setConnectionState(signalR.HubConnectionState.Disconnected);
       });
@@ -193,11 +203,13 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
 
     // Cleanup on unmount
     return () => {
+      isDisposed = true;
       if (toastTimeoutRef.current) {
         window.clearTimeout(toastTimeoutRef.current);
       }
       if (newConnection) {
-        newConnection.stop();
+        setConnection(null);
+        void newConnection.stop();
       }
     };
   }, [queryClient]);

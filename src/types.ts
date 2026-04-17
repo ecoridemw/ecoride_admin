@@ -1,7 +1,14 @@
-// =====================================================
-// Admin Portal Types
-// =====================================================
+// Repository:
+// - Types of entities used across the admin dashboard application, including users, drivers, 
+// vehicles, promotions, fleets, companies, and related request/response types for API interactions.
+// - Interface that respresents data structures used adn loaded into page states by React Query hooks, 
+// and passed as props to components for rendering and interaction handling.
+// Note: This file is intended to be a central place for all type definitions. In a larger application,
+// it may be beneficial to split these into multiple files based on domain (e.g., user.ts, driver.ts, fleet.ts, etc.)
+// for better organization and maintainability.
 
+
+// User Data Fetch
 export interface User {
   id: string;
   email: string;
@@ -22,6 +29,7 @@ export interface User {
   kycStatus: string;
 }
 
+// Auth Response which stores auth status and user data after login
 export interface AuthResponse {
   accessToken: string;
   refreshToken: string;
@@ -33,6 +41,7 @@ export interface AuthResponse {
   requiresPhoneVerification?: boolean;
 }
 
+// Admin Login Challenge for OTP-based 2FA during login
 export interface AdminLoginChallenge {
   challengeToken: string;
   deliveryDestination: string;
@@ -43,6 +52,7 @@ export interface AdminLoginChallenge {
   resendAvailableInSeconds: number;
 }
 
+// Union type for login result which can be either authenticated or require OTP verification
 export type LoginResult =
   | {
       status: 'authenticated';
@@ -54,18 +64,38 @@ export type LoginResult =
       challenge: AdminLoginChallenge;
     };
 
+// Request types for admin profile updates, password changes, and granting access to other admins    
 export interface UpdateAdminMeRequest {
-  firstName: string;
-  lastName: string;
-  phone?: string;
-  profilePictureUrl?: string;
+  firstName?: string;
+  lastName?: string;
 }
 
+export interface AdminProfilePictureUploadResponse {
+  userId: string;
+  url: string;
+  hash: string;
+}
+
+export interface EditAdminContactDetailsRequest {
+  email?: string;
+  phone?: string;
+  otpCode?: string;
+}
+
+export interface EditAdminContactDetailsResponse {
+  message: string;
+  requiresOtp: boolean;
+  otpSentTo?: string;
+  user?: User;
+}
+
+// Separate request type for changing password to avoid confusion with profile updates
 export interface ChangeAdminPasswordRequest {
   currentPassword: string;
   newPassword: string;
 }
 
+// Request and response types for granting admin access to another user, with role and optional fleet/company association
 export interface GrantAdminAccessRequest {
   email: string;
   adminRole: 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
@@ -76,6 +106,7 @@ export interface GrantAdminAccessRequest {
   companyId?: string; // Required for corporate_admin role
 }
 
+// Response type for granting admin access, which includes details about the granted user and whether a new account was created
 export interface GrantAdminAccessResponse {
   userId: string;
   email: string;
@@ -121,7 +152,7 @@ export interface Driver {
   registeredAtSast: string; // UTC+2 formatted timestamp
   totalKilometres: number;
   totalHours: number;
-
+  // Corporate driver specific fields
   registrationFeeAmountMwk?: number;
   registrationFeePaidAt?: string;
   registrationFeeStatus?: 'paid' | 'unpaid';
@@ -134,6 +165,10 @@ export interface DriverSummary {
   phone?: string;
   fullName: string;
   profilePictureUrl?: string;
+  licenseUrl?: string | null;
+  hasLicenseOnFile?: boolean;
+  insurancePictureUrl?: string | null;
+  cofPictureUrl?: string | null;
   licenseNumber: string;
   status: string;
   rating: number;
@@ -147,7 +182,7 @@ export interface DriverSummary {
   registeredAtSast: string;
   totalKilometres: number;
   totalHours: number;
-
+  isCorporateDriver: boolean;
   registrationFeeStatus?: 'paid' | 'unpaid';
 }
 
@@ -169,10 +204,6 @@ export interface Vehicle {
   hasValidCof?: boolean;
   hasValidInsurance?: boolean;
 }
-
-// =====================================================
-// Vehicle Compliance Document Types
-// =====================================================
 
 export interface VehicleDocument {
   id: string;
@@ -420,10 +451,6 @@ export interface PendingDriversResponse {
   drivers: DriverSummary[];
   totalCount: number;
 }
-
-// =====================================================
-// Promotions Types
-// =====================================================
 
 export type PromotionDiscountType = 'percentage' | 'fixed' | 'upgrade';
 

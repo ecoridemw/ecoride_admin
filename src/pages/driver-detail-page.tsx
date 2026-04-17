@@ -1,9 +1,152 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { downloadDriverReportPdf, getDriver, updateDriver, deactivateDriver, activateDriver, addVehicle, deactivateVehicle, approveDriver, rejectDriver, approveDocument } from '../api';
-import type { UpdateDriverRequest, VehicleRequest } from '../types';
+import { downloadDriverReportPdf, getDriver, updateDriver, deactivateDriver, activateDriver, addVehicle, deactivateVehicle, approveDriver, rejectDriver, approveDocument, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../api';
+import { SelectorMenu } from '../components/selector-menu';
+import type { UpdateDriverRequest, VehicleRequest, VehicleDocumentRequest, InsuranceCompany } from '../types';
 import { useAuth } from '../context/auth-context';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import { getCarMakes, getModelsForMake, findModelSpec } from '../utils/car-makes-loader';
+import { getLocalInsuranceCompanies } from '../utils/insurance-companies-loader';
+import { toUpperCase } from '../utils/input-formatters';
+import { LICENSE_PLATE_COLOR_OPTIONS, PASSENGER_CAPACITY_OPTIONS, VEHICLE_TYPE_OPTIONS } from '../utils/selector-options';
+import { VEHICLE_COLORS } from '../utils/vehicle-colors';
+
+const PLATE_COLOR_LOOKUP: Record<string, string> = {
+  black: '#111827',
+  white: '#ffffff',
+  red: '#dc2626',
+  blue: '#2196f3',
+  yellow: '#facc15',
+};
+
+const KNOWN_PLATE_COLOR_PAIRS: Record<string, [string, string]> = {
+  blackyellow: ['black', 'yellow'],
+  blackwhite: ['black', 'white'],
+  redwhite: ['red', 'white'],
+  bluewhite: ['blue', 'white'],
+};
+
+// Logic to parse license plate color input and determine appropriate colors for display on the driver report PDF
+function parsePlateColorToken(token?: string | null) {
+  if (!token) return null;
+  return PLATE_COLOR_LOOKUP[token.trim().toLowerCase()] ?? null;
+}
+
+// Logic to handle various formats of license plate color input
+function getPlateColorTokens(raw?: string | null): [string, string] | null {
+  const normalized = raw?.trim().toLowerCase();
+  if (!normalized) return null;
+
+  const compact = normalized.replace(/[^a-z]/g, '');
+  if (KNOWN_PLATE_COLOR_PAIRS[compact]) {
+    return KNOWN_PLATE_COLOR_PAIRS[compact];
+  }
+
+  const separated = normalized.split(/[\s/|,_-]+/).filter(Boolean);
+  if (separated.length >= 2) {
+    return [separated[0], separated[1]];
+  }
+
+  return null;
+}
+
+// Given a raw license plate color input, attempt to determine the most likely background and text colors 
+// for the license plate display on the driver report PDF
+function getLicensePlatePalette(raw?: string | null) {
+  const tokens = getPlateColorTokens(raw);
+  const borderAndTextColor = parsePlateColorToken(tokens?.[0]) ?? PLATE_COLOR_LOOKUP.black;
+  const backgroundColor = parsePlateColorToken(tokens?.[1]) ?? PLATE_COLOR_LOOKUP.yellow;
+
+  return {
+    backgroundColor,
+    borderColor: borderAndTextColor,
+    textColor: borderAndTextColor,
+  };
+}
+
+// Logic to split license plate into multiple lines and calculate appropriate width based on longest line
+function splitLicensePlateLines(licensePlate?: string | null) {
+  const raw = licensePlate?.trim() ?? '';
+  if (!raw) return [];
+
+  const segments = raw.match(/[A-Za-z]+|[0-9]+/g);
+  return segments && segments.length > 0 ? segments : [raw];
+}
+
+function getLicensePlateWidth(lines: string[]) {
+  const longestLineLength = lines.reduce((longest, line) => Math.max(longest, line.length), 0);
+  const relativeWidth = longestLineLength <= 4 ? 1 : longestLineLength / 4;
+  return Math.min(140, 76 * Math.sqrt(relativeWidth));
+}
+
+// Logic to estimate license plate width and split into multiple lines if it contains both letters and numbers,
+// to improve readability and better utilize space on the driver report PDF
+function formatLicensePlateColorLabel(raw?: string | null) {
+  if (!raw) return 'Plate color unavailable';
+
+  const fromOptions = LICENSE_PLATE_COLOR_OPTIONS.find((option) => option.value === raw)?.label;
+  if (fromOptions) return fromOptions;
+
+  const tokens = getPlateColorTokens(raw);
+  if (!tokens) return raw;
+
+  return `${tokens[0].charAt(0).toUpperCase()}${tokens[0].slice(1)} / ${tokens[1].charAt(0).toUpperCase()}${tokens[1].slice(1)}`;
+}
+
+// Given a license plate color string, determine the appropriate background, border, 
+// and text colors to ensure good contrast and readability. The function is designed to 
+// handle various input formats for the license plate color
+function LicensePlateDisplay({
+  licensePlate,
+  licensePlateColor,
+}: {
+  licensePlate?: string | null;
+  licensePlateColor?: string | null;
+}) {
+  const lines = splitLicensePlateLines(licensePlate);
+
+  if (lines.length === 0) {
+    return (
+      <div className="flex h-14 w-24 shrink-0 items-center justify-center rounded-[10px] border border-dashed border-gray-300 bg-gray-50 px-2 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400">
+        No plate
+      </div>
+    );
+  }
+
+  const palette = getLicensePlatePalette(licensePlateColor);
+  const plateWidth = getLicensePlateWidth(lines);
+
+  return (
+    <div
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-[10px] border-[2.5px] px-1.5 py-1 shadow-sm"
+      style={{
+        width: `${plateWidth}px`,
+        maxWidth: '140px',
+        backgroundColor: palette.backgroundColor,
+        borderColor: palette.borderColor,
+      }}
+      aria-label={`License plate ${licensePlate}`}
+      title={`${licensePlate} • ${formatLicensePlateColorLabel(licensePlateColor)}`}
+    >
+      <div className="flex w-full flex-col items-center justify-center">
+        {lines.map((line) => (
+          <span
+            key={`${licensePlate}-${line}`}
+            className="block max-w-full truncate text-center text-[16px] font-black uppercase tracking-[0.16em]"
+            style={{
+              color: palette.textColor,
+              lineHeight: 1.0,
+              fontFamily: '"Arial Narrow", "Roboto Condensed", sans-serif',
+            }}
+          >
+            {line}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function DriverDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -138,15 +281,17 @@ export default function DriverDetailPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-4">
-          <Link to="/drivers" className="text-gray-400 hover:text-gray-600">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          {/* Back Button */}
+          <Link to="/drivers" className="text-gray-900 hover:text-gray-600">
+            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
           </Link>
+          {/* Name, Picture, Pills */}
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center">
               {driver.profilePictureUrl ? (
@@ -159,8 +304,9 @@ export default function DriverDetailPage() {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-gray-900">{driver.fullName}</h1>
+              {/* Status and Approval Pills */}
               <div className="flex items-center gap-2 mt-1">
-                <span className={`badge ${getStatusBadge(driver.status)}`}>{driver.status}</span>
+                <span className={`badge ${getStatusBadge(driver.status)}`}>{driver.status.charAt(0).toUpperCase() + driver.status.slice(1)}</span>
                 <span className={`badge ${getApprovalBadge(driver.approvalStatus).class}`}>
                   {getApprovalBadge(driver.approvalStatus).label}
                 </span>
@@ -248,8 +394,8 @@ export default function DriverDetailPage() {
       {/* Reject Modal */}
       {showRejectModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Reject Driver Registration</h3>
+          <div className="bg-white rounded-lg p-4 max-w-md w-full mx-4">
+            <h3 className="text-base font-semibold text-gray-900 mb-2">Reject Driver Registration</h3>
             <p className="text-xs text-gray-600 mb-4">
               Please provide a reason for rejecting this driver's registration. This will be sent to the driver via email.
             </p>
@@ -282,16 +428,16 @@ export default function DriverDetailPage() {
       )}
 
       {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
           <p className="text-xs text-red-600">{error}</p>
         </div>
       )}
 
       {/* Driver Info */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         {/* Personal Info */}
         <div className="card">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Personal Information</h2>
+          <h2 className="text-base font-semibold text-gray-900 mb-2">Personal Information</h2>
           {isEditing ? (
             <form onSubmit={handleUpdate} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
@@ -375,7 +521,7 @@ export default function DriverDetailPage() {
                 <dt className="text-xs text-gray-500">KYC Status</dt>
                 <dd>
                   <span className={`badge ${driver.kycStatus === 'verified' ? 'badge-green' : driver.kycStatus === 'rejected' ? 'badge-red' : 'badge-yellow'}`}>
-                    {driver.kycStatus}
+                    {driver.kycStatus.charAt(0).toUpperCase() + driver.kycStatus.slice(1)}
                   </span>
                 </dd>
               </div>
@@ -394,7 +540,7 @@ export default function DriverDetailPage() {
 
         {/* License Info */}
         <div className="card">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">License Information</h2>
+          <h2 className="text-base font-semibold text-gray-900 mb-2">License Information</h2>
           {isEditing ? (
             <div className="space-y-4">
               <div>
@@ -436,30 +582,26 @@ export default function DriverDetailPage() {
                 <dt className="text-xs text-gray-500">License Document</dt>
                 <dd className="text-gray-900">
                   {driver.licenseUrl ? (
-                    <div className="space-y-2">
-                      <a
-                        href={driver.licenseUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-primary-600 hover:text-primary-800"
-                      >
-                        Open license
-                      </a>
-
-                      {!licensePreviewFailed && (
-                        <img
-                          src={driver.licenseUrl}
-                          alt="Driver license"
-                          className="w-full max-h-64 object-contain border border-gray-200 rounded-lg"
-                          onError={() => setLicensePreviewFailed(true)}
-                        />
-                      )}
-
-                      {licensePreviewFailed && (
-                        <p className="text-xs text-gray-500">
-                          Preview not available. Use the link above.
-                        </p>
-                      )}
+                    <div className="space-y-2 pt-1">
+                      <DocumentPreview
+                        src={driver.licenseUrl}
+                        alt="Driver license"
+                        previewFailed={licensePreviewFailed}
+                        onError={() => setLicensePreviewFailed(true)}
+                        frameClassName="w-full border"
+                        aspectClassName="aspect-[16/10]"
+                        imageClassName="h-full w-full object-cover object-top"
+                      />
+                      <div className="pt-0 justify-end flex">
+                        <a
+                          href={driver.licenseUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-primary-600 hover:text-primary-800 underline"
+                        >
+                          View Driver's License
+                        </a>
+                      </div>
                     </div>
                   ) : driver.hasLicenseOnFile ? (
                     <span className="text-gray-700">License on file</span>
@@ -474,8 +616,8 @@ export default function DriverDetailPage() {
 
         {/* Stats */}
         <div className="card">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Performance</h2>
-          <dl className="space-y-3">
+          <h2 className="text-base font-semibold text-gray-900 mb-2">Performance</h2>
+          <dl className="space-y-1">
             <div className="flex items-center justify-between">
               <dt className="text-xs text-gray-500">Rating</dt>
               <dd className="flex items-center gap-1">
@@ -518,7 +660,7 @@ export default function DriverDetailPage() {
 
         {/* Timestamps */}
         <div className="card">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Account</h2>
+          <h2 className="text-base font-semibold text-gray-900 mb-2">Account</h2>
           <dl className="space-y-3">
             <div>
               <dt className="text-xs text-gray-500">Registered (SAST)</dt>
@@ -553,7 +695,7 @@ export default function DriverDetailPage() {
       {/* Vehicles */}
       <div className="card">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Vehicles</h2>
+          <h2 className="text-base font-semibold text-gray-900">Vehicles</h2>
           <button onClick={() => setShowAddVehicle(true)} className="btn-secondary text-xs">
             + Add Vehicle
           </button>
@@ -591,6 +733,40 @@ export default function DriverDetailPage() {
   );
 }
 
+function DocumentPreview({
+  src,
+  alt,
+  previewFailed,
+  onError,
+  frameClassName,
+  aspectClassName,
+  imageClassName,
+}: {
+  src?: string | null;
+  alt: string;
+  previewFailed: boolean;
+  onError: () => void;
+  frameClassName: string;
+  aspectClassName: string;
+  imageClassName: string;
+}) {
+  if (!src) {
+    return null;
+  }
+
+  if (previewFailed) {
+    return <p className="text-xs text-gray-500">Preview not available. Use the link below.</p>;
+  }
+
+  return (
+    <div className={`overflow-hidden rounded-lg border-[4px] border-gray-200 bg-white ${frameClassName}`}>
+      <div className={aspectClassName}>
+        <img src={src} alt={alt} className={imageClassName} onError={onError} />
+      </div>
+    </div>
+  );
+}
+
 // Vehicle Card Component with Compliance Documents & Approval Buttons
 function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driverId: string; onDeactivate: () => void }) {
   const queryClient = useQueryClient();
@@ -601,6 +777,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
   const [rejectingDocId, setRejectingDocId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [docError, setDocError] = useState('');
+  const [documentPreviewFailures, setDocumentPreviewFailures] = useState<Record<string, boolean>>({});
 
   const deactivateMutation = useMutation({
     mutationFn: () => deactivateVehicle(vehicle.id),
@@ -633,6 +810,10 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
       return;
     }
     approveDocMutation.mutate({ id: docId, approved: false, rejectionReason: rejectReason });
+  };
+
+  const markPreviewFailed = (previewKey: string) => {
+    setDocumentPreviewFailures((current) => ({ ...current, [previewKey]: true }));
   };
 
   // Helper function to get compliance status badge
@@ -704,7 +885,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
                   disabled={approveDocMutation.isPending}
                   className="flex-1 px-2 py-1 text-xs font-medium bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
                 >
-                  ✕ Reject
+                  Reject
                 </button>
               </>
             ) : (
@@ -724,18 +905,13 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
     <div className={`p-4 rounded-lg border ${vehicle.isActive ? 'border-gray-200' : 'border-red-200 bg-red-50'}`}>
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
-            <svg className="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
-            </svg>
-          </div>
+          <LicensePlateDisplay licensePlate={vehicle.licensePlate} licensePlateColor={vehicle.licensePlateColor} />
           <div>
-            <p className="font-medium text-gray-900">
+            <p className="text-base font-bold text-gray-900">
               {vehicle.year} {vehicle.make} {vehicle.model}
             </p>
-            <p className="text-xs text-gray-500">
-              {vehicle.color} • {vehicle.licensePlate} • {vehicle.licensePlateColor} • {vehicle.vehicleType}
+            <p className="text-sm text-gray-500">
+              {vehicle.color} • {vehicle.vehicleType.charAt(0).toUpperCase() + vehicle.vehicleType.slice(1) }
             </p>
           </div>
         </div>
@@ -758,94 +934,127 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
       </div>
 
       {/* Compliance Documents Section */}
-      <div className="mt-3 pt-3 border-t border-gray-100">
-        <div className="grid grid-cols-2 gap-4">
+      <div>
+        <div className="grid grid-cols-2 gap-4 pt-1">
           {/* COF Document */}
-          <div className="p-3 bg-gray-50 rounded-lg">
+          <div className="px-4 pt-3 pb-4 bg-gray-50 rounded-lg">
+            {/* Title */}
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-medium text-gray-700">Certificate of Fitness</span>
-              {getStatusBadge(cofDoc?.status)}
+              <span className="text-sm font-bold text-gray-700">Certificate of Fitness</span>
             </div>
+            {/* Status Badge */}
+            {getStatusBadge(cofDoc?.status)}
+            {/* Document Details */}
             {cofDoc ? (
-              <div className="text-xs text-gray-500 space-y-1">
-                <p>Number: {cofDoc.cofNumber || 'N/A'}</p>
-                <p>Expires: {cofDoc.cofExpiryDateFormatted || 'N/A'}</p>
-                {cofDoc.daysUntilExpiry !== undefined && cofDoc.daysUntilExpiry !== null && (
-                  <p className={cofDoc.daysUntilExpiry <= 14 ? 'text-red-600 font-medium' : cofDoc.daysUntilExpiry <= 60 ? 'text-amber-600' : ''}>
-                    {cofDoc.daysUntilExpiry > 0 ? `${cofDoc.daysUntilExpiry} days remaining` : 'Expired'}
-                  </p>
-                )}
-                {cofDoc.cofPictureUrl && (
-                  <a href={cofDoc.cofPictureUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
-                    View Document
-                  </a>
-                )}
-                {cofDoc.approvedAt && (
-                  <p className="text-green-600">
-                    Approved {new Date(cofDoc.approvedAt).toLocaleDateString()}
-                    {cofDoc.approvedByName && ` by ${cofDoc.approvedByName}`}
-                  </p>
-                )}
-                {cofDoc.rejectionReason && (
-                  <p className="text-red-600">Rejected: {cofDoc.rejectionReason}</p>
-                )}
+              <div className="flex items-start gap-4 pt-2">
+                <div className="min-w-0 flex-1 text-xs text-gray-500 space-y-2">
+                  {cofDoc.approvedAt && (
+                    <p className="text-green-600 font-bold">
+                      Approved {new Date(cofDoc.approvedAt).toLocaleDateString()}
+                      {cofDoc.approvedByName && ` by ${cofDoc.approvedByName}`}
+                    </p>
+                  )}
+                  {cofDoc.rejectionReason && (
+                    <p className="text-red-600 font-bold">Rejected: {cofDoc.rejectionReason}</p>
+                  )}
+                  <p>Number: {cofDoc.cofNumber || 'N/A'}</p>
+                  <p>Expires: {cofDoc.cofExpiryDateFormatted || 'N/A'}</p>
+                  {cofDoc.daysUntilExpiry !== undefined && cofDoc.daysUntilExpiry !== null && (
+                    <p className={cofDoc.daysUntilExpiry <= 14 ? 'text-red-600 font-medium' : cofDoc.daysUntilExpiry <= 60 ? 'text-amber-600' : ''}>
+                      {cofDoc.daysUntilExpiry > 0 ? `${cofDoc.daysUntilExpiry} days remaining` : 'Expired'}
+                    </p>
+                  )}
+                </div>
+                <div className="flex w-full max-w-[270px] flex-col items-start space-y-2">
+                  <DocumentPreview
+                    src={cofDoc.cofPictureUrl}
+                    alt="Certificate of Fitness preview"
+                    previewFailed={Boolean(documentPreviewFailures[cofDoc.id])}
+                    onError={() => markPreviewFailed(cofDoc.id)}
+                    frameClassName="w-full"
+                    aspectClassName="aspect-square"
+                    imageClassName="h-full w-full object-cover object-center"
+                  />
+                  <div className="flex flex-wrap items-center gap-4">
+                    {cofDoc.cofPictureUrl && (
+                      <a href={cofDoc.cofPictureUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline hover:underline">
+                        View Document
+                      </a>
+                    )}
+                  </div>
+                </div>
                 {renderDocActions(cofDoc)}
               </div>
             ) : (
-              <p className="text-xs text-gray-400">No COF document uploaded</p>
+              <p className="pt-2 text-xs text-gray-400">No COF document uploaded</p>
             )}
           </div>
 
           {/* Insurance Document */}
           <div className="p-3 bg-gray-50 rounded-lg">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-medium text-gray-700">Insurance Badge</span>
-              {getStatusBadge(insuranceDoc?.status)}
+              <span className="text-sm font-bold text-gray-700">Insurance Badge</span>
             </div>
+            {getStatusBadge(insuranceDoc?.status)}
             {insuranceDoc ? (
-              <div className="text-xs text-gray-500 space-y-1">
-                <p>Number: {insuranceDoc.insuranceNumber || 'N/A'}</p>
-                <p>Provider: {insuranceDoc.insuranceProviderDisplayName || insuranceDoc.insuranceProvider || 'N/A'}</p>
-                <p>Expires: {insuranceDoc.insuranceExpiryDateFormatted || 'N/A'}</p>
-                {insuranceDoc.daysUntilExpiry !== undefined && insuranceDoc.daysUntilExpiry !== null && (
-                  <p className={insuranceDoc.daysUntilExpiry <= 14 ? 'text-red-600 font-medium' : insuranceDoc.daysUntilExpiry <= 60 ? 'text-amber-600' : ''}>
-                    {insuranceDoc.daysUntilExpiry > 0 ? `${insuranceDoc.daysUntilExpiry} days remaining` : 'Expired'}
-                  </p>
-                )}
-                {insuranceDoc.insurancePictureUrl && (
-                  <a href={insuranceDoc.insurancePictureUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
-                    View Document
-                  </a>
-                )}
-                {insuranceDoc.approvedAt && (
-                  <p className="text-green-600">
-                    Approved {new Date(insuranceDoc.approvedAt).toLocaleDateString()}
-                    {insuranceDoc.approvedByName && ` by ${insuranceDoc.approvedByName}`}
-                  </p>
-                )}
-                {insuranceDoc.rejectionReason && (
-                  <p className="text-red-600">Rejected: {insuranceDoc.rejectionReason}</p>
-                )}
+              <div className="flex items-start gap-4 pt-2">
+                <div className="min-w-0 flex-1 text-xs text-gray-500 space-y-2">
+                  {insuranceDoc.approvedAt && (
+                    <p className="text-green-600 font-bold">
+                      Approved {new Date(insuranceDoc.approvedAt).toLocaleDateString()}
+                      {insuranceDoc.approvedByName && ` by ${insuranceDoc.approvedByName}`}
+                    </p>
+                  )}
+                  {insuranceDoc.rejectionReason && (
+                    <p className="text-red-600 font-bold">Rejected: {insuranceDoc.rejectionReason}</p>
+                  )}
+                  <p>Number: {insuranceDoc.insuranceNumber || 'N/A'}</p>
+                  <p>Provider: {insuranceDoc.insuranceProviderDisplayName || insuranceDoc.insuranceProvider || 'N/A'}</p>
+                  <p>Expires: {insuranceDoc.insuranceExpiryDateFormatted || 'N/A'}</p>
+                  {insuranceDoc.daysUntilExpiry !== undefined && insuranceDoc.daysUntilExpiry !== null && (
+                    <p className={insuranceDoc.daysUntilExpiry <= 14 ? 'text-red-600 font-medium' : insuranceDoc.daysUntilExpiry <= 60 ? 'text-amber-600' : ''}>
+                      {insuranceDoc.daysUntilExpiry > 0 ? `${insuranceDoc.daysUntilExpiry} days remaining` : 'Expired'}
+                    </p>
+                  )}
+                </div>
+                <div className="flex w-full max-w-[270px] flex-col items-start space-y-2">
+                  <DocumentPreview
+                    src={insuranceDoc.insurancePictureUrl}
+                    alt="Insurance document preview"
+                    previewFailed={Boolean(documentPreviewFailures[insuranceDoc.id])}
+                    onError={() => markPreviewFailed(insuranceDoc.id)}
+                    frameClassName="w-full"
+                    aspectClassName="aspect-square"
+                    imageClassName="h-full w-full object-cover object-center"
+                  />
+                  <div className="flex flex-wrap items-center gap-4">
+                    {insuranceDoc.insurancePictureUrl && (
+                      <a href={insuranceDoc.insurancePictureUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline hover:underline">
+                        View Document
+                      </a>
+                    )}
+                  </div>
+                </div>
                 {renderDocActions(insuranceDoc)}
               </div>
             ) : (
-              <p className="text-xs text-gray-400">No insurance document uploaded</p>
+              <p className="pt-2 text-xs text-gray-400">No insurance document uploaded</p>
             )}
           </div>
         </div>
 
         {/* Compliance Status Banner */}
         {vehicle.complianceStatus && vehicle.complianceStatus !== 'compliant' && (
-          <div className={`mt-3 p-2 rounded text-xs font-medium ${
+          <div className={`mt-3 px-3 py-2 rounded text-base font-medium ${
             vehicle.complianceStatus === 'documents_expired' 
               ? 'bg-red-100 text-red-700' 
               : vehicle.complianceStatus === 'documents_expiring'
               ? 'bg-amber-100 text-amber-700'
-              : 'bg-blue-100 text-blue-700'
+              : 'bg-red-100 text-red-700'
           }`}>
-            {vehicle.complianceStatus === 'documents_expired' && '⚠️ Documents expired - Driver cannot go online'}
-            {vehicle.complianceStatus === 'documents_expiring' && '⏰ Documents expiring soon - Renewal required'}
-            {vehicle.complianceStatus === 'pending_documents' && '📄 Documents pending review or missing'}
+            {vehicle.complianceStatus === 'documents_expired' && '⚠️  Documents expired - Driver cannot go online'}
+            {vehicle.complianceStatus === 'documents_expiring' && '⏰  Documents expiring soon - Renewal required'}
+            {vehicle.complianceStatus === 'pending_documents' && '📄  Documents pending review or missing'}
           </div>
         )}
       </div>
@@ -866,110 +1075,539 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
     capacity: 4,
   });
   const [error, setError] = useState('');
+  const [includeComplianceDocs, setIncludeComplianceDocs] = useState(false);
+  const [selectedMake, setSelectedMake] = useState('');
+  const [cofData, setCofData] = useState<VehicleDocumentRequest>({
+    documentType: 'cof',
+    cofNumber: '',
+    cofExpiryDate: '',
+    cofPictureUrl: '',
+  });
+  const [insuranceData, setInsuranceData] = useState<VehicleDocumentRequest>({
+    documentType: 'insurance',
+    insuranceNumber: '',
+    insuranceProvider: '',
+    insuranceExpiryDate: '',
+    insurancePictureUrl: '',
+  });
+  const [cofFile, setCofFile] = useState<File | null>(null);
+  const [insuranceFile, setInsuranceFile] = useState<File | null>(null);
+  const [cofUploadError, setCofUploadError] = useState('');
+  const [insuranceUploadError, setInsuranceUploadError] = useState('');
+  const cofInputRef = useRef<HTMLInputElement>(null);
+  const insuranceInputRef = useRef<HTMLInputElement>(null);
+  const makeMenu = useDropdownMenu();
+  const modelMenu = useDropdownMenu();
+  const colorMenu = useDropdownMenu();
+  const licensePlateColorMenu = useDropdownMenu();
+  const vehicleTypeMenu = useDropdownMenu();
+  const capacityMenu = useDropdownMenu();
+  const insuranceProviderMenu = useDropdownMenu();
+
+  const { data: insuranceCompanies = [] } = useQuery<InsuranceCompany[]>({
+    queryKey: ['insuranceCompanies'],
+    queryFn: async () => {
+      try {
+        return await getInsuranceCompanies();
+      } catch {
+        return getLocalInsuranceCompanies();
+      }
+    },
+    staleTime: 1000 * 60 * 60,
+  });
+
+  const carMakes = useMemo(() => getCarMakes(), []);
+  const carModels = useMemo(() => {
+    if (!selectedMake) return [];
+    return getModelsForMake(selectedMake);
+  }, [selectedMake]);
+
+  const makeOptions = carMakes.map((make) => ({ value: make.id, label: make.name }));
+  const modelOptions = carModels.map((model) => ({ value: model.displayName, label: model.displayName }));
+  const vehicleColorOptions = VEHICLE_COLORS.map((color) => ({ value: color, label: color }));
+  const insuranceProviderOptions = insuranceCompanies.map((company) => ({ value: company.code, label: company.displayName }));
+
+  const selectedMakeLabel = makeOptions.find((option) => option.value === selectedMake)?.label ?? 'Select Make';
+  const selectedModelLabel = modelOptions.find((option) => option.value === form.model)?.label ?? (selectedMake ? 'Select Model' : 'Select Make first');
+  const selectedColorLabel = vehicleColorOptions.find((option) => option.value === form.color)?.label ?? 'Select Color';
+  const licensePlateColorLabel = LICENSE_PLATE_COLOR_OPTIONS.find((option) => option.value === form.licensePlateColor)?.label ?? 'Black / Yellow';
+  const vehicleTypeLabel = VEHICLE_TYPE_OPTIONS.find((option) => option.value === form.vehicleType)?.label ?? 'Sedan';
+  const capacityLabel = PASSENGER_CAPACITY_OPTIONS.find((option) => option.value === String(form.capacity))?.label ?? '4 passengers';
+  const insuranceProviderLabel = insuranceProviderOptions.find((option) => option.value === (insuranceData.insuranceProvider || ''))?.label ?? 'Select Provider';
+
+  const validateAndSetFile = (
+    file: File | undefined,
+    setFile: (value: File | null) => void,
+    setFileError: (message: string) => void,
+    inputRef: { current: HTMLInputElement | null },
+  ) => {
+    setFileError('');
+
+    if (!file) {
+      setFile(null);
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setFileError('File size must be less than 10MB');
+      setFile(null);
+      if (inputRef.current) inputRef.current.value = '';
+      return;
+    }
+
+    const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
+    if (!validTypes.includes(file.type)) {
+      setFileError('Only images (JPEG, PNG, GIF, WebP) or PDF files are allowed');
+      setFile(null);
+      if (inputRef.current) inputRef.current.value = '';
+      return;
+    }
+
+    setFile(file);
+  };
+
+  const updateVehicleField = (field: keyof VehicleRequest, value: string | number) => {
+    setForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const handleMakeChange = (makeValue: string) => {
+    setSelectedMake(makeValue);
+    setForm((current) => ({
+      ...current,
+      make: makeValue,
+      model: '',
+    }));
+  };
+
+  const handleModelChange = (modelValue: string) => {
+    setForm((current) => {
+      const nextVehicle: VehicleRequest = {
+        ...current,
+        model: modelValue,
+      };
+
+      if (selectedMake && modelValue) {
+        const spec = findModelSpec(selectedMake, modelValue);
+        if (spec) {
+          const allowedVehicleTypes: Array<VehicleRequest['vehicleType']> = [
+            'compact',
+            'sedan',
+            'suv',
+            'van',
+            'truck',
+            'luxury',
+            'other',
+          ];
+          const normalizedVehicleType = String(spec.vehicleType).toLowerCase();
+          nextVehicle.vehicleType = allowedVehicleTypes.includes(normalizedVehicleType as VehicleRequest['vehicleType'])
+            ? (normalizedVehicleType as VehicleRequest['vehicleType'])
+            : 'other';
+          nextVehicle.capacity = spec.capacity;
+        }
+      }
+
+      return nextVehicle;
+    });
+  };
 
   const mutation = useMutation({
-    mutationFn: (data: VehicleRequest) => addVehicle(driverId, data),
-    onSuccess,
+    mutationFn: async (data: VehicleRequest) => {
+      const vehicle = await addVehicle(driverId, data);
+      const uploadFailures: string[] = [];
+
+      if (includeComplianceDocs) {
+        if (cofFile && cofData.cofNumber && cofData.cofExpiryDate) {
+          try {
+            await uploadVehicleComplianceDocument(vehicle.id, {
+              documentType: 'cof',
+              file: cofFile,
+              cofNumber: cofData.cofNumber,
+              cofExpiryDate: cofData.cofExpiryDate,
+            });
+          } catch (err) {
+            console.error('COF upload failed:', err);
+            uploadFailures.push('COF upload failed');
+          }
+        }
+
+        if (insuranceFile && insuranceData.insuranceNumber && insuranceData.insuranceProvider && insuranceData.insuranceExpiryDate) {
+          try {
+            await uploadVehicleComplianceDocument(vehicle.id, {
+              documentType: 'insurance',
+              file: insuranceFile,
+              insuranceNumber: insuranceData.insuranceNumber,
+              insuranceProvider: insuranceData.insuranceProvider,
+              insuranceExpiryDate: insuranceData.insuranceExpiryDate,
+            });
+          } catch (err) {
+            console.error('Insurance upload failed:', err);
+            uploadFailures.push('Insurance upload failed');
+          }
+        }
+      }
+
+      return { vehicle, uploadFailures };
+    },
+    onSuccess: ({ uploadFailures }) => {
+      if (uploadFailures.length > 0) {
+        window.alert(
+          `Vehicle added, but some compliance uploads failed. You can retry from the vehicle section.\n\n- ${uploadFailures.join(
+            '\n- '
+          )}`
+        );
+      }
+
+      onSuccess();
+    },
     onError: (err: Error) => setError(err.message),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+
+    if (!form.make || !form.model || !form.color) {
+      setError('Vehicle make, model and color are required when adding a vehicle.');
+      return;
+    }
+
+    if (includeComplianceDocs) {
+      const wantsCof = Boolean(cofData.cofNumber || cofData.cofExpiryDate || cofFile);
+      const wantsInsurance = Boolean(
+        insuranceData.insuranceNumber || insuranceData.insuranceProvider || insuranceData.insuranceExpiryDate || insuranceFile
+      );
+
+      if (wantsCof) {
+        if (!cofData.cofNumber || !cofData.cofExpiryDate) {
+          setError('COF number and expiry date are required when uploading COF.');
+          return;
+        }
+        if (!cofFile) {
+          setError('Please select a COF file to upload.');
+          return;
+        }
+        if (cofUploadError) {
+          setError(cofUploadError);
+          return;
+        }
+      }
+
+      if (wantsInsurance) {
+        if (!insuranceData.insuranceNumber || !insuranceData.insuranceProvider || !insuranceData.insuranceExpiryDate) {
+          setError('Insurance number, provider and expiry date are required when uploading Insurance.');
+          return;
+        }
+        if (!insuranceFile) {
+          setError('Please select an Insurance file to upload.');
+          return;
+        }
+        if (insuranceUploadError) {
+          setError(insuranceUploadError);
+          return;
+        }
+      }
+    }
+
     mutation.mutate(form);
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl shadow-xl max-w-lg w-full mx-4 p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Add Vehicle</h3>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+      <div className="mx-4 max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-4 shadow-xl">
+        <div className="mb-4">
+          <h3 className="text-base font-semibold text-gray-900">Add Vehicle</h3>
+          <p className="text-xs text-gray-600">Capture vehicle information and optionally upload compliance documents now.</p>
+        </div>
 
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+        {error ? (
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3">
             <p className="text-xs text-red-600">{error}</p>
           </div>
-        )}
+        ) : null}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Make</label>
-              <input
-                type="text"
-                required
-                value={form.make}
-                onChange={(e) => setForm({ ...form, make: e.target.value })}
-                className="input"
-              />
+          <div className="card">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-gray-900">Vehicle Information</h2>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Model</label>
-              <input
-                type="text"
-                required
-                value={form.model}
-                onChange={(e) => setForm({ ...form, model: e.target.value })}
-                className="input"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Year</label>
-              <input
-                type="number"
-                required
-                value={form.year}
-                onChange={(e) => setForm({ ...form, year: parseInt(e.target.value) })}
-                className="input"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Color</label>
-              <input
-                type="text"
-                required
-                value={form.color}
-                onChange={(e) => setForm({ ...form, color: e.target.value })}
-                className="input"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">License Plate</label>
-              <input
-                type="text"
-                required
-                value={form.licensePlate}
-                onChange={(e) => setForm({ ...form, licensePlate: e.target.value.toUpperCase() })}
-                className="input"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">License Plate Color</label>
-              <select
-                required
-                value={form.licensePlateColor}
-                onChange={(e) => setForm({ ...form, licensePlateColor: e.target.value as any })}
-                className="input"
-              >
-                <option value="blackyellow">Black / Yellow</option>
-                <option value="redwhite">Red / White</option>
-                <option value="blackwhite">Black / White</option>
-                <option value="bluewhite">Blue / White</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Type</label>
-              <select
-                value={form.vehicleType}
-                onChange={(e) => setForm({ ...form, vehicleType: e.target.value as any })}
-                className="input"
-              >
-                <option value="sedan">Sedan</option>
-                <option value="suv">SUV</option>
-                <option value="van">Van</option>
-                <option value="luxury">Luxury</option>
-              </select>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Make *</label>
+                <SelectorMenu
+                  menuRef={makeMenu.menuRef}
+                  isOpen={makeMenu.isOpen}
+                  selectedLabel={selectedMakeLabel}
+                  options={makeOptions}
+                  onToggle={makeMenu.toggleMenu}
+                  onSelect={(value) => {
+                    handleMakeChange(value);
+                    makeMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Model *</label>
+                <SelectorMenu
+                  menuRef={modelMenu.menuRef}
+                  isOpen={modelMenu.isOpen}
+                  selectedLabel={selectedModelLabel}
+                  options={modelOptions}
+                  onToggle={modelMenu.toggleMenu}
+                  onSelect={(value) => {
+                    handleModelChange(value);
+                    modelMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                  disabled={!selectedMake}
+                />
+                {!selectedMake ? <p className="mt-1 text-xs text-gray-400">Select a make first to see models</p> : null}
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Year *</label>
+                <input
+                  type="number"
+                  required
+                  value={form.year}
+                  onChange={(e) => updateVehicleField('year', parseInt(e.target.value, 10))}
+                  className="input"
+                  min={2000}
+                  max={new Date().getFullYear() + 1}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Color *</label>
+                <SelectorMenu
+                  menuRef={colorMenu.menuRef}
+                  isOpen={colorMenu.isOpen}
+                  selectedLabel={selectedColorLabel}
+                  options={vehicleColorOptions}
+                  onToggle={colorMenu.toggleMenu}
+                  onSelect={(value) => {
+                    updateVehicleField('color', value);
+                    colorMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">License Plate *</label>
+                <input
+                  type="text"
+                  required
+                  value={form.licensePlate}
+                  onChange={(e) => updateVehicleField('licensePlate', toUpperCase(e.target.value))}
+                  className="input"
+                  placeholder="ABC 123 GP"
+                />
+                <p className="mt-1 text-xs text-gray-400">Auto-formatted to UPPERCASE</p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">License Plate Color *</label>
+                <SelectorMenu
+                  menuRef={licensePlateColorMenu.menuRef}
+                  isOpen={licensePlateColorMenu.isOpen}
+                  selectedLabel={licensePlateColorLabel}
+                  options={LICENSE_PLATE_COLOR_OPTIONS}
+                  onToggle={licensePlateColorMenu.toggleMenu}
+                  onSelect={(value) => {
+                    updateVehicleField('licensePlateColor', value as VehicleRequest['licensePlateColor']);
+                    licensePlateColorMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Vehicle Type *</label>
+                <SelectorMenu
+                  menuRef={vehicleTypeMenu.menuRef}
+                  isOpen={vehicleTypeMenu.isOpen}
+                  selectedLabel={vehicleTypeLabel}
+                  options={VEHICLE_TYPE_OPTIONS}
+                  onToggle={vehicleTypeMenu.toggleMenu}
+                  onSelect={(value) => {
+                    updateVehicleField('vehicleType', value as VehicleRequest['vehicleType']);
+                    vehicleTypeMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
+                {selectedMake && form.model ? <p className="mt-1 text-xs text-green-600">Auto-selected based on model</p> : null}
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Passenger Capacity *</label>
+                <SelectorMenu
+                  menuRef={capacityMenu.menuRef}
+                  isOpen={capacityMenu.isOpen}
+                  selectedLabel={capacityLabel}
+                  options={PASSENGER_CAPACITY_OPTIONS}
+                  onToggle={capacityMenu.toggleMenu}
+                  onSelect={(value) => {
+                    updateVehicleField('capacity', parseInt(value, 10));
+                    capacityMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
+                {selectedMake && form.model ? <p className="mt-1 text-xs text-green-600">Auto-selected based on model</p> : null}
+              </div>
             </div>
           </div>
-          <div className="flex justify-end gap-2 pt-4">
+
+          <div className="card">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-semibold text-gray-900">Compliance Documents</h2>
+                <p className="text-xs text-gray-500">Certificate of Fitness & Insurance Badge</p>
+              </div>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeComplianceDocs}
+                  onChange={(e) => setIncludeComplianceDocs(e.target.checked)}
+                  className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
+                />
+                <span className="text-xs text-gray-600">Add documents now</span>
+              </label>
+            </div>
+
+            {includeComplianceDocs ? (
+              <div className="space-y-6">
+                <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                  <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-gray-900">
+                    <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Certificate of Fitness (COF)
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">COF Number</label>
+                      <input
+                        type="text"
+                        value={cofData.cofNumber || ''}
+                        onChange={(e) => setCofData((current) => ({ ...current, cofNumber: toUpperCase(e.target.value) }))}
+                        className="input"
+                        placeholder="COF-123456"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">COF Expiry Date</label>
+                      <input
+                        type="date"
+                        value={cofData.cofExpiryDate || ''}
+                        onChange={(e) => setCofData((current) => ({ ...current, cofExpiryDate: e.target.value }))}
+                        className="input"
+                        min={new Date().toISOString().split('T')[0]}
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">COF File (Image or PDF)</label>
+                      <input
+                        ref={cofInputRef}
+                        type="file"
+                        accept="image/*,application/pdf"
+                        onChange={(e) =>
+                          validateAndSetFile(
+                            e.target.files?.[0],
+                            setCofFile,
+                            setCofUploadError,
+                            cofInputRef,
+                          )
+                        }
+                        className="input"
+                      />
+                      {cofUploadError ? <p className="mt-1 text-xs text-red-600">{cofUploadError}</p> : null}
+                      <p className="mt-1 text-xs text-gray-500">This will be uploaded after the vehicle is created.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                  <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-gray-900">
+                    <svg className="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    Insurance Badge
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Insurance Number</label>
+                      <input
+                        type="text"
+                        value={insuranceData.insuranceNumber || ''}
+                        onChange={(e) => setInsuranceData((current) => ({ ...current, insuranceNumber: toUpperCase(e.target.value) }))}
+                        className="input"
+                        placeholder="INS-123456"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Insurance Provider</label>
+                      <SelectorMenu
+                        menuRef={insuranceProviderMenu.menuRef}
+                        isOpen={insuranceProviderMenu.isOpen}
+                        selectedLabel={insuranceProviderLabel}
+                        options={insuranceProviderOptions}
+                        onToggle={insuranceProviderMenu.toggleMenu}
+                        onSelect={(value) => {
+                          setInsuranceData((current) => ({ ...current, insuranceProvider: value }));
+                          insuranceProviderMenu.closeMenu();
+                        }}
+                        wrapperClassName="w-full"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Insurance Expiry Date</label>
+                      <input
+                        type="date"
+                        value={insuranceData.insuranceExpiryDate || ''}
+                        onChange={(e) => setInsuranceData((current) => ({ ...current, insuranceExpiryDate: e.target.value }))}
+                        className="input"
+                        min={new Date().toISOString().split('T')[0]}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Insurance File (Image or PDF)</label>
+                      <input
+                        ref={insuranceInputRef}
+                        type="file"
+                        accept="image/*,application/pdf"
+                        onChange={(e) =>
+                          validateAndSetFile(
+                            e.target.files?.[0],
+                            setInsuranceFile,
+                            setInsuranceUploadError,
+                            insuranceInputRef,
+                          )
+                        }
+                        className="input"
+                      />
+                      {insuranceUploadError ? <p className="mt-1 text-xs text-red-600">{insuranceUploadError}</p> : null}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                  <p className="text-xs text-amber-800">
+                    <strong>Note:</strong> Documents added here will require admin approval before the driver can go online.
+                    Drivers must have valid COF and Insurance documents to accept rides.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-gray-500">
+                Compliance documents can be added later. Drivers cannot go online until documents are uploaded and approved.
+              </p>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={onClose} className="btn-secondary">
               Cancel
             </button>

@@ -107,7 +107,7 @@ export default function VehicleApprovalsPage() {
   const currentRequests = activeTab === 'pending' ? pendingRequests : reviewedRequests;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
       <div>
         <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Vehicle Requests</h1>
@@ -115,11 +115,11 @@ export default function VehicleApprovalsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="mb-6">
-        <div className="flex gap-3 pb-3">
+      <div className="mb-4">
+        <div className="flex gap-4">
           <button
             onClick={() => setActiveTab('pending')}
-            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
+            className={`inline-flex items-center rounded-full border px-4 h-12 font-medium text-xs transition-colors ${
               activeTab === 'pending'
                 ? 'border-primary-600 bg-primary-50 text-primary-700'
                 : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
@@ -127,14 +127,14 @@ export default function VehicleApprovalsPage() {
           >
             Pending
             {pendingRequests && pendingRequests.length > 0 && (
-              <span className="ml-2 bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full text-xs">
+              <span className={`ml-2 inline-flex items-center justify-center ${pendingRequests.length > 9 ? 'px-2 h-5' : 'w-5 h-5'} text-sm font-bold leading-none text-white bg-green-500 rounded-full`}>
                 {pendingRequests.length}
               </span>
             )}
           </button>
           <button
             onClick={() => setActiveTab('reviewed')}
-            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
+            className={`inline-flex items-center rounded-full border px-4 h-12 font-medium text-xs transition-colors ${
               activeTab === 'reviewed'
                 ? 'border-primary-600 bg-primary-50 text-primary-700'
                 : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
@@ -185,7 +185,7 @@ export default function VehicleApprovalsPage() {
           {currentRequests.map((request) => (
             <div
               key={request.id}
-              className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-md transition-shadow"
+              className="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow"
             >
               <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                 {/* Request info */}
@@ -320,7 +320,7 @@ export default function VehicleApprovalsPage() {
       {/* Reject Modal */}
       {showRejectModal && selectedRequest && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-6">
+          <div className="bg-white rounded-xl max-w-md w-full p-4">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Reject Request</h3>
             <p className="text-xs text-gray-600 mb-4">
               Please provide a reason for rejecting this {selectedRequest.requestType} request from{' '}

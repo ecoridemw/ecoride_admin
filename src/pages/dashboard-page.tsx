@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
 import {
   Area,
   AreaChart,
@@ -73,6 +73,13 @@ function formatDashboardMetricValue(metric: DashboardChartMetric, value: number,
   return safeValue.toLocaleString('en-US', {
     maximumFractionDigits: 0,
   });
+}
+
+function getDashboardPercentColor(value: number): string {
+  const clampedValue = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
+  const hue = (clampedValue / 100) * 120;
+
+  return `hsl(${hue} 72% 42%)`;
 }
 
 function getDashboardAxisLambda(maxValue: number): number {
@@ -165,7 +172,7 @@ export default function DashboardPage() {
       .toString()
       .replace(/_/g, ' ')
       .trim()
-      .replace(/\b\w/g, (c: string) => c.toUpperCase());
+      .replace(/\b\w/g, (c: string) => c.charAt(0).toUpperCase() + c.slice(1));
   };
 
   const cancelRideMutation = useMutation({
@@ -233,6 +240,11 @@ export default function DashboardPage() {
   });
 
   const chartDaysLabel = chartData?.days ?? chartDays;
+
+  const navigate = useNavigate();
+  const handleClick = (internalRoute: string) => {
+    navigate(internalRoute);
+  }
 
   const chartMetricConfig = useMemo(() => {
     const buildConfig = (
@@ -326,12 +338,12 @@ export default function DashboardPage() {
   const approvalBreakdown = charts?.driversByApprovalStatus ?? [];
   const approvalTotal = approvalBreakdown.reduce((sum, p) => sum + (p.value ?? 0), 0);
   const approvedCount = approvalBreakdown.find((p) => String(p.category).toLowerCase().includes('approved'))?.value ?? 0;
-  const approvedPct = approvalTotal > 0 ? Math.round((approvedCount / approvalTotal) * 100) : 0;
+  const approvedPct: number = approvalTotal > 0 ? parseFloat(((approvedCount / approvalTotal) * 100).toFixed(1)) : 0;
 
   const feeBreakdown = charts?.driversByRegistrationFeeStatus ?? [];
   const feeTotal = feeBreakdown.reduce((sum, p) => sum + (p.value ?? 0), 0);
   const paidCount = feeBreakdown.find((p) => String(p.category).toLowerCase().includes('paid'))?.value ?? 0;
-  const paidPct = feeTotal > 0 ? Math.round((paidCount / feeTotal) * 100) : 0;
+  const paidPct: number = feeTotal > 0 ? parseFloat(((paidCount / feeTotal) * 100).toFixed(1)) : 0;
 
   if (isLoading) {
     return (
@@ -352,72 +364,21 @@ export default function DashboardPage() {
   return (
     <div>
       <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Dashboard</h1>
-      <p className="text-xs text-gray-600 mb-6">
+      <p className="text-xs text-gray-600 mb-4">
         Visualise and monitor driver activity and performance
       </p>
 
       {/* Operational Health (Daily Pulse) */}
-      <div className="mb-6">
-        <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-6">Operational Health (Daily Pulse)</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-          <div className="bg-white border border-gray-200 p-4">
-            <div className="text-xs font-semibold text-gray-500 uppercase">Rider : Driver Ratio</div>
-            <div className="mt-1 text-xl font-bold text-gray-900">
-              {pulse?.riderToDriverRatio === null || pulse?.riderToDriverRatio === undefined
-                ? '—'
-                : `${pulse.riderToDriverRatio.toFixed(2)}x`}
-            </div>
-            <div className="mt-1 text-xs text-gray-500">
-              {pulse ? `${pulse.activeRidersToday} active riders / ${pulse.onlineDrivers} online drivers` : '—'}
-            </div>
-          </div>
-
-          <div className="bg-white border border-gray-200 p-4">
-            <div className="text-xs font-semibold text-gray-500 uppercase">Fulfillment Rate Today</div>
-            <div className="mt-1 text-xl font-bold text-gray-900">
-              {pulse ? `${pulse.fulfillmentRateTodayPercent.toFixed(0)}%` : '—'}
-            </div>
-            <div className="mt-1 text-xs text-gray-500">
-              {pulse ? `${pulse.totalRidesCompletedToday} completed / ${pulse.totalRidesRequestedToday} requested` : '—'}
-            </div>
-          </div>
-
-          <div className="bg-white border border-gray-200 p-4">
-            <div className="text-xs font-semibold text-gray-500 uppercase">Average Wait Time (ETA)</div>
-            <div className="mt-1 text-xl font-bold text-gray-900">
-              {pulse?.averageWaitTimeMinutesToday === null || pulse?.averageWaitTimeMinutesToday === undefined
-                ? '—'
-                : `${pulse.averageWaitTimeMinutesToday.toFixed(0)}m`}
-            </div>
-          </div>
-
-          <div className="bg-white border border-gray-200 p-4">
-            <div className="text-xs font-semibold text-gray-500 uppercase">Total KM Driven</div>
-            <div className="mt-1 text-xl font-bold text-gray-900">
-              {pulse ? `${pulse.totalKilometresDrivenToday.toFixed(1)} km` : '—'}
-            </div>
-            <div className="mt-1 text-xs text-gray-500">
-              {pulse ? `All-time: ${pulse.totalKilometresDrivenAllTime.toFixed(0)} km` : '—'}
-            </div>
-          </div>
-
-          <div className="bg-white border border-gray-200 p-4">
-            <div className="text-xs font-semibold text-gray-500 uppercase">Total Hours Logged (Today)</div>
-            <div className="mt-1 text-xl font-bold text-gray-900">
-              {pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}
-            </div>
-            <div className="mt-1 text-xs text-gray-500">
-              Online: {pulse?.onlineHoursToday === null || pulse?.onlineHoursToday === undefined ? '—' : `${pulse.onlineHoursToday.toFixed(1)}h`} · On Trip: {pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}
-            </div>
-          </div>
-        </div>
+      <div className="mb-4">
+        <h2 className="text-sm font-semibold text-gray-900 tracking-wide mb-3">Operational Health (Daily Pulse)</h2>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      {/* Earnings Today with trend sparkline */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <div className="bg-white border border-gray-200 p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Rides Today</h3>
+              <h3 className="text-xs font-semibold text-gray-500 mb-2">Rides Today</h3>
               <div className="inline-flex items-center border border-gray-200 bg-white p-1 mb-2">
                 {dayOptions.map((d) => (
                   <button
@@ -460,7 +421,7 @@ export default function DashboardPage() {
         <div className="bg-white border border-gray-200 p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Earnings Today</h3>
+              <h3 className="text-xs font-semibold text-gray-500 mb-2">Earnings Today</h3>
               <div className="inline-flex items-center border border-gray-200 bg-white p-1 mb-2">
                 {dayOptions.map((d) => (
                   <button
@@ -502,7 +463,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
         {chartData && (
           <div className="admin-table-shell lg:col-span-12 overflow-hidden bg-white">
             <div className="flex flex-col gap-5 border-b border-gray-200 p-4 sm:flex-row sm:items-start sm:justify-between">
@@ -649,7 +610,7 @@ export default function DashboardPage() {
 
         {/* <div className="bg-white border border-gray-200 p-4 lg:col-span-8">
           <div className="flex items-start justify-between gap-3 mb-4">
-            <h2 className="text-xs font-semibold text-gray-500 uppercase">Live Map</h2>
+            <h2 className="text-xs font-semibold text-gray-500 ">Live Map</h2>
             <div className="text-xs text-gray-500">Drivers & surge visualization</div>
           </div>
           <div className="mb-4 flex items-center gap-2">
@@ -683,39 +644,116 @@ export default function DashboardPage() {
       </div>
 
       {/* Hotspot Heatmap */}
-      <div className="mb-6">
+      <div className="mb-4 space-y-4">
         <HotspotHeatmap 
           defaultCenter={mapCenters[mapCity]} 
           defaultZoom={12} 
         />
-      </div>
 
-      {/* Summary KPIs (replace 100% pie charts) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="bg-white border border-gray-200 p-4">
-          <div className="text-xs font-semibold text-gray-500 uppercase">Driver Approvals</div>
-          <div className="mt-2 text-xl font-bold text-gray-900">Total Drivers: {stats?.totalDrivers ?? 0}</div>
-          <div className={`mt-2 text-xs font-medium ${approvedPct === 100 ? 'text-green-600' : 'text-gray-700'}`}>
-            Status: {approvedPct}% Approved
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+          {/* <div className="bg-white border border-gray-200 p-4"> */}
+          <div className="admin-panel flex flex-col justify-center p-4">
+            <div className="text-xs font-semibold text-gray-500">
+              Rider : Driver Ratio
+            </div>
+            <div className="text-xl font-bold text-gray-900">
+              {pulse?.riderToDriverRatio === null || pulse?.riderToDriverRatio === undefined
+                ? '—'
+                : `${pulse.riderToDriverRatio.toFixed(2)}x`}
+            </div>
+            <div className="text-xs text-gray-500">
+              {pulse ? `${pulse.activeRidersToday} riders / ${pulse.onlineDrivers} online drivers` : '—'}
+            </div>
           </div>
-          <div className="mt-1 text-xs text-gray-500">
-            Pending approvals: {stats?.pendingApprovalCount ?? 0}
+
+          <div className="admin-panel flex flex-col justify-center p-4">
+            <div className="text-xs font-semibold text-gray-500">Fulfillment Rate Today</div>
+            <div className="text-xl font-bold text-gray-900">
+              {pulse ? `${pulse.fulfillmentRateTodayPercent.toFixed(0)}%` : '—'}
+            </div>
+            <div className="text-xs text-gray-500">
+              {pulse ? `${pulse.totalRidesCompletedToday} completed / ${pulse.totalRidesRequestedToday} requested` : '—'}
+            </div>
+          </div>
+
+          <div className="admin-panel flex flex-col justify-center p-4">
+            <div className="text-xs font-semibold text-gray-500">Average Wait Time (ETA)</div>
+            <div className="text-xl font-bold text-gray-900">
+              {pulse?.averageWaitTimeMinutesToday === null || pulse?.averageWaitTimeMinutesToday === undefined
+                ? '—'
+                : `${pulse.averageWaitTimeMinutesToday.toFixed(0)}m`}
+            </div>
+            <div className="text-xs text-gray-500">
+              {pulse ? `Online drivers: ${pulse.onlineDrivers}` : '—'}
+            </div>
+          </div>
+
+          <div className="admin-panel flex flex-col justify-center p-4">
+            <div className="text-xs font-semibold text-gray-500">Total KM Driven</div>
+            <div className="text-xl font-bold text-gray-900">
+              {pulse ? `${pulse.totalKilometresDrivenToday.toFixed(1)} km` : '—'}
+            </div>
+            <div className="text-xs text-gray-500">
+              {pulse ? `All-time: ${pulse.totalKilometresDrivenAllTime.toFixed(0)} km` : '—'}
+            </div>
+          </div>
+
+          <div className="admin-panel flex flex-col justify-center p-4">
+            <div className="text-xs font-semibold text-gray-500">Total Hours Logged (Today)</div>
+            <div className="text-xl font-bold text-gray-900">
+              {pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}
+            </div>
+            <div className="text-xs text-gray-500">
+              Online: {pulse?.onlineHoursToday === null || pulse?.onlineHoursToday === undefined ? '—' : `${pulse.onlineHoursToday.toFixed(1)}h`} · On Trip: {pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}
+            </div>
           </div>
         </div>
-        <div className="bg-white border border-gray-200 p-4">
-          <div className="text-xs font-semibold text-gray-500 uppercase">Registration Fees</div>
-          <div className="mt-2 text-xl font-bold text-gray-900">Total Drivers: {stats?.totalDrivers ?? 0}</div>
-          <div className={`mt-2 text-xs font-medium ${paidPct === 100 ? 'text-green-600' : 'text-gray-700'}`}>
-            Status: {paidPct}% Paid
+      </div>
+
+     {/* Summary KPIs (replace 100% pie charts) */}
+      <div className="grid gap-4 mb-4">
+        <div className="bg-white border border-gray-200 p-4 flex flex-row items-start justify-between gap-4">
+          <div>
+            <div className="text-xs font-semibold text-gray-500">Driver Approvals</div>
+            <div className="gap-4">
+              <span className="text-2xl font-bold" style={{ color: getDashboardPercentColor(approvedPct) }}>
+                {approvedPct}% 
+              </span>
+              <span className="pl-1 text-base text-gray-900">
+                Approved
+              </span>
+            </div>
+            {/* <div className="text-xs font-bold text-gray-900">Total Drivers: {stats?.totalDrivers ?? 0}</div> */}
+            <div className="text-xs font-semibold text-gray-500">
+              Pending approvals: {stats?.pendingApprovalCount ?? 0}
+            </div>
           </div>
-          <div className="mt-1 text-xs text-gray-500">Use breakdown charts when there’s a real split.</div>
+
+          <div className="flex flex-col justify-end items-end">
+            <div className="text-xs font-semibold text-gray-500">Registration Fees</div>
+            <div className="gap-4">
+              <span className="pr-1 text-base text-gray-900">
+                Paid
+              </span>
+              <span className="text-2xl font-bold" style={{ color: getDashboardPercentColor(paidPct) }}>
+                {paidPct}% 
+              </span>
+            </div>
+            <div className="text-xs font-semibold text-gray-500">Total Drivers: {stats?.totalDrivers ?? 0}</div>
+            {/* <div className="mt-1 text-xs text-gray-500">Use breakdown charts when there’s a real split.</div> */}
+          </div>
         </div>
       </div>
 
       {/* Growth & Finance */}
-      <div className="mb-6">
+      <div className="mb-4">
         <div className="flex items-start justify-between gap-3 mb-4">
-          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Growth &amp; Finance</h2>
+          <div>
+            <h2 className="text-xs font-semibold text-gray-900 tracking-wide">Growth Metrics</h2>
+            <p className="text-xs text-gray-600">
+              Visualize growth metrucs
+            </p>
+          </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -749,9 +787,9 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white border border-gray-200 p-4">
-            <div className="text-xs font-semibold text-gray-500 uppercase">Acquisition Funnel ({growthDays}d)</div>
+            <div className="text-xs font-semibold text-gray-500 ">Acquisition Funnel ({growthDays}d)</div>
             <div className="mt-3 space-y-2 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-gray-600">New Riders</span>
@@ -769,7 +807,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="bg-white border border-gray-200 p-4">
-            <div className="text-xs font-semibold text-gray-500 uppercase">ARPU ({growthDays}d)</div>
+            <div className="text-xs font-semibold text-gray-500 ">ARPU ({growthDays}d)</div>
             <div className="mt-3 space-y-2 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-gray-600">Rider</span>
@@ -787,7 +825,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="bg-white border border-gray-200 p-4">
-            <div className="text-xs font-semibold text-gray-500 uppercase">Churn Rate ({growthDays}d)</div>
+            <div className="text-xs font-semibold text-gray-500 ">Churn Rate ({growthDays}d)</div>
             <div className="mt-3 space-y-2 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-gray-600">Rider</span>
@@ -805,7 +843,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="bg-white border border-gray-200 p-4">
-            <div className="text-xs font-semibold text-gray-500 uppercase">CAC ({growthDays}d)</div>
+            <div className="text-xs font-semibold text-gray-500 ">CAC ({growthDays}d)</div>
             <div className="mt-1 text-xl font-bold text-gray-900">
               {formatMKDecimal(growth?.cacMwk)}
             </div>
@@ -814,19 +852,30 @@ export default function DashboardPage() {
       </div>
 
       {/* Promotional Impact */}
-      <div className="mb-6">
+      <div className="mb-4">
         <div className="flex items-start justify-between gap-3 mb-4">
-          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Promotional Impact ({promoStatsDays}d)</h2>
-          <Link 
-            to="/promotions" 
-            className="text-xs text-[#FF0000] hover:underline"
-          >
-            Manage Promotions →
-          </Link>
+          <div>
+            <h2 className="text-xs font-semibold text-gray-900 tracking-wide">Promotional Impact ({promoStatsDays}d)</h2>
+            <p className="text-xs text-gray-600">
+              Monitor the impact of promotions on earnings and ride volume
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={isExportingGrowth}
+              onClick={async () => {
+                handleClick("/promotions")
+              }}
+            >
+              Manage Promotions →
+            </button>
+          </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white border border-gray-200 p-4">
-            <div className="text-xs font-semibold text-gray-500 uppercase">Total Redemptions</div>
+            <div className="text-xs font-semibold text-gray-500 ">Total Redemptions</div>
             <div className="mt-1 text-xl font-bold text-gray-900">
               {promoStats?.totalRedemptions ?? 0}
             </div>
@@ -834,7 +883,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="bg-white border border-gray-200 p-4">
-            <div className="text-xs font-semibold text-gray-500 uppercase">Total Discounts Given</div>
+            <div className="text-xs font-semibold text-gray-500 ">Total Discounts Given</div>
             <div className="mt-1 text-xl font-bold text-[#FF0000]">
               -{formatMK(promoStats?.totalDiscountMwk ?? 0)}
             </div>
@@ -842,7 +891,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="bg-white border border-gray-200 p-4">
-            <div className="text-xs font-semibold text-gray-500 uppercase">Original Fares</div>
+            <div className="text-xs font-semibold text-gray-500 ">Original Fares</div>
             <div className="mt-1 text-xl font-bold text-gray-900">
               {formatMK(promoStats?.totalOriginalFareMwk ?? 0)}
             </div>
@@ -850,7 +899,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="bg-white border border-gray-200 p-4">
-            <div className="text-xs font-semibold text-gray-500 uppercase">Actual Earnings</div>
+            <div className="text-xs font-semibold text-gray-500 ">Actual Earnings</div>
             <div className="mt-1 text-xl font-bold text-green-600">
               {formatMK(promoStats?.totalActualFareMwk ?? 0)}
             </div>
@@ -861,7 +910,7 @@ export default function DashboardPage() {
         {/* Top Promos Table */}
         {promoStats?.topPromos && promoStats.topPromos.length > 0 && (
           <div className="admin-table-shell mt-4 p-4">
-            <h3 className="text-xs font-semibold text-gray-500 uppercase mb-3">Top Promotions</h3>
+            <h3 className="text-xs font-semibold text-gray-500  mb-3">Top Promotions</h3>
             <div className="overflow-x-auto">
               <table className="min-w-full text-xs">
                 <thead>
@@ -888,87 +937,15 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {/* Alerts */}
-      {((stats?.pendingApprovalCount ?? 0) > 0 || (stats?.pendingKycCount ?? 0) > 0 || (stats?.expiringLicensesCount ?? 0) > 0) && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          {(stats?.pendingApprovalCount ?? 0) > 0 && (
-            <Link to="/pending-approvals" className="bg-white border border-gray-200 border-l-4 border-l-orange-400 p-4 hover:shadow-md transition-shadow">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-orange-100 relative">
-                  <svg className="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
-                    />
-                  </svg>
-                  <span className="absolute -top-2 -right-2 bg-orange-500 text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full">
-                    {stats?.pendingApprovalCount}
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-xs font-medium text-gray-900">Pending Approvals</h3>
-                  <p className="text-xs text-gray-500">{stats?.pendingApprovalCount} drivers awaiting review</p>
-                </div>
-              </div>
-            </Link>
-          )}
-          {(stats?.pendingKycCount ?? 0) > 0 && (
-            <div className="bg-white border border-gray-200 border-l-4 border-l-yellow-400 p-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-yellow-100">
-                  <svg className="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                    />
-                  </svg>
-                  <span className="absolute -top-2 -right-2 bg-yellow-500 text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full">
-                    {stats?.pendingKycCount}
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-xs font-medium text-gray-900">Pending KYC</h3>
-                  <p className="text-xs text-gray-500">{stats?.pendingKycCount} drivers need verification</p>
-                </div>
-              </div>
-            </div>
-          )}
-          {(stats?.expiringLicensesCount ?? 0) > 0 && (
-            <div className="bg-white border border-gray-200 border-l-4 border-l-[#FF0000] p-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-red-100">
-                  <svg className="w-5 h-5 text-[#FF0000]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="text-xs font-medium text-gray-900">Expiring Licenses</h3>
-                  <p className="text-xs text-gray-500">{stats?.expiringLicensesCount} licenses expire in 30 days</p>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
       {/* Live Activity */}
       <div className="admin-table-shell p-4">
-        <h2 className="text-xs font-semibold text-gray-500 uppercase mb-4">Live Activity</h2>
+        <h2 className="text-xs font-semibold text-gray-500  mb-4">Live Activity</h2>
 
         {liveRides?.rides && liveRides.rides.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="min-w-full text-xs">
               <thead>
-                <tr className="text-left text-xs font-semibold text-gray-500 uppercase border-b border-gray-200">
+                <tr className="text-left text-xs font-semibold text-gray-500  border-b border-gray-200">
                   <th className="py-2 pr-4">Rider</th>
                   <th className="py-2 pr-4">Driver</th>
                   <th className="py-2 pr-4">Status</th>
