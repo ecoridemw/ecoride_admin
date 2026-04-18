@@ -211,7 +211,7 @@ export default function CorporateAdminRidesPage() {
               desktop={
                 <div className="overflow-x-auto">
                   <table className="w-full">
-                    <thead className="bg-gray-50">
+                    <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
                       <tr>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Requested</th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Completed</th>

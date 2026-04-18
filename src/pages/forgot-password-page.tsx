@@ -5,7 +5,6 @@ import { clearAdminSessionStorage, requestAdminPasswordResetOtp, resetAdminPassw
 import { useAuth } from '../context/auth-context';
 import { getPasswordStrengthUI } from '../utils/password-strength';
 import logo from '@/assets/ecoride.svg';
-import background from '@/assets/background.png';
 import { EcorideEmailIcon, EcoridePasswordIcon, 
     EcoridePinIcon, EcorideFieldOnIcon, EcorideFieldOffIcon,
     EcorideBackButtonIcon } from '@/icons-barrel';
@@ -176,12 +175,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
-      <div className="fixed inset-0 z-0 pointer-events-none">
-        <img src={background} alt="" className="w-full h-full object-cover" aria-hidden="true" />
-      </div>
-
-      <div className="relative z-10 min-h-screen lg:flex flex">
+      <div className="min-h-screen lg:flex flex">
         <div className="hidden lg:flex lg:w-[42%] p-10 xl:p-12 flex-col justify-between relative overflow-hidden">
           <div className="relative z-10">
             <div className="flex items-center gap-4 mb-6">
@@ -217,7 +211,7 @@ export default function ForgotPasswordPage() {
           </div>
 
           <div className="relative z-10">
-            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.1.1. All rights reserved.</p>
+            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.1.2. All rights reserved.</p>
           </div>
         </div>
 
@@ -423,10 +417,9 @@ export default function ForgotPasswordPage() {
               )}
             </div>
 
-            {/* <p className="mt-5 text-center text-base text-white/80">Ecoride Admin Portal v0.9.1.1</p> */}
+            {/* <p className="mt-5 text-center text-base text-white/80">Ecoride Admin Portal v0.9.1.2</p> */}
           </div>
         </div>
       </div>
-    </div>
   );
 }

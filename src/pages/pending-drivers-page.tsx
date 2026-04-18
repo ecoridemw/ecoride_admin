@@ -182,13 +182,13 @@ export default function PendingDriversPage() {
         href={href!}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 transition-colors hover:border-primary-300 hover:bg-primary-100"
+        className="inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 transition-colors hover:border-primary-300 hover:bg-primary-100 dark:border-[var(--admin-dark-border)] dark:bg-transparent dark:text-white dark:hover:bg-white/5"
       >
         {label}
       </a>
     ) : (
       <span
-        className="inline-flex cursor-not-allowed items-center rounded-full border border-gray-200 bg-gray-100 px-3 py-1 text-xs font-medium text-gray-400"
+        className="inline-flex cursor-not-allowed items-center rounded-full border border-gray-200 bg-gray-100 px-3 py-1 text-xs font-medium text-gray-400 dark:border-[var(--admin-dark-border)] dark:bg-transparent dark:text-white/60"
         aria-disabled="true"
       >
         {label}

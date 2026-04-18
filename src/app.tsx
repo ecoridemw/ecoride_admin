@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/auth-context';
 import { SignalRProvider } from './context/signal-r-context';
+import AuthLayout from './components/auth-layout';
 import Layout from './components/layout';
 import LoginPage from './pages/login-page';
 import ForgotPasswordPage from './pages/forgot-password-page';
@@ -66,8 +67,10 @@ function RoleBasedDashboard() {
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route element={<AuthLayout />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      </Route>
       <Route
         path="/"
         element={

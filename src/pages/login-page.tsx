@@ -4,7 +4,6 @@ import OtpCodeInput, { OTP_LENGTH, formatOtpCountdown } from '../components/otp-
 import { useAuth } from '../context/auth-context';
 import type { AdminLoginChallenge } from '../types';
 import logo from '@/assets/ecoride.svg';
-import background from '@/assets/background.png';
 import { EcorideEmailIcon, 
   EcoridePasswordIcon, EcorideNotificationsActiveIcon,
   EcorideFieldOnIcon, EcorideFieldOffIcon,
@@ -196,19 +195,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
-      {/* Background layer */}
-      <div className="fixed inset-0 z-0 pointer-events-none">
-        <img
-          src={background}
-          alt=""
-          className="w-full h-full object-cover"
-          aria-hidden="true"
-        />
-      </div>
-
-      {/* Foreground layer */}
-      <div className="relative z-10 min-h-screen lg:flex flex">
+      <div className="min-h-screen lg:flex flex">
         {/* Left Panel - Branding */}
         <div className="hidden lg:flex lg:w-[42%] p-10 xl:p-12 flex-col justify-between relative overflow-hidden">
 
@@ -258,7 +245,7 @@ export default function LoginPage() {
           </div>
 
           <div className="relative z-10">
-            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.1.1. All rights reserved.</p>
+            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.1.2. All rights reserved.</p>
           </div>
         </div>
 
@@ -304,7 +291,7 @@ export default function LoginPage() {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-2">
+              <form onSubmit={handleSubmit} className="space-y-4">
                 {loginChallenge ? (
                   <>
                     <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-4">
@@ -457,6 +444,5 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
-    </div>
   );
 }

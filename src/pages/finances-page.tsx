@@ -121,6 +121,9 @@ const pieColors: Record<string, string> = {
   full_fare: '#4CAF50',
 };
 
+const financeSelectedPillClass = 'rounded-full border border-primary-600 bg-primary-50 text-primary-700 dark:border-primary-500/20 dark:bg-primary-500/20 dark:text-primary-200';
+const financeUnselectedPillClass = 'rounded-full border border-transparent bg-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900 dark:text-white/60 dark:hover:border-[var(--admin-dark-border)] dark:hover:bg-white/5 dark:hover:text-white';
+
 function getInitialDateRange() {
   const end = new Date();
   const start = new Date(end);
@@ -174,14 +177,14 @@ function getMetric(metrics: FinanceOverviewMetric[], key: string) {
 
 function getDeltaClasses(deltaPercent: number) {
   if (deltaPercent > 0) {
-    return 'bg-green-50 text-green-700 border border-green-200';
+    return 'border border-green-600/40 bg-green-600/40 text-white';
   }
 
   if (deltaPercent < 0) {
-    return 'bg-red-50 text-red-700 border border-red-200';
+    return 'border border-red-600/40 bg-red-600/40 text-white';
   }
 
-  return 'bg-gray-50 text-gray-700 border border-gray-200';
+  return 'border border-gray-200 bg-transparent text-gray-600 dark:border-[var(--admin-dark-border)] dark:text-white/60';
 }
 
 function getStatusClasses(status: string) {
@@ -235,7 +238,7 @@ function FinanceHeadlineCard({ metric }: { metric: FinanceOverviewMetric }) {
           <div className="text-xl font-bold text-gray-900">{formatMoney(metric.currentValue, metric.currency)}</div>
         </div>
       </div>
-      <span className={`inline-flex self-start items-center px-2.5 py-1.5 text-xs font-semibold ${getDeltaClasses(metric.deltaPercent)}`}>
+      <span className={`inline-flex self-start items-center rounded-full px-2.5 py-1.5 text-xs font-semibold ${getDeltaClasses(metric.deltaPercent)}`}>
         {deltaLabel}
       </span>
 
@@ -515,7 +518,7 @@ export default function FinancesPage() {
                     <stop offset="100%" stopColor="#ef4444" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="#e5e7eb" strokeDasharray="3 3" vertical={false} />
+                <CartesianGrid stroke="var(--admin-chart-grid)" strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="dayLabel" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} />
                 <Tooltip
                   content={({ active, payload, label }) => {
@@ -739,7 +742,7 @@ export default function FinancesPage() {
                   setLedgerFilter(option.value);
                   setLedgerPage(1);
                 }}
-                className={`px-3 py-2 text-xs font-medium ${ledgerFilter === option.value ? 'bg-gray-900 text-white' : 'border border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900'}`}
+                className={`px-3 py-2 text-xs font-medium transition-colors ${ledgerFilter === option.value ? financeSelectedPillClass : financeUnselectedPillClass}`}
               >
                 {option.label}
               </button>

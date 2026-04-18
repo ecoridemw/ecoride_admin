@@ -5,6 +5,8 @@ import 'leaflet.heat';
 import { useQuery } from '@tanstack/react-query';
 import { getDrivers, getLiveRides } from '../api';
 import { useSignalR } from '../context/signal-r-context';
+import { useDarkMode } from '../hooks/use-dark-mode';
+import { getLeafletTileConfig } from '../utils/map-tiles';
 
 type DriverLocation = {
   latitude: number;
@@ -110,6 +112,8 @@ export default function AdminLiveMap({
   zoom?: number;
   autoFit?: boolean;
 }) {
+  const isDarkMode = useDarkMode();
+  const tileConfig = useMemo(() => getLeafletTileConfig(isDarkMode), [isDarkMode]);
   const { connection, isConnected } = useSignalR();
   const [locationsByDriverId, setLocationsByDriverId] = useState<Record<string, DriverLocation>>({});
   const [heatMode, setHeatMode] = useState<'supply' | 'demand'>('supply');
@@ -203,10 +207,10 @@ export default function AdminLiveMap({
 
   return (
     <div className="admin-live-map isolate relative w-full h-[320px] md:h-[360px] lg:h-[380px] overflow-hidden border border-gray-200">
-      <MapContainer center={center} zoom={zoom} scrollWheelZoom className="w-full h-full">
+      <MapContainer center={center} zoom={zoom} scrollWheelZoom className="w-full h-full" style={{ background: tileConfig.background }}>
         <TileLayer
-          attribution='&copy; OpenStreetMap contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={tileConfig.attribution}
+          url={tileConfig.url}
         />
 
         <SetView center={center} zoom={zoom} />

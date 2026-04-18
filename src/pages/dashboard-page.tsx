@@ -562,7 +562,7 @@ export default function DashboardPage() {
                       <stop offset="100%" stopColor={chartMetricConfig.color} stopOpacity={0.04} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="#d1d5db" strokeDasharray="0" horizontal vertical />
+                  <CartesianGrid stroke="var(--admin-chart-grid)" strokeDasharray="0" horizontal vertical />
                   <XAxis
                     dataKey="date"
                     tickFormatter={formatDashboardChartDate}

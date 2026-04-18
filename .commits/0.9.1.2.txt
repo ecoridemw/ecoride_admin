@@ -1,0 +1,48 @@
+Ecoride Admin v0.9.1.2 Release Notes
+Release Date: April 18, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.1.2] - 2026-04-18
+
+### Dark Theme Compliance Rollout
+
+- Added centralized dark-theme text mapping so darker gray-to-black text utilities now render as full white in dark mode, while gray-600 and lighter supporting text render as white with reduced opacity.
+- Aligned shared cards, panels, table shells, icon buttons, and common white/gray utility-based containers to the same dark surface tone already used by the admin input fields.
+- Applied shared dark border handling so gray borders and dividers across tables, selectors, pills, charts, and container seams now resolve to the shared `--admin-dark-border` token.
+- Introduced a consistent dark hover surface for gray and white hover utilities, preventing row hover states from flashing bright backgrounds in dark mode.
+
+### Selector, Tabs, And Border Polish
+
+- Updated selector menus so compact and form variants now inherit the shared dark surface, border, text, and hover styling instead of keeping light gray shells in dark mode.
+- Adjusted scrollable tab navigation so active pills use a more transparent dark-mode red treatment instead of the previous solid light-red block.
+- Switched dashboard and finances chart grid lines to a shared theme-aware token so dark-mode graph dividers match the rest of the admin border language.
+- Tightened hover and border consistency for table-heavy screens such as super-admin, dashboard, and other list views by centralizing the dark-mode overrides in the global stylesheet.
+
+### Auth Flow And Page Transition Improvements
+
+- Added a shared routed page-transition wrapper in the main admin layout so route changes animate with a subtle fade-and-lift effect while keeping the sidebar and layout chrome stable.
+- Added reduced-motion support for routed page transitions so the animation respects user accessibility preferences.
+- Moved the login and forgot-password background image into a shared auth layout so the background remains mounted between auth routes instead of reloading during navigation.
+- Simplified the login and forgot-password pages to reuse the shared auth background layer instead of each page mounting its own full-screen image.
+
+### Finance And Approval Pill Styling
+
+- Updated the finances headline delta pills so positive values use green translucent styling, negative values use red translucent styling, and neutral values remain transparent against the surrounding panel background.
+- Made the finances headline data pills fully rounded for a cleaner pill treatment consistent with other filter and state chips across the admin portal.
+- Updated finances ledger filter pills so selected and unselected states follow the same visual language as the shared sliding navigation patterns.
+- Updated pending-driver document pills such as insurance, driver license, and COF so they become transparent against the panel background in dark mode while preserving the existing light-mode appearance.
+
+### Dark Map Support
+
+- Added shared dark-mode detection and Leaflet tile configuration helpers so admin maps can react to the current theme consistently.
+- Updated the hotspot heatmap to switch from the default OpenStreetMap tile layer in light mode to a dark basemap in dark mode, improving map readability and overall dark-theme integration.
+- Applied the same theme-aware tile switching to the live admin map so both mapping surfaces stay visually consistent.
+- Added dark styling for Leaflet controls, popup surfaces, and attribution so map UI elements no longer clash with the darker basemap and panel styling.
+
+### Validation
+
+- Verified the updated admin frontend builds successfully after the dark-theme compliance pass, auth-layout refactor, page-transition wiring, finance pill updates, and map tile changes.
+- Confirmed the recent styling and layout updates compile cleanly across the touched admin pages and shared components.

@@ -388,7 +388,7 @@ export default function DriversPage() {
               desktop={
                 <div className="overflow-x-auto">
                 <table className="w-full min-w-[980px] table-fixed">
-                  <thead className="bg-gray-100 border-b border-gray-200">
+                  <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
                     <tr>
                       <th className="w-[360px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Driver</th>
                       <th className="w-[160px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">License</th>

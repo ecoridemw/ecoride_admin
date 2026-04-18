@@ -309,7 +309,7 @@ export default function SystemConfigsPage() {
               desktop={
                 <div className="overflow-x-auto">
                 <table className="min-w-full rounded-lg divide-y divide-gray-200">
-                  <thead className="bg-gray-100">
+                  <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
                     <tr>
                       <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Key</th>
                       <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>

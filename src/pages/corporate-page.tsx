@@ -299,7 +299,7 @@ export default function CorporatePage() {
           desktop={
             <div className="overflow-x-auto">
             <table className="min-w-full rounded-lg divide-y divide-gray-200">
-              <thead className="bg-gray-100">
+              <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
                 <tr>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Company
@@ -633,7 +633,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
               desktop={
                 <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+                <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
                   <tr>
                     <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
                     <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Phone</th>
