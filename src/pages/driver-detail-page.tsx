@@ -5,6 +5,7 @@ import { downloadDriverReportPdf, getDriver, updateDriver, deactivateDriver, act
 import { SelectorMenu } from '../components/selector-menu';
 import type { UpdateDriverRequest, VehicleRequest, VehicleDocumentRequest, InsuranceCompany } from '../types';
 import { useAuth } from '../context/auth-context';
+import { hasAdminTier } from '../utils/admin-access';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { getCarMakes, getModelsForMake, findModelSpec } from '../utils/car-makes-loader';
 import { getLocalInsuranceCompanies } from '../utils/insurance-companies-loader';
@@ -152,7 +153,7 @@ export default function DriverDetailPage() {
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const isSuperAdmin = user?.adminRole === 'super_admin';
+  const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const [isEditing, setIsEditing] = useState(false);
   const [showAddVehicle, setShowAddVehicle] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
@@ -771,7 +772,7 @@ function DocumentPreview({
 function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driverId: string; onDeactivate: () => void }) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const isSuperAdmin = user?.adminRole === 'super_admin';
+  const isSuperAdmin = hasAdminTier(user, 'super_admin');
 
   // Document rejection state
   const [rejectingDocId, setRejectingDocId] = useState<string | null>(null);

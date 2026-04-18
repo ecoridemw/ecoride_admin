@@ -9,10 +9,21 @@
 
 
 // User Data Fetch
+export type AdminRole = 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
+
+export interface UserRoleSummary {
+  role: 'rider' | 'driver' | 'admin';
+  adminRole?: AdminRole;
+  roleOrder?: number;
+  grantedAt?: string;
+}
+
 export interface User {
   id: string;
+  identityGroupId?: string;
   email: string;
   phone?: string;
+  accountContext?: 'consumer' | 'admin';
   emailVerified?: boolean;
   phoneVerified?: boolean;
   mfaPhoneEnabled?: boolean;
@@ -21,8 +32,9 @@ export interface User {
   lastName: string;
   profilePictureUrl?: string;
   role: 'rider' | 'driver' | 'admin';
-  adminRole?: 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
-  roles?: string[];
+  adminRole?: AdminRole;
+  adminRoles?: AdminRole[];
+  roles?: UserRoleSummary[];
   fleetId?: string;
   companyId?: string;
   isCorporate?: boolean;
@@ -98,7 +110,7 @@ export interface ChangeAdminPasswordRequest {
 // Request and response types for granting admin access to another user, with role and optional fleet/company association
 export interface GrantAdminAccessRequest {
   email: string;
-  adminRole: 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
+  adminRole: AdminRole;
   firstName?: string;
   lastName?: string;
   phone?: string;
@@ -109,9 +121,12 @@ export interface GrantAdminAccessRequest {
 // Response type for granting admin access, which includes details about the granted user and whether a new account was created
 export interface GrantAdminAccessResponse {
   userId: string;
+  identityGroupId?: string;
   email: string;
   role: 'admin';
-  adminRole?: 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
+  accountContext?: 'admin';
+  adminRole?: AdminRole;
+  adminRoles?: AdminRole[];
   fleetId?: string;
   companyId?: string;
   created: boolean;
@@ -122,20 +137,23 @@ export interface ListAdminUsersQuery {
   page?: number;
   pageSize?: number;
   search?: string;
-  adminRole?: 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
+  adminRole?: AdminRole;
   sortBy?: 'created_at' | 'name' | 'role';
   sortOrder?: 'asc' | 'desc';
 }
 
 export interface AdminUserSummary {
   id: string;
+  identityGroupId?: string;
   email: string;
   phone?: string;
   firstName: string;
   lastName: string;
   fullName: string;
   profilePictureUrl?: string;
-  adminRole: 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
+  accountContext?: 'admin';
+  adminRole: AdminRole;
+  adminRoles?: AdminRole[];
   isActive: boolean;
   fleetId?: string;
   fleetName?: string;

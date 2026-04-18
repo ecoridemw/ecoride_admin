@@ -4,11 +4,12 @@ import { useAuth } from '../context/auth-context';
 import { useSignalR } from '../context/signal-r-context';
 import { useQuery } from '@tanstack/react-query';
 import { getStats } from '../api';
+import { getPrimaryAdminRole, hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import './layout.css';
 import { 
   EcorideConfigsIcon, EcorideDashboardIcon, 
   EcorideFinancesIcon, EcorideRidesIcon,
-  EcorideFleetsIcon 
+  EcorideFleetsIcon, EcorideMenuIcon
 } from '@/icons-barrel';
 
 /*
@@ -62,21 +63,25 @@ export default function Layout() {
     refetchInterval: 30000,
   });
 
+  // Derived state
   const pendingApprovalCount = stats?.pendingApprovalCount ?? 0;
-  const isSuperAdmin = user?.adminRole === 'super_admin';
-  const isCorporateAdmin = user?.adminRole === 'corporate_admin';
-  const isFleetManager = user?.adminRole === 'fleet_manager';
-  const isAdminTier = user?.adminRole === 'admin' || user?.adminRole === 'super_admin';
+  const primaryAdminRole = getPrimaryAdminRole(user);
+  const isSuperAdmin = hasAdminTier(user, 'super_admin');
+  const isCorporateAdmin = primaryAdminRole === 'corporate_admin';
+  const isFleetManager = primaryAdminRole === 'fleet_manager';
+  const isAdminTier = hasAnyAdminTier(user, ['admin', 'super_admin']);
 
   // Keep "View Drivers" active for /drivers and /drivers/:id etc, but NOT for /drivers/new
   const driversNavActive =
     (location.pathname === '/drivers' || location.pathname.startsWith('/drivers/')) &&
     !location.pathname.startsWith('/drivers/new');
 
+  // Super admin nav active for /super-admin and all its subroutess
   const superAdminNavActive =
     location.pathname === '/super-admin' ||
     location.pathname.startsWith('/super-admin/');
 
+  // Account nav active for /account and /grant-admin (since it's account related)
   const accountNavActive =
     location.pathname === '/account' ||
     location.pathname.startsWith('/account/') ||
@@ -146,6 +151,7 @@ export default function Layout() {
       : fullAdminNavItems;
 
   return (
+    // Overall container with background and padding
     <div className="min-h-screen bg-transparent flex gap-4 lg:h-[100dvh] lg:overflow-hidden lg:p-4">
       {/* Mobile overlay */}
       {mobileMenuOpen && (
@@ -161,7 +167,7 @@ export default function Layout() {
           fixed lg:static inset-y-0 left-0 z-50
           ${sidebarCollapsed ? 'w-16' : 'w-60'}
           admin-header-bg text-white
-          lg:flex lg:h-full lg:flex-col
+          lg:flex lg:h-full flex-col
           transform transition-all duration-200 ease-in-out
           lg:rounded-[28px] lg:overflow-hidden lg:border lg:border-white/10
           lg:shadow-[0_32px_90px_-56px_rgba(15,23,42,0.82)]
@@ -248,6 +254,7 @@ export default function Layout() {
             } ${sidebarCollapsed ? 'justify-center p-2' : 'px-4 py-3'}`}
             title="Account settings"
           >
+            {/* Picture or initials */}
             <div className={`${sidebarCollapsed ? 'w-8 h-8' : 'w-8 h-8'} bg-gray-700 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden`}>
               {user?.profilePictureUrl ? (
                 <img src={user.profilePictureUrl} alt="" className="h-full w-full object-cover" />
@@ -272,36 +279,41 @@ export default function Layout() {
       {/* Main Content Area */}
       <div className="flex-1 flex min-w-0 flex-col lg:min-h-0 lg:rounded-[28px] lg:border lg:border-white/60 lg:bg-white/55 lg:backdrop-blur-sm lg:shadow-[0_32px_90px_-60px_rgba(15,23,42,0.38)]">
         {/* Mobile Header */}
-        <header className="lg:hidden h-16 bg-white/95 backdrop-blur-sm border-b border-gray-200 flex items-center justify-between px-4">
+        <header className="lg:hidden h-16 admin-header-bg backdrop-blur-sm flex items-center justify-between px-4">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="p-2 rounded-[14px] hover:bg-gray-100"
+            className="p-1 rounded-[32px] hover:bg-red-600/70"
             aria-label="Open menu"
           >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
+            <EcorideMenuIcon sx={{ fontSize: 32, color: 'white' }} />
           </button>
           <div className="flex items-center gap-2">
             <div className="h-8 w-8">
               <img src="/ecoride.svg" alt="Ecoride" className="h-full w-full object-contain" />
             </div>
-            <span className="font-bold text-sm">ECORIDE ADMIN</span>
+            <span className="font-bold text-white text-base">ECORIDE ADMIN</span>
           </div>
           <button
             onClick={() => navigate('/account')}
-            className="p-2 rounded-[14px] hover:bg-gray-100"
+            className="rounded-full"
             title="Account"
           >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
+            {/* Picture or initials */}
+            <div className={`${sidebarCollapsed ? 'w-12 h-12' : 'w-12 h-12'} bg-gray-700 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden`}>
+              {user?.profilePictureUrl ? (
+                <img src={user.profilePictureUrl} alt="" className="h-12 w-12 object-fill" />
+              ) : (
+                <span className="p-2 text-sm font-semibold">
+                  {user?.firstName?.[0]}{user?.lastName?.[0]}
+                </span>
+              )}
+            </div>
           </button>
         </header>
 
         {/* Page Content */}
         <main className="flex-1 overflow-auto lg:min-h-0 lg:rounded-[28px]">
-          <div className="p-2 sm:p-2 lg:p-4">
+          <div className="p-6 sm:p-6 lg:p-8">
             <Outlet />
           </div>
         </main>
@@ -310,6 +322,7 @@ export default function Layout() {
   );
 }
 
+// Helper component for navigation links in the sidebar
 function SidebarNavLink({
   to,
   end,
@@ -326,6 +339,7 @@ function SidebarNavLink({
   onClick?: () => void;
 }) {
   return (
+    // NavLink will apply "active" class when the route matches, we can use that to style active links
     <NavLink
       to={to}
       end={end}

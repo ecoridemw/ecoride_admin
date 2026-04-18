@@ -6,6 +6,10 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.1.0\] - 2026-04-18](#0910---2026-04-18)
+    - [Linked Identity Admin Session Rollout](#linked-identity-admin-session-rollout)
+    - [Tier-Aware UI Guards](#tier-aware-ui-guards)
+    - [Mobile UX Polish](#mobile-ux-polish)
   - [\[0.9.0.11\] - 2026-04-18](#09011---2026-04-18)
     - [Super Admin Directory](#super-admin-directory)
     - [Admin Forgot Password Flow](#admin-forgot-password-flow)
@@ -57,6 +61,28 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.1.0] - 2026-04-18
+
+### Linked Identity Admin Session Rollout
+
+- Updated the admin auth client to recognize admin sessions through `accountContext` and `adminRoles` instead of trusting only `user.role === admin`.
+- Added a shared admin-access helper so routing, stored-session bootstrap, and capability checks consistently understand multi-tier admin users.
+- Updated admin login and password-reset flows to send `appSource: admin`, matching the backend's new app-scoped auth rules.
+
+### Tier-Aware UI Guards
+
+- Switched dashboard routing, sidebar capability checks, finances access, super-admin access, and driver moderation gates to the shared tier helper.
+- Kept primary-tier UI selection based on the active admin tier while allowing capability checks to read the full `adminRoles` set.
+- Synced account-settings user refresh logic to detect `accountContext` and `adminRoles` changes from `/admin/me`.
+
+### Mobile UX Polish
+
+- Added a mobile-only "Menu" button to the top nav that toggles the sidebar on smaller screens, improving navigation for admins accessing the portal from mobile devices.
+- Updated the sidebar to be collapsible on mobile, allowing admins to focus on content while still having easy access to navigation when needed.
+- Improved the responsiveness of the dashboard and other key pages to ensure a smooth experience on mobile devices, including better layout adjustments and touch-friendly elements.
 
 ---
 

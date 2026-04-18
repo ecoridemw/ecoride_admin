@@ -1,0 +1,26 @@
+Ecoride Admin v0.9.1.0 Release Notes
+Release Date: April 18, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.1.0] - 2026-04-18
+
+### Linked Identity Admin Session Rollout
+
+- Updated the admin auth client to recognize admin sessions through `accountContext` and `adminRoles` instead of trusting only `user.role === admin`.
+- Added a shared admin-access helper so routing, stored-session bootstrap, and capability checks consistently understand multi-tier admin users.
+- Updated admin login and password-reset flows to send `appSource: admin`, matching the backend's new app-scoped auth rules.
+
+### Tier-Aware UI Guards
+
+- Switched dashboard routing, sidebar capability checks, finances access, super-admin access, and driver moderation gates to the shared tier helper.
+- Kept primary-tier UI selection based on the active admin tier while allowing capability checks to read the full `adminRoles` set.
+- Synced account-settings user refresh logic to detect `accountContext` and `adminRoles` changes from `/admin/me`.
+
+### Mobile UX Polish
+
+- Added a mobile-only "Menu" button to the top nav that toggles the sidebar on smaller screens, improving navigation for admins accessing the portal from mobile devices.
+- Updated the sidebar to be collapsible on mobile, allowing admins to focus on content while still having easy access to navigation when needed.
+- Improved the responsiveness of the dashboard and other key pages to ensure a smooth experience on mobile devices, including better layout adjustments and touch-friendly elements.

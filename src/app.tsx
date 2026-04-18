@@ -22,6 +22,7 @@ import CorporateAdminRidesPage from './pages/corporate-admin-rides-page';
 import FleetManagerDashboardPage from './pages/fleet-manager-dashboard-page';
 import FinancesPage from './pages/finances-page';
 import SystemConfigsPage from './pages/system-configs-page';
+import { getPrimaryAdminRole } from './utils/admin-access';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -48,12 +49,13 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 // Component that renders appropriate dashboard based on admin role
 function RoleBasedDashboard() {
   const { user } = useAuth();
+  const primaryAdminRole = getPrimaryAdminRole(user);
   
-  if (user?.adminRole === 'corporate_admin') {
+  if (primaryAdminRole === 'corporate_admin') {
     return <CorporateAdminDashboardPage />;
   }
   
-  if (user?.adminRole === 'fleet_manager') {
+  if (primaryAdminRole === 'fleet_manager') {
     return <FleetManagerDashboardPage />;
   }
   

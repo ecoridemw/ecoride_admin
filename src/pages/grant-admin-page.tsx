@@ -6,20 +6,22 @@ import { SelectorMenu } from '../components/selector-menu';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { GrantAdminAccessResponse } from '../types';
+import { hasAdminTier } from '../utils/admin-access';
+import { toTitleCase, toLowerCase, formatPhoneNumber } from '../utils/input-formatters';
 import { MAX_ADMIN_PROFILE_PICTURE_LABEL, validateAdminProfileImageFile } from '../utils/profile-picture.ts';
 
 type AdminRoleType = 'admin' | 'super_admin' | 'corporate_admin' | 'fleet_manager';
 
 const adminRoleOptions: Array<{ value: AdminRoleType; label: string }> = [
-  { value: 'admin', label: 'admin' },
-  { value: 'super_admin', label: 'super_admin' },
-  { value: 'fleet_manager', label: 'fleet_manager' },
-  { value: 'corporate_admin', label: 'corporate_admin' },
+  { value: 'admin', label: 'Admin' },
+  { value: 'super_admin', label: 'Super Admin' },
+  { value: 'fleet_manager', label: 'Fleet Manager' },
+  { value: 'corporate_admin', label: 'Corporate Admin' },
 ];
 
 export default function GrantAdminPage() {
   const { user } = useAuth();
-  const isSuperAdmin = user?.adminRole === 'super_admin';
+  const isSuperAdmin = hasAdminTier(user, 'super_admin');
 
   const [email, setEmail] = useState('');
   const [adminRole, setAdminRole] = useState<AdminRoleType>('admin');
@@ -189,7 +191,7 @@ export default function GrantAdminPage() {
               type="email"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => setEmail(toLowerCase(e.target.value))}
               className="input placeholder-xs"
               placeholder="admin@example.com"
             />
@@ -264,8 +266,8 @@ export default function GrantAdminPage() {
             <input
               type="text"
               value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              className="input placeholder-sm"
+              onChange={(e) => setFirstName(toTitleCase(e.target.value))}
+              className="input placeholder-xs"
               placeholder="Required when creating a new admin user"
             />
           </div>
@@ -275,8 +277,8 @@ export default function GrantAdminPage() {
             <input
               type="text"
               value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-              className="input placeholder-sm"
+              onChange={(e) => setLastName(toTitleCase(e.target.value))}
+              className="input placeholder-xs"
               placeholder="Required when creating a new admin user"
             />
           </div>
@@ -286,10 +288,13 @@ export default function GrantAdminPage() {
             <input
               type="tel"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="input placeholder-sm"
-              placeholder="Required when creating a new admin user"
+              onChange={(e) => setPhone(formatPhoneNumber(e.target.value))}
+              className="input placeholder-xs"
+              placeholder="+265912345678"
             />
+            <p className="mt-1 text-xs text-gray-500">
+              Type starting with the first non-zero digit (e.g. 912345678) and it will be auto-formatted
+            </p>
           </div>
 
           <div className="md:col-span-2">

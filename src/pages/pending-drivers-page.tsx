@@ -12,6 +12,7 @@ import {
 } from '../api';
 import { useAuth } from '../context/auth-context';
 import type { CorporateDriverRequest } from '../types';
+import { hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { formatDate as formatAdminDate } from '../utils/formatters';
 
 type TabType = 'drivers' | 'documents' | 'corporate';
@@ -19,8 +20,8 @@ type TabType = 'drivers' | 'documents' | 'corporate';
 export default function PendingDriversPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const isSuperAdmin = user?.adminRole === 'super_admin';
-  const canReviewCorporate = user?.adminRole === 'super_admin' || user?.adminRole === 'admin';
+  const isSuperAdmin = hasAdminTier(user, 'super_admin');
+  const canReviewCorporate = hasAnyAdminTier(user, ['super_admin', 'admin']);
   const [activeTab, setActiveTab] = useState<TabType>('drivers');
 
   const [rejectingDriverId, setRejectingDriverId] = useState<string | null>(null);

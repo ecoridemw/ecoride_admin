@@ -10,6 +10,7 @@ import {
 } from '../api';
 import { useAuth } from '../context/auth-context';
 import type { User } from '../types';
+import { hasAdminTier } from '../utils/admin-access';
 import { MAX_ADMIN_PROFILE_PICTURE_LABEL, validateAdminProfileImageFile } from '../utils/profile-picture.ts';
 import { EcorideBackButtonIcon, EcorideExitButtonIcon } from '@/icons-barrel';
 
@@ -34,7 +35,7 @@ export default function AccountSettingsPage() {
   const navigate = useNavigate();
   const { user, updateUser, logout } = useAuth();
 
-  const isSuperAdmin = user?.adminRole === 'super_admin';
+  const isSuperAdmin = hasAdminTier(user, 'super_admin');
 
   const [maskMyDetails, setMaskMyDetails] = useState(() => {
     return localStorage.getItem(PRIVACY_MASK_KEY) === 'true';
@@ -55,14 +56,18 @@ export default function AccountSettingsPage() {
       return;
     }
 
+    const currentAdminRoles = user?.adminRoles?.join(',') ?? user?.adminRole ?? '';
+    const nextAdminRoles = me.adminRoles?.join(',') ?? me.adminRole ?? '';
+
     if (
       user?.id !== me.id ||
       user?.email !== me.email ||
       user?.phone !== me.phone ||
+      user?.accountContext !== me.accountContext ||
       user?.firstName !== me.firstName ||
       user?.lastName !== me.lastName ||
       user?.profilePictureUrl !== me.profilePictureUrl ||
-      user?.adminRole !== me.adminRole ||
+      currentAdminRoles !== nextAdminRoles ||
       user?.kycStatus !== me.kycStatus
     ) {
       updateUser(user ? { ...user, ...me } : me);
@@ -735,11 +740,11 @@ export default function AccountSettingsPage() {
               className={`rounded-xl border px-3 py-2 text-xs font-medium transition-all ${
                 maskMyDetails
                   ? 'border-primary-600 bg-primary-600 text-white'
-                  : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                  : 'border-blue-200 bg-blue-600 text-white hover:bg-blue-500'
               }`}
               onClick={() => setMaskMyDetails((value) => !value)}
             >
-              {maskMyDetails ? 'Mask Details' : 'Unmask Details'}
+              {maskMyDetails ? 'Unmask Details' : 'Mask Details'}
             </button>
           </div>
           <h2 className="my-2 text-base font-semibold text-gray-900">Grant Admin Access</h2>

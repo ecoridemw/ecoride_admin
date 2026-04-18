@@ -15,6 +15,7 @@ import { getAdminFinanceLedger, getFinanceOverview } from '../api';
 import { SelectorMenu } from '../components/selector-menu';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import { hasAnyAdminTier } from '../utils/admin-access';
 import type {
   AdminFinanceLedgerItem,
   AdminFinanceLedgerResponse,
@@ -250,7 +251,7 @@ function FinanceHeadlineCard({ metric }: { metric: FinanceOverviewMetric }) {
 export default function FinancesPage() {
   const { user } = useAuth();
 
-  const isAdminTier = user?.role === 'admin' && (user?.adminRole === 'admin' || user?.adminRole === 'super_admin');
+  const isAdminTier = hasAnyAdminTier(user, ['admin', 'super_admin']);
 
   const [dateRange, setDateRange] = useState(getInitialDateRange);
   const [chartMode, setChartMode] = useState<FinanceChartMode>('driverEarnings');

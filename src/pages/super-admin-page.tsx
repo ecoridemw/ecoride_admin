@@ -6,6 +6,7 @@ import { SelectorMenu } from '../components/selector-menu';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { AdminUserSummary, ListAdminUsersQuery } from '../types';
+import { hasAdminTier } from '../utils/admin-access';
 
 const adminRoleFilterOptions = [
   { value: '', label: 'All admin tiers' },
@@ -62,6 +63,7 @@ function getInitials(user: AdminUserSummary) {
 
 export default function SuperAdminPage() {
   const { user } = useAuth();
+  const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const [query, setQuery] = useState<ListAdminUsersQuery>({
     page: 1,
     pageSize: 10,
@@ -74,10 +76,10 @@ export default function SuperAdminPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['adminUsers', query],
     queryFn: () => getAdminUsers(query),
-    enabled: user?.adminRole === 'super_admin',
+    enabled: isSuperAdmin,
   });
 
-  if (user?.adminRole !== 'super_admin') {
+  if (!isSuperAdmin) {
     return <Navigate to="/" replace />;
   }
 

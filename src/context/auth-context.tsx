@@ -14,6 +14,7 @@ import {
   verifyAdminLoginOtp as apiVerifyAdminLoginOtp,
 } from '../api';
 import type { AdminLoginChallenge, AuthResponse, LoginResult, User } from '../types';
+import { isAdminPortalUser } from '../utils/admin-access';
 
 interface AuthContextType {
   user: User | null;
@@ -43,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const storedToken = getStoredAdminToken();
       const storedUser = getStoredAdminUser();
 
-      if (storedToken && storedUser?.role === 'admin') {
+      if (storedToken && isAdminPortalUser(storedUser)) {
         setToken(storedToken);
         setUser(storedUser);
         return;
@@ -66,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const storedExpiresAt = getStoredAdminExpiresAt();
       const storedUser = getStoredAdminUser();
 
-      if (!storedToken || !storedRefreshToken || !storedUser || storedUser.role !== 'admin') {
+      if (!storedToken || !storedRefreshToken || !storedUser || !isAdminPortalUser(storedUser)) {
         clearAdminSessionStorage();
         if (isMounted) {
           setToken(null);
@@ -123,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const applyAuthenticatedSession = (response: AuthResponse) => {
-    if (!response.accessToken || response.user.role !== 'admin') {
+    if (!response.accessToken || !isAdminPortalUser(response.user)) {
       throw new Error('Access denied. Admin privileges required.');
     }
 
@@ -180,7 +181,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         token,
-        isAuthenticated: !!token && user?.role === 'admin',
+        isAuthenticated: !!token && isAdminPortalUser(user),
         isLoading,
         login,
         verifyLoginOtp,

@@ -469,8 +469,8 @@ export default function RegisterDriverPage() {
                 value={formData.phone || ''}
                 onChange={(e) => updateField('phone', formatPhoneNumber(e.target.value))}
                 className="input"
-                placeholder="+265 999 123 456"
-              />
+                placeholder="+265912345678"
+              /> 
               <p className="mt-1 text-xs text-gray-400">Numbers and + only</p>
             </div>
 

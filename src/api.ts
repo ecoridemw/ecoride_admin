@@ -63,6 +63,7 @@ import type {
   AdminFinanceLedgerResponse,
   BankDto,
 } from './types';
+import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 
 const ADMIN_TOKEN_STORAGE_KEY = 'admin_token';
 const ADMIN_REFRESH_TOKEN_STORAGE_KEY = 'admin_refresh_token';
@@ -112,7 +113,7 @@ function parseStoredAdminUser(raw: string | null): User | null {
 
   try {
     const parsed = JSON.parse(raw) as User;
-    return parsed.role === 'admin' ? parsed : null;
+    return isAdminPortalUser(parsed) ? parsed : null;
   } catch {
     return null;
   }
@@ -186,9 +187,17 @@ function shouldAttemptRefresh(url?: string) {
 }
 
 function assertAdminUser(user: User) {
-  if (user.role !== 'admin') {
+  if (!isAdminPortalUser(user)) {
     throw new Error('Access denied. Admin privileges required.');
   }
+
+  if (!user.adminRole) {
+    const primaryAdminRole = getAdminRoles(user)[0];
+    if (primaryAdminRole) {
+      user = { ...user, adminRole: primaryAdminRole };
+    }
+  }
+
   return user;
 }
 
@@ -352,6 +361,7 @@ export async function login(email: string, password: string): Promise<AuthRespon
     const response = await api.post<AuthResponse>('/auth/login', {
       email,
       password,
+      appSource: 'admin',
       deviceInfo: getWebDeviceInfo(),
     });
 
@@ -408,6 +418,7 @@ export async function resetAdminPassword(data: AdminPasswordResetRequest): Promi
       email: data.email,
       otpCode: data.otpCode,
       newPassword: data.newPassword,
+      appSource: 'admin',
     });
   } catch (error) {
     throw toApiError(error, 'Unable to reset the password right now.');
