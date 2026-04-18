@@ -304,7 +304,7 @@ export default function DriverDetailPage() {
               )}
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">{driver.fullName}</h1>
+              <h1 className="ecoride-header">{driver.fullName}</h1>
               {/* Status and Approval Pills */}
               <div className="flex items-center gap-2 mt-1">
                 <span className={`badge ${getStatusBadge(driver.status)}`}>{driver.status.charAt(0).toUpperCase() + driver.status.slice(1)}</span>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getFleets, createFleet, updateFleet, deleteFleet, getFleetVehicles, getFleetDrivers } from '../api';
+import { ResponsiveDataSurface, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import type { Fleet, CreateFleetRequest, UpdateFleetRequest } from '../types';
 import { formatDate as formatAdminDate, formatMoney } from '../utils/formatters';
 import { EcorideFleetsIcon } from '@/icons-barrel';
@@ -116,11 +117,11 @@ export default function FleetsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Fleet Management</h1>
+          <h1 className="ecoride-header">Fleet Management</h1>
           <p className="text-xs text-gray-600">Manage vehicle fleets and their drivers</p>
         </div>
         <button
@@ -161,96 +162,159 @@ export default function FleetsPage() {
 
       {/* Fleets grid */}
       {fleets && fleets.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {fleets.map((fleet) => (
-            <div
-              key={fleet.id}
-              className="bg-white border border-gray-200 p-4 hover:shadow-md transition-shadow"
-            >
-              <div className="flex items-start justify-between mb-4">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">{fleet.fleetName}</h3>
-                  <p className="text-sm text-gray-500">Code: {fleet.fleetCode}</p>
+        <ResponsiveDataSurface
+          mobile={fleets.map((fleet) => (
+            <div key={fleet.id} className="admin-mobile-data-card">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-semibold text-gray-900">{fleet.fleetName}</h3>
+                  <p className="text-xs text-gray-500">Code: {fleet.fleetCode}</p>
+                  {fleet.ownerName ? <p className="mt-1 text-xs text-gray-500">Owner: {fleet.ownerName}</p> : null}
                 </div>
-                <span
-                  className={`px-2 py-1 rounded-full text-xs font-medium ${
-                    fleet.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                  }`}
-                >
+                <span className={`rounded-full px-2 py-1 text-xs font-medium ${fleet.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                   {fleet.isActive ? 'Active' : 'Inactive'}
                 </span>
               </div>
 
-              {fleet.ownerName && (
-                <p className="text-sm text-gray-600 mb-2">
-                  <span className="font-medium">Owner:</span> {fleet.ownerName}
-                </p>
-              )}
-
-              <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-gray-100">
+              <div className="mt-3 grid grid-cols-2 gap-3">
                 <div>
-                  <p className="text-2xl font-bold text-accent-600">{fleet.totalVehicles}</p>
-                  <p className="text-xs text-gray-500">
-                    Vehicles ({fleet.activeVehicles} active)
-                  </p>
+                  <p className="admin-mobile-stat-label">Vehicles</p>
+                  <p className="admin-mobile-stat-value font-medium">{fleet.totalVehicles} <span className="text-xs text-gray-500">({fleet.activeVehicles} active)</span></p>
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-accent-600">{fleet.totalDrivers}</p>
-                  <p className="text-xs text-gray-500">
-                    Drivers ({fleet.activeDrivers} active)
-                  </p>
+                  <p className="admin-mobile-stat-label">Drivers</p>
+                  <p className="admin-mobile-stat-value font-medium">{fleet.totalDrivers} <span className="text-xs text-gray-500">({fleet.activeDrivers} active)</span></p>
+                </div>
+                <div>
+                  <p className="admin-mobile-stat-label">Total Earnings</p>
+                  <p className="admin-mobile-stat-value font-medium">{formatCurrency(fleet.totalEarnings ?? 0)}</p>
+                </div>
+                <div>
+                  <p className="admin-mobile-stat-label">Platform</p>
+                  <p className="admin-mobile-stat-value font-medium">{formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}</p>
                 </div>
               </div>
 
-              <div className="mt-4 pt-4 border-t border-gray-100 space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-500">Total Earnings</span>
-                  <span className="font-medium text-gray-900">
-                    {formatCurrency(fleet.totalEarnings ?? 0)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-500">Platform (10%)</span>
-                  <span className="font-medium text-gray-900">
-                    {formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-500">Fleet/Drivers (90%)</span>
-                  <span className="font-medium text-gray-900">
-                    {formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}
-                  </span>
-                </div>
+              <div className="mt-2">
+                <p className="admin-mobile-stat-label">Fleet/Drivers</p>
+                <p className="admin-mobile-stat-value font-medium">{formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}</p>
+                <p className="mt-1 text-xs text-gray-400">Created {formatDate(fleet.createdAt)}</p>
               </div>
 
-              <p className="text-xs text-gray-400 mt-4">Created {formatDate(fleet.createdAt)}</p>
-
-              <div className="flex gap-2 mt-4">
-                <button
-                  onClick={() => openViewModal(fleet)}
-                  className="flex-1 px-3 py-2 border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-medium"
-                >
-                  View
+              <div className="mt-4 flex items-center justify-end gap-2 border-t border-gray-100 pt-3">
+                <button onClick={() => openViewModal(fleet)} className="admin-icon-button text-gray-700 hover:text-gray-900" title="View fleet">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
                 </button>
-                <button
-                  onClick={() => openEditModal(fleet)}
-                  className="flex-1 px-3 py-2 border border-accent-300 text-accent-700 hover:bg-accent-50 text-sm font-medium"
-                >
-                  Edit
+                <button onClick={() => openEditModal(fleet)} className="admin-icon-button text-accent-700 hover:text-accent-900" title="Edit fleet">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
                 </button>
-                <button
-                  onClick={() => handleDelete(fleet)}
-                  disabled={deleteMutation.isPending}
-                  className="px-3 py-2 border border-red-300 text-red-700 hover:bg-red-50 text-sm font-medium disabled:opacity-50"
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <button onClick={() => handleDelete(fleet)} disabled={deleteMutation.isPending} className="admin-icon-button text-red-700 hover:text-red-900 disabled:opacity-50" title="Delete fleet">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                   </svg>
                 </button>
               </div>
             </div>
           ))}
-        </div>
+          desktop={
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 p-4">
+              {fleets.map((fleet) => (
+                <div
+                  key={fleet.id}
+                  className="border border-gray-200 bg-white p-4 transition-shadow hover:shadow-md"
+                >
+                  <div className="mb-4 flex items-start justify-between">
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900">{fleet.fleetName}</h3>
+                      <p className="text-sm text-gray-500">Code: {fleet.fleetCode}</p>
+                    </div>
+                    <span
+                      className={`rounded-full px-2 py-1 text-xs font-medium ${
+                        fleet.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                      }`}
+                    >
+                      {fleet.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </div>
+
+                  {fleet.ownerName && (
+                    <p className="mb-2 text-sm text-gray-600">
+                      <span className="font-medium">Owner:</span> {fleet.ownerName}
+                    </p>
+                  )}
+
+                  <div className="mt-4 grid grid-cols-2 gap-4 border-t border-gray-100 pt-4">
+                    <div>
+                      <p className="text-2xl font-bold text-accent-600">{fleet.totalVehicles}</p>
+                      <p className="text-xs text-gray-500">
+                        Vehicles ({fleet.activeVehicles} active)
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-2xl font-bold text-accent-600">{fleet.totalDrivers}</p>
+                      <p className="text-xs text-gray-500">
+                        Drivers ({fleet.activeDrivers} active)
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 space-y-2 border-t border-gray-100 pt-4">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-gray-500">Total Earnings</span>
+                      <span className="font-medium text-gray-900">
+                        {formatCurrency(fleet.totalEarnings ?? 0)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-gray-500">Platform (10%)</span>
+                      <span className="font-medium text-gray-900">
+                        {formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-gray-500">Fleet/Drivers (90%)</span>
+                      <span className="font-medium text-gray-900">
+                        {formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="mt-4 text-xs text-gray-400">Created {formatDate(fleet.createdAt)}</p>
+
+                  <div className="mt-4 flex gap-2">
+                    <button
+                      onClick={() => openViewModal(fleet)}
+                      className="flex-1 border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                    >
+                      View
+                    </button>
+                    <button
+                      onClick={() => openEditModal(fleet)}
+                      className="flex-1 border border-accent-300 px-3 py-2 text-sm font-medium text-accent-700 hover:bg-accent-50"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDelete(fleet)}
+                      disabled={deleteMutation.isPending}
+                      className="border border-red-300 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          }
+          mobileClassName="divide-y divide-gray-200"
+        />
       )}
 
       {/* Create/Edit Modal */}
@@ -364,6 +428,18 @@ export default function FleetsPage() {
 // Fleet Detail Modal Component
 function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => void }) {
   const [activeTab, setActiveTab] = useState<'vehicles' | 'drivers'>('vehicles');
+  const tabs: ScrollableTabNavItem<'vehicles' | 'drivers'>[] = [
+    {
+      value: 'vehicles',
+      label: 'Vehicles',
+      count: fleet.totalVehicles,
+    },
+    {
+      value: 'drivers',
+      label: 'Drivers',
+      count: fleet.totalDrivers,
+    },
+  ];
 
   // Fetch fleet vehicles
   const { data: vehicles, isLoading: vehiclesLoading } = useQuery({
@@ -423,29 +499,13 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
         </div>
 
         {/* Tabs */}
-        <div className="border-b border-gray-200 px-6">
-          <nav className="-mb-px flex space-x-8">
-            <button
-              onClick={() => setActiveTab('vehicles')}
-              className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                activeTab === 'vehicles'
-                  ? 'border-accent-600 text-accent-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              Vehicles ({fleet.totalVehicles})
-            </button>
-            <button
-              onClick={() => setActiveTab('drivers')}
-              className={`py-4 px-1 border-b-2 font-medium text-sm ${
-                activeTab === 'drivers'
-                  ? 'border-accent-600 text-accent-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              Drivers ({fleet.totalDrivers})
-            </button>
-          </nav>
+        <div className="border-b border-gray-200 px-4 py-4 sm:px-6">
+          <ScrollableTabNav
+            items={tabs}
+            activeValue={activeTab}
+            onChange={setActiveTab}
+            className="w-full"
+          />
         </div>
 
         {/* Content */}

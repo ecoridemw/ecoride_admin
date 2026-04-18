@@ -392,9 +392,12 @@ export default function RegisterDriverPage() {
       <div className="flex items-start justify-between gap-4 mb-4">
         {/* Header */}
         <div>
-          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">
-            Register New Driver</h1>
-          <p className="text-xs text-gray-600">Type: <strong>{registrationType.toUpperCase()}</strong></p>
+          <h1 className="ecoride-header">
+            Register New Driver
+          </h1>
+          <p className="text-xs text-gray-600">
+            Type: <strong>{registrationType.toUpperCase()}</strong>
+          </p>
         </div>
         {isModal && (
           <button

@@ -363,14 +363,14 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Dashboard</h1>
+      <h1 className="ecoride-header">Dashboard</h1>
       <p className="text-xs text-gray-600 mb-4">
         Visualise and monitor driver activity and performance
       </p>
 
-      {/* Operational Health (Daily Pulse) */}
+      {/* Operational Health */}
       <div className="mb-4">
-        <h2 className="text-sm font-semibold text-gray-900 tracking-wide mb-3">Operational Health (Daily Pulse)</h2>
+        <h2 className="text-sm font-semibold text-gray-900 tracking-wide mb-2">Operational Health</h2>
       </div>
 
       {/* Earnings Today with trend sparkline */}

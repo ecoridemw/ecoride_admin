@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getVehicleRequests, reviewVehicleRequest } from '../api';
+import { ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import type { DriverVehicleRequest, VehicleRequestStatus } from '../types';
 import { formatDate as formatAdminDate } from '../utils/formatters';
 
@@ -33,6 +34,18 @@ export default function VehicleApprovalsPage() {
   const reviewedRequests = [...(approvedRequests || []), ...(rejectedRequests || [])].sort(
     (a, b) => new Date(b.reviewedAt || b.createdAt).getTime() - new Date(a.reviewedAt || a.createdAt).getTime()
   );
+
+  const tabs: ScrollableTabNavItem<TabStatus>[] = [
+    {
+      value: 'pending',
+      label: 'Pending',
+      count: pendingRequests?.length ?? 0,
+    },
+    {
+      value: 'reviewed',
+      label: 'Reviewed',
+    },
+  ];
 
   // Approve mutation
   const approveMutation = useMutation({
@@ -110,40 +123,17 @@ export default function VehicleApprovalsPage() {
     <div className="space-y-4">
       {/* Header */}
       <div>
-        <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Vehicle Requests</h1>
+        <h1 className="ecoride-header">Vehicle Requests</h1>
         <p className="text-xs text-gray-600">Review and approve driver vehicle additions, updates, and removals</p>
       </div>
 
       {/* Tabs */}
-      <div className="mb-4">
-        <div className="flex gap-4">
-          <button
-            onClick={() => setActiveTab('pending')}
-            className={`inline-flex items-center rounded-full border px-4 h-12 font-medium text-xs transition-colors ${
-              activeTab === 'pending'
-                ? 'border-primary-600 bg-primary-50 text-primary-700'
-                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
-            }`}
-          >
-            Pending
-            {pendingRequests && pendingRequests.length > 0 && (
-              <span className={`ml-2 inline-flex items-center justify-center ${pendingRequests.length > 9 ? 'px-2 h-5' : 'w-5 h-5'} text-sm font-bold leading-none text-white bg-green-500 rounded-full`}>
-                {pendingRequests.length}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setActiveTab('reviewed')}
-            className={`inline-flex items-center rounded-full border px-4 h-12 font-medium text-xs transition-colors ${
-              activeTab === 'reviewed'
-                ? 'border-primary-600 bg-primary-50 text-primary-700'
-                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
-            }`}
-          >
-            Reviewed
-          </button>
-        </div>
-      </div>
+      <ScrollableTabNav
+        className="mb-4"
+        items={tabs}
+        activeValue={activeTab}
+        onChange={setActiveTab}
+      />
 
       {/* Loading */}
       {pendingLoading && (

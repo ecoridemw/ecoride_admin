@@ -12,7 +12,7 @@ import {
   XAxis,
 } from 'recharts';
 import { getAdminFinanceLedger, getFinanceOverview } from '../api';
-import { SelectorMenu } from '../components/selector-menu';
+import { DateInputField, ResponsiveDataSurface, SelectorMenu } from '../components';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { hasAnyAdminTier } from '../utils/admin-access';
@@ -416,7 +416,7 @@ export default function FinancesPage() {
   if (!isAdminTier) {
     return (
       <div className="admin-panel p-6">
-        <h1 className="text-2xl font-bold">Finances</h1>
+        <h1 className="ecoride-header">Finances</h1>
         <p className="mt-2 text-gray-600">Access denied. This page is only available to admin and super_admin.</p>
       </div>
     );
@@ -425,7 +425,7 @@ export default function FinancesPage() {
   if (overviewQuery.isLoading) {
     return (
       <div className="admin-panel p-6">
-        <h1 className="text-2xl font-bold">Finances</h1>
+        <h1 className="ecoride-header">Finances</h1>
         <div className="mt-4 text-gray-600">Loading finance overview…</div>
       </div>
     );
@@ -434,7 +434,7 @@ export default function FinancesPage() {
   if (overviewQuery.isError) {
     return (
       <div className="admin-panel p-6">
-        <h1 className="text-2xl font-bold">Finances</h1>
+        <h1 className="ecoride-header">Finances</h1>
         <div className="mt-4 text-red-600">Failed to load finance data.</div>
         <div className="mt-2 text-xs text-gray-600">{String((overviewQuery.error as Error)?.message ?? '')}</div>
       </div>
@@ -444,7 +444,7 @@ export default function FinancesPage() {
   if (!overview) {
     return (
       <div className="admin-panel p-6">
-        <h1 className="text-2xl font-bold">Finances</h1>
+        <h1 className="ecoride-header">Finances</h1>
         <div className="mt-4 text-gray-600">Finance data is unavailable.</div>
       </div>
     );
@@ -455,38 +455,32 @@ export default function FinancesPage() {
       {/* Date Range */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Financial Oversight</h1>
+          <h1 className="ecoride-header">Financial Oversight</h1>
           <div className="sm:col-span-2 text-xs text-gray-500">
             Window: {formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}
           </div>
         </div>
 
         {/* Date Inputs */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:min-w-[420px]">
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500">Start Date</span>
-            <input
-              type="date"
-              className="input"
-              value={dateRange.start}
-              onChange={(event) => {
-                setLedgerPage(1);
-                setDateRange((current) => ({ ...current, start: event.target.value }));
-              }}
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500">End Date</span>
-            <input
-              type="date"
-              className="input"
-              value={dateRange.end}
-              onChange={(event) => {
-                setLedgerPage(1);
-                setDateRange((current) => ({ ...current, end: event.target.value }));
-              }}
-            />
-          </label>
+        <div className="grid max-w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:w-[420px] xl:flex-none">
+          <DateInputField
+            label="Start Date"
+            value={dateRange.start}
+            onChange={(value) => {
+              setLedgerPage(1);
+              setDateRange((current) => ({ ...current, start: value }));
+            }}
+            labelClassName="text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500"
+          />
+          <DateInputField
+            label="End Date"
+            value={dateRange.end}
+            onChange={(value) => {
+              setLedgerPage(1);
+              setDateRange((current) => ({ ...current, end: value }));
+            }}
+            labelClassName="text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500"
+          />
         </div>
       </div>
 
@@ -762,53 +756,88 @@ export default function FinancesPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="min-w-full text-sm">
-                <thead className="bg-gray-50 text-gray-700">
-                  <tr>
-                    <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Date</th>
-                    <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Subject</th>
-                    <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Type</th>
-                    <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Amount</th>
-                    <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(ledgerQuery.data?.items ?? []).length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-5 py-12 text-center text-sm text-gray-500">
-                        No financial activity found for this selection.
-                      </td>
-                    </tr>
-                  ) : (
-                    ledgerQuery.data?.items.map((item) => (
-                      <tr key={item.id} className="border-t border-gray-100">
-                        <td className="px-5 py-4 align-top text-xs text-gray-500">
-                          <div>{new Date(item.createdAt).toLocaleDateString()}</div>
-                          <div className="mt-1 text-[11px] text-gray-400">{new Date(item.createdAt).toLocaleTimeString()}</div>
-                        </td>
-                        <td className="px-5 py-4 align-top">
-                          <div className="text-sm font-semibold text-gray-900">{item.subject}</div>
-                          {item.detail ? <div className="mt-1 max-w-[340px] text-xs text-gray-500">{item.detail}</div> : null}
-                          {item.reference ? <div className="mt-1 text-[11px] text-gray-400">Ref: {item.reference}</div> : null}
-                        </td>
-                        <td className="px-5 py-4 align-top">
-                          <div className="text-sm font-medium text-gray-900">{item.type}</div>
-                        </td>
-                        <td className={`px-5 py-4 align-top text-sm font-semibold ${getLedgerAmountClasses(item)}`}>
-                          {formatLedgerAmount(item)}
-                        </td>
-                        <td className="px-5 py-4 align-top">
-                          <span className={`inline-flex items-center px-2.5 py-1 text-xs font-semibold ${getStatusClasses(item.status)}`}>
-                            {item.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+            {(ledgerQuery.data?.items ?? []).length === 0 ? (
+              <div className="px-5 py-12 text-center text-sm text-gray-500">
+                No financial activity found for this selection.
+              </div>
+            ) : (
+              <ResponsiveDataSurface
+                className="border-0 bg-transparent shadow-none"
+                mobile={(ledgerQuery.data?.items ?? []).map((item) => (
+                  <div key={item.id} className="admin-mobile-data-card">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-gray-900">{item.subject}</p>
+                        <p className="mt-1 text-xs text-gray-500">{new Date(item.createdAt).toLocaleDateString()} at {new Date(item.createdAt).toLocaleTimeString()}</p>
+                      </div>
+                      <span className={`inline-flex items-center px-2.5 py-1 text-xs font-semibold ${getStatusClasses(item.status)}`}>
+                        {item.status}
+                      </span>
+                    </div>
+
+                    {item.detail ? <p className="mt-3 text-xs text-gray-500">{item.detail}</p> : null}
+
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                      <div>
+                        <p className="admin-mobile-stat-label">Type</p>
+                        <p className="admin-mobile-stat-value">{item.type}</p>
+                      </div>
+                      <div>
+                        <p className="admin-mobile-stat-label">Amount</p>
+                        <p className={`admin-mobile-stat-value font-semibold ${getLedgerAmountClasses(item)}`}>{formatLedgerAmount(item)}</p>
+                      </div>
+                      {item.reference ? (
+                        <div className="col-span-2">
+                          <p className="admin-mobile-stat-label">Reference</p>
+                          <p className="admin-mobile-stat-value">{item.reference}</p>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+                desktop={
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full text-sm">
+                      <thead className="bg-gray-50 text-gray-700">
+                        <tr>
+                          <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Date</th>
+                          <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Subject</th>
+                          <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Type</th>
+                          <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Amount</th>
+                          <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {ledgerQuery.data?.items.map((item) => (
+                          <tr key={item.id} className="border-t border-gray-100">
+                            <td className="px-5 py-4 align-top text-xs text-gray-500">
+                              <div>{new Date(item.createdAt).toLocaleDateString()}</div>
+                              <div className="mt-1 text-[11px] text-gray-400">{new Date(item.createdAt).toLocaleTimeString()}</div>
+                            </td>
+                            <td className="px-5 py-4 align-top">
+                              <div className="text-sm font-semibold text-gray-900">{item.subject}</div>
+                              {item.detail ? <div className="mt-1 max-w-[340px] text-xs text-gray-500">{item.detail}</div> : null}
+                              {item.reference ? <div className="mt-1 text-[11px] text-gray-400">Ref: {item.reference}</div> : null}
+                            </td>
+                            <td className="px-5 py-4 align-top">
+                              <div className="text-sm font-medium text-gray-900">{item.type}</div>
+                            </td>
+                            <td className={`px-5 py-4 align-top text-sm font-semibold ${getLedgerAmountClasses(item)}`}>
+                              {formatLedgerAmount(item)}
+                            </td>
+                            <td className="px-5 py-4 align-top">
+                              <span className={`inline-flex items-center px-2.5 py-1 text-xs font-semibold ${getStatusClasses(item.status)}`}>
+                                {item.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              />
+            )}
 
             <div className="flex flex-col gap-3 border-t border-gray-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-xs text-gray-500">

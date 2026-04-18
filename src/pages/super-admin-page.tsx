@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate } from 'react-router-dom';
 import { getAdminUsers } from '../api';
-import { SelectorMenu } from '../components/selector-menu';
+import { ResponsiveDataSurface, SelectorMenu } from '../components';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { AdminUserSummary, ListAdminUsersQuery } from '../types';
@@ -114,7 +114,7 @@ export default function SuperAdminPage() {
     <div>
       <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Super Admin</h1>
+          <h1 className="ecoride-header">Super Admin</h1>
           <p className="text-xs text-gray-600">
             Review super admins, admins, fleet managers, and corporate admins. This directory is read-only for now.
           </p>
@@ -169,9 +169,9 @@ export default function SuperAdminPage() {
         </div>
       ) : (
         <>
-          <div className="sm:hidden divide-y divide-gray-200 bg-white border border-gray-200 overflow-hidden">
-            {data?.users.map((adminUser) => (
-              <div key={adminUser.id} className="px-4 py-4">
+          <ResponsiveDataSurface
+            mobile={data?.users.map((adminUser) => (
+              <div key={adminUser.id} className="admin-mobile-data-card">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
                     {adminUser.profilePictureUrl ? (
@@ -182,7 +182,7 @@ export default function SuperAdminPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-medium text-gray-900 truncate">{adminUser.fullName || adminUser.email}</p>
+                      <p className="truncate text-sm font-medium text-gray-900">{adminUser.fullName || adminUser.email}</p>
                       <span className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}>{getAdminRoleLabel(adminUser.adminRole)}</span>
                     </div>
                     <p className="text-xs text-gray-500 truncate">{adminUser.email}</p>
@@ -198,55 +198,54 @@ export default function SuperAdminPage() {
                 </div>
               </div>
             ))}
-          </div>
-
-          <div className="hidden sm:block bg-white border border-gray-200 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[980px] table-fixed">
-                <thead className="bg-gray-100 border-b border-gray-200">
-                  <tr>
-                    <th className="w-[340px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Admin User</th>
-                    <th className="w-[160px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tier</th>
-                    <th className="w-[220px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Scope</th>
-                    <th className="w-[130px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th className="w-[190px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {data?.users.map((adminUser) => (
-                    <tr key={adminUser.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center overflow-hidden">
-                            {adminUser.profilePictureUrl ? (
-                              <img src={adminUser.profilePictureUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
-                            ) : (
-                              <span className="text-primary-700 font-medium text-xs">{getInitials(adminUser)}</span>
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-medium text-gray-900 truncate">{adminUser.fullName || adminUser.email}</p>
-                            <p className="text-xs text-gray-500 truncate">{adminUser.email}</p>
-                            <p className="text-xs text-gray-500 truncate">{adminUser.phone || 'No phone on file'}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <span className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}>{getAdminRoleLabel(adminUser.adminRole)}</span>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-xs text-gray-600">{getScopeLabel(adminUser)}</td>
-                      <td className="px-4 py-4 whitespace-nowrap">
-                        <span className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}>
-                          {adminUser.isActive ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-xs text-gray-500">{adminUser.createdAtSAST}</td>
+            desktop={
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[980px] table-fixed">
+                  <thead className="bg-gray-100 border-b border-gray-200">
+                    <tr>
+                      <th className="w-[340px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Admin User</th>
+                      <th className="w-[160px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tier</th>
+                      <th className="w-[220px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Scope</th>
+                      <th className="w-[130px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                      <th className="w-[190px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {data?.users.map((adminUser) => (
+                      <tr key={adminUser.id} className="hover:bg-gray-50">
+                        <td className="px-4 py-4 whitespace-nowrap">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center overflow-hidden">
+                              {adminUser.profilePictureUrl ? (
+                                <img src={adminUser.profilePictureUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
+                              ) : (
+                                <span className="text-primary-700 font-medium text-xs">{getInitials(adminUser)}</span>
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-medium text-gray-900 truncate">{adminUser.fullName || adminUser.email}</p>
+                              <p className="text-xs text-gray-500 truncate">{adminUser.email}</p>
+                              <p className="text-xs text-gray-500 truncate">{adminUser.phone || 'No phone on file'}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap">
+                          <span className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}>{getAdminRoleLabel(adminUser.adminRole)}</span>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-xs text-gray-600">{getScopeLabel(adminUser)}</td>
+                        <td className="px-4 py-4 whitespace-nowrap">
+                          <span className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}>
+                            {adminUser.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-xs text-gray-500">{adminUser.createdAtSAST}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            }
+          />
 
           {data?.users.length === 0 && (
             <div className="text-center py-12">

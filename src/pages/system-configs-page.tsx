@@ -16,7 +16,7 @@ import {
   getPaymentProviders,
   setPaymentProviderActive,
 } from '../api';
-import { SelectorMenu } from '../components/selector-menu';
+import { DateInputField, ResponsiveDataSurface, ScrollableTabNav, SelectorMenu, type ScrollableTabNavItem } from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 
 type TabType = 'configs' | 'pricing' | 'mobile_money';
@@ -75,6 +75,24 @@ export default function SystemConfigsPage() {
     queryKey: ['paymentProviders'],
     queryFn: getPaymentProviders,
   });
+
+  const tabs: ScrollableTabNavItem<TabType>[] = [
+    {
+      value: 'configs',
+      label: 'General Settings',
+      count: configs?.length ?? 0,
+    },
+    {
+      value: 'pricing',
+      label: 'Pricing Rules',
+      count: pricingRules?.length ?? 0,
+    },
+    {
+      value: 'mobile_money',
+      label: 'Mobile Money Settings',
+      count: paymentProviders?.length ?? 0,
+    },
+  ];
 
   // ── Config mutations ──
   const createConfigMutation = useMutation({
@@ -209,9 +227,10 @@ export default function SystemConfigsPage() {
 
   return (
     <div className="p-0">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex justify-between items-center mb-4">
         <div>
-          <h1 className="text-2xl sm:text-base md:text-xl font-bold text-gray-900">System Configurations</h1>
+          <h1 className="ecoride-header">
+            System Configurations</h1>
           <p className="text-xs text-gray-600">
             Manage system-wide settings and pricing rules
           </p>
@@ -219,55 +238,12 @@ export default function SystemConfigsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="mb-1 border-none border-gray-200">
-        <div className="flex gap-3 pb-3">
-          <button
-            onClick={() => setActiveTab('configs')}
-            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
-              activeTab === 'configs'
-                ? 'border-primary-600 bg-primary-50 text-primary-700'
-                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
-            }`}
-          >
-            General Settings
-            {(configs?.length || 0) > 0 && (
-              <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-sm font-semibold leading-none text-white bg-green-500 rounded-full">
-                {configs?.length}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setActiveTab('pricing')}
-            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
-              activeTab === 'pricing'
-                ? 'border-primary-600 bg-primary-50 text-primary-700'
-                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
-            }`}
-          >
-            Pricing Rules
-            {(pricingRules?.length || 0) > 0 && (
-              <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-sm font-semibold leading-none text-white bg-green-500 rounded-full">
-                {pricingRules?.length}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setActiveTab('mobile_money')}
-            className={`inline-flex items-center rounded-full border px-4 py-3 font-medium text-xs transition-colors ${
-              activeTab === 'mobile_money'
-                ? 'border-primary-600 bg-primary-50 text-primary-700'
-                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
-            }`}
-          >
-            Mobile Money Settings
-            {(paymentProviders?.length || 0) > 0 && (
-              <span className="ml-2 inline-flex items-center justify-center w-6 h-6 text-sm font-semibold leading-none text-white bg-green-500 rounded-full">
-                {paymentProviders?.length}
-              </span>
-            )}
-          </button>
-        </div>
-      </div>
+      <ScrollableTabNav
+        className="mb-2"
+        items={tabs}
+        activeValue={activeTab}
+        onChange={setActiveTab}
+      />
 
       {/* ──────────── TAB 1: GENERAL SETTINGS ──────────── */}
       {activeTab === 'configs' && (
@@ -287,8 +263,51 @@ export default function SystemConfigsPage() {
           {configsLoading ? (
             <p>Loading configurations...</p>
           ) : (
-            <div className="bg-white border border-gray-200 overflow-hidden">
-              <div className="overflow-x-auto">
+            <ResponsiveDataSurface
+              mobile={configs?.map((config) => (
+                <div key={config.id} className="admin-mobile-data-card">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-gray-900">{config.key}</p>
+                      <p className="mt-1 text-xs text-gray-500 break-words">{config.value}</p>
+                    </div>
+                    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${config.isActive ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                      {config.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </div>
+
+                  {config.description ? (
+                    <p className="mt-3 text-xs text-gray-500">{config.description}</p>
+                  ) : null}
+
+                  <div className="mt-4 flex items-center justify-end gap-2 border-t border-gray-100 pt-3">
+                    <button
+                      onClick={() => handleEditConfig(config)}
+                      className="admin-icon-button text-blue-600 hover:text-blue-900"
+                      title="Edit"
+                    >
+                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (window.confirm(`Delete "${config.key}"?`)) {
+                          deleteConfigMutation.mutate(config.key);
+                        }
+                      }}
+                      className="admin-icon-button text-red-600 hover:text-red-900"
+                      title="Delete"
+                    >
+                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              ))}
+              desktop={
+                <div className="overflow-x-auto">
                 <table className="min-w-full rounded-lg divide-y divide-gray-200">
                   <thead className="bg-gray-100">
                     <tr>
@@ -339,8 +358,9 @@ export default function SystemConfigsPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
-            </div>
+                </div>
+              }
+            />
           )}
         </div>
       )}
@@ -500,17 +520,17 @@ export default function SystemConfigsPage() {
               <div className="absolute inset-0 bg-gray-500 opacity-75"></div>
             </div>
             <span className="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
-            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-4 sm:align-middle sm:max-w-xl sm:w-full">
               <form onSubmit={handleSubmitConfig}>
                 <div className="bg-white p-4">
-                  <h3 className="text-base font-semibold text-gray-900 mb-4">
+                  <h3 className="text-base font-semibold text-gray-900 mb-2">
                     {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
                   </h3>
                   <div className="mb-4">
                     <label className="block text-gray-700 text-xs font-semibold mb-2">Key</label>
                     <input
                       type="text"
-                      className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                      className="input-corporate"
                       value={configForm.key}
                       onChange={(e) => setConfigForm({ ...configForm, key: e.target.value })}
                       required
@@ -521,7 +541,7 @@ export default function SystemConfigsPage() {
                     <label className="block text-gray-700 text-xs font-semibold mb-2">Value</label>
                     <input
                       type="text"
-                      className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                      className="input-corporate"
                       value={configForm.value}
                       onChange={(e) => setConfigForm({ ...configForm, value: e.target.value })}
                       required
@@ -531,13 +551,13 @@ export default function SystemConfigsPage() {
                     <label className="block text-gray-700 text-xs font-semibold mb-2">Description</label>
                     <input
                       type="text"
-                      className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                      className="input-corporate"
                       value={configForm.description}
                       onChange={(e) => setConfigForm({ ...configForm, description: e.target.value })}
                       required
                     />
                   </div>
-                  <div className="mb-4 flex items-center">
+                  <div className="flex items-center">
                     <input
                       type="checkbox"
                       className="mr-2 leading-tight"
@@ -547,7 +567,7 @@ export default function SystemConfigsPage() {
                     <label className="text-xs text-gray-700 font-bold">Active</label>
                   </div>
                 </div>
-                <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-3">
+                <div className="bg-gray-50 px-4 py-4 sm:px-4 sm:flex sm:flex-row-reverse flex gap-3">
                   <button type="submit" className="btn-green">
                     Save
                   </button>
@@ -670,27 +690,23 @@ export default function SystemConfigsPage() {
                   </div>
 
                   {/* Effective dates */}
-                  <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div>
-                      <label className="block text-gray-700 text-xs font-bold mb-2">Effective From</label>
-                      <input
-                        type="date"
-                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-                        value={pricingForm.effectiveFrom || ''}
-                        onChange={(e) => setPricingForm({ ...pricingForm, effectiveFrom: e.target.value || null })}
-                      />
-                      <p className="text-xs text-gray-400 mt-1">Leave blank for immediate effect</p>
-                    </div>
-                    <div>
-                      <label className="block text-gray-700 text-xs font-bold mb-2">Effective Until</label>
-                      <input
-                        type="date"
-                        className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-                        value={pricingForm.effectiveUntil || ''}
-                        onChange={(e) => setPricingForm({ ...pricingForm, effectiveUntil: e.target.value || null })}
-                      />
-                      <p className="text-xs text-gray-400 mt-1">Leave blank for no end date</p>
-                    </div>
+                  <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <DateInputField
+                      label="Effective From"
+                      value={pricingForm.effectiveFrom || ''}
+                      onChange={(value) => setPricingForm({ ...pricingForm, effectiveFrom: value || null })}
+                      helperText="Leave blank for immediate effect"
+                      labelClassName="text-gray-700 text-xs font-bold mb-2"
+                      inputClassName="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                    />
+                    <DateInputField
+                      label="Effective Until"
+                      value={pricingForm.effectiveUntil || ''}
+                      onChange={(value) => setPricingForm({ ...pricingForm, effectiveUntil: value || null })}
+                      helperText="Leave blank for no end date"
+                      labelClassName="text-gray-700 text-xs font-bold mb-2"
+                      inputClassName="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                    />
                   </div>
 
                   <div className="mb-4 flex items-center">

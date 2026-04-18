@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getFleetManagerDashboard } from '../api';
+import { ResponsiveDataSurface } from '../components';
 import type { FleetManagerDashboardStats } from '../types';
 
 export default function FleetManagerDashboardPage() {
@@ -34,7 +35,7 @@ export default function FleetManagerDashboardPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Fleet Dashboard</h1>
+          <h1 className="ecoride-header">Fleet Dashboard</h1>
           <p className="text-xs text-gray-600">
             {stats.fleetName} ({stats.fleetCode})
           </p>
@@ -180,58 +181,60 @@ export default function FleetManagerDashboardPage() {
         <div className="px-6 py-4 border-b border-gray-200">
           <h3 className="text-lg font-semibold text-gray-900">Recent Rides</h3>
         </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Driver
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Pickup
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Dropoff
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Fare
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Completed
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {stats.recentRides.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-6 py-4 text-center text-gray-500">
-                    No recent rides
-                  </td>
-                </tr>
-              ) : (
-                stats.recentRides.map((ride) => (
-                  <tr key={ride.rideId} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {ride.driverName}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">
-                      {ride.pickupAddress}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">
-                      {ride.dropoffAddress}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      MWK {ride.fare.toLocaleString()}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {new Date(ride.completedAt).toLocaleString()}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        {stats.recentRides.length === 0 ? (
+          <div className="px-6 py-4 text-center text-gray-500">No recent rides</div>
+        ) : (
+          <ResponsiveDataSurface
+            className="border-0 bg-transparent shadow-none"
+            mobile={stats.recentRides.map((ride) => (
+              <div key={ride.rideId} className="admin-mobile-data-card">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900">{ride.driverName}</p>
+                    <p className="mt-1 text-xs text-gray-500">{new Date(ride.completedAt).toLocaleString()}</p>
+                  </div>
+                  <p className="text-sm font-semibold text-gray-900">MWK {ride.fare.toLocaleString()}</p>
+                </div>
+                <div className="mt-3 grid gap-3">
+                  <div>
+                    <p className="admin-mobile-stat-label">Pickup</p>
+                    <p className="admin-mobile-stat-value">{ride.pickupAddress}</p>
+                  </div>
+                  <div>
+                    <p className="admin-mobile-stat-label">Dropoff</p>
+                    <p className="admin-mobile-stat-value">{ride.dropoffAddress}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+            desktop={
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Driver</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pickup</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Dropoff</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fare</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Completed</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {stats.recentRides.map((ride) => (
+                      <tr key={ride.rideId} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{ride.driverName}</td>
+                        <td className="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">{ride.pickupAddress}</td>
+                        <td className="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">{ride.dropoffAddress}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">MWK {ride.fare.toLocaleString()}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{new Date(ride.completedAt).toLocaleString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            }
+          />
+        )}
       </div>
     </div>
   );

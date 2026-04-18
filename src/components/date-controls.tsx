@@ -1,0 +1,106 @@
+import type { InputHTMLAttributes } from 'react';
+
+function joinClasses(...classes: Array<string | false | null | undefined>) {
+  return classes.filter(Boolean).join(' ');
+}
+
+type DateLikeInputType = 'date' | 'time' | 'datetime-local';
+
+type DateInputFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange'> & {
+  id?: string;
+  type?: DateLikeInputType;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  helperText?: string;
+  containerClassName?: string;
+  labelClassName?: string;
+  inputClassName?: string;
+};
+
+export function DateInputField({
+  id,
+  type = 'date',
+  label,
+  value,
+  onChange,
+  helperText,
+  containerClassName,
+  labelClassName,
+  inputClassName,
+  ...inputProps
+}: DateInputFieldProps) {
+  return (
+    <label htmlFor={id} className={joinClasses('block min-w-0', containerClassName)}>
+      <span className={joinClasses('mb-1 block text-xs font-medium text-gray-700', labelClassName)}>{label}</span>
+      <input
+        {...inputProps}
+        id={id}
+        type={type}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={joinClasses('input min-w-0 max-w-full', inputClassName)}
+      />
+      {helperText ? <span className="mt-1 block text-xs text-gray-500">{helperText}</span> : null}
+    </label>
+  );
+}
+
+export function SplitDateTimeField({
+  label,
+  dateId,
+  timeId,
+  dateValue,
+  timeValue,
+  onDateChange,
+  onTimeChange,
+  helperText,
+  className,
+  labelClassName,
+  dateInputClassName,
+  timeInputClassName,
+  dateInputProps,
+  timeInputProps,
+}: {
+  label: string;
+  dateId?: string;
+  timeId?: string;
+  dateValue: string;
+  timeValue: string;
+  onDateChange: (value: string) => void;
+  onTimeChange: (value: string) => void;
+  helperText?: string;
+  className?: string;
+  labelClassName?: string;
+  dateInputClassName?: string;
+  timeInputClassName?: string;
+  dateInputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange' | 'id'>;
+  timeInputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange' | 'id'>;
+}) {
+  return (
+    <div className={joinClasses('min-w-0', className)}>
+      <label htmlFor={dateId} className={joinClasses('mb-1 block text-xs font-medium text-gray-700', labelClassName)}>
+        {label}
+      </label>
+      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+        <input
+          {...dateInputProps}
+          id={dateId}
+          type="date"
+          value={dateValue}
+          onChange={(event) => onDateChange(event.target.value)}
+          className={joinClasses('input min-w-0 max-w-full', dateInputClassName)}
+        />
+        <input
+          {...timeInputProps}
+          id={timeId}
+          type="time"
+          value={timeValue}
+          onChange={(event) => onTimeChange(event.target.value)}
+          className={joinClasses('input min-w-0 max-w-full', timeInputClassName)}
+        />
+      </div>
+      {helperText ? <p className="mt-1 text-xs text-gray-500">{helperText}</p> : null}
+    </div>
+  );
+}

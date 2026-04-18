@@ -9,7 +9,7 @@ import './layout.css';
 import { 
   EcorideConfigsIcon, EcorideDashboardIcon, 
   EcorideFinancesIcon, EcorideRidesIcon,
-  EcorideFleetsIcon, EcorideMenuIcon
+  EcorideFleetsIcon, EcorideMenuIcon, EcorideSuperAdminIcon
 } from '@/icons-barrel';
 
 /*
@@ -102,7 +102,7 @@ export default function Layout() {
           {
             to: '/super-admin',
             label: 'Super Admin',
-            icon: 'M12 4l7 4v4c0 5-3.5 9.5-7 10-3.5-.5-7-5-7-10V8l7-4zm0 4.8a1.8 1.8 0 00-1.8 1.8v.9H9a1 1 0 00-1 1v3.5a1 1 0 001 1h6a1 1 0 001-1v-3.5a1 1 0 00-1-1h-1.2v-.9A1.8 1.8 0 0012 8.8zm-.8 2.7a.8.8 0 111.6 0v.8h-1.6v-.8z',
+            icon: EcorideSuperAdminIcon,
             activeOverride: superAdminNavActive,
           },
         ]
@@ -152,11 +152,11 @@ export default function Layout() {
 
   return (
     // Overall container with background and padding
-    <div className="min-h-screen bg-transparent flex gap-4 lg:h-[100dvh] lg:overflow-hidden lg:p-4">
+    <div className="flex h-[100dvh] overflow-hidden bg-transparent lg:gap-4 lg:p-4">
       {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div 
-          className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-40 lg:hidden"
+          className="fixed inset-0 z-[1200] bg-black bg-opacity-50 backdrop-blur-sm lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
@@ -164,10 +164,10 @@ export default function Layout() {
       {/* Left Sidebar - Desktop persistent, Mobile sliding */}
       <aside 
         className={`
-          fixed lg:static inset-y-0 left-0 z-50
-          ${sidebarCollapsed ? 'w-16' : 'w-60'}
+          fixed inset-y-0 left-0 z-[1300] flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden
+          w-60 ${sidebarCollapsed ? 'lg:w-16' : 'lg:w-60'}
           admin-header-bg text-white
-          lg:flex lg:h-full flex-col
+          lg:static lg:z-auto lg:h-full
           transform transition-all duration-200 ease-in-out
           lg:rounded-[28px] lg:overflow-hidden lg:border lg:border-white/10
           lg:shadow-[0_32px_90px_-56px_rgba(15,23,42,0.82)]
@@ -175,7 +175,7 @@ export default function Layout() {
         `}
       >
         {/* Sidebar Header */}
-        <div className="h-16 flex items-center justify-between px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between px-4">
           {!sidebarCollapsed && (
             <div className="flex items-center gap-2">
               <div className="h-8 w-8 flex items-center justify-center flex-shrink-0">
@@ -206,7 +206,7 @@ export default function Layout() {
         </div> */}
 
         {/* Navigation Links */}
-        <nav className="flex-1 pb-4 overflow-y-auto space-y-1">
+        <nav className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain pb-4 space-y-1">
           {navItems.map((item) => (
             <SidebarNavLink
               key={item.to}
@@ -234,14 +234,22 @@ export default function Layout() {
                 </span>
               )}
               {sidebarCollapsed && item.badge !== undefined && item.badge > 0 && (
-                <span className="absolute top-0 right-0 w-2 h-2 bg-[#FF0000]"></span>
+                <span 
+                  className={`
+                    min-w-[20px] h-5 w-5 topflex items-center justify-center rounded-full
+                    text-sm font-bold text-white
+                    ${item.badge > 0 ? 'bg-green-500' : 'bg-green-500'}
+                  `}
+                >
+                  {item.badge}
+                </span>
               )}
             </SidebarNavLink>
           ))}
         </nav>
 
         {/* User Section at bottom */}
-        <div className={`p-3 ${sidebarCollapsed ? 'p-2' : ''}`}>
+        <div className={`shrink-0 p-3 ${sidebarCollapsed ? 'p-2' : ''}`}>
           <button
             onClick={() => {
               setMobileMenuOpen(false);
@@ -266,7 +274,7 @@ export default function Layout() {
             </div>
             {!sidebarCollapsed && (
               <div className="text-left min-w-0">
-                <div className="text-sm font-medium truncate">
+                <div className="text-xs sm:text-sm lg:text-sm font-medium truncate">
                   {user?.firstName} {user?.lastName}
                 </div>
                 <div className={`text-xs ${accountNavActive ? 'text-white/60' : 'text-gray-400'} truncate`}>{user?.email}</div>
@@ -277,9 +285,9 @@ export default function Layout() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex min-w-0 flex-col lg:min-h-0 lg:rounded-[28px] lg:border lg:border-white/60 lg:bg-white/55 lg:backdrop-blur-sm lg:shadow-[0_32px_90px_-60px_rgba(15,23,42,0.38)]">
+      <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:rounded-[28px] lg:border lg:border-white/60 lg:bg-white/55 lg:backdrop-blur-sm lg:shadow-[0_32px_90px_-60px_rgba(15,23,42,0.38)]">
         {/* Mobile Header */}
-        <header className="lg:hidden h-16 admin-header-bg backdrop-blur-sm flex items-center justify-between px-4">
+        <header className="flex h-16 shrink-0 items-center justify-between px-4 admin-header-bg backdrop-blur-sm lg:hidden">
           <button
             onClick={() => setMobileMenuOpen(true)}
             className="p-1 rounded-[32px] hover:bg-red-600/70"
@@ -291,7 +299,7 @@ export default function Layout() {
             <div className="h-8 w-8">
               <img src="/ecoride.svg" alt="Ecoride" className="h-full w-full object-contain" />
             </div>
-            <span className="font-bold text-white text-base">ECORIDE ADMIN</span>
+            {/* <span className="font-bold text-white text-lg">ECORIDE ADMIN</span> */}
           </div>
           <button
             onClick={() => navigate('/account')}
@@ -299,9 +307,9 @@ export default function Layout() {
             title="Account"
           >
             {/* Picture or initials */}
-            <div className={`${sidebarCollapsed ? 'w-12 h-12' : 'w-12 h-12'} bg-gray-700 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden`}>
+            <div className={`${sidebarCollapsed ? 'w-8 h-8' : 'w-8 h-8'} bg-gray-700 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden`}>
               {user?.profilePictureUrl ? (
-                <img src={user.profilePictureUrl} alt="" className="h-12 w-12 object-fill" />
+                <img src={user.profilePictureUrl} alt="" className="h-auto w-auto object-fill" />
               ) : (
                 <span className="p-2 text-sm font-semibold">
                   {user?.firstName?.[0]}{user?.lastName?.[0]}
@@ -312,8 +320,8 @@ export default function Layout() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-auto lg:min-h-0 lg:rounded-[28px]">
-          <div className="p-6 sm:p-6 lg:p-8">
+        <main className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-y-contain lg:rounded-[28px]">
+          <div className="min-w-0 max-w-full p-4 sm:p-6 lg:p-8">
             <Outlet />
           </div>
         </main>

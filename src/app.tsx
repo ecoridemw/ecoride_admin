@@ -95,8 +95,8 @@ function AppRoutes() {
         <Route path="system-configs" element={<SystemConfigsPage />} />
         {/* Corporate Admin Routes */}
         <Route path="company-rides" element={<CorporateAdminRidesPage />} />
-        <Route path="company-employees" element={<div className="p-6"><h1 className="text-2xl font-bold">Company Employees</h1><p className="mt-2 text-gray-600">Coming soon...</p></div>} />
-        <Route path="company-drivers" element={<div className="p-6"><h1 className="text-2xl font-bold">Our Drivers</h1><p className="mt-2 text-gray-600">Coming soon...</p></div>} />
+        <Route path="company-employees" element={<div className="p-6"><h1 className="ecoride-header">Company Employees</h1><p className="mt-2 text-gray-600">Coming soon...</p></div>} />
+        <Route path="company-drivers" element={<div className="p-6"><h1 className="ecoride-header">Our Drivers</h1><p className="mt-2 text-gray-600">Coming soon...</p></div>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

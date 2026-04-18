@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getCorporateAdminDashboard, getCorporateAdminRides, getCorporateAdminDepartmentSpending } from '../api';
+import { ResponsiveDataSurface } from '../components';
 import type { CorporateRideHistoryItem, DepartmentSpendingItem } from '../types';
 import { formatDate, formatMK, formatStatus } from '../utils/formatters';
 
@@ -51,7 +52,7 @@ export default function CorporateAdminDashboardPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">{dashboard.companyName}</h1>
+        <h1 className="ecoride-header">{dashboard.companyName}</h1>
         <p className="text-sm text-gray-600">Corporate Dashboard • Code: {dashboard.companyCode}</p>
       </div>
 
@@ -203,62 +204,92 @@ export default function CorporateAdminDashboardPage() {
           </div>
         ) : ridesData && ridesData.rides.length > 0 ? (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Route</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Driver</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Fare</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {ridesData.rides.map((ride: CorporateRideHistoryItem) => (
-                    <tr key={ride.rideId} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">
-                        {formatRideDate(ride.requestedAt)}
-                      </td>
-                      <td className="px-4 py-3 text-sm">
-                        <div className="font-medium text-gray-900">{ride.riderName}</div>
-                        {ride.riderDepartment && (
-                          <div className="text-xs text-gray-500">{ride.riderDepartment}</div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-sm">
-                        <div className="max-w-xs truncate text-gray-900" title={ride.pickupAddress}>
-                          {ride.pickupAddress}
-                        </div>
-                        <div className="max-w-xs truncate text-xs text-gray-500" title={ride.dropoffAddress}>
-                          → {ride.dropoffAddress}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-900">
-                        {ride.driverName || '—'}
-                        {ride.vehicleLicensePlate && (
-                          <div className="text-xs text-gray-500">{ride.vehicleLicensePlate}</div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-sm">
-                        <span className={`inline-flex px-2 py-1 text-xs font-medium ${
-                          ride.status === 'completed' ? 'bg-green-100 text-green-800' :
-                          ride.status === 'cancelled' ? 'bg-red-100 text-red-800' :
-                          ride.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
-                          'bg-gray-100 text-gray-800'
-                        }`}>
-                          {formatStatus(ride.status)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-sm text-right font-medium text-gray-900">
-                        {ride.fare ? formatMK(ride.fare) : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ResponsiveDataSurface
+              className="border-0 bg-transparent shadow-none"
+              mobile={ridesData.rides.map((ride: CorporateRideHistoryItem) => (
+                <div key={ride.rideId} className="admin-mobile-data-card">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-gray-900">{ride.riderName}</p>
+                      {ride.riderDepartment ? <p className="mt-1 text-xs text-gray-500">{ride.riderDepartment}</p> : null}
+                      <p className="mt-1 text-xs text-gray-500">{formatRideDate(ride.requestedAt)}</p>
+                    </div>
+                    <span className={`inline-flex px-2 py-1 text-xs font-medium ${
+                      ride.status === 'completed' ? 'bg-green-100 text-green-800' :
+                      ride.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                      ride.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
+                      'bg-gray-100 text-gray-800'
+                    }`}>
+                      {formatStatus(ride.status)}
+                    </span>
+                  </div>
+                  <div className="mt-3 grid gap-3">
+                    <div>
+                      <p className="admin-mobile-stat-label">Route</p>
+                      <p className="admin-mobile-stat-value">{ride.pickupAddress}</p>
+                      <p className="mt-1 text-xs text-gray-500">to {ride.dropoffAddress}</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <p className="admin-mobile-stat-label">Driver</p>
+                        <p className="admin-mobile-stat-value">{ride.driverName || '—'}</p>
+                        {ride.vehicleLicensePlate ? <p className="text-xs text-gray-500">{ride.vehicleLicensePlate}</p> : null}
+                      </div>
+                      <div>
+                        <p className="admin-mobile-stat-label">Fare</p>
+                        <p className="admin-mobile-stat-value font-semibold">{ride.fare ? formatMK(ride.fare) : '—'}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              desktop={
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Route</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Driver</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                        <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Fare</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {ridesData.rides.map((ride: CorporateRideHistoryItem) => (
+                        <tr key={ride.rideId} className="hover:bg-gray-50">
+                          <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">{formatRideDate(ride.requestedAt)}</td>
+                          <td className="px-4 py-3 text-sm">
+                            <div className="font-medium text-gray-900">{ride.riderName}</div>
+                            {ride.riderDepartment && <div className="text-xs text-gray-500">{ride.riderDepartment}</div>}
+                          </td>
+                          <td className="px-4 py-3 text-sm">
+                            <div className="max-w-xs truncate text-gray-900" title={ride.pickupAddress}>{ride.pickupAddress}</div>
+                            <div className="max-w-xs truncate text-xs text-gray-500" title={ride.dropoffAddress}>→ {ride.dropoffAddress}</div>
+                          </td>
+                          <td className="px-4 py-3 text-sm text-gray-900">
+                            {ride.driverName || '—'}
+                            {ride.vehicleLicensePlate && <div className="text-xs text-gray-500">{ride.vehicleLicensePlate}</div>}
+                          </td>
+                          <td className="px-4 py-3 text-sm">
+                            <span className={`inline-flex px-2 py-1 text-xs font-medium ${
+                              ride.status === 'completed' ? 'bg-green-100 text-green-800' :
+                              ride.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                              ride.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
+                              'bg-gray-100 text-gray-800'
+                            }`}>
+                              {formatStatus(ride.status)}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-sm text-right font-medium text-gray-900">{ride.fare ? formatMK(ride.fare) : '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              }
+            />
 
             {/* Pagination */}
             {ridesData.totalPages > 1 && (

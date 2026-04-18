@@ -2,7 +2,7 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { MapContainer, TileLayer, Polygon, useMap, Popup } from 'react-leaflet';
 import { useQuery } from '@tanstack/react-query';
 import { buildHotspotsForRange, getHotspotVisualization } from '../api';
-import { SelectorMenu } from './selector-menu';
+import { DateInputField, SelectorMenu } from './index';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { HotspotVisualizationRequest, HotspotHexagon } from '../api';
 import 'leaflet/dist/leaflet.css';
@@ -270,33 +270,21 @@ export default function HotspotHeatmap({
           </div>
 
           {/* Start Date */}
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              From
-            </label>
-            <input
-              type="date"
-              value={dateRange.start}
-              onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
-              className="input w-full"
-              max={dateRange.end}
-            />
-          </div>
+          <DateInputField
+            label="From"
+            value={dateRange.start}
+            onChange={(value) => setDateRange({ ...dateRange, start: value })}
+            max={dateRange.end}
+          />
 
           {/* End Date */}
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              To
-            </label>
-            <input
-              type="date"
-              value={dateRange.end}
-              onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })}
-              className="input w-full"
-              min={dateRange.start}
-              max={new Date().toISOString().split('T')[0]}
-            />
-          </div>
+          <DateInputField
+            label="To"
+            value={dateRange.end}
+            onChange={(value) => setDateRange({ ...dateRange, end: value })}
+            min={dateRange.start}
+            max={new Date().toISOString().split('T')[0]}
+          />
         </div>
       </div>
 

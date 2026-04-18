@@ -258,7 +258,7 @@ export default function LoginPage() {
           </div>
 
           <div className="relative z-10">
-            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.1.0. All rights reserved.</p>
+            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.1.1. All rights reserved.</p>
           </div>
         </div>
 
@@ -276,7 +276,7 @@ export default function LoginPage() {
 
             <div className="border border-white/70 bg-white/95 rounded-[28px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
               <div className="text-center mb-6">
-                <h1 className="text-2xl sm:text-xl font-bold text-gray-900">Admin Portal</h1>
+                <h1 className="ecoride-header">Admin Portal</h1>
                 {loginChallenge ? (
                   <div className="space-y-2">
                     <p className="text-gray-600 pb-2">

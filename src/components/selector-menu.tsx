@@ -43,13 +43,13 @@ export function SelectorMenu({
 }) {
   const buttonStyles =
     variant === 'compact'
-      ? 'inline-flex items-center gap-2 border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900'
-      : 'inline-flex w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900';
+      ? 'inline-flex min-w-0 max-w-full items-center gap-2 border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900'
+      : 'inline-flex w-full min-w-0 max-w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900';
 
   const menuStyles =
     variant === 'compact'
-      ? 'absolute right-0 z-20 mt-2 w-64 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_24px_60px_-32px_rgba(15,23,42,0.35)]'
-      : 'absolute right-0 z-20 mt-2 w-full rounded-lg border border-gray-300 bg-white p-2 shadow-[0_24px_60px_-32px_rgba(15,23,42,0.35)]';
+      ? 'absolute right-0 z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_24px_60px_-32px_rgba(15,23,42,0.35)]'
+      : 'absolute right-0 z-20 mt-2 w-full max-w-full rounded-lg border border-gray-300 bg-white p-2 shadow-[0_24px_60px_-32px_rgba(15,23,42,0.35)]';
 
   const optionStyles =
     variant === 'compact'
@@ -66,8 +66,8 @@ export function SelectorMenu({
         aria-expanded={isOpen}
         className={joinClasses(buttonStyles, 'disabled:cursor-not-allowed disabled:opacity-60', buttonClassName)}
       >
-        <span>{selectedLabel}</span>
-        <svg className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <span className="min-w-0 flex-1 truncate text-left">{selectedLabel}</span>
+        <svg className={`h-4 w-4 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
       </button>

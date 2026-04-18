@@ -11,6 +11,7 @@ import {
   downloadCorporateXlsxTemplate,
   getCsvImportHistory,
 } from '../api';
+import { ResponsiveDataSurface } from '../components';
 import type { Company, CreateCompanyRequest, UpdateCompanyRequest } from '../types';
 import { formatDate as formatAdminDate, formatMoney } from '../utils/formatters';
 
@@ -142,7 +143,7 @@ export default function CorporatePage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Corporate Program</h1>
+          <h1 className="ecoride-header">Corporate Program</h1>
           <p className="text-xs text-gray-600">Manage corporate clients and employee riders</p>
         </div>
       </div>
@@ -232,8 +233,71 @@ export default function CorporatePage() {
 
       {/* Companies list */}
       {companies && companies.length > 0 && (
-        <div className="bg-white border border-gray-200 overflow-hidden">
-          <div className="overflow-x-auto">
+        <ResponsiveDataSurface
+          mobile={companies.map((company) => (
+            <div key={company.id} className="admin-mobile-data-card">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-gray-900">{company.companyName}</p>
+                  <p className="truncate font-mono text-xs text-gray-500">{company.companyCode}</p>
+                  {company.contactEmail ? <p className="truncate text-xs text-gray-500">{company.contactEmail}</p> : null}
+                </div>
+                <span className={`rounded-full px-2 py-1 text-xs font-medium ${company.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                  {company.isActive ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div>
+                  <p className="admin-mobile-stat-label">Employees</p>
+                  <p className="admin-mobile-stat-value font-medium">{company.totalEmployees} <span className="text-xs text-gray-500">({company.activeEmployees} active)</span></p>
+                </div>
+                <div>
+                  <p className="admin-mobile-stat-label">Rides</p>
+                  <p className="admin-mobile-stat-value font-medium">{company.totalRides}</p>
+                </div>
+                <div>
+                  <p className="admin-mobile-stat-label">Total Spend</p>
+                  <p className="admin-mobile-stat-value font-medium">{formatCurrency(company.totalSpend)}</p>
+                </div>
+                <div>
+                  <p className="admin-mobile-stat-label">Platform</p>
+                  <p className="admin-mobile-stat-value font-medium">{formatCurrency(company.totalSpend * 0.1)}</p>
+                </div>
+              </div>
+
+              <div className="mt-2">
+                <p className="admin-mobile-stat-label">Driver/Fleet</p>
+                <p className="admin-mobile-stat-value font-medium">{formatCurrency(company.totalSpend * 0.9)}</p>
+              </div>
+
+              <div className="mt-4 flex items-center justify-end gap-2 border-t border-gray-100 pt-3">
+                <button onClick={() => openViewModal(company)} className="admin-icon-button text-gray-600 hover:text-gray-900" title="View details">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                </button>
+                <button onClick={() => openUploadModal(company)} className="admin-icon-button text-accent-600 hover:text-accent-800" title="Upload CSV">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                </button>
+                <button onClick={() => openEditModal(company)} className="admin-icon-button text-blue-600 hover:text-blue-900" title="Edit">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </button>
+                <button onClick={() => handleDelete(company)} className="admin-icon-button text-red-600 hover:text-red-800" title="Delete">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          ))}
+          desktop={
+            <div className="overflow-x-auto">
             <table className="min-w-full rounded-lg divide-y divide-gray-200">
               <thead className="bg-gray-100">
                 <tr>
@@ -350,8 +414,9 @@ export default function CorporatePage() {
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
+            </div>
+          }
+        />
       )}
 
       {/* Create/Edit Modal */}
@@ -534,7 +599,39 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
           )}
 
           {users && users.length > 0 && (
-            <div className="overflow-x-auto">
+            <ResponsiveDataSurface
+              className="shadow-none"
+              mobile={users.map((user) => (
+                <div key={user.id} className="admin-mobile-data-card">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-gray-900">{user.firstName} {user.lastName}</p>
+                      <p className="text-xs text-gray-500">{user.phone}</p>
+                      {user.employeeId ? <p className="text-xs text-gray-400">ID: {user.employeeId}</p> : null}
+                    </div>
+                    <span className={`rounded-full px-2 py-1 text-xs font-medium ${user.isLinked ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>
+                      {user.isLinked ? 'Linked' : 'Not Linked'}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="admin-mobile-stat-label">Department</p>
+                      <p className="admin-mobile-stat-value">{user.department || '-'}</p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Rides</p>
+                      <p className="admin-mobile-stat-value">{user.totalRides}</p>
+                    </div>
+                    <div className="col-span-2">
+                      <p className="admin-mobile-stat-label">Spend</p>
+                      <p className="admin-mobile-stat-value font-medium">{formatCurrency(user.totalSpend)}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              desktop={
+                <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
@@ -576,7 +673,9 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                   ))}
                 </tbody>
               </table>
-            </div>
+                </div>
+              }
+            />
           )}
         </div>
 

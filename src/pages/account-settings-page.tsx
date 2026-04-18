@@ -380,7 +380,7 @@ export default function AccountSettingsPage() {
     <div>
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 sm:text-lg md:text-xl">Account Settings</h1>
+          <h1 className="ecoride-header">Account Settings</h1>
           <p className="text-xs text-gray-600">
             Manage your account, password, and privacy preferences.
           </p>

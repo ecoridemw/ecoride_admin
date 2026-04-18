@@ -6,6 +6,13 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.1.1\] - 2026-04-18](#0911---2026-04-18)
+    - [Responsive Admin Data Surface Rollout](#responsive-admin-data-surface-rollout)
+    - [Mobile Density And Action Polish](#mobile-density-and-action-polish)
+    - [Pending Approval Experience Improvements](#pending-approval-experience-improvements)
+    - [Typography And Global Visual Consistency](#typography-and-global-visual-consistency)
+    - [Mobile Input Zoom Fixes](#mobile-input-zoom-fixes)
+    - [Validation](#validation)
   - [\[0.9.1.0\] - 2026-04-18](#0910---2026-04-18)
     - [Linked Identity Admin Session Rollout](#linked-identity-admin-session-rollout)
     - [Tier-Aware UI Guards](#tier-aware-ui-guards)
@@ -61,6 +68,49 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.1.1] - 2026-04-18
+
+### Responsive Admin Data Surface Rollout
+
+- Introduced shared responsive rendering patterns for admin list and detail screens so mobile and desktop now use intentionally separate layouts instead of squeezing wide desktop tables into narrow screens.
+- Added reusable responsive primitives for stacked mobile cards, bounded date controls, and horizontally scrollable tab navigation to improve consistency across complex admin pages.
+- Applied the new responsive surface pattern across key management views including drivers, corporate administration, promotions, fleets, finances, dashboards, super-admin workflows, and approval-related pages.
+- Reduced horizontal overflow issues on smaller devices by replacing fragile inline metadata strips with wrap-safe rows, stacked cards, and mobile-specific information groupings.
+
+### Mobile Density And Action Polish
+
+- Refined mobile card layouts to be denser and more app-like, making high-value information visible earlier without forcing excessive scrolling.
+- Replaced text-heavy action rows on mobile list cards with compact icon-based actions where appropriate, improving touch ergonomics and reducing visual clutter.
+- Added shared helper styles for mobile data cards, stat labels, stat values, and icon buttons so responsive cards behave consistently across pages.
+- Updated driver-related mobile cards so metadata is grouped into cleaner rows, keeping status and account details readable while preserving access to key actions.
+
+### Pending Approval Experience Improvements
+
+- Reworked the pending drivers experience to use dedicated mobile stacked cards and safer desktop layouts, resolving overflow and cramped content presentation.
+- Updated the pending driver mobile header composition so the profile image, driver name, status copy, and primary action align cleanly within the card.
+- Moved the mobile "View Details" action into the profile/name column, preventing full-width button bleed and improving visual hierarchy on smaller screens.
+- Applied the same responsive treatment to corporate enrolment review cards so approval workflows remain readable and actionable on mobile devices.
+
+### Typography And Global Visual Consistency
+
+- Switched the shared admin font stack from Inter to Google Poppins for a more unified visual identity across the admin portal.
+- Standardized page titles so all `h1` headings use the shared `ecoride-header` styling already defined in the global stylesheet.
+- Preserved the broader admin visual language while tightening spacing, typography, and header consistency across edited pages.
+
+### Mobile Input Zoom Fixes
+
+- Audited the shared input styles in the global stylesheet to identify why iOS Safari was still zooming focused fields despite smaller utility classes being present in markup.
+- Corrected the coarse-pointer mobile override so shared input variants now use a 16px touch-device font size, preventing Safari focus zoom on standard form fields.
+- Applied the fix across the main shared input classes, including base inputs, promotion inputs, login inputs, corporate inputs, plain fields, and icon-decorated inputs.
+- Kept the solution centralized in the global stylesheet so future pages inherit the no-zoom behavior automatically without page-level patches.
+
+### Validation
+
+- Verified the updated admin frontend builds successfully after the responsive layout refinements and global input-style changes.
+- Confirmed the latest `drivers-page` and pending-approval refinements are structurally clean and compile correctly in the production build pipeline.
 
 ---
 

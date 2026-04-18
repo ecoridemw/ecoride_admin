@@ -13,3 +13,4 @@ export { default as EcorideFieldOffIcon } from '@mui/icons-material/VisibilityOf
 export { default as EcorideNotificationsActiveIcon } from '@mui/icons-material/NotificationsActiveOutlined';
 export { default as EcorideForwardIcon } from '@mui/icons-material/ArrowForwardIosOutlined';
 export { default as EcorideMenuIcon } from '@mui/icons-material/MenuOutlined';
+export { default as EcorideSuperAdminIcon } from '@mui/icons-material/SupervisorAccountOutlined';

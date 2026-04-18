@@ -10,6 +10,7 @@ import {
   getCorporateDriverRequests,
   reviewCorporateDriverRequest,
 } from '../api';
+import { ResponsiveDataSurface, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import { useAuth } from '../context/auth-context';
 import type { CorporateDriverRequest } from '../types';
 import { hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
@@ -147,6 +148,31 @@ export default function PendingDriversPage() {
   const pendingDriverCount = data?.totalCount ?? 0;
   const pendingDocumentCount = docsData?.length ?? 0;
   const pendingCorporateCount = corporateData?.total ?? 0;
+  const tabs: ScrollableTabNavItem<TabType>[] = [
+    {
+      value: 'drivers',
+      label: 'Driver Accounts',
+      count: pendingDriverCount,
+    },
+    {
+      value: 'documents',
+      label: 'Compliance Documents',
+      count: pendingDocumentCount,
+    },
+    {
+      value: 'corporate',
+      label: 'Corporate Driver Enrolment',
+      count: pendingCorporateCount,
+    },
+  ];
+
+  const getDriverInitials = (fullName: string) =>
+    fullName
+      .split(' ')
+      .map((name) => name[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
 
   const renderDocumentPill = (label: string, href?: string | null) => {
     const isEnabled = Boolean(href);
@@ -197,58 +223,17 @@ export default function PendingDriversPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl sm:text-base md:text-xl font-bold text-gray-900">Pending Driver Approvals</h1>
+        <h1 className="ecoride-header">Pending Driver Approvals</h1>
         <p className="text-xs text-gray-600">Review driver registrations, compliance documents, and corporate driver enrolment requests</p>
       </div>
 
-      <div className="mb-4 border-none border-gray-200">
-        <div className="flex gap-4">
-          <button
-            onClick={() => setActiveTab('drivers')}
-            className={`inline-flex items-center rounded-full border px-4 h-12 font-medium text-xs transition-colors ${
-              activeTab === 'drivers'
-                ? 'border-primary-600 bg-primary-50 text-primary-700'
-                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
-            }`}
-          >
-            Driver Accounts
-            {pendingDriverCount > 0 && (
-              <span className={`ml-2 inline-flex items-center justify-center ${pendingDriverCount > 9 ? 'px-2 h-5' : 'w-5 h-5'} text-sm font-bold leading-none text-white bg-green-500 rounded-full`}>
-                {pendingDriverCount}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setActiveTab('documents')}
-            className={`inline-flex items-center rounded-full border px-4 h-12 font-medium text-xs transition-colors ${
-              activeTab === 'documents'
-                ? 'border-primary-600 bg-primary-50 text-primary-700'
-                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
-            }`}
-          >
-            Compliance Documents
-            {pendingDocumentCount > 0 && (
-              <span className={`ml-2 inline-flex items-center justify-center ${pendingDocumentCount > 9 ? 'px-2 h-5' : 'w-5 h-5'} text-sm font-bold leading-none text-white bg-green-500 rounded-full`}>
-                {pendingDocumentCount}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setActiveTab('corporate')}
-            className={`inline-flex items-center rounded-full border px-4 h-12 font-medium text-xs transition-colors ${
-              activeTab === 'corporate'
-                ? 'border-primary-600 bg-primary-50 text-primary-700'
-                : 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900'
-            }`}
-          >
-            Corporate Driver Enrolment
-            {pendingCorporateCount > 0 && (
-              <span className={`ml-2 inline-flex items-center justify-center ${pendingCorporateCount > 9 ? 'px-2 h-5' : 'w-5 h-5'} text-sm font-bold leading-none text-white bg-green-500 rounded-full`}>
-                {pendingCorporateCount}
-              </span>
-            )}
-          </button>
-        </div>
+      <div className="mb-4 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+        <ScrollableTabNav
+          className="flex-1"
+          items={tabs}
+          activeValue={activeTab}
+          onChange={setActiveTab}
+        />
       </div>
 
       {activeTab === 'drivers' && (
@@ -287,76 +272,187 @@ export default function PendingDriversPage() {
               </div>
             </div>
           ) : (
-            <div className="space-y-4">
-              {data?.drivers.map((driver) => (
+            <ResponsiveDataSurface
+              className="border-0 bg-transparent shadow-none"
+              mobileClassName="space-y-4"
+              desktopClassName="space-y-4"
+              mobile={data?.drivers.map((driver) => (
                 <div key={driver.id} className="card">
-                  <div className="flex items-start justify-between">
-                    <div className="flex flex-col">
-                      <div className="flex items-start gap-4">
+                  <div className="flex items-center gap-3">
+                    <Link
+                      to={`/drivers/${driver.id}`}
+                      className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary-100"
+                      aria-label={`View ${driver.fullName}`}
+                    >
+                      {driver.profilePictureUrl ? (
+                        <img src={driver.profilePictureUrl} alt="" className="h-16 w-16 rounded-full object-cover" />
+                      ) : (
+                        <span className="text-sm font-medium text-primary-700">{getDriverInitials(driver.fullName)}</span>
+                      )}
+                    </Link>
+
+                    <div className="min-w-0 flex flex-1 flex-col justify-center">
+                      <Link to={`/drivers/${driver.id}`} className="block text-sm font-semibold text-gray-900 hover:text-primary-600">
+                        {driver.fullName}
+                      </Link>
+                      <p className="mt-1 text-xs text-gray-500">Pending account review</p>
+                      <Link to={`/drivers/${driver.id}`} className="btn-secondary mt-2 inline-flex self-start text-xs">
+                        View Details
+                      </Link>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid gap-2">
+                    <div>
+                      <p className="admin-mobile-stat-label">Email</p>
+                      <p className="admin-mobile-stat-value break-all font-mono">{driver.email}</p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Phone Number</p>
+                      <p className="admin-mobile-stat-value break-all font-mono">{driver.phone}</p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <p className="admin-mobile-stat-label">National ID/Passport</p>
+                        <p className="admin-mobile-stat-value break-all font-mono">{driver.nationalId || 'Not provided'}</p>
+                      </div>
+                      <div>
+                        <p className="admin-mobile-stat-label">Driver's License</p>
+                        <p className="admin-mobile-stat-value break-all font-mono">{driver.licenseNumber}</p>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Registered</p>
+                      <p className="admin-mobile-stat-value font-medium">{driver.registeredAtSast || formatDateTime(driver.createdAt)}</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    {renderDocumentPill("Driver's License", driver.licenseUrl)}
+                    {renderDocumentPill('Insurance Badge', driver.insurancePictureUrl)}
+                    {renderDocumentPill('COF Badge', driver.cofPictureUrl)}
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 gap-2 border-t border-gray-100 pt-3">
+                    {isSuperAdmin ? (
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          onClick={() => {
+                            if (
+                              confirm(
+                                `Approve ${driver.fullName}? They will be able to log in and accept rides.`
+                              )
+                            ) {
+                              approveMutation.mutate(driver.id);
+                            }
+                          }}
+                          className="btn-green text-xs"
+                          disabled={approveMutation.isPending}
+                        >
+                          {approveMutation.isPending ? 'Approving...' : 'Approve'}
+                        </button>
+                        <button
+                          onClick={() => setRejectingDriverId(driver.id)}
+                          className="btn-danger text-xs"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-gray-500">Super admin approval required</span>
+                    )}
+                  </div>
+
+                  {rejectingDriverId === driver.id && (
+                    <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
+                      <h4 className="mb-2 font-medium text-red-800">Reject {driver.fullName}</h4>
+                      <p className="mb-3 text-xs text-red-600">
+                        Please provide a reason for rejecting this registration. This will be sent to the driver.
+                      </p>
+                      <textarea
+                        value={rejectReason}
+                        onChange={(e) => setRejectReason(e.target.value)}
+                        className="input mb-3 h-24 w-full resize-none"
+                        placeholder="Enter rejection reason..."
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          onClick={() => {
+                            setRejectingDriverId(null);
+                            setRejectReason('');
+                          }}
+                          className="btn-secondary text-xs"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => handleRejectDriver(driver.id)}
+                          className="btn-danger text-xs"
+                          disabled={rejectMutation.isPending || !rejectReason.trim()}
+                        >
+                          {rejectMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+              desktop={data?.drivers.map((driver) => (
+                <div key={driver.id} className="card">
+                  <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                         <Link
                           to={`/drivers/${driver.id}`}
                           className="flex h-20 w-20 flex-shrink-0 items-center justify-center rounded-full bg-primary-100"
                           aria-label={`View ${driver.fullName}`}
                         >
                           {driver.profilePictureUrl ? (
-                            <img
-                              src={driver.profilePictureUrl}
-                              alt=""
-                              className="h-20 w-20 rounded-full object-cover"
-                            />
+                            <img src={driver.profilePictureUrl} alt="" className="h-20 w-20 rounded-full object-cover" />
                           ) : (
-                            <span className="text-base font-medium text-primary-700">
-                              {driver.fullName
-                                .split(' ')
-                                .map((n) => n[0])
-                                .join('')}
-                            </span>
+                            <span className="text-base font-medium text-primary-700">{getDriverInitials(driver.fullName)}</span>
                           )}
                         </Link>
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <Link
                             to={`/drivers/${driver.id}`}
                             className="text-base font-semibold text-gray-900 hover:text-primary-600"
                           >
                             {driver.fullName}
                           </Link>
-                          <div className="flex flex-wrap items-center gap-4 mt-1 text-xs">
+                          <div className="mt-2 grid gap-2 text-xs text-gray-700 lg:grid-cols-2">
                             <div>
                               <span className="text-gray-500">Email:</span>{' '}
-                              <span className="font-mono text-gray-900">{driver.email}</span>
+                              <span className="break-all font-mono text-gray-900">{driver.email}</span>
                             </div>
                             <div>
                               <span className="text-gray-500">Phone Number:</span>{' '}
-                              <span className="font-mono text-gray-900">{driver.phone}</span>
+                              <span className="break-all font-mono text-gray-900">{driver.phone}</span>
                             </div>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-4 mt text-xs">
                             <div>
                               <span className="text-gray-500">National ID/Passport No.:</span>{' '}
-                              <span className="font-mono text-gray-900">{driver.nationalId || 'Not provided'}</span>
+                              <span className="break-all font-mono text-gray-900">{driver.nationalId || 'Not provided'}</span>
                             </div>
                             <div>
                               <span className="text-gray-500">Driver's License:</span>{' '}
-                              <span className="font-mono text-gray-900">{driver.licenseNumber}</span>
+                              <span className="break-all font-mono text-gray-900">{driver.licenseNumber}</span>
+                            </div>
+                            <div className="lg:col-span-2">
+                              <span className="text-gray-500">Registered:</span>{' '}
+                              <span className="font-medium text-gray-900">{driver.registeredAtSast || formatDateTime(driver.createdAt)}</span>
                             </div>
                           </div>
-                          <div className="flex flex-wrap items-center gap-4 mt text-xs">
-                            <div>
-                              <span className="text-gray-500">Registered:</span>{' '}
-                              <span className="text-gray-900 font-medium">{driver.registeredAtSast || formatDateTime(driver.createdAt)}</span>
-                            </div>
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            {renderDocumentPill("Driver's License", driver.licenseUrl)}
+                            {renderDocumentPill('Insurance Badge', driver.insurancePictureUrl)}
+                            {renderDocumentPill('COF Badge', driver.cofPictureUrl)}
                           </div>
                         </div>
                       </div>
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
-                        {renderDocumentPill("Driver's License", driver.licenseUrl)}
-                        {renderDocumentPill("Insurance Badge", driver.insurancePictureUrl)}
-                        {renderDocumentPill("COF Badge", driver.cofPictureUrl)}
-                      </div>
                     </div>
 
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <Link to={`/drivers/${driver.id}`} className="btn-secondary">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
+                      <Link to={`/drivers/${driver.id}`} className="btn-secondary text-xs">
                         View Details
                       </Link>
                       {isSuperAdmin ? (
@@ -389,17 +485,16 @@ export default function PendingDriversPage() {
                     </div>
                   </div>
 
-                  {/* Popup for rejecting driver */}
                   {rejectingDriverId === driver.id && (
-                    <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
-                      <h4 className="font-medium text-red-800 mb-2">Reject {driver.fullName}</h4>
-                      <p className="text-xs text-red-600 mb-3">
+                    <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
+                      <h4 className="mb-2 font-medium text-red-800">Reject {driver.fullName}</h4>
+                      <p className="mb-3 text-xs text-red-600">
                         Please provide a reason for rejecting this registration. This will be sent to the driver.
                       </p>
                       <textarea
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
-                        className="input w-full h-24 resize-none mb-3"
+                        className="input mb-3 h-24 w-full resize-none"
                         placeholder="Enter rejection reason..."
                       />
                       <div className="flex justify-end gap-2">
@@ -424,7 +519,7 @@ export default function PendingDriversPage() {
                   )}
                 </div>
               ))}
-            </div>
+            />
           )}
         </div>
       )}
@@ -658,11 +753,136 @@ export default function PendingDriversPage() {
               <p className="mt-1 text-gray-500">No pending corporate driver enrolment requests at this time</p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {corporateData?.requests.map((request: CorporateDriverRequest) => (
+            <ResponsiveDataSurface
+              className="border-0 bg-transparent shadow-none"
+              mobileClassName="space-y-4"
+              desktopClassName="space-y-4"
+              mobile={corporateData?.requests.map((request: CorporateDriverRequest) => (
                 <div key={request.id} className="card">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
+                      Corporate driver enrolment request
+                    </span>
+                    <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-1 text-xs font-medium text-yellow-800">
+                      Pending
+                    </span>
+                  </div>
+
+                  <div className="mt-3">
+                    <Link to={`/drivers/${request.driverId}`} className="text-sm font-semibold text-gray-900 hover:text-primary-600">
+                      {request.driverName}
+                    </Link>
+                    <div className="mt-2 grid gap-3">
+                      {request.driverEmail ? (
+                        <div>
+                          <p className="admin-mobile-stat-label">Email</p>
+                          <p className="admin-mobile-stat-value break-all">{request.driverEmail}</p>
+                        </div>
+                      ) : null}
+                      {request.driverPhone ? (
+                        <div>
+                          <p className="admin-mobile-stat-label">Phone</p>
+                          <p className="admin-mobile-stat-value break-all">{request.driverPhone}</p>
+                        </div>
+                      ) : null}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <p className="admin-mobile-stat-label">License</p>
+                          <p className="admin-mobile-stat-value break-all font-mono">{request.licenseNumber}</p>
+                        </div>
+                        <div>
+                          <p className="admin-mobile-stat-label">Submitted</p>
+                          <p className="admin-mobile-stat-value font-medium">{formatDateTime(request.createdAt)}</p>
+                        </div>
+                        <div>
+                          <p className="admin-mobile-stat-label">Terms</p>
+                          <p className="admin-mobile-stat-value font-medium">{request.termsAccepted ? 'Accepted' : 'Missing'}</p>
+                        </div>
+                        <div>
+                          <p className="admin-mobile-stat-label">Current Flag</p>
+                          <p className="admin-mobile-stat-value font-medium">{request.isCorporateDriver ? 'Enabled' : 'Disabled'}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {request.notes && (
+                    <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">
+                      <span className="font-medium text-gray-900">Driver note:</span> {request.notes}
+                    </div>
+                  )}
+
+                  <div className="mt-4 grid grid-cols-1 gap-2 border-t border-gray-100 pt-3">
+                    <Link to={`/drivers/${request.driverId}`} className="btn-secondary text-center text-xs">
+                      View Driver
+                    </Link>
+                    {canReviewCorporate ? (
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          onClick={() => {
+                            if (
+                              confirm(
+                                `Approve corporate driver enrolment for ${request.driverName}? This will enable corporate trips on the driver's profile.`
+                              )
+                            ) {
+                              reviewCorporateMutation.mutate({ id: request.id, approved: true });
+                            }
+                          }}
+                          className="btn-primary text-xs"
+                          disabled={reviewCorporateMutation.isPending}
+                        >
+                          {reviewCorporateMutation.isPending ? 'Approving...' : 'Approve'}
+                        </button>
+                        <button
+                          onClick={() => setRejectingCorporateId(request.id)}
+                          className="btn-danger text-xs"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-gray-500">Admin approval required</span>
+                    )}
+                  </div>
+
+                  {rejectingCorporateId === request.id && (
+                    <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
+                      <h4 className="mb-2 font-medium text-red-800">Reject {request.driverName}</h4>
+                      <p className="mb-3 text-xs text-red-600">
+                        Provide a reason. The driver must wait 7 days before resubmitting after rejection.
+                      </p>
+                      <textarea
+                        value={corporateRejectReason}
+                        onChange={(e) => setCorporateRejectReason(e.target.value)}
+                        className="input mb-3 h-24 w-full resize-none"
+                        placeholder="Enter rejection reason..."
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          onClick={() => {
+                            setRejectingCorporateId(null);
+                            setCorporateRejectReason('');
+                          }}
+                          className="btn-secondary text-xs"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => handleRejectCorporate(request.id)}
+                          className="btn-danger text-xs"
+                          disabled={reviewCorporateMutation.isPending || !corporateRejectReason.trim()}
+                        >
+                          {reviewCorporateMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+              desktop={corporateData?.requests.map((request: CorporateDriverRequest) => (
+                <div key={request.id} className="card">
+                  <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+                    <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
                           Corporate driver enrolment request
@@ -679,16 +899,16 @@ export default function PendingDriversPage() {
                         >
                           {request.driverName}
                         </Link>
-                        <div className="mt-1 text-xs text-gray-500">
-                          {request.driverEmail && <span>{request.driverEmail}</span>}
-                          {request.driverPhone && <span className="ml-3">{request.driverPhone}</span>}
+                        <div className="mt-2 grid gap-2 text-xs text-gray-700 lg:grid-cols-2">
+                          {request.driverEmail ? <span className="break-all">{request.driverEmail}</span> : null}
+                          {request.driverPhone ? <span className="break-all">{request.driverPhone}</span> : null}
                         </div>
                       </div>
 
                       <div className="mt-3 grid gap-2 text-xs text-gray-700 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
                           <span className="text-gray-500">License:</span>{' '}
-                          <span className="font-mono">{request.licenseNumber}</span>
+                          <span className="break-all font-mono">{request.licenseNumber}</span>
                         </div>
                         <div>
                           <span className="text-gray-500">Submitted:</span>{' '}
@@ -711,7 +931,7 @@ export default function PendingDriversPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 flex-shrink-0">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
                       <Link to={`/drivers/${request.driverId}`} className="btn-secondary text-xs">
                         View Driver
                       </Link>
@@ -779,7 +999,7 @@ export default function PendingDriversPage() {
                   )}
                 </div>
               ))}
-            </div>
+            />
           )}
         </div>
       )}

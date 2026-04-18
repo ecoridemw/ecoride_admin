@@ -155,7 +155,7 @@ export default function GrantAdminPage() {
 
   return (
     <div>
-      <h1 className="text-2xl sm:text-lg md:text-xl font-bold text-gray-900">Grant Admin</h1>
+      <h1 className="ecoride-header">Grant Admin</h1>
       <p className="text-xs text-gray-600">
         Grant and manage admin access for platform administration
       </p>
