@@ -652,10 +652,8 @@ export default function PromotionsPage() {
 
       {/* Modal/Edit or Add Promotion Overlay */}
       {modalMode !== 'closed' && (
-        <div className="fixed inset-0 z-50 overflow-y-auto">
-          <div className="flex min-h-full items-center justify-center p-4">
-            <div className="fixed inset-0 bg-gray-500 bg-opacity-75" onClick={closeModal}></div>
-            <div className="relative bg-white rounded-xl shadow-xl w-full max-w-2xl p-4">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={closeModal}>
+            <div className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
               {/* Modal Header */}
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-base font-semibold text-gray-900">
@@ -1023,7 +1021,6 @@ export default function PromotionsPage() {
                 </form>
               )}
             </div>
-          </div>
         </div>
       )}
     </div>

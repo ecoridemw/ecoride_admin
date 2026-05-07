@@ -94,7 +94,7 @@ function stripTrailingSlash(url: string) {
 function resolveApiBase() {
   const configured = import.meta.env.VITE_API_URL;
   // For local development, fall back to production API
-  if (!configured) return 'https://ecoride-api.computemore.com/api';
+  if (!configured) return 'https://api.ecoridemw.com/api';
 
   const base = stripTrailingSlash(configured);
   // If a full origin is provided without /api, add it.
@@ -616,7 +616,7 @@ export async function downloadGrowthFinancePdf(days = 30): Promise<void> {
 export interface HotspotVisualizationRequest {
   startDate?: string;
   endDate?: string;
-  metric?: 'ride_count' | 'total_earnings' | 'total_km' | 'avg_earnings' | 'avg_km';
+  metric?: 'weighted_demand' | 'completed_ride_count' | 'estimate_intent_count' | 'total_earnings' | 'total_km' | 'avg_earnings' | 'avg_km';
   minValue?: number;
   maxValue?: number;
   resolution?: number;
@@ -630,10 +630,27 @@ export interface HotspotHexagon {
   rawValue: number;
   color: string;
   rideCount: number;
+  completedRideCount: number;
+  estimateIntentCount: number;
+  weightedScore: number;
   totalEarnings: number;
   totalKm: number;
   avgEarnings: number;
   avgKm: number;
+}
+
+export interface HotspotDebugInfo {
+  dateRangeUtc: string;
+  resolution: number;
+  metric: string;
+  normMin: number;
+  normMax: number;
+  totalRides: number;
+  totalIntents: number;
+  cellsWithRidesOnly: number;
+  cellsWithIntentsOnly: number;
+  cellsWithBoth: number;
+  boundaryFailures: number;
 }
 
 export interface HotspotVisualizationResponse {
@@ -644,6 +661,8 @@ export interface HotspotVisualizationResponse {
   minValue: number;
   maxValue: number;
   totalHexagons: number;
+  resolution?: number;
+  debug?: HotspotDebugInfo;
 }
 
 export async function getHotspotVisualization(params: HotspotVisualizationRequest = {}): Promise<HotspotVisualizationResponse> {
@@ -691,6 +710,40 @@ export async function buildHotspotsForRange(params: {
 
   const response = await api.post<BuildHotspotsResponse>(
     `/admin/hotspots/build-range?${queryParams.toString()}`,
+  );
+  return response.data;
+}
+
+export interface BackfillEstimateIntentsRequest {
+  profile?: string;
+  siteCount?: number;
+  intentsPerSiteMin?: number;
+  intentsPerSiteMax?: number;
+  startUtc?: string;
+  endUtc?: string;
+  jitterRadiusMeters?: number;
+  seed?: number;
+  dryRun?: boolean;
+  replaceExistingSeedBatch?: boolean;
+  reason?: string;
+}
+
+export interface BackfillEstimateIntentsResult {
+  dryRun: boolean;
+  batchId: string | null;
+  generatedCount: number;
+  deletedCount: number;
+  profile: string;
+  dateRangeUtc: string;
+  message: string;
+}
+
+export async function backfillEstimateIntents(
+  params: BackfillEstimateIntentsRequest,
+): Promise<BackfillEstimateIntentsResult> {
+  const response = await api.post<BackfillEstimateIntentsResult>(
+    '/admin/hotspots/estimate-intents/backfill',
+    params,
   );
   return response.data;
 }
@@ -1635,8 +1688,23 @@ export interface CreateUpdateSystemConfigurationDto {
   isActive: boolean;
 }
 
+export interface ConfigCatalogueEntry {
+  key: string;
+  label: string;
+  description: string;
+  dataType: string;
+  defaultValue: string;
+  layer: 'db' | 'appsettings';
+  category: string;
+}
+
 export async function getSystemConfigurations(): Promise<SystemConfiguration[]> {
   const res = await api.get<SystemConfiguration[]>('/admin/system-configurations');
+  return res.data;
+}
+
+export async function getConfigCatalogue(): Promise<ConfigCatalogueEntry[]> {
+  const res = await api.get<ConfigCatalogueEntry[]>('/admin/system-configurations/catalogue');
   return res.data;
 }
 

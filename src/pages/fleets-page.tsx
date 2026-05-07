@@ -319,8 +319,8 @@ export default function FleetsPage() {
 
       {/* Create/Edit Modal */}
       {(modalMode === 'create' || modalMode === 'edit') && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white max-w-lg w-full px-4 pb-4 pt-3 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={closeModal}>
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto bg-white px-4 pb-4 pt-3 shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <h3 className="text-base font-semibold text-gray-900 mb-3">
               {modalMode === 'create' ? 'Create New Fleet' : 'Edit Fleet'}
             </h3>
@@ -458,8 +458,8 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
         {/* Header */}
         <div className="p-4 border-b border-gray-200">
           <div className="flex items-start justify-between">

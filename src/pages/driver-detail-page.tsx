@@ -394,8 +394,8 @@ export default function DriverDetailPage() {
 
       {/* Reject Modal */}
       {showRejectModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-4 max-w-md w-full mx-4">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setShowRejectModal(false)}>
+          <div className="mx-4 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-lg bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <h3 className="text-base font-semibold text-gray-900 mb-2">Reject Driver Registration</h3>
             <p className="text-xs text-gray-600 mb-4">
               Please provide a reason for rejecting this driver's registration. This will be sent to the driver via email.
@@ -1313,8 +1313,8 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="mx-4 max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-4 shadow-xl">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div className="mx-4 max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
         <div className="mb-4">
           <h3 className="text-base font-semibold text-gray-900">Add Vehicle</h3>
           <p className="text-xs text-gray-600">Capture vehicle information and optionally upload compliance documents now.</p>

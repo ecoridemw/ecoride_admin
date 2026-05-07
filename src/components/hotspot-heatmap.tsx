@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { MapContainer, TileLayer, Polygon, useMap, Popup } from 'react-leaflet';
+import { LatLngBounds, LatLng } from 'leaflet';
 import { useQuery } from '@tanstack/react-query';
 import { buildHotspotsForRange, getHotspotVisualization } from '../api';
 import { DateInputField, SelectorMenu } from './index';
@@ -7,46 +8,45 @@ import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { HotspotVisualizationRequest, HotspotHexagon } from '../api';
 import 'leaflet/dist/leaflet.css';
 
-// Helper to convert H3 boundary array to polygon coordinates
-// Backend returns boundary as number[][] where each inner array is [lat, lng]
-function hexToPolygon(hex: HotspotHexagon): [number, number][] {
-  if (hex.boundary && hex.boundary.length > 0) {
+// Convert H3 boundary from backend to Leaflet positions.
+// Returns null if boundary is empty (caller should skip or warn).
+function hexToPolygon(hex: HotspotHexagon): [number, number][] | null {
+  if (hex.boundary && hex.boundary.length > 1) {
     return hex.boundary.map((point) => [point[0], point[1]] as [number, number]);
   }
-  // Fallback: create approximate hexagon around center point
-  const centerLat = hex.center[0];
-  const centerLng = hex.center[1];
-  const radius = 0.005; // Approximate size in degrees
-  const angles = [0, 60, 120, 180, 240, 300];
-  return angles.map((angle) => {
-    const rad = (angle * Math.PI) / 180;
-    return [
-      centerLat + radius * Math.cos(rad),
-      centerLng + radius * Math.sin(rad),
-    ] as [number, number];
-  });
+  return null;
 }
 
-// Get color based on intensity (0-1)
-function getHeatColor(intensity: number): string {
-  // Green -> Yellow -> Orange -> Red gradient
-  if (intensity < 0.25) {
-    return `rgba(34, 197, 94, ${0.3 + intensity * 2})`; // Green
-  } else if (intensity < 0.5) {
-    return `rgba(234, 179, 8, ${0.4 + intensity})`; // Yellow
-  } else if (intensity < 0.75) {
-    return `rgba(249, 115, 22, ${0.5 + intensity * 0.5})`; // Orange
-  } else {
-    return `rgba(239, 68, 68, ${0.6 + intensity * 0.4})`; // Red
-  }
-}
-
-// Map center updater component
+// Map centre updater — only fires when defaultCenter prop changes.
 function MapCenterUpdater({ center }: { center: [number, number] }) {
   const map = useMap();
   useEffect(() => {
     map.setView(center, map.getZoom());
   }, [center, map]);
+  return null;
+}
+
+// Fit map view to a set of hexagon boundaries after data loads.
+function FitBounds({ hexagons }: { hexagons: HotspotHexagon[] }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!hexagons || hexagons.length === 0) return;
+    const latlngs: LatLng[] = [];
+    for (const hex of hexagons) {
+      if (hex.boundary && hex.boundary.length > 1) {
+        for (const pt of hex.boundary) {
+          latlngs.push(new LatLng(pt[0], pt[1]));
+        }
+      } else if (hex.center?.length === 2) {
+        latlngs.push(new LatLng(hex.center[0], hex.center[1]));
+      }
+    }
+    if (latlngs.length > 0) {
+      const bounds = new LatLngBounds(latlngs);
+      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hexagons]);
   return null;
 }
 
@@ -57,11 +57,13 @@ interface HotspotHeatmapProps {
 }
 
 const hotspotMetricOptions = [
-  { value: 'ride_count', label: 'Ride Count' },
-  { value: 'total_earnings', label: 'Total Earnings' },
-  { value: 'total_km', label: 'Total Distance' },
-  { value: 'avg_earnings', label: 'Avg Earnings' },
-  { value: 'avg_km', label: 'Avg Distance' },
+  { value: 'weighted_demand',       label: 'Weighted Demand' },
+  { value: 'completed_ride_count',  label: 'Completed Rides' },
+  { value: 'estimate_intent_count', label: 'Estimate Intents' },
+  { value: 'total_earnings',        label: 'Total Earnings' },
+  { value: 'total_km',              label: 'Total Distance' },
+  { value: 'avg_earnings',          label: 'Avg Earnings' },
+  { value: 'avg_km',                label: 'Avg Distance' },
 ];
 
 const hotspotResolutionOptions = [
@@ -76,7 +78,7 @@ export default function HotspotHeatmap({
   defaultCenter = [-13.9631, 33.7741], // Lilongwe, Malawi
   defaultZoom = 12,
 }: HotspotHeatmapProps) {
-  const [metricType, setMetricType] = useState<'ride_count' | 'total_earnings' | 'total_km' | 'avg_earnings' | 'avg_km'>('ride_count');
+  const [metricType, setMetricType] = useState<HotspotVisualizationRequest['metric']>('weighted_demand');
   const [resolution, setResolution] = useState<number>(8);
   const metricTypeMenu = useDropdownMenu();
   const resolutionMenu = useDropdownMenu();
@@ -108,7 +110,7 @@ export default function HotspotHeatmap({
     refetchOnWindowFocus: false,
   });
 
-  const metricTypeLabel = hotspotMetricOptions.find((option) => option.value === metricType)?.label ?? 'Ride Count';
+  const metricTypeLabel = hotspotMetricOptions.find((option) => option.value === metricType)?.label ?? 'Weighted Demand';
   const resolutionLabel = hotspotResolutionOptions.find((option) => option.value === String(resolution))?.label ?? 'Medium (H3-8, ~1km)';
 
   const handleRefresh = useCallback(() => {
@@ -137,7 +139,9 @@ export default function HotspotHeatmap({
   // Format metric value for display
   const formatMetricValue = (value: number, type: string): string => {
     switch (type) {
-      case 'ride_count':
+      case 'weighted_demand':
+      case 'completed_ride_count':
+      case 'estimate_intent_count':
         return value.toFixed(0);
       case 'total_earnings':
       case 'avg_earnings':
@@ -151,22 +155,8 @@ export default function HotspotHeatmap({
   };
 
   // Get metric label
-  const getMetricLabel = (type: string): string => {
-    switch (type) {
-      case 'ride_count':
-        return 'Ride Count';
-      case 'total_earnings':
-        return 'Total Earnings';
-      case 'total_km':
-        return 'Total Distance';
-      case 'avg_earnings':
-        return 'Avg Earnings per Ride';
-      case 'avg_km':
-        return 'Avg Distance per Ride';
-      default:
-        return type;
-    }
-  };
+  const getMetricLabel = (type: string): string =>
+    hotspotMetricOptions.find((o) => o.value === type)?.label ?? type;
 
   return (
     <div className={`bg-white rounded-[20px] shadow-sm border border-gray-200 ${className}`}>
@@ -288,6 +278,21 @@ export default function HotspotHeatmap({
         </div>
       </div>
 
+      {/* Debug strip */}
+      {data?.debug && (
+        <div className="px-4 py-2 bg-gray-100 border-b border-gray-200 text-xs text-gray-500 flex flex-wrap gap-x-4 gap-y-1">
+          <span>Range: <span className="font-medium text-gray-700">{data.debug.dateRangeUtc}</span></span>
+          <span>H3-{data.debug.resolution}</span>
+          <span>Metric: <span className="font-medium text-gray-700">{getMetricLabel(data.debug.metric)}</span></span>
+          <span>{data.totalHexagons} cells</span>
+          {data.debug.totalRides > 0 && <span>Rides: {data.debug.totalRides}</span>}
+          {data.debug.totalIntents > 0 && <span>Intents: {data.debug.totalIntents}</span>}
+          {data.debug.boundaryFailures > 0 && (
+            <span className="text-amber-600 font-medium">⚠ {data.debug.boundaryFailures} missing boundaries</span>
+          )}
+        </div>
+      )}
+
       {/* Map Container */}
       <div className="relative h-[500px]">
         {/* Loading overlay */}
@@ -327,18 +332,24 @@ export default function HotspotHeatmap({
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           <MapCenterUpdater center={defaultCenter} />
+          {data?.hexagons && data.hexagons.length > 0 && (
+            <FitBounds hexagons={data.hexagons} />
+          )}
 
-          {/* Render hexagons */}
+          {/* Render hexagons — skip cells where backend failed to compute a boundary */}
           {data?.hexagons?.map((hex) => {
             const positions = hexToPolygon(hex);
-            const color = getHeatColor(hex.normalizedValue);
-            
+            if (!positions) return null; // boundary unavailable — skip silently
+
+            // Use backend-computed color as single source of truth.
+            const fillColor = hex.color ?? '#00FF00';
+
             return (
               <Polygon
                 key={hex.h3Index}
                 positions={positions}
                 pathOptions={{
-                  fillColor: color,
+                  fillColor,
                   fillOpacity: 0.7,
                   color: hoveredHex?.h3Index === hex.h3Index ? '#1f2937' : '#6b7280',
                   weight: hoveredHex?.h3Index === hex.h3Index ? 2 : 1,
@@ -349,15 +360,15 @@ export default function HotspotHeatmap({
                 }}
               >
                 <Popup>
-                  <div className="p-2 min-w-[150px]">
+                  <div className="p-2 min-w-[160px]">
                     <p className="font-semibold text-gray-900 mb-2">
-                      {getMetricLabel(metricType)}
+                      {getMetricLabel(metricType ?? 'weighted_demand')}
                     </p>
                     <div className="space-y-1 text-xs">
                       <p>
                         <span className="text-gray-500">Value:</span>{' '}
                         <span className="font-medium">
-                          {formatMetricValue(hex.rawValue, metricType)}
+                          {formatMetricValue(hex.rawValue, metricType ?? 'weighted_demand')}
                         </span>
                       </p>
                       <p>
@@ -366,6 +377,12 @@ export default function HotspotHeatmap({
                           {(hex.normalizedValue * 100).toFixed(0)}%
                         </span>
                       </p>
+                      {hex.completedRideCount > 0 && (
+                        <p><span className="text-gray-500">Rides:</span>{' '}{hex.completedRideCount}</p>
+                      )}
+                      {hex.estimateIntentCount > 0 && (
+                        <p><span className="text-gray-500">Intents:</span>{' '}{hex.estimateIntentCount}</p>
+                      )}
                       <p className="text-xs text-gray-400 pt-1 border-t border-gray-100">
                         H3: {hex.h3Index.substring(0, 12)}...
                       </p>
@@ -403,7 +420,7 @@ export default function HotspotHeatmap({
               <span>
                 Max: {formatMetricValue(
                   Math.max(...(data.hexagons?.map(h => h.rawValue) || [0])),
-                  metricType
+                  metricType ?? 'weighted_demand'
                 )}
               </span>
             </div>

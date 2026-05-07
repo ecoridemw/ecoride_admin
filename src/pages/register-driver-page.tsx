@@ -1125,14 +1125,9 @@ export default function RegisterDriverPage() {
   }
 
   return (
-    <div className="fixed inset-0 z-50">
-      <div className="absolute inset-0 bg-black/30" onClick={handleClose} />
-      <div className="absolute inset-0 overflow-y-auto">
-        <div className="min-h-full flex items-start justify-center p-4">
-          <div className="w-full max-w-4xl bg-white rounded-xl shadow-lg p-4">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={handleClose}>
+      <div className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
             {content}
-          </div>
-        </div>
       </div>
     </div>
   );

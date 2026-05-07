@@ -7,11 +7,11 @@ export default defineConfig({
     port: 3002,
     proxy: {
       '/api': {
-        target: 'http://ecoride-api.computemore.com',
+        target: 'https://api.ecoridemw.com',
         changeOrigin: true
       },
       '/hubs': {
-        target: 'http://ecoride-api.computemore.com',
+        target: 'https://api.ecoridemw.com',
         changeOrigin: true,
         ws: true
       }

@@ -17,9 +17,11 @@ import { formatMK, formatMKDecimal } from '../utils/formatters';
 
 const dayOptions = [365, 180, 90, 30, 14, 7, 3] as const;
 
+// Data interfaces
 type DashboardDayOption = (typeof dayOptions)[number];
 type DashboardChartMetric = 'earnings' | 'rides' | 'userSignups' | 'driverRegistrations' | 'driverApprovals';
 
+// Fucntion to quickly switch between chart metrics with their labels and colors
 const dashboardChartMetrics: Array<{ key: DashboardChartMetric; label: string; color: string }> = [
   { key: 'earnings', label: 'Earnings', color: 'var(--red-card-bg)' },
   { key: 'rides', label: 'Rides', color: 'var(--teal-card-bg)' },
@@ -28,6 +30,7 @@ const dashboardChartMetrics: Array<{ key: DashboardChartMetric; label: string; c
   { key: 'driverApprovals', label: 'Driver Approvals', color: 'var(--green-card-bg)' },
 ];
 
+// Helper functions for formatting chart labels, metric values, and colors
 function formatDashboardChartDate(dateValue: string): string {
   const date = new Date(dateValue);
   if (Number.isNaN(date.getTime())) {
@@ -122,7 +125,7 @@ export default function DashboardPage() {
 
   const [chartMetric, setChartMetric] = useState<DashboardChartMetric>('rides');
   const [isChartMetricMenuOpen, setIsChartMetricMenuOpen] = useState(false);
-  const [chartDays, setChartDays] = useState<DashboardDayOption>(90);
+  const [chartDays, setChartDays] = useState<DashboardDayOption>(30);
   const [ridesSummaryDays, setRidesSummaryDays] = useState<DashboardDayOption>(14);
   const [earningsSummaryDays, setEarningsSummaryDays] = useState<DashboardDayOption>(14);
 

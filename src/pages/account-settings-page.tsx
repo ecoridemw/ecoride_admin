@@ -5,12 +5,16 @@ import {
   changeAdminPassword,
   editAdminContactDetails,
   getAdminMe,
+  requestAdminPasswordResetOtp,
+  resetAdminPassword,
   updateAdminMe,
   uploadAdminMyProfilePicture,
 } from '../api';
+import OtpCodeInput, { formatOtpCountdown } from '../components/otp-code-input';
 import { useAuth } from '../context/auth-context';
 import type { User } from '../types';
 import { hasAdminTier } from '../utils/admin-access';
+import { getPasswordStrengthUI } from '../utils/password-strength';
 import { MAX_ADMIN_PROFILE_PICTURE_LABEL, validateAdminProfileImageFile } from '../utils/profile-picture.ts';
 import { EcorideBackButtonIcon, EcorideExitButtonIcon } from '@/icons-barrel';
 
@@ -100,6 +104,16 @@ export default function AccountSettingsPage() {
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState('');
+  const [showResetPasswordFlow, setShowResetPasswordFlow] = useState(false);
+  const [resetOtpDigits, setResetOtpDigits] = useState<string[]>(() => Array(OTP_LENGTH).fill(''));
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetConfirmPassword, setResetConfirmPassword] = useState('');
+  const [resetOtpRequestedAt, setResetOtpRequestedAt] = useState<number | null>(null);
+  const [resetFlowError, setResetFlowError] = useState('');
+  const [resetFlowSuccess, setResetFlowSuccess] = useState('');
+  const [isRequestingResetOtp, setIsRequestingResetOtp] = useState(false);
+  const [isSubmittingResetPassword, setIsSubmittingResetPassword] = useState(false);
+  const [resetClock, setResetClock] = useState(() => Date.now());
 
   useEffect(() => {
     setFirstName(effectiveUser?.firstName ?? '');
@@ -120,10 +134,31 @@ export default function AccountSettingsPage() {
 
   const contactOtpValue = contactOtpDigits.join('');
   const contactFieldLabel = contactField === 'email' ? 'email address' : 'phone number';
+  const resetOtpValue = resetOtpDigits.join('');
+  const resetPasswordStrength = useMemo(() => getPasswordStrengthUI(resetPassword), [resetPassword]);
+  const resetResendAvailableInSeconds = resetOtpRequestedAt
+    ? Math.max(0, Math.ceil(((resetOtpRequestedAt + (30 * 1000)) - resetClock) / 1000))
+    : 0;
+  const resetChallengeExpiresInSeconds = resetOtpRequestedAt
+    ? Math.max(0, Math.ceil(((resetOtpRequestedAt + (5 * 60 * 1000)) - resetClock) / 1000))
+    : 0;
 
   const applyAdminUser = (nextUser: User) => {
     updateUser(effectiveUser ? { ...effectiveUser, ...nextUser } : nextUser);
   };
+
+  useEffect(() => {
+    if (!resetOtpRequestedAt || !showResetPasswordFlow) {
+      return undefined;
+    }
+
+    setResetClock(Date.now());
+    const timerId = window.setInterval(() => {
+      setResetClock(Date.now());
+    }, 1000);
+
+    return () => window.clearInterval(timerId);
+  }, [resetOtpRequestedAt, showResetPasswordFlow]);
 
   const refreshAdminUser = async () => {
     const refreshed = (await refetchMe()).data ?? await getAdminMe();
@@ -150,6 +185,97 @@ export default function AccountSettingsPage() {
     setContactError('');
     if (clearSuccess) {
       setContactSuccess('');
+    }
+  };
+
+  const resetPasswordRecoveryFlow = ({ clearSuccess = false }: { clearSuccess?: boolean } = {}) => {
+    setResetOtpDigits(Array(OTP_LENGTH).fill(''));
+    setResetPassword('');
+    setResetConfirmPassword('');
+    setResetOtpRequestedAt(null);
+    setResetFlowError('');
+    if (clearSuccess) {
+      setResetFlowSuccess('');
+    }
+  };
+
+  const handleRequestPasswordResetOtp = async () => {
+    const email = effectiveUser?.email?.trim();
+
+    if (!email) {
+      setResetFlowError('This admin account does not have an email address available for recovery.');
+      return;
+    }
+
+    setIsRequestingResetOtp(true);
+    setResetFlowError('');
+    setResetFlowSuccess('');
+
+    try {
+      await requestAdminPasswordResetOtp(email);
+      setResetOtpRequestedAt(Date.now());
+      setResetOtpDigits(Array(OTP_LENGTH).fill(''));
+      setResetPassword('');
+      setResetConfirmPassword('');
+      setResetFlowSuccess(`We sent a 6-digit reset code to ${email}.`);
+    } catch (err: any) {
+      setResetFlowError(err?.message ?? 'Unable to send the password reset OTP right now.');
+    } finally {
+      setIsRequestingResetOtp(false);
+    }
+  };
+
+  const handleResetPasswordFromAccount = async () => {
+    const email = effectiveUser?.email?.trim();
+
+    setResetFlowError('');
+    setResetFlowSuccess('');
+
+    if (!email) {
+      setResetFlowError('This admin account does not have an email address available for recovery.');
+      return;
+    }
+
+    if (!resetOtpRequestedAt) {
+      setResetFlowError('Send a reset code before trying to reset your password.');
+      return;
+    }
+
+    if (resetChallengeExpiresInSeconds <= 0) {
+      setResetFlowError('This reset code has expired. Request a new code to continue.');
+      return;
+    }
+
+    if (resetOtpValue.length !== OTP_LENGTH) {
+      setResetFlowError('Enter the full 6-digit reset code.');
+      return;
+    }
+
+    if (!resetPassword || resetPassword.length < 8) {
+      setResetFlowError('New password must be at least 8 characters long.');
+      return;
+    }
+
+    if (resetPassword !== resetConfirmPassword) {
+      setResetFlowError('The password confirmation does not match.');
+      return;
+    }
+
+    setIsSubmittingResetPassword(true);
+
+    try {
+      await resetAdminPassword({
+        email,
+        otpCode: resetOtpValue,
+        newPassword: resetPassword,
+      });
+      resetPasswordRecoveryFlow();
+      setShowResetPasswordFlow(false);
+      setResetFlowSuccess('Password reset completed successfully. Your current session remains active.');
+    } catch (err: any) {
+      setResetFlowError(err?.message ?? 'Unable to reset the password right now.');
+    } finally {
+      setIsSubmittingResetPassword(false);
     }
   };
 
@@ -424,6 +550,7 @@ export default function AccountSettingsPage() {
                 <input
                   ref={profilePictureInputRef}
                   type="file"
+                  aria-label="Upload admin profile picture"
                   accept="image/png,image/jpeg,.jpg,.jpeg"
                   className="hidden"
                   onChange={(event) => {
@@ -579,6 +706,147 @@ export default function AccountSettingsPage() {
               >
                 {savingPassword ? 'Updating...' : 'Update Password'}
               </button>
+            </div>
+
+            <div className="rounded-2xl border border-gray-100 bg-gray-50/80 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="text-sm font-semibold text-gray-900">Forgot your password?</div>
+                  <p className="mt-1 text-xs text-gray-600">
+                    Reset it here with a one-time code sent to your admin email, without leaving your current session.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setShowResetPasswordFlow((current) => {
+                      const next = !current;
+                      if (!next) {
+                        resetPasswordRecoveryFlow();
+                      }
+                      return next;
+                    });
+                  }}
+                >
+                  {showResetPasswordFlow ? 'Hide Reset Flow' : 'Reset It Here'}
+                </button>
+              </div>
+
+              {resetFlowSuccess ? (
+                <div className="mt-4 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
+                  {resetFlowSuccess}
+                </div>
+              ) : null}
+
+              {showResetPasswordFlow ? (
+                <div className="mt-4 space-y-4 border-t border-gray-200 pt-4">
+                  {resetFlowError ? (
+                    <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                      {resetFlowError}
+                    </div>
+                  ) : null}
+
+                  <div>
+                    <label htmlFor="account-reset-recovery-email" className="mb-1 block text-xs font-medium text-gray-700">Recovery email</label>
+                    <input id="account-reset-recovery-email" type="email" className="input" value={effectiveUser?.email ?? ''} disabled />
+                    <p className="mt-1 text-xs text-gray-500">This reset flow always uses the email linked to your admin account.</p>
+                  </div>
+
+                  {!resetOtpRequestedAt ? (
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        className="btn-green"
+                        disabled={isRequestingResetOtp}
+                        onClick={() => {
+                          void handleRequestPasswordResetOtp();
+                        }}
+                      >
+                        {isRequestingResetOtp ? 'Sending...' : 'Send Reset Code'}
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary-100 bg-primary-50/40 px-3 py-2 text-xs text-gray-700">
+                        <span>Reset code expires in {formatOtpCountdown(resetChallengeExpiresInSeconds)}.</span>
+                        <button
+                          type="button"
+                          className="text-xs font-semibold text-primary-700 disabled:text-gray-400"
+                          disabled={isRequestingResetOtp || resetResendAvailableInSeconds > 0}
+                          onClick={() => {
+                            void handleRequestPasswordResetOtp();
+                          }}
+                        >
+                          {resetResendAvailableInSeconds > 0
+                            ? `Resend in ${formatOtpCountdown(resetResendAvailableInSeconds)}`
+                            : 'Resend code'}
+                        </button>
+                      </div>
+
+                      <div>
+                        <label className="mb-2 block text-xs font-medium text-gray-700">Reset code</label>
+                        <OtpCodeInput
+                          digits={resetOtpDigits}
+                          onDigitsChange={setResetOtpDigits}
+                          autoFocusKey={resetOtpRequestedAt}
+                          disabled={isSubmittingResetPassword}
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="account-reset-password" className="mb-1 block text-xs font-medium text-gray-700">New password</label>
+                        <input
+                          id="account-reset-password"
+                          type="password"
+                          autoComplete="new-password"
+                          className="input"
+                          value={resetPassword}
+                          disabled={isSubmittingResetPassword}
+                          onChange={(event) => setResetPassword(event.target.value)}
+                        />
+                        {resetPassword ? (
+                          <p className="mt-1 text-xs text-gray-500">Strength: {resetPasswordStrength.label}</p>
+                        ) : null}
+                      </div>
+
+                      <div>
+                        <label htmlFor="account-reset-confirm-password" className="mb-1 block text-xs font-medium text-gray-700">Confirm new password</label>
+                        <input
+                          id="account-reset-confirm-password"
+                          type="password"
+                          autoComplete="new-password"
+                          className="input"
+                          value={resetConfirmPassword}
+                          disabled={isSubmittingResetPassword}
+                          onChange={(event) => setResetConfirmPassword(event.target.value)}
+                        />
+                      </div>
+
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          className="btn-outline"
+                          disabled={isSubmittingResetPassword}
+                          onClick={() => resetPasswordRecoveryFlow({ clearSuccess: true })}
+                        >
+                          Clear
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-green"
+                          disabled={isSubmittingResetPassword}
+                          onClick={() => {
+                            void handleResetPasswordFromAccount();
+                          }}
+                        >
+                          {isSubmittingResetPassword ? 'Resetting...' : 'Reset Password'}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : null}
             </div>
           </div>
         </div>

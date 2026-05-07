@@ -16,6 +16,7 @@ const adminRoleFilterOptions = [
   { value: 'corporate_admin', label: 'Corporate Admin' },
 ];
 
+// Helper functions to convert admin role to display labels and badge colors
 function getAdminRoleLabel(role: AdminUserSummary['adminRole']) {
   switch (role) {
     case 'super_admin':
@@ -29,6 +30,7 @@ function getAdminRoleLabel(role: AdminUserSummary['adminRole']) {
   }
 }
 
+// Assign badge colors based on admin role
 function getAdminRoleBadge(role: AdminUserSummary['adminRole']) {
   switch (role) {
     case 'super_admin':
@@ -127,7 +129,7 @@ export default function SuperAdminPage() {
         </Link>
       </div>
 
-      <div className="card mb-4 w-full flex">
+      <div className="mb-4 w-full flex">
         <div className="flex flex-col md:flex-row gap-4 w-full">
           <form onSubmit={handleSearch} className="w-full md:w-3/4 lg:w-3/4">
             <div className="relative w-full">

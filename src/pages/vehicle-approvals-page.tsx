@@ -309,8 +309,15 @@ export default function VehicleApprovalsPage() {
 
       {/* Reject Modal */}
       {showRejectModal && selectedRequest && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-4">
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => {
+            setShowRejectModal(false);
+            setRejectionReason('');
+            setSelectedRequest(null);
+          }}
+        >
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Reject Request</h3>
             <p className="text-xs text-gray-600 mb-4">
               Please provide a reason for rejecting this {selectedRequest.requestType} request from{' '}

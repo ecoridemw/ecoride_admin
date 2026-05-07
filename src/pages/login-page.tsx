@@ -194,58 +194,59 @@ export default function LoginPage() {
     await handleCredentialSubmit();
   };
 
+  // the login page is a two-panel layout with branding on the left and the login form on the right
   return (
       <div className="min-h-screen lg:flex flex">
         {/* Left Panel - Branding */}
-        <div className="hidden lg:flex lg:w-[42%] p-10 xl:p-12 flex-col justify-between relative overflow-hidden">
+        <div className="hidden lg:flex lg:w-[42%] p-24 xl:p-30 flex-col justify-between relative overflow-hidden">
 
           <div className="relative z-10">
-            <div className="flex items-center gap-4 mb-6">
+            <div className="flex items-center gap-2 mb-0">
               <EcorideIcon />
               <div>
                 <span className="text-3xl font-bold text-white">Ecoride</span>
                 <span className="text-white/80 text-xl ml-2">Admin</span>
               </div>
             </div>
-            <p className="max-w-sm text-red-50/90 text-lg leading-relaxed">Manage approvals, live operations, and reporting from one calmer control room</p>
+            <p className="max-w-xl text-red-50/90 text-xl leading-relaxed">Manage approvals, live operations, and reporting from one calmer control room</p>
           </div>
 
-          <div className="relative z-10 space-y-5">
-            <div className="flex items-start gap-4 rounded-[20px] border border-white/12 bg-white/10 p-4 backdrop-blur-md">
-              <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
+          <div className="relative z-10 space-y-6">
+            <div className="flex items-start gap-4 backdrop-blur-md">
+              <div className="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
                 <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               </div>
               <div>
-                <h3 className="text-white font-semibold text-lg">Driver Management</h3>
-                <p className="text-red-100 mt-1">Approve, monitor, and manage drivers</p>
+                <h3 className="text-white font-semibold text-xl">Driver Management</h3>
+                <p className="text-red-100 mt-1 text-lg">Approve, monitor, and manage drivers</p>
               </div>
             </div>
 
-            <div className="flex items-start gap-4 rounded-[20px] border border-white/12 bg-white/10 p-4 backdrop-blur-md">
-              <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
+            <div className="flex items-start gap-4 backdrop-blur-md">
+              <div className="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
                 <EcorideDashboardIcon sx={{ color: 'white', fontSize: 24 }} />
               </div>
               <div>
-                <h3 className="text-white font-semibold text-lg">Analytics Dashboard</h3>
-                <p className="text-red-100 mt-1">Real-time insights and reports on driver behavior</p>
+                <h3 className="text-white font-semibold text-xl">Analytics Dashboard</h3>
+                <p className="text-red-100 mt-1 text-lg">Real-time insights and reports on driver behavior</p>
               </div>
             </div>
 
-            <div className="flex items-start gap-4 rounded-[20px] border border-white/12 bg-white/10 p-4 backdrop-blur-md">
-              <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
+            <div className="flex items-start gap-4 backdrop-blur-md">
+              <div className="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
                 <EcorideNotificationsActiveIcon sx={{ color: 'white', fontSize: 24 }} />
               </div>
               <div>
-                <h3 className="text-white font-semibold text-lg">Real-time Notifications</h3>
-                <p className="text-red-100 mt-1">Instant alerts for pending approvals of new registrants</p>
+                <h3 className="text-white font-semibold text-xl">Real-time Notifications</h3>
+                <p className="text-red-100 mt-1 text-lg">Instant alerts for pending approvals of new registrants</p>
               </div>
             </div>
           </div>
 
           <div className="relative z-10">
-            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.1.2. All rights reserved.</p>
+            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.2.0. All rights reserved.</p>
           </div>
         </div>
 
@@ -369,6 +370,7 @@ export default function LoginPage() {
                       </label>
                       <div className="relative">
                         <input
+                          title="email"
                           type="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
@@ -389,6 +391,7 @@ export default function LoginPage() {
                       </label>
                       <div className="relative">
                         <input
+                          title="password"
                           type={showPassword ? 'text' : 'password'}
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}

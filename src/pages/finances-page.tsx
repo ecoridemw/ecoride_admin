@@ -711,9 +711,10 @@ export default function FinancesPage() {
           </div>
         </div>
       </div>
-
+      
+      {/* Ledger Table */}
       <div className="admin-table-shell">
-        <div className="flex flex-col gap-4 border-b border-gray-200 p-4">
+        <div className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <h2 className="text-base font-semibold text-gray-900">Recent Financial Transactions</h2>
             <SelectorMenu
@@ -842,7 +843,7 @@ export default function FinancesPage() {
               />
             )}
 
-            <div className="flex flex-col gap-3 border-t border-gray-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-xs text-gray-500">
                 Showing {ledgerQuery.data?.items.length ? ((ledgerPage - 1) * 12) + 1 : 0}–{Math.min(ledgerPage * 12, ledgerQuery.data?.totalCount ?? 0)} of {ledgerQuery.data?.totalCount ?? 0}
               </div>

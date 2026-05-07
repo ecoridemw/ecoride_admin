@@ -54,7 +54,7 @@ function resolveHubBaseUrl() {
   }
 
   // Default to production API for local testing
-  return 'https://ecoride-api.computemore.com/hubs';
+  return 'https://api.ecoridemw.com/hubs';
 }
 
 export function SignalRProvider({ children }: SignalRProviderProps) {

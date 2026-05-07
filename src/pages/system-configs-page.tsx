@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  ConfigCatalogueEntry,
   SystemConfiguration,
   CreateUpdateSystemConfigurationDto,
+  getConfigCatalogue,
   getSystemConfigurations,
   createSystemConfiguration,
   updateSystemConfiguration,
@@ -28,14 +30,100 @@ const RIDE_TYPE_LABELS: Record<string, string> = {
 
 const pricingRideTypeOptions = Object.entries(RIDE_TYPE_LABELS).map(([value, label]) => ({ value, label }));
 
+function validateConfigValue(dataType: string, value: string): string | null {
+  if (dataType === 'bool' && value !== 'true' && value !== 'false') {
+    return 'Boolean values must be either true or false.';
+  }
+
+  if (dataType === 'int') {
+    const parsed = Number(value);
+    if (!Number.isInteger(parsed)) {
+      return 'Integer values must be whole numbers.';
+    }
+  }
+
+  if (dataType === 'decimal') {
+    const parsed = Number(value);
+    if (Number.isNaN(parsed)) {
+      return 'Decimal values must be numeric.';
+    }
+  }
+
+  return null;
+}
+
+function ConfigValueInput({
+  dataType,
+  value,
+  onChange,
+}: {
+  dataType: string;
+  value: string;
+  onChange: (nextValue: string) => void;
+}) {
+  if (dataType === 'bool') {
+    return (
+      <select
+        aria-label="Configuration value"
+        className="input-corporate"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="true">true</option>
+        <option value="false">false</option>
+      </select>
+    );
+  }
+
+  if (dataType === 'int') {
+    return (
+      <input
+        aria-label="Configuration value"
+        type="number"
+        step="1"
+        className="input-corporate"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        required
+      />
+    );
+  }
+
+  if (dataType === 'decimal') {
+    return (
+      <input
+        aria-label="Configuration value"
+        type="number"
+        step="0.01"
+        className="input-corporate"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        required
+      />
+    );
+  }
+
+  return (
+    <input
+      aria-label="Configuration value"
+      type="text"
+      className="input-corporate"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      required
+    />
+  );
+}
+
 export default function SystemConfigsPage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabType>('configs');
   const pricingRideTypeMenu = useDropdownMenu();
+  const configKeyMenu = useDropdownMenu();
 
-  // ── System Configurations state ──
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
   const [editingConfig, setEditingConfig] = useState<SystemConfiguration | null>(null);
+  const [configFormError, setConfigFormError] = useState('');
   const [configForm, setConfigForm] = useState<CreateUpdateSystemConfigurationDto>({
     key: '',
     value: '',
@@ -44,7 +132,6 @@ export default function SystemConfigsPage() {
     isActive: true,
   });
 
-  // ── Pricing Rules state ──
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<PricingRule | null>(null);
   const [pricingForm, setPricingForm] = useState<CreateUpdatePricingRuleDto>({
@@ -60,10 +147,14 @@ export default function SystemConfigsPage() {
     effectiveUntil: null,
   });
 
-  // ── Queries ──
   const { data: configs, isLoading: configsLoading } = useQuery({
     queryKey: ['systemConfigs'],
     queryFn: getSystemConfigurations,
+  });
+
+  const { data: configCatalogue = [], isLoading: configCatalogueLoading } = useQuery({
+    queryKey: ['configCatalogue'],
+    queryFn: getConfigCatalogue,
   });
 
   const { data: pricingRules, isLoading: pricingLoading } = useQuery({
@@ -93,6 +184,13 @@ export default function SystemConfigsPage() {
       count: paymentProviders?.length ?? 0,
     },
   ];
+
+  const selectedCatalogueEntry = configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
+  const configCatalogueOptions = configCatalogue.map((entry) => ({
+    value: entry.key,
+    label: `${entry.category} · ${entry.label}`,
+    description: `${entry.key} · ${entry.dataType} · default ${entry.defaultValue}`,
+  }));
 
   // ── Config mutations ──
   const createConfigMutation = useMutation({
@@ -154,6 +252,7 @@ export default function SystemConfigsPage() {
   // ── Form helpers ──
   const resetConfigForm = () => {
     setEditingConfig(null);
+    setConfigFormError('');
     setConfigForm({ key: '', value: '', description: '', dataType: 'string', isActive: true });
   };
 
@@ -175,6 +274,7 @@ export default function SystemConfigsPage() {
 
   const handleEditConfig = (config: SystemConfiguration) => {
     setEditingConfig(config);
+    setConfigFormError('');
     setConfigForm({
       key: config.key,
       value: config.value,
@@ -204,11 +304,41 @@ export default function SystemConfigsPage() {
 
   const handleSubmitConfig = (e: React.FormEvent) => {
     e.preventDefault();
-    if (editingConfig) {
-      updateConfigMutation.mutate({ key: editingConfig.key, dto: configForm });
-    } else {
-      createConfigMutation.mutate(configForm);
+    setConfigFormError('');
+
+    if (!configForm.key.trim()) {
+      setConfigFormError('Select a configuration key before saving.');
+      return;
     }
+
+    const validationError = validateConfigValue(configForm.dataType, configForm.value.trim());
+    if (validationError) {
+      setConfigFormError(validationError);
+      return;
+    }
+
+    const dto = {
+      ...configForm,
+      value: configForm.value.trim(),
+      description: configForm.description.trim(),
+    };
+
+    if (editingConfig) {
+      updateConfigMutation.mutate({ key: editingConfig.key, dto });
+    } else {
+      createConfigMutation.mutate(dto);
+    }
+  };
+
+  const applyCatalogueEntry = (entry: ConfigCatalogueEntry) => {
+    setConfigFormError('');
+    setConfigForm((current) => ({
+      ...current,
+      key: entry.key,
+      description: entry.description,
+      dataType: entry.dataType,
+      value: editingConfig ? current.value : entry.defaultValue,
+    }));
   };
 
   const handleSubmitPricing = (e: React.FormEvent) => {
@@ -514,42 +644,81 @@ export default function SystemConfigsPage() {
 
       {/* ──────────── CONFIG MODAL ──────────── */}
       {isConfigModalOpen && (
-        <div className="fixed inset-0 z-10 overflow-y-auto">
-          <div className="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div className="fixed inset-0 transition-opacity" onClick={() => setIsConfigModalOpen(false)}>
-              <div className="absolute inset-0 bg-gray-500 opacity-75"></div>
-            </div>
-            <span className="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
-            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-4 sm:align-middle sm:max-w-xl sm:w-full">
-              <form onSubmit={handleSubmitConfig}>
-                <div className="bg-white p-4">
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setIsConfigModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-xl overflow-y-auto rounded-xl bg-white text-left shadow-2xl max-h-[90dvh]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <form onSubmit={handleSubmitConfig}>
+              <div className="bg-white p-4 sm:p-5">
                   <h3 className="text-base font-semibold text-gray-900 mb-2">
                     {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
                   </h3>
+                  {configFormError ? (
+                    <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                      {configFormError}
+                    </div>
+                  ) : null}
                   <div className="mb-4">
                     <label className="block text-gray-700 text-xs font-semibold mb-2">Key</label>
-                    <input
-                      type="text"
-                      className="input-corporate"
-                      value={configForm.key}
-                      onChange={(e) => setConfigForm({ ...configForm, key: e.target.value })}
-                      required
-                      disabled={!!editingConfig}
-                    />
+                    {editingConfig ? (
+                      <input
+                        aria-label="Configuration key"
+                        type="text"
+                        className="input-corporate"
+                        value={configForm.key}
+                        required
+                        disabled
+                      />
+                    ) : (
+                      <SelectorMenu
+                        menuRef={configKeyMenu.menuRef}
+                        isOpen={configKeyMenu.isOpen}
+                        selectedLabel={selectedCatalogueEntry ? `${selectedCatalogueEntry.category} · ${selectedCatalogueEntry.label}` : (configCatalogueLoading ? 'Loading configuration catalogue...' : 'Select a configuration key')}
+                        options={configCatalogueOptions}
+                        onToggle={configKeyMenu.toggleMenu}
+                        onSelect={(value) => {
+                          const entry = configCatalogue.find((item) => item.key === value);
+                          if (entry) {
+                            applyCatalogueEntry(entry);
+                          }
+                          configKeyMenu.closeMenu();
+                        }}
+                        showDescriptions
+                        wrapperClassName="w-full"
+                        menuClassName="max-h-72 overflow-y-auto"
+                        disabled={configCatalogueLoading || configCatalogueOptions.length === 0}
+                      />
+                    )}
+                    {selectedCatalogueEntry ? (
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-gray-600">
+                        <span className="rounded-full bg-gray-100 px-2 py-1 font-semibold text-gray-700">
+                          Layer: {selectedCatalogueEntry.layer === 'db' ? 'DB' : 'appsettings'}
+                        </span>
+                        <span className="rounded-full bg-gray-100 px-2 py-1 font-semibold text-gray-700">
+                          Type: {selectedCatalogueEntry.dataType}
+                        </span>
+                        <span className="rounded-full bg-gray-100 px-2 py-1 font-semibold text-gray-700">
+                          Default: {selectedCatalogueEntry.defaultValue}
+                        </span>
+                      </div>
+                    ) : null}
                   </div>
                   <div className="mb-4">
                     <label className="block text-gray-700 text-xs font-semibold mb-2">Value</label>
-                    <input
-                      type="text"
-                      className="input-corporate"
+                    <ConfigValueInput
+                      dataType={configForm.dataType}
                       value={configForm.value}
-                      onChange={(e) => setConfigForm({ ...configForm, value: e.target.value })}
-                      required
+                      onChange={(value) => setConfigForm({ ...configForm, value })}
                     />
                   </div>
                   <div className="mb-4">
                     <label className="block text-gray-700 text-xs font-semibold mb-2">Description</label>
                     <input
+                      aria-label="Configuration description"
                       type="text"
                       className="input-corporate"
                       value={configForm.description}
@@ -557,8 +726,19 @@ export default function SystemConfigsPage() {
                       required
                     />
                   </div>
+                  <div className="mb-4">
+                    <label className="block text-gray-700 text-xs font-semibold mb-2">Data Type</label>
+                    <input
+                      aria-label="Configuration data type"
+                      type="text"
+                      className="input-corporate"
+                      value={configForm.dataType}
+                      disabled
+                    />
+                  </div>
                   <div className="flex items-center">
                     <input
+                      aria-label="Configuration active"
                       type="checkbox"
                       className="mr-2 leading-tight"
                       checked={configForm.isActive}
@@ -567,7 +747,7 @@ export default function SystemConfigsPage() {
                     <label className="text-xs text-gray-700 font-bold">Active</label>
                   </div>
                 </div>
-                <div className="bg-gray-50 px-4 py-4 sm:px-4 sm:flex sm:flex-row-reverse flex gap-3">
+                <div className="flex gap-3 bg-gray-50 px-4 py-4 sm:flex-row-reverse sm:px-5">
                   <button type="submit" className="btn-green">
                     Save
                   </button>
@@ -575,23 +755,23 @@ export default function SystemConfigsPage() {
                     Cancel
                   </button>
                 </div>
-              </form>
-            </div>
+            </form>
           </div>
         </div>
       )}
 
       {/* ──────────── PRICING MODAL ──────────── */}
       {isPricingModalOpen && (
-        <div className="fixed inset-0 z-10 overflow-y-auto">
-          <div className="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-            <div className="fixed inset-0 transition-opacity" onClick={() => setIsPricingModalOpen(false)}>
-              <div className="absolute inset-0 bg-gray-500 opacity-75"></div>
-            </div>
-            <span className="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
-            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
-              <form onSubmit={handleSubmitPricing}>
-                <div className="bg-white p-4">
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setIsPricingModalOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-2xl overflow-y-auto rounded-xl bg-white text-left shadow-2xl max-h-[90dvh]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <form onSubmit={handleSubmitPricing}>
+              <div className="bg-white p-4 sm:p-5">
                   <h3 className="text-base font-semibold text-gray-900 mb-4">
                     {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
                   </h3>
@@ -618,8 +798,8 @@ export default function SystemConfigsPage() {
                     <div>
                       <label className="block text-gray-700 text-xs font-bold mb-2">Base Fare (MWK)</label>
                       <input
+                        aria-label="Base fare"
                         type="number"
-                        step="0.01"
                         className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                         value={pricingForm.baseFare}
                         onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })}
@@ -628,8 +808,9 @@ export default function SystemConfigsPage() {
                       <p className="text-xs text-gray-400 mt-1">Fixed fee charged per ride</p>
                     </div>
                     <div>
-                      <label className="block text-gray-700 text-xs font-bold mb-2">Per Km Rate (MWK)</label>
+                      <label className="block text-gray-700 text-xs font-bold mb-2">Per KM Rate (MWK)</label>
                       <input
+                        aria-label="Per kilometre rate"
                         type="number"
                         step="0.01"
                         className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
@@ -642,6 +823,7 @@ export default function SystemConfigsPage() {
                     <div>
                       <label className="block text-gray-700 text-xs font-bold mb-2">Per Minute Rate (MWK)</label>
                       <input
+                        aria-label="Per minute rate"
                         type="number"
                         step="0.01"
                         className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
@@ -654,6 +836,7 @@ export default function SystemConfigsPage() {
                     <div>
                       <label className="block text-gray-700 text-xs font-bold mb-2">Minimum Fare (MWK)</label>
                       <input
+                        aria-label="Minimum fare"
                         type="number"
                         step="0.01"
                         className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
@@ -666,6 +849,7 @@ export default function SystemConfigsPage() {
                     <div>
                       <label className="block text-gray-700 text-xs font-bold mb-2">Surge Multiplier</label>
                       <input
+                        aria-label="Surge multiplier"
                         type="number"
                         step="0.01"
                         className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
@@ -678,6 +862,7 @@ export default function SystemConfigsPage() {
                     <div>
                       <label className="block text-gray-700 text-xs font-bold mb-2">Luxury Markup %</label>
                       <input
+                        aria-label="Luxury markup percent"
                         type="number"
                         step="0.01"
                         className="shadow appearance-none border rounded w-full p-2 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
@@ -711,6 +896,7 @@ export default function SystemConfigsPage() {
 
                   <div className="mb-4 flex items-center">
                     <input
+                      aria-label="Pricing rule active"
                       type="checkbox"
                       className="mr-2 leading-tight"
                       checked={pricingForm.isActive}
@@ -742,7 +928,6 @@ export default function SystemConfigsPage() {
               </form>
             </div>
           </div>
-        </div>
       )}
     </div>
   );
