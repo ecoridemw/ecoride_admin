@@ -375,13 +375,13 @@ export default function LoginPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           className="input-login"
-                          style={{ paddingLeft: '2.6rem' }}
+                          style={{ paddingLeft: '0.7rem' }}
                           placeholder=""
                           autoComplete="email"
                         />
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        {/* <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                           <EmailIcon />
-                        </div>
+                        </div> */}
                       </div>
                     </div>
 
@@ -396,21 +396,26 @@ export default function LoginPage() {
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           className="input-login"
-                          style={{ paddingLeft: '2.6rem' }}
+                          style={{ paddingLeft: '0.7rem' }}
                           placeholder=""
                           autoComplete="current-password"
                         />
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                          <LockIcon />
-                        </div>
                         <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          className="absolute inset-y-0 right-0 pr-3 flex items-center hover:opacity-70 transition"
+                        >
+                          <EyeIcon open={showPassword} />
+                        </button>
+                        {/* <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
                           aria-label={showPassword ? 'Hide password' : 'Show password'}
                           className="absolute inset-y-0 right-0 pr-4 flex items-center hover:opacity-70 transition"
                         >
                           <EyeIcon open={showPassword} />
-                        </button>
+                        </button> */}
                       </div>
                     </div>
 

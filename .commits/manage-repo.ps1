@@ -5,7 +5,7 @@
 # .\.commits\manage-repo.ps1
 
 # # Complete release (recommended)
-# .\.commits\manage-repo.ps1 -Action release -Version v0.1.0-alpha -Deploy public -Release private
+# .\.commits\manage-repo.ps1 -Action release -Version 0.9.2.1 -Deploy public -Release private
 
 # # Individual steps
 # .\.commits\manage-repo.ps1 -Action add
