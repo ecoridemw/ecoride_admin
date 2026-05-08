@@ -44,7 +44,7 @@ export function SelectorMenu({
   const buttonStyles =
     variant === 'compact'
       ? 'inline-flex min-w-0 max-w-full items-center gap-2 border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white dark:hover:border-[var(--admin-dark-border)] dark:hover:text-white'
-      : 'inline-flex w-full min-w-0 max-w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white dark:hover:border-[var(--admin-dark-border)] dark:hover:text-white';
+      : 'inline-flex w-full min-w-0 max-w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 h-9 text-xs font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white dark:hover:border-[var(--admin-dark-border)] dark:hover:text-white';
 
   const menuStyles =
     variant === 'compact'

@@ -198,7 +198,7 @@ export default function LoginPage() {
   return (
       <div className="min-h-screen lg:flex flex">
         {/* Left Panel - Branding */}
-        <div className="hidden lg:flex lg:w-[42%] p-24 xl:p-30 flex-col justify-between relative overflow-hidden">
+        <div className="hidden lg:flex lg:w-[42%] p-16 xl:p-20 flex-col justify-between relative overflow-hidden">
 
           <div className="relative z-10">
             <div className="flex items-center gap-2 mb-0">
@@ -246,7 +246,7 @@ export default function LoginPage() {
           </div>
 
           <div className="relative z-10">
-            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.2.0. All rights reserved.</p>
+            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.2.1. All rights reserved.</p>
           </div>
         </div>
 

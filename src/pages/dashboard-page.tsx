@@ -377,7 +377,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Earnings Today with trend sparkline */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-4">
         <div className="bg-white border border-gray-200 p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -402,7 +402,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="mt-2 flex items-end justify-between gap-4">
+          <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
               <p className="text-xl font-bold text-gray-900 leading-tight">{ridesToday}</p>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -445,7 +445,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="mt-2 flex items-end justify-between gap-4">
+          <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
               <p className="text-xl font-bold text-gray-900 leading-tight">
                 {formatMK(earningsToday)}
@@ -466,10 +466,10 @@ export default function DashboardPage() {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 mb-4">
         {chartData && (
           <div className="admin-table-shell lg:col-span-12 overflow-hidden bg-white">
-            <div className="flex flex-col gap-5 border-b border-gray-200 p-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-5 p-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1">
                 <div ref={chartMetricMenuRef} className="relative inline-flex max-w-full flex-col">
                   <button
@@ -556,7 +556,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="w-full h-[440px] bg-white px-0 pb-2 pt-2 sm:px-4">
+            <div className="w-full h-[440px] bg-white px-4 pb-2 pt-2 sm:px-8">
               <ResponsiveContainer>
                 <AreaChart data={chartMetricConfig.series} margin={{ top: 16, right: 12, left: 0, bottom: 0 }}>
                   <defs>
@@ -653,7 +653,7 @@ export default function DashboardPage() {
           defaultZoom={12} 
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2">
           {/* <div className="bg-white border border-gray-200 p-4"> */}
           <div className="admin-panel flex flex-col justify-center p-4">
             <div className="text-xs font-semibold text-gray-500">
@@ -714,11 +714,11 @@ export default function DashboardPage() {
       </div>
 
      {/* Summary KPIs (replace 100% pie charts) */}
-      <div className="grid gap-4 mb-4">
-        <div className="bg-white border border-gray-200 p-4 flex flex-row items-start justify-between gap-4">
+      <div className="grid gap-2 mb-4">
+        <div className="bg-white border border-gray-200 p-4 flex flex-row items-start justify-between gap-2">
           <div>
             <div className="text-xs font-semibold text-gray-500">Driver Approvals</div>
-            <div className="gap-4">
+            <div className="gap-2">
               <span className="text-2xl font-bold" style={{ color: getDashboardPercentColor(approvedPct) }}>
                 {approvedPct}% 
               </span>
@@ -734,7 +734,7 @@ export default function DashboardPage() {
 
           <div className="flex flex-col justify-end items-end">
             <div className="text-xs font-semibold text-gray-500">Registration Fees</div>
-            <div className="gap-4">
+            <div className="gap-2">
               <span className="pr-1 text-base text-gray-900">
                 Paid
               </span>
@@ -790,7 +790,7 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
           <div className="bg-white border border-gray-200 p-4">
             <div className="text-xs font-semibold text-gray-500 ">Acquisition Funnel ({growthDays}d)</div>
             <div className="mt-3 space-y-2 text-xs">
@@ -876,7 +876,7 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
           <div className="bg-white border border-gray-200 p-4">
             <div className="text-xs font-semibold text-gray-500 ">Total Redemptions</div>
             <div className="mt-1 text-xl font-bold text-gray-900">

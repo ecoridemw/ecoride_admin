@@ -18,6 +18,7 @@ type DateInputFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 
   inputClassName?: string;
 };
 
+// Date input fields are notoriously difficult to style consistently across browsers, so this component provides a consistent wrapper around native date/time inputs with some basic styling and labeling.
 export function DateInputField({
   id,
   type = 'date',

@@ -6,6 +6,14 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.2.1\] - 2026-05-08](#0921---2026-05-08)
+    - [Pending Driver Operations Were Upgraded From Single-Record Actions To Full Batch Decision Workflows](#pending-driver-operations-were-upgraded-from-single-record-actions-to-full-batch-decision-workflows)
+    - [Verification Scheduling Drawer Was Added With Date/Time/Map Capture And Backend Meeting Creation](#verification-scheduling-drawer-was-added-with-datetimemap-capture-and-backend-meeting-creation)
+    - [Driver Detail View Now Supports Sequential Multi-Driver Review And Batch Handoff](#driver-detail-view-now-supports-sequential-multi-driver-review-and-batch-handoff)
+    - [API Client Surface Was Expanded For Batch Approval, Batch Reports, and Verification Meeting Lifecycle](#api-client-surface-was-expanded-for-batch-approval-batch-reports-and-verification-meeting-lifecycle)
+    - [Additional API Typing Growth In Same Delivery Window (Same File Surface)](#additional-api-typing-growth-in-same-delivery-window-same-file-surface)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release)
+    - [Diff Summary (Scoped)](#diff-summary-scoped)
   - [\[0.9.2.0\] - 2026-05-07](#0920---2026-05-07)
     - [Hotspot API Contract Was Upgraded To Match Backend Weighted-Demand Semantics](#hotspot-api-contract-was-upgraded-to-match-backend-weighted-demand-semantics)
     - [Hotspot Map Rendering Was Hardened To Prefer Backend Truth And Avoid Synthetic Geometry](#hotspot-map-rendering-was-hardened-to-prefer-backend-truth-and-avoid-synthetic-geometry)
@@ -88,6 +96,118 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.2.1] - 2026-05-08
+
+### Pending Driver Operations Were Upgraded From Single-Record Actions To Full Batch Decision Workflows
+
+- Updated src/pages/pending-drivers-page.tsx with new batch selection state and UX controls:
+  - selectedDriverIds: Set<string>
+  - showBatchRejectModal, batchRejectReason, batchError, batchSuccess
+  - showSchedulingPanel toggle for right-side scheduling drawer
+- Added pre-seeding logic from navigation state:
+  - consumes location.state.addToBatch
+  - pre-selects driver id on page load
+  - clears transient navigation state with window.history.replaceState
+- Added list-level selection operations:
+  - per-row checkbox selection in both mobile and desktop card renderers
+  - select-all control scoped to current loaded pending driver dataset
+  - selected-card visual highlighting using ring style
+- Added sticky batch action rail when at least one driver is selected:
+  - Approve All -> calls batch approval mutation
+  - Reject All -> opens shared reason modal and runs batch rejection mutation
+  - Print Reports -> downloads server-generated ZIP of driver PDFs
+  - Schedule Appointment -> opens scheduling drawer with selected ids
+  - Clear -> resets selection state
+- Added batch-level feedback and resilience:
+  - success and error banners for batch operations
+  - query invalidation for pendingDrivers and adminStats after mutations
+  - modal validation enforcing non-empty rejection reason before submit
+
+### Verification Scheduling Drawer Was Added With Date/Time/Map Capture And Backend Meeting Creation
+
+- Added new component src/components/scheduling-panel.tsx:
+  - modal backdrop + right-docked drawer layout
+  - summary of selected drivers (count + first names preview)
+  - required meetingDate and meetingTime fields
+  - required locationName and optional locationAddress/notes fields
+- Added Leaflet location pin selection behavior:
+  - map initialized to Lilongwe defaults
+  - click-to-place pin via useMapEvents
+  - records locationLatitude and locationLongitude only after explicit pin placement
+  - uses theme-aware tile configuration from getLeafletTileConfig(useDarkMode())
+- Added schedule submit behavior:
+  - calls createVerificationMeeting with driverIds and schedule/location payload
+  - invalidates verificationMeetings and pendingDrivers queries on success
+  - displays explicit success message noting email and SMS dispatch
+  - supports Escape key close and click-outside close
+
+### Driver Detail View Now Supports Sequential Multi-Driver Review And Batch Handoff
+
+- Updated src/pages/driver-detail-page.tsx routing behavior:
+  - now reads location.state.driverIds
+  - computes current index and prev/next availability
+  - provides Driver N of M navigator with previous/next controls
+  - navigation preserves driverIds state for continuous reviewer flow
+- Added pending-approval action handoff control:
+  - Add to Schedule Batch button for super admins
+  - routes to /pending-drivers with location.state.addToBatch = current driver id
+- Updated pending list links to pass sequencing context:
+  - View Details links in src/pages/pending-drivers-page.tsx now include state.driverIds for contiguous detail navigation
+
+### API Client Surface Was Expanded For Batch Approval, Batch Reports, and Verification Meeting Lifecycle
+
+- Updated src/api.ts with batch driver operation contracts:
+  - BatchApprovalRequest
+  - BatchApprovalFailure
+  - BatchApprovalResponse
+- Added batch operation calls:
+  - batchApproveDrivers(payload) -> POST /admin/drivers/batch-approval
+  - downloadDriverBatchReportZip(driverIds[]) -> GET /admin/drivers/batch-report (blob download)
+- Added verification meeting transport contracts and functions:
+  - MeetingAttendeeResponse
+  - VerificationMeetingResponse
+  - VerificationMeetingsListResponse
+  - CreateVerificationMeetingRequest
+  - UpdateVerificationMeetingRequest
+  - InviteDriversToMeetingRequest
+  - createVerificationMeeting(...)
+  - getVerificationMeeting(...)
+  - getVerificationMeetings(...)
+  - updateVerificationMeeting(...)
+  - deleteVerificationMeeting(...)
+  - inviteDriversToMeeting(...)
+
+### Additional API Typing Growth In Same Delivery Window (Same File Surface)
+
+- src/api.ts also includes additional typed endpoints and contracts delivered in this delta window:
+  - getDriverLedgerDetail(...)
+  - configuration changelog and confirm-change transport contracts
+  - hotspot visualization request/response expansion for city-scoped normalization metadata
+- These remain additive and do not break existing call sites.
+
+### Code Files Touched (Scoped To This Release)
+
+- src/api.ts
+- src/pages/pending-drivers-page.tsx
+- src/pages/driver-detail-page.tsx
+- src/components/scheduling-panel.tsx (new)
+
+### Diff Summary (Scoped)
+
+- Scoped tracked diff stat (targeted release files):
+  - 3 tracked files changed
+  - 541 insertions
+  - 24 deletions
+- Additional new component file in working tree:
+  - src/components/scheduling-panel.tsx
+- Primary impact areas:
+  - batch moderation throughput for pending drivers
+  - appointment scheduling pipeline from admin UI
+  - high-speed reviewer navigation across pending driver queues
+  - stronger typed API contracts for new backend admin operations
 
 ---
 

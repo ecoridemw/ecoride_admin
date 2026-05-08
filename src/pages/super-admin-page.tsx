@@ -114,7 +114,7 @@ export default function SuperAdminPage() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="ecoride-header">Super Admin</h1>
           <p className="text-xs text-gray-600">
@@ -130,7 +130,7 @@ export default function SuperAdminPage() {
       </div>
 
       <div className="mb-4 w-full flex">
-        <div className="flex flex-col md:flex-row gap-4 w-full">
+        <div className="flex flex-col md:flex-row gap-2 w-full">
           <form onSubmit={handleSearch} className="w-full md:w-3/4 lg:w-3/4">
             <div className="relative w-full">
               <input
@@ -203,13 +203,13 @@ export default function SuperAdminPage() {
             desktop={
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[980px] table-fixed">
-                   <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
+                  <thead className="bg-teal-600/80 text-white">
                     <tr>
-                      <th className="w-[340px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Admin User</th>
-                      <th className="w-[160px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tier</th>
-                      <th className="w-[220px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Scope</th>
-                      <th className="w-[130px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                      <th className="w-[190px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+                      <th className="w-[340px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Admin User</th>
+                      <th className="w-[160px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Tier</th>
+                      <th className="w-[220px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Scope</th>
+                      <th className="w-[130px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Status</th>
+                      <th className="w-[190px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Created</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">

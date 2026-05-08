@@ -36,7 +36,7 @@ export function ScrollableTabNav<Value extends string>({
   return (
     <div className={joinClasses('min-w-0', className)}>
       <div className="admin-hide-scrollbar overflow-x-auto overscroll-x-contain">
-        <div className={joinClasses('flex min-w-max gap-3 pb-2', tabsClassName)}>
+        <div className={joinClasses('flex min-w-max gap-3 pb-0', tabsClassName)}>
           {items.map((item) => {
             const isActive = item.value === activeValue;
             const showCount = item.count !== undefined && (showZeroCount || item.count > 0);
@@ -49,7 +49,7 @@ export function ScrollableTabNav<Value extends string>({
                 aria-pressed={isActive}
                 onClick={() => onChange(item.value)}
                 className={joinClasses(
-                  'inline-flex h-12 shrink-0 items-center rounded-full border px-4 text-xs font-medium whitespace-nowrap transition-colors',
+                  'inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-xs font-medium whitespace-nowrap transition-colors',
                   isActive
                     ? activeButtonClassName ?? 'border-primary-600 bg-primary-50 text-primary-700 dark:border-primary-500/20 dark:bg-primary-500/20 dark:text-primary-200'
                     : inactiveButtonClassName ?? 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900 dark:text-white/60 dark:hover:border-[var(--admin-dark-border)] dark:hover:bg-white/5 dark:hover:text-white',

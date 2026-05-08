@@ -1,12 +1,32 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Polygon, useMap, Popup } from 'react-leaflet';
-import { LatLngBounds, LatLng } from 'leaflet';
 import { useQuery } from '@tanstack/react-query';
 import { buildHotspotsForRange, getHotspotVisualization } from '../api';
 import { DateInputField, SelectorMenu } from './index';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { HotspotVisualizationRequest, HotspotHexagon } from '../api';
 import 'leaflet/dist/leaflet.css';
+
+// ─── City configuration ──────────────────────────────────────────────────────
+// Each city has a center for initial fly-to and a zoom level that fits the
+// urban core within the 500px map pane. These must match the server-side
+// CityBboxes dictionary in HotspotVisualizationService.cs.
+type CityKey = 'blantyre' | 'lilongwe' | 'zomba' | 'mzuzu' | 'mangochi';
+
+interface CityConfig {
+  key: CityKey;
+  label: string;
+  center: [number, number];
+  zoom: number;
+}
+
+const CITY_CONFIGS: CityConfig[] = [
+  { key: 'blantyre',  label: 'Blantyre',  center: [-15.786, 35.005], zoom: 13 },
+  { key: 'lilongwe',  label: 'Lilongwe',  center: [-13.962, 33.779], zoom: 13 },
+  { key: 'zomba',     label: 'Zomba',     center: [-15.386, 35.338], zoom: 14 },
+  { key: 'mzuzu',     label: 'Mzuzu',     center: [-11.455, 34.018], zoom: 14 },
+  { key: 'mangochi',  label: 'Mangochi',  center: [-14.479, 35.264], zoom: 14 },
+];
 
 // Convert H3 boundary from backend to Leaflet positions.
 // Returns null if boundary is empty (caller should skip or warn).
@@ -17,36 +37,16 @@ function hexToPolygon(hex: HotspotHexagon): [number, number][] | null {
   return null;
 }
 
-// Map centre updater — only fires when defaultCenter prop changes.
-function MapCenterUpdater({ center }: { center: [number, number] }) {
+// Fly the map to the selected city center + zoom whenever the city changes.
+// On initial mount it uses flyTo so the transition is instant (no animation delay).
+function FlyToCity({ city }: { city: CityConfig }) {
   const map = useMap();
+  const prevCityKey = useRef<CityKey | null>(null);
   useEffect(() => {
-    map.setView(center, map.getZoom());
-  }, [center, map]);
-  return null;
-}
-
-// Fit map view to a set of hexagon boundaries after data loads.
-function FitBounds({ hexagons }: { hexagons: HotspotHexagon[] }) {
-  const map = useMap();
-  useEffect(() => {
-    if (!hexagons || hexagons.length === 0) return;
-    const latlngs: LatLng[] = [];
-    for (const hex of hexagons) {
-      if (hex.boundary && hex.boundary.length > 1) {
-        for (const pt of hex.boundary) {
-          latlngs.push(new LatLng(pt[0], pt[1]));
-        }
-      } else if (hex.center?.length === 2) {
-        latlngs.push(new LatLng(hex.center[0], hex.center[1]));
-      }
-    }
-    if (latlngs.length > 0) {
-      const bounds = new LatLngBounds(latlngs);
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 });
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hexagons]);
+    if (prevCityKey.current === city.key) return;
+    prevCityKey.current = city.key;
+    map.flyTo(city.center, city.zoom, { duration: 1.0 });
+  }, [city, map]);
   return null;
 }
 
@@ -75,11 +75,12 @@ const hotspotResolutionOptions = [
 
 export default function HotspotHeatmap({
   className = '',
-  defaultCenter = [-13.9631, 33.7741], // Lilongwe, Malawi
-  defaultZoom = 12,
+  defaultCenter = [-15.786, 35.005], // Blantyre (default city)
+  defaultZoom = 13,
 }: HotspotHeatmapProps) {
   const [metricType, setMetricType] = useState<HotspotVisualizationRequest['metric']>('weighted_demand');
   const [resolution, setResolution] = useState<number>(8);
+  const [selectedCity, setSelectedCity] = useState<CityKey>('blantyre');
   const metricTypeMenu = useDropdownMenu();
   const resolutionMenu = useDropdownMenu();
   const [dateRange, setDateRange] = useState<{ start: string; end: string }>(() => {
@@ -100,7 +101,8 @@ export default function HotspotHeatmap({
     metric: metricType,
     startDate: dateRange.start,
     endDate: dateRange.end,
-  }), [resolution, metricType, dateRange]);
+    city: selectedCity,
+  }), [resolution, metricType, dateRange, selectedCity]);
 
   // Fetch hotspot data
   const { data, isLoading, error, refetch } = useQuery({
@@ -159,7 +161,7 @@ export default function HotspotHeatmap({
     hotspotMetricOptions.find((o) => o.value === type)?.label ?? type;
 
   return (
-    <div className={`bg-white rounded-[20px] shadow-sm border border-gray-200 ${className}`}>
+    <div className={`bg-white rounded-[10px] shadow-sm border border-gray-200 ${className}`}>
       {/* Header */}
       <div className="p-4 border-gray-200">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -217,7 +219,7 @@ export default function HotspotHeatmap({
       </div>
 
       {/* Filters */}
-      <div className="p-4 border-b border-gray-200 bg-gray-50">
+      <div className="px-4 pb-1 bg-gray-50">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Metric Type */}
           <div>
@@ -278,17 +280,36 @@ export default function HotspotHeatmap({
         </div>
       </div>
 
+      {/* City Toggle */}
+      <div className="px-4 pt-2 pb-3 flex items-center gap-2 flex-wrap">
+        <span className="text-xs font-medium text-gray-500 mr-0">City:</span>
+        {CITY_CONFIGS.map((city) => (
+          <button
+            key={city.key}
+            onClick={() => setSelectedCity(city.key)}
+            className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+              selectedCity === city.key
+                ? 'bg-primary-600 text-white shadow-sm'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }`}
+          >
+            {city.label}
+          </button>
+        ))}
+      </div>
+
       {/* Debug strip */}
       {data?.debug && (
-        <div className="px-4 py-2 bg-gray-100 border-b border-gray-200 text-xs text-gray-500 flex flex-wrap gap-x-4 gap-y-1">
-          <span>Range: <span className="font-medium text-gray-700">{data.debug.dateRangeUtc}</span></span>
-          <span>H3-{data.debug.resolution}</span>
-          <span>Metric: <span className="font-medium text-gray-700">{getMetricLabel(data.debug.metric)}</span></span>
-          <span>{data.totalHexagons} cells</span>
-          {data.debug.totalRides > 0 && <span>Rides: {data.debug.totalRides}</span>}
-          {data.debug.totalIntents > 0 && <span>Intents: {data.debug.totalIntents}</span>}
+        <div className="px-4 py-2 bg-teal-600/80 text-white text-xs flex flex-wrap gap-x-4 gap-y-1">
+          <span>Range: <span className="font-bold">{data.debug.dateRangeUtc}</span></span>
+          <span>H3-<span className="font-bold">{data.debug.resolution}</span></span>
+          <span>Metric: <span className="font-bold">{getMetricLabel(data.debug.metric)}</span></span>
+          {data.city && <span>City: <span className="font-bold">{data.city}</span></span>}
+          <span><span className="font-bold">{data.totalHexagons}</span> cells</span>
+          {data.debug.totalRides > 0 && <span>Rides: <span className="font-bold">{data.debug.totalRides}</span></span>}
+          {data.debug.totalIntents > 0 && <span>Intents: <span className="font-bold">{data.debug.totalIntents}</span></span>}
           {data.debug.boundaryFailures > 0 && (
-            <span className="text-amber-600 font-medium">⚠ {data.debug.boundaryFailures} missing boundaries</span>
+            <span className="text-amber-600 font-bold">⚠ <span className="font-bold">{data.debug.boundaryFailures}</span> missing boundaries</span>
           )}
         </div>
       )}
@@ -331,10 +352,8 @@ export default function HotspotHeatmap({
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          <MapCenterUpdater center={defaultCenter} />
-          {data?.hexagons && data.hexagons.length > 0 && (
-            <FitBounds hexagons={data.hexagons} />
-          )}
+          {/* Fly to city whenever selectedCity changes */}
+          <FlyToCity city={CITY_CONFIGS.find(c => c.key === selectedCity)!} />
 
           {/* Render hexagons — skip cells where backend failed to compute a boundary */}
           {data?.hexagons?.map((hex) => {
@@ -396,20 +415,25 @@ export default function HotspotHeatmap({
       </div>
 
       {/* Legend */}
-      <div className="pt-3 px-4 pb-4 border-b border-gray-200 bg-gray-50 rounded-b-[20px]">
+      <div className="pt-3 px-4 pb-4 border-b border-gray-200 bg-gray-50 rounded-b-[8px] lg:rounded-b-[8px]">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          {/* Color scale */}
-          <div className="flex items-center">
-            <div className="gap-4 space-y-1">
-              <span className="text-xs text-gray-500">Intensity:</span>
-              <div className="flex items-center gap-1">
-                <div className="w-8 h-4 rounded" style={{ background: 'rgba(34, 197, 94, 0.5)' }}></div>
-                <div className="w-8 h-4 rounded" style={{ background: 'rgba(234, 179, 8, 0.7)' }}></div>
-                <div className="w-8 h-4 rounded" style={{ background: 'rgba(249, 115, 22, 0.8)' }}></div>
-                <div className="w-8 h-4 rounded" style={{ background: 'rgba(239, 68, 68, 0.9)' }}></div>
-              </div>
+          {/* Color scale with real 0→max labels */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-gray-500">Intensity:</span>
+            <div className="flex items-center gap-1">
+              <span className="text-xs text-gray-400">0</span>
+              <div className="w-6 h-4 rounded" style={{ background: 'rgba(34, 197, 94, 0.6)' }}></div>
+              <div className="w-6 h-4 rounded" style={{ background: 'rgba(234, 179, 8, 0.7)' }}></div>
+              <div className="w-6 h-4 rounded" style={{ background: 'rgba(249, 115, 22, 0.8)' }}></div>
+              <div className="w-6 h-4 rounded" style={{ background: 'rgba(239, 68, 68, 0.9)' }}></div>
+              <span className="text-xs text-gray-600 font-medium">
+                {data?.cityMaxRawValue != null
+                  ? formatMetricValue(data.cityMaxRawValue, metricType ?? 'weighted_demand')
+                  : data?.maxValue != null
+                    ? formatMetricValue(data.maxValue, metricType ?? 'weighted_demand')
+                    : '–'}
+              </span>
             </div>
-            {/* <span className="text-xs text-gray-400">Low → High</span> */}
           </div>
 
           {/* Stats */}

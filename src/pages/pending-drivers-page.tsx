@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   getDrivers,
   approveDriver,
@@ -9,8 +9,11 @@ import {
   approveDocument,
   getCorporateDriverRequests,
   reviewCorporateDriverRequest,
+  batchApproveDrivers,
+  downloadDriverBatchReportZip,
 } from '../api';
 import { ResponsiveDataSurface, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
+import { SchedulingPanel } from '../components/scheduling-panel';
 import { useAuth } from '../context/auth-context';
 import type { CorporateDriverRequest } from '../types';
 import { hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
@@ -36,6 +39,25 @@ export default function PendingDriversPage() {
   const [rejectingCorporateId, setRejectingCorporateId] = useState<string | null>(null);
   const [corporateRejectReason, setCorporateRejectReason] = useState('');
   const [corporateError, setCorporateError] = useState('');
+
+  // Batch selection
+  const location = useLocation();
+  const [selectedDriverIds, setSelectedDriverIds] = useState<Set<string>>(() => {
+    const addToBatch = (location.state as { addToBatch?: string } | null)?.addToBatch;
+    return addToBatch ? new Set([addToBatch]) : new Set();
+  });
+  const [showBatchRejectModal, setShowBatchRejectModal] = useState(false);
+  const [batchRejectReason, setBatchRejectReason] = useState('');
+  const [batchError, setBatchError] = useState('');
+  const [batchSuccess, setBatchSuccess] = useState('');
+  const [showSchedulingPanel, setShowSchedulingPanel] = useState(false);
+
+  // Clear navigation state after reading
+  useEffect(() => {
+    if ((location.state as { addToBatch?: string } | null)?.addToBatch) {
+      window.history.replaceState({}, '');
+    }
+  }, []);
 
   const { data, isLoading, error: loadError } = useQuery({
     queryKey: ['pendingDrivers'],
@@ -142,12 +164,64 @@ export default function PendingDriversPage() {
     });
   };
 
+  const batchApproveMutation = useMutation({
+    mutationFn: () => batchApproveDrivers({ driverIds: Array.from(selectedDriverIds), approved: true }),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
+      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      setBatchSuccess(`Approved ${result.totalSucceeded} driver${result.totalSucceeded !== 1 ? 's' : ''}.${result.totalFailed > 0 ? ` ${result.totalFailed} failed.` : ''}`);
+      setSelectedDriverIds(new Set());
+      setBatchError('');
+    },
+    onError: (err: Error) => setBatchError(err.message),
+  });
+
+  const batchRejectMutation = useMutation({
+    mutationFn: () => batchApproveDrivers({ driverIds: Array.from(selectedDriverIds), approved: false, rejectionReason: batchRejectReason }),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
+      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      setBatchSuccess(`Rejected ${result.totalSucceeded} driver${result.totalSucceeded !== 1 ? 's' : ''}.${result.totalFailed > 0 ? ` ${result.totalFailed} failed.` : ''}`);
+      setSelectedDriverIds(new Set());
+      setBatchRejectReason('');
+      setShowBatchRejectModal(false);
+      setBatchError('');
+    },
+    onError: (err: Error) => setBatchError(err.message),
+  });
+
+  const handleBatchPrintReports = async () => {
+    try {
+      await downloadDriverBatchReportZip(Array.from(selectedDriverIds));
+    } catch (err) {
+      setBatchError(err instanceof Error ? err.message : 'Failed to download reports.');
+    }
+  };
+
+  const toggleDriverSelection = (id: string) => {
+    setSelectedDriverIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    const allIds = data?.drivers.map(d => d.id) ?? [];
+    if (allIds.every(id => selectedDriverIds.has(id))) {
+      setSelectedDriverIds(new Set());
+    } else {
+      setSelectedDriverIds(new Set(allIds));
+    }
+  };
+
   const formatDateTime = (value: string) =>
     formatAdminDate(value, { locale: 'en-US', mode: 'dateTimeWithYear' });
 
   const pendingDriverCount = data?.totalCount ?? 0;
   const pendingDocumentCount = docsData?.length ?? 0;
   const pendingCorporateCount = corporateData?.total ?? 0;
+  // Scrollable Tabs
   const tabs: ScrollableTabNavItem<TabType>[] = [
     {
       value: 'drivers',
@@ -222,12 +296,14 @@ export default function PendingDriversPage() {
 
   return (
     <div className="space-y-4">
+      {/* Header */}
       <div>
         <h1 className="ecoride-header">Pending Driver Approvals</h1>
         <p className="text-xs text-gray-600">Review driver registrations, compliance documents, and corporate driver enrolment requests</p>
       </div>
 
-      <div className="mb-4 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+      {/* Scrollable Tabs */}
+      <div className="mb-2 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <ScrollableTabNav
           className="flex-1"
           items={tabs}
@@ -239,8 +315,21 @@ export default function PendingDriversPage() {
       {activeTab === 'drivers' && (
         <div>
           {error && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <div className="mb-2 p-4 bg-red-50 border border-red-200 rounded-lg">
               <p className="text-xs text-red-600">{error}</p>
+            </div>
+          )}
+
+          {batchError && (
+            <div className="mb-2 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-xs text-red-600">{batchError}</p>
+            </div>
+          )}
+
+          {batchSuccess && (
+            <div className="mb-2 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between">
+              <p className="text-xs text-green-700">{batchSuccess}</p>
+              <button onClick={() => setBatchSuccess('')} className="text-green-600 hover:text-green-800 text-xs ml-4">Dismiss</button>
             </div>
           )}
 
@@ -265,20 +354,48 @@ export default function PendingDriversPage() {
               </svg>
               <h3 className="mt-2 text-base font-medium text-gray-900">All caught up!</h3>
               <p className="mt-1 text-gray-500">No pending driver approvals at this time.</p>
-              <div className="mt-4">
+              <div className="my-4">
                 <Link to="/drivers" className="btn-secondary">
                   View All Drivers
                 </Link>
               </div>
             </div>
           ) : (
+            <>
+              {/* Select-all bar (only for super admins when drivers exist) */}
+              {isSuperAdmin && (data?.drivers.length ?? 0) > 0 && (
+                <div className="mb-3 flex items-center gap-3">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 rounded border-gray-300"
+                      checked={(data?.drivers.length ?? 0) > 0 && (data?.drivers ?? []).every(d => selectedDriverIds.has(d.id))}
+                      onChange={toggleSelectAll}
+                    />
+                    Select all {data?.drivers.length ?? 0} drivers
+                  </label>
+                  {selectedDriverIds.size > 0 && (
+                    <span className="text-xs text-blue-600 dark:text-blue-400">{selectedDriverIds.size} selected</span>
+                  )}
+                </div>
+              )}
+
             <ResponsiveDataSurface
               className="border-0 bg-transparent shadow-none"
               mobileClassName="space-y-4"
               desktopClassName="space-y-4"
               mobile={data?.drivers.map((driver) => (
-                <div key={driver.id} className="card">
+                <div key={driver.id} className={`card ${selectedDriverIds.has(driver.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   <div className="flex items-center gap-3">
+                    {isSuperAdmin && (
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 shrink-0 rounded border-gray-300"
+                        checked={selectedDriverIds.has(driver.id)}
+                        onChange={() => toggleDriverSelection(driver.id)}
+                        aria-label={`Select ${driver.fullName}`}
+                      />
+                    )}
                     <Link
                       to={`/drivers/${driver.id}`}
                       className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary-100"
@@ -292,11 +409,11 @@ export default function PendingDriversPage() {
                     </Link>
 
                     <div className="min-w-0 flex flex-1 flex-col justify-center">
-                      <Link to={`/drivers/${driver.id}`} className="block text-sm font-semibold text-gray-900 hover:text-primary-600">
+                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: data?.drivers.map(d => d.id) }} className="block text-sm font-semibold text-gray-900 hover:text-primary-600">
                         {driver.fullName}
                       </Link>
                       <p className="mt-1 text-xs text-gray-500">Pending account review</p>
-                      <Link to={`/drivers/${driver.id}`} className="btn-secondary mt-2 inline-flex self-start text-xs">
+                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: data?.drivers.map(d => d.id) }} className="btn-secondary mt-2 inline-flex self-start text-xs">
                         View Details
                       </Link>
                     </div>
@@ -398,10 +515,19 @@ export default function PendingDriversPage() {
                 </div>
               ))}
               desktop={data?.drivers.map((driver) => (
-                <div key={driver.id} className="card">
+                <div key={driver.id} className={`card ${selectedDriverIds.has(driver.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                        {isSuperAdmin && (
+                          <input
+                            type="checkbox"
+                            className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300"
+                            checked={selectedDriverIds.has(driver.id)}
+                            onChange={() => toggleDriverSelection(driver.id)}
+                            aria-label={`Select ${driver.fullName}`}
+                          />
+                        )}
                         <Link
                           to={`/drivers/${driver.id}`}
                           className="flex h-20 w-20 flex-shrink-0 items-center justify-center rounded-full bg-primary-100"
@@ -452,7 +578,7 @@ export default function PendingDriversPage() {
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
-                      <Link to={`/drivers/${driver.id}`} className="btn-secondary text-xs">
+                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: data?.drivers.map(d => d.id) }} className="btn-secondary text-xs">
                         View Details
                       </Link>
                       {isSuperAdmin ? (
@@ -520,6 +646,7 @@ export default function PendingDriversPage() {
                 </div>
               ))}
             />
+            </>
           )}
         </div>
       )}
@@ -1002,6 +1129,97 @@ export default function PendingDriversPage() {
             />
           )}
         </div>
+      )}
+      {/* Batch action bar */}
+      {isSuperAdmin && selectedDriverIds.size > 0 && (
+        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-gray-200 bg-white px-6 py-3 shadow-lg dark:border-gray-700 dark:bg-gray-900">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              {selectedDriverIds.size} driver{selectedDriverIds.size !== 1 ? 's' : ''} selected
+            </span>
+            <div className="flex flex-1 flex-wrap items-center gap-2">
+              <button
+                onClick={() => {
+                  if (confirm(`Approve all ${selectedDriverIds.size} selected drivers?`)) {
+                    batchApproveMutation.mutate();
+                  }
+                }}
+                disabled={batchApproveMutation.isPending}
+                className="btn-green text-xs"
+              >
+                {batchApproveMutation.isPending ? 'Approving…' : 'Approve All'}
+              </button>
+              <button
+                onClick={() => setShowBatchRejectModal(true)}
+                className="btn-danger text-xs"
+              >
+                Reject All
+              </button>
+              <button
+                onClick={handleBatchPrintReports}
+                className="btn-secondary text-xs"
+              >
+                Print Reports
+              </button>
+              <button
+                onClick={() => setShowSchedulingPanel(true)}
+                className="btn-primary text-xs"
+              >
+                Schedule Appointment
+              </button>
+            </div>
+            <button
+              onClick={() => setSelectedDriverIds(new Set())}
+              className="ml-auto text-xs text-gray-500 hover:text-gray-800 dark:hover:text-gray-200"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Batch reject modal */}
+      {showBatchRejectModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
+            <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+              Reject {selectedDriverIds.size} Driver{selectedDriverIds.size !== 1 ? 's' : ''}
+            </h3>
+            <p className="mb-3 text-xs text-gray-500">This rejection reason will be sent to all selected drivers.</p>
+            <textarea
+              value={batchRejectReason}
+              onChange={e => setBatchRejectReason(e.target.value)}
+              className="input mb-3 h-24 w-full resize-none"
+              placeholder="Rejection reason…"
+            />
+            {batchError && <p className="mb-2 text-xs text-red-600">{batchError}</p>}
+            <div className="flex gap-2">
+              <button
+                onClick={() => { setShowBatchRejectModal(false); setBatchRejectReason(''); setBatchError(''); }}
+                className="btn-secondary flex-1 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => batchRejectMutation.mutate()}
+                disabled={batchRejectMutation.isPending || !batchRejectReason.trim()}
+                className="btn-danger flex-1 text-xs"
+              >
+                {batchRejectMutation.isPending ? 'Rejecting…' : 'Confirm Rejection'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Scheduling panel */}
+      {showSchedulingPanel && (
+        <SchedulingPanel
+          driverIds={Array.from(selectedDriverIds)}
+          driverNames={data?.drivers.filter(d => selectedDriverIds.has(d.id)).map(d => d.fullName)}
+          onClose={() => setShowSchedulingPanel(false)}
+          onScheduled={() => setShowSchedulingPanel(false)}
+        />
       )}
     </div>
   );

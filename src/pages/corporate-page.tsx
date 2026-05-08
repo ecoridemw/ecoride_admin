@@ -10,6 +10,7 @@ import {
   uploadCorporateXlsx,
   downloadCorporateXlsxTemplate,
   getCsvImportHistory,
+  getSystemConfiguration,
 } from '../api';
 import { ResponsiveDataSurface } from '../components';
 import type { Company, CreateCompanyRequest, UpdateCompanyRequest } from '../types';
@@ -28,6 +29,19 @@ export default function CorporatePage() {
     billingAddress: '',
     taxId: '',
   });
+
+  // Fetch corporate commission rate from system config
+  const { data: commissionConfig } = useQuery({
+    queryKey: ['systemConfig', 'Platform:CorporateRidePlatformCommissionRate'],
+    queryFn: () => getSystemConfiguration('Platform:CorporateRidePlatformCommissionRate'),
+    staleTime: 60_000,
+  });
+
+  const corporateCommissionRate = commissionConfig?.isActive
+    ? (parseFloat(commissionConfig.value) || 0.1)
+    : 0.1;
+  const corporateCommissionPct = Math.round(corporateCommissionRate * 100);
+  const driverFleetPct = 100 - corporateCommissionPct;
 
   // Fetch corporate stats
   const { data: stats } = useQuery({
@@ -135,13 +149,13 @@ export default function CorporatePage() {
   };
 
   const totalCorporateSpend = stats?.totalCorporateSpend ?? 0;
-  const platformShareTotal = totalCorporateSpend * 0.1;
-  const driverOrFleetShareTotal = totalCorporateSpend * 0.9;
+  const platformShareTotal = totalCorporateSpend * corporateCommissionRate;
+  const driverOrFleetShareTotal = totalCorporateSpend * (1 - corporateCommissionRate);
 
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h1 className="ecoride-header">Corporate Program</h1>
           <p className="text-xs text-gray-600">Manage corporate clients and employee riders</p>
@@ -150,20 +164,20 @@ export default function CorporatePage() {
 
       {/* Stats Cards */}
       {stats && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="bg-white border border-gray-200 p-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
             <p className="text-lg font-bold text-[#2196F3]">{stats.totalCompanies}</p>
             <p className="text-xs text-gray-500">Companies</p>
           </div>
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
             <p className="text-lg font-bold text-[#2196F3]">{stats.totalCorporateUsers}</p>
             <p className="text-xs text-gray-500">Corporate Users</p>
           </div>
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
             <p className="text-lg font-bold text-[#2196F3]  ">{stats.linkedUsers}</p>
             <p className="text-xs text-gray-500">Linked Accounts</p>
           </div>
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
             <p className="text-lg font-bold text-gray-900">{formatCurrency(stats.totalCorporateSpend)}</p>
             <p className="text-xs text-gray-500">Total Spend</p>
           </div>
@@ -171,13 +185,13 @@ export default function CorporatePage() {
       )}
 
       {stats && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="bg-white border border-gray-200 p-4">
-            <p className="text-xs text-gray-500">Our Earnings from Corporate Rides (10%)</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
+            <p className="text-xs text-gray-500">Our Earnings from Corporate Rides ({corporateCommissionPct}%)</p>
             <p className="text-lg font-bold text-gray-900">{formatCurrency(platformShareTotal)}</p>
           </div>
-          <div className="bg-white border border-gray-200 p-4">
-            <p className="text-xs text-gray-500">Driver/Fleet Corporate-Linked Earnings (90%)</p>
+          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
+            <p className="text-xs text-gray-500">Driver/Fleet Corporate-Linked Earnings ({driverFleetPct}%)</p>
             <p className="text-lg font-bold text-gray-900">{formatCurrency(driverOrFleetShareTotal)}</p>
           </div>
         </div>
@@ -262,13 +276,13 @@ export default function CorporatePage() {
                 </div>
                 <div>
                   <p className="admin-mobile-stat-label">Platform</p>
-                  <p className="admin-mobile-stat-value font-medium">{formatCurrency(company.totalSpend * 0.1)}</p>
+                  <p className="admin-mobile-stat-value font-medium">{formatCurrency(company.totalSpend * corporateCommissionRate)}</p>
                 </div>
               </div>
 
               <div className="mt-2">
                 <p className="admin-mobile-stat-label">Driver/Fleet</p>
-                <p className="admin-mobile-stat-value font-medium">{formatCurrency(company.totalSpend * 0.9)}</p>
+                <p className="admin-mobile-stat-value font-medium">{formatCurrency(company.totalSpend * (1 - corporateCommissionRate))}</p>
               </div>
 
               <div className="mt-4 flex items-center justify-end gap-2 border-t border-gray-100 pt-3">
@@ -298,34 +312,34 @@ export default function CorporatePage() {
           ))}
           desktop={
             <div className="overflow-x-auto">
-            <table className="min-w-full rounded-lg divide-y divide-gray-200">
-              <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
+            <table className="min-w-full rounded-lg">
+              <thead className="bg-gray-100 dark:bg-gray-800 dark:text-white/60">
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                     Company
                   </th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                     Code
                   </th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                     Employees
                   </th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                     Rides
                   </th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                     Total Spend
                   </th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Platform (10%)
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
+                    Platform ({corporateCommissionPct}%)
                   </th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Driver/Fleet (90%)
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
+                    Driver/Fleet ({driverFleetPct}%)
                   </th>
-                  <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                     Status
                   </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-[0.16em]">
                     Actions
                   </th>
                 </tr>
@@ -355,15 +369,16 @@ export default function CorporatePage() {
                       {formatCurrency(company.totalSpend)}
                     </td>
                     <td className="p-4 whitespace-nowrap text-gray-900">
-                      {formatCurrency(company.totalSpend * 0.1)}
+                      {formatCurrency(company.totalSpend * corporateCommissionRate)}
                     </td>
                     <td className="p-4 whitespace-nowrap text-gray-900">
-                      {formatCurrency(company.totalSpend * 0.9)}
+                      {formatCurrency(company.totalSpend * (1 - corporateCommissionRate))}
                     </td>
+                    {/* Status pill */}
                     <td className="p-4 whitespace-nowrap">
                       <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          company.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          company.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
                         }`}
                       >
                         {company.isActive ? 'Active' : 'Inactive'}
@@ -562,7 +577,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
           </div>
 
           {/* Company stats */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
             <div>
               <p className="text-base font-bold text-accent-600">{company.totalEmployees}</p>
               <p className="text-xs text-gray-500">Total Employees</p>
@@ -633,14 +648,14 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
               desktop={
                 <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
+                <thead className="bg-teal-600/80 text-white">
                   <tr>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Phone</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Department</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Linked</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Rides</th>
-                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Spend</th>
+                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Name</th>
+                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Phone</th>
+                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Department</th>
+                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Linked</th>
+                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Rides</th>
+                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Spend</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">

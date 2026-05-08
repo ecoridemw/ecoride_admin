@@ -11,7 +11,7 @@ import {
   Tooltip,
   XAxis,
 } from 'recharts';
-import { getAdminFinanceLedger, getFinanceOverview } from '../api';
+import { getAdminFinanceLedger, getDriverLedgerDetail, getFinanceOverview } from '../api';
 import { DateInputField, ResponsiveDataSurface, SelectorMenu } from '../components';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
@@ -19,6 +19,7 @@ import { hasAnyAdminTier } from '../utils/admin-access';
 import type {
   AdminFinanceLedgerItem,
   AdminFinanceLedgerResponse,
+  DriverLedgerDetailResponse,
   FinanceBreakdownSlice,
   FinanceOverviewMetric,
   FinanceOverviewResponse,
@@ -48,6 +49,7 @@ const chartModeOptions: Array<{ value: FinanceChartMode; label: string; descript
   },
 ];
 
+// For the revenue types view, we allow drilling down into specific fare types to see their contribution to total rides and revenue. This array defines the available options for that drill-down.
 const revenueViewOptions: Array<{ value: FinanceRevenueView; label: string; description: string }> = [
   {
     value: 'all',
@@ -56,7 +58,7 @@ const revenueViewOptions: Array<{ value: FinanceRevenueView; label: string; desc
   },
   {
     value: 'fast',
-    label: 'Normal fares',
+    label: 'Fast fares',
     description: 'Standard ecoride_fast ride revenue only',
   },
   {
@@ -89,10 +91,11 @@ const ledgerCategoryOptions: Array<{ value: FinanceLedgerCategory; label: string
   },
 ];
 
+// The ledger filters depend on the selected category, so we define them in a separate constant. When the user switches categories, we'll check if the current filter is valid for the new category and reset it to 'all' if not.
 const ledgerFilters: Record<FinanceLedgerCategory, Array<{ value: string; label: string }>> = {
   rides: [
     { value: 'all', label: 'All ride fares' },
-    { value: 'fast', label: 'Normal fares' },
+    { value: 'fast', label: 'Fast fares' },
     { value: 'luxury', label: 'Luxury fares' },
     { value: 'corporate', label: 'Corporate fares' },
   ],
@@ -108,6 +111,7 @@ const ledgerFilters: Record<FinanceLedgerCategory, Array<{ value: string; label:
     { value: 'all', label: 'All disbursements' },
     { value: 'mobile_money', label: 'Mobile money' },
     { value: 'bank', label: 'Bank' },
+    { value: 'due_owing', label: 'Due/Owing disbursements' },
   ],
 };
 
@@ -187,26 +191,54 @@ function getDeltaClasses(deltaPercent: number) {
   return 'border border-gray-200 bg-transparent text-gray-600 dark:border-[var(--admin-dark-border)] dark:text-white/60';
 }
 
+// A function to determine the appropriate background and text color classes for a given finance item status.
 function getStatusClasses(status: string) {
   const normalized = status.toLowerCase();
 
+  if (normalized === 'due') {
+    // return 'bg-orange-50 text-orange-700 border border-orange-200';
+    return 'bg-orange-100 text-orange-700';
+  }
+
+  if (normalized === 'owing') {
+    // return 'bg-red-50 text-red-700 border border-red-200';
+    return 'bg-red-100 text-red-700';
+  }
+
   if (normalized.includes('success') || normalized.includes('complete') || normalized === 'posted') {
-    return 'bg-green-50 text-green-700 border border-green-200';
+    // return 'bg-green-100 text-green-700 border border-green-200';
+    return 'bg-green-100 text-green-700';
   }
 
   if (normalized.includes('fail')) {
-    return 'bg-red-50 text-red-700 border border-red-200';
+    // return 'bg-red-100 text-red-700 border border-red-200';
+    return 'bg-red-100 text-red-700';
   }
 
   if (normalized.includes('pending') || normalized.includes('processing') || normalized.includes('progress')) {
-    return 'bg-yellow-50 text-yellow-700 border border-yellow-200';
+    // return 'bg-yellow-50 text-yellow-700 border border-yellow-200';
+    return 'bg-yellow-100 text-yellow-700';
   }
 
-  return 'bg-gray-50 text-gray-700 border border-gray-200';
+  // return 'bg-gray-50 text-gray-700 border border-gray-200';
+  return 'bg-gray-100 text-gray-700';
 }
 
+// Format ledger ammounts
 function formatLedgerAmount(item: AdminFinanceLedgerItem) {
   const absolute = formatMoney(Math.abs(item.amount), item.currency);
+
+  if (item.category === 'drivers') {
+    const normalizedStatus = item.status.toLowerCase();
+    if (normalizedStatus === 'due') {
+      return `+${absolute}`;
+    }
+
+    if (normalizedStatus === 'owing') {
+      return `-${absolute}`;
+    }
+  }
+
   if (item.category === 'riders') {
     if (item.amount < 0) return `-${absolute}`;
     return `+${absolute}`;
@@ -218,11 +250,49 @@ function formatLedgerAmount(item: AdminFinanceLedgerItem) {
 // For rider-related ledger items, we want to show positive amounts
 // in green and negative amounts in red. For other categories, we'll use a neutral color.
 function getLedgerAmountClasses(item: AdminFinanceLedgerItem) {
+  if (item.category === 'drivers') {
+    const normalizedStatus = item.status.toLowerCase();
+    if (normalizedStatus === 'due') {
+      return 'text-orange-700';
+    }
+
+    if (normalizedStatus === 'owing') {
+      return 'text-red-600';
+    }
+  }
+
   if (item.category === 'riders') {
     return item.amount < 0 ? 'text-red-600' : 'text-green-700';
   }
 
   return 'text-gray-900';
+}
+
+// Determine the appropriate label to display for a given ledger item based on its category, payment type, and provider code.
+function getPaymentMethodLabel(item: AdminFinanceLedgerItem) {
+  if (!item.paymentType) {
+    return '—';
+  }
+
+  const normalizedType = item.paymentType.toLowerCase();
+  const normalizedProvider = item.providerCode?.toLowerCase();
+
+  if (normalizedType === 'mobile_money') {
+    if (normalizedProvider) {
+      return `Mobile money (${normalizedProvider.toUpperCase()})`;
+    }
+    return 'Mobile money';
+  }
+
+  if (normalizedType === 'corporate') {
+    return 'Corporate';
+  }
+
+  if (normalizedType === 'cash') {
+    return 'Cash';
+  }
+
+  return normalizedType.replace(/_/g, ' ');
 }
 
 // A card component for displaying a headline finance metric with its delta percentage
@@ -263,6 +333,7 @@ export default function FinancesPage() {
   const [ledgerCategory, setLedgerCategory] = useState<FinanceLedgerCategory>('rides');
   const [ledgerFilter, setLedgerFilter] = useState('all');
   const [ledgerPage, setLedgerPage] = useState(1);
+  const [driverLedgerTarget, setDriverLedgerTarget] = useState<AdminFinanceLedgerItem | null>(null);
   const chartModeMenu = useDropdownMenu();
   const revenueViewMenu = useDropdownMenu();
   const ledgerCategoryMenu = useDropdownMenu();
@@ -304,6 +375,18 @@ export default function FinancesPage() {
     enabled: isAdminTier,
     staleTime: 15_000,
     placeholderData: keepPreviousData,
+  });
+
+  const driverDetailQuery = useQuery<DriverLedgerDetailResponse>({
+    queryKey: ['driverLedgerDetail', driverLedgerTarget?.reference, fromUtc, toUtc],
+    queryFn: () =>
+      getDriverLedgerDetail({
+        driverId: driverLedgerTarget!.reference!,
+        fromUtc,
+        toUtc,
+      }),
+    enabled: Boolean(driverLedgerTarget?.reference),
+    staleTime: 30_000,
   });
 
   // Derive commonly used values from the overview query for easier access
@@ -454,6 +537,7 @@ export default function FinancesPage() {
   }
 
   return (
+    <>
     <div className="space-y-4">
       {/* Date Range */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
@@ -488,14 +572,14 @@ export default function FinancesPage() {
       </div>
 
       {/* Headline Metrics */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {overview.headlineMetrics.map((metric) => (
           <FinanceHeadlineCard key={metric.key} metric={metric} />
         ))}
       </div>
 
       {/* Left side */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(440px,1fr)]">
+      <div className="grid grid-cols-1 gap-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(440px,1fr)]">
         <div className="admin-panel p-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <h2 className="text-base font-semibold text-gray-900">Revenue vs. Disbursements</h2>
@@ -743,7 +827,7 @@ export default function FinancesPage() {
                   setLedgerFilter(option.value);
                   setLedgerPage(1);
                 }}
-                className={`px-3 py-2 text-xs font-medium transition-colors ${ledgerFilter === option.value ? financeSelectedPillClass : financeUnselectedPillClass}`}
+                className={`px-3 h-10 text-xs font-medium transition-colors ${ledgerFilter === option.value ? financeSelectedPillClass : financeUnselectedPillClass}`}
               >
                 {option.label}
               </button>
@@ -768,13 +852,21 @@ export default function FinancesPage() {
               <ResponsiveDataSurface
                 className="border-0 bg-transparent shadow-none"
                 mobile={(ledgerQuery.data?.items ?? []).map((item) => (
-                  <div key={item.id} className="admin-mobile-data-card">
+                  <div
+                    key={item.id}
+                    className={`admin-mobile-data-card ${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer hover:bg-gray-50 transition-colors' : ''}`}
+                    onClick={() => {
+                      if (ledgerCategory === 'drivers' && ledgerFilter === 'due_owing') {
+                        setDriverLedgerTarget(item);
+                      }
+                    }}
+                  >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-gray-900">{item.subject}</p>
                         <p className="mt-1 text-xs text-gray-500">{new Date(item.createdAt).toLocaleDateString()} at {new Date(item.createdAt).toLocaleTimeString()}</p>
                       </div>
-                      <span className={`inline-flex items-center px-2.5 py-1 text-xs font-semibold ${getStatusClasses(item.status)}`}>
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${getStatusClasses(item.status)}`}>
                         {item.status}
                       </span>
                     </div>
@@ -790,6 +882,12 @@ export default function FinancesPage() {
                         <p className="admin-mobile-stat-label">Amount</p>
                         <p className={`admin-mobile-stat-value font-semibold ${getLedgerAmountClasses(item)}`}>{formatLedgerAmount(item)}</p>
                       </div>
+                      {ledgerCategory === 'rides' ? (
+                        <div className="col-span-2">
+                          <p className="admin-mobile-stat-label">Payment Method</p>
+                          <p className="admin-mobile-stat-value">{getPaymentMethodLabel(item)}</p>
+                        </div>
+                      ) : null}
                       {item.reference ? (
                         <div className="col-span-2">
                           <p className="admin-mobile-stat-label">Reference</p>
@@ -801,39 +899,56 @@ export default function FinancesPage() {
                 ))}
                 desktop={
                   <div className="overflow-x-auto">
-                    <table className="min-w-full text-sm">
-                      <thead className="bg-gray-50 text-gray-700">
+                    <table className="min-w-full rounded-lg divide-y divide-gray-200">
+                      <thead className="bg-teal-600/80 text-white">
                         <tr>
-                          <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Date</th>
-                          <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Subject</th>
-                          <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Type</th>
-                          <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Amount</th>
-                          <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Status</th>
+                          <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Date</th>
+                          <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Subject</th>
+                          <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Type</th>
+                          <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Amount</th>
+                          <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Status</th>
+                          {ledgerCategory === 'rides' ? (
+                            <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Payment Method</th>
+                          ) : null}
                         </tr>
                       </thead>
                       <tbody>
                         {ledgerQuery.data?.items.map((item) => (
-                          <tr key={item.id} className="border-t border-gray-100">
-                            <td className="px-5 py-4 align-top text-xs text-gray-500">
+                          <tr
+                            key={item.id}
+                            className={`border-t border-gray-100 ${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer hover:bg-gray-50 transition-colors' : ''}`}
+                            onClick={() => {
+                              if (ledgerCategory === 'drivers' && ledgerFilter === 'due_owing') {
+                                setDriverLedgerTarget(item);
+                              }
+                            }}
+                          >
+                            <td className="px-4 py-4 align-top text-xs text-gray-500">
                               <div>{new Date(item.createdAt).toLocaleDateString()}</div>
                               <div className="mt-1 text-[11px] text-gray-400">{new Date(item.createdAt).toLocaleTimeString()}</div>
                             </td>
-                            <td className="px-5 py-4 align-top">
+                            <td className="px-4 py-4 align-top">
                               <div className="text-sm font-semibold text-gray-900">{item.subject}</div>
                               {item.detail ? <div className="mt-1 max-w-[340px] text-xs text-gray-500">{item.detail}</div> : null}
                               {item.reference ? <div className="mt-1 text-[11px] text-gray-400">Ref: {item.reference}</div> : null}
                             </td>
-                            <td className="px-5 py-4 align-top">
+                            <td className="px-4 py-4 align-top">
                               <div className="text-sm font-medium text-gray-900">{item.type}</div>
                             </td>
-                            <td className={`px-5 py-4 align-top text-sm font-semibold ${getLedgerAmountClasses(item)}`}>
+                            <td className={`px-4 py-4 align-top text-sm font-semibold ${getLedgerAmountClasses(item)}`}>
                               {formatLedgerAmount(item)}
                             </td>
-                            <td className="px-5 py-4 align-top">
-                              <span className={`inline-flex items-center px-2.5 py-1 text-xs font-semibold ${getStatusClasses(item.status)}`}>
+                            {/* Status pill */}
+                            <td className="px-4 py-4 align-top">
+                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${getStatusClasses(item.status)}`}>
                                 {item.status}
                               </span>
                             </td>
+                            {ledgerCategory === 'rides' ? (
+                              <td className="px-4 py-4 align-top text-sm text-gray-700">
+                                {getPaymentMethodLabel(item)}
+                              </td>
+                            ) : null}
                           </tr>
                         ))}
                       </tbody>
@@ -843,7 +958,8 @@ export default function FinancesPage() {
               />
             )}
 
-            <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            {/* Pagination */}
+            <div className="flex flex-col gap-3 px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-xs text-gray-500">
                 Showing {ledgerQuery.data?.items.length ? ((ledgerPage - 1) * 12) + 1 : 0}–{Math.min(ledgerPage * 12, ledgerQuery.data?.totalCount ?? 0)} of {ledgerQuery.data?.totalCount ?? 0}
               </div>
@@ -871,5 +987,135 @@ export default function FinancesPage() {
         )}
       </div>
     </div>
+
+    {/* Driver Ledger Detail Overlay */}
+    {driverLedgerTarget !== null ? (
+      <div
+        className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Driver ledger detail"
+      >
+        {/* Backdrop */}
+        <div
+          className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+          onClick={() => setDriverLedgerTarget(null)}
+        />
+
+        {/* Sheet */}
+        <div className="relative z-10 w-full max-w-3xl max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl overflow-hidden">
+          {/* Header */}
+          <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-6 py-5">
+            <div>
+              <h2 className="text-base font-semibold text-gray-900">{driverLedgerTarget.subject}</h2>
+              <div className="mt-1 flex items-center gap-2">
+                <span className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-full ${getStatusClasses(driverLedgerTarget.status)}`}>
+                  {driverLedgerTarget.status}
+                </span>
+                <span className={`text-sm font-bold ${getLedgerAmountClasses(driverLedgerTarget)}`}>
+                  {formatLedgerAmount(driverLedgerTarget)} {driverLedgerTarget.currency}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+              onClick={() => setDriverLedgerTarget(null)}
+              aria-label="Close"
+            >
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          {/* Body */}
+          <div className="flex-1 overflow-y-auto">
+            {driverDetailQuery.isLoading ? (
+              <div className="p-6 text-sm text-gray-500">Loading ledger detail…</div>
+            ) : driverDetailQuery.isError ? (
+              <div className="p-6 text-sm text-red-600">Failed to load ledger detail.</div>
+            ) : driverDetailQuery.data ? (
+              <>
+                {/* Summary Cards */}
+                <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-4">
+                  <div className="rounded-xl bg-gray-50 p-3">
+                    <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Total Rides</div>
+                    <div className="mt-1 text-xl font-bold text-gray-900">{driverDetailQuery.data.totalRides.toLocaleString()}</div>
+                  </div>
+                  <div className="rounded-xl bg-gray-50 p-3">
+                    <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Gross Fare</div>
+                    <div className="mt-1 text-xl font-bold text-gray-900">{formatMoney(driverDetailQuery.data.grossFareTotal, driverDetailQuery.data.currency)}</div>
+                  </div>
+                  <div className="rounded-xl bg-gray-50 p-3">
+                    <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Net Entitled</div>
+                    <div className="mt-1 text-xl font-bold text-gray-900">{formatMoney(driverDetailQuery.data.netEntitledTotal, driverDetailQuery.data.currency)}</div>
+                  </div>
+                  <div className="rounded-xl bg-gray-50 p-3">
+                    <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Cash Collected</div>
+                    <div className="mt-1 text-xl font-bold text-gray-900">{formatMoney(driverDetailQuery.data.cashCollectedTotal, driverDetailQuery.data.currency)}</div>
+                  </div>
+                </div>
+
+                {/* Ride Transactions Table */}
+                <div className="px-5 pb-5">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">Ride Transactions</h3>
+                  {driverDetailQuery.data.rides.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-gray-400">No rides in this period.</p>
+                  ) : (
+                    <div className="overflow-x-auto rounded-xl border border-gray-100">
+                      <table className="min-w-full text-sm">
+                        <thead className="bg-gray-50 text-gray-600">
+                          <tr>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.14em]">Date</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.14em]">Type</th>
+                            <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Gross Fare</th>
+                            <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Net Entitled</th>
+                            <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Cash Collected</th>
+                            <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Balance</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {driverDetailQuery.data.rides.map((ride) => {
+                            const rideBalance = ride.netEntitled - ride.cashCollected;
+                            return (
+                              <tr key={ride.rideId} className="border-t border-gray-100">
+                                <td className="px-4 py-3 text-xs text-gray-500">
+                                  <div>{new Date(ride.completedAt).toLocaleDateString()}</div>
+                                  <div className="text-[11px] text-gray-400">{new Date(ride.completedAt).toLocaleTimeString()}</div>
+                                </td>
+                                <td className="px-4 py-3 text-xs font-medium text-gray-700 capitalize">{ride.rideType.replace(/_/g, ' ')}</td>
+                                <td className="px-4 py-3 text-right text-xs text-gray-700">{formatMoney(ride.grossFare)}</td>
+                                <td className="px-4 py-3 text-right text-xs text-gray-700">{formatMoney(ride.netEntitled)}</td>
+                                <td className="px-4 py-3 text-right text-xs text-gray-700">{formatMoney(ride.cashCollected)}</td>
+                                <td className={`px-4 py-3 text-right text-xs font-semibold ${rideBalance > 0 ? 'text-orange-600' : rideBalance < 0 ? 'text-red-600' : 'text-gray-400'}`}>
+                                  {rideBalance > 0 ? '+' : ''}{formatMoney(rideBalance)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                        <tfoot className="border-t border-gray-200 bg-gray-50">
+                          <tr>
+                            <td colSpan={2} className="px-4 py-3 text-xs font-semibold text-gray-600">Total</td>
+                            <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.grossFareTotal)}</td>
+                            <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.netEntitledTotal)}</td>
+                            <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.cashCollectedTotal)}</td>
+                            <td className={`px-4 py-3 text-right text-xs font-bold ${driverDetailQuery.data.netBalance > 0 ? 'text-orange-600' : 'text-red-600'}`}>
+                              {driverDetailQuery.data.netBalance > 0 ? '+' : ''}{formatMoney(driverDetailQuery.data.netBalance)}
+                            </td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    ) : null}
+    </>
   );
 }

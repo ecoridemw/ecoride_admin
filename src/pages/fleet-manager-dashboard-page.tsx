@@ -210,23 +210,23 @@ export default function FleetManagerDashboardPage() {
             desktop={
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
+                  <thead className="bg-teal-600/80 text-white">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Driver</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pickup</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Dropoff</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fare</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Completed</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Driver</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Pickup</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Dropoff</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Fare</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Completed</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
                     {stats.recentRides.map((ride) => (
                       <tr key={ride.rideId} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{ride.driverName}</td>
-                        <td className="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">{ride.pickupAddress}</td>
-                        <td className="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">{ride.dropoffAddress}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">MWK {ride.fare.toLocaleString()}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{new Date(ride.completedAt).toLocaleString()}</td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{ride.driverName}</td>
+                        <td className="px-4 py-4 text-sm text-gray-500 max-w-xs truncate">{ride.pickupAddress}</td>
+                        <td className="px-4 py-4 text-sm text-gray-500 max-w-xs truncate">{ride.dropoffAddress}</td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">MWK {ride.fare.toLocaleString()}</td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-500">{new Date(ride.completedAt).toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>

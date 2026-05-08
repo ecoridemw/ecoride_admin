@@ -1115,6 +1115,8 @@ export interface AdminFinanceLedgerItem {
   userId?: string | null;
   rideId?: string | null;
   paymentId?: string | null;
+  paymentType?: string | null;
+  providerCode?: string | null;
 }
 
 export interface AdminFinanceLedgerResponse {
@@ -1124,6 +1126,28 @@ export interface AdminFinanceLedgerResponse {
   pageSize: number;
   totalCount: number;
   items: AdminFinanceLedgerItem[];
+}
+
+export interface DriverLedgerDetailRide {
+  rideId: string;
+  completedAt: string;
+  rideType: string;
+  grossFare: number;
+  cashCollected: number;
+  netEntitled: number;
+}
+
+export interface DriverLedgerDetailResponse {
+  driverId: string;
+  driverName: string;
+  status: string;
+  totalRides: number;
+  grossFareTotal: number;
+  netEntitledTotal: number;
+  cashCollectedTotal: number;
+  netBalance: number;
+  currency: string;
+  rides: DriverLedgerDetailRide[];
 }
 
 export interface BankDto {

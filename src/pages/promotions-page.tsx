@@ -320,7 +320,7 @@ export default function PromotionsPage() {
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
         <div>
           <h1 className="ecoride-header">Promotions & Discounts</h1>
           <p className="text-xs text-gray-600">
@@ -330,7 +330,7 @@ export default function PromotionsPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 mb-4">
         <div className="card">
           <div className="text-xs text-gray-500">Total Promotions</div>
           <div className="text-xl font-bold text-gray-900">{promotions.length}</div>
@@ -350,7 +350,7 @@ export default function PromotionsPage() {
       </div>
 
       {/* Filters */}
-      <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <label className="flex items-center gap-2 text-xs text-gray-700">
           <input
             type="checkbox"
@@ -418,6 +418,7 @@ export default function PromotionsPage() {
                       <code className="mt-2 inline-flex rounded bg-gray-100 px-2 py-1 font-mono text-xs text-gray-700">{promo.code}</code>
                     </div>
                   </div>
+                  {/* Status */}
                   <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${status.className}`}>
                     {status.text}
                   </span>
@@ -496,13 +497,13 @@ export default function PromotionsPage() {
           })}
           desktop={
             <div className="overflow-x-auto">
-            <table className="min-w-full rounded-lg divide-y divide-gray-200">
-              <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
+            <table className="min-w-full rounded-lg">
+              <thead className="bg-teal-600/80 text-white">
                 <tr>
-                  <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                     Promotion
                   </th>
-                  <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                     Code
                   </th>
                   {/* <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -511,13 +512,13 @@ export default function PromotionsPage() {
                   <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Usage
                   </th> */}
-                  <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                     Status
                   </th>
-                  <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                     Valid Until
                   </th>
-                  <th className="px-4 py-4 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-[0.16em]">
                     Actions
                   </th>
                 </tr>
@@ -571,9 +572,10 @@ export default function PromotionsPage() {
                           <span className="text-gray-500">/{promo.totalMaxUses}</span>
                         )}
                       </td> */}
+                      {/* Status pill */}
                       <td className="p-4 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${status.className}`}
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${status.className}`}
                         >
                           {status.text}
                         </span>
@@ -675,7 +677,7 @@ export default function PromotionsPage() {
               {/* View Mode */}
               {modalMode === 'view' && selectedPromotion && (
                 <div className="space-y-4">
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2">
                     <span className="text-4xl">{selectedPromotion.icon || '🎉'}</span>
                     <div>
                       <h4 className="text-xl font-semibold text-gray-900">{selectedPromotion.title}</h4>
@@ -686,7 +688,7 @@ export default function PromotionsPage() {
                     </span>
                   </div>
                   <p className="text-xs text-gray-600">{selectedPromotion.description}</p>
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                  <div className="grid grid-cols-2 gap-2 pt-4 border-t">
                     <div>
                       <div className="text-xs text-gray-500">Discount</div>
                       <div className="font-medium">{getDiscountBadge(selectedPromotion.discountType, selectedPromotion.discountValue)}</div>
@@ -753,7 +755,7 @@ export default function PromotionsPage() {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                     {/* Code - only editable on create */}
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">
@@ -814,7 +816,7 @@ export default function PromotionsPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                     {/* Discount Type */}
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">
@@ -851,7 +853,7 @@ export default function PromotionsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 text-xs">
+                  <div className="grid grid-cols-2 gap-2 text-xs">
                     {/* Max Discount */}
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">
@@ -883,7 +885,7 @@ export default function PromotionsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 text-xs">
+                  <div className="grid grid-cols-2 gap-2 text-xs">
                     {/* Max Uses Per User */}
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">
@@ -915,7 +917,7 @@ export default function PromotionsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 text-xs xl:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 text-xs xl:grid-cols-2">
                     <SplitDateTimeField
                       label="Starts At"
                       dateId="promoStartsAtDate"

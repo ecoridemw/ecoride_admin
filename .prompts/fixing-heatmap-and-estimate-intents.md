@@ -480,12 +480,16 @@ limit 50;
 
 **Open Questions**
 
-- What exactly is running on the Azure VM today: API mode, worker mode, or both? The code shows the switch point in Program.cs, but the deployment configuration is not visible from the repo.
-
+- What exactly is running on the Azure VM today: API mode, worker mode, or both? The code shows the switch point in Program.cs, but the deployment configuration is not visible from the repo. 
+  - Answer: The Vm is running both the api in web mode and api-worker in worker mode. currently the worker is used for dispatching scheduled rides and is a low load 100-1 gb ram instance. It can be extended to run the hotspot builder
+  
 - Is the intended business reporting day UTC or Malawi local time? Current aggregation is UTC-based. If the admin team expects Blantyre local dates, this should be made explicit or changed deliberately.
+  - Answer: Malawi local time is preferred for reporting, meanning even though we can ingest and store data in utc we convert it at the client-side. We did some time optmisation for reide schedulign as well, but that did not have hard coded malawi lcoal time but timezone fed from the client. Here we hardcode CAT from admin cleint.
 
 - Do you want synthetic seed data to remain queryable alongside production data, or must it always be removable by batch? That answer determines whether additive metadata on `estimate_intents` is required.
+  - Answer: Must be removable by batch, but also queryable for verification. So additive metadata is required to support both traceability and cleanup.
 
 - Should the admin heatmap show “overall demand score” by default, or should it default specifically to estimate-intent demand during this rollout? That is a product decision, not just an implementation detail.
+  - Answer: Just estimate intent for now.
 
-- I did not inspect the lower helper implementation that computes H3 boundaries inside HotspotVisualizationService.cs. If polygon fidelity itself is suspect, that helper is the next exact code surface to review.You've used 100% of your weekly rate limit. Your weekly rate limit will reset on May 11 at 2:00 AM. [Learn More](https://aka.ms/github-copilot-rate-limit-error)
+- I did not inspect the lower helper implementation that computes H3 boundaries inside HotspotVisualizationService.cs. If polygon fidelity itself is suspect, that helper is the next exact code surface to review.

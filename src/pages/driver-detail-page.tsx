@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { downloadDriverReportPdf, getDriver, updateDriver, deactivateDriver, activateDriver, addVehicle, deactivateVehicle, approveDriver, rejectDriver, approveDocument, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../api';
 import { SelectorMenu } from '../components/selector-menu';
@@ -151,9 +151,21 @@ function LicensePlateDisplay({
 
 export default function DriverDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
+
+  // Multi-driver scroll support: navigate(/drivers/:id, { state: { driverIds: [...] } })
+  const driverIds = (location.state as { driverIds?: string[] } | null)?.driverIds ?? [];
+  const currentIndex = driverIds.indexOf(id ?? '');
+  const hasPrev = currentIndex > 0;
+  const hasNext = currentIndex !== -1 && currentIndex < driverIds.length - 1;
+
+  const navigateToIndex = (index: number) => {
+    navigate(`/drivers/${driverIds[index]}`, { state: { driverIds } });
+  };
   const [isEditing, setIsEditing] = useState(false);
   const [showAddVehicle, setShowAddVehicle] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
@@ -283,9 +295,37 @@ export default function DriverDetailPage() {
 
   return (
     <div className="mx-auto">
+      {/* Multi-driver navigation bar */}
+      {driverIds.length > 1 && (
+        <div className="mb-3 flex items-center gap-3 rounded-lg bg-blue-50 px-4 py-2 text-sm dark:bg-blue-950/30">
+          <button
+            onClick={() => navigateToIndex(currentIndex - 1)}
+            disabled={!hasPrev}
+            className="rounded p-1 text-blue-700 hover:bg-blue-100 disabled:opacity-30 dark:text-blue-300 dark:hover:bg-blue-900"
+            aria-label="Previous driver"
+          >
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <span className="flex-1 text-center text-blue-700 dark:text-blue-300">
+            Driver {currentIndex + 1} of {driverIds.length}
+          </span>
+          <button
+            onClick={() => navigateToIndex(currentIndex + 1)}
+            disabled={!hasNext}
+            className="rounded p-1 text-blue-700 hover:bg-blue-100 disabled:opacity-30 dark:text-blue-300 dark:hover:bg-blue-900"
+            aria-label="Next driver"
+          >
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           {/* Back Button */}
           <Link to="/drivers" className="text-gray-900 hover:text-gray-600">
             <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -293,7 +333,7 @@ export default function DriverDetailPage() {
             </svg>
           </Link>
           {/* Name, Picture, Pills */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
             <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center">
               {driver.profilePictureUrl ? (
                 <img src={driver.profilePictureUrl} alt="" className="w-16 h-16 rounded-full object-cover" />
@@ -339,6 +379,14 @@ export default function DriverDetailPage() {
             <>
               {isSuperAdmin ? (
                 <>
+                  <button
+                    onClick={() => {
+                      navigate('/pending-drivers', { state: { addToBatch: driver.id } });
+                    }}
+                    className="btn-secondary"
+                  >
+                    Add to Schedule Batch
+                  </button>
                   <button
                     onClick={() => {
                       if (confirm('Approve this driver? They will be able to log in and accept rides.')) {
@@ -435,13 +483,13 @@ export default function DriverDetailPage() {
       )}
 
       {/* Driver Info */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-4">
         {/* Personal Info */}
         <div className="card">
           <h2 className="text-base font-semibold text-gray-900 mb-2">Personal Information</h2>
           {isEditing ? (
             <form onSubmit={handleUpdate} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">First Name</label>
                   <input
@@ -905,7 +953,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
   return (
     <div className={`p-4 rounded-lg border ${vehicle.isActive ? 'border-gray-200' : 'border-red-200 bg-red-50'}`}>
       <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           <LicensePlateDisplay licensePlate={vehicle.licensePlate} licensePlateColor={vehicle.licensePlateColor} />
           <div>
             <p className="text-base font-bold text-gray-900">
@@ -936,7 +984,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
 
       {/* Compliance Documents Section */}
       <div>
-        <div className="grid grid-cols-2 gap-4 pt-1">
+        <div className="grid grid-cols-2 gap-2 pt-1">
           {/* COF Document */}
           <div className="px-4 pt-3 pb-4 bg-gray-50 rounded-lg">
             {/* Title */}
@@ -947,7 +995,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
             {getStatusBadge(cofDoc?.status)}
             {/* Document Details */}
             {cofDoc ? (
-              <div className="flex items-start gap-4 pt-2">
+              <div className="flex items-start gap-2 pt-2">
                 <div className="min-w-0 flex-1 text-xs text-gray-500 space-y-2">
                   {cofDoc.approvedAt && (
                     <p className="text-green-600 font-bold">
@@ -976,7 +1024,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
                     aspectClassName="aspect-square"
                     imageClassName="h-full w-full object-cover object-center"
                   />
-                  <div className="flex flex-wrap items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-2">
                     {cofDoc.cofPictureUrl && (
                       <a href={cofDoc.cofPictureUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline hover:underline">
                         View Document
@@ -998,7 +1046,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
             </div>
             {getStatusBadge(insuranceDoc?.status)}
             {insuranceDoc ? (
-              <div className="flex items-start gap-4 pt-2">
+              <div className="flex items-start gap-2 pt-2">
                 <div className="min-w-0 flex-1 text-xs text-gray-500 space-y-2">
                   {insuranceDoc.approvedAt && (
                     <p className="text-green-600 font-bold">
@@ -1028,7 +1076,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
                     aspectClassName="aspect-square"
                     imageClassName="h-full w-full object-cover object-center"
                   />
-                  <div className="flex flex-wrap items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-2">
                     {insuranceDoc.insurancePictureUrl && (
                       <a href={insuranceDoc.insurancePictureUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline hover:underline">
                         View Document
@@ -1332,7 +1380,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               <h2 className="text-base font-semibold text-gray-900">Vehicle Information</h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Make *</label>
                 <SelectorMenu
@@ -1487,7 +1535,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                     </svg>
                     Certificate of Fitness (COF)
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">COF Number</label>
                       <input
@@ -1537,7 +1585,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                     </svg>
                     Insurance Badge
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">Insurance Number</label>
                       <input

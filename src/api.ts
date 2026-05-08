@@ -62,6 +62,7 @@ import type {
   PaymentProviderAdmin,
   AdminFinanceLedgerResponse,
   BankDto,
+  DriverLedgerDetailResponse,
 } from './types';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 
@@ -582,6 +583,18 @@ export async function getAdminFinanceLedger(params: {
   return response.data;
 }
 
+export async function getDriverLedgerDetail(params: {
+  driverId: string;
+  fromUtc?: string;
+  toUtc?: string;
+}): Promise<DriverLedgerDetailResponse> {
+  const query = new URLSearchParams();
+  if (params.fromUtc) query.set('fromUtc', params.fromUtc);
+  if (params.toUtc) query.set('toUtc', params.toUtc);
+  const response = await api.get<DriverLedgerDetailResponse>(`/admin/finances/drivers/${encodeURIComponent(params.driverId)}/ledger-detail?${query.toString()}`);
+  return response.data;
+}
+
 export async function getMalawiBanks(): Promise<BankDto[]> {
   const response = await api.get<BankDto[]>(`/payments/banks/malawi`);
   return response.data;
@@ -620,6 +633,8 @@ export interface HotspotVisualizationRequest {
   minValue?: number;
   maxValue?: number;
   resolution?: number;
+  /** Filter and normalise intensity relative to this city's bounding box */
+  city?: 'blantyre' | 'lilongwe' | 'zomba' | 'mzuzu' | 'mangochi';
 }
 
 export interface HotspotHexagon {
@@ -651,6 +666,8 @@ export interface HotspotDebugInfo {
   cellsWithIntentsOnly: number;
   cellsWithBoth: number;
   boundaryFailures: number;
+  /** [minLat, maxLat, minLng, maxLng] when a city filter was applied */
+  appliedBbox?: number[];
 }
 
 export interface HotspotVisualizationResponse {
@@ -662,6 +679,10 @@ export interface HotspotVisualizationResponse {
   maxValue: number;
   totalHexagons: number;
   resolution?: number;
+  /** City filter applied server-side (null = no filter) */
+  city?: string;
+  /** Maximum raw metric value in the returned city dataset (use for legend) */
+  cityMaxRawValue?: number;
   debug?: HotspotDebugInfo;
 }
 
@@ -673,6 +694,7 @@ export async function getHotspotVisualization(params: HotspotVisualizationReques
   if (params.minValue !== undefined) queryParams.append('minValue', params.minValue.toString());
   if (params.maxValue !== undefined) queryParams.append('maxValue', params.maxValue.toString());
   if (params.resolution !== undefined) queryParams.append('resolution', params.resolution.toString());
+  if (params.city) queryParams.append('city', params.city);
   
   const response = await api.get<HotspotVisualizationResponse>(`/admin/hotspots/visualization?${queryParams.toString()}`);
   return response.data;
@@ -1698,6 +1720,66 @@ export interface ConfigCatalogueEntry {
   category: string;
 }
 
+export interface ConfigChangelogEntry {
+  auditId: string;
+  entityType: string;
+  entityId: string;
+  action: string;
+  createdAt: string;
+  actorId?: string | null;
+  actorName?: string | null;
+  actorEmail?: string | null;
+  description?: string | null;
+  oldValue?: string | null;
+  newValue?: string | null;
+  oldDescription?: string | null;
+  newDescription?: string | null;
+  oldIsActive?: boolean | null;
+  newIsActive?: boolean | null;
+}
+
+export interface PendingSystemConfigurationChange {
+  operation: 'create' | 'update' | 'delete';
+  key: string;
+  value?: string;
+  description?: string;
+  dataType?: string;
+  isActive?: boolean;
+  expectedUpdatedAt?: string;
+}
+
+export interface PendingPricingRuleChange {
+  operation: 'create' | 'update' | 'delete';
+  id?: string;
+  rideType: string;
+  baseFare: number;
+  perKmRate: number;
+  perMinuteRate: number;
+  minimumFare: number;
+  surgeMultiplier: number;
+  luxuryMarkupPercent: number;
+  isActive: boolean;
+  effectiveFrom?: string | null;
+  effectiveUntil?: string | null;
+  expectedUpdatedAt?: string;
+}
+
+export interface ConfirmSystemChangesRequest {
+  configChanges: PendingSystemConfigurationChange[];
+  pricingRuleChanges: PendingPricingRuleChange[];
+}
+
+export interface ConfirmSystemChangesResponse {
+  appliedConfigChanges: number;
+  appliedPricingRuleChanges: number;
+  auditEntriesWritten: number;
+  conflictCount: number;
+  conflicts: string[];
+  appliedSummaries: string[];
+  emailNotificationSent: boolean;
+  emailRecipients: string[];
+}
+
 export async function getSystemConfigurations(): Promise<SystemConfiguration[]> {
   const res = await api.get<SystemConfiguration[]>('/admin/system-configurations');
   return res.data;
@@ -1713,6 +1795,11 @@ export async function getSystemConfiguration(key: string): Promise<SystemConfigu
   return res.data;
 }
 
+export async function getSystemConfigurationChangelog(key: string): Promise<ConfigChangelogEntry[]> {
+  const res = await api.get<ConfigChangelogEntry[]>(`/admin/system-configurations/${encodeURIComponent(key)}/changelog`);
+  return res.data;
+}
+
 export async function createSystemConfiguration(dto: CreateUpdateSystemConfigurationDto): Promise<SystemConfiguration> {
   const res = await api.post<SystemConfiguration>('/admin/system-configurations', dto);
   return res.data;
@@ -1725,6 +1812,11 @@ export async function updateSystemConfiguration(key: string, dto: CreateUpdateSy
 
 export async function deleteSystemConfiguration(key: string): Promise<void> {
   await api.delete(`/admin/system-configurations/${key}`);
+}
+
+export async function confirmSystemChanges(payload: ConfirmSystemChangesRequest): Promise<ConfirmSystemChangesResponse> {
+  const res = await api.post<ConfirmSystemChangesResponse>('/admin/system-configurations/confirm-changes', payload);
+  return res.data;
 }
 
 // =====================================================
@@ -1770,6 +1862,11 @@ export async function getPricingRule(id: string): Promise<PricingRule> {
   return res.data;
 }
 
+export async function getPricingRuleChangelog(id: string): Promise<ConfigChangelogEntry[]> {
+  const res = await api.get<ConfigChangelogEntry[]>(`/admin/pricing-rules/${id}/changelog`);
+  return res.data;
+}
+
 export async function createPricingRule(dto: CreateUpdatePricingRuleDto): Promise<PricingRule> {
   const res = await api.post<PricingRule>('/admin/pricing-rules', dto);
   return res.data;
@@ -1782,6 +1879,160 @@ export async function updatePricingRule(id: string, dto: CreateUpdatePricingRule
 
 export async function deletePricingRule(id: string): Promise<void> {
   await api.delete(`/admin/pricing-rules/${id}`);
+}
+
+// =====================================================
+// Batch Driver Operations
+// =====================================================
+
+export interface BatchApprovalRequest {
+  driverIds: string[];
+  approved: boolean;
+  rejectionReason?: string;
+  notes?: string;
+}
+
+export interface BatchApprovalFailure {
+  driverId: string;
+  error: string;
+}
+
+export interface BatchApprovalResponse {
+  succeeded: string[];
+  failed: BatchApprovalFailure[];
+  totalRequested: number;
+  totalSucceeded: number;
+  totalFailed: number;
+}
+
+export async function batchApproveDrivers(payload: BatchApprovalRequest): Promise<BatchApprovalResponse> {
+  const res = await api.post<BatchApprovalResponse>('/admin/drivers/batch-approval', payload);
+  return res.data;
+}
+
+export async function downloadDriverBatchReportZip(driverIds: string[]): Promise<void> {
+  const params = new URLSearchParams();
+  driverIds.forEach(id => params.append('driverIds', id));
+  const res = await api.get(`/admin/drivers/batch-report?${params.toString()}`, {
+    responseType: 'blob',
+  });
+  const url = URL.createObjectURL(new Blob([res.data as BlobPart], { type: 'application/zip' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `driver-reports-${new Date().toISOString().slice(0, 10)}.zip`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// =====================================================
+// Verification Meetings
+// =====================================================
+
+export interface MeetingAttendeeResponse {
+  id: string;
+  driverId: string;
+  driverName: string;
+  driverPhone: string | null;
+  driverEmail: string | null;
+  attendanceStatus: string;
+  notifiedAt: string | null;
+  confirmedAt: string | null;
+  attendedAt: string | null;
+  notes: string | null;
+}
+
+export interface VerificationMeetingResponse {
+  id: string;
+  scheduledByAdminId: string | null;
+  scheduledByAdminName: string | null;
+  meetingDate: string;   // "yyyy-MM-dd"
+  meetingTime: string;   // "HH:mm:ss"
+  locationName: string;
+  locationAddress: string | null;
+  locationLatitude: number | null;
+  locationLongitude: number | null;
+  notes: string | null;
+  status: string;
+  maxCapacity: number | null;
+  invitedCount: number;
+  confirmedCount: number;
+  attendedCount: number;
+  createdAt: string;
+  updatedAt: string;
+  attendees: MeetingAttendeeResponse[];
+}
+
+export interface VerificationMeetingsListResponse {
+  meetings: VerificationMeetingResponse[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface CreateVerificationMeetingRequest {
+  meetingDate: string;  // "yyyy-MM-dd"
+  meetingTime: string;  // "HH:mm"
+  locationName: string;
+  locationAddress?: string;
+  locationLatitude?: number;
+  locationLongitude?: number;
+  notes?: string;
+  maxCapacity?: number;
+  driverIds?: string[];
+}
+
+export interface UpdateVerificationMeetingRequest {
+  meetingDate?: string;
+  meetingTime?: string;
+  locationName?: string;
+  locationAddress?: string;
+  locationLatitude?: number;
+  locationLongitude?: number;
+  notes?: string;
+  status?: string;
+  maxCapacity?: number;
+}
+
+export interface InviteDriversToMeetingRequest {
+  driverIds: string[];
+  sendNotifications?: boolean;
+}
+
+export async function createVerificationMeeting(request: CreateVerificationMeetingRequest): Promise<VerificationMeetingResponse> {
+  const res = await api.post<VerificationMeetingResponse>('/admin/verification-meetings', request);
+  return res.data;
+}
+
+export async function getVerificationMeeting(meetingId: string): Promise<VerificationMeetingResponse> {
+  const res = await api.get<VerificationMeetingResponse>(`/admin/verification-meetings/${meetingId}`);
+  return res.data;
+}
+
+export async function getVerificationMeetings(params: {
+  status?: string;
+  fromDate?: string;
+  toDate?: string;
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<VerificationMeetingsListResponse> {
+  const res = await api.get<VerificationMeetingsListResponse>('/admin/verification-meetings', { params });
+  return res.data;
+}
+
+export async function updateVerificationMeeting(meetingId: string, request: UpdateVerificationMeetingRequest): Promise<VerificationMeetingResponse> {
+  const res = await api.patch<VerificationMeetingResponse>(`/admin/verification-meetings/${meetingId}`, request);
+  return res.data;
+}
+
+export async function deleteVerificationMeeting(meetingId: string): Promise<void> {
+  await api.delete(`/admin/verification-meetings/${meetingId}`);
+}
+
+export async function inviteDriversToMeeting(meetingId: string, request: InviteDriversToMeetingRequest): Promise<VerificationMeetingResponse> {
+  const res = await api.post<VerificationMeetingResponse>(`/admin/verification-meetings/${meetingId}/invite`, request);
+  return res.data;
 }
 
 export default api;

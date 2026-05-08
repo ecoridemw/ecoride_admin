@@ -97,10 +97,12 @@ export default function DriversPage() {
     return str.charAt(0).toUpperCase() + str.slice(1);
   };
 
+  // Helper functions to determine badge classes based on driver properties
   const getCorporateBadge = (isCorporate: boolean) => {
     return isCorporate ? 'badge-blue' : 'badge-gray';
   };
 
+  // Mapping of driver statuses to badge classes
   const getStatusBadge = (status: string) => {
     const badges: Record<string, string> = {
       online: 'badge-green',
@@ -236,19 +238,19 @@ export default function DriversPage() {
 
 
       <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-2 mb-4">
-        <div className="card">
+        <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
           <div className="ecoride-data-label">Total Drivers</div>
           <div className="ecoride-data-value">{stats?.totalDrivers ?? '—'}</div>
         </div>
-        <div className="card">
+        <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
           <div className="ecoride-data-label">Active Drivers</div>
           <div className="ecoride-data-value">{stats?.activeDrivers ?? '—'}</div>
         </div>
-        <div className="card">
+        <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
           <div className="ecoride-data-label">Online Drivers</div>
           <div className="ecoride-data-value">{stats?.onlineDrivers ?? '—'}</div>
         </div>
-        <div className="card">
+        <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
           <div className="ecoride-data-label">On Trip</div>
           <div className="ecoride-data-value">{stats?.onTripDrivers ?? '—'}</div>
         </div>
@@ -388,16 +390,16 @@ export default function DriversPage() {
               desktop={
                 <div className="overflow-x-auto">
                 <table className="w-full min-w-[980px] table-fixed">
-                  <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
+                  <thead className="bg-teal-600/80 text-white">
                     <tr>
-                      <th className="w-[360px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Driver</th>
-                      <th className="w-[160px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">License</th>
-                      <th className="w-[90px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                      <th className="w-[90px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Corporate</th>
-                      <th className="w-[90px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rating</th>
-                      <th className="w-[70px  ] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Trips</th>
-                      <th className="w-[80px] px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vehicles</th>
-                      <th className="w-[130px] px-4 py-4 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                      <th className="w-[360px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Driver</th>
+                      <th className="w-[160px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">License</th>
+                      <th className="w-[90px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Status</th>
+                      <th className="w-[90px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Corporate</th>
+                      <th className="w-[90px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Rating</th>
+                      <th className="w-[70px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Trips</th>
+                      <th className="w-[80px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Vehicles</th>
+                      <th className="w-[130px] px-4 py-2 text-right text-xs font-semibold uppercase tracking-[0.16em]">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
