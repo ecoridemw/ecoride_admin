@@ -4,10 +4,13 @@ import OtpCodeInput, { OTP_LENGTH, formatOtpCountdown } from '../components/otp-
 import { useAuth } from '../context/auth-context';
 import type { AdminLoginChallenge } from '../types';
 import logo from '@/assets/ecoride.svg';
-import { EcorideEmailIcon, 
-  EcoridePasswordIcon, EcorideNotificationsActiveIcon,
-  EcorideFieldOnIcon, EcorideFieldOffIcon,
-  EcorideForwardIcon, EcorideDashboardIcon } from '@/icons-barrel';
+import {
+  EcorideNotificationsActiveIcon,
+  EcorideFieldOnIcon, 
+  EcorideFieldOffIcon,
+  EcorideForwardIcon, 
+  EcorideDashboardIcon 
+} from '@/icons-barrel';
 
 // Icons as Image components
 const EcorideIcon = () => (
