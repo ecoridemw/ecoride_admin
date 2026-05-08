@@ -14,17 +14,17 @@ const EcorideIcon = () => (
   <img src={logo} alt="Ecoride" className="w-12 h-12 object-contain" />
 );
 
-const EmailIcon = (props: any) => (
-  <EcorideEmailIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />
-);
+// const EmailIcon = (props: any) => (
+//   <EcorideEmailIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />
+// );
 
 const ForwardIcon = (props: any) => (
   <EcorideForwardIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />
 );
 
-const LockIcon = (props: any) => (
-  <EcoridePasswordIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />
-);
+// const LockIcon = (props: any) => (
+//   <EcoridePasswordIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />
+// );
 
 const EyeIcon = ({ open }: { open: boolean }) => (
   <>{open ? <EcorideFieldOnIcon sx={{ color: 'gray', fontSize: 20 }} /> : <EcorideFieldOffIcon sx={{ color: 'gray', fontSize: 20 }} />}</>
