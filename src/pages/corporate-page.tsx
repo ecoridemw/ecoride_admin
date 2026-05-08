@@ -15,6 +15,7 @@ import {
 import { ResponsiveDataSurface } from '../components';
 import type { Company, CreateCompanyRequest, UpdateCompanyRequest } from '../types';
 import { formatDate as formatAdminDate, formatMoney } from '../utils/formatters';
+import { EcorideAddIcon } from '@/icons-barrel';
 
 type ModalMode = 'create' | 'edit' | 'view' | 'upload' | null;
 
@@ -202,9 +203,7 @@ export default function CorporatePage() {
         onClick={openCreateModal}
         className="inline-flex items-center gap-2 btn-blue"
       >
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-        </svg>
+        <EcorideAddIcon sx={{ fontSize: 20 }} />
         Add Company
       </button>
 
@@ -237,9 +236,7 @@ export default function CorporatePage() {
             onClick={openCreateModal}
             className="mt-4 inline-flex items-center gap-2 btn-blue"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
+            <EcorideAddIcon sx={{ fontSize: 20 }} />
             Add Company
           </button>
         </div>

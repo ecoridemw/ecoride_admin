@@ -390,8 +390,8 @@ export default function DashboardPage() {
                     onClick={() => setRidesSummaryDays(d)}
                     className={
                       ridesSummaryDays === d
-                        ? 'px-3 py-1 text-xs font-medium bg-[#FF0000] text-white'
-                        : 'px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100'
+                        ? 'justify-between gap-2 rounded-[16px] px-3 py-1 text-left text-xs font-medium bg-[#FF0000] text-white'
+                        : 'justify-between gap-2 rounded-[16px] px-3 py-1 text-left text-xs font-medium text-gray-700 hover:bg-gray-100'
                     }
                   >
                     {formatDashboardPeriodLabel(d)}
@@ -433,8 +433,8 @@ export default function DashboardPage() {
                     onClick={() => setEarningsSummaryDays(d)}
                     className={
                       earningsSummaryDays === d
-                        ? 'px-3 py-1 text-xs font-medium bg-[#FF0000] text-white'
-                        : 'px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100'
+                        ? 'justify-between gap-2 rounded-[16px] px-3 py-1 text-left text-xs font-medium bg-[#FF0000] text-white'
+                        : 'justify-between gap-2 rounded-[16px] px-3 py-1 text-left text-xs font-medium text-gray-700 hover:bg-gray-100'
                     }
                   >
                     {formatDashboardPeriodLabel(d)}
@@ -546,8 +546,8 @@ export default function DashboardPage() {
                     onClick={() => setChartDays(d)}
                     className={
                       d === chartDays
-                        ? 'px-3 py-1 text-xs font-medium bg-gray-900 text-white'
-                        : 'px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100'
+                        ? 'justify-between gap-2 rounded-[16px] px-3 py-1 text-left text-xs font-medium bg-gray-900 text-white'
+                        : 'justify-between gap-2 rounded-[16px] px-3 py-1 text-left text-xs font-medium text-gray-700 hover:bg-gray-100'
                     }
                   >
                     {formatDashboardPeriodLabel(d)}

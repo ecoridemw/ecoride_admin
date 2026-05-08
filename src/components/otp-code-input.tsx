@@ -106,7 +106,7 @@ export default function OtpCodeInput({
   };
 
   return (
-    <div className="grid grid-cols-6 gap-2 sm:gap-3">
+    <div className="grid grid-cols-6 gap-1 sm:gap-2">
       {safeDigits.map((digit, index) => (
         <input
           key={index}

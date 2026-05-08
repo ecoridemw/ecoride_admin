@@ -304,49 +304,49 @@ input[type='datetime-local'] {
    ============================================ */
 
 .btn-primary {
-  @apply bg-[#FF0000] text-white px-3 py-2  font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply bg-[#FF0000] text-white px-3 h-8 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
   box-shadow: 0 18px 40px -28px rgba(220, 38, 38, 0.7);
 }
 
 .btn-secondary {
-  @apply border-2 border-gray-300 text-gray-700 bg-gray-100 text-gray-800 px-3 py-2  font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
+  @apply border-2 border-gray-300 text-gray-700 bg-gray-100 text-gray-800 px-3 h-8 font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-danger {
-  @apply border-2 border-[#FF0000] text-[#FF0000] bg-[#FF0000] text-white px-3 py-2  font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply border-2 border-[#FF0000] text-[#FF0000] bg-[#FF0000] text-white px-3 h-8 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
   box-shadow: 0 18px 40px -28px rgba(220, 38, 38, 0.7);
 }
 
 .btn-outline {
-  @apply border-2 border-gray-300 text-gray-700 px-3 py-2  font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:hover:bg-gray-900 text-xs;
+  @apply border-2 border-gray-300 text-gray-700 px-3 h-8 font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:hover:bg-gray-900 text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-green {
-  @apply border-2 bg-green-500 border-green-500 text-white px-3 py-2  font-medium hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply border-2 bg-green-500 border-green-500 text-white px-3 h-8 font-medium hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-blue {
-  @apply border-2 bg-blue-500 border-blue-500 text-white px-3 py-2  font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply border-2 bg-blue-500 border-blue-500 text-white px-3 h-8 font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-red {
-  @apply border-2 bg-[#FF0000] border-[#FF0000] text-white px-3 py-2  font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply border-2 bg-[#FF0000] border-[#FF0000] text-white px-3 h-8 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-login {
-  @apply border-2 bg-[#FF0000] border-[#FF0000] text-white px-3 py-2  font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm;
+  @apply border-2 bg-[#FF0000] border-[#FF0000] text-white px-3 h-8 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm;
   border-radius: var(--admin-radius);
 }
 
 .btn-login-white {
-  @apply border-2 bg-white border-[#FF0000] text-[#FF0000] px-3 py-2  font-medium hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm;
+  @apply border-2 bg-white border-[#FF0000] text-[#FF0000] px-3 h-8 font-medium hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm;
   border-radius: var(--admin-radius);
 }
 

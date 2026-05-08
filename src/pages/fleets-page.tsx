@@ -4,7 +4,7 @@ import { getFleets, createFleet, updateFleet, deleteFleet, getFleetVehicles, get
 import { ResponsiveDataSurface, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import type { Fleet, CreateFleetRequest, UpdateFleetRequest } from '../types';
 import { formatDate as formatAdminDate, formatMoney } from '../utils/formatters';
-import { EcorideFleetsIcon } from '@/icons-barrel';
+import { EcorideFleetsIcon, EcorideAddIcon } from '@/icons-barrel';
 
 type ModalMode = 'create' | 'edit' | 'view' | null;
 
@@ -128,9 +128,7 @@ export default function FleetsPage() {
           onClick={openCreateModal}
           className="btn-blue inline-flex items-center gap-2"
         >
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
+          <EcorideAddIcon sx={{ fontSize: 20 }} />
           Create Fleet
         </button>
       </div>
@@ -152,9 +150,7 @@ export default function FleetsPage() {
             onClick={openCreateModal}
             className="btn-blue inline-flex items-center gap-2 mt-4"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
+            <EcorideAddIcon sx={{ fontSize: 20 }} />
             Create Fleet
           </button>
         </div>
