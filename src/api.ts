@@ -1132,6 +1132,15 @@ type VehicleRequestsListResponse = {
     capacity?: number | null;
     notes?: string | null;
     rejectionReason?: string | null;
+    cofNumber?: string | null;
+    cofExpiryDate?: string | null;
+    cofPictureUrl?: string | null;
+    cofPictureHash?: string | null;
+    insuranceNumber?: string | null;
+    insuranceProvider?: string | null;
+    insuranceDocumentExpiryDate?: string | null;
+    insurancePictureUrl?: string | null;
+    insurancePictureHash?: string | null;
     reviewerName?: string | null;
     reviewedAt?: string | null;
     createdAt: string;
@@ -1163,6 +1172,15 @@ function mapVehicleRequestToUi(request: VehicleRequestsListResponse['requests'][
     capacity: request.capacity ?? undefined,
     notes: request.notes ?? undefined,
     rejectionReason: request.rejectionReason ?? undefined,
+    cofNumber: request.cofNumber ?? undefined,
+    cofExpiryDate: request.cofExpiryDate ?? undefined,
+    cofPictureUrl: request.cofPictureUrl ?? undefined,
+    cofPictureHash: request.cofPictureHash ?? undefined,
+    insuranceNumber: request.insuranceNumber ?? undefined,
+    insuranceProvider: request.insuranceProvider ?? undefined,
+    insuranceDocumentExpiryDate: request.insuranceDocumentExpiryDate ?? undefined,
+    insurancePictureUrl: request.insurancePictureUrl ?? undefined,
+    insurancePictureHash: request.insurancePictureHash ?? undefined,
     createdAt: request.createdAt,
     reviewedAt: request.reviewedAt ?? undefined,
     reviewedByName: request.reviewerName ?? undefined,
@@ -1792,6 +1810,9 @@ export async function getConfigCatalogue(): Promise<ConfigCatalogueEntry[]> {
 
 export async function getSystemConfiguration(key: string): Promise<SystemConfiguration> {
   const res = await api.get<SystemConfiguration>(`/admin/system-configurations/${key}`);
+  // const res = await api.get<SystemConfiguration>('/admin/system-configurations/by-key', {
+  //   params: { key }
+  // });
   return res.data;
 }
 
@@ -1806,12 +1827,12 @@ export async function createSystemConfiguration(dto: CreateUpdateSystemConfigura
 }
 
 export async function updateSystemConfiguration(key: string, dto: CreateUpdateSystemConfigurationDto): Promise<SystemConfiguration> {
-  const res = await api.put<SystemConfiguration>(`/admin/system-configurations/${key}`, dto);
+  const res = await api.put<SystemConfiguration>(`/admin/system-configurations/${encodeURIComponent(key)}`, dto);
   return res.data;
 }
 
 export async function deleteSystemConfiguration(key: string): Promise<void> {
-  await api.delete(`/admin/system-configurations/${key}`);
+  await api.delete(`/admin/system-configurations/${encodeURIComponent(key)}`);
 }
 
 export async function confirmSystemChanges(payload: ConfirmSystemChangesRequest): Promise<ConfirmSystemChangesResponse> {

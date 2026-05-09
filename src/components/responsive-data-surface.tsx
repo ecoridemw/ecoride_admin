@@ -18,7 +18,7 @@ export function ResponsiveDataSurface({
   desktopClassName?: string;
 }) {
   return (
-    <div className={joinClasses('admin-table-shell', className)}>
+    <div className={joinClasses('border-none rounded-[8px]', className)}>
       <div className={joinClasses('sm:hidden', mobileClassName ?? 'divide-y divide-gray-200')}>{mobile}</div>
       <div className={joinClasses('hidden sm:block', desktopClassName)}>{desktop}</div>
     </div>

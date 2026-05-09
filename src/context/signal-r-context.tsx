@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import * as signalR from '@microsoft/signalr';
 import { useQueryClient } from '@tanstack/react-query';
+import { adminQueryKeys } from '../utils/admin-query';
 
 interface DriverEvent {
   id: string;
@@ -103,8 +104,8 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
         message: `${driver.fullName || 'A driver'} is pending approval.`,
       });
       // Invalidate queries to refresh data
-      queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
     });
 
     newConnection.on('DriverApproved', (driver: DriverEvent) => {
@@ -113,10 +114,10 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
         title: 'Driver approved',
         message: `${driver.fullName || 'A driver'} was approved.`,
       });
-      queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
-      queryClient.invalidateQueries({ queryKey: ['drivers'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
-      queryClient.invalidateQueries({ queryKey: ['driver', driver.id] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(driver.id) });
     });
 
     newConnection.on('DriverRejected', (driver: DriverEvent) => {
@@ -125,10 +126,10 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
         title: 'Driver rejected',
         message: `${driver.fullName || 'A driver'} was rejected.`,
       });
-      queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
-      queryClient.invalidateQueries({ queryKey: ['drivers'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
-      queryClient.invalidateQueries({ queryKey: ['driver', driver.id] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(driver.id) });
     });
 
     newConnection.on('CorporateDriverRequestSubmitted', (payload: DriverEvent) => {
@@ -137,8 +138,8 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
         title: 'Corporate request submitted',
         message: `${payload.driverName || payload.fullName || 'A driver'} is waiting for corporate rides approval.`,
       });
-      queryClient.invalidateQueries({ queryKey: ['corporateDriverRequests'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporate.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
     });
 
     newConnection.on('CorporateDriverRequestReviewed', (payload: DriverEvent) => {
@@ -147,17 +148,40 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
         title: 'Corporate request reviewed',
         message: `${payload.driverName || payload.fullName || 'A driver'} was ${String(payload.status || 'reviewed')}.`,
       });
-      queryClient.invalidateQueries({ queryKey: ['corporateDriverRequests'] });
-      queryClient.invalidateQueries({ queryKey: ['drivers'] });
-      queryClient.invalidateQueries({ queryKey: ['driver', payload.driverId as string] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporate.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(payload.driverId as string) });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+    });
+
+    newConnection.on('VehicleRequestSubmitted', (payload: DriverEvent) => {
+      console.log('Vehicle request submitted:', payload);
+      showToast({
+        title: 'Vehicle request submitted',
+        message: `${payload.driverName || payload.fullName || 'A driver'} submitted a ${String(payload.requestType || 'vehicle')} request.`,
+      });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(payload.driverId as string) });
+    });
+
+    newConnection.on('VehicleRequestReviewed', (payload: DriverEvent) => {
+      console.log('Vehicle request reviewed:', payload);
+      showToast({
+        title: 'Vehicle request reviewed',
+        message: `${payload.driverName || payload.fullName || 'A driver'} was ${String(payload.status || 'reviewed')}.`,
+      });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(payload.driverId as string) });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
     });
 
     newConnection.on('DriverStatusChanged', (data: DriverEvent) => {
       console.log('Driver status changed:', data);
-      queryClient.invalidateQueries({ queryKey: ['drivers'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
-      queryClient.invalidateQueries({ queryKey: ['driver', data.id] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(data.id) });
     });
 
     newConnection.on('DriverLocationUpdated', (data: LocationEvent) => {

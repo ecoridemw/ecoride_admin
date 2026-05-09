@@ -25,6 +25,7 @@ import type {
   FinanceOverviewResponse,
 } from '../types';
 import { dateStrToUtcIsoNextDay, dateStrToUtcIsoStart, formatMoney } from '../utils/formatters';
+import { adminQueryKeys } from '../utils/admin-query';
 
 type FinanceChartMode = 'driverEarnings' | 'revenueTypes' | 'discountsBreakdown';
 type FinanceRevenueView = 'all' | 'fast' | 'luxury' | 'corporate';
@@ -76,17 +77,17 @@ const revenueViewOptions: Array<{ value: FinanceRevenueView; label: string; desc
 const ledgerCategoryOptions: Array<{ value: FinanceLedgerCategory; label: string; description: string }> = [
   {
     value: 'rides',
-    label: 'Rides',
+    label: 'Ride Activity',
     description: 'Ride fares across fast, luxury, and corporate trips',
   },
   {
     value: 'riders',
-    label: 'Riders',
+    label: 'Ecoride Wallet Activity',
     description: 'Wallet deposits, refunds, referrals, and ride spend',
   },
   {
     value: 'drivers',
-    label: 'Drivers',
+    label: 'Driver Finances',
     description: 'Driver disbursement transactions',
   },
 ];
@@ -124,9 +125,6 @@ const pieColors: Record<string, string> = {
   discounted: '#ef4444',
   full_fare: '#4CAF50',
 };
-
-const financeSelectedPillClass = 'rounded-full border border-primary-600 bg-primary-50 text-primary-700 dark:border-primary-500/20 dark:bg-primary-500/20 dark:text-primary-200';
-const financeUnselectedPillClass = 'rounded-full border border-transparent bg-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900 dark:text-white/60 dark:hover:border-[var(--admin-dark-border)] dark:hover:bg-white/5 dark:hover:text-white';
 
 function getInitialDateRange() {
   const end = new Date();
@@ -332,13 +330,16 @@ export default function FinancesPage() {
   const [discountView, setDiscountView] = useState<FinanceDiscountView>('amount');
   const [ledgerCategory, setLedgerCategory] = useState<FinanceLedgerCategory>('rides');
   const [ledgerFilter, setLedgerFilter] = useState('all');
+  const [ledgerSearchTerm, setLedgerSearchTerm] = useState('');
   const [ledgerPage, setLedgerPage] = useState(1);
   const [driverLedgerTarget, setDriverLedgerTarget] = useState<AdminFinanceLedgerItem | null>(null);
   const chartModeMenu = useDropdownMenu();
   const revenueViewMenu = useDropdownMenu();
   const ledgerCategoryMenu = useDropdownMenu();
+  const ledgerFilterMenu = useDropdownMenu();
 
   const availableLedgerFilters = ledgerFilters[ledgerCategory];
+  const ledgerFilterLabel = availableLedgerFilters.find((option) => option.value === ledgerFilter)?.label ?? 'All';
 
   // Reset ledger filter to 'all' if the current filter is not valid for the newly selected category
   useEffect(() => {
@@ -353,7 +354,7 @@ export default function FinancesPage() {
   // Fetch the finance overview data, which includes headline metrics and data for the charts
   // This is the main query that drives the content of the page. The ledger query is separate since it has its own pagination and filtering state.
   const overviewQuery = useQuery<FinanceOverviewResponse>({
-    queryKey: ['financeOverview', fromUtc, toUtc],
+    queryKey: adminQueryKeys.finances.overview(fromUtc, toUtc),
     queryFn: () => getFinanceOverview({ fromUtc, toUtc }),
     enabled: isAdminTier,
     staleTime: 30_000,
@@ -362,7 +363,7 @@ export default function FinancesPage() {
   // Fetch the ledger data based on the selected category, filter, and date range
   // This query is paginated and can be kept in the background while the user interacts with the overview data.
   const ledgerQuery = useQuery<AdminFinanceLedgerResponse>({
-    queryKey: ['adminFinanceLedger', ledgerCategory, ledgerFilter, fromUtc, toUtc, ledgerPage],
+    queryKey: adminQueryKeys.finances.ledger(ledgerCategory, ledgerFilter, fromUtc, toUtc, ledgerPage),
     queryFn: () =>
       getAdminFinanceLedger({
         category: ledgerCategory,
@@ -378,7 +379,7 @@ export default function FinancesPage() {
   });
 
   const driverDetailQuery = useQuery<DriverLedgerDetailResponse>({
-    queryKey: ['driverLedgerDetail', driverLedgerTarget?.reference, fromUtc, toUtc],
+    queryKey: adminQueryKeys.finances.driverDetail(driverLedgerTarget?.reference, fromUtc, toUtc),
     queryFn: () =>
       getDriverLedgerDetail({
         driverId: driverLedgerTarget!.reference!,
@@ -399,6 +400,28 @@ export default function FinancesPage() {
   const revenueViewLabel = revenueViewOptions.find((option) => option.value === revenueView)?.label ?? 'All ride fares';
   const ledgerCategoryLabel = ledgerCategoryOptions.find((option) => option.value === ledgerCategory)?.label ?? 'Rides';
   const totalLedgerPages = Math.max(1, Math.ceil((ledgerQuery.data?.totalCount ?? 0) / 12));
+  const filteredLedgerItems = useMemo(() => {
+    const items = ledgerQuery.data?.items ?? [];
+    const normalizedSearch = ledgerSearchTerm.trim().toLowerCase();
+
+    if (!normalizedSearch) return items;
+
+    return items.filter((item) => {
+      const searchableText = [
+        item.subject,
+        item.detail,
+        item.type,
+        item.reference,
+        item.status,
+        getPaymentMethodLabel(item),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+
+      return searchableText.includes(normalizedSearch);
+    });
+  }, [ledgerQuery.data?.items, ledgerSearchTerm]);
 
   // Transform the revenue vs disbursements data into a format suitable for the area chart,
   // including formatted labels for the x-axis and tooltips
@@ -800,7 +823,10 @@ export default function FinancesPage() {
       <div className="admin-table-shell">
         <div className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <h2 className="text-base font-semibold text-gray-900">Recent Financial Transactions</h2>
+            <div>
+              <h2 className="text-base font-semibold text-gray-900">Recent Financial Transactions</h2>
+              <p className="text-xs text-gray-600">A ledger of recent financial activity across the platform, including ride payments, driver payouts, and adjustments.</p>
+            </div>
             <SelectorMenu
               menuRef={ledgerCategoryMenu.menuRef}
               isOpen={ledgerCategoryMenu.isOpen}
@@ -818,20 +844,40 @@ export default function FinancesPage() {
             />
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {availableLedgerFilters.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => {
-                  setLedgerFilter(option.value);
+          <div className="flex flex-col gap-4 md:flex-row md:items-end">
+            <div className="relative w-full md:flex-1">
+              <input
+                type="text"
+                placeholder="Search recent transactions..."
+                value={ledgerSearchTerm}
+                onChange={(event) => {
+                  setLedgerSearchTerm(event.target.value);
                   setLedgerPage(1);
                 }}
-                className={`px-3 h-10 text-xs font-medium transition-colors ${ledgerFilter === option.value ? financeSelectedPillClass : financeUnselectedPillClass}`}
-              >
-                {option.label}
-              </button>
-            ))}
+                className="input rounded-full"
+                style={{ paddingLeft: '2.6rem' }}
+              />
+              <svg className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+
+            <div className="w-full md:w-72">
+              <label className="mb-1 block text-xs font-medium text-gray-600">Filter by</label>
+              <SelectorMenu
+                menuRef={ledgerFilterMenu.menuRef}
+                isOpen={ledgerFilterMenu.isOpen}
+                selectedLabel={ledgerFilterLabel}
+                options={availableLedgerFilters}
+                onToggle={ledgerFilterMenu.toggleMenu}
+                onSelect={(value) => {
+                  setLedgerFilter(value);
+                  setLedgerPage(1);
+                  ledgerFilterMenu.closeMenu();
+                }}
+                wrapperClassName="w-full"
+              />
+            </div>
           </div>
         </div>
 
@@ -844,14 +890,14 @@ export default function FinancesPage() {
           </div>
         ) : (
           <>
-            {(ledgerQuery.data?.items ?? []).length === 0 ? (
+            {filteredLedgerItems.length === 0 ? (
               <div className="px-5 py-12 text-center text-sm text-gray-500">
                 No financial activity found for this selection.
               </div>
             ) : (
               <ResponsiveDataSurface
                 className="border-0 bg-transparent shadow-none"
-                mobile={(ledgerQuery.data?.items ?? []).map((item) => (
+                mobile={filteredLedgerItems.map((item) => (
                   <div
                     key={item.id}
                     className={`admin-mobile-data-card ${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer hover:bg-gray-50 transition-colors' : ''}`}
@@ -913,7 +959,7 @@ export default function FinancesPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {ledgerQuery.data?.items.map((item) => (
+                        {filteredLedgerItems.map((item) => (
                           <tr
                             key={item.id}
                             className={`border-t border-gray-100 ${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer hover:bg-gray-50 transition-colors' : ''}`}

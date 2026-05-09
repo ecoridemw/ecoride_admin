@@ -5,6 +5,7 @@ import { getDrivers, deactivateDriver, activateDriver, getStats } from '../api';
 import { ResponsiveDataSurface, ScrollableTabNav, SelectorMenu, type ScrollableTabNavItem } from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { ListDriversQuery } from '../types';
+import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 
 const driverStatusFilterOptions = [
   { value: '', label: 'All' },
@@ -12,6 +13,14 @@ const driverStatusFilterOptions = [
   { value: 'offline', label: 'Offline' },
   { value: 'busy', label: 'Busy' },
   { value: 'on_trip', label: 'On Trip' },
+];
+
+const driverSortOptions = [
+  { value: 'created_at', label: 'Newest' },
+  { value: 'name', label: 'Name' },
+  { value: 'rating', label: 'Rating' },
+  { value: 'trips', label: 'Trips' },
+  { value: 'vehicles', label: 'Vehicles' },
 ];
 
 export default function DriversPage() {
@@ -31,6 +40,7 @@ export default function DriversPage() {
   });
   const [searchInput, setSearchInput] = useState('');
   const statusFilterMenu = useDropdownMenu();
+  const sortMenu = useDropdownMenu();
 
   useEffect(() => {
     setQuery((prev) => ({
@@ -41,14 +51,14 @@ export default function DriversPage() {
   }, [isActiveView]);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['drivers', query],
+    queryKey: adminQueryKeys.drivers.list(query),
     queryFn: () => getDrivers(query),
   });
 
   const { data: stats } = useQuery({
-    queryKey: ['adminStats'],
+    queryKey: adminQueryKeys.stats.all,
     queryFn: getStats,
-    refetchInterval: 30000,
+    refetchInterval: adminPollingTiers.frequent,
   });
 
   const activeDriversCount = stats?.activeDrivers ?? (isActiveView ? data?.totalCount : undefined);
@@ -71,16 +81,16 @@ export default function DriversPage() {
   const deactivateMutation = useMutation({
     mutationFn: deactivateDriver,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['drivers'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
     },
   });
 
   const activateMutation = useMutation({
     mutationFn: activateDriver,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['drivers'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
     },
   });
 
@@ -91,6 +101,10 @@ export default function DriversPage() {
 
   const handleStatusFilter = (status: string) => {
     setQuery({ ...query, status: status || undefined, page: 1 });
+  };
+
+  const handleSortFilter = (sortValue: string) => {
+    setQuery({ ...query, sortBy: sortValue, page: 1 });
   };
 
   const firstLetterUpper = (str: string) => {
@@ -114,6 +128,7 @@ export default function DriversPage() {
   };
 
   const statusFilterLabel = driverStatusFilterOptions.find((option) => option.value === (query.status || ''))?.label ?? 'All';
+  const sortFilterLabel = driverSortOptions.find((option) => option.value === (query.sortBy || 'created_at'))?.label ?? 'Newest';
 
   if (error) {
     return (
@@ -258,8 +273,8 @@ export default function DriversPage() {
 
       {/* Filters */}
       <div className="mb-4 w-full flex">
-        <div className="flex flex-col md:flex-row gap-4 w-full">
-          <form onSubmit={handleSearch} className="w-full md:w-3/4 lg:w-3/4">
+        <div className="flex w-full flex-col gap-2 md:flex-row md:items-end">
+          <form onSubmit={handleSearch} className="w-full">
             <div className="relative w-full">
               <input
                 type="text"
@@ -274,7 +289,8 @@ export default function DriversPage() {
               </svg>
             </div>
           </form>
-          <div className="w-full md:w-1/4 lg:w-1/4">
+          <div className="w-full md:w-56">
+            <label className="mb-1 block text-xs font-medium text-gray-600">Filter by Driver Status</label>
             <SelectorMenu
               menuRef={statusFilterMenu.menuRef}
               isOpen={statusFilterMenu.isOpen}
@@ -284,6 +300,21 @@ export default function DriversPage() {
               onSelect={(value) => {
                 handleStatusFilter(value);
                 statusFilterMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+            />
+          </div>
+          <div className="w-full md:w-56">
+            <label className="mb-1 block text-xs font-medium text-gray-600">Sort by</label>
+            <SelectorMenu
+              menuRef={sortMenu.menuRef}
+              isOpen={sortMenu.isOpen}
+              selectedLabel={sortFilterLabel}
+              options={driverSortOptions}
+              onToggle={sortMenu.toggleMenu}
+              onSelect={(value) => {
+                handleSortFilter(value);
+                sortMenu.closeMenu();
               }}
               wrapperClassName="w-full"
             />

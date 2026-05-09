@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getCorporateStats,
@@ -12,12 +12,22 @@ import {
   getCsvImportHistory,
   getSystemConfiguration,
 } from '../api';
-import { ResponsiveDataSurface } from '../components';
+import { ResponsiveDataSurface, SelectorMenu } from '../components';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { Company, CreateCompanyRequest, UpdateCompanyRequest } from '../types';
 import { formatDate as formatAdminDate, formatMoney } from '../utils/formatters';
+import { adminQueryKeys } from '../utils/admin-query';
 import { EcorideAddIcon } from '@/icons-barrel';
 
 type ModalMode = 'create' | 'edit' | 'view' | 'upload' | null;
+type CompanySortBy = 'companyName' | 'totalEmployees' | 'totalRides' | 'totalSpend';
+
+const companySortOptions: Array<{ value: CompanySortBy; label: string }> = [
+  { value: 'totalSpend', label: 'Earnings' },
+  { value: 'totalRides', label: 'Rides' },
+  { value: 'totalEmployees', label: 'Employees' },
+  { value: 'companyName', label: 'Name' },
+];
 
 export default function CorporatePage() {
   const queryClient = useQueryClient();
@@ -30,10 +40,14 @@ export default function CorporatePage() {
     billingAddress: '',
     taxId: '',
   });
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState<CompanySortBy>('totalSpend');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const sortMenu = useDropdownMenu();
 
   // Fetch corporate commission rate from system config
   const { data: commissionConfig } = useQuery({
-    queryKey: ['systemConfig', 'Platform:CorporateRidePlatformCommissionRate'],
+    queryKey: adminQueryKeys.configs.singleSystem('Platform:CorporateRidePlatformCommissionRate'),
     queryFn: () => getSystemConfiguration('Platform:CorporateRidePlatformCommissionRate'),
     staleTime: 60_000,
   });
@@ -46,13 +60,13 @@ export default function CorporatePage() {
 
   // Fetch corporate stats
   const { data: stats } = useQuery({
-    queryKey: ['corporateStats'],
+    queryKey: adminQueryKeys.corporateAdmin.stats,
     queryFn: getCorporateStats,
   });
 
   // Fetch companies
   const { data: companies, isLoading } = useQuery({
-    queryKey: ['companies'],
+    queryKey: adminQueryKeys.corporateAdmin.companies,
     queryFn: getCompanies,
   });
 
@@ -60,8 +74,8 @@ export default function CorporatePage() {
   const createMutation = useMutation({
     mutationFn: (data: CreateCompanyRequest) => createCompany(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['companies'] });
-      queryClient.invalidateQueries({ queryKey: ['corporateStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companies });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.stats });
       closeModal();
     },
   });
@@ -70,7 +84,7 @@ export default function CorporatePage() {
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateCompanyRequest }) => updateCompany(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['companies'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companies });
       closeModal();
     },
   });
@@ -79,8 +93,8 @@ export default function CorporatePage() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteCompany(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['companies'] });
-      queryClient.invalidateQueries({ queryKey: ['corporateStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companies });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.stats });
     },
   });
 
@@ -153,6 +167,52 @@ export default function CorporatePage() {
   const platformShareTotal = totalCorporateSpend * corporateCommissionRate;
   const driverOrFleetShareTotal = totalCorporateSpend * (1 - corporateCommissionRate);
 
+  const filteredCompanies = useMemo(() => {
+    const source = companies ?? [];
+    const normalizedSearch = searchTerm.trim().toLowerCase();
+
+    const searched = source.filter((company) => {
+      if (!normalizedSearch) return true;
+
+      const searchableText = [
+        company.companyName,
+        company.companyCode,
+        company.contactEmail,
+        company.contactPhone,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+
+      return searchableText.includes(normalizedSearch);
+    });
+
+    return [...searched].sort((a, b) => {
+      if (sortBy === 'companyName') {
+        return sortOrder === 'asc'
+          ? a.companyName.localeCompare(b.companyName)
+          : b.companyName.localeCompare(a.companyName);
+      }
+
+      const numericA =
+        sortBy === 'totalEmployees'
+          ? a.totalEmployees
+          : sortBy === 'totalRides'
+            ? a.totalRides
+            : a.totalSpend;
+      const numericB =
+        sortBy === 'totalEmployees'
+          ? b.totalEmployees
+          : sortBy === 'totalRides'
+            ? b.totalRides
+            : b.totalSpend;
+
+      return sortOrder === 'asc' ? numericA - numericB : numericB - numericA;
+    });
+  }, [companies, searchTerm, sortBy, sortOrder]);
+
+  const sortFilterLabel = companySortOptions.find((option) => option.value === sortBy)?.label ?? 'Earnings';
+
   return (
     <div className="space-y-4">
       {/* Header */}
@@ -165,7 +225,7 @@ export default function CorporatePage() {
 
       {/* Stats Cards */}
       {stats && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
           <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
             <p className="text-lg font-bold text-[#2196F3]">{stats.totalCompanies}</p>
             <p className="text-xs text-gray-500">Companies</p>
@@ -182,9 +242,18 @@ export default function CorporatePage() {
             <p className="text-lg font-bold text-gray-900">{formatCurrency(stats.totalCorporateSpend)}</p>
             <p className="text-xs text-gray-500">Total Spend</p>
           </div>
+          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
+            <p className="text-xs text-gray-500">Our Earnings ({corporateCommissionPct}%)</p>
+            <p className="text-lg font-bold text-gray-900">{formatCurrency(platformShareTotal)}</p>
+          </div>
+          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
+            <p className="text-xs text-gray-500">Driver/Fleet Earnings ({driverFleetPct}%)</p>
+            <p className="text-lg font-bold text-gray-900">{formatCurrency(driverOrFleetShareTotal)}</p>
+          </div>
         </div>
       )}
 
+      {/* 
       {stats && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
@@ -196,16 +265,58 @@ export default function CorporatePage() {
             <p className="text-lg font-bold text-gray-900">{formatCurrency(driverOrFleetShareTotal)}</p>
           </div>
         </div>
-      )}
+      )} */}
 
       {/* Add Company Button */}
-      <button
-        onClick={openCreateModal}
-        className="inline-flex items-center gap-2 btn-blue"
-      >
-        <EcorideAddIcon sx={{ fontSize: 20 }} />
-        Add Company
-      </button>
+
+        <button
+          onClick={openCreateModal}
+          className="inline-flex h-10 items-center gap-2 btn-blue"
+        >
+          <EcorideAddIcon sx={{ fontSize: 20 }} />
+          Add Company
+        </button>
+
+      <div className="mb-2 flex w-full flex-col gap-4 md:flex-row md:items-end">
+        <div className="relative w-full md:flex-1">
+          <input
+            type="text"
+            placeholder="Search by company, code, email, or phone..."
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            className="input rounded-full"
+            style={{ paddingLeft: '2.6rem' }}
+          />
+          <svg className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+
+        <div className="w-full md:w-56">
+          <div className="mb-1 flex items-center justify-between">
+            <label className="mb-1 block text-xs font-medium text-gray-600">Sort by</label>
+            <button
+              type="button"
+              onClick={() => setSortOrder((current) => (current === 'asc' ? 'desc' : 'asc'))}
+              className="mb-1 text-xs underline text-green-600 font-bold"
+            >
+              {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
+            </button>
+          </div>
+          <SelectorMenu
+            menuRef={sortMenu.menuRef}
+            isOpen={sortMenu.isOpen}
+            selectedLabel={sortFilterLabel}
+            options={companySortOptions}
+            onToggle={sortMenu.toggleMenu}
+            onSelect={(value) => {
+              setSortBy(value as CompanySortBy);
+              sortMenu.closeMenu();
+            }}
+            wrapperClassName="w-full"
+          />
+        </div>
+      </div>
 
       {/* Loading */}
       {isLoading && (
@@ -243,9 +354,15 @@ export default function CorporatePage() {
       )}
 
       {/* Companies list */}
-      {companies && companies.length > 0 && (
+      {companies && companies.length > 0 && filteredCompanies.length === 0 && (
+        <div className="border border-gray-200 bg-white py-10 text-center">
+          <p className="text-xs text-gray-600">No companies match your current search/filter.</p>
+        </div>
+      )}
+
+      {companies && filteredCompanies.length > 0 && (
         <ResponsiveDataSurface
-          mobile={companies.map((company) => (
+          mobile={filteredCompanies.map((company) => (
             <div key={company.id} className="admin-mobile-data-card">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -310,7 +427,7 @@ export default function CorporatePage() {
           desktop={
             <div className="overflow-x-auto">
             <table className="min-w-full rounded-lg">
-              <thead className="bg-gray-100 dark:bg-gray-800 dark:text-white/60">
+              <thead className="bg-teal-600/80 text-white">
                 <tr>
                   <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                     Company
@@ -342,7 +459,7 @@ export default function CorporatePage() {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {companies.map((company) => (
+                {filteredCompanies.map((company) => (
                   <tr key={company.id} className="hover:bg-gray-50">
                     <td className="p-4 whitespace-nowrap">
                       <div>
@@ -548,7 +665,7 @@ export default function CorporatePage() {
 function CompanyDetailModal({ company, onClose }: { company: Company; onClose: () => void }) {
   // Fetch company users
   const { data: users, isLoading } = useQuery({
-    queryKey: ['companyUsers', company.id],
+    queryKey: adminQueryKeys.corporateAdmin.companyUsers(company.id),
     queryFn: () => getCompanyUsers(company.id),
   });
 
@@ -714,7 +831,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
 
   // Fetch import history
   const { data: imports } = useQuery({
-    queryKey: ['csvImports', company.id],
+    queryKey: adminQueryKeys.corporateAdmin.csvImports(company.id),
     queryFn: () => getCsvImportHistory(company.id),
   });
 
@@ -722,10 +839,10 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
   const uploadMutation = useMutation({
     mutationFn: (file: File) => uploadCorporateXlsx(company.id, file),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['csvImports', company.id] });
-      queryClient.invalidateQueries({ queryKey: ['companyUsers', company.id] });
-      queryClient.invalidateQueries({ queryKey: ['companies'] });
-      queryClient.invalidateQueries({ queryKey: ['corporateStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.csvImports(company.id) });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companyUsers(company.id) });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companies });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.stats });
       setSelectedFile(null);
     },
   });

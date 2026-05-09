@@ -20,6 +20,7 @@ import {
 } from '../api';
 import { DateInputField, ResponsiveDataSurface, ScrollableTabNav, SelectorMenu, type ScrollableTabNavItem } from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import { adminQueryKeys } from '../utils/admin-query';
 
 type TabType = 'configs' | 'pricing' | 'mobile_money';
 type ChangelogTarget = { type: 'config'; key: string; title: string } | { type: 'pricing'; id: string; title: string };
@@ -169,33 +170,33 @@ export default function SystemConfigsPage() {
   const [changelogTarget, setChangelogTarget] = useState<ChangelogTarget | null>(null);
 
   const { data: configs = [], isLoading: configsLoading } = useQuery({
-    queryKey: ['systemConfigs'],
+    queryKey: adminQueryKeys.configs.system,
     queryFn: getSystemConfigurations,
   });
 
   const { data: pricingRules = [], isLoading: pricingLoading } = useQuery({
-    queryKey: ['pricingRules'],
+    queryKey: adminQueryKeys.configs.pricing,
     queryFn: getPricingRules,
   });
 
   const { data: configCatalogue = [], isLoading: configCatalogueLoading } = useQuery({
-    queryKey: ['configCatalogue'],
+    queryKey: adminQueryKeys.configs.catalogue,
     queryFn: getConfigCatalogue,
   });
 
   const { data: paymentProviders = [], isLoading: paymentProvidersLoading } = useQuery({
-    queryKey: ['paymentProviders'],
+    queryKey: adminQueryKeys.configs.paymentProviders,
     queryFn: getPaymentProviders,
   });
 
   const { data: configChangelog = [], isLoading: configChangelogLoading } = useQuery({
-    queryKey: ['systemConfigChangelog', changelogTarget?.type === 'config' ? changelogTarget.key : null],
+    queryKey: adminQueryKeys.configs.systemChangelog(changelogTarget?.type === 'config' ? changelogTarget.key : null),
     queryFn: () => getSystemConfigurationChangelog((changelogTarget as { type: 'config'; key: string }).key),
     enabled: !!changelogTarget && changelogTarget.type === 'config',
   });
 
   const { data: pricingChangelog = [], isLoading: pricingChangelogLoading } = useQuery({
-    queryKey: ['pricingRuleChangelog', changelogTarget?.type === 'pricing' ? changelogTarget.id : null],
+    queryKey: adminQueryKeys.configs.pricingChangelog(changelogTarget?.type === 'pricing' ? changelogTarget.id : null),
     queryFn: () => getPricingRuleChangelog((changelogTarget as { type: 'pricing'; id: string }).id),
     enabled: !!changelogTarget && changelogTarget.type === 'pricing',
   });
@@ -217,8 +218,8 @@ export default function SystemConfigsPage() {
   const confirmChangesMutation = useMutation({
     mutationFn: (payload: ConfirmSystemChangesRequest) => confirmSystemChanges(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['systemConfigs'] });
-      queryClient.invalidateQueries({ queryKey: ['pricingRules'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.configs.system });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.configs.pricing });
       setPendingConfigChanges([]);
       setPendingPricingChanges([]);
     },
@@ -227,7 +228,7 @@ export default function SystemConfigsPage() {
   const toggleProviderMutation = useMutation({
     mutationFn: ({ code, isActive }: { code: string; isActive: boolean }) => setPaymentProviderActive(code, isActive),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['paymentProviders'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.configs.paymentProviders });
     },
   });
 
@@ -583,7 +584,7 @@ export default function SystemConfigsPage() {
               desktop={
                 <div className="overflow-x-auto">
                   <table className="min-w-full rounded-lg">
-                    <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
+                    <thead className="bg-teal-600/80 text-white">
                       <tr>
                         <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Key</th>
                         <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Value</th>
@@ -755,14 +756,14 @@ export default function SystemConfigsPage() {
 
       {activeTab === 'mobile_money' && (
         <div className="space-y-4">
-          <div className="admin-panel p-4">
+          <div className="p-0">
             <h2 className="text-base font-semibold text-gray-900">Mobile Money Providers</h2>
-            <p className="mt-1 text-xs text-gray-500">Enable or disable supported mobile money operators used for rider payments and collections.</p>
+            <p className="mt-0 text-xs text-gray-500">Enable or disable supported mobile money operators used for rider payments and collections.</p>
           </div>
 
-          <div className="admin-table-shell">
+          <div className="border-none rounded-[8px]">
             <div className="flex items-center justify-between bg-teal-600/80 px-4 py-2">
-              <div className="font-semibold text-white">Provider Activation</div>
+              <div className="text-xs font-semibold uppercase tracking-[0.16em] text-white">Provider Activation</div>
               {toggleProviderMutation.isPending ? <div className="text-xs text-gray-500">Updating…</div> : null}
             </div>
 

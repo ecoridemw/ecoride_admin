@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getPromotions, createPromotion, updatePromotion, deletePromotion } from '../api';
-import { ResponsiveDataSurface, SelectorMenu, SplitDateTimeField } from '../components';
+import { DateInputField, ResponsiveDataSurface, SelectorMenu, SplitDateTimeField } from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { Promotion, CreatePromotionRequest, UpdatePromotionRequest, PromotionDiscountType } from '../types';
 import { formatDate, formatDateForInput, formatLocalDateTimeForInput } from '../utils/formatters';
@@ -9,6 +9,7 @@ import { formatDate, formatDateForInput, formatLocalDateTimeForInput } from '../
 // Some important enums and types for the promotions page
 type ModalMode = 'closed' | 'create' | 'edit' | 'view';
 type RideTypeView = 'all_normal' | 'ecoride_fast' | 'ecoride_luxury' | 'ecoride_corporate' | 'all';
+type PromotionStatusFilter = 'all' | 'active' | 'inactive' | 'expired' | 'scheduled';
 
 // Data structure for the promotion form, used for both creating and editing promotions
 interface PromotionFormData {
@@ -154,10 +155,14 @@ export default function PromotionsPage() {
   // the form data for the create/edit form, and whether to include inactive promotions in the list
   const [selectedPromotion, setSelectedPromotion] = useState<Promotion | null>(null);
   const [formData, setFormData] = useState<PromotionFormData>(defaultFormData);
-  const [includeInactive, setIncludeInactive] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<PromotionStatusFilter>('all');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const rideTypeMenu = useDropdownMenu();
   const discountTypeMenu = useDropdownMenu();
+  const statusFilterMenu = useDropdownMenu();
 
   // Derive labels for the currently selected options to display in the UI
   const rideTypeLabel = rideTypeOptions.find((option) => option.value === formData.eligibleRideTypes)?.label ?? 'All ride types';
@@ -165,9 +170,42 @@ export default function PromotionsPage() {
 
   // Fetch promotions from the server, including inactive ones based on the filter state
   const { data: promotions = [], isLoading, error } = useQuery({
-    queryKey: ['promotions', includeInactive],
-    queryFn: () => getPromotions(includeInactive),
+    queryKey: ['promotions'],
+    queryFn: () => getPromotions(true),
   });
+
+  const filteredPromotions = useMemo(() => {
+    const normalizedSearch = searchTerm.trim().toLowerCase();
+    const fromBoundary = fromDate ? new Date(`${fromDate}T00:00:00`) : null;
+    const toBoundary = toDate ? new Date(`${toDate}T23:59:59.999`) : null;
+
+    return promotions.filter((promo) => {
+      if (fromBoundary || toBoundary) {
+        const startsAt = new Date(promo.startsAt);
+        if (Number.isNaN(startsAt.getTime())) return false;
+        if (fromBoundary && startsAt < fromBoundary) return false;
+        if (toBoundary && startsAt > toBoundary) return false;
+      }
+
+      if (normalizedSearch) {
+        const searchableText = [promo.code, promo.title, promo.description]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!searchableText.includes(normalizedSearch)) return false;
+      }
+
+      if (statusFilter !== 'all') {
+        const statusText = getStatusBadge(promo).text.toLowerCase();
+        if (statusFilter === 'active' && statusText !== 'active') return false;
+        if (statusFilter === 'inactive' && statusText !== 'inactive') return false;
+        if (statusFilter === 'expired' && statusText !== 'expired') return false;
+        if (statusFilter === 'scheduled' && statusText !== 'scheduled') return false;
+      }
+
+      return true;
+    });
+  }, [promotions, searchTerm, statusFilter, fromDate, toDate]);
 
   const createMutation = useMutation({
     mutationFn: createPromotion,
@@ -313,9 +351,9 @@ export default function PromotionsPage() {
     );
   }
 
-  const activeCount = promotions.filter((p) => p.isActive).length;
-  const expiredCount = promotions.filter((p) => p.expiresAt && new Date(p.expiresAt) < new Date()).length;
-  const totalUsage = promotions.reduce((sum, p) => sum + p.usageCount, 0);
+  const activeCount = filteredPromotions.filter((p) => getStatusBadge(p).text === 'Active').length;
+  const expiredCount = filteredPromotions.filter((p) => getStatusBadge(p).text === 'Expired').length;
+  const totalUsage = filteredPromotions.reduce((sum, p) => sum + p.usageCount, 0);
 
   return (
     <div>
@@ -332,8 +370,8 @@ export default function PromotionsPage() {
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 mb-4">
         <div className="card">
-          <div className="text-xs text-gray-500">Total Promotions</div>
-          <div className="text-xl font-bold text-gray-900">{promotions.length}</div>
+          <div className="text-xs text-gray-500">Visible Promotions</div>
+          <div className="text-xl font-bold text-gray-900">{filteredPromotions.length}</div>
         </div>
         <div className="card">
           <div className="text-xs text-gray-500">Active Promotions</div>
@@ -350,23 +388,82 @@ export default function PromotionsPage() {
       </div>
 
       {/* Filters */}
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <label className="flex items-center gap-2 text-xs text-gray-700">
-          <input
-            type="checkbox"
-            checked={includeInactive}
-            onChange={(e) => setIncludeInactive(e.target.checked)}
-            className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-          />
-          Show inactive promotions
-        </label>
+      <div className="mb-4 flex flex-col gap-4">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end">
+          <div className="relative w-full md:flex-1">
+            <input
+              type="text"
+              placeholder="Search by code, title, or description..."
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              className="input rounded-full"
+              style={{ paddingLeft: '2.6rem' }}
+            />
+            <svg className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
 
-        <button onClick={openCreateModal} className="btn-green flex items-center gap-2">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-          </svg>
-          Create New Promotion
-        </button>
+          <div className="w-full md:w-56">
+            <SelectorMenu
+              menuRef={statusFilterMenu.menuRef}
+              isOpen={statusFilterMenu.isOpen}
+              selectedLabel={{ all: 'All statuses', active: 'Active', inactive: 'Inactive', expired: 'Expired', scheduled: 'Scheduled' }[statusFilter]}
+              options={[
+                { value: 'all', label: 'All statuses' },
+                { value: 'active', label: 'Active' },
+                { value: 'inactive', label: 'Inactive' },
+                { value: 'expired', label: 'Expired' },
+                { value: 'scheduled', label: 'Scheduled' },
+              ]}
+              onToggle={statusFilterMenu.toggleMenu}
+              onSelect={(value) => {
+                setStatusFilter(value as PromotionStatusFilter);
+                statusFilterMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+            />
+          </div>
+
+          <DateInputField
+            id="promotions-from-date"
+            label="From"
+            value={fromDate}
+            onChange={setFromDate}
+            inputClassName="input h-10"
+            containerClassName="w-full md:w-44"
+          />
+          <DateInputField
+            id="promotions-to-date"
+            label="To"
+            value={toDate}
+            onChange={setToDate}
+            inputClassName="input h-10"
+            containerClassName="w-full md:w-44"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setSearchTerm('');
+              setStatusFilter('all');
+              setFromDate('');
+              setToDate('');
+            }}
+            className="btn-secondary text-xs"
+          >
+            Clear filters
+          </button>
+
+          <button onClick={openCreateModal} className="btn-green flex items-center gap-2">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            Create New Promotion
+          </button>
+        </div>
       </div>
 
       {/* Promotions Table */}
@@ -374,7 +471,7 @@ export default function PromotionsPage() {
         <div className="flex justify-center py-12">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
         </div>
-      ) : promotions.length === 0 ? (
+      ) : filteredPromotions.length === 0 ? (
         <div className="card text-center py-12">
           <div className="text-4xl mb-4">🎉</div>
           <h3 className="text-lg font-medium text-gray-900 mb-2">No promotions yet</h3>
@@ -388,7 +485,7 @@ export default function PromotionsPage() {
         </div>
       ) : (
         <ResponsiveDataSurface
-          mobile={promotions.map((promo) => {
+          mobile={filteredPromotions.map((promo) => {
             const status = getStatusBadge(promo);
             return (
               <div
@@ -524,7 +621,7 @@ export default function PromotionsPage() {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {promotions.map((promo) => {
+                {filteredPromotions.map((promo) => {
                   const status = getStatusBadge(promo);
                   return (
                     <tr

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
 import {
@@ -12,10 +12,11 @@ import {
   batchApproveDrivers,
   downloadDriverBatchReportZip,
 } from '../api';
-import { ResponsiveDataSurface, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
+import { DateInputField, ResponsiveDataSurface, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import { SchedulingPanel } from '../components/scheduling-panel';
 import { useAuth } from '../context/auth-context';
 import type { CorporateDriverRequest } from '../types';
+import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { formatDate as formatAdminDate } from '../utils/formatters';
 
@@ -51,6 +52,9 @@ export default function PendingDriversPage() {
   const [batchError, setBatchError] = useState('');
   const [batchSuccess, setBatchSuccess] = useState('');
   const [showSchedulingPanel, setShowSchedulingPanel] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
 
   // Clear navigation state after reading
   useEffect(() => {
@@ -59,16 +63,22 @@ export default function PendingDriversPage() {
     }
   }, []);
 
+  const activeTabRefetchInterval = {
+    drivers: activeTab === 'drivers' ? adminPollingTiers.queue : false,
+    documents: activeTab === 'documents' ? adminPollingTiers.queue : false,
+    corporate: activeTab === 'corporate' ? adminPollingTiers.queue : false,
+  } as const;
+
   const { data, isLoading, error: loadError } = useQuery({
-    queryKey: ['pendingDrivers'],
+    queryKey: adminQueryKeys.drivers.pending,
     queryFn: () => getDrivers({ approvalStatus: 'pending_approval', pageSize: 50 }),
-    refetchInterval: 30000,
+    refetchInterval: activeTabRefetchInterval.drivers,
   });
 
   const { data: docsData, isLoading: docsLoading, error: docsLoadError } = useQuery({
-    queryKey: ['pendingDocuments'],
+    queryKey: adminQueryKeys.compliance.pendingDocuments,
     queryFn: () => getPendingDocuments(),
-    refetchInterval: 30000,
+    refetchInterval: activeTabRefetchInterval.documents,
   });
 
   const {
@@ -76,16 +86,16 @@ export default function PendingDriversPage() {
     isLoading: corporateLoading,
     error: corporateLoadError,
   } = useQuery({
-    queryKey: ['corporateDriverRequests', 'pending'],
+    queryKey: adminQueryKeys.corporate.requestsByStatus('pending'),
     queryFn: () => getCorporateDriverRequests({ status: 'pending', pageSize: 50 }),
-    refetchInterval: 30000,
+    refetchInterval: activeTabRefetchInterval.corporate,
   });
 
   const approveMutation = useMutation({
     mutationFn: approveDriver,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
       setError('');
     },
     onError: (err: Error) => setError(err.message),
@@ -94,8 +104,8 @@ export default function PendingDriversPage() {
   const rejectMutation = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) => rejectDriver(id, reason),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
       setRejectingDriverId(null);
       setRejectReason('');
       setError('');
@@ -107,8 +117,8 @@ export default function PendingDriversPage() {
     mutationFn: (variables: { id: string; approved: boolean; rejectionReason?: string }) =>
       approveDocument(variables.id, { approved: variables.approved, rejectionReason: variables.rejectionReason }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['pendingDocuments'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.compliance.pendingDocuments });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
       setRejectingDocId(null);
       setDocRejectReason('');
       setDocError('');
@@ -120,9 +130,9 @@ export default function PendingDriversPage() {
     mutationFn: ({ id, approved, rejectionReason }: { id: string; approved: boolean; rejectionReason?: string }) =>
       reviewCorporateDriverRequest(id, { approved, rejectionReason }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['corporateDriverRequests'] });
-      queryClient.invalidateQueries({ queryKey: ['drivers'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporate.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
       setRejectingCorporateId(null);
       setCorporateRejectReason('');
       setCorporateError('');
@@ -167,8 +177,8 @@ export default function PendingDriversPage() {
   const batchApproveMutation = useMutation({
     mutationFn: () => batchApproveDrivers({ driverIds: Array.from(selectedDriverIds), approved: true }),
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
       setBatchSuccess(`Approved ${result.totalSucceeded} driver${result.totalSucceeded !== 1 ? 's' : ''}.${result.totalFailed > 0 ? ` ${result.totalFailed} failed.` : ''}`);
       setSelectedDriverIds(new Set());
       setBatchError('');
@@ -179,8 +189,8 @@ export default function PendingDriversPage() {
   const batchRejectMutation = useMutation({
     mutationFn: () => batchApproveDrivers({ driverIds: Array.from(selectedDriverIds), approved: false, rejectionReason: batchRejectReason }),
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
-      queryClient.invalidateQueries({ queryKey: ['adminStats'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
       setBatchSuccess(`Rejected ${result.totalSucceeded} driver${result.totalSucceeded !== 1 ? 's' : ''}.${result.totalFailed > 0 ? ` ${result.totalFailed} failed.` : ''}`);
       setSelectedDriverIds(new Set());
       setBatchRejectReason('');
@@ -207,7 +217,7 @@ export default function PendingDriversPage() {
   };
 
   const toggleSelectAll = () => {
-    const allIds = data?.drivers.map(d => d.id) ?? [];
+    const allIds = filteredDrivers.map((driver) => driver.id);
     if (allIds.every(id => selectedDriverIds.has(id))) {
       setSelectedDriverIds(new Set());
     } else {
@@ -217,6 +227,81 @@ export default function PendingDriversPage() {
 
   const formatDateTime = (value: string) =>
     formatAdminDate(value, { locale: 'en-US', mode: 'dateTimeWithYear' });
+
+  const fromBoundary = fromDate ? new Date(`${fromDate}T00:00:00`) : null;
+  const toBoundary = toDate ? new Date(`${toDate}T23:59:59.999`) : null;
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+
+  const isDateInRange = (dateValue: string | null | undefined) => {
+    if (!dateValue) return true;
+    const parsedDate = new Date(dateValue);
+    if (Number.isNaN(parsedDate.getTime())) return false;
+    if (fromBoundary && parsedDate < fromBoundary) return false;
+    if (toBoundary && parsedDate > toBoundary) return false;
+    return true;
+  };
+
+  const filteredDrivers = useMemo(() => {
+    const drivers = data?.drivers ?? [];
+    return drivers.filter((driver) => {
+      if (!isDateInRange(driver.createdAt)) return false;
+      if (!normalizedSearch) return true;
+
+      const searchableText = [
+        driver.fullName,
+        driver.email,
+        driver.phone,
+        driver.licenseNumber,
+        driver.nationalId,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+
+      return searchableText.includes(normalizedSearch);
+    });
+  }, [data?.drivers, normalizedSearch, fromBoundary, toBoundary]);
+
+  const filteredDocuments = useMemo(() => {
+    const documents = docsData ?? [];
+    return documents.filter((doc) => {
+      if (!isDateInRange((doc as { createdAt?: string }).createdAt)) return false;
+      if (!normalizedSearch) return true;
+
+      const searchableText = [
+        doc.driverName,
+        doc.documentType,
+        doc.vehicleMakeModel,
+        doc.vehiclePlateNumber,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+
+      return searchableText.includes(normalizedSearch);
+    });
+  }, [docsData, normalizedSearch, fromBoundary, toBoundary]);
+
+  const filteredCorporateRequests = useMemo(() => {
+    const requests = corporateData?.requests ?? [];
+    return requests.filter((request) => {
+      if (!isDateInRange(request.createdAt)) return false;
+      if (!normalizedSearch) return true;
+
+      const searchableText = [
+        request.driverName,
+        request.driverEmail,
+        request.driverPhone,
+        request.licenseNumber,
+        request.notes,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+
+      return searchableText.includes(normalizedSearch);
+    });
+  }, [corporateData?.requests, normalizedSearch, fromBoundary, toBoundary]);
 
   const pendingDriverCount = data?.totalCount ?? 0;
   const pendingDocumentCount = docsData?.length ?? 0;
@@ -312,6 +397,60 @@ export default function PendingDriversPage() {
         />
       </div>
 
+      <div className="mb-4 flex w-full flex-col gap-4">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end">
+          <form
+            onSubmit={(event) => event.preventDefault()}
+            className="w-full md:flex-1"
+          >
+            <div className="relative w-full">
+              <input
+                type="text"
+                placeholder="Search by name, email, phone, document, or license..."
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                className="input rounded-full"
+                style={{ paddingLeft: '2.6rem' }}
+              />
+              <svg className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+          </form>
+
+          <div className="grid w-full gap-3 md:w-auto md:grid-cols-2">
+            <DateInputField
+              id="pending-approvals-from-date"
+              label="From"
+              value={fromDate}
+              onChange={setFromDate}
+              inputClassName="input h-10"
+              containerClassName="w-full md:w-44"
+            />
+            <DateInputField
+              id="pending-approvals-to-date"
+              label="To"
+              value={toDate}
+              onChange={setToDate}
+              inputClassName="input h-10"
+              containerClassName="w-full md:w-44"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSearchTerm('');
+              setFromDate('');
+              setToDate('');
+            }}
+            className="btn-secondary h-10 px-4 text-xs"
+          >
+            Clear filters
+          </button>
+        </div>
+      </div>
+
       {activeTab === 'drivers' && (
         <div>
           {error && (
@@ -337,7 +476,7 @@ export default function PendingDriversPage() {
             <div className="flex items-center justify-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
             </div>
-          ) : data?.drivers.length === 0 ? (
+          ) : filteredDrivers.length === 0 ? (
             <div className="card text-center py-12">
               <svg
                 className="mx-auto h-12 w-12 text-green-400"
@@ -363,16 +502,16 @@ export default function PendingDriversPage() {
           ) : (
             <>
               {/* Select-all bar (only for super admins when drivers exist) */}
-              {isSuperAdmin && (data?.drivers.length ?? 0) > 0 && (
+              {isSuperAdmin && filteredDrivers.length > 0 && (
                 <div className="mb-3 flex items-center gap-3">
                   <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                     <input
                       type="checkbox"
                       className="h-4 w-4 rounded border-gray-300"
-                      checked={(data?.drivers.length ?? 0) > 0 && (data?.drivers ?? []).every(d => selectedDriverIds.has(d.id))}
+                      checked={filteredDrivers.length > 0 && filteredDrivers.every((driver) => selectedDriverIds.has(driver.id))}
                       onChange={toggleSelectAll}
                     />
-                    Select all {data?.drivers.length ?? 0} drivers
+                    Select all {filteredDrivers.length} drivers
                   </label>
                   {selectedDriverIds.size > 0 && (
                     <span className="text-xs text-blue-600 dark:text-blue-400">{selectedDriverIds.size} selected</span>
@@ -384,7 +523,7 @@ export default function PendingDriversPage() {
               className="border-0 bg-transparent shadow-none"
               mobileClassName="space-y-4"
               desktopClassName="space-y-4"
-              mobile={data?.drivers.map((driver) => (
+              mobile={filteredDrivers.map((driver) => (
                 <div key={driver.id} className={`card ${selectedDriverIds.has(driver.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   <div className="flex items-center gap-3">
                     {isSuperAdmin && (
@@ -409,11 +548,11 @@ export default function PendingDriversPage() {
                     </Link>
 
                     <div className="min-w-0 flex flex-1 flex-col justify-center">
-                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: data?.drivers.map(d => d.id) }} className="block text-sm font-semibold text-gray-900 hover:text-primary-600">
+                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: filteredDrivers.map((item) => item.id) }} className="block text-sm font-semibold text-gray-900 hover:text-primary-600">
                         {driver.fullName}
                       </Link>
                       <p className="mt-1 text-xs text-gray-500">Pending account review</p>
-                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: data?.drivers.map(d => d.id) }} className="btn-secondary mt-2 inline-flex self-start text-xs">
+                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: filteredDrivers.map((item) => item.id) }} className="btn-secondary mt-2 inline-flex self-start text-xs">
                         View Details
                       </Link>
                     </div>
@@ -514,7 +653,7 @@ export default function PendingDriversPage() {
                   )}
                 </div>
               ))}
-              desktop={data?.drivers.map((driver) => (
+              desktop={filteredDrivers.map((driver) => (
                 <div key={driver.id} className={`card ${selectedDriverIds.has(driver.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div className="min-w-0 flex-1">
@@ -578,7 +717,7 @@ export default function PendingDriversPage() {
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
-                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: data?.drivers.map(d => d.id) }} className="btn-secondary text-xs">
+                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: filteredDrivers.map((item) => item.id) }} className="btn-secondary text-xs">
                         View Details
                       </Link>
                       {isSuperAdmin ? (
@@ -666,7 +805,7 @@ export default function PendingDriversPage() {
             <div className="flex items-center justify-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
             </div>
-          ) : docsData?.length === 0 ? (
+          ) : filteredDocuments.length === 0 ? (
             <div className="card text-center py-12">
               <svg
                 className="mx-auto h-12 w-12 text-green-400"
@@ -686,7 +825,7 @@ export default function PendingDriversPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {docsData?.map((doc) => (
+              {filteredDocuments.map((doc) => (
                 <div key={doc.id} className="card flex flex-col">
                   <div className="mb-4">
                     {doc.documentType === 'cof' && doc.cofPictureUrl ? (
@@ -861,7 +1000,7 @@ export default function PendingDriversPage() {
             <div className="flex items-center justify-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
             </div>
-          ) : corporateData?.requests.length === 0 ? (
+          ) : filteredCorporateRequests.length === 0 ? (
             <div className="card text-center py-12">
               <svg
                 className="mx-auto h-12 w-12 text-green-400"
@@ -884,7 +1023,7 @@ export default function PendingDriversPage() {
               className="border-0 bg-transparent shadow-none"
               mobileClassName="space-y-4"
               desktopClassName="space-y-4"
-              mobile={corporateData?.requests.map((request: CorporateDriverRequest) => (
+              mobile={filteredCorporateRequests.map((request: CorporateDriverRequest) => (
                 <div key={request.id} className="card">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
@@ -1006,7 +1145,7 @@ export default function PendingDriversPage() {
                   )}
                 </div>
               ))}
-              desktop={corporateData?.requests.map((request: CorporateDriverRequest) => (
+              desktop={filteredCorporateRequests.map((request: CorporateDriverRequest) => (
                 <div key={request.id} className="card">
                   <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div className="min-w-0 flex-1">
@@ -1216,7 +1355,7 @@ export default function PendingDriversPage() {
       {showSchedulingPanel && (
         <SchedulingPanel
           driverIds={Array.from(selectedDriverIds)}
-          driverNames={data?.drivers.filter(d => selectedDriverIds.has(d.id)).map(d => d.fullName)}
+          driverNames={data?.drivers.filter((driver) => selectedDriverIds.has(driver.id)).map((driver) => driver.fullName)}
           onClose={() => setShowSchedulingPanel(false)}
           onScheduled={() => setShowSchedulingPanel(false)}
         />

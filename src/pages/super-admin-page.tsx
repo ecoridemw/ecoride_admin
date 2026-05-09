@@ -7,6 +7,7 @@ import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { AdminUserSummary, ListAdminUsersQuery } from '../types';
 import { hasAdminTier } from '../utils/admin-access';
+import { EcorideAddIcon } from '@/icons-barrel';
 
 const adminRoleFilterOptions = [
   { value: '', label: 'All admin tiers' },
@@ -122,9 +123,7 @@ export default function SuperAdminPage() {
           </p>
         </div>
         <Link to="/grant-admin" className="btn-green flex items-center gap-2">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-          </svg>
+          <EcorideAddIcon sx={{ fontSize: 20 }} />
           Grant Admin Access
         </Link>
       </div>
@@ -259,7 +258,7 @@ export default function SuperAdminPage() {
                 {query.search || query.adminRole ? 'Try adjusting your search or filters.' : 'Grant admin access to see accounts listed here.'}
               </p>
               <div className="mt-6">
-                <Link to="/grant-admin" className="btn-primary">
+                <Link to="/grant-admin" className="btn-green py-2">
                   Grant Admin Access
                 </Link>
               </div>

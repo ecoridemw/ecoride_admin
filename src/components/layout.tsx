@@ -5,6 +5,7 @@ import { useSignalR } from '../context/signal-r-context';
 import { useQuery } from '@tanstack/react-query';
 import { getStats } from '../api';
 import { getPrimaryAdminRole, hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
+import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
 import './layout.css';
 import { 
   EcorideConfigsIcon, EcorideDashboardIcon, 
@@ -59,13 +60,14 @@ export default function Layout() {
   
   // Fetch pending approval count for badge
   const { data: stats } = useQuery({
-    queryKey: ['adminStats'],
+    queryKey: adminQueryKeys.stats.all,
     queryFn: getStats,
-    refetchInterval: 30000,
+    refetchInterval: adminPollingTiers.frequent,
   });
 
   // Derived state
   const pendingApprovalCount = stats?.pendingApprovalCount ?? 0;
+  const pendingVehicleRequestCount = stats?.pendingVehicleRequestCount ?? 0;
   const primaryAdminRole = getPrimaryAdminRole(user);
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const isCorporateAdmin = primaryAdminRole === 'corporate_admin';
@@ -95,7 +97,7 @@ export default function Layout() {
     { to: '/pending-approvals', label: 'Pending Approvals', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', badge: pendingApprovalCount },
     { to: '/drivers/new', label: 'Register Driver', icon: 'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z' },
     { to: '/drivers', label: 'View Drivers', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', activeOverride: driversNavActive },
-    { to: '/vehicle-requests', label: 'Vehicle Requests', icon: EcorideRidesIcon },
+    { to: '/vehicle-requests', label: 'Vehicle Requests', icon: EcorideRidesIcon, badge: pendingVehicleRequestCount },
     { to: '/fleets', label: 'Fleets', icon: EcorideFleetsIcon },
     { to: '/corporate', label: 'Corporate', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
     ...(isSuperAdmin
@@ -141,7 +143,7 @@ export default function Layout() {
   const fleetManagerNavItems: NavItem[] = [
     { to: '/', label: 'Dashboard', icon: EcorideDashboardIcon, end: true },
     { to: '/drivers', label: 'Fleet Drivers', icon: EcorideRidesIcon, activeOverride: driversNavActive },
-    { to: '/vehicle-requests', label: 'Vehicle Requests', icon: EcorideRidesIcon },
+    { to: '/vehicle-requests', label: 'Vehicle Requests', icon: EcorideRidesIcon, badge: pendingVehicleRequestCount },
   ];
 
   // Select nav items based on role
@@ -153,7 +155,7 @@ export default function Layout() {
 
   return (
     // Overall container with background and padding
-    <div className="flex h-[100dvh] overflow-hidden bg-transparent lg:gap-4 lg:p-4">
+    <div className="flex h-[100dvh] overflow-hidden bg-transparent lg:gap-6 lg:p-6">
       {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div 
@@ -166,7 +168,7 @@ export default function Layout() {
       <aside 
         className={`
           fixed inset-y-0 left-0 z-[1300] flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden
-          w-60 ${sidebarCollapsed ? 'lg:w-16' : 'lg:w-60'}
+          w-64 ${sidebarCollapsed ? 'lg:w-16' : 'lg:w-64'}
           admin-header-bg text-white
           lg:static lg:z-auto lg:h-full
           transform transition-all duration-200 ease-in-out
@@ -219,7 +221,7 @@ export default function Layout() {
             >
               {renderNavIcon(item.icon)}
               {!sidebarCollapsed && (
-                <span className="flex-1 flex items-center justify-between text-xs font-medium">
+                <span className="flex-1 flex items-center justify-between text-sm font-medium">
                   <span>{item.label}</span>
                   {item.badge !== undefined && (
                     <span 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import {
   Area,
   AreaChart,
@@ -10,10 +10,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { adminCancelRide, adminReassignRide, downloadGrowthFinancePdf, downloadGrowthFinanceXlsx, getCharts, getGrowthFinance, getLiveRides, getPulse, getPromoStats, getStats } from '../api';
+import { adminCancelRide, adminReassignRide, getCharts, getGrowthFinance, getLiveRides, getPulse, getPromoStats, getStats } from '../api';
 import type { DailyMetricPoint } from '../types';
 import HotspotHeatmap from '../components/hotspot-heatmap';
-import { formatMK, formatMKDecimal } from '../utils/formatters';
+import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
+import { formatMK } from '../utils/formatters';
 
 const dayOptions = [365, 180, 90, 30, 14, 7, 3] as const;
 
@@ -158,15 +159,15 @@ export default function DashboardPage() {
   }, [isChartMetricMenuOpen]);
 
   const { data: stats, isLoading, error } = useQuery({
-    queryKey: ['adminStats'],
+    queryKey: adminQueryKeys.stats.all,
     queryFn: getStats,
-    refetchInterval: 30000,
+    refetchInterval: adminPollingTiers.frequent,
   });
 
   const { data: liveRides } = useQuery({
-    queryKey: ['adminLiveRides'],
+    queryKey: adminQueryKeys.dashboard.liveRides,
     queryFn: () => getLiveRides({ limit: 25 }),
-    refetchInterval: 15000,
+    refetchInterval: adminPollingTiers.realtime,
   });
 
   const formatLiveRideStatus = (status: string | null | undefined) => {
@@ -182,8 +183,8 @@ export default function DashboardPage() {
     mutationFn: ({ rideId, reason }: { rideId: string; reason?: string }) => adminCancelRide(rideId, { reason }),
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['adminLiveRides'] }),
-        queryClient.invalidateQueries({ queryKey: ['adminStats'] }),
+        queryClient.invalidateQueries({ queryKey: adminQueryKeys.dashboard.liveRides }),
+        queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all }),
       ]);
     },
   });
@@ -191,56 +192,60 @@ export default function DashboardPage() {
   const reassignRideMutation = useMutation({
     mutationFn: (rideId: string) => adminReassignRide(rideId),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['adminLiveRides'] });
+      await queryClient.invalidateQueries({ queryKey: adminQueryKeys.dashboard.liveRides });
     },
   });
 
   const { data: pulse } = useQuery({
-    queryKey: ['adminPulse'],
+    queryKey: adminQueryKeys.dashboard.pulse,
     queryFn: getPulse,
-    refetchInterval: 30000,
+    refetchInterval: adminPollingTiers.frequent,
   });
 
   const growthDays = 30;
-  const { data: growth } = useQuery({
-    queryKey: ['adminGrowthFinance', growthDays],
+  // Growth data fetched for potential use in future analytics
+  useQuery({
+    queryKey: adminQueryKeys.dashboard.growthFinance(growthDays),
     queryFn: () => getGrowthFinance(growthDays),
-    refetchInterval: 300000,
+    refetchInterval: adminPollingTiers.slow,
   });
 
   // Promo stats
   const promoStatsDays = 30;
   const { data: promoStats } = useQuery({
-    queryKey: ['adminPromoStats', promoStatsDays],
+    queryKey: adminQueryKeys.dashboard.promoStats(promoStatsDays),
     queryFn: () => getPromoStats(promoStatsDays),
-    refetchInterval: 300000,
+    refetchInterval: adminPollingTiers.slow,
   });
 
-  const [isExportingGrowth, setIsExportingGrowth] = useState(false);
+  const chartDayWindows = useMemo(
+    () => Array.from(new Set([14, chartDays, ridesSummaryDays, earningsSummaryDays])),
+    [chartDays, ridesSummaryDays, earningsSummaryDays]
+  );
 
-  const { data: charts } = useQuery({
-    queryKey: ['adminCharts', 14],
-    queryFn: () => getCharts(14),
-    refetchInterval: 60000,
+  const chartQueries = useQueries({
+    queries: chartDayWindows.map((days) => ({
+      queryKey: adminQueryKeys.dashboard.charts(days),
+      queryFn: () => getCharts(days),
+      refetchInterval: adminPollingTiers.standard,
+    })),
   });
 
-  const { data: chartData } = useQuery({
-    queryKey: ['adminCharts', chartDays],
-    queryFn: () => getCharts(chartDays),
-    refetchInterval: 60000,
-  });
+  const chartsByDays = useMemo(() => {
+    const mapped = new Map<number, ReturnType<typeof getCharts> extends Promise<infer T> ? T : never>();
+    chartDayWindows.forEach((days, index) => {
+      const data = chartQueries[index]?.data;
+      if (data) {
+        mapped.set(days, data);
+      }
+    });
+    return mapped;
+  }, [chartDayWindows, chartQueries]);
 
-  const { data: ridesSummaryCharts } = useQuery({
-    queryKey: ['adminCharts', ridesSummaryDays],
-    queryFn: () => getCharts(ridesSummaryDays),
-    refetchInterval: 60000,
-  });
-
-  const { data: earningsSummaryCharts } = useQuery({
-    queryKey: ['adminCharts', earningsSummaryDays],
-    queryFn: () => getCharts(earningsSummaryDays),
-    refetchInterval: 60000,
-  });
+  const charts = chartsByDays.get(14);
+  const chartData = chartsByDays.get(chartDays);
+  const ridesSummaryCharts = chartsByDays.get(ridesSummaryDays);
+  const earningsSummaryCharts = chartsByDays.get(earningsSummaryDays);
 
   const chartDaysLabel = chartData?.days ?? chartDays;
 
@@ -749,7 +754,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Growth & Finance */}
-      <div className="mb-4">
+      {/* <div className="mb-4">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
             <h2 className="text-xs font-semibold text-gray-900 tracking-wide">Growth Metrics</h2>
@@ -852,7 +857,7 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
-      </div>
+      </div> */}
 
       {/* Promotional Impact */}
       <div className="mb-4">
@@ -867,7 +872,6 @@ export default function DashboardPage() {
             <button
               type="button"
               className="btn-secondary"
-              disabled={isExportingGrowth}
               onClick={async () => {
                 handleClick("/promotions")
               }}

@@ -372,6 +372,7 @@ export interface AdminStats {
   pendingKycCount: number;
   expiringLicensesCount: number;
   pendingApprovalCount: number; // Drivers awaiting approval
+  pendingVehicleRequestCount: number; // Vehicle requests awaiting review
   recentActivity: RecentActivity[];
 }
 
@@ -650,6 +651,17 @@ export interface DriverVehicleRequest {
   capacity?: number;
   notes?: string;
   rejectionReason?: string;
+  cofNumber?: string;
+  cofExpiryDate?: string;
+  cofPictureUrl?: string;
+  cofPictureHash?: string;
+  insuranceNumber?: string;
+  insuranceProvider?: string;
+  insuranceDocumentExpiryDate?: string;
+  insurancePictureUrl?: string;
+  insurancePictureHash?: string;
+  isDriverActive?: boolean;
+  driverApprovalStatus?: string;
   createdAt: string;
   reviewedAt?: string;
   reviewedByName?: string;
@@ -837,7 +849,6 @@ export interface CorporateRideHistoryQuery {
   sortBy?: string;
   sortOrder?: string;
 }
-
 export interface CorporateRideHistoryResponse {
   rides: CorporateRideHistoryItem[];
   total: number;
