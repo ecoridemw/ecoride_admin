@@ -144,7 +144,7 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
 
         {/* Driver summary */}
         <div className="border-b border-gray-100 bg-blue-50 px-6 py-3 dark:border-gray-700 dark:bg-blue-950/30">
-          <p className="text-sm font-medium text-blue-800 dark:text-blue-300">
+          <p className="text-xs font-medium text-blue-800 dark:text-blue-300">
             {driverIds.length} driver{driverIds.length !== 1 ? 's' : ''} selected
           </p>
           {displayNames.length > 0 && (
@@ -158,13 +158,13 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-5 px-6 py-5">
           {successMsg && (
-            <div className="rounded-md bg-green-50 p-3 text-sm text-green-800 dark:bg-green-900/30 dark:text-green-300">
+            <div className="rounded-md bg-green-50 p-3 text-xs text-green-800 dark:bg-green-900/30 dark:text-green-300">
               {successMsg}
             </div>
           )}
 
           {errorMsg && (
-            <div className="rounded-md bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900/30 dark:text-red-300">
+            <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
               {errorMsg}
             </div>
           )}
@@ -182,7 +182,7 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
                 min={today}
                 value={meetingDate}
                 onChange={e => setMeetingDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
               />
             </div>
             <div>
@@ -195,7 +195,7 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
                 required
                 value={meetingTime}
                 onChange={e => setMeetingTime(e.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
               />
             </div>
           </div>
@@ -212,7 +212,7 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
               placeholder="e.g. Ecoride HQ — Boardroom 2"
               value={locationName}
               onChange={e => setLocationName(e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             />
           </div>
 
@@ -227,7 +227,7 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
               placeholder="Street address or landmark"
               value={locationAddress}
               onChange={e => setLocationAddress(e.target.value)}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             />
           </div>
 
@@ -266,7 +266,7 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
               placeholder="Any additional info sent to the drivers…"
               value={notes}
               onChange={e => setNotes(e.target.value)}
-              className="w-full resize-none rounded-md border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+              className="w-full resize-none rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             />
           </div>
 
@@ -279,14 +279,14 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+              className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={mutation.isPending || !!successMsg}
-              className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
               {mutation.isPending ? 'Scheduling…' : 'Schedule & Notify'}
             </button>

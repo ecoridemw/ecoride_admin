@@ -5,6 +5,7 @@ import { DateInputField, ResponsiveDataSurface, SelectorMenu, SplitDateTimeField
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { Promotion, CreatePromotionRequest, UpdatePromotionRequest, PromotionDiscountType } from '../types';
 import { formatDate, formatDateForInput, formatLocalDateTimeForInput } from '../utils/formatters';
+import { createPortal } from 'react-dom';
 
 // Some important enums and types for the promotions page
 type ModalMode = 'closed' | 'create' | 'edit' | 'view';
@@ -750,7 +751,7 @@ export default function PromotionsPage() {
       )}
 
       {/* Modal/Edit or Add Promotion Overlay */}
-      {modalMode !== 'closed' && (
+      {modalMode !== 'closed' && createPortal(
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={closeModal}>
             <div className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
               {/* Modal Header */}
@@ -1120,7 +1121,8 @@ export default function PromotionsPage() {
                 </form>
               )}
             </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

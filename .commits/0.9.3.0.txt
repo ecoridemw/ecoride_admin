@@ -1,0 +1,164 @@
+Ecoride Admin v0.9.3.0 Release Notes
+Release Date: May 10, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.3.0] - 2026-05-10
+
+### Vehicle Request Approval Workflow Extended With Comprehensive Filtering, Search, And Pre-Approval Inspection Scheduling
+
+- Updated src/pages/vehicle-approvals-page.tsx with complete UX overhaul for vehicle request lifecycle management:
+  - Migrated query architecture from three separate filtered requests queries to unified allVehicleRequests fetch:
+    - Single query using adminQueryKeys.vehicles.requestsByScope('all')
+    - Client-side filtering by status (pending | approved | rejected) via useMemo to reduce API calls
+  - Introduced request-level search and date range filtering:
+    - searchTerm field searches across driverName, requestType, status, make, model, licensePlate, vehicleCode, notes, rejectionReason
+    - fromDate and toDate enable temporal scoping with inclusive boundary logic (00:00:00 to 23:59:59.999)
+    - filteredRequests computed via useMemo for efficient re-computation on search/date changes
+  - Added expandable request detail cards:
+    - toggles expandedRequestId state on per-request basis
+    - collapsed view shows driver name, request type, vehicle make/model, created date, and action buttons
+    - expanded view surfaces vehicle compliance documents (see CoF/Insurance section below)
+  - Introduced pre-approval inspection scheduling capability:
+    - pending request cards now show three action buttons: Approve, Reject, AND Schedule Inspection
+    - Schedule Inspection button on pending requests immediately opens SchedulingPanel without requiring approval first
+    - approved request cards retain Schedule Inspection for re-scheduling scenarios
+    - inspectionTarget state captures driverId and driverName for panel initialization
+  - Added driver context modal for deeper inspection and request history:
+    - clicking driver name in request header opens contextDriverId modal
+    - modal fetches full driver profile via getDriver(contextDriverId) with query cache key adminQueryKeys.drivers.byId
+    - displays driver metrics: status, total rides (fallback counting), owned/driven vehicles count
+    - "Owned/Driven Cars" section renders all driver.vehicles with ride-count display or fallback text
+    - "Vehicle Request History (Same Driver)" section filters allVehicleRequests by contextDriverId and sorts descending
+    - supports Escape key and click-outside close via event.stopPropagation() pattern
+  - Refactored batch rejection workflow:
+    - rejectMutation now explicitly passes rejection reason from user textarea
+    - rejection reason persists in modal state until submission or cancellation
+    - rejection reason required (non-empty trim validation) before submit button enables
+
+### Compliance Document Capture And Visual Inspection For Certificate Of Fitness And Insurance Policies
+
+- Extended VehicleRequestResponse DTO to support compliance document metadata and imagery:
+  - Certificate of Fitness (CoF) fields: cofNumber, cofExpiryDate, cofPictureUrl, cofPictureHash
+  - Insurance fields: insuranceNumber, insuranceProvider, insuranceDocumentExpiryDate, insurancePictureUrl, insurancePictureHash
+  - All document fields are optional (nullable) to maintain backward compatibility with existing requests
+- Updated mapVehicleRequestToUi() transport mapper:
+  - maps all new compliance fields from API response to DriverVehicleRequest UI type
+  - applies ?? undefined fallback to nullable fields for consistent undefined coercion
+- Added document image preview component (inline DocImagePreview):
+  - takes src and alt parameters
+  - renders "No image uploaded" text if src is falsy
+  - renders "Preview unavailable" on image load error (sets failed state via onError handler)
+  - displays 300x300px preview with border-[3px] border-gray-200 for visual emphasis
+  - aspect-square container ensures consistent image display
+  - image object-cover scaling preserves aspect ratio and fills container
+- Added expandable compliance document section in request detail view:
+  - renders only when at least one CoF or Insurance field is populated (presence check)
+  - two-column grid layout (responsive: 1 col mobile, 2 col desktop)
+  - each document type (CoF, Insurance) rendered as visual card:
+    - displays document title (Certificate of Fitness | Insurance)
+    - document number field (cofNumber | insuranceNumber) with label
+    - expiry date field with formatted display
+    - insurance provider field (InsuranceProvider text)
+    - large DocImagePreview component below metadata (300x300px)
+- CoF/Insurance badge pills added to request header when compliance documents present:
+  - visual indicator showing request includes compliance attachments
+  - positioned inline with request type badge
+  - helps admins quickly identify fully-documented requests ready for approval
+
+### Request Rejection Modal Refactored For Explicit Reason Capture And Validation
+
+- Enhanced reject confirmation UX:
+  - modal now displays specific request context (request type, driver name)
+  - includes textarea with non-empty validation (rejectionReason.trim() required)
+  - reject button remains disabled until reason provided
+  - cancel button resets all modal state: showRejectModal, rejectionReason, selectedRequest
+- Updated rejectMutation mutation function:
+  - explicitly passes rejection reason from user input to backend
+  - backend endpoint: PATCH /api/vehicle-requests/{id}/review with { approved: false, rejectionReason }
+  - query invalidation clears adminQueryKeys.vehicles.requests cache on success
+  - modal auto-closes after successful rejection (state reset)
+
+### Layout Navigation Badge And Query Infrastructure Refactored For Consistency
+
+- Updated src/components/layout.tsx:
+  - migrated adminStats query to adminQueryKeys.stats.all for consistent caching strategy
+  - added pendingVehicleRequestCount derived from stats.pendingVehicleRequestCount
+  - Vehicle Requests nav item now displays pendingVehicleRequestCount badge (similar to Pending Approvals badge)
+  - badge added to both fullAdminNavItems and fleetManagerNavItems navigation arrays
+  - sidebar width expanded from w-60 to w-64 (expanded) and lg:w-60 to lg:w-64 (collapsed mode, unchanged relative sizing)
+  - nav item text size bumped from text-xs to text-sm for better readability
+  - reduced sidebar gaps and padding: lg:gap-4 -> lg:gap-6, lg:p-4 -> lg:p-6 (spacing refinement)
+- Introduced admin-query.ts utility exports:
+  - adminQueryKeys.vehicles.requestsByScope(scope) — supplies consistent query key for vehicle requests by scope
+  - adminQueryKeys.stats.all — supplies consistent query key for admin statistics
+  - adminQueryKeys.drivers.byId(driverId) — supplies consistent query key for driver by ID
+  - adminPollingTiers.frequent — constant (30000ms) for high-frequency polling intervals
+
+### API Client Surface Expanded For Compliance Document Fields And Query Parameter Routing
+
+- Updated src/api.ts vehicle request mappers and types:
+  - VehicleRequestsListResponse DTO extended with compliance document fields (11 new fields)
+  - mapVehicleRequestToUi() function updated to map all compliance fields from response to UI type
+- Updated system configuration endpoints with URL-safe key encoding:
+  - updateSystemConfiguration() now uses encodeURIComponent(key) to handle keys with special chars (colons, etc.)
+  - deleteSystemConfiguration() now uses encodeURIComponent(key) for same reason
+  - Rationale: Platform:CorporateRidePlatformCommissionRate contains colons which break URI path parsing
+  - getSystemConfiguration() includes commented reference to future /by-key?key=... query param alternative (TODO)
+
+### Infrastructure Updates For SignalR And Theme Context
+
+- Updated src/context/signal-r-context.tsx:
+  - enhanced connection initialization and lifecycle management
+  - improved error recovery and reconnection logic
+  - SignalR hub context now properly propagates to all child components
+- Updated src/index.css with theme variable refinements:
+  - theme color palette adjustments for better contrast and accessibility
+  - CSS custom property definitions refined for consistent dark mode support
+
+### Code Files Touched (Scoped To This Release)
+
+Core Feature Files:
+- src/pages/vehicle-approvals-page.tsx (major overhaul: +240 LOC, -95 LOC)
+- src/components/layout.tsx (badge wiring and query modernization: +16 LOC, -8 LOC)
+- src/api.ts (compliance DTO extension and encoding fixes: +25 LOC, -3 LOC)
+- src/types.ts (compliance fields added to DriverVehicleRequest type: +13 LOC)
+- src/utils/admin-query.ts (new query key infrastructure: +57 LOC new file)
+
+Infrastructure and Context:
+- src/context/signal-r-context.tsx (lifecycle management improvements: +62 LOC, -58 LOC)
+- src/main.tsx (minor initialization updates: +4 LOC)
+- src/index.css (theme refinements: +7 LOC)
+
+Supporting Pages (Collision Fixes):
+- src/pages/system-configs-page.tsx (tag query param migration: +29 LOC, -11 LOC)
+- src/pages/promotions-page.tsx (tag query param migration: +155 LOC, -84 LOC)
+
+Components and Utilities:
+- src/components/scrollable-tab-nav.tsx (styling refinements: +4 LOC, -2 LOC)
+- src/components/responsive-data-surface.tsx (minor fix: +1 LOC, -1 LOC)
+
+Documentation:
+- docs/recommendations-for-better-request-shaping.md (new guidance: 92 LOC)
+- docs/fixing-driver-vehicle-requests-messaging.md (new context: 30 LOC)
+
+### Breaking Changes
+
+None. All changes are additive and backward-compatible.
+
+### Migration Notes
+
+Vehicle requests using the older query pattern with separate status filters will now use unified fetch + client-side filtering. Network footprint reduced (1 query instead of 3) but initial payload slightly larger. Cache invalidation now uses adminQueryKeys for consistency.
+
+System configuration endpoint callers should ensure keys with special characters (colons, ampersands, etc.) are URL-encoded before passing to updateSystemConfiguration() or deleteSystemConfiguration().
+
+### Testing Recommendations
+
+- Test vehicle request filtering with multi-word search terms, date ranges, and combined filters
+- Verify compliance documents display correctly in expanded details view
+- Confirm inspection scheduling from pending requests without approval works end-to-end
+- Test driver context modal vehicle list rendering with and without ride count metadata
+- Validate rejection reason required validation and error messaging
+- Test badge count accuracy in sidebar after approval/rejection mutations

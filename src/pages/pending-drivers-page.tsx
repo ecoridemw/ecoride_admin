@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import {
   getDrivers,
   approveDriver,
@@ -397,8 +398,8 @@ export default function PendingDriversPage() {
         />
       </div>
 
-      <div className="mb-4 flex w-full flex-col gap-4">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end">
+      <div className="mb-4 flex w-full flex-col gap-2">
+        <div className="flex flex-col gap-2 md:flex-row md:items-end">
           <form
             onSubmit={(event) => event.preventDefault()}
             className="w-full md:flex-1"
@@ -418,7 +419,7 @@ export default function PendingDriversPage() {
             </div>
           </form>
 
-          <div className="grid w-full gap-3 md:w-auto md:grid-cols-2">
+          <div className="grid w-full gap-2 md:w-auto md:grid-cols-2">
             <DateInputField
               id="pending-approvals-from-date"
               label="From"
@@ -444,7 +445,7 @@ export default function PendingDriversPage() {
               setFromDate('');
               setToDate('');
             }}
-            className="btn-secondary h-10 px-4 text-xs"
+            className="btn-tertiary text-xs"
           >
             Clear filters
           </button>
@@ -519,6 +520,55 @@ export default function PendingDriversPage() {
                 </div>
               )}
 
+              {/* Batch action bar */}
+              {isSuperAdmin && selectedDriverIds.size > 0 && (
+                <div className="mb-2 relative left-0 right-0 z-30 border border-gray-200 bg-white px-4 py-3 shadow-lg dark:border-gray-700 dark:bg-gray-900">
+                  <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
+                    <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      {selectedDriverIds.size} driver{selectedDriverIds.size !== 1 ? 's' : ''} selected
+                    </span>
+                    <div className="flex flex-1 flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => {
+                          if (confirm(`Approve all ${selectedDriverIds.size} selected drivers?`)) {
+                            batchApproveMutation.mutate();
+                          }
+                        }}
+                        disabled={batchApproveMutation.isPending}
+                        className="btn-green text-xs"
+                      >
+                        {batchApproveMutation.isPending ? 'Approving…' : 'Approve All'}
+                      </button>
+                      <button
+                        onClick={() => setShowSchedulingPanel(true)}
+                        className="btn-blue text-xs"
+                      >
+                        Schedule Inspection
+                      </button>
+                      <button
+                        onClick={handleBatchPrintReports}
+                        className="btn-secondary text-xs"
+                      >
+                        Print Reports
+                      </button>
+                      <button
+                        onClick={() => setShowBatchRejectModal(true)}
+                        className="btn-danger text-xs"
+                      >
+                        Reject All
+                      </button>
+                    </div>
+                    <button
+                      onClick={() => setSelectedDriverIds(new Set())}
+                      className="ml-auto text-xs text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 text-right"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              )}
+
+
             <ResponsiveDataSurface
               className="border-0 bg-transparent shadow-none"
               mobileClassName="space-y-4"
@@ -552,7 +602,7 @@ export default function PendingDriversPage() {
                         {driver.fullName}
                       </Link>
                       <p className="mt-1 text-xs text-gray-500">Pending account review</p>
-                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: filteredDrivers.map((item) => item.id) }} className="btn-secondary mt-2 inline-flex self-start text-xs">
+                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: filteredDrivers.map((item) => item.id) }} className="btn-secondary inline-flex items-center justify-center self-start text-xs">
                         View Details
                       </Link>
                     </div>
@@ -717,7 +767,7 @@ export default function PendingDriversPage() {
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
-                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: filteredDrivers.map((item) => item.id) }} className="btn-secondary text-xs">
+                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: filteredDrivers.map((item) => item.id) }} className="btn-secondary inline-flex items-center justify-center self-start text-xs">
                         View Details
                       </Link>
                       {isSuperAdmin ? (
@@ -1269,56 +1319,9 @@ export default function PendingDriversPage() {
           )}
         </div>
       )}
-      {/* Batch action bar */}
-      {isSuperAdmin && selectedDriverIds.size > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-gray-200 bg-white px-6 py-3 shadow-lg dark:border-gray-700 dark:bg-gray-900">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              {selectedDriverIds.size} driver{selectedDriverIds.size !== 1 ? 's' : ''} selected
-            </span>
-            <div className="flex flex-1 flex-wrap items-center gap-2">
-              <button
-                onClick={() => {
-                  if (confirm(`Approve all ${selectedDriverIds.size} selected drivers?`)) {
-                    batchApproveMutation.mutate();
-                  }
-                }}
-                disabled={batchApproveMutation.isPending}
-                className="btn-green text-xs"
-              >
-                {batchApproveMutation.isPending ? 'Approving…' : 'Approve All'}
-              </button>
-              <button
-                onClick={() => setShowBatchRejectModal(true)}
-                className="btn-danger text-xs"
-              >
-                Reject All
-              </button>
-              <button
-                onClick={handleBatchPrintReports}
-                className="btn-secondary text-xs"
-              >
-                Print Reports
-              </button>
-              <button
-                onClick={() => setShowSchedulingPanel(true)}
-                className="btn-primary text-xs"
-              >
-                Schedule Appointment
-              </button>
-            </div>
-            <button
-              onClick={() => setSelectedDriverIds(new Set())}
-              className="ml-auto text-xs text-gray-500 hover:text-gray-800 dark:hover:text-gray-200"
-            >
-              Clear
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Batch reject modal */}
-      {showBatchRejectModal && (
+      {showBatchRejectModal && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
             <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-100">
@@ -1348,17 +1351,19 @@ export default function PendingDriversPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Scheduling panel */}
-      {showSchedulingPanel && (
+      {showSchedulingPanel && typeof window !== 'undefined' && createPortal(
         <SchedulingPanel
           driverIds={Array.from(selectedDriverIds)}
           driverNames={data?.drivers.filter((driver) => selectedDriverIds.has(driver.id)).map((driver) => driver.fullName)}
           onClose={() => setShowSchedulingPanel(false)}
           onScheduled={() => setShowSchedulingPanel(false)}
-        />
+        />,
+        document.body
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createPortal } from 'react-dom';
 import {
   ConfigChangelogEntry,
   ConfirmSystemChangesRequest,
@@ -120,9 +121,9 @@ function ConfigValueInput({
 }
 
 function pendingBadge(operation: 'create' | 'update' | 'delete') {
-  if (operation === 'create') return 'bg-blue-100 text-blue-700';
-  if (operation === 'delete') return 'bg-red-100 text-red-700';
-  return 'bg-orange-100 text-orange-700';
+  if (operation === 'create') return 'bg-blue-100 text-blue-800';
+  if (operation === 'delete') return 'bg-red-100 text-red-800';
+  return 'bg-orange-100 text-orange-800';
 }
 
 function formatChangelogLine(entry: ConfigChangelogEntry) {
@@ -530,7 +531,7 @@ export default function SystemConfigsPage() {
                         {config.isActive ? 'Active' : 'Inactive'}
                       </span>
                       {config.pendingOperation ? (
-                        <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${pendingBadge(config.pendingOperation)}`}>
+                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${pendingBadge(config.pendingOperation)}`}>
                           Pending {config.pendingOperation}
                         </span>
                       ) : null}
@@ -690,11 +691,11 @@ export default function SystemConfigsPage() {
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <h3 className="text-sm font-semibold text-gray-900">{RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}</h3>
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs ${rule.isActive ? 'bg-green-100 font-semibold text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs ${rule.isActive ? 'bg-green-100 font-semibold text-green-800' : 'bg-yellow-100 text-yellow-700'}`}>
                         {rule.isActive ? 'Active' : 'Inactive'}
                       </span>
                       {rule.pendingOperation ? (
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${pendingBadge(rule.pendingOperation)}`}>
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${pendingBadge(rule.pendingOperation)}`}>
                           Pending {rule.pendingOperation}
                         </span>
                       ) : null}
@@ -705,7 +706,7 @@ export default function SystemConfigsPage() {
                           onClick={() => setChangelogTarget({ type: 'pricing', id: rule.id, title: RIDE_TYPE_LABELS[rule.rideType] || rule.rideType })}
                           className="text-gray-600 hover:text-gray-900 text-sm font-medium"
                         >
-                          Eye
+                          Changelog
                         </button>
                       ) : null}
                       <button
@@ -730,7 +731,7 @@ export default function SystemConfigsPage() {
                         Edit
                       </button>
                       <button onClick={() => handleStagePricingDelete(rule as PricingRule)} className="text-sm font-medium text-red-600 hover:text-red-900">
-                        Stage Delete
+                        Delete
                       </button>
                     </div>
                   </div>
@@ -796,7 +797,7 @@ export default function SystemConfigsPage() {
         </div>
       )}
 
-      {isConfigModalOpen && (
+      {isConfigModalOpen && createPortal(
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setIsConfigModalOpen(false)}>
           <div className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white text-left shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <form onSubmit={handleSubmitConfig}>
@@ -871,10 +872,11 @@ export default function SystemConfigsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {isPricingModalOpen && (
+      {isPricingModalOpen && createPortal(
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setIsPricingModalOpen(false)}>
           <div className="relative w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white text-left shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <form onSubmit={handleSubmitPricing}>
@@ -943,10 +945,11 @@ export default function SystemConfigsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {changelogTarget && (
+      {changelogTarget && createPortal(
         <div className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setChangelogTarget(null)}>
           <div className="relative w-full max-w-2xl max-h-[85dvh] overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
@@ -974,7 +977,8 @@ export default function SystemConfigsPage() {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

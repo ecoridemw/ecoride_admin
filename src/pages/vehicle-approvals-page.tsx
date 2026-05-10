@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { getDriver, getVehicleRequests, reviewVehicleRequest } from '../api';
 import { DateInputField, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import { SchedulingPanel } from '../components/scheduling-panel';
@@ -357,7 +358,7 @@ export default function VehicleApprovalsPage() {
 
                   {/* Rejection reason */}
                   {request.status === 'rejected' && request.rejectionReason && (
-                    <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                    <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 flex items-center">
                       <p className="text-xs text-red-800">
                         <strong>Rejection reason:</strong> {request.rejectionReason}
                       </p>
@@ -365,7 +366,7 @@ export default function VehicleApprovalsPage() {
                   )}
 
                   {/* View details toggle */}
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 pt-2">
                     <button
                       type="button"
                       onClick={() => setExpandedRequestId((current) => (current === request.id ? null : request.id))}
@@ -377,7 +378,7 @@ export default function VehicleApprovalsPage() {
 
                   {/* Expandable details */}
                   {expandedRequestId === request.id && (
-                    <div className="space-y-4 pt-1">
+                    <div className="space-y-2 pt-1">
                       {/* Vehicle Details */}
                       {(request.make || request.vehicleCode || request.licensePlate) && (
                         <div className="bg-gray-50 rounded-lg p-4">
@@ -440,7 +441,7 @@ export default function VehicleApprovalsPage() {
                         request.insurancePictureUrl || request.insuranceNumber || request.insuranceDocumentExpiryDate) && (
                         <div>
                           {/* <h4 className="text-xs font-semibold text-gray-900 mb-2">Compliance Documents</h4> */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {/* COF */}
                             <div className="bg-gray-50 rounded-lg px-4 pt-3 pb-4">
                               <p className="text-sm font-bold text-gray-700 mb-1">Certificate of Fitness</p>
@@ -467,11 +468,13 @@ export default function VehicleApprovalsPage() {
 
                             {/* Insurance */}
                             <div className="bg-gray-50 rounded-lg p-3">
-                              <p className="text-sm font-bold text-gray-700 mb-1">Insurance Badge</p>
-                              {(request.insuranceNumber || request.insuranceProvider || request.insuranceDocumentExpiryDate) ? (
+                              <p className="text-sm font-bold text-gray-700 mb-1">Insurance Badge {request.insuranceProvider && <span>Provider: <span className="font-bold text-gray-700">{request.insuranceProvider}</span></span>}</p>
+                              {(request.insuranceNumber || request.insuranceDocumentExpiryDate) ? (
                                 <div className="text-xs text-gray-500 space-y-1 mb-2">
-                                  {request.insuranceNumber && <p>Number: <span className="font-medium text-gray-700">{request.insuranceNumber}</span></p>}
-                                  {request.insuranceProvider && <p>Provider: <span className="font-medium text-gray-700">{request.insuranceProvider}</span></p>}
+                                  {request.insuranceNumber && 
+                                    <p>
+                                      Number: <span className="font-medium text-gray-700">{request.insuranceNumber}</span>
+                                    </p>}
                                   {request.insuranceDocumentExpiryDate && (
                                     <p>
                                       Expires:{' '}
@@ -521,6 +524,12 @@ export default function VehicleApprovalsPage() {
                     >
                       Reject
                     </button>
+                    <button
+                      onClick={() => setInspectionTarget({ driverId: request.driverId, driverName: request.driverName })}
+                      className="flex-1 lg:flex-none rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
+                    >
+                      Schedule Inspection
+                    </button>
                   </div>
                 )}
 
@@ -541,7 +550,7 @@ export default function VehicleApprovalsPage() {
       )}
 
       {/* Reject Modal */}
-      {showRejectModal && selectedRequest && (
+      {showRejectModal && selectedRequest && createPortal(
         <div
           className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
           onClick={() => {
@@ -583,9 +592,11 @@ export default function VehicleApprovalsPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
+      {/*  Scheduling panel */}
       {inspectionTarget && (
         <SchedulingPanel
           driverIds={[inspectionTarget.driverId]}
@@ -595,7 +606,8 @@ export default function VehicleApprovalsPage() {
         />
       )}
 
-      {contextDriverId && (
+      {/*  The actual modal */}
+      {contextDriverId && typeof document !== 'undefined' && createPortal(
         <div
           className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
           onClick={() => setContextDriverId(null)}
@@ -631,6 +643,7 @@ export default function VehicleApprovalsPage() {
               </p>
             )}
 
+            {/* Returned JSX */}
             {contextDriver && (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -648,7 +661,8 @@ export default function VehicleApprovalsPage() {
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-gray-200 p-3">
+                {/* Owned/Driven Cars */}
+                <div className="rounded-lg">
                   <h4 className="mb-2 text-sm font-semibold text-gray-900">Owned/Driven Cars</h4>
                   {contextDriver.vehicles.length === 0 ? (
                     <p className="text-xs text-gray-500">No registered vehicles found for this driver.</p>
@@ -676,9 +690,10 @@ export default function VehicleApprovalsPage() {
                     </div>
                   )}
                 </div>
-
-                <div className="rounded-lg border border-gray-200 p-3">
-                  <h4 className="mb-2 text-sm font-semibold text-gray-900">Vehicle Request History (Same Driver)</h4>
+                    
+                {/* Vehicle request history */}
+                <div className="rounded-lg">
+                  <h4 className="mb-2 text-sm font-semibold text-gray-900">Vehicle Request History</h4>
                   {driverContextVehicleRequests.length === 0 ? (
                     <p className="text-xs text-gray-500">No vehicle requests found for this driver.</p>
                   ) : (
@@ -699,7 +714,8 @@ export default function VehicleApprovalsPage() {
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

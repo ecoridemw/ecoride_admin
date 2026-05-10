@@ -18,6 +18,7 @@ import type { Company, CreateCompanyRequest, UpdateCompanyRequest } from '../typ
 import { formatDate as formatAdminDate, formatMoney } from '../utils/formatters';
 import { adminQueryKeys } from '../utils/admin-query';
 import { EcorideAddIcon } from '@/icons-barrel';
+import { createPortal } from 'react-dom';
 
 type ModalMode = 'create' | 'edit' | 'view' | 'upload' | null;
 type CompanySortBy = 'companyName' | 'totalEmployees' | 'totalRides' | 'totalSpend';
@@ -549,7 +550,7 @@ export default function CorporatePage() {
       )}
 
       {/* Create/Edit Modal */}
-      {(modalMode === 'create' || modalMode === 'edit') && (
+      {(modalMode === 'create' || modalMode === 'edit') && createPortal(
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={closeModal}>
           <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <h3 className="text-base font-semibold text-gray-900 mb-4">
@@ -645,7 +646,8 @@ export default function CorporatePage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* View Modal */}
@@ -673,11 +675,11 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
     return formatMoney(amount);
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
       <div className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
         {/* Header */}
-        <div className="p-6 border-b border-gray-200">
+        <div className="p-4 border-b border-gray-200">
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-xl font-semibold text-gray-900">{company.companyName}</h3>
@@ -712,7 +714,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
         </div>
 
         {/* Users list */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4">
           <h4 className="font-medium text-gray-900 mb-4">Corporate Users</h4>
 
           {isLoading && (
@@ -818,7 +820,8 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -881,11 +884,11 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
     return formatAdminDate(dateStr, { locale: 'en-US', mode: 'dateTimeWithYear' });
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
       <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
         {/* Header */}
-        <div className="p-6 border-b border-gray-200">
+        <div className="p-4 border-b border-gray-200">
           <div className="flex items-start justify-between">
             <div>
               <h3 className="text-xl font-semibold text-gray-900">Upload Employee XLSX</h3>
@@ -900,7 +903,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {/* Download template */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <div className="flex items-start gap-3">
@@ -1035,6 +1038,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
