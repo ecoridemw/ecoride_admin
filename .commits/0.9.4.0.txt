@@ -1,0 +1,62 @@
+Ecoride Admin v0.9.4.0 Release Notes
+Release Date: May 11, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.4.0] - 2026-05-11
+
+Diff Baseline
+- Compared against tag `0.9.3.0` using `git diff 0.9.3.0`.
+- Scope currently contains 2 modified tracked files from `git status --short` and no untracked additions.
+
+### Promotion Authoring Now Carries Rider Push Audience Thresholds End-To-End
+
+- `src/pages/promotions-page.tsx` now extends `PromotionFormData` with `minCompletedRidesForPush`, giving operators direct control over the minimum completed-ride threshold required for rider campaign fanout eligibility.
+- New promotions default this threshold to `5`, which aligns the admin UI with the backend default that is now persisted on promotions.
+- Edit mode hydrates the field from the selected promotion, so the form no longer silently drops the stored push-audience threshold during round-trip edits.
+- Client-side validation now enforces a non-negative integer threshold and blocks submit if the value is invalid, preventing malformed audience rules from being sent to the API.
+
+### Promotion Activation Flow Now Separates State Change From Push Side Effects
+
+- Promotion create and edit requests now carry an optional `sendRiderPushOverride` flag, allowing the admin client to explicitly request or suppress rider push dispatch as part of the mutation.
+- Activation from the promotions list now introduces a two-step operator flow: first confirm activation, then choose whether the activation should fan out a rider push or remain a silent activation.
+- Deactivation paths explicitly send `sendRiderPushOverride: false`, which makes the admin client's intent clear and prevents accidental broadcast semantics during non-activation saves.
+- Referral promotions force push override off in the authoring flow, preserving the product rule that referral promos are granted silently rather than broadcast as rider campaigns.
+
+### Promotions Modal Surfaces Were Expanded To Make Push Targeting Auditable
+
+- The view modal now displays `Min Completed Rides For Push`, allowing operators to verify the audience threshold without entering edit mode.
+- The create/edit modal adds a dedicated numeric input for the threshold plus a rider-notification checkbox in the same authoring surface, reducing hidden side effects when publishing promos.
+- Checkbox copy is mode-sensitive: create mode frames the option as notifying eligible riders after creation, while edit mode frames it as sending rider push as part of the save operation.
+- When the referral promo toggle is enabled, the form now automatically clears and disables rider push override, making the authoring constraint visible instead of implicit.
+
+### Frontend Promotion Contracts Were Expanded To Match The Backend Release
+
+- `src/types.ts` now adds required `minCompletedRidesForPush` to the `Promotion` model, ensuring the admin client retains the persisted audience threshold in list/detail/edit flows.
+- `CreatePromotionRequest` and `UpdatePromotionRequest` both now accept `minCompletedRidesForPush` and `sendRiderPushOverride`, which keeps the frontend transport aligned with the backend DTO expansion.
+- These type updates eliminate a class of partial-update bugs where newer backend fields exist but the admin client omits them on subsequent writes.
+
+### Code Files Touched (Scoped To This Release)
+
+- `src/pages/promotions-page.tsx`
+- `src/types.ts`
+
+### Breaking Changes
+
+None. The admin surface remains backward-compatible for existing users, but it now participates in a wider promotion contract.
+
+### Migration Notes
+
+Admin clients should preserve both `minCompletedRidesForPush` and `sendRiderPushOverride` when building promotion create/update payloads; otherwise silent field loss will occur on round-trip edits.
+
+Operationally, promotion activation is no longer just an on/off toggle in the UI. It is now an activation plus optional rider-broadcast decision, so operator runbooks should account for the extra confirmation step.
+
+### Testing Recommendations
+
+- Test promotion creation with default threshold (`5`) and with explicit threshold overrides
+- Verify that negative thresholds are rejected client-side before network submission
+- Confirm that referral promotions disable rider push override and never send push intent in the request
+- Test activation with `send rider push` enabled and disabled to verify both the UI prompt flow and outbound request payloads
+- Validate that opening an existing promotion in edit mode preserves the stored threshold instead of resetting it

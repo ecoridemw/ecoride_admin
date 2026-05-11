@@ -22,12 +22,14 @@ interface PromotionFormData {
   maxDiscount: string;
   minRideFare: string;
   maxUsesPerUser: string;
+  minCompletedRidesForPush: string;
   totalMaxUses: string;
   icon: string;
   startsAt: string;
   expiresAt: string;
   eligibleRideTypes: string;
   isReferralPromo: boolean;
+  sendRiderPushOverride: boolean;
 }
 
 // Default values for the promotion form when creating a new promotion
@@ -40,12 +42,14 @@ const defaultFormData: PromotionFormData = {
   maxDiscount: '',
   minRideFare: '',
   maxUsesPerUser: '',
+  minCompletedRidesForPush: '5',
   totalMaxUses: '',
   icon: '🎉',
   startsAt: formatLocalDateTimeForInput(new Date()),
   expiresAt: '',
   eligibleRideTypes: 'all_normal',
   isReferralPromo: false,
+  sendRiderPushOverride: true,
 };
 
 // Options for the ride type filter in the promotion form, with labels and descriptions for each option
@@ -267,12 +271,14 @@ export default function PromotionsPage() {
       maxDiscount: promo.maxDiscount?.toString() || '',
       minRideFare: promo.minRideFare?.toString() || '',
       maxUsesPerUser: promo.maxUsesPerUser?.toString() || '',
+      minCompletedRidesForPush: promo.minCompletedRidesForPush.toString(),
       totalMaxUses: promo.totalMaxUses?.toString() || '',
       icon: promo.icon || '🎉',
       startsAt: formatDateForInput(promo.startsAt),
       expiresAt: formatDateForInput(promo.expiresAt),
       eligibleRideTypes: promo.eligibleRideTypes || 'all_normal',
       isReferralPromo: promo.isReferralPromo,
+      sendRiderPushOverride: false,
     });
     setModalMode('edit');
   };
@@ -297,6 +303,18 @@ export default function PromotionsPage() {
       return;
     }
 
+    const minCompletedRidesForPush = parseInt(
+      formData.minCompletedRidesForPush,
+      10,
+    );
+    if (
+      Number.isNaN(minCompletedRidesForPush) ||
+      minCompletedRidesForPush < 0
+    ) {
+      setFormError('Minimum completed rides for push must be zero or greater');
+      return;
+    }
+
     if (modalMode === 'create') {
       const request: CreatePromotionRequest = {
         code: formData.code.toUpperCase().trim(),
@@ -307,12 +325,16 @@ export default function PromotionsPage() {
         maxDiscount: formData.maxDiscount ? parseFloat(formData.maxDiscount) : undefined,
         minRideFare: formData.minRideFare ? parseFloat(formData.minRideFare) : undefined,
         maxUsesPerUser: formData.maxUsesPerUser ? parseInt(formData.maxUsesPerUser, 10) : undefined,
+        minCompletedRidesForPush,
         totalMaxUses: formData.totalMaxUses ? parseInt(formData.totalMaxUses, 10) : undefined,
         icon: formData.icon || undefined,
         startsAt: formData.startsAt ? new Date(formData.startsAt).toISOString() : undefined,
         expiresAt: formData.expiresAt ? new Date(formData.expiresAt).toISOString() : undefined,
         eligibleRideTypes: formData.eligibleRideTypes,
         isReferralPromo: formData.isReferralPromo,
+        sendRiderPushOverride: formData.isReferralPromo
+          ? false
+          : formData.sendRiderPushOverride,
       };
       createMutation.mutate(request);
     } else if (modalMode === 'edit' && selectedPromotion) {
@@ -323,18 +345,42 @@ export default function PromotionsPage() {
         maxDiscount: formData.maxDiscount ? parseFloat(formData.maxDiscount) : undefined,
         minRideFare: formData.minRideFare ? parseFloat(formData.minRideFare) : undefined,
         maxUsesPerUser: formData.maxUsesPerUser ? parseInt(formData.maxUsesPerUser, 10) : undefined,
+        minCompletedRidesForPush,
         totalMaxUses: formData.totalMaxUses ? parseInt(formData.totalMaxUses, 10) : undefined,
         icon: formData.icon || undefined,
         startsAt: formData.startsAt ? new Date(formData.startsAt).toISOString() : undefined,
         expiresAt: formData.expiresAt ? new Date(formData.expiresAt).toISOString() : undefined,
         eligibleRideTypes: formData.eligibleRideTypes,
+        sendRiderPushOverride: formData.sendRiderPushOverride,
       };
       updateMutation.mutate({ id: selectedPromotion.id, data: request });
     }
   };
 
   const handleToggleActive = async (promo: Promotion) => {
-    await updatePromotion(promo.id, { isActive: !promo.isActive });
+    if (!promo.isActive) {
+      const confirmed = window.confirm(
+        `Activate promotion "${promo.title}"?`,
+      );
+      if (!confirmed) {
+        return;
+      }
+
+      const sendRiderPushOverride = window.confirm(
+        'Send rider push to eligible users as part of this activation? Click OK to notify eligible riders, or Cancel for silent activation.',
+      );
+
+      await updatePromotion(promo.id, {
+        isActive: true,
+        sendRiderPushOverride,
+      });
+    } else {
+      await updatePromotion(promo.id, {
+        isActive: false,
+        sendRiderPushOverride: false,
+      });
+    }
+
     queryClient.invalidateQueries({ queryKey: ['promotions'] });
   };
 
@@ -829,6 +875,10 @@ export default function PromotionsPage() {
                       <div className="font-medium capitalize">{(selectedPromotion.eligibleRideTypes || 'all_normal').replace(/_/g, ' ')}</div>
                     </div>
                     <div>
+                      <div className="text-xs text-gray-500">Min Completed Rides For Push</div>
+                      <div className="font-medium">{selectedPromotion.minCompletedRidesForPush}</div>
+                    </div>
+                    <div>
                       <div className="text-xs text-gray-500">Referral Promo</div>
                       <div className="font-medium">{selectedPromotion.isReferralPromo ? 'Yes' : 'No'}</div>
                     </div>
@@ -999,7 +1049,28 @@ export default function PromotionsPage() {
                       />
                     </div>
 
-                    {/* Total Max Uses */}
+                    {/* Min Completed Rides For Push */}
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Min Completed Rides For Push
+                      </label>
+                      <input
+                        type="number"
+                        value={formData.minCompletedRidesForPush}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            minCompletedRidesForPush: e.target.value,
+                          })
+                        }
+                        className="input-promotion"
+                        placeholder="5"
+                        min="0"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Total Max Uses
@@ -1007,11 +1078,37 @@ export default function PromotionsPage() {
                       <input
                         type="number"
                         value={formData.totalMaxUses}
-                        onChange={(e) => setFormData({ ...formData, totalMaxUses: e.target.value })}
+                        onChange={(e) =>
+                          setFormData({ ...formData, totalMaxUses: e.target.value })
+                        }
                         className="input-promotion"
                         placeholder="1000"
                         min="1"
                       />
+                    </div>
+
+                    <div className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
+                      <input
+                        type="checkbox"
+                        id="sendRiderPushOverride"
+                        checked={formData.sendRiderPushOverride}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            sendRiderPushOverride: e.target.checked,
+                          })
+                        }
+                        disabled={formData.isReferralPromo}
+                        className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                      />
+                      <label
+                        htmlFor="sendRiderPushOverride"
+                        className="text-xs text-gray-700"
+                      >
+                        {modalMode === 'create'
+                          ? 'Notify eligible riders after creating this promo'
+                          : 'Send rider push with this save'}
+                      </label>
                     </div>
                   </div>
 
@@ -1090,7 +1187,15 @@ export default function PromotionsPage() {
                         type="checkbox"
                         id="isReferralPromo"
                         checked={formData.isReferralPromo}
-                        onChange={(e) => setFormData({ ...formData, isReferralPromo: e.target.checked })}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            isReferralPromo: e.target.checked,
+                            sendRiderPushOverride: e.target.checked
+                              ? false
+                              : formData.sendRiderPushOverride,
+                          })
+                        }
                         className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                       />
                       <label htmlFor="isReferralPromo" className="text-xs text-gray-700">

@@ -526,6 +526,7 @@ export interface Promotion {
   maxDiscount?: number;
   minRideFare?: number;
   maxUsesPerUser?: number;
+  minCompletedRidesForPush: number;
   totalMaxUses?: number;
   usageCount: number;
   icon?: string;
@@ -547,12 +548,14 @@ export interface CreatePromotionRequest {
   maxDiscount?: number;
   minRideFare?: number;
   maxUsesPerUser?: number;
+  minCompletedRidesForPush?: number;
   totalMaxUses?: number;
   icon?: string;
   startsAt?: string;
   expiresAt?: string;
   eligibleRideTypes?: string;
   isReferralPromo?: boolean;
+  sendRiderPushOverride?: boolean;
 }
 
 export interface UpdatePromotionRequest {
@@ -562,12 +565,14 @@ export interface UpdatePromotionRequest {
   maxDiscount?: number;
   minRideFare?: number;
   maxUsesPerUser?: number;
+  minCompletedRidesForPush?: number;
   totalMaxUses?: number;
   icon?: string;
   startsAt?: string;
   expiresAt?: string;
   isActive?: boolean;
   eligibleRideTypes?: string;
+  sendRiderPushOverride?: boolean;
 }
 
 // =====================================================
