@@ -1048,29 +1048,6 @@ export default function PromotionsPage() {
                         min="1"
                       />
                     </div>
-
-                    {/* Min Completed Rides For Push */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
-                        Min Completed Rides For Push
-                      </label>
-                      <input
-                        type="number"
-                        value={formData.minCompletedRidesForPush}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            minCompletedRidesForPush: e.target.value,
-                          })
-                        }
-                        className="input-promotion"
-                        placeholder="5"
-                        min="0"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Total Max Uses
@@ -1086,30 +1063,55 @@ export default function PromotionsPage() {
                         min="1"
                       />
                     </div>
+                  </div>
 
-                    <div className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
+                  <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-1">
+                    {/* Min Completed Rides For Push */}
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Minimum Completed Rides to Send Push Notification
+                      </label>
                       <input
-                        type="checkbox"
-                        id="sendRiderPushOverride"
-                        checked={formData.sendRiderPushOverride}
+                        type="number"
+                        value={formData.minCompletedRidesForPush}
                         onChange={(e) =>
                           setFormData({
                             ...formData,
-                            sendRiderPushOverride: e.target.checked,
+                            minCompletedRidesForPush: e.target.value,
                           })
                         }
-                        disabled={formData.isReferralPromo}
-                        className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                        className="input-promotion"
+                        placeholder="5"
+                        min="0"
                       />
-                      <label
-                        htmlFor="sendRiderPushOverride"
-                        className="text-xs text-gray-700"
-                      >
-                        {modalMode === 'create'
-                          ? 'Notify eligible riders after creating this promo'
-                          : 'Send rider push with this save'}
-                      </label>
+                      <div className="flex items-center gap-2 mt-2 ml-2">
+                        <input
+                          type="checkbox"
+                          id="sendRiderPushOverride"
+                          checked={formData.sendRiderPushOverride}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              sendRiderPushOverride: e.target.checked,
+                            })
+                          }
+                          disabled={formData.isReferralPromo}
+                          className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                        />
+                        <label
+                          htmlFor="sendRiderPushOverride"
+                          className="text-xs text-gray-700"
+                        >
+                          {modalMode === 'create'
+                            ? 'Notify eligible riders after creating this promo'
+                            : 'Send rider push with this save'}
+                        </label>
+                      </div>
                     </div>
+{/* 
+                    <div className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
+
+                    </div> */}
                   </div>
 
                   <div className="grid grid-cols-1 gap-2 text-xs xl:grid-cols-2">
