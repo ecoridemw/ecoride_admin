@@ -377,13 +377,13 @@ export default function DashboardPage() {
       </p>
 
       {/* Operational Health */}
-      <div className="mb-4">
+      {/* <div className="mb-4">
         <h2 className="text-sm font-semibold text-gray-900 tracking-wide mb-2">Operational Health</h2>
-      </div>
+      </div> */}
 
       {/* Earnings Today with trend sparkline */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-4">
-        <div className="bg-white border border-gray-200 p-4">
+        <div className="px-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-xs font-semibold text-gray-500 mb-2">Rides Today</h3>
@@ -426,7 +426,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Earnings Today with trend sparkline */}
-        <div className="bg-white border border-gray-200 p-4">
+        <div className="px-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-xs font-semibold text-gray-500 mb-2">Earnings Today</h3>

@@ -6,13 +6,16 @@ import {
   createVerificationMeeting,
   getVerificationMeeting,
   inviteDriversToMeeting,
+  removeDriversFromMeeting,
   updateVerificationMeeting,
 } from '../api';
 import type {
   CreateVerificationMeetingRequest,
   PendingDriverInfo,
+  VerificationMeetingResponse,
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
+import { EcorideCloseIcon } from '@/icons-barrel';
 
 type CityKey = 'blantyre' | 'lilongwe' | 'zomba' | 'mzuzu' | 'mangochi';
 
@@ -38,10 +41,20 @@ function buildGoogleMapsLink(lat: number, lng: number) {
   return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 }
 
+function formatLabelValue(value: string) {
+  return value
+    .split('_')
+    .filter(Boolean)
+    .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1).toLowerCase()}`)
+    .join(' ');
+}
+
 interface SchedulingPanelProps {
   driverIds?: string[];
   driverNames?: string[];
   driverOptions?: PendingDriverInfo[];
+  driverOptionsLoading?: boolean;
+  driverOptionsError?: string | null;
   meetingId?: string | null;
   initialDate?: Date | null;
   onClose: () => void;
@@ -61,6 +74,8 @@ export function SchedulingPanel({
   driverIds = [],
   driverNames,
   driverOptions,
+  driverOptionsLoading = false,
+  driverOptionsError = null,
   meetingId,
   initialDate,
   onClose,
@@ -79,7 +94,7 @@ export function SchedulingPanel({
   });
 
   const initialSchedule = useMemo(() => buildInitialSchedule(initialDate), [initialDate]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayjs().format('YYYY-MM-DD');
 
   const [meetingDate, setMeetingDate] = useState(initialSchedule.meetingDate);
   const [meetingTime, setMeetingTime] = useState(initialSchedule.meetingTime);
@@ -97,10 +112,44 @@ export function SchedulingPanel({
   const [selectedDriverIds, setSelectedDriverIds] = useState<string[]>(driverIds);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const lockedDriverIds = useMemo(
-    () => new Set((meetingQuery.data?.attendees ?? []).map((attendee) => attendee.driverId)),
-    [meetingQuery.data?.attendees],
-  );
+  const mergedDriverOptions = useMemo(() => {
+    const rows = new Map<
+      string,
+      {
+        driverId: string;
+        name: string;
+        approvalStatus?: string;
+        alreadyInvited: boolean;
+        lastMeetingInvitedTo: string | null;
+        isExistingAttendee: boolean;
+      }
+    >();
+
+    (meetingQuery.data?.attendees ?? []).forEach((attendee) => {
+      rows.set(attendee.driverId, {
+        driverId: attendee.driverId,
+        name: attendee.driverName,
+        approvalStatus: undefined,
+        alreadyInvited: true,
+        lastMeetingInvitedTo: null,
+        isExistingAttendee: true,
+      });
+    });
+
+    (driverOptions ?? []).forEach((driver) => {
+      const existing = rows.get(driver.driverId);
+      rows.set(driver.driverId, {
+        driverId: driver.driverId,
+        name: driver.name,
+        approvalStatus: driver.approvalStatus,
+        alreadyInvited: driver.alreadyInvited || Boolean(existing),
+        lastMeetingInvitedTo: driver.lastMeetingInvitedTo,
+        isExistingAttendee: existing?.isExistingAttendee ?? false,
+      });
+    });
+
+    return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [driverOptions, meetingQuery.data?.attendees]);
 
   useEffect(() => {
     if (!meetingQuery.data) {
@@ -163,7 +212,11 @@ export function SchedulingPanel({
     setPinSet(true);
   }, []);
 
-  const mutation = useMutation({
+  const mutation = useMutation<
+    { meeting: VerificationMeetingResponse; removeWarning?: string },
+    Error,
+    CreateVerificationMeetingRequest
+  >({
     mutationFn: async (req: CreateVerificationMeetingRequest) => {
       if (meetingId && meetingQuery.data) {
         const updatedMeeting = await updateVerificationMeeting(meetingId, {
@@ -189,15 +242,43 @@ export function SchedulingPanel({
           });
         }
 
-        return updatedMeeting;
+        const removedDriverIds = meetingQuery.data.attendees
+          .map((attendee) => attendee.driverId)
+          .filter((driverId) => !(req.driverIds ?? []).includes(driverId));
+
+        let removeWarning: string | undefined;
+        if (removedDriverIds.length > 0) {
+          try {
+            await removeDriversFromMeeting(meetingId, {
+              driverIds: removedDriverIds,
+              sendNotifications: false,
+            });
+          } catch (error) {
+            const message = error instanceof Error ? error.message : '';
+            if (message.includes('not supported by the current backend API')) {
+              removeWarning = 'Meeting details were saved, but removing invitees is not supported by the current backend API.';
+            } else {
+              throw error;
+            }
+          }
+        }
+
+        return { meeting: updatedMeeting, removeWarning };
       }
 
-      return createVerificationMeeting(req);
+      const createdMeeting = await createVerificationMeeting(req);
+      return { meeting: createdMeeting };
     },
-    onSuccess: async (meeting) => {
+    onSuccess: async ({ meeting, removeWarning }) => {
       await queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.all });
       await queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.pendingDrivers });
       await queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.meeting(meeting.id) });
+
+      if (removeWarning) {
+        setErrorMsg(removeWarning);
+        return;
+      }
+
       onScheduled?.();
     },
     onError: (err: Error) => {
@@ -231,6 +312,21 @@ export function SchedulingPanel({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+
+    if (!meetingDate) {
+      setErrorMsg('Meeting date is required.');
+      return;
+    }
+
+    if (!meetingTime || !meetingEndTime) {
+      setErrorMsg('Start and end times are required.');
+      return;
+    }
+
+    if (!isEditMode && meetingDate < today) {
+      setErrorMsg('New meetings must be scheduled for today or a future date.');
+      return;
+    }
 
     if (!locationName.trim()) {
       setErrorMsg('Location name is required.');
@@ -295,7 +391,7 @@ export function SchedulingPanel({
         className="fixed right-0 top-0 z-50 flex h-full w-full max-w-lg flex-col bg-white shadow-2xl dark:bg-gray-900 overflow-y-auto"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-gray-700">
+        <div className="flex items-center justify-between border-b border-gray-200 pl-4 pr-2 py-2 dark:border-gray-700">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
             {isEditMode ? 'Edit Verification Appointment' : 'Schedule Verification Appointment'}
           </h2>
@@ -305,14 +401,12 @@ export function SchedulingPanel({
             className="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:text-gray-400"
             aria-label="Close panel"
           >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <EcorideCloseIcon sx={{ fontSize: 24 }} />
           </button>
         </div>
 
         {/* Driver summary */}
-        <div className="border-b border-gray-100 bg-blue-50 px-6 py-3 dark:border-gray-700 dark:bg-blue-950/30">
+        <div className="border-b border-gray-100 bg-blue-50 px-4 py-3 dark:border-gray-700 dark:bg-blue-950/30">
           <p className="text-xs font-medium text-blue-800 dark:text-blue-300">
             {selectedDriverIds.length} driver{selectedDriverIds.length !== 1 ? 's' : ''} selected
           </p>
@@ -325,7 +419,7 @@ export function SchedulingPanel({
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-5 px-6 py-5">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col gap-3 px-4 py-3">
           {errorMsg && (
             <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
               {errorMsg}
@@ -338,43 +432,48 @@ export function SchedulingPanel({
             </div>
           ) : null}
 
-          {driverOptions ? (
+          {driverOptionsLoading ? (
+            <div className="rounded-md bg-gray-50 p-3 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+              Loading available drivers...
+            </div>
+          ) : driverOptionsError ? (
+            <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
+              Unable to load available drivers right now. {driverOptionsError}
+            </div>
+          ) : driverOptions ? (
             <div>
-              <div className="mb-2 flex items-center justify-between gap-3">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                {/* Drivers header */}
                 <div>
-                  <p className="text-xs font-medium text-gray-700 dark:text-gray-300">Drivers</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                  <p className="text-base mb-1 font-bold text-gray-700 dark:text-gray-300">Drivers</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 max-w-[220px] lg:max-w-[280px]">
                     {isEditMode
-                      ? 'Existing invitees stay attached to this meeting. You can add more drivers here.'
+                      ? 'Update invitees for this meeting. Uncheck a current attendee to remove them on save.'
                       : 'Choose which drivers should be invited from the calendar.'}
                   </p>
                 </div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-700 dark:bg-white/5 dark:text-white/70">
+                <span className="rounded-full text-sm bg-slate-100 px-3 py-2 text-[11px] font-bold text-slate-700 dark:bg-white/5 dark:text-white/70">
                   {selectedDriverIds.length} selected
                 </span>
               </div>
 
-              <div className="max-h-44 space-y-2 overflow-y-auto rounded-lg border border-gray-200 bg-slate-50/70 p-3 dark:border-gray-700 dark:bg-gray-800/60">
-                {driverOptions.length === 0 ? (
+              <div className="max-h-44 space-y-2 overflow-y-auto rounded-[22px] border border-gray-200 bg-slate-50/70 px-1 py-1 dark:border-gray-700 dark:bg-gray-800/60">
+                {mergedDriverOptions.length === 0 ? (
                   <p className="text-xs text-gray-500 dark:text-gray-400">No inspection-eligible drivers are currently available.</p>
                 ) : (
-                  driverOptions.map((driver) => {
-                    const locked = lockedDriverIds.has(driver.driverId);
-                    const checked = locked || selectedDriverIds.includes(driver.driverId);
+                  mergedDriverOptions.map((driver) => {
+                    const checked = selectedDriverIds.includes(driver.driverId);
+                    const pendingRemoval = driver.isExistingAttendee && !checked;
+
                     return (
                       <label
                         key={driver.driverId}
-                        className="flex cursor-pointer items-start gap-3 rounded-lg border border-transparent bg-white px-3 py-2 hover:border-gray-200 dark:bg-gray-900/60 dark:hover:border-gray-700"
+                        className="flex cursor-pointer items-center gap-2 rounded-[18px] border border-transparent bg-white px-2 py-1.5 hover:bg-red-600/20 dark:bg-gray-900/60 dark:hover:bg-gray-600"
                       >
                         <input
                           type="checkbox"
                           checked={checked}
-                          disabled={locked}
                           onChange={() => {
-                            if (locked) {
-                              return;
-                            }
-
                             setSelectedDriverIds((current) =>
                               current.includes(driver.driverId)
                                 ? current.filter((driverId) => driverId !== driver.driverId)
@@ -386,9 +485,10 @@ export function SchedulingPanel({
                         <span className="min-w-0">
                           <span className="block text-xs font-medium text-gray-900 dark:text-gray-100">{driver.name}</span>
                           <span className="block text-xs text-gray-500 dark:text-gray-400">
-                            {driver.approvalStatus}
+                            {driver.approvalStatus ? formatLabelValue(driver.approvalStatus) : 'Invited attendee'}
                             {driver.alreadyInvited && driver.lastMeetingInvitedTo ? ` · already invited to ${driver.lastMeetingInvitedTo}` : ''}
-                            {locked ? ' · already in this meeting' : ''}
+                            {driver.isExistingAttendee && checked ? ' · currently invited' : ''}
+                            {pendingRemoval ? ' · will be removed on save' : ''}
                           </span>
                         </span>
                       </label>
@@ -397,7 +497,11 @@ export function SchedulingPanel({
                 )}
               </div>
             </div>
-          ) : null}
+          ) : (
+            <div className="rounded-md bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+              Driver options are not available in this context. Selected drivers will still be scheduled.
+            </div>
+          )}
 
           {/* Date & Time */}
           <div className="grid grid-cols-3 gap-4">
@@ -409,7 +513,7 @@ export function SchedulingPanel({
                 id="sp-date"
                 type="date"
                 required
-                min={today}
+                min={isEditMode ? undefined : today}
                 value={meetingDate}
                 onChange={e => setMeetingDate(e.target.value)}
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
@@ -541,7 +645,7 @@ export function SchedulingPanel({
                 </button>
               ))}
             </div>
-            <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700" style={{ height: 240 }}>
+            <div className="h-[240px] overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
               {!GOOGLE_MAPS_API_KEY ? (
                 <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">
                   Add <span className="mx-1 font-semibold">VITE_GOOGLE_MAPS_API_KEY</span> to enable Google Maps in the scheduler.
@@ -627,7 +731,7 @@ export function SchedulingPanel({
 
           <p className="text-xs text-gray-400 dark:text-gray-500">
             {isEditMode
-              ? 'Saving updates will keep the existing invitees and notify any newly added drivers using the selected channel.'
+              ? 'Saving updates will sync invitees. New invitees are added and unchecked current invitees are removed when supported by backend.'
               : 'After scheduling, drivers will receive either a push notification or an email based on the selected channel.'}
           </p>
 
@@ -642,7 +746,7 @@ export function SchedulingPanel({
             </button>
             <button
               type="submit"
-              disabled={mutation.isPending || meetingQuery.isLoading}
+              disabled={mutation.isPending || meetingQuery.isLoading || driverOptionsLoading}
               className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
               {mutation.isPending ? (isEditMode ? 'Saving…' : 'Scheduling…') : isEditMode ? 'Save Schedule' : 'Schedule & Notify'}

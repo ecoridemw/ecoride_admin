@@ -299,14 +299,12 @@ function FinanceHeadlineCard({ metric }: { metric: FinanceOverviewMetric }) {
 
   // For deltas, we'll use green for positive, red for negative, and gray for neutral
   return (
-    <div className="admin-panel flex min-h-[100px] flex-col justify-center p-4">
-      <div className="mb-2">
-        <div>
+    <div className="flex min-h-[100px] flex-col justify-center p-4">
+      <div>
           <div className="text-xs text-gray-500">{metric.label}</div>
           <div className="text-xl font-bold text-gray-900">{formatMoney(metric.currentValue, metric.currency)}</div>
-        </div>
       </div>
-      <span className={`inline-flex self-start items-center rounded-full px-2.5 py-1.5 text-xs font-semibold ${getDeltaClasses(metric.deltaPercent)}`}>
+      <span className={`inline-flex self-start items-center rounded-full px-2.5 py-1.5 mt-1 text-xs font-semibold ${getDeltaClasses(metric.deltaPercent)}`}>
         {deltaLabel}
       </span>
 
@@ -570,9 +568,17 @@ export default function FinancesPage() {
             Window: {formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}
           </div>
         </div>
+      </div>
 
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center sm:gap-4">
+        {/* Headline Metrics */}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4 max-w-3xl">
+          {overview.headlineMetrics.map((metric) => (
+            <FinanceHeadlineCard key={metric.key} metric={metric} />
+          ))}
+        </div>
         {/* Date Inputs */}
-        <div className="grid max-w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:w-[420px] xl:flex-none">
+        <div className="grid justify-end max-w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:w-[420px] xl:flex-none">
           <DateInputField
             label="Start Date"
             value={dateRange.start}
@@ -580,7 +586,7 @@ export default function FinancesPage() {
               setLedgerPage(1);
               setDateRange((current) => ({ ...current, start: value }));
             }}
-            labelClassName="text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500"
+            labelClassName="text-xs font-semibold text-gray-500"
           />
           <DateInputField
             label="End Date"
@@ -589,30 +595,25 @@ export default function FinancesPage() {
               setLedgerPage(1);
               setDateRange((current) => ({ ...current, end: value }));
             }}
-            labelClassName="text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500"
+            labelClassName="text-xs font-semibold text-gray-500"
           />
         </div>
       </div>
 
-      {/* Headline Metrics */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {overview.headlineMetrics.map((metric) => (
-          <FinanceHeadlineCard key={metric.key} metric={metric} />
-        ))}
-      </div>
-
       {/* Left side */}
-      <div className="grid grid-cols-1 gap-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(440px,1fr)]">
-        <div className="admin-panel p-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-            <h2 className="text-base font-semibold text-gray-900">Revenue vs. Disbursements</h2>
-            <div className="rounded-2xl bg-gray-50 px-3 py-2 text-xs text-gray-600">
+      <div className="grid grid-cols-1 gap-2 xl:grid-cols-[minmax(0,2.4fr)_minmax(480px,1fr)]">
+        <div className="px-4">
+          <div className="flex flex-col gap-0">
+            <h2 className="text-base font-semibold text-gray-900">
+              Revenue vs. Disbursements from {formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}
+            </h2>
+            <div className="rounded-2xl bg-gray-50 py-2 text-xs text-gray-600">
               Revenue {revenueMetric ? formatCompactMoney(revenueMetric.currentValue) : '0'} • Disbursed {disbursementMetric ? formatCompactMoney(disbursementMetric.currentValue) : '0'}
             </div>
           </div>
 
           {/* Chart */}
-          <div className="mt-6 h-[320px]">
+          <div className="mt-4 h-[360px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trendSeries} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
@@ -659,8 +660,9 @@ export default function FinancesPage() {
             </ResponsiveContainer>
           </div>
         </div>
-
-        <div className="admin-panel p-4">
+        
+        {/* Pie */}
+        <div className="pl-4">
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <h2 className="text-base font-semibold text-gray-900">Earnings Composition</h2>
@@ -682,7 +684,7 @@ export default function FinancesPage() {
               />
 
             {chartMode === 'revenueTypes' ? (
-              <div className="max-w-[220px]">
+              <div className="max-w-[280px]">
                 {/* <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500">Revenue View</span> */}
                 <SelectorMenu
                   menuRef={revenueViewMenu.menuRef}
@@ -703,9 +705,9 @@ export default function FinancesPage() {
           </div>
           
           {/* Pie Chart Section */}
-          <div className="mt-0 grid grid-cols-1 gap-12 md:min-h-[320px] md:grid-cols-[220px_minmax(0,1fr)] md:items-center">
+          <div className="mt-0 grid grid-cols-1 gap-12 md:min-h-[360px] md:grid-cols-[220px_minmax(0,1fr)] md:items-center">
             <div
-              className={`relative mx-auto h-[260px] w-full max-w-[220px] ${pieState.clickable ? 'cursor-pointer' : ''}`}
+              className={`relative mx-auto h-[260px] w-full max-w-[240px] ${pieState.clickable ? 'cursor-pointer' : ''}`}
               onClick={() => {
                 if (chartMode === 'discountsBreakdown') {
                   setDiscountView((current) => (current === 'amount' ? 'count' : 'amount'));
@@ -973,7 +975,7 @@ export default function FinancesPage() {
                               <div>{new Date(item.createdAt).toLocaleDateString()}</div>
                               <div className="mt-1 text-[11px] text-gray-400">{new Date(item.createdAt).toLocaleTimeString()}</div>
                             </td>
-                            <td className="px-4 py-4 align-top">
+                            <td className="px-4 py-2 align-top">
                               <div className="text-sm font-semibold text-gray-900">{item.subject}</div>
                               {item.detail ? <div className="mt-1 max-w-[340px] text-xs text-gray-500">{item.detail}</div> : null}
                               {item.reference ? <div className="mt-1 text-[11px] text-gray-400">Ref: {item.reference}</div> : null}

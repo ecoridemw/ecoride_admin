@@ -156,7 +156,7 @@ export default function DriversPage() {
         
       <div className="flex flex-col gap-4">
         {/* Tabs */}
-        <div className="mb-4 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
+        <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
           <ScrollableTabNav
             className="flex-1"
             items={tabs}
@@ -252,20 +252,20 @@ export default function DriversPage() {
       )} */}
 
 
-      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-2 mb-4">
-        <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
+      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-2 mb-0 max-w-xl">
+        <div className="flex min-h-[50px] flex-col justify-center px-4 pt-4">
           <div className="ecoride-data-label">Total Drivers</div>
           <div className="ecoride-data-value">{stats?.totalDrivers ?? '—'}</div>
         </div>
-        <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
+        <div className="flex min-h-[50px] flex-col justify-center px-4 pt-4">
           <div className="ecoride-data-label">Active Drivers</div>
           <div className="ecoride-data-value">{stats?.activeDrivers ?? '—'}</div>
         </div>
-        <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
+        <div className="flex min-h-[50px] flex-col justify-center px-4 pt-4">
           <div className="ecoride-data-label">Online Drivers</div>
           <div className="ecoride-data-value">{stats?.onlineDrivers ?? '—'}</div>
         </div>
-        <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
+        <div className="flex min-h-[50px] flex-col justify-center px-4 pt-4">
           <div className="ecoride-data-label">On Trip</div>
           <div className="ecoride-data-value">{stats?.onTripDrivers ?? '—'}</div>
         </div>
@@ -437,7 +437,7 @@ export default function DriversPage() {
                     {data?.drivers.map((driver) => (
                       <tr key={driver.id} className="hover:bg-gray-50">
                         {/* Driver */}
-                        <td className="w-[360px] p-4 whitespace-nowrap">
+                        <td className="w-[360px] px-4 py-2 whitespace-nowrap">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
                               {driver.profilePictureUrl ? (
@@ -460,19 +460,19 @@ export default function DriversPage() {
                           </div>
                         </td>
                         {/* License */}
-                        <td className="w-[160px] p-4 whitespace-nowrap text-xs text-gray-500 font-mono">{driver.licenseNumber}</td>
+                        <td className="w-[160px] px-4 py-2 whitespace-nowrap text-xs text-gray-500 font-mono">{driver.licenseNumber}</td>
                         {/* Status */}
-                        <td className="w-[90px] p-4 whitespace-nowrap">
+                        <td className="w-[90px] px-4 py-2 whitespace-nowrap">
                           {driver.isActive && <span className={`badge ${getStatusBadge(driver.status)}`}>{firstLetterUpper(driver.status)}</span>}
                           {!driver.isActive && <span className="badge badge-red ml-2">Inactive</span>}
                         </td>
                         {/* Corporate */}
-                        <td className="w-[90px] p-4 whitespace-nowrap">
+                        <td className="w-[90px] px-4 py-2 whitespace-nowrap">
                           {driver.isActive && <span className={`badge ${getCorporateBadge(driver.isCorporateDriver)}`}>{driver.isCorporateDriver ? 'Corporate' : 'Individual'}</span>}
                           {!driver.isActive && <span className="badge badge-red ml-2">Inactive</span>}
                         </td>
                         {/* Rating */}
-                        <td className="w-[90px] p-4 whitespace-nowrap">
+                        <td className="w-[90px] px-4 py-2 whitespace-nowrap">
                           <div className="flex items-center gap-1">
                             <svg className="w-4 h-4 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
                               <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
@@ -481,11 +481,11 @@ export default function DriversPage() {
                           </div>
                         </td>
                         {/* Total Trips */}
-                        <td className="w-[70px] p-4 whitespace-nowrap text-xs text-gray-500">{driver.totalTrips}</td>
+                        <td className="w-[70px] px-4 py-2 whitespace-nowrap text-xs text-gray-500">{driver.totalTrips}</td>
                         {/* Vehicle Count */}
-                        <td className="w-[80px] p-4 whitespace-nowrap text-xs text-gray-500">{driver.vehicleCount}</td>
+                        <td className="w-[80px] px-4 py-2 whitespace-nowrap text-xs text-gray-500">{driver.vehicleCount}</td>
                         {/* Actions */}
-                        <td className="w-[130px] p-4 whitespace-nowrap text-right">
+                        <td className="w-[130px] px-4 py-2 whitespace-nowrap text-right">
                           <div className="flex items-center justify-end gap-2">
                             <Link
                               to={`/drivers/${driver.id}`}

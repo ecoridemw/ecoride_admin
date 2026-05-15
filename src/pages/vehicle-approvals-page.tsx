@@ -206,8 +206,12 @@ export default function VehicleApprovalsPage() {
     <div className="space-y-4">
       {/* Header */}
       <div>
-        <h1 className="ecoride-header">Vehicle Requests</h1>
-        <p className="text-xs text-gray-600">Review and approve driver vehicle additions, updates, and removals</p>
+        <h1 className="ecoride-header">
+          Vehicle Requests
+        </h1>
+        <p className="text-xs text-gray-600">
+          Review and approve driver vehicle additions, updates, and removals
+        </p>
       </div>
 
       {/* Tabs */}

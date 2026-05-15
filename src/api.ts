@@ -2033,6 +2033,11 @@ export interface InviteDriversToMeetingRequest {
   sendNotifications?: boolean;
 }
 
+export interface RemoveDriversFromMeetingRequest {
+  driverIds: string[];
+  sendNotifications?: boolean;
+}
+
 export interface PendingDriverInfo {
   driverId: string;
   userId: string;
@@ -2181,6 +2186,38 @@ export async function deleteVerificationMeeting(meetingId: string): Promise<void
 export async function inviteDriversToMeeting(meetingId: string, request: InviteDriversToMeetingRequest): Promise<VerificationMeetingResponse> {
   const res = await api.post<VerificationMeetingResponse>(`/admin/verification-meetings/${meetingId}/invite`, request);
   return res.data;
+}
+
+export async function removeDriversFromMeeting(
+  meetingId: string,
+  request: RemoveDriversFromMeetingRequest,
+): Promise<VerificationMeetingResponse> {
+  try {
+    const res = await api.delete<VerificationMeetingResponse>(`/admin/verification-meetings/${meetingId}/invite`, {
+      data: request,
+    });
+    return res.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status;
+      if (status === 404 || status === 405) {
+        try {
+          const fallback = await api.post<VerificationMeetingResponse>(`/admin/verification-meetings/${meetingId}/invite/remove`, request);
+          return fallback.data;
+        } catch (fallbackError) {
+          if (axios.isAxiosError(fallbackError)) {
+            const fallbackStatus = fallbackError.response?.status;
+            if (fallbackStatus === 404 || fallbackStatus === 405) {
+              throw new Error('Removing invitees is not supported by the current backend API.');
+            }
+          }
+          throw fallbackError;
+        }
+      }
+    }
+
+    throw error;
+  }
 }
 
 export async function getPendingDriversForMeeting(): Promise<PendingDriversForMeetingResponse> {
