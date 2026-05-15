@@ -629,7 +629,7 @@ export default function PendingDriversPage() {
                     </div>
                     <div>
                       <p className="admin-mobile-stat-label">Registered</p>
-                      <p className="admin-mobile-stat-value font-medium">{driver.registeredAtSast || formatDateTime(driver.createdAt)}</p>
+                      <p className="admin-mobile-stat-value font-mono">{driver.registeredAtSast || formatDateTime(driver.createdAt)}</p>
                     </div>
                   </div>
 
@@ -754,7 +754,7 @@ export default function PendingDriversPage() {
                             </div>
                             <div className="lg:col-span-2">
                               <span className="text-gray-500">Registered:</span>{' '}
-                              <span className="font-medium text-gray-900">{driver.registeredAtSast || formatDateTime(driver.createdAt)}</span>
+                              <span className="font-mono text-gray-900">{driver.registeredAtSast || formatDateTime(driver.createdAt)}</span>
                             </div>
                           </div>
                           <div className="mt-3 flex flex-wrap items-center gap-2">

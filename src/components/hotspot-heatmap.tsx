@@ -20,12 +20,13 @@ interface CityConfig {
   zoom: number;
 }
 
-const CITY_CONFIGS: CityConfig[] = [
-  { key: 'blantyre',  label: 'Blantyre',  center: [-15.786, 35.005], zoom: 13 },
-  { key: 'lilongwe',  label: 'Lilongwe',  center: [-13.962, 33.779], zoom: 13 },
-  { key: 'zomba',     label: 'Zomba',     center: [-15.386, 35.338], zoom: 14 },
-  { key: 'mzuzu',     label: 'Mzuzu',     center: [-11.455, 34.018], zoom: 14 },
-  { key: 'mangochi',  label: 'Mangochi',  center: [-14.479, 35.264], zoom: 14 },
+// cityConfigs is used for both rendering city toggle buttons and as the source of truth for map fly-to centers/zooms.
+const cityConfigs: CityConfig[] = [
+  { key: 'blantyre', label: 'Blantyre', center: [-15.786, 35.005], zoom: 13 },
+  { key: 'lilongwe', label: 'Lilongwe', center: [-13.962, 33.779], zoom: 13 },
+  { key: 'zomba', label: 'Zomba', center: [-15.386, 35.338], zoom: 14 },
+  { key: 'mzuzu', label: 'Mzuzu', center: [-11.455, 34.018], zoom: 14 },
+  { key: 'mangochi', label: 'Mangochi', center: [-14.479, 35.264], zoom: 14 },
 ];
 
 // Convert H3 boundary from backend to Leaflet positions.
@@ -50,6 +51,7 @@ function FlyToCity({ city }: { city: CityConfig }) {
   return null;
 }
 
+// The main component? no this is a data shape fro the component builder
 interface HotspotHeatmapProps {
   className?: string;
   defaultCenter?: [number, number];
@@ -57,13 +59,13 @@ interface HotspotHeatmapProps {
 }
 
 const hotspotMetricOptions = [
-  { value: 'weighted_demand',       label: 'Weighted Demand' },
-  { value: 'completed_ride_count',  label: 'Completed Rides' },
+  { value: 'weighted_demand', label: 'Weighted Demand' },
+  { value: 'completed_ride_count', label: 'Completed Rides' },
   { value: 'estimate_intent_count', label: 'Estimate Intents' },
-  { value: 'total_earnings',        label: 'Total Earnings' },
-  { value: 'total_km',              label: 'Total Distance' },
-  { value: 'avg_earnings',          label: 'Avg Earnings' },
-  { value: 'avg_km',                label: 'Avg Distance' },
+  { value: 'total_earnings', label: 'Total Earnings' },
+  { value: 'total_km', label: 'Total Distance' },
+  { value: 'avg_earnings', label: 'Avg Earnings' },
+  { value: 'avg_km', label: 'Avg Distance' },
 ];
 
 const hotspotResolutionOptions = [
@@ -282,15 +284,15 @@ export default function HotspotHeatmap({
 
       {/* City Toggle */}
       <div className="px-4 pt-2 pb-3 flex items-center gap-2 flex-wrap">
-        <span className="text-xs font-medium text-gray-500 mr-0">City:</span>
-        {CITY_CONFIGS.map((city) => (
+        <span className="block text-xs font-medium text-gray-700 mr-0">City:</span>
+        {cityConfigs.map((city) => (
           <button
             key={city.key}
             onClick={() => setSelectedCity(city.key)}
             className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
               selectedCity === city.key
                 ? 'bg-primary-600 text-white shadow-sm'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-white dark:border-gray-700'
             }`}
           >
             {city.label}
@@ -353,7 +355,7 @@ export default function HotspotHeatmap({
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           {/* Fly to city whenever selectedCity changes */}
-          <FlyToCity city={CITY_CONFIGS.find(c => c.key === selectedCity)!} />
+          <FlyToCity city={cityConfigs.find(c => c.key === selectedCity)!} />
 
           {/* Render hexagons — skip cells where backend failed to compute a boundary */}
           {data?.hexagons?.map((hex) => {

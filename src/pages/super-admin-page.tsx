@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { getAdminUsers } from '../api';
 import { ResponsiveDataSurface, SelectorMenu } from '../components';
 import { useAuth } from '../context/auth-context';
@@ -86,6 +86,8 @@ export default function SuperAdminPage() {
     return <Navigate to="/" replace />;
   }
 
+  const navigate = useNavigate();
+
   const adminRoleFilterLabel = adminRoleFilterOptions.find((option) => option.value === (query.adminRole ?? ''))?.label ?? 'All admin tiers';
 
   const handleSearch = (event: React.FormEvent) => {
@@ -115,6 +117,7 @@ export default function SuperAdminPage() {
 
   return (
     <div>
+      {/* Header div */}
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="ecoride-header">Super Admin</h1>
@@ -122,12 +125,18 @@ export default function SuperAdminPage() {
             Review super admins, admins, fleet managers, and corporate admins. This directory is read-only for now.
           </p>
         </div>
-        <Link to="/grant-admin" className="btn-green flex items-center gap-2">
-          <EcorideAddIcon sx={{ fontSize: 20 }} />
-          Grant Admin Access
-        </Link>
       </div>
 
+      {/* BTN */}
+      <button 
+        onClick={() => navigate("/grant-admin")} 
+        className="btn-green flex items-center gap-2 mb-4"
+      >
+        <EcorideAddIcon sx={{ fontSize: 20 }} />
+        Grant Admin Access
+      </button>
+
+      {/* Search & Filter */}
       <div className="mb-4 w-full flex">
         <div className="flex flex-col md:flex-row gap-2 w-full">
           <form onSubmit={handleSearch} className="w-full md:w-3/4 lg:w-3/4">

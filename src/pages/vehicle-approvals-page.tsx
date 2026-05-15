@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { getDriver, getVehicleRequests, reviewVehicleRequest } from '../api';
 import { DateInputField, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
@@ -152,6 +152,8 @@ export default function VehicleApprovalsPage() {
 
   const currentRequests = activeTab === 'pending' ? pendingRequests : reviewedRequests;
 
+  const navigate = useNavigate();
+
   const filteredRequests = useMemo(() => {
     const source = currentRequests ?? [];
     const term = searchTerm.trim().toLowerCase();
@@ -201,7 +203,7 @@ export default function VehicleApprovalsPage() {
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       {/* Header */}
       <div>
         <h1 className="ecoride-header">Vehicle Requests</h1>
@@ -210,7 +212,7 @@ export default function VehicleApprovalsPage() {
 
       {/* Tabs */}
       <ScrollableTabNav
-        className="mb-4"
+        className="mb-2 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between"
         items={tabs}
         activeValue={activeTab}
         onChange={setActiveTab}
@@ -327,25 +329,27 @@ export default function VehicleApprovalsPage() {
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-start justify-between gap-3">
+                  {/* Header */}
+                  <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
+                      {/* Name */}
                       <button
                         type="button"
                         onClick={() => setContextDriverId(request.driverId)}
-                        className="text-left text-lg font-semibold text-gray-900 underline decoration-transparent transition hover:text-accent-700 hover:decoration-accent-400"
+                        className="text-left mt-1 text-sm font-semibold text-gray-900 underline decoration-transparent transition hover:text-accent-700 hover:decoration-accent-400"
                       >
                         {request.driverName || 'Unknown Driver'}
                       </button>
-                      <p className="text-xs text-gray-600">
+                      <p className="text-xs mt-1 text-gray-600">
                         Submitted {formatDate(request.createdAt)}
                       </p>
                     </div>
-                    <Link
+                    {/* <Link
                       to={`/drivers/${request.driverId}`}
                       className="text-xs font-medium text-accent-700 hover:text-accent-900"
                     >
                       Open driver record
-                    </Link>
+                    </Link> */}
                   </div>
 
                   {/* Notes — always visible */}
@@ -373,6 +377,13 @@ export default function VehicleApprovalsPage() {
                       className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
                     >
                       {expandedRequestId === request.id ? 'Hide details' : 'View details'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/drivers/${request.driverId}`)}
+                      className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                    >
+                      Open Driver Record
                     </button>
                   </div>
 
@@ -597,13 +608,14 @@ export default function VehicleApprovalsPage() {
       )}
 
       {/*  Scheduling panel */}
-      {inspectionTarget && (
+      {inspectionTarget && createPortal(
         <SchedulingPanel
           driverIds={[inspectionTarget.driverId]}
           driverNames={inspectionTarget.driverName ? [inspectionTarget.driverName] : undefined}
           onClose={() => setInspectionTarget(null)}
           onScheduled={() => setInspectionTarget(null)}
-        />
+        />,
+        document.body
       )}
 
       {/*  The actual modal */}

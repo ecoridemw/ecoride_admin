@@ -460,7 +460,7 @@ export default function DriversPage() {
                           </div>
                         </td>
                         {/* License */}
-                        <td className="w-[160px] p-4 whitespace-nowrap text-xs text-gray-500">{driver.licenseNumber}</td>
+                        <td className="w-[160px] p-4 whitespace-nowrap text-xs text-gray-500 font-mono">{driver.licenseNumber}</td>
                         {/* Status */}
                         <td className="w-[90px] p-4 whitespace-nowrap">
                           {driver.isActive && <span className={`badge ${getStatusBadge(driver.status)}`}>{firstLetterUpper(driver.status)}</span>}

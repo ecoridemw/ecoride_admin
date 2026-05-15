@@ -1785,6 +1785,7 @@ export interface PendingPricingRuleChange {
 export interface ConfirmSystemChangesRequest {
   configChanges: PendingSystemConfigurationChange[];
   pricingRuleChanges: PendingPricingRuleChange[];
+  sendEmailNotification?: boolean;
 }
 
 export interface ConfirmSystemChangesResponse {
@@ -1794,7 +1795,9 @@ export interface ConfirmSystemChangesResponse {
   conflictCount: number;
   conflicts: string[];
   appliedSummaries: string[];
+  emailNotificationRequested: boolean;
   emailNotificationSent: boolean;
+  adminHubNotificationSent: boolean;
   emailRecipients: string[];
 }
 
@@ -1970,11 +1973,14 @@ export interface VerificationMeetingResponse {
   scheduledByAdminName: string | null;
   meetingDate: string;   // "yyyy-MM-dd"
   meetingTime: string;   // "HH:mm:ss"
+  meetingEndTime: string;   // "HH:mm:ss"
   locationName: string;
   locationAddress: string | null;
+  inspectionReason: string;
   locationLatitude: number | null;
   locationLongitude: number | null;
   notes: string | null;
+  driverNotificationChannel: 'push' | 'email';
   status: string;
   maxCapacity: number | null;
   invitedCount: number;
@@ -1995,11 +2001,14 @@ export interface VerificationMeetingsListResponse {
 export interface CreateVerificationMeetingRequest {
   meetingDate: string;  // "yyyy-MM-dd"
   meetingTime: string;  // "HH:mm"
+  meetingEndTime?: string;  // "HH:mm"
   locationName: string;
   locationAddress?: string;
+  inspectionReason?: string;
   locationLatitude?: number;
   locationLongitude?: number;
   notes?: string;
+  driverNotificationChannel?: 'push' | 'email';
   maxCapacity?: number;
   driverIds?: string[];
 }
@@ -2007,11 +2016,14 @@ export interface CreateVerificationMeetingRequest {
 export interface UpdateVerificationMeetingRequest {
   meetingDate?: string;
   meetingTime?: string;
+  meetingEndTime?: string;
   locationName?: string;
   locationAddress?: string;
+  inspectionReason?: string;
   locationLatitude?: number;
   locationLongitude?: number;
   notes?: string;
+  driverNotificationChannel?: 'push' | 'email';
   status?: string;
   maxCapacity?: number;
 }
@@ -2021,8 +2033,119 @@ export interface InviteDriversToMeetingRequest {
   sendNotifications?: boolean;
 }
 
+export interface PendingDriverInfo {
+  driverId: string;
+  userId: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  approvalStatus: string;
+  registeredAt: string;
+  daysPending: number;
+  alreadyInvited: boolean;
+  lastMeetingInvitedTo: string | null;
+}
+
+export interface PendingDriversForMeetingResponse {
+  drivers: PendingDriverInfo[];
+  totalCount: number;
+}
+
+export interface AdminCalendarEventResponse {
+  id: string;
+  sourceId: string;
+  eventType: string;
+  title: string;
+  subtitle: string | null;
+  status: string;
+  colorToken: 'amber' | 'green' | 'red' | 'blue' | string;
+  startAt: string;
+  endAt: string;
+  locationName: string;
+  locationAddress: string | null;
+  inspectionReason: string | null;
+  scheduledByAdminName: string | null;
+  driverNotificationChannel: 'push' | 'email' | null;
+  invitedCount: number;
+  confirmedCount: number;
+  attendedCount: number;
+  canEdit: boolean;
+}
+
+export interface AdminCalendarRangeResponse {
+  fromDate: string;
+  toDate: string;
+  events: AdminCalendarEventResponse[];
+}
+
+export interface AdminCalendarUpcomingResponse {
+  limit: number;
+  items: AdminCalendarEventResponse[];
+}
+
+export interface AdminCalendarTaskWatcherResponse {
+  adminUserId: string;
+  displayName: string;
+  email: string | null;
+  adminRole: string | null;
+}
+
+export interface AdminCalendarTaskResponse {
+  id: string;
+  createdByAdminId: string;
+  createdByAdminName: string;
+  ownerAdminId: string;
+  ownerAdminName: string;
+  title: string;
+  description: string | null;
+  startAt: string;
+  endAt: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  canEdit: boolean;
+  watchers: AdminCalendarTaskWatcherResponse[];
+}
+
+export interface CreateAdminCalendarTaskRequest {
+  title: string;
+  description?: string;
+  startAt: string;
+  endAt: string;
+  ownerAdminId: string;
+  watcherAdminIds?: string[];
+  status?: string;
+}
+
+export interface UpdateAdminCalendarTaskRequest {
+  title?: string;
+  description?: string;
+  startAt?: string;
+  endAt?: string;
+  ownerAdminId?: string;
+  watcherAdminIds?: string[];
+  status?: string;
+}
+
+function normalizeVerificationMeetingTime(meetingTime?: string): string | undefined {
+  if (!meetingTime) {
+    return meetingTime;
+  }
+
+  const trimmed = meetingTime.trim();
+  if (/^\d{2}:\d{2}$/.test(trimmed)) {
+    return `${trimmed}:00`;
+  }
+
+  return trimmed;
+}
+
 export async function createVerificationMeeting(request: CreateVerificationMeetingRequest): Promise<VerificationMeetingResponse> {
-  const res = await api.post<VerificationMeetingResponse>('/admin/verification-meetings', request);
+  const res = await api.post<VerificationMeetingResponse>('/admin/verification-meetings', {
+    ...request,
+    meetingTime: normalizeVerificationMeetingTime(request.meetingTime) ?? request.meetingTime,
+    meetingEndTime: normalizeVerificationMeetingTime(request.meetingEndTime) ?? request.meetingEndTime,
+  });
   return res.data;
 }
 
@@ -2043,7 +2166,11 @@ export async function getVerificationMeetings(params: {
 }
 
 export async function updateVerificationMeeting(meetingId: string, request: UpdateVerificationMeetingRequest): Promise<VerificationMeetingResponse> {
-  const res = await api.patch<VerificationMeetingResponse>(`/admin/verification-meetings/${meetingId}`, request);
+  const res = await api.patch<VerificationMeetingResponse>(`/admin/verification-meetings/${meetingId}`, {
+    ...request,
+    meetingTime: normalizeVerificationMeetingTime(request.meetingTime),
+    meetingEndTime: normalizeVerificationMeetingTime(request.meetingEndTime),
+  });
   return res.data;
 }
 
@@ -2053,6 +2180,40 @@ export async function deleteVerificationMeeting(meetingId: string): Promise<void
 
 export async function inviteDriversToMeeting(meetingId: string, request: InviteDriversToMeetingRequest): Promise<VerificationMeetingResponse> {
   const res = await api.post<VerificationMeetingResponse>(`/admin/verification-meetings/${meetingId}/invite`, request);
+  return res.data;
+}
+
+export async function getPendingDriversForMeeting(): Promise<PendingDriversForMeetingResponse> {
+  const res = await api.get<PendingDriversForMeetingResponse>('/admin/verification-meetings/pending-drivers');
+  return res.data;
+}
+
+export async function getAdminCalendarRange(params: {
+  fromDate: string;
+  toDate: string;
+  status?: string;
+}): Promise<AdminCalendarRangeResponse> {
+  const res = await api.get<AdminCalendarRangeResponse>('/admin/calendar/events', { params });
+  return res.data;
+}
+
+export async function getAdminCalendarUpcoming(params: { limit?: number } = {}): Promise<AdminCalendarUpcomingResponse> {
+  const res = await api.get<AdminCalendarUpcomingResponse>('/admin/calendar/upcoming', { params });
+  return res.data;
+}
+
+export async function createAdminCalendarTask(request: CreateAdminCalendarTaskRequest): Promise<AdminCalendarTaskResponse> {
+  const res = await api.post<AdminCalendarTaskResponse>('/admin/calendar/tasks', request);
+  return res.data;
+}
+
+export async function getAdminCalendarTask(taskId: string): Promise<AdminCalendarTaskResponse> {
+  const res = await api.get<AdminCalendarTaskResponse>(`/admin/calendar/tasks/${taskId}`);
+  return res.data;
+}
+
+export async function updateAdminCalendarTask(taskId: string, request: UpdateAdminCalendarTaskRequest): Promise<AdminCalendarTaskResponse> {
+  const res = await api.patch<AdminCalendarTaskResponse>(`/admin/calendar/tasks/${taskId}`, request);
   return res.data;
 }
 

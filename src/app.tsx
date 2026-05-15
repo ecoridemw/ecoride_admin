@@ -6,6 +6,7 @@ import Layout from './components/layout';
 import LoginPage from './pages/login-page';
 import ForgotPasswordPage from './pages/forgot-password-page';
 import DashboardPage from './pages/dashboard-page';
+import CalendarPage from './pages/calendar-page';
 import DriversPage from './pages/drivers-page';
 import DeactivatedDriversPage from './pages/deactivated-drivers-page';
 import DriverDetailPage from './pages/driver-detail-page';
@@ -80,6 +81,7 @@ function AppRoutes() {
         }
       >
         <Route index element={<RoleBasedDashboard />} />
+        <Route path="calendar" element={<CalendarPage />} />
         <Route path="account" element={<AccountSettingsPage />} />
         <Route path="pending-approvals" element={<PendingDriversPage />} />
         <Route path="drivers" element={<DriversPage />} />

@@ -1,6 +1,6 @@
 # Ecoride Admin Portal README
 
-[![Version](https://img.shields.io/badge/version-0.9.4.0-blue)](https://github.com/computemore/ecoride/releases/tag/0.9.4.0)
+[![Version](https://img.shields.io/badge/version-0.9.4.1-blue)](https://github.com/computemore/ecoride/releases/tag/0.9.4.1)
 [![TypeScript](https://img.shields.io/badge/TypeScript-4.9-blue)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-blue)](https://reactjs.org/)
 [![Vite](https://img.shields.io/badge/Vite-4.0-blue)](https://vitejs.dev/)
@@ -62,6 +62,18 @@ This portal allows administrators to:
 ### Development
 
 ```bash
+# always remove first npm and isntall latest version even if they break the app, as the world is evolving quickly
+npm install -D vite@latest typescript@latest
+rm -rv "node_modules" "package-lock.json"
+npm install
+npm audit fix --force
+
+# then run the dev server
+npm run dev
+# App runs at http://localhost:3000
+```
+
+```pwsh
 # always remove first npm and isntall latest version even if they break the app, as the world is evolving quickly
 npm install -D vite@latest
 Remove-Item -Path "node_modules", "package-lock.json" -Force -Recurse
@@ -150,4 +162,4 @@ Only users with the `admin` role can access the admin API endpoints. With the mu
 
 Check the [CHANGELOG.md](./CHANGELOG.md) for the latest updates and release notes. The current version of the Ecoride Driver Admin Portal is:
 
-- **v0.9.4.0** (April 15, 2026) from [CHANGELOG.md](./CHANGELOG.md).
+- **v0.9.4.1** (April 15, 2026) from [CHANGELOG.md](./CHANGELOG.md).

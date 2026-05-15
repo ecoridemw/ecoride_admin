@@ -13,7 +13,7 @@ import { toUpperCase } from '../utils/input-formatters';
 import { LICENSE_PLATE_COLOR_OPTIONS, PASSENGER_CAPACITY_OPTIONS, VEHICLE_TYPE_OPTIONS } from '../utils/selector-options';
 import { VEHICLE_COLORS } from '../utils/vehicle-colors';
 
-const PLATE_COLOR_LOOKUP: Record<string, string> = {
+const plateColorLookup: Record<string, string> = {
   black: '#111827',
   white: '#ffffff',
   red: '#dc2626',
@@ -21,7 +21,7 @@ const PLATE_COLOR_LOOKUP: Record<string, string> = {
   yellow: '#facc15',
 };
 
-const KNOWN_PLATE_COLOR_PAIRS: Record<string, [string, string]> = {
+const knownPlateColorPairs: Record<string, [string, string]> = {
   blackyellow: ['black', 'yellow'],
   blackwhite: ['black', 'white'],
   redwhite: ['red', 'white'],
@@ -31,7 +31,7 @@ const KNOWN_PLATE_COLOR_PAIRS: Record<string, [string, string]> = {
 // Logic to parse license plate color input and determine appropriate colors for display on the driver report PDF
 function parsePlateColorToken(token?: string | null) {
   if (!token) return null;
-  return PLATE_COLOR_LOOKUP[token.trim().toLowerCase()] ?? null;
+  return plateColorLookup[token.trim().toLowerCase()] ?? null;
 }
 
 // Logic to handle various formats of license plate color input
@@ -40,8 +40,8 @@ function getPlateColorTokens(raw?: string | null): [string, string] | null {
   if (!normalized) return null;
 
   const compact = normalized.replace(/[^a-z]/g, '');
-  if (KNOWN_PLATE_COLOR_PAIRS[compact]) {
-    return KNOWN_PLATE_COLOR_PAIRS[compact];
+  if (knownPlateColorPairs[compact]) {
+    return knownPlateColorPairs[compact];
   }
 
   const separated = normalized.split(/[\s/|,_-]+/).filter(Boolean);
@@ -56,8 +56,8 @@ function getPlateColorTokens(raw?: string | null): [string, string] | null {
 // for the license plate display on the driver report PDF
 function getLicensePlatePalette(raw?: string | null) {
   const tokens = getPlateColorTokens(raw);
-  const borderAndTextColor = parsePlateColorToken(tokens?.[0]) ?? PLATE_COLOR_LOOKUP.black;
-  const backgroundColor = parsePlateColorToken(tokens?.[1]) ?? PLATE_COLOR_LOOKUP.yellow;
+  const borderAndTextColor = parsePlateColorToken(tokens?.[0]) ?? plateColorLookup.black;
+  const backgroundColor = parsePlateColorToken(tokens?.[1]) ?? plateColorLookup.yellow;
 
   return {
     backgroundColor,
@@ -1094,16 +1094,16 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
 
         {/* Compliance Status Banner */}
         {vehicle.complianceStatus && vehicle.complianceStatus !== 'compliant' && (
-          <div className={`mt-3 px-3 py-2 rounded text-base font-medium ${
+          <div className={`mt-3 px-3 py-2 rounded text-sm font-medium ${
             vehicle.complianceStatus === 'documents_expired' 
               ? 'bg-red-100 text-red-700' 
               : vehicle.complianceStatus === 'documents_expiring'
               ? 'bg-amber-100 text-amber-700'
               : 'bg-red-100 text-red-700'
           }`}>
-            {vehicle.complianceStatus === 'documents_expired' && '⚠️  Documents expired - Driver cannot go online'}
-            {vehicle.complianceStatus === 'documents_expiring' && '⏰  Documents expiring soon - Renewal required'}
-            {vehicle.complianceStatus === 'pending_documents' && '📄  Documents pending review or missing'}
+            {vehicle.complianceStatus === 'documents_expired' && '⚠️ Documents expired - Driver cannot go online'}
+            {vehicle.complianceStatus === 'documents_expiring' && '⏰ Documents expiring soon - Renewal required'}
+            {vehicle.complianceStatus === 'pending_documents' && '📄 Documents pending review or missing'}
           </div>
         )}
       </div>

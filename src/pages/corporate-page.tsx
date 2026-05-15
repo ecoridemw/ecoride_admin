@@ -492,7 +492,7 @@ export default function CorporatePage() {
                     {/* Status pill */}
                     <td className="p-4 whitespace-nowrap">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                           company.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
                         }`}
                       >

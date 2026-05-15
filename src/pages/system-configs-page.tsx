@@ -138,6 +138,7 @@ export default function SystemConfigsPage() {
   const configKeyMenu = useDropdownMenu();
 
   const [activeTab, setActiveTab] = useState<TabType>('configs');
+  const [sendEmailNotification, setSendEmailNotification] = useState(false);
 
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
   const [editingConfig, setEditingConfig] = useState<SystemConfiguration | null>(null);
@@ -223,6 +224,7 @@ export default function SystemConfigsPage() {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.configs.pricing });
       setPendingConfigChanges([]);
       setPendingPricingChanges([]);
+      setSendEmailNotification(false);
     },
   });
 
@@ -359,6 +361,7 @@ export default function SystemConfigsPage() {
     const payload: ConfirmSystemChangesRequest = {
       configChanges: pendingConfigChanges,
       pricingRuleChanges: pendingPricingChanges.map(({ localKey: _localKey, ...rest }) => rest as PendingPricingRuleChange),
+      sendEmailNotification,
     };
 
     confirmChangesMutation.mutate(payload);
@@ -470,22 +473,29 @@ export default function SystemConfigsPage() {
           <h1 className="ecoride-header">System Configurations</h1>
           <p className="text-xs text-gray-600">Manage system-wide settings and pricing rules</p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="px-3 py-1 text-xs font-bold text-gray-700">Pending Changes: {pendingTotal}</span>
-          <button
-            type="button"
-            onClick={confirmPendingChanges}
-            disabled={pendingTotal === 0 || confirmChangesMutation.isPending}
-            className="btn-green disabled:opacity-50"
-          >
-            {confirmChangesMutation.isPending ? 'Confirming...' : 'Confirm Changes'}
-          </button>
+        <div className="flex flex-col items-end gap-3">
         </div>
       </div>
+
+      {/* <div className="mb-4 rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-xs text-slate-600 shadow-sm">
+        AdminHub notifications are always sent after a successful confirmation. Email is optional and defaults to off.
+      </div> */}
 
       {confirmChangesMutation.isError ? (
         <div className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
           Failed to confirm pending changes.
+        </div>
+      ) : null}
+
+      {confirmChangesMutation.isSuccess && confirmChangesMutation.data ? (
+        <div className="mb-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">
+          Applied {confirmChangesMutation.data.appliedSummaries.length} staged change{confirmChangesMutation.data.appliedSummaries.length === 1 ? '' : 's'}.
+          {confirmChangesMutation.data.adminHubNotificationSent ? ' Admin notification sent.' : ' Admin notification could not be sent.'}
+          {confirmChangesMutation.data.emailNotificationRequested
+            ? confirmChangesMutation.data.emailNotificationSent
+              ? ` Email sent to ${confirmChangesMutation.data.emailRecipients.length} recipient${confirmChangesMutation.data.emailRecipients.length === 1 ? '' : 's'}.`
+              : ' Email was requested but not sent.'
+            : ' Email not requested.'}
         </div>
       ) : null}
 
@@ -499,7 +509,7 @@ export default function SystemConfigsPage() {
 
       {activeTab === 'configs' && (
         <div>
-          <div className="mb-4 flex justify-start">
+          <div className="mb-4 flex justify-between items-center">
             <button
               onClick={() => {
                 resetConfigForm();
@@ -512,6 +522,27 @@ export default function SystemConfigsPage() {
               </svg>
               Add Configuration
             </button>
+            {/* Confirmations */}
+            <div className="flex justify-end items-center gap-2">
+              {/* <label className="flex items-center gap-3 rounded-full border border-teal-200 bg-teal-50/80 px-3 py-2 text-xs font-semibold text-teal-900">
+                <input
+                  type="checkbox"
+                  checked={sendEmailNotification}
+                  onChange={(event) => setSendEmailNotification(event.target.checked)}
+                  className="h-4 w-4"
+                />
+                <span>Send confirmation email</span>
+              </label> */}
+              <span className="px-3 py-1 text-xs font-bold text-gray-700">Pending Changes: {pendingTotal}</span>
+              <button
+                type="button"
+                onClick={confirmPendingChanges}
+                disabled={pendingTotal === 0 || confirmChangesMutation.isPending}
+                className="btn-green disabled:opacity-50"
+              >
+                {confirmChangesMutation.isPending ? 'Confirming...' : 'Confirm Changes'}
+              </button>
+            </div>
           </div>
 
           {configsLoading ? (

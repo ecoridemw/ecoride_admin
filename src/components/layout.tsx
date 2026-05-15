@@ -1,7 +1,7 @@
 import { useState, type ReactNode, type ElementType } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
-import { useSignalR } from '../context/signal-r-context';
+import { useSignalR, type AdminNotification } from '../context/signal-r-context';
 import { useQuery } from '@tanstack/react-query';
 import { getStats } from '../api';
 import { getPrimaryAdminRole, hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
@@ -10,7 +10,8 @@ import './layout.css';
 import { 
   EcorideConfigsIcon, EcorideDashboardIcon, 
   EcorideFinancesIcon, EcorideRidesIcon,
-  EcorideFleetsIcon, EcorideMenuIcon, EcorideSuperAdminIcon
+  EcorideFleetsIcon, EcorideMenuIcon, EcorideSuperAdminIcon, EcorideCalendarIcon,
+  EcorideNotificationsActiveIcon, EcorideCloseIcon
 } from '@/icons-barrel';
 
 /*
@@ -50,13 +51,20 @@ function renderNavIcon(icon: NavIcon) {
 
 export default function Layout() {
   const { user } = useAuth();
-  useSignalR();
+  const {
+    unreadCount,
+    notifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    clearNotifications,
+  } = useSignalR();
   const navigate = useNavigate();
   const location = useLocation();
   const pageTransitionKey = `${location.pathname}${location.search}${location.hash}`;
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
   
   // Fetch pending approval count for badge
   const { data: stats } = useQuery({
@@ -94,6 +102,7 @@ export default function Layout() {
   // Full admin nav items (super_admin and admin)
   const fullAdminNavItems: NavItem[] = [
     { to: '/', label: 'Dashboard', icon: EcorideDashboardIcon, end: true },
+    { to: '/calendar', label: 'Operations Calendar', icon: EcorideCalendarIcon },
     { to: '/pending-approvals', label: 'Pending Approvals', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', badge: pendingApprovalCount },
     { to: '/drivers/new', label: 'Register Driver', icon: 'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z' },
     { to: '/drivers', label: 'View Drivers', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', activeOverride: driversNavActive },
@@ -152,6 +161,15 @@ export default function Layout() {
     : isFleetManager 
       ? fleetManagerNavItems 
       : fullAdminNavItems;
+
+  const handleNotificationSelect = (notification: AdminNotification) => {
+    markNotificationRead(notification.id);
+    setIsNotificationCenterOpen(false);
+
+    if (notification.route && notification.route !== location.pathname) {
+      navigate(notification.route);
+    }
+  };
 
   return (
     // Overall container with background and padding
@@ -289,6 +307,22 @@ export default function Layout() {
 
       {/* Main Content Area */}
       <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:rounded-[28px] lg:border lg:border-white/60 lg:bg-white/55 lg:backdrop-blur-sm lg:shadow-[0_32px_90px_-60px_rgba(15,23,42,0.38)]">
+        <div className="pointer-events-none absolute right-4 top-4 z-20 hidden lg:block">
+          <button
+            type="button"
+            onClick={() => setIsNotificationCenterOpen((current) => !current)}
+            className="pointer-events-auto relative flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-white/85 text-slate-700 shadow-[0_16px_40px_-24px_rgba(15,23,42,0.45)] backdrop-blur-sm transition hover:bg-white"
+            aria-label="Open notification center"
+          >
+            <EcorideNotificationsActiveIcon sx={{ fontSize: 22 }} />
+            {unreadCount > 0 ? (
+              <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-teal-600 px-1.5 text-[10px] font-bold text-white">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            ) : null}
+          </button>
+        </div>
+
         {/* Mobile Header */}
         <header className="flex h-16 shrink-0 items-center justify-between px-4 admin-header-bg backdrop-blur-sm lg:hidden">
           <button
@@ -304,23 +338,57 @@ export default function Layout() {
             </div>
             {/* <span className="font-bold text-white text-lg">ECORIDE ADMIN</span> */}
           </div>
-          <button
-            onClick={() => navigate('/account')}
-            className="rounded-full"
-            title="Account"
-          >
-            {/* Picture or initials */}
-            <div className={`${sidebarCollapsed ? 'w-8 h-8' : 'w-8 h-8'} bg-gray-700 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden`}>
-              {user?.profilePictureUrl ? (
-                <img src={user.profilePictureUrl} alt="" className="h-auto w-auto object-fill" />
-              ) : (
-                <span className="p-2 text-sm font-semibold">
-                  {user?.firstName?.[0]}{user?.lastName?.[0]}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsNotificationCenterOpen((current) => !current)}
+              className="relative rounded-full p-2 text-white hover:bg-white/10"
+              aria-label="Open notification center"
+            >
+              <EcorideNotificationsActiveIcon sx={{ fontSize: 22, color: 'white' }} />
+              {unreadCount > 0 ? (
+                <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-teal-500 px-1.5 text-[10px] font-bold text-white">
+                  {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
-              )}
-            </div>
-          </button>
+              ) : null}
+            </button>
+
+            <button
+              onClick={() => navigate('/account')}
+              className="rounded-full"
+              title="Account"
+            >
+              {/* Picture or initials */}
+              <div className={`${sidebarCollapsed ? 'w-8 h-8' : 'w-8 h-8'} bg-gray-700 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden`}>
+                {user?.profilePictureUrl ? (
+                  <img src={user.profilePictureUrl} alt="" className="h-auto w-auto object-fill" />
+                ) : (
+                  <span className="p-2 text-sm font-semibold">
+                    {user?.firstName?.[0]}{user?.lastName?.[0]}
+                  </span>
+                )}
+              </div>
+            </button>
+          </div>
         </header>
+
+        {isNotificationCenterOpen ? (
+          <div
+            className="fixed inset-0 z-[1400] bg-black/20 backdrop-blur-[1px] lg:bg-transparent"
+            onClick={() => setIsNotificationCenterOpen(false)}
+          >
+            <div className="absolute right-4 top-20 w-[min(92vw,24rem)]" onClick={(event) => event.stopPropagation()}>
+              <NotificationCenterPanel
+                notifications={notifications}
+                unreadCount={unreadCount}
+                onClose={() => setIsNotificationCenterOpen(false)}
+                onSelect={handleNotificationSelect}
+                onMarkAllRead={markAllNotificationsRead}
+                onClear={clearNotifications}
+              />
+            </div>
+          </div>
+        ) : null}
 
         {/* Page Content */}
         <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-4 lg:rounded-[28px] lg:p-6">
@@ -333,6 +401,77 @@ export default function Layout() {
       </div>
     </div>
   );
+}
+
+function NotificationCenterPanel({
+  notifications,
+  unreadCount,
+  onClose,
+  onSelect,
+  onMarkAllRead,
+  onClear,
+}: {
+  notifications: AdminNotification[];
+  unreadCount: number;
+  onClose: () => void;
+  onSelect: (notification: AdminNotification) => void;
+  onMarkAllRead: () => void;
+  onClear: () => void;
+}) {
+  return (
+    <div className="overflow-hidden rounded-[24px] border border-white/70 bg-white/95 shadow-[0_24px_80px_-42px_rgba(15,23,42,0.55)] backdrop-blur-sm">
+      <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-4">
+        <div>
+          <p className="text-sm font-semibold text-slate-900">Admin Notifications</p>
+          <p className="text-xs text-slate-500">{unreadCount} unread</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onMarkAllRead} className="text-xs font-semibold text-teal-700 hover:text-teal-900">
+            Mark all read
+          </button>
+          <button type="button" onClick={onClear} className="text-xs font-semibold text-slate-500 hover:text-slate-800">
+            Clear
+          </button>
+          <button type="button" onClick={onClose} className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close notification center">
+            <EcorideCloseIcon sx={{ fontSize: 18 }} />
+          </button>
+        </div>
+      </div>
+
+      <div className="max-h-[70vh] overflow-y-auto">
+        {notifications.length === 0 ? (
+          <div className="px-4 py-8 text-center">
+            <p className="text-sm font-medium text-slate-700">No notifications yet.</p>
+            <p className="mt-1 text-xs text-slate-500">Live admin activity will appear here.</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-200/80">
+            {notifications.map((notification) => (
+              <button
+                key={notification.id}
+                type="button"
+                onClick={() => onSelect(notification)}
+                className={`flex w-full flex-col gap-2 px-4 py-4 text-left transition hover:bg-slate-50 ${notification.isRead ? 'bg-white' : 'bg-teal-50/60'}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">{notification.title}</p>
+                    <p className="mt-1 text-xs text-slate-500">{formatNotificationTimestamp(notification.createdAt)}</p>
+                  </div>
+                  {!notification.isRead ? <span className="mt-1 h-2.5 w-2.5 rounded-full bg-teal-600" /> : null}
+                </div>
+                <p className="text-sm leading-5 text-slate-600">{notification.message}</p>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function formatNotificationTimestamp(value: string) {
+  return new Date(value).toLocaleString();
 }
 
 // Helper component for navigation links in the sidebar

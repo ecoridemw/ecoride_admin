@@ -1,64 +1,150 @@
-import { useState, useCallback, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
-import L from 'leaflet';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { createVerificationMeeting } from '../api';
-import type { CreateVerificationMeetingRequest } from '../api';
-import { getLeafletTileConfig } from '../utils/map-tiles';
-import { useDarkMode } from '../hooks/use-dark-mode';
+import { useState, useCallback, useEffect, useMemo } from 'react';
+import { GoogleMap, MarkerF, useJsApiLoader } from '@react-google-maps/api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import dayjs from 'dayjs';
+import {
+  createVerificationMeeting,
+  getVerificationMeeting,
+  inviteDriversToMeeting,
+  updateVerificationMeeting,
+} from '../api';
+import type {
+  CreateVerificationMeetingRequest,
+  PendingDriverInfo,
+} from '../api';
+import { adminQueryKeys } from '../utils/admin-query';
 
-// Default center: Lilongwe, Malawi
-const DEFAULT_LAT = -13.9626;
-const DEFAULT_LNG = 33.7741;
-const DEFAULT_ZOOM = 13;
+type CityKey = 'blantyre' | 'lilongwe' | 'zomba' | 'mzuzu' | 'mangochi';
 
-const pinIcon = L.divIcon({
-  className: '',
-  html: `<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;background:#3b82f6;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.4);transform:rotate(-45deg)"></div>`,
-  iconSize: [28, 28],
-  iconAnchor: [14, 28],
-});
-
-interface MapPickerProps {
-  lat: number;
-  lng: number;
-  onChange: (lat: number, lng: number) => void;
+interface CityConfig {
+  key: CityKey;
+  label: string;
+  center: google.maps.LatLngLiteral;
+  zoom: number;
 }
 
-function MapPicker({ lat, lng, onChange }: MapPickerProps) {
-  useMapEvents({
-    click(e) {
-      onChange(e.latlng.lat, e.latlng.lng);
-    },
-  });
-  return <Marker position={[lat, lng]} icon={pinIcon} />;
+const CITY_CONFIGS: CityConfig[] = [
+  { key: 'blantyre', label: 'Blantyre', center: { lat: -15.786, lng: 35.005 }, zoom: 13 },
+  { key: 'lilongwe', label: 'Lilongwe', center: { lat: -13.962, lng: 33.779 }, zoom: 13 },
+  { key: 'zomba', label: 'Zomba', center: { lat: -15.386, lng: 35.338 }, zoom: 14 },
+  { key: 'mzuzu', label: 'Mzuzu', center: { lat: -11.455, lng: 34.018 }, zoom: 14 },
+  { key: 'mangochi', label: 'Mangochi', center: { lat: -14.479, lng: 35.264 }, zoom: 14 },
+];
+
+const DEFAULT_CITY = CITY_CONFIGS[0];
+const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? '';
+
+function buildGoogleMapsLink(lat: number, lng: number) {
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 }
 
 interface SchedulingPanelProps {
-  driverIds: string[];
+  driverIds?: string[];
   driverNames?: string[];
+  driverOptions?: PendingDriverInfo[];
+  meetingId?: string | null;
+  initialDate?: Date | null;
   onClose: () => void;
   onScheduled?: () => void;
 }
 
-export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }: SchedulingPanelProps) {
-  const isDark = useDarkMode();
-  const tileConfig = getLeafletTileConfig(isDark);
+function buildInitialSchedule(initialDate?: Date | null) {
+  const seed = initialDate ? dayjs(initialDate) : dayjs();
+  return {
+    meetingDate: seed.format('YYYY-MM-DD'),
+    meetingTime: '09:00',
+    meetingEndTime: '10:00',
+  };
+}
+
+export function SchedulingPanel({
+  driverIds = [],
+  driverNames,
+  driverOptions,
+  meetingId,
+  initialDate,
+  onClose,
+  onScheduled,
+}: SchedulingPanelProps) {
   const queryClient = useQueryClient();
+  const isEditMode = Boolean(meetingId);
+  const meetingQuery = useQuery({
+    queryKey: adminQueryKeys.calendar.meeting(meetingId ?? ''),
+    queryFn: () => getVerificationMeeting(meetingId!),
+    enabled: isEditMode,
+  });
+  const { isLoaded: isMapLoaded, loadError } = useJsApiLoader({
+    id: 'verification-meeting-google-map',
+    googleMapsApiKey: GOOGLE_MAPS_API_KEY,
+  });
 
+  const initialSchedule = useMemo(() => buildInitialSchedule(initialDate), [initialDate]);
   const today = new Date().toISOString().slice(0, 10);
-  const defaultTime = '09:00';
 
-  const [meetingDate, setMeetingDate] = useState(today);
-  const [meetingTime, setMeetingTime] = useState(defaultTime);
+  const [meetingDate, setMeetingDate] = useState(initialSchedule.meetingDate);
+  const [meetingTime, setMeetingTime] = useState(initialSchedule.meetingTime);
+  const [meetingEndTime, setMeetingEndTime] = useState(initialSchedule.meetingEndTime);
   const [locationName, setLocationName] = useState('');
   const [locationAddress, setLocationAddress] = useState('');
+  const [inspectionReason, setInspectionReason] = useState('Vehicle inspection');
   const [notes, setNotes] = useState('');
-  const [lat, setLat] = useState(DEFAULT_LAT);
-  const [lng, setLng] = useState(DEFAULT_LNG);
+  const [driverNotificationChannel, setDriverNotificationChannel] = useState<'push' | 'email'>('push');
+  const [selectedCity, setSelectedCity] = useState<CityKey>(DEFAULT_CITY.key);
+  const [lat, setLat] = useState(DEFAULT_CITY.center.lat);
+  const [lng, setLng] = useState(DEFAULT_CITY.center.lng);
+  const [mapZoom, setMapZoom] = useState(DEFAULT_CITY.zoom);
   const [pinSet, setPinSet] = useState(false);
-  const [successMsg, setSuccessMsg] = useState('');
+  const [selectedDriverIds, setSelectedDriverIds] = useState<string[]>(driverIds);
   const [errorMsg, setErrorMsg] = useState('');
+
+  const lockedDriverIds = useMemo(
+    () => new Set((meetingQuery.data?.attendees ?? []).map((attendee) => attendee.driverId)),
+    [meetingQuery.data?.attendees],
+  );
+
+  useEffect(() => {
+    if (!meetingQuery.data) {
+      if (!isEditMode) {
+        setMeetingDate(initialSchedule.meetingDate);
+        setMeetingTime(initialSchedule.meetingTime);
+        setMeetingEndTime(initialSchedule.meetingEndTime);
+        setLocationName('');
+        setLocationAddress('');
+        setInspectionReason('Vehicle inspection');
+        setNotes('');
+        setDriverNotificationChannel('push');
+        setSelectedCity(DEFAULT_CITY.key);
+        setLat(DEFAULT_CITY.center.lat);
+        setLng(DEFAULT_CITY.center.lng);
+        setMapZoom(DEFAULT_CITY.zoom);
+        setPinSet(false);
+        setSelectedDriverIds(driverIds);
+      }
+
+      return;
+    }
+
+    const meeting = meetingQuery.data;
+    setMeetingDate(meeting.meetingDate);
+    setMeetingTime(meeting.meetingTime.slice(0, 5));
+    setMeetingEndTime(meeting.meetingEndTime.slice(0, 5));
+    setLocationName(meeting.locationName);
+    setLocationAddress(meeting.locationAddress ?? '');
+    setInspectionReason(meeting.inspectionReason ?? 'Vehicle inspection');
+    setNotes(meeting.notes ?? '');
+    setDriverNotificationChannel(meeting.driverNotificationChannel ?? 'push');
+    setSelectedDriverIds(meeting.attendees.map((attendee) => attendee.driverId));
+
+    if (meeting.locationLatitude != null && meeting.locationLongitude != null) {
+      setLat(meeting.locationLatitude);
+      setLng(meeting.locationLongitude);
+      setPinSet(true);
+    } else {
+      setLat(DEFAULT_CITY.center.lat);
+      setLng(DEFAULT_CITY.center.lng);
+      setPinSet(false);
+    }
+  }, [driverIds, initialSchedule.meetingDate, initialSchedule.meetingEndTime, initialSchedule.meetingTime, isEditMode, meetingQuery.data]);
 
   const handleMapChange = useCallback((newLat: number, newLng: number) => {
     setLat(newLat);
@@ -66,12 +152,52 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
     setPinSet(true);
   }, []);
 
+  const handleCitySelect = useCallback((cityKey: CityKey) => {
+    const city = CITY_CONFIGS.find((candidate) => candidate.key === cityKey);
+    if (!city) return;
+
+    setSelectedCity(city.key);
+    setLat(city.center.lat);
+    setLng(city.center.lng);
+    setMapZoom(city.zoom);
+    setPinSet(true);
+  }, []);
+
   const mutation = useMutation({
-    mutationFn: (req: CreateVerificationMeetingRequest) => createVerificationMeeting(req),
-    onSuccess: () => {
-      setSuccessMsg(`Verification meeting scheduled for ${driverIds.length} driver${driverIds.length !== 1 ? 's' : ''}. Email and SMS notifications are being sent.`);
-      queryClient.invalidateQueries({ queryKey: ['verificationMeetings'] });
-      queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
+    mutationFn: async (req: CreateVerificationMeetingRequest) => {
+      if (meetingId && meetingQuery.data) {
+        const updatedMeeting = await updateVerificationMeeting(meetingId, {
+          meetingDate: req.meetingDate,
+          meetingTime: req.meetingTime,
+          meetingEndTime: req.meetingEndTime,
+          locationName: req.locationName,
+          locationAddress: req.locationAddress,
+          inspectionReason: req.inspectionReason,
+          locationLatitude: req.locationLatitude,
+          locationLongitude: req.locationLongitude,
+          notes: req.notes,
+          driverNotificationChannel: req.driverNotificationChannel,
+        });
+
+        const existingDriverIds = new Set(meetingQuery.data.attendees.map((attendee) => attendee.driverId));
+        const nextDriverIds = (req.driverIds ?? []).filter((driverId) => !existingDriverIds.has(driverId));
+
+        if (nextDriverIds.length > 0) {
+          await inviteDriversToMeeting(meetingId, {
+            driverIds: nextDriverIds,
+            sendNotifications: true,
+          });
+        }
+
+        return updatedMeeting;
+      }
+
+      return createVerificationMeeting(req);
+    },
+    onSuccess: async (meeting) => {
+      await queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.all });
+      await queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.pendingDrivers });
+      await queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.meeting(meeting.id) });
       onScheduled?.();
     },
     onError: (err: Error) => {
@@ -79,22 +205,66 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
     },
   });
 
+  const resolvedDriverNames = useMemo(() => {
+    const lookup = new Map<string, string>();
+
+    driverIds.forEach((driverId, index) => {
+      const name = driverNames?.[index];
+      if (name) {
+        lookup.set(driverId, name);
+      }
+    });
+
+    driverOptions?.forEach((driver) => {
+      lookup.set(driver.driverId, driver.name);
+    });
+
+    meetingQuery.data?.attendees.forEach((attendee) => {
+      lookup.set(attendee.driverId, attendee.driverName);
+    });
+
+    return selectedDriverIds.map((driverId) => lookup.get(driverId) ?? driverId);
+  }, [driverIds, driverNames, driverOptions, meetingQuery.data?.attendees, selectedDriverIds]);
+
+  const remainingSelectedDrivers = Math.max(0, resolvedDriverNames.length - 5);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+
     if (!locationName.trim()) {
       setErrorMsg('Location name is required.');
       return;
     }
+
+    if (!inspectionReason.trim()) {
+      setErrorMsg('Inspection reason is required.');
+      return;
+    }
+
+    if (meetingEndTime <= meetingTime) {
+      setErrorMsg('End time must be after start time.');
+      return;
+    }
+
+    const finalDriverIds = Array.from(new Set(selectedDriverIds));
+    if (finalDriverIds.length === 0) {
+      setErrorMsg('Select at least one driver for this meeting.');
+      return;
+    }
+
     const req: CreateVerificationMeetingRequest = {
       meetingDate,
       meetingTime,
+      meetingEndTime,
       locationName: locationName.trim(),
       locationAddress: locationAddress.trim() || undefined,
+      inspectionReason: inspectionReason.trim(),
       locationLatitude: pinSet ? lat : undefined,
       locationLongitude: pinSet ? lng : undefined,
       notes: notes.trim() || undefined,
-      driverIds,
+      driverNotificationChannel,
+      driverIds: finalDriverIds,
     };
     mutation.mutate(req);
   };
@@ -106,8 +276,7 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const displayNames = driverNames?.slice(0, 5) ?? [];
-  const remaining = driverIds.length - displayNames.length;
+  const displayNames = resolvedDriverNames.slice(0, 5);
 
   return (
     <>
@@ -128,7 +297,7 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
         {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-gray-700">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-            Schedule Verification Appointment
+            {isEditMode ? 'Edit Verification Appointment' : 'Schedule Verification Appointment'}
           </h2>
           <button
             type="button"
@@ -145,32 +314,93 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
         {/* Driver summary */}
         <div className="border-b border-gray-100 bg-blue-50 px-6 py-3 dark:border-gray-700 dark:bg-blue-950/30">
           <p className="text-xs font-medium text-blue-800 dark:text-blue-300">
-            {driverIds.length} driver{driverIds.length !== 1 ? 's' : ''} selected
+            {selectedDriverIds.length} driver{selectedDriverIds.length !== 1 ? 's' : ''} selected
           </p>
           {displayNames.length > 0 && (
             <p className="mt-0.5 text-xs text-blue-600 dark:text-blue-400">
               {displayNames.join(', ')}
-              {remaining > 0 && ` and ${remaining} more`}
+              {remainingSelectedDrivers > 0 && ` and ${remainingSelectedDrivers} more`}
             </p>
           )}
         </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-5 px-6 py-5">
-          {successMsg && (
-            <div className="rounded-md bg-green-50 p-3 text-xs text-green-800 dark:bg-green-900/30 dark:text-green-300">
-              {successMsg}
-            </div>
-          )}
-
           {errorMsg && (
             <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
               {errorMsg}
             </div>
           )}
 
+          {meetingQuery.isLoading ? (
+            <div className="rounded-md bg-gray-50 p-3 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+              Loading meeting details...
+            </div>
+          ) : null}
+
+          {driverOptions ? (
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-gray-700 dark:text-gray-300">Drivers</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {isEditMode
+                      ? 'Existing invitees stay attached to this meeting. You can add more drivers here.'
+                      : 'Choose which drivers should be invited from the calendar.'}
+                  </p>
+                </div>
+                <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-700 dark:bg-white/5 dark:text-white/70">
+                  {selectedDriverIds.length} selected
+                </span>
+              </div>
+
+              <div className="max-h-44 space-y-2 overflow-y-auto rounded-lg border border-gray-200 bg-slate-50/70 p-3 dark:border-gray-700 dark:bg-gray-800/60">
+                {driverOptions.length === 0 ? (
+                  <p className="text-xs text-gray-500 dark:text-gray-400">No inspection-eligible drivers are currently available.</p>
+                ) : (
+                  driverOptions.map((driver) => {
+                    const locked = lockedDriverIds.has(driver.driverId);
+                    const checked = locked || selectedDriverIds.includes(driver.driverId);
+                    return (
+                      <label
+                        key={driver.driverId}
+                        className="flex cursor-pointer items-start gap-3 rounded-lg border border-transparent bg-white px-3 py-2 hover:border-gray-200 dark:bg-gray-900/60 dark:hover:border-gray-700"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={locked}
+                          onChange={() => {
+                            if (locked) {
+                              return;
+                            }
+
+                            setSelectedDriverIds((current) =>
+                              current.includes(driver.driverId)
+                                ? current.filter((driverId) => driverId !== driver.driverId)
+                                : [...current, driver.driverId],
+                            );
+                          }}
+                          className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span className="min-w-0">
+                          <span className="block text-xs font-medium text-gray-900 dark:text-gray-100">{driver.name}</span>
+                          <span className="block text-xs text-gray-500 dark:text-gray-400">
+                            {driver.approvalStatus}
+                            {driver.alreadyInvited && driver.lastMeetingInvitedTo ? ` · already invited to ${driver.lastMeetingInvitedTo}` : ''}
+                            {locked ? ' · already in this meeting' : ''}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          ) : null}
+
           {/* Date & Time */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-date">
                 Date <span className="text-red-500">*</span>
@@ -187,7 +417,7 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-time">
-                Time <span className="text-red-500">*</span>
+                Start <span className="text-red-500">*</span>
               </label>
               <input
                 id="sp-time"
@@ -198,6 +428,35 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
               />
             </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-end-time">
+                End <span className="text-red-500">*</span>
+              </label>
+              <input
+                id="sp-end-time"
+                type="time"
+                required
+                value={meetingEndTime}
+                onChange={e => setMeetingEndTime(e.target.value)}
+                className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-reason">
+              Inspection Reason <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="sp-reason"
+              type="text"
+              required
+              maxLength={160}
+              placeholder="e.g. Vehicle inspection"
+              value={inspectionReason}
+              onChange={e => setInspectionReason(e.target.value)}
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+            />
           </div>
 
           {/* Location name */}
@@ -231,28 +490,124 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
             />
           </div>
 
+          <div>
+            <p className="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">
+              Driver Notification Channel <span className="text-red-500">*</span>
+            </p>
+            <div className="inline-flex overflow-hidden rounded-md border border-gray-300 dark:border-gray-600">
+              {(['push', 'email'] as const).map((channel) => {
+                const selected = driverNotificationChannel === channel;
+                return (
+                  <button
+                    key={channel}
+                    type="button"
+                    onClick={() => setDriverNotificationChannel(channel)}
+                    className={`px-3 py-2 text-xs font-medium transition-colors ${
+                      selected
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-white text-gray-600 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+                    }`}
+                  >
+                    {channel === 'push' ? 'Push to phone' : 'Email only'}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1 text-xs text-gray-400">
+              Choose exactly one driver-facing delivery channel. Push is intended for the in-app home banner flow.
+            </p>
+          </div>
+
           {/* Map */}
           <div>
             <p className="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">
-              Pin Location on Map{' '}
-              <span className="font-normal text-gray-400">(click to place pin)</span>
+              Google Maps Location{' '}
+              <span className="font-normal text-gray-400">(click map or drag marker)</span>
             </p>
-            <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700" style={{ height: 240 }}>
-              <MapContainer
-                center={[lat, lng]}
-                zoom={DEFAULT_ZOOM}
-                style={{ height: '100%', width: '100%' }}
-                scrollWheelZoom
-              >
-                <TileLayer url={tileConfig.url} attribution={tileConfig.attribution} />
-                <MapPicker lat={lat} lng={lng} onChange={handleMapChange} />
-              </MapContainer>
+            <div className="mb-2 flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-medium text-gray-500">Quick jump:</span>
+              {CITY_CONFIGS.map((city) => (
+                <button
+                  key={city.key}
+                  type="button"
+                  onClick={() => handleCitySelect(city.key)}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+                    selectedCity === city.key
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+                  }`}
+                >
+                  {city.label}
+                </button>
+              ))}
             </div>
-            {pinSet && (
-              <p className="mt-1 text-xs text-gray-400">
-                Pin: {lat.toFixed(5)}, {lng.toFixed(5)}
-              </p>
-            )}
+            <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700" style={{ height: 240 }}>
+              {!GOOGLE_MAPS_API_KEY ? (
+                <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                  Add <span className="mx-1 font-semibold">VITE_GOOGLE_MAPS_API_KEY</span> to enable Google Maps in the scheduler.
+                </div>
+              ) : loadError ? (
+                <div className="flex h-full items-center justify-center bg-red-50 px-4 text-center text-xs text-red-600 dark:bg-red-950/30 dark:text-red-300">
+                  Failed to load Google Maps. Check the API key and allowed referrers.
+                </div>
+              ) : !isMapLoaded ? (
+                <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                  Loading Google Maps…
+                </div>
+              ) : (
+                <GoogleMap
+                  mapContainerStyle={{ height: '100%', width: '100%' }}
+                  center={{ lat, lng }}
+                  zoom={mapZoom}
+                  onClick={(event) => {
+                    const nextLat = event.latLng?.lat();
+                    const nextLng = event.latLng?.lng();
+                    if (nextLat == null || nextLng == null) return;
+                    handleMapChange(nextLat, nextLng);
+                  }}
+                  options={{
+                    streetViewControl: false,
+                    mapTypeControl: false,
+                    fullscreenControl: false,
+                    gestureHandling: 'greedy',
+                  }}
+                >
+                  {pinSet && (
+                    <MarkerF
+                      position={{ lat, lng }}
+                      draggable
+                      onDragEnd={(event) => {
+                        const nextLat = event.latLng?.lat();
+                        const nextLng = event.latLng?.lng();
+                        if (nextLat == null || nextLng == null) return;
+                        handleMapChange(nextLat, nextLng);
+                      }}
+                    />
+                  )}
+                </GoogleMap>
+              )}
+            </div>
+            <div className="mt-1 flex items-center justify-between gap-3">
+              {pinSet ? (
+                <p className="text-xs text-gray-400">
+                  Pin: {lat.toFixed(5)}, {lng.toFixed(5)}
+                </p>
+              ) : (
+                <p className="text-xs text-gray-400">
+                  Pick a point on the map or use a city preset to attach a Google Maps link.
+                </p>
+              )}
+              {pinSet && (
+                <a
+                  href={buildGoogleMapsLink(lat, lng)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                >
+                  Open in Google Maps
+                </a>
+              )}
+            </div>
           </div>
 
           {/* Notes */}
@@ -271,7 +626,9 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
           </div>
 
           <p className="text-xs text-gray-400 dark:text-gray-500">
-            After scheduling, drivers will receive an email and SMS with the appointment details.
+            {isEditMode
+              ? 'Saving updates will keep the existing invitees and notify any newly added drivers using the selected channel.'
+              : 'After scheduling, drivers will receive either a push notification or an email based on the selected channel.'}
           </p>
 
           {/* Actions */}
@@ -285,10 +642,10 @@ export function SchedulingPanel({ driverIds, driverNames, onClose, onScheduled }
             </button>
             <button
               type="submit"
-              disabled={mutation.isPending || !!successMsg}
+              disabled={mutation.isPending || meetingQuery.isLoading}
               className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {mutation.isPending ? 'Scheduling…' : 'Schedule & Notify'}
+              {mutation.isPending ? (isEditMode ? 'Saving…' : 'Scheduling…') : isEditMode ? 'Save Schedule' : 'Schedule & Notify'}
             </button>
           </div>
         </form>

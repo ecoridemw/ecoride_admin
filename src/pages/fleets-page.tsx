@@ -192,15 +192,18 @@ export default function FleetsPage() {
           <h1 className="ecoride-header">Fleet Management</h1>
           <p className="text-xs text-gray-600">Manage vehicle fleets and their drivers</p>
         </div>
-        <button
-          onClick={openCreateModal}
-          className="btn-blue inline-flex items-center gap-2"
-        >
-          <EcorideAddIcon sx={{ fontSize: 20 }} />
-          Create Fleet
-        </button>
       </div>
+      
+      {/* Create Fleet */}
+      <button
+        onClick={openCreateModal}
+        className="btn-blue inline-flex items-center gap-2"
+      >
+        <EcorideAddIcon sx={{ fontSize: 20 }} />
+        Create Fleet
+      </button>
 
+      {/* Search and Filter */}
       <div className="mb-2 flex w-full flex-col gap-2 md:flex-row md:items-end">
         <div className="relative w-full md:flex-1">
           <input

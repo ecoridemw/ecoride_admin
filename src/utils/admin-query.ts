@@ -48,6 +48,16 @@ export const adminQueryKeys = {
     ledger: (category: string, filter: string | undefined, fromUtc: string | undefined, toUtc: string | undefined, page: number) => ['adminFinanceLedger', category, filter, fromUtc, toUtc, page] as const,
     driverDetail: (reference: string | null | undefined, fromUtc: string | undefined, toUtc: string | undefined) => ['driverLedgerDetail', reference, fromUtc, toUtc] as const,
   },
+  calendar: {
+    all: ['adminCalendar'] as const,
+    range: (fromDate: string, toDate: string, status: string) => ['adminCalendar', 'range', fromDate, toDate, status] as const,
+    window: (fromDate: string, toDate: string) => ['adminCalendar', 'window', fromDate, toDate] as const,
+    upcoming: (limit: number) => ['adminCalendar', 'upcoming', limit] as const,
+    meeting: (meetingId: string) => ['adminCalendar', 'meeting', meetingId] as const,
+    task: (taskId: string) => ['adminCalendar', 'task', taskId] as const,
+    pendingDrivers: ['adminCalendar', 'pendingDrivers'] as const,
+    assignableAdmins: ['adminCalendar', 'assignableAdmins'] as const,
+  },
   corporateAdmin: {
     stats: ['corporateStats'] as const,
     companies: ['companies'] as const,

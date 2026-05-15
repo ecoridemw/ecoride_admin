@@ -49,9 +49,9 @@ export function ScrollableTabNav<Value extends string>({
                 aria-pressed={isActive}
                 onClick={() => onChange(item.value)}
                 className={joinClasses(
-                  'inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-xs font-medium whitespace-nowrap transition-all',
+                  'inline-flex h-10 shrink-0 items-center rounded-full border-none px-4 text-xs font-medium whitespace-nowrap transition-all',
                   isActive
-                    ? activeButtonClassName ?? 'border-primary-600 bg-primary-50 text-primary-700 dark:border-primary-500/20 dark:bg-primary-500/20 dark:text-primary-200'
+                    ? activeButtonClassName ?? 'border-primary-600 bg-primary-50 text-primary-700 dark:border-primary-500/20 dark:bg-primary-500/80 dark:text-white'
                     : inactiveButtonClassName ?? 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900 dark:text-white/60 dark:hover:border-[var(--admin-dark-border)] dark:hover:bg-white/5 dark:hover:text-white',
                   item.disabled && 'cursor-not-allowed opacity-60',
                   buttonClassName,

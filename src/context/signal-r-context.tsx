@@ -2,6 +2,23 @@ import { createContext, useContext, useEffect, useRef, useState, ReactNode } fro
 import * as signalR from '@microsoft/signalr';
 import { useQueryClient } from '@tanstack/react-query';
 import { adminQueryKeys } from '../utils/admin-query';
+import { useAuth } from './auth-context';
+
+const MAX_ADMIN_NOTIFICATIONS = 100;
+
+export type AdminNotificationSeverity = 'info' | 'success' | 'warning' | 'error';
+
+export interface AdminNotification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  severity: AdminNotificationSeverity;
+  createdAt: string;
+  route?: string;
+  metadata?: Record<string, unknown>;
+  isRead: boolean;
+}
 
 interface DriverEvent {
   id: string;
@@ -15,10 +32,38 @@ interface LocationEvent {
   longitude: number;
 }
 
+interface CalendarChangeEvent {
+  entityType?: string;
+  action?: string;
+  id?: string;
+  startsAt?: string;
+  endsAt?: string;
+  previousStartsAt?: string;
+  previousEndsAt?: string;
+  status?: string;
+  eventType?: string;
+}
+
+interface AdminNotificationEvent {
+  id?: string;
+  type?: string;
+  title?: string;
+  message?: string;
+  severity?: AdminNotificationSeverity;
+  createdAt?: string;
+  route?: string;
+  metadata?: Record<string, unknown>;
+}
+
 interface SignalRContextType {
   connection: signalR.HubConnection | null;
   connectionState: signalR.HubConnectionState;
   isConnected: boolean;
+  notifications: AdminNotification[];
+  unreadCount: number;
+  markNotificationRead: (notificationId: string) => void;
+  markAllNotificationsRead: () => void;
+  clearNotifications: () => void;
 }
 
 interface AdminToast {
@@ -30,6 +75,11 @@ const SignalRContext = createContext<SignalRContextType>({
   connection: null,
   connectionState: signalR.HubConnectionState.Disconnected,
   isConnected: false,
+  notifications: [],
+  unreadCount: 0,
+  markNotificationRead: () => undefined,
+  markAllNotificationsRead: () => undefined,
+  clearNotifications: () => undefined,
 });
 
 export function useSignalR() {
@@ -58,14 +108,102 @@ function resolveHubBaseUrl() {
   return 'https://api.ecoridemw.com/hubs';
 }
 
+function buildNotificationStorageKey(userId: string) {
+  return `ecoride_admin_notifications:${userId}`;
+}
+
+function createGeneratedNotificationId(type: string, entityId?: string) {
+  return `${type}:${entityId ?? 'generic'}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function toNotificationRecord(payload: AdminNotificationEvent & { title: string; message: string }): AdminNotification {
+  const type = payload.type?.trim() || 'admin_activity';
+
+  return {
+    id: payload.id?.trim() || createGeneratedNotificationId(type),
+    type,
+    title: payload.title.trim(),
+    message: payload.message.trim(),
+    severity: payload.severity ?? 'info',
+    createdAt: payload.createdAt ?? new Date().toISOString(),
+    route: payload.route,
+    metadata: payload.metadata,
+    isRead: false,
+  };
+}
+
+function parseStoredNotifications(raw: string | null): AdminNotification[] {
+  if (!raw) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+
+    return parsed
+      .filter((item): item is AdminNotification => {
+        return (
+          typeof item?.id === 'string' &&
+          typeof item?.type === 'string' &&
+          typeof item?.title === 'string' &&
+          typeof item?.message === 'string' &&
+          typeof item?.createdAt === 'string' &&
+          typeof item?.isRead === 'boolean'
+        );
+      })
+      .slice(0, MAX_ADMIN_NOTIFICATIONS);
+  } catch {
+    return [];
+  }
+}
+
 export function SignalRProvider({ children }: SignalRProviderProps) {
+  const { user } = useAuth();
   const [connection, setConnection] = useState<signalR.HubConnection | null>(null);
   const [connectionState, setConnectionState] = useState<signalR.HubConnectionState>(
     signalR.HubConnectionState.Disconnected
   );
   const [toast, setToast] = useState<AdminToast | null>(null);
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const toastTimeoutRef = useRef<number | null>(null);
   const queryClient = useQueryClient();
+  const unreadCount = notifications.reduce((count, notification) => count + (notification.isRead ? 0 : 1), 0);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setNotifications([]);
+      return;
+    }
+
+    setNotifications(parseStoredNotifications(window.localStorage.getItem(buildNotificationStorageKey(user.id))));
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) {
+      return;
+    }
+
+    window.localStorage.setItem(buildNotificationStorageKey(user.id), JSON.stringify(notifications));
+  }, [notifications, user?.id]);
+
+  const markNotificationRead = (notificationId: string) => {
+    setNotifications((current) =>
+      current.map((notification) =>
+        notification.id === notificationId ? { ...notification, isRead: true } : notification,
+      ),
+    );
+  };
+
+  const markAllNotificationsRead = () => {
+    setNotifications((current) => current.map((notification) => ({ ...notification, isRead: true })));
+  };
+
+  const clearNotifications = () => {
+    setNotifications([]);
+  };
 
   const showToast = (next: AdminToast) => {
     if (toastTimeoutRef.current) {
@@ -96,12 +234,32 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       .configureLogging(signalR.LogLevel.Information)
       .build();
 
+    const raiseNotification = (
+      payload: AdminNotificationEvent & { title: string; message: string },
+      options?: { showToast?: boolean },
+    ) => {
+      const notification = toNotificationRecord(payload);
+
+      setNotifications((current) => {
+        const withoutDuplicate = current.filter((item) => item.id !== notification.id);
+        return [notification, ...withoutDuplicate].slice(0, MAX_ADMIN_NOTIFICATIONS);
+      });
+
+      if (options?.showToast !== false) {
+        showToast({ title: notification.title, message: notification.message });
+      }
+    };
+
     // Set up event handlers
     newConnection.on('DriverRegistered', (driver: DriverEvent) => {
       console.log('New driver registered:', driver);
-      showToast({
+      raiseNotification({
+        id: createGeneratedNotificationId('driver_registered', driver.id),
+        type: 'driver_registered',
         title: 'New driver registration',
         message: `${driver.fullName || 'A driver'} is pending approval.`,
+        severity: 'info',
+        route: '/pending-approvals',
       });
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
@@ -110,9 +268,13 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
 
     newConnection.on('DriverApproved', (driver: DriverEvent) => {
       console.log('Driver approved:', driver);
-      showToast({
+      raiseNotification({
+        id: createGeneratedNotificationId('driver_approved', driver.id),
+        type: 'driver_approved',
         title: 'Driver approved',
         message: `${driver.fullName || 'A driver'} was approved.`,
+        severity: 'success',
+        route: '/drivers',
       });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
@@ -122,9 +284,13 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
 
     newConnection.on('DriverRejected', (driver: DriverEvent) => {
       console.log('Driver rejected:', driver);
-      showToast({
+      raiseNotification({
+        id: createGeneratedNotificationId('driver_rejected', driver.id),
+        type: 'driver_rejected',
         title: 'Driver rejected',
         message: `${driver.fullName || 'A driver'} was rejected.`,
+        severity: 'warning',
+        route: '/pending-approvals',
       });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
@@ -134,9 +300,13 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
 
     newConnection.on('CorporateDriverRequestSubmitted', (payload: DriverEvent) => {
       console.log('Corporate driver request submitted:', payload);
-      showToast({
+      raiseNotification({
+        id: createGeneratedNotificationId('corporate_request_submitted', payload.driverId as string | undefined),
+        type: 'corporate_request_submitted',
         title: 'Corporate request submitted',
         message: `${payload.driverName || payload.fullName || 'A driver'} is waiting for corporate rides approval.`,
+        severity: 'info',
+        route: '/corporate',
       });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporate.requests });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
@@ -144,9 +314,13 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
 
     newConnection.on('CorporateDriverRequestReviewed', (payload: DriverEvent) => {
       console.log('Corporate driver request reviewed:', payload);
-      showToast({
+      raiseNotification({
+        id: createGeneratedNotificationId('corporate_request_reviewed', payload.driverId as string | undefined),
+        type: 'corporate_request_reviewed',
         title: 'Corporate request reviewed',
         message: `${payload.driverName || payload.fullName || 'A driver'} was ${String(payload.status || 'reviewed')}.`,
+        severity: String(payload.status || '').toLowerCase().includes('approved') ? 'success' : 'info',
+        route: '/corporate',
       });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporate.requests });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
@@ -156,9 +330,13 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
 
     newConnection.on('VehicleRequestSubmitted', (payload: DriverEvent) => {
       console.log('Vehicle request submitted:', payload);
-      showToast({
+      raiseNotification({
+        id: createGeneratedNotificationId('vehicle_request_submitted', payload.driverId as string | undefined),
+        type: 'vehicle_request_submitted',
         title: 'Vehicle request submitted',
         message: `${payload.driverName || payload.fullName || 'A driver'} submitted a ${String(payload.requestType || 'vehicle')} request.`,
+        severity: 'info',
+        route: '/vehicle-requests',
       });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
@@ -167,9 +345,13 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
 
     newConnection.on('VehicleRequestReviewed', (payload: DriverEvent) => {
       console.log('Vehicle request reviewed:', payload);
-      showToast({
+      raiseNotification({
+        id: createGeneratedNotificationId('vehicle_request_reviewed', payload.driverId as string | undefined),
+        type: 'vehicle_request_reviewed',
         title: 'Vehicle request reviewed',
         message: `${payload.driverName || payload.fullName || 'A driver'} was ${String(payload.status || 'reviewed')}.`,
+        severity: String(payload.status || '').toLowerCase().includes('approved') ? 'success' : 'info',
+        route: '/vehicle-requests',
       });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
@@ -187,6 +369,20 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('DriverLocationUpdated', (data: LocationEvent) => {
       // This could be used for real-time map updates if needed
       console.log('Driver location updated:', data);
+    });
+
+    newConnection.on('CalendarChanged', (payload: CalendarChangeEvent) => {
+      console.log('Calendar changed:', payload);
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.all });
+    });
+
+    newConnection.on('AdminNotificationRaised', (payload: AdminNotificationEvent) => {
+      console.log('Admin notification raised:', payload);
+      if (!payload.title || !payload.message) {
+        return;
+      }
+
+      raiseNotification(payload as AdminNotificationEvent & { title: string; message: string });
     });
 
     // Connection state change handlers
@@ -244,6 +440,11 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
         connection,
         connectionState,
         isConnected: connectionState === signalR.HubConnectionState.Connected,
+        notifications,
+        unreadCount,
+        markNotificationRead,
+        markAllNotificationsRead,
+        clearNotifications,
       }}
     >
       {children}

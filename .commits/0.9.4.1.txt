@@ -1,0 +1,156 @@
+Ecoride Admin v0.9.4.1 Release Notes
+Release Date: May 13, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.4.1] - 2026-05-13
+
+Diff Baseline
+- Compared against tag `0.9.4.0` using `git diff 0.9.4.0`.
+- Scope reflects tracked file changes; untracked additions are excluded.
+
+### Scheduling Panel Was Completely Rewritten From Leaflet To Google Maps
+
+- `src/components/scheduling-panel.tsx` underwent comprehensive redesign (517 insertions) to replace Leaflet-based map picking with Google Maps integration.
+- New file-scoped city configuration array supports five major Malawi cities: Blantyre, Lilongwe, Zomba, Mzuzu, Mangochi, each with predefined center coordinates and zoom levels.
+- City selector allows admins to switch between cities before or during meeting location selection, making multi-city verification scheduling intuitive.
+- Google Maps `MarkerF` component replaces Leaflet `Marker`, with click-to-place interaction for precise venue coordinates.
+- Auto-generated Google Maps links (`https://www.google.com/maps/search/?api=1&query=LAT,LNG`) allow admins to verify location context and share with drivers.
+
+### Verification Meeting Creation And Mutation APIs
+
+- New API methods introduced: `createVerificationMeeting(...)`, `getVerificationMeeting(meetingId)`, `updateVerificationMeeting(...)`, `inviteDriversToMeeting(...)`.
+- Meeting payload now includes `meetingDate` (ISO date string), `meetingTime` and `meetingEndTime` (HH:MM format), `latitude`, `longitude`, `locationName`, and city selection.
+- Component now supports both creation (new meeting) and edit (existing meeting) modes, with mode-aware validation and UI copy.
+- Form validation enforces non-null meeting date/time, valid location selection (not null latlng), and driver list before submission.
+
+### Pending Driver Options Integration
+
+- New `driverOptions?: PendingDriverInfo[]` prop on `SchedulingPanel` allows rendering a searchable/filterable driver list for meeting invitees.
+- Driver selection persists across city/location changes, so admins can pick drivers first, then select venue.
+- Multi-select checkboxes allow bulk invite of multiple drivers to a single meeting.
+
+### Date/Time Formatting With dayjs
+
+- `dayjs` library now used for date formatting and computation (`buildInitialSchedule(...)` helper).
+- Meeting date defaults to today or an optional `initialDate` passed as prop.
+- Time inputs default to `09:00`-`10:00` (1-hour blocks), adjustable via form inputs.
+
+### SignalR Context Extended With Notification Store And Persistence
+
+- `src/context/signal-r-context.tsx` underwent major expansion (+215 insertions) to introduce a persistent admin notification center.
+- New `AdminNotification` interface models notification payload with id, type, severity (info, warning, error), title, message, timestamp, read state, and optional action link.
+- `useSignalRContext` now exposes `notifications` array, `unreadCount`, and methods: `markNotificationRead(id)`, `markAllNotificationsRead()`, `clearNotifications()`.
+- Notifications are persisted to browser `localStorage` under a per-admin key, surviving page reloads and reconnects.
+- SignalR event listeners now call `raiseNotification(...)` for human-relevant events (system config confirmed, calendar task created, admin user added, etc.).
+
+### Layout Shell Expanded With Notification Bell And Panel
+
+- `src/components/layout.tsx` gained (+175 insertions) a persistent notification bell icon and collapsible notification center panel.
+- Bell renders unread count badge when notifications exist; clicking toggles the notification panel.
+- Panel displays a scrollable list of notifications, newest first, with read/unread visual distinction.
+- "Mark All Read" button clears the unread state for all notifications.
+- "Clear All" button removes all notifications and clears the `localStorage` entry.
+- Notifications with action links allow admins to navigate to related pages (e.g., "Task created" -> view calendar task detail).
+
+### System Configs Page Enhanced With AdminHub Outcome Display
+
+- `src/pages/system-configs-page.tsx` was updated (+53 lines) to display the outcome of confirmation mutations.
+- Success banner now shows both `emailNotificationSent` and `adminHubNotificationSent` status, allowing admins to verify that system config changes were broadcast.
+- Optional `sendEmailNotification` checkbox lets admins opt-in or opt-out of email delivery on a per-confirmation basis.
+- Default is off (no email), with AdminHub notification as the primary awareness channel.
+
+### Admin Calendar Query Keys Expanded
+
+- `src/utils/admin-query.ts` introduced new keying strategy for calendar window queries.
+- `adminQueryKeys.calendar.window(fromDate, toDate)` enables scoped cache invalidation when only portions of the calendar are visible, reducing unnecessary refetches of distant time ranges.
+
+### Calendar-Related Component Adjustments
+
+- Hotspot heatmap and vehicle approval page received minor styling updates to align with refreshed notification and scheduling UX.
+- Scrollable tab nav refinements for multi-city navigation patterns.
+
+### API Contracts Extended
+
+- `src/api.ts` API contracts expanded to include new verification meeting types and system config confirmation response fields.
+- `CreateVerificationMeetingRequest`, `UpdateVerificationMeetingRequest`, `VerificationMeetingDto` introduced.
+- `AdminCalendarTaskDto` type added for representing tasks in the shared operations calendar.
+- `SystemConfigurationConfirmResponse` now includes `adminHubNotificationSent` boolean field.
+
+### Frontend Type Definitions
+
+- `src/vite-env.d.ts` updated to include Google Maps API key environment variable reference.
+
+### Styling And CSS
+
+- `src/index.css` received minor tweaks to notification-center styling, bell-icon sizing, and panel backdrop filters.
+
+### Package Dependencies
+
+- `package.json` updated with Google Maps React library dependency: `@react-google-maps/api@^2.x`.
+- `package-lock.json` regenerated with new dependency tree.
+- Build and dev scripts remain unchanged.
+
+### Code Files Touched (Scoped To This Release)
+
+- `README.md`
+- `package-lock.json`
+- `package.json`
+- `src/api.ts`
+- `src/app.tsx`
+- `src/components/hotspot-heatmap.tsx`
+- `src/components/layout.tsx`
+- `src/components/scheduling-panel.tsx`
+- `src/components/scrollable-tab-nav.tsx`
+- `src/context/signal-r-context.tsx`
+- `src/icons-barrel.tsx`
+- `src/index.css`
+- `src/pages/corporate-page.tsx`
+- `src/pages/driver-detail-page.tsx`
+- `src/pages/drivers-page.tsx`
+- `src/pages/fleets-page.tsx`
+- `src/pages/forgot-password-page.tsx`
+- `src/pages/login-page.tsx`
+- `src/pages/pending-drivers-page.tsx`
+- `src/pages/promotions-page.tsx`
+- `src/pages/super-admin-page.tsx`
+- `src/pages/system-configs-page.tsx`
+- `src/pages/vehicle-approvals-page.tsx`
+- `src/utils/admin-query.ts`
+- `src/vite-env.d.ts`
+
+### Diff Summary
+
+- Tag diff (`0.9.4.0` -> now): 25 files changed
+- 1,322 insertions, 212 deletions
+- Highest-churn areas: `scheduling-panel.tsx` (517 lines), `signal-r-context.tsx` (215 lines), `layout.tsx` (175 lines)
+- This release focuses on verification meeting scheduling UI modernization, notification center implementation, and system config confirmation outcome visibility.
+
+### Breaking Changes
+
+None. Existing promotions, drivers, and fleets pages remain unchanged. Scheduling panel is a new feature; previous verification workflows (if any) should be migrated gradually.
+
+### Dependencies Added
+
+- `@react-google-maps/api@^2.x` (Google Maps integration)
+- All other dependencies remain stable from v0.9.4.0
+
+### Migration Notes
+
+- Admins using the previous Leaflet-based verification location picker should re-test the new Google Maps interface for familiarity.
+- City selection is now mandatory; old location-free meetings must be migrated or re-scheduled with city context.
+- Email notification preferences for system config changes are now opt-in; consider comms strategy for admins expecting email alerts.
+
+### Testing Recommendations
+
+- Test verification meeting creation with all five cities and verify location coordinates are captured correctly
+- Verify meeting date/time selection and validation (non-null constraints)
+- Test driver multi-select and bulk invite flow
+- Confirm Google Maps link generation and openability in external browser
+- Validate notification center persistence across page reloads and browser restart
+- Test system config confirmation with email on/off toggle and verify AdminHub message is always sent
+- Confirm notification bell unread count badge updates in real-time when new notifications arrive
+- Test notification mark-as-read and clear-all flows
+- Validate notification action links navigate to correct detail pages (calendar task, admin user, etc.)
