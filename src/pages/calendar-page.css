@@ -20,7 +20,7 @@
 .admin-calendar-page .fc .fc-scrollgrid {
   overflow: hidden;
   border: 0;
-  border-radius: 24px;
+  border-radius: 22px;
   background: rgba(255, 255, 255, 0.88);
 }
 
@@ -47,7 +47,7 @@
 }
 
 .admin-calendar-page .fc .fc-timegrid-slot {
-  height: 3.8rem;
+  height: 1.6rem;
 }
 
 .admin-calendar-page .fc .fc-event {
@@ -105,7 +105,7 @@
 }
 
 .admin-day-picker .rdp-caption_label {
-  font-size: 0.9rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: #0f172a;
 }

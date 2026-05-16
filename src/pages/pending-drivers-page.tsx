@@ -735,7 +735,7 @@ export default function PendingDriversPage() {
                           >
                             {driver.fullName}
                           </Link>
-                          <div className="mt-2 grid gap-2 text-xs text-gray-700 lg:grid-cols-2">
+                          <div className="mt-1 grid gap-1  text-xs text-gray-700 lg:grid-cols-2">
                             <div>
                               <span className="text-gray-500">Email:</span>{' '}
                               <span className="break-all font-mono text-gray-900">{driver.email}</span>

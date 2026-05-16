@@ -5,6 +5,9 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -381,90 +384,196 @@ export default function DashboardPage() {
         <h2 className="text-sm font-semibold text-gray-900 tracking-wide mb-2">Operational Health</h2>
       </div> */}
 
-      {/* Earnings Today with trend sparkline */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-4">
-        <div className="px-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="text-xs font-semibold text-gray-500 mb-2">Rides Today</h3>
-              <div className="inline-flex items-center border border-gray-200 bg-white p-1 mb-2">
-                {dayOptions.map((d) => (
-                  <button
-                    key={`rides_${d}`}
-                    type="button"
-                    onClick={() => setRidesSummaryDays(d)}
-                    className={
-                      ridesSummaryDays === d
-                        ? 'justify-between gap-2 rounded-[16px] px-3 py-1 text-left text-xs font-medium bg-[#FF0000] text-white'
-                        : 'justify-between gap-2 rounded-[16px] px-3 py-1 text-left text-xs font-medium text-gray-700 hover:bg-gray-100'
-                    }
-                  >
-                    {formatDashboardPeriodLabel(d)}
-                  </button>
-                ))}
-              </div>
-              <div className="text-xs text-gray-400">Trend window: last {ridesSummaryDays} days</div>
+      {/* Overview KPIs */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 mb-6 w-full">
+        {/* Rides Today */}
+        <div className="flex flex-col justify-between bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+          <div>
+            <h3 className="text-xs font-semibold text-gray-500 mb-2">Rides Today</h3>
+            <div className="inline-flex items-center border border-gray-200 bg-gray-50 rounded-[16px] p-1 mb-2">
+              {dayOptions.map((d) => (
+                <button
+                  key={`rides_${d}`}
+                  type="button"
+                  onClick={() => setRidesSummaryDays(d)}
+                  className={
+                    ridesSummaryDays === d
+                      ? 'justify-between gap-2 rounded-[14px] px-3 py-1 text-left text-xs font-medium bg-[#FF0000] text-white'
+                      : 'justify-between gap-2 rounded-[14px] px-3 py-1 text-left text-xs font-medium text-gray-700 hover:bg-gray-200 transition-colors'
+                  }
+                >
+                  {formatDashboardPeriodLabel(d)}
+                </button>
+              ))}
             </div>
+            <div className="text-[11px] text-gray-400">Trend window: last {ridesSummaryDays} days</div>
           </div>
 
-          <div className="mt-2 flex items-end justify-between gap-2">
+          <div className="mt-4 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xl font-bold text-gray-900 leading-tight">{ridesToday}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <small className={`text-xs ${ridesTrendIsUp ? 'text-green-600' : 'text-[#FF0000]'}`}>
+              <p className="text-2xl font-bold text-gray-900 leading-tight">{ridesToday}</p>
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <small className={`text-xs font-medium ${ridesTrendIsUp ? 'text-green-600' : 'text-[#FF0000]'}`}>
                   {ridesTrendPct === null
                     ? '— vs yesterday'
                     : `${ridesTrendIsUp ? '↑' : '↓'} ${Math.abs(ridesTrendPct).toFixed(0)}% vs yesterday`}
                 </small>
-                {/* <small className="text-xs text-gray-500">{completionRate}% Completion Rate</small> */}
               </div>
             </div>
-            <div className="w-28 h-10 text-[#FF0000] flex-shrink-0">
+            <div className="w-24 h-10 text-[#FF0000] flex-shrink-0">
               <Sparkline values={ridesSummarySeries.map((p) => p.value)} />
             </div>
           </div>
         </div>
 
-        {/* Earnings Today with trend sparkline */}
-        <div className="px-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="text-xs font-semibold text-gray-500 mb-2">Earnings Today</h3>
-              <div className="inline-flex items-center border border-gray-200 bg-white p-1 mb-2">
-                {dayOptions.map((d) => (
-                  <button
-                    key={`earnings_${d}`}
-                    type="button"
-                    onClick={() => setEarningsSummaryDays(d)}
-                    className={
-                      earningsSummaryDays === d
-                        ? 'justify-between gap-2 rounded-[16px] px-3 py-1 text-left text-xs font-medium bg-[#FF0000] text-white'
-                        : 'justify-between gap-2 rounded-[16px] px-3 py-1 text-left text-xs font-medium text-gray-700 hover:bg-gray-100'
-                    }
-                  >
-                    {formatDashboardPeriodLabel(d)}
-                  </button>
-                ))}
-              </div>
-              <div className="text-xs text-gray-400">Trend window: last {earningsSummaryDays} days</div>
+        {/* Earnings Today */}
+        <div className="flex flex-col justify-between bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+          <div>
+            <h3 className="text-xs font-semibold text-gray-500 mb-2">Earnings Today</h3>
+            <div className="inline-flex items-center border border-gray-200 bg-gray-50 rounded-[16px] p-1 mb-2">
+              {dayOptions.map((d) => (
+                <button
+                  key={`earnings_${d}`}
+                  type="button"
+                  onClick={() => setEarningsSummaryDays(d)}
+                  className={
+                    earningsSummaryDays === d
+                      ? 'justify-between gap-2 rounded-[14px] px-3 py-1 text-left text-xs font-medium bg-[#FF0000] text-white'
+                      : 'justify-between gap-2 rounded-[14px] px-3 py-1 text-left text-xs font-medium text-gray-700 hover:bg-gray-200 transition-colors'
+                  }
+                >
+                  {formatDashboardPeriodLabel(d)}
+                </button>
+              ))}
             </div>
+            <div className="text-[11px] text-gray-400">Trend window: last {earningsSummaryDays} days</div>
           </div>
 
-          <div className="mt-2 flex items-end justify-between gap-2">
+          <div className="mt-4 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xl font-bold text-gray-900 leading-tight">
+              <p className="text-2xl font-bold text-gray-900 leading-tight">
                 {formatMK(earningsToday)}
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <small className={`text-xs ${earningsTrendIsUp ? 'text-green-600' : 'text-[#FF0000]'}`}>
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <small className={`text-xs font-medium ${earningsTrendIsUp ? 'text-green-600' : 'text-[#FF0000]'}`}>
                   {earningsTrendPct === null
                     ? '— vs yesterday'
                     : `${earningsTrendIsUp ? '↑' : '↓'} ${Math.abs(earningsTrendPct).toFixed(0)}% vs yesterday`}
                 </small>
               </div>
             </div>
-            <div className="w-28 h-10 text-[#FF0000] flex-shrink-0">
+            <div className="w-24 h-10 text-[#FF0000] flex-shrink-0">
               <Sparkline values={earningsSummarySeries.map((p) => p.value)} />
+            </div>
+          </div>
+        </div>
+
+        {/* Driver Approvals Pie Chart */}
+        <div className="flex items-center justify-between bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+          <div className="flex flex-col justify-center">
+            <h3 className="text-xs font-semibold text-gray-500 mb-1">Drivers Approved</h3>
+            {/* <div className="text-[11px] text-gray-400 mb-2">Approval rate breakdown</div> */}
+            
+            <div className="mt-2 space-y-1">
+              <div className="text-xs font-medium text-gray-700">
+                Total: <span className="font-bold text-gray-900">{stats?.totalDrivers ?? 0}</span>
+              </div>
+              <div className="text-xs font-medium text-gray-700">
+                Pending: <span className="font-bold text-gray-900">{stats?.pendingApprovalCount ?? 0}</span>
+              </div>
+            </div>
+          </div>
+          
+          <div className="relative h-[80px] w-[80px] shrink-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={[{ value: 1 }]}
+                  dataKey="value"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={28}
+                  outerRadius={38}
+                  stroke="none"
+                  isAnimationActive={false}
+                >
+                  <Cell fill="#eef2f7" />
+                </Pie>
+                <Pie
+                  data={[
+                    { name: 'Approved', value: approvedPct },
+                    { name: 'Pending', value: Math.max(0, 100 - approvedPct) }
+                  ]}
+                  dataKey="value"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={28}
+                  outerRadius={38}
+                  stroke="none"
+                  paddingAngle={0}
+                >
+                  <Cell fill={getDashboardPercentColor(approvedPct)} />
+                  <Cell fill="transparent" />
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <div className="text-sm font-bold text-gray-900">{approvedPct}%</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Registration Fees Pie Chart */}
+        <div className="flex items-center justify-between bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+          <div className="flex flex-col justify-center">
+            <h3 className="text-xs font-semibold text-gray-500 mb-1">Registrations Paid</h3>
+            {/* <div className="text-[11px] text-gray-400 mb-2">Fee payment rate</div> */}
+            
+            <div className="mt-2 space-y-1">
+              <div className="text-xs font-medium text-gray-700">
+                Total: <span className="font-bold text-gray-900">{stats?.totalDrivers ?? 0}</span>
+              </div>
+              <div className="text-xs font-medium text-gray-700">
+                Paid: <span className="font-bold text-gray-900">{paidCount}</span>
+              </div>
+            </div>
+          </div>
+          
+          <div className="relative h-[80px] w-[80px] shrink-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={[{ value: 1 }]}
+                  dataKey="value"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={28}
+                  outerRadius={38}
+                  stroke="none"
+                  isAnimationActive={false}
+                >
+                  <Cell fill="#eef2f7" />
+                </Pie>
+                <Pie
+                  data={[
+                    { name: 'Paid', value: paidPct },
+                    { name: 'Unpaid', value: Math.max(0, 100 - paidPct) }
+                  ]}
+                  dataKey="value"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={28}
+                  outerRadius={38}
+                  stroke="none"
+                  paddingAngle={0}
+                >
+                  <Cell fill={getDashboardPercentColor(paidPct)} />
+                  <Cell fill="transparent" />
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <div className="text-sm font-bold text-gray-900">{paidPct}%</div>
             </div>
           </div>
         </div>
@@ -660,7 +769,7 @@ export default function DashboardPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2">
           {/* <div className="bg-white border border-gray-200 p-4"> */}
-          <div className="admin-panel flex flex-col justify-center p-4">
+          <div className="flex flex-col justify-center py-2">
             <div className="text-xs font-semibold text-gray-500">
               Rider : Driver Ratio
             </div>
@@ -674,7 +783,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="admin-panel flex flex-col justify-center p-4">
+          <div className="flex flex-col justify-center p-4">
             <div className="text-xs font-semibold text-gray-500">Fulfillment Rate Today</div>
             <div className="text-xl font-bold text-gray-900">
               {pulse ? `${pulse.fulfillmentRateTodayPercent.toFixed(0)}%` : '—'}
@@ -684,7 +793,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="admin-panel flex flex-col justify-center p-4">
+          <div className="flex flex-col justify-center p-4">
             <div className="text-xs font-semibold text-gray-500">Average Wait Time (ETA)</div>
             <div className="text-xl font-bold text-gray-900">
               {pulse?.averageWaitTimeMinutesToday === null || pulse?.averageWaitTimeMinutesToday === undefined
@@ -696,7 +805,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="admin-panel flex flex-col justify-center p-4">
+          <div className="flex flex-col justify-center p-4">
             <div className="text-xs font-semibold text-gray-500">Total KM Driven</div>
             <div className="text-xl font-bold text-gray-900">
               {pulse ? `${pulse.totalKilometresDrivenToday.toFixed(1)} km` : '—'}
@@ -706,7 +815,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="admin-panel flex flex-col justify-center p-4">
+          <div className="flex flex-col justify-center p-4">
             <div className="text-xs font-semibold text-gray-500">Total Hours Logged (Today)</div>
             <div className="text-xl font-bold text-gray-900">
               {pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}
@@ -714,41 +823,6 @@ export default function DashboardPage() {
             <div className="text-xs text-gray-500">
               Online: {pulse?.onlineHoursToday === null || pulse?.onlineHoursToday === undefined ? '—' : `${pulse.onlineHoursToday.toFixed(1)}h`} · On Trip: {pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}
             </div>
-          </div>
-        </div>
-      </div>
-
-     {/* Summary KPIs (replace 100% pie charts) */}
-      <div className="grid gap-2 mb-4">
-        <div className="bg-white border border-gray-200 p-4 flex flex-row items-start justify-between gap-2">
-          <div>
-            <div className="text-xs font-semibold text-gray-500">Driver Approvals</div>
-            <div className="gap-2">
-              <span className="text-2xl font-bold" style={{ color: getDashboardPercentColor(approvedPct) }}>
-                {approvedPct}% 
-              </span>
-              <span className="pl-1 text-base text-gray-900">
-                Approved
-              </span>
-            </div>
-            {/* <div className="text-xs font-bold text-gray-900">Total Drivers: {stats?.totalDrivers ?? 0}</div> */}
-            <div className="text-xs font-semibold text-gray-500">
-              Pending approvals: {stats?.pendingApprovalCount ?? 0}
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-end items-end">
-            <div className="text-xs font-semibold text-gray-500">Registration Fees</div>
-            <div className="gap-2">
-              <span className="pr-1 text-base text-gray-900">
-                Paid
-              </span>
-              <span className="text-2xl font-bold" style={{ color: getDashboardPercentColor(paidPct) }}>
-                {paidPct}% 
-              </span>
-            </div>
-            <div className="text-xs font-semibold text-gray-500">Total Drivers: {stats?.totalDrivers ?? 0}</div>
-            {/* <div className="mt-1 text-xs text-gray-500">Use breakdown charts when there’s a real split.</div> */}
           </div>
         </div>
       </div>

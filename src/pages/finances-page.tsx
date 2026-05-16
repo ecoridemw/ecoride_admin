@@ -299,7 +299,7 @@ function FinanceHeadlineCard({ metric }: { metric: FinanceOverviewMetric }) {
 
   // For deltas, we'll use green for positive, red for negative, and gray for neutral
   return (
-    <div className="flex min-h-[100px] flex-col justify-center p-4">
+    <div className="flex min-h-[100px] flex-col justify-center py-4 pr-6">
       <div>
           <div className="text-xs text-gray-500">{metric.label}</div>
           <div className="text-xl font-bold text-gray-900">{formatMoney(metric.currentValue, metric.currency)}</div>
@@ -602,7 +602,7 @@ export default function FinancesPage() {
 
       {/* Left side */}
       <div className="grid grid-cols-1 gap-2 xl:grid-cols-[minmax(0,2.4fr)_minmax(480px,1fr)]">
-        <div className="px-4">
+        <div className="px-0">
           <div className="flex flex-col gap-0">
             <h2 className="text-base font-semibold text-gray-900">
               Revenue vs. Disbursements from {formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}
@@ -822,8 +822,8 @@ export default function FinancesPage() {
       </div>
       
       {/* Ledger Table */}
-      <div className="admin-table-shell">
-        <div className="flex flex-col gap-4 p-4">
+      <div className="">
+        <div className="flex flex-col gap-4 py-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <h2 className="text-base font-semibold text-gray-900">Recent Financial Transactions</h2>

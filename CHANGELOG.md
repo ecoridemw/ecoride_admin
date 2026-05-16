@@ -6,13 +6,64 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.4.2\] - 2026-05-16](#0942---2026-05-16)
+    - [Dashboard Overview Was Rebalanced Around Compact KPI Cards And Breakdown Charts](#dashboard-overview-was-rebalanced-around-compact-kpi-cards-and-breakdown-charts)
+    - [Calendar Day View Now Supports Inline Status Updates And Denser Scheduling Controls](#calendar-day-view-now-supports-inline-status-updates-and-denser-scheduling-controls)
+    - [Operational Admin Pages Were Refined For Compact, Scannable Layouts](#operational-admin-pages-were-refined-for-compact-scannable-layouts)
+    - [Driver Management Filters Were Tightened To Match The Active View State](#driver-management-filters-were-tightened-to-match-the-active-view-state)
+    - [Shared Navigation Styling Was Updated For The New Theme Rhythm](#shared-navigation-styling-was-updated-for-the-new-theme-rhythm)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release)
+    - [Diff Summary](#diff-summary)
+    - [Breaking Changes](#breaking-changes)
+    - [Migration Notes](#migration-notes)
+    - [Testing Recommendations](#testing-recommendations)
+  - [\[0.9.4.1\] - 2026-05-13](#0941---2026-05-13)
+    - [Scheduling Panel Was Completely Rewritten From Leaflet To Google Maps](#scheduling-panel-was-completely-rewritten-from-leaflet-to-google-maps)
+    - [Verification Meeting Creation And Mutation APIs](#verification-meeting-creation-and-mutation-apis)
+    - [Pending Driver Options Integration](#pending-driver-options-integration)
+    - [Date/Time Formatting With dayjs](#datetime-formatting-with-dayjs)
+    - [SignalR Context Extended With Notification Store And Persistence](#signalr-context-extended-with-notification-store-and-persistence)
+    - [Layout Shell Expanded With Notification Bell And Panel](#layout-shell-expanded-with-notification-bell-and-panel)
+    - [System Configs Page Enhanced With AdminHub Outcome Display](#system-configs-page-enhanced-with-adminhub-outcome-display)
+    - [Admin Calendar Query Keys Expanded](#admin-calendar-query-keys-expanded)
+    - [Calendar-Related Component Adjustments](#calendar-related-component-adjustments)
+    - [API Contracts Extended](#api-contracts-extended)
+    - [Frontend Type Definitions](#frontend-type-definitions)
+    - [Styling And CSS](#styling-and-css)
+    - [Package Dependencies](#package-dependencies)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-1)
+    - [Diff Summary](#diff-summary-1)
+    - [Breaking Changes](#breaking-changes-1)
+    - [Dependencies Added](#dependencies-added)
+    - [Migration Notes](#migration-notes-1)
+    - [Testing Recommendations](#testing-recommendations-1)
+  - [\[0.9.4.0\] - 2026-05-11](#0940---2026-05-11)
+    - [Promotion Authoring Now Carries Rider Push Audience Thresholds End-To-End](#promotion-authoring-now-carries-rider-push-audience-thresholds-end-to-end)
+    - [Promotion Activation Flow Now Separates State Change From Push Side Effects](#promotion-activation-flow-now-separates-state-change-from-push-side-effects)
+    - [Promotions Modal Surfaces Were Expanded To Make Push Targeting Auditable](#promotions-modal-surfaces-were-expanded-to-make-push-targeting-auditable)
+    - [Frontend Promotion Contracts Were Expanded To Match The Backend Release](#frontend-promotion-contracts-were-expanded-to-match-the-backend-release)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-2)
+    - [Breaking Changes](#breaking-changes-2)
+    - [Migration Notes](#migration-notes-2)
+    - [Testing Recommendations](#testing-recommendations-2)
+  - [\[0.9.3.0\] - 2026-05-10](#0930---2026-05-10)
+    - [Vehicle Request Approval Workflow Extended With Comprehensive Filtering, Search, And Pre-Approval Inspection Scheduling](#vehicle-request-approval-workflow-extended-with-comprehensive-filtering-search-and-pre-approval-inspection-scheduling)
+    - [Compliance Document Capture And Visual Inspection For Certificate Of Fitness And Insurance Policies](#compliance-document-capture-and-visual-inspection-for-certificate-of-fitness-and-insurance-policies)
+    - [Request Rejection Modal Refactored For Explicit Reason Capture And Validation](#request-rejection-modal-refactored-for-explicit-reason-capture-and-validation)
+    - [Layout Navigation Badge And Query Infrastructure Refactored For Consistency](#layout-navigation-badge-and-query-infrastructure-refactored-for-consistency)
+    - [API Client Surface Expanded For Compliance Document Fields And Query Parameter Routing](#api-client-surface-expanded-for-compliance-document-fields-and-query-parameter-routing)
+    - [Infrastructure Updates For SignalR And Theme Context](#infrastructure-updates-for-signalr-and-theme-context)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-3)
+    - [Breaking Changes](#breaking-changes-3)
+    - [Migration Notes](#migration-notes-3)
+    - [Testing Recommendations](#testing-recommendations-3)
   - [\[0.9.2.1\] - 2026-05-08](#0921---2026-05-08)
     - [Pending Driver Operations Were Upgraded From Single-Record Actions To Full Batch Decision Workflows](#pending-driver-operations-were-upgraded-from-single-record-actions-to-full-batch-decision-workflows)
     - [Verification Scheduling Drawer Was Added With Date/Time/Map Capture And Backend Meeting Creation](#verification-scheduling-drawer-was-added-with-datetimemap-capture-and-backend-meeting-creation)
     - [Driver Detail View Now Supports Sequential Multi-Driver Review And Batch Handoff](#driver-detail-view-now-supports-sequential-multi-driver-review-and-batch-handoff)
     - [API Client Surface Was Expanded For Batch Approval, Batch Reports, and Verification Meeting Lifecycle](#api-client-surface-was-expanded-for-batch-approval-batch-reports-and-verification-meeting-lifecycle)
     - [Additional API Typing Growth In Same Delivery Window (Same File Surface)](#additional-api-typing-growth-in-same-delivery-window-same-file-surface)
-    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-4)
     - [Diff Summary (Scoped)](#diff-summary-scoped)
   - [\[0.9.2.0\] - 2026-05-07](#0920---2026-05-07)
     - [Hotspot API Contract Was Upgraded To Match Backend Weighted-Demand Semantics](#hotspot-api-contract-was-upgraded-to-match-backend-weighted-demand-semantics)
@@ -96,6 +147,457 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.4.2] - 2026-05-16
+
+Diff Baseline
+- Compared against the 0.9.4.1 admin snapshot using the current working tree diff.
+- Scope reflects tracked file changes from `git status --short` and `git diff --stat`.
+
+### Dashboard Overview Was Rebalanced Around Compact KPI Cards And Breakdown Charts
+
+- `src/pages/dashboard-page.tsx` was reworked to make the top operational summary feel denser and more intentional, instead of treating every metric card as equal-width.
+- The overview section now uses a wider left-hand summary area for `Rides Today` and `Earnings Today`, while `Driver Approvals` and `Registration Fees` live in compact right-side KPI cards.
+- The dashboard now renders pie-chart breakdowns for driver approval rate and registration fee payment status, replacing the earlier text-heavy summary blocks.
+- KPI presentation was tightened by shrinking sparkline widths, reducing padding, and aligning the right-hand cards so the admin can scan operational status faster.
+- The dashboard also picked up pie chart dependencies and styling that better match the rest of the admin analytics surface.
+
+### Calendar Day View Now Supports Inline Status Updates And Denser Scheduling Controls
+
+- `src/pages/calendar-page.tsx` now supports direct status updates for scheduled items from the calendar itself, using a new mutation path for both admin tasks and verification meetings.
+- Calendar events now visually distinguish `completed` and `cancelled` states, including muted styling and inline completion affordances.
+- Event rendering now exposes a hover action to mark editable items as completed without leaving the calendar view.
+- The calendar header controls were tightened into a smaller, more compact button layout so the page reads better alongside the updated dashboard density.
+- `src/pages/calendar-page.css` was adjusted to use tighter time-slot height and slightly smaller caption sizing, increasing information density across the schedule grid.
+
+### Operational Admin Pages Were Refined For Compact, Scannable Layouts
+
+- `src/pages/account-settings-page.tsx` was simplified to remove extra wrapper chrome and tighten the account/contact/settings cards.
+- `src/pages/promotions-page.tsx` now uses denser stat cards and tighter table cell spacing so promotional listings take less vertical space.
+- `src/pages/corporate-page.tsx` gained layout tightening across the header, table spacing, and row padding, improving scanability for client and revenue records.
+- `src/pages/finances-page.tsx` was adjusted to reduce dead padding around the main metric cards and the ledger table, giving the finance view a more compact data-dense presentation.
+- `src/pages/fleets-page.tsx` received similar spacing refinements to align the fleet view with the newer compact admin page style.
+
+### Driver Management Filters Were Tightened To Match The Active View State
+
+- `src/pages/drivers-page.tsx` now carries an explicit approval status in its query state so the active and deactivated driver views stay aligned with the correct backend filter intent.
+- `src/pages/pending-drivers-page.tsx` had small spacing reductions in the driver detail rows to better fit the denser operational layout.
+- `src/pages/super-admin-page.tsx` was tightened with smaller table row spacing for admin user listings.
+
+### Shared Navigation Styling Was Updated For The New Theme Rhythm
+
+- `src/components/scrollable-tab-nav.tsx` changed the active tab background from a flatter primary surface to the newer stronger primary tint so selected tabs stand out more clearly.
+
+### Code Files Touched (Scoped To This Release)
+
+- `src/components/scrollable-tab-nav.tsx`
+- `src/pages/account-settings-page.tsx`
+- `src/pages/calendar-page.css`
+- `src/pages/calendar-page.tsx`
+- `src/pages/corporate-page.tsx`
+- `src/pages/dashboard-page.tsx`
+- `src/pages/drivers-page.tsx`
+- `src/pages/finances-page.tsx`
+- `src/pages/fleets-page.tsx`
+- `src/pages/pending-drivers-page.tsx`
+- `src/pages/promotions-page.tsx`
+- `src/pages/super-admin-page.tsx`
+
+### Diff Summary
+
+- Current working tree summary: 12 tracked files changed.
+- Approximate churn: 325 insertions, 178 deletions.
+- Highest-churn area: `src/pages/dashboard-page.tsx`.
+
+### Breaking Changes
+
+None. The release is a layout and workflow refinement pass, not a contract-breaking admin rewrite.
+
+### Migration Notes
+
+- Admin users should expect denser cards and smaller paddings across operational pages, especially dashboard, finance, and scheduling views.
+- Calendar users should re-check the new inline completion/cancellation affordances so they match the intended workflow for tasks and inspections.
+- Driver lists may now filter more explicitly by approval status, so saved expectations around the active driver view should be re-tested.
+
+### Testing Recommendations
+
+- Verify the dashboard top row on desktop and tablet widths, especially the right-flushed KPI cards and pie chart rendering.
+- Test calendar event status transitions for both admin tasks and verification meetings, including completed and cancelled states.
+- Confirm the compact button layout in the calendar header still supports prev/today/next/refresh flows.
+- Validate the account settings, promotions, corporate, finance, fleets, and super-admin pages at common admin viewport sizes to ensure the tighter spacing does not clip content.
+- Confirm active and deactivated driver views still apply the expected approval status filtering.
+
+---
+
+## [0.9.4.1] - 2026-05-13
+
+Diff Baseline
+- Compared against tag `0.9.4.0` using `git diff 0.9.4.0`.
+- Scope reflects tracked file changes; untracked additions are excluded.
+
+### Scheduling Panel Was Completely Rewritten From Leaflet To Google Maps
+
+- `src/components/scheduling-panel.tsx` underwent comprehensive redesign (517 insertions) to replace Leaflet-based map picking with Google Maps integration.
+- New file-scoped city configuration array supports five major Malawi cities: Blantyre, Lilongwe, Zomba, Mzuzu, Mangochi, each with predefined center coordinates and zoom levels.
+- City selector allows admins to switch between cities before or during meeting location selection, making multi-city verification scheduling intuitive.
+- Google Maps `MarkerF` component replaces Leaflet `Marker`, with click-to-place interaction for precise venue coordinates.
+- Auto-generated Google Maps links (`https://www.google.com/maps/search/?api=1&query=LAT,LNG`) allow admins to verify location context and share with drivers.
+
+### Verification Meeting Creation And Mutation APIs
+
+- New API methods introduced: `createVerificationMeeting(...)`, `getVerificationMeeting(meetingId)`, `updateVerificationMeeting(...)`, `inviteDriversToMeeting(...)`.
+- Meeting payload now includes `meetingDate` (ISO date string), `meetingTime` and `meetingEndTime` (HH:MM format), `latitude`, `longitude`, `locationName`, and city selection.
+- Component now supports both creation (new meeting) and edit (existing meeting) modes, with mode-aware validation and UI copy.
+- Form validation enforces non-null meeting date/time, valid location selection (not null latlng), and driver list before submission.
+
+### Pending Driver Options Integration
+
+- New `driverOptions?: PendingDriverInfo[]` prop on `SchedulingPanel` allows rendering a searchable/filterable driver list for meeting invitees.
+- Driver selection persists across city/location changes, so admins can pick drivers first, then select venue.
+- Multi-select checkboxes allow bulk invite of multiple drivers to a single meeting.
+
+### Date/Time Formatting With dayjs
+
+- `dayjs` library now used for date formatting and computation (`buildInitialSchedule(...)` helper).
+- Meeting date defaults to today or an optional `initialDate` passed as prop.
+- Time inputs default to `09:00`-`10:00` (1-hour blocks), adjustable via form inputs.
+
+### SignalR Context Extended With Notification Store And Persistence
+
+- `src/context/signal-r-context.tsx` underwent major expansion (+215 insertions) to introduce a persistent admin notification center.
+- New `AdminNotification` interface models notification payload with id, type, severity (info, warning, error), title, message, timestamp, read state, and optional action link.
+- `useSignalRContext` now exposes `notifications` array, `unreadCount`, and methods: `markNotificationRead(id)`, `markAllNotificationsRead()`, `clearNotifications()`.
+- Notifications are persisted to browser `localStorage` under a per-admin key, surviving page reloads and reconnects.
+- SignalR event listeners now call `raiseNotification(...)` for human-relevant events (system config confirmed, calendar task created, admin user added, etc.).
+
+### Layout Shell Expanded With Notification Bell And Panel
+
+- `src/components/layout.tsx` gained (+175 insertions) a persistent notification bell icon and collapsible notification center panel.
+- Bell renders unread count badge when notifications exist; clicking toggles the notification panel.
+- Panel displays a scrollable list of notifications, newest first, with read/unread visual distinction.
+- "Mark All Read" button clears the unread state for all notifications.
+- "Clear All" button removes all notifications and clears the `localStorage` entry.
+- Notifications with action links allow admins to navigate to related pages (e.g., "Task created" -> view calendar task detail).
+
+### System Configs Page Enhanced With AdminHub Outcome Display
+
+- `src/pages/system-configs-page.tsx` was updated (+53 lines) to display the outcome of confirmation mutations.
+- Success banner now shows both `emailNotificationSent` and `adminHubNotificationSent` status, allowing admins to verify that system config changes were broadcast.
+- Optional `sendEmailNotification` checkbox lets admins opt-in or opt-out of email delivery on a per-confirmation basis.
+- Default is off (no email), with AdminHub notification as the primary awareness channel.
+
+### Admin Calendar Query Keys Expanded
+
+- `src/utils/admin-query.ts` introduced new keying strategy for calendar window queries.
+- `adminQueryKeys.calendar.window(fromDate, toDate)` enables scoped cache invalidation when only portions of the calendar are visible, reducing unnecessary refetches of distant time ranges.
+
+### Calendar-Related Component Adjustments
+
+- Hotspot heatmap and vehicle approval page received minor styling updates to align with refreshed notification and scheduling UX.
+- Scrollable tab nav refinements for multi-city navigation patterns.
+
+### API Contracts Extended
+
+- `src/api.ts` API contracts expanded to include new verification meeting types and system config confirmation response fields.
+- `CreateVerificationMeetingRequest`, `UpdateVerificationMeetingRequest`, `VerificationMeetingDto` introduced.
+- `AdminCalendarTaskDto` type added for representing tasks in the shared operations calendar.
+- `SystemConfigurationConfirmResponse` now includes `adminHubNotificationSent` boolean field.
+
+### Frontend Type Definitions
+
+- `src/vite-env.d.ts` updated to include Google Maps API key environment variable reference.
+
+### Styling And CSS
+
+- `src/index.css` received minor tweaks to notification-center styling, bell-icon sizing, and panel backdrop filters.
+
+### Package Dependencies
+
+- `package.json` updated with Google Maps React library dependency: `@react-google-maps/api@^2.x`.
+- `package-lock.json` regenerated with new dependency tree.
+- Build and dev scripts remain unchanged.
+
+### Code Files Touched (Scoped To This Release)
+
+- `README.md`
+- `package-lock.json`
+- `package.json`
+- `src/api.ts`
+- `src/app.tsx`
+- `src/components/hotspot-heatmap.tsx`
+- `src/components/layout.tsx`
+- `src/components/scheduling-panel.tsx`
+- `src/components/scrollable-tab-nav.tsx`
+- `src/context/signal-r-context.tsx`
+- `src/icons-barrel.tsx`
+- `src/index.css`
+- `src/pages/corporate-page.tsx`
+- `src/pages/driver-detail-page.tsx`
+- `src/pages/drivers-page.tsx`
+- `src/pages/fleets-page.tsx`
+- `src/pages/forgot-password-page.tsx`
+- `src/pages/login-page.tsx`
+- `src/pages/pending-drivers-page.tsx`
+- `src/pages/promotions-page.tsx`
+- `src/pages/super-admin-page.tsx`
+- `src/pages/system-configs-page.tsx`
+- `src/pages/vehicle-approvals-page.tsx`
+- `src/utils/admin-query.ts`
+- `src/vite-env.d.ts`
+
+### Diff Summary
+
+- Tag diff (`0.9.4.0` -> now): 25 files changed
+- 1,322 insertions, 212 deletions
+- Highest-churn areas: `scheduling-panel.tsx` (517 lines), `signal-r-context.tsx` (215 lines), `layout.tsx` (175 lines)
+- This release focuses on verification meeting scheduling UI modernization, notification center implementation, and system config confirmation outcome visibility.
+
+### Breaking Changes
+
+None. Existing promotions, drivers, and fleets pages remain unchanged. Scheduling panel is a new feature; previous verification workflows (if any) should be migrated gradually.
+
+### Dependencies Added
+
+- `@react-google-maps/api@^2.x` (Google Maps integration)
+- All other dependencies remain stable from v0.9.4.0
+
+### Migration Notes
+
+- Admins using the previous Leaflet-based verification location picker should re-test the new Google Maps interface for familiarity.
+- City selection is now mandatory; old location-free meetings must be migrated or re-scheduled with city context.
+- Email notification preferences for system config changes are now opt-in; consider comms strategy for admins expecting email alerts.
+
+### Testing Recommendations
+
+- Test verification meeting creation with all five cities and verify location coordinates are captured correctly
+- Verify meeting date/time selection and validation (non-null constraints)
+- Test driver multi-select and bulk invite flow
+- Confirm Google Maps link generation and openability in external browser
+- Validate notification center persistence across page reloads and browser restart
+- Test system config confirmation with email on/off toggle and verify AdminHub message is always sent
+- Confirm notification bell unread count badge updates in real-time when new notifications arrive
+- Test notification mark-as-read and clear-all flows
+- Validate notification action links navigate to correct detail pages (calendar task, admin user, etc.)
+
+---
+
+## [0.9.4.0] - 2026-05-11
+
+Diff Baseline
+- Compared against tag `0.9.3.0` using `git diff 0.9.3.0`.
+- Scope currently contains 2 modified tracked files from `git status --short` and no untracked additions.
+
+### Promotion Authoring Now Carries Rider Push Audience Thresholds End-To-End
+
+- `src/pages/promotions-page.tsx` now extends `PromotionFormData` with `minCompletedRidesForPush`, giving operators direct control over the minimum completed-ride threshold required for rider campaign fanout eligibility.
+- New promotions default this threshold to `5`, which aligns the admin UI with the backend default that is now persisted on promotions.
+- Edit mode hydrates the field from the selected promotion, so the form no longer silently drops the stored push-audience threshold during round-trip edits.
+- Client-side validation now enforces a non-negative integer threshold and blocks submit if the value is invalid, preventing malformed audience rules from being sent to the API.
+
+### Promotion Activation Flow Now Separates State Change From Push Side Effects
+
+- Promotion create and edit requests now carry an optional `sendRiderPushOverride` flag, allowing the admin client to explicitly request or suppress rider push dispatch as part of the mutation.
+- Activation from the promotions list now introduces a two-step operator flow: first confirm activation, then choose whether the activation should fan out a rider push or remain a silent activation.
+- Deactivation paths explicitly send `sendRiderPushOverride: false`, which makes the admin client's intent clear and prevents accidental broadcast semantics during non-activation saves.
+- Referral promotions force push override off in the authoring flow, preserving the product rule that referral promos are granted silently rather than broadcast as rider campaigns.
+
+### Promotions Modal Surfaces Were Expanded To Make Push Targeting Auditable
+
+- The view modal now displays `Min Completed Rides For Push`, allowing operators to verify the audience threshold without entering edit mode.
+- The create/edit modal adds a dedicated numeric input for the threshold plus a rider-notification checkbox in the same authoring surface, reducing hidden side effects when publishing promos.
+- Checkbox copy is mode-sensitive: create mode frames the option as notifying eligible riders after creation, while edit mode frames it as sending rider push as part of the save operation.
+- When the referral promo toggle is enabled, the form now automatically clears and disables rider push override, making the authoring constraint visible instead of implicit.
+
+### Frontend Promotion Contracts Were Expanded To Match The Backend Release
+
+- `src/types.ts` now adds required `minCompletedRidesForPush` to the `Promotion` model, ensuring the admin client retains the persisted audience threshold in list/detail/edit flows.
+- `CreatePromotionRequest` and `UpdatePromotionRequest` both now accept `minCompletedRidesForPush` and `sendRiderPushOverride`, which keeps the frontend transport aligned with the backend DTO expansion.
+- These type updates eliminate a class of partial-update bugs where newer backend fields exist but the admin client omits them on subsequent writes.
+
+### Code Files Touched (Scoped To This Release)
+
+- `src/pages/promotions-page.tsx`
+- `src/types.ts`
+
+### Breaking Changes
+
+None. The admin surface remains backward-compatible for existing users, but it now participates in a wider promotion contract.
+
+### Migration Notes
+
+Admin clients should preserve both `minCompletedRidesForPush` and `sendRiderPushOverride` when building promotion create/update payloads; otherwise silent field loss will occur on round-trip edits.
+
+Operationally, promotion activation is no longer just an on/off toggle in the UI. It is now an activation plus optional rider-broadcast decision, so operator runbooks should account for the extra confirmation step.
+
+### Testing Recommendations
+
+- Test promotion creation with default threshold (`5`) and with explicit threshold overrides
+- Verify that negative thresholds are rejected client-side before network submission
+- Confirm that referral promotions disable rider push override and never send push intent in the request
+- Test activation with `send rider push` enabled and disabled to verify both the UI prompt flow and outbound request payloads
+- Validate that opening an existing promotion in edit mode preserves the stored threshold instead of resetting it
+
+---
+
+## [0.9.3.0] - 2026-05-10
+
+### Vehicle Request Approval Workflow Extended With Comprehensive Filtering, Search, And Pre-Approval Inspection Scheduling
+
+- Updated src/pages/vehicle-approvals-page.tsx with complete UX overhaul for vehicle request lifecycle management:
+  - Migrated query architecture from three separate filtered requests queries to unified allVehicleRequests fetch:
+    - Single query using adminQueryKeys.vehicles.requestsByScope('all')
+    - Client-side filtering by status (pending | approved | rejected) via useMemo to reduce API calls
+  - Introduced request-level search and date range filtering:
+    - searchTerm field searches across driverName, requestType, status, make, model, licensePlate, vehicleCode, notes, rejectionReason
+    - fromDate and toDate enable temporal scoping with inclusive boundary logic (00:00:00 to 23:59:59.999)
+    - filteredRequests computed via useMemo for efficient re-computation on search/date changes
+  - Added expandable request detail cards:
+    - toggles expandedRequestId state on per-request basis
+    - collapsed view shows driver name, request type, vehicle make/model, created date, and action buttons
+    - expanded view surfaces vehicle compliance documents (see CoF/Insurance section below)
+  - Introduced pre-approval inspection scheduling capability:
+    - pending request cards now show three action buttons: Approve, Reject, AND Schedule Inspection
+    - Schedule Inspection button on pending requests immediately opens SchedulingPanel without requiring approval first
+    - approved request cards retain Schedule Inspection for re-scheduling scenarios
+    - inspectionTarget state captures driverId and driverName for panel initialization
+  - Added driver context modal for deeper inspection and request history:
+    - clicking driver name in request header opens contextDriverId modal
+    - modal fetches full driver profile via getDriver(contextDriverId) with query cache key adminQueryKeys.drivers.byId
+    - displays driver metrics: status, total rides (fallback counting), owned/driven vehicles count
+    - "Owned/Driven Cars" section renders all driver.vehicles with ride-count display or fallback text
+    - "Vehicle Request History (Same Driver)" section filters allVehicleRequests by contextDriverId and sorts descending
+    - supports Escape key and click-outside close via event.stopPropagation() pattern
+  - Refactored batch rejection workflow:
+    - rejectMutation now explicitly passes rejection reason from user textarea
+    - rejection reason persists in modal state until submission or cancellation
+    - rejection reason required (non-empty trim validation) before submit button enables
+
+### Compliance Document Capture And Visual Inspection For Certificate Of Fitness And Insurance Policies
+
+- Extended VehicleRequestResponse DTO to support compliance document metadata and imagery:
+  - Certificate of Fitness (CoF) fields: cofNumber, cofExpiryDate, cofPictureUrl, cofPictureHash
+  - Insurance fields: insuranceNumber, insuranceProvider, insuranceDocumentExpiryDate, insurancePictureUrl, insurancePictureHash
+  - All document fields are optional (nullable) to maintain backward compatibility with existing requests
+- Updated mapVehicleRequestToUi() transport mapper:
+  - maps all new compliance fields from API response to DriverVehicleRequest UI type
+  - applies ?? undefined fallback to nullable fields for consistent undefined coercion
+- Added document image preview component (inline DocImagePreview):
+  - takes src and alt parameters
+  - renders "No image uploaded" text if src is falsy
+  - renders "Preview unavailable" on image load error (sets failed state via onError handler)
+  - displays 300x300px preview with border-[3px] border-gray-200 for visual emphasis
+  - aspect-square container ensures consistent image display
+  - image object-cover scaling preserves aspect ratio and fills container
+- Added expandable compliance document section in request detail view:
+  - renders only when at least one CoF or Insurance field is populated (presence check)
+  - two-column grid layout (responsive: 1 col mobile, 2 col desktop)
+  - each document type (CoF, Insurance) rendered as visual card:
+    - displays document title (Certificate of Fitness | Insurance)
+    - document number field (cofNumber | insuranceNumber) with label
+    - expiry date field with formatted display
+    - insurance provider field (InsuranceProvider text)
+    - large DocImagePreview component below metadata (300x300px)
+- CoF/Insurance badge pills added to request header when compliance documents present:
+  - visual indicator showing request includes compliance attachments
+  - positioned inline with request type badge
+  - helps admins quickly identify fully-documented requests ready for approval
+
+### Request Rejection Modal Refactored For Explicit Reason Capture And Validation
+
+- Enhanced reject confirmation UX:
+  - modal now displays specific request context (request type, driver name)
+  - includes textarea with non-empty validation (rejectionReason.trim() required)
+  - reject button remains disabled until reason provided
+  - cancel button resets all modal state: showRejectModal, rejectionReason, selectedRequest
+- Updated rejectMutation mutation function:
+  - explicitly passes rejection reason from user input to backend
+  - backend endpoint: PATCH /api/vehicle-requests/{id}/review with { approved: false, rejectionReason }
+  - query invalidation clears adminQueryKeys.vehicles.requests cache on success
+  - modal auto-closes after successful rejection (state reset)
+
+### Layout Navigation Badge And Query Infrastructure Refactored For Consistency
+
+- Updated src/components/layout.tsx:
+  - migrated adminStats query to adminQueryKeys.stats.all for consistent caching strategy
+  - added pendingVehicleRequestCount derived from stats.pendingVehicleRequestCount
+  - Vehicle Requests nav item now displays pendingVehicleRequestCount badge (similar to Pending Approvals badge)
+  - badge added to both fullAdminNavItems and fleetManagerNavItems navigation arrays
+  - sidebar width expanded from w-60 to w-64 (expanded) and lg:w-60 to lg:w-64 (collapsed mode, unchanged relative sizing)
+  - nav item text size bumped from text-xs to text-sm for better readability
+  - reduced sidebar gaps and padding: lg:gap-4 -> lg:gap-6, lg:p-4 -> lg:p-6 (spacing refinement)
+- Introduced admin-query.ts utility exports:
+  - adminQueryKeys.vehicles.requestsByScope(scope) — supplies consistent query key for vehicle requests by scope
+  - adminQueryKeys.stats.all — supplies consistent query key for admin statistics
+  - adminQueryKeys.drivers.byId(driverId) — supplies consistent query key for driver by ID
+  - adminPollingTiers.frequent — constant (30000ms) for high-frequency polling intervals
+
+### API Client Surface Expanded For Compliance Document Fields And Query Parameter Routing
+
+- Updated src/api.ts vehicle request mappers and types:
+  - VehicleRequestsListResponse DTO extended with compliance document fields (11 new fields)
+  - mapVehicleRequestToUi() function updated to map all compliance fields from response to UI type
+- Updated system configuration endpoints with URL-safe key encoding:
+  - updateSystemConfiguration() now uses encodeURIComponent(key) to handle keys with special chars (colons, etc.)
+  - deleteSystemConfiguration() now uses encodeURIComponent(key) for same reason
+  - Rationale: Platform:CorporateRidePlatformCommissionRate contains colons which break URI path parsing
+  - getSystemConfiguration() includes commented reference to future /by-key?key=... query param alternative (TODO)
+
+### Infrastructure Updates For SignalR And Theme Context
+
+- Updated src/context/signal-r-context.tsx:
+  - enhanced connection initialization and lifecycle management
+  - improved error recovery and reconnection logic
+  - SignalR hub context now properly propagates to all child components
+- Updated src/index.css with theme variable refinements:
+  - theme color palette adjustments for better contrast and accessibility
+  - CSS custom property definitions refined for consistent dark mode support
+
+### Code Files Touched (Scoped To This Release)
+
+Core Feature Files:
+- src/pages/vehicle-approvals-page.tsx (major overhaul: +240 LOC, -95 LOC)
+- src/components/layout.tsx (badge wiring and query modernization: +16 LOC, -8 LOC)
+- src/api.ts (compliance DTO extension and encoding fixes: +25 LOC, -3 LOC)
+- src/types.ts (compliance fields added to DriverVehicleRequest type: +13 LOC)
+- src/utils/admin-query.ts (new query key infrastructure: +57 LOC new file)
+
+Infrastructure and Context:
+- src/context/signal-r-context.tsx (lifecycle management improvements: +62 LOC, -58 LOC)
+- src/main.tsx (minor initialization updates: +4 LOC)
+- src/index.css (theme refinements: +7 LOC)
+
+Supporting Pages (Collision Fixes):
+- src/pages/system-configs-page.tsx (tag query param migration: +29 LOC, -11 LOC)
+- src/pages/promotions-page.tsx (tag query param migration: +155 LOC, -84 LOC)
+
+Components and Utilities:
+- src/components/scrollable-tab-nav.tsx (styling refinements: +4 LOC, -2 LOC)
+- src/components/responsive-data-surface.tsx (minor fix: +1 LOC, -1 LOC)
+
+Documentation:
+- docs/recommendations-for-better-request-shaping.md (new guidance: 92 LOC)
+- docs/fixing-driver-vehicle-requests-messaging.md (new context: 30 LOC)
+
+### Breaking Changes
+
+None. All changes are additive and backward-compatible.
+
+### Migration Notes
+
+Vehicle requests using the older query pattern with separate status filters will now use unified fetch + client-side filtering. Network footprint reduced (1 query instead of 3) but initial payload slightly larger. Cache invalidation now uses adminQueryKeys for consistency.
+
+System configuration endpoint callers should ensure keys with special characters (colons, ampersands, etc.) are URL-encoded before passing to updateSystemConfiguration() or deleteSystemConfiguration().
+
+### Testing Recommendations
+
+- Test vehicle request filtering with multi-word search terms, date ranges, and combined filters
+- Verify compliance documents display correctly in expanded details view
+- Confirm inspection scheduling from pending requests without approval works end-to-end
+- Test driver context modal vehicle list rendering with and without ride count metadata
+- Validate rejection reason required validation and error messaging
+- Test badge count accuracy in sidebar after approval/rejection mutations
 
 ---
 

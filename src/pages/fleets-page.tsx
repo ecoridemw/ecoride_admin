@@ -185,12 +185,12 @@ export default function FleetsPage() {
   const sortFilterLabel = fleetSortOptions.find((option) => option.value === sortBy)?.label ?? 'Earnings';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="ecoride-header">Fleet Management</h1>
-          <p className="text-xs text-gray-600">Manage vehicle fleets and their drivers</p>
+          <p className="text-xs text-gray-600 mb-2">Manage vehicle fleets and their drivers</p>
         </div>
       </div>
       
@@ -339,7 +339,7 @@ export default function FleetsPage() {
           ))}
           // Desktop version with more details
           desktop={
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 p-0">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 py-2">
               {filteredFleets.map((fleet) => (
                 <div
                   key={fleet.id}

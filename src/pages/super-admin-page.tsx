@@ -223,7 +223,7 @@ export default function SuperAdminPage() {
                   <tbody className="divide-y divide-gray-200">
                     {data?.users.map((adminUser) => (
                       <tr key={adminUser.id} className="hover:bg-gray-50">
-                        <td className="px-4 py-4 whitespace-nowrap">
+                        <td className="px-4 py-2 whitespace-nowrap">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center overflow-hidden">
                               {adminUser.profilePictureUrl ? (
@@ -239,16 +239,16 @@ export default function SuperAdminPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-4 whitespace-nowrap">
+                        <td className="px-4 py-2 whitespace-nowrap">
                           <span className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}>{getAdminRoleLabel(adminUser.adminRole)}</span>
                         </td>
-                        <td className="px-4 py-4 whitespace-nowrap text-xs text-gray-600">{getScopeLabel(adminUser)}</td>
-                        <td className="px-4 py-4 whitespace-nowrap">
+                        <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-600">{getScopeLabel(adminUser)}</td>
+                        <td className="px-4 py-2 whitespace-nowrap">
                           <span className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}>
                             {adminUser.isActive ? 'Active' : 'Inactive'}
                           </span>
                         </td>
-                        <td className="px-4 py-4 whitespace-nowrap text-xs text-gray-500">{adminUser.createdAtSAST}</td>
+                        <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-500">{adminUser.createdAtSAST}</td>
                       </tr>
                     ))}
                   </tbody>

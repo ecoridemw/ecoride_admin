@@ -1,0 +1,85 @@
+Ecoride Admin v0.9.4.2 Release Notes
+Release Date: May 16, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.4.2] - 2026-05-16
+
+Diff Baseline
+- Compared against the 0.9.4.1 admin snapshot using the current working tree diff.
+- Scope reflects tracked file changes from `git status --short` and `git diff --stat`.
+
+### Dashboard Overview Was Rebalanced Around Compact KPI Cards And Breakdown Charts
+
+- `src/pages/dashboard-page.tsx` was reworked to make the top operational summary feel denser and more intentional, instead of treating every metric card as equal-width.
+- The overview section now uses a wider left-hand summary area for `Rides Today` and `Earnings Today`, while `Driver Approvals` and `Registration Fees` live in compact right-side KPI cards.
+- The dashboard now renders pie-chart breakdowns for driver approval rate and registration fee payment status, replacing the earlier text-heavy summary blocks.
+- KPI presentation was tightened by shrinking sparkline widths, reducing padding, and aligning the right-hand cards so the admin can scan operational status faster.
+- The dashboard also picked up pie chart dependencies and styling that better match the rest of the admin analytics surface.
+
+### Calendar Day View Now Supports Inline Status Updates And Denser Scheduling Controls
+
+- `src/pages/calendar-page.tsx` now supports direct status updates for scheduled items from the calendar itself, using a new mutation path for both admin tasks and verification meetings.
+- Calendar events now visually distinguish `completed` and `cancelled` states, including muted styling and inline completion affordances.
+- Event rendering now exposes a hover action to mark editable items as completed without leaving the calendar view.
+- The calendar header controls were tightened into a smaller, more compact button layout so the page reads better alongside the updated dashboard density.
+- `src/pages/calendar-page.css` was adjusted to use tighter time-slot height and slightly smaller caption sizing, increasing information density across the schedule grid.
+
+### Operational Admin Pages Were Refined For Compact, Scannable Layouts
+
+- `src/pages/account-settings-page.tsx` was simplified to remove extra wrapper chrome and tighten the account/contact/settings cards.
+- `src/pages/promotions-page.tsx` now uses denser stat cards and tighter table cell spacing so promotional listings take less vertical space.
+- `src/pages/corporate-page.tsx` gained layout tightening across the header, table spacing, and row padding, improving scanability for client and revenue records.
+- `src/pages/finances-page.tsx` was adjusted to reduce dead padding around the main metric cards and the ledger table, giving the finance view a more compact data-dense presentation.
+- `src/pages/fleets-page.tsx` received similar spacing refinements to align the fleet view with the newer compact admin page style.
+
+### Driver Management Filters Were Tightened To Match The Active View State
+
+- `src/pages/drivers-page.tsx` now carries an explicit approval status in its query state so the active and deactivated driver views stay aligned with the correct backend filter intent.
+- `src/pages/pending-drivers-page.tsx` had small spacing reductions in the driver detail rows to better fit the denser operational layout.
+- `src/pages/super-admin-page.tsx` was tightened with smaller table row spacing for admin user listings.
+
+### Shared Navigation Styling Was Updated For The New Theme Rhythm
+
+- `src/components/scrollable-tab-nav.tsx` changed the active tab background from a flatter primary surface to the newer stronger primary tint so selected tabs stand out more clearly.
+
+### Code Files Touched (Scoped To This Release)
+
+- `src/components/scrollable-tab-nav.tsx`
+- `src/pages/account-settings-page.tsx`
+- `src/pages/calendar-page.css`
+- `src/pages/calendar-page.tsx`
+- `src/pages/corporate-page.tsx`
+- `src/pages/dashboard-page.tsx`
+- `src/pages/drivers-page.tsx`
+- `src/pages/finances-page.tsx`
+- `src/pages/fleets-page.tsx`
+- `src/pages/pending-drivers-page.tsx`
+- `src/pages/promotions-page.tsx`
+- `src/pages/super-admin-page.tsx`
+
+### Diff Summary
+
+- Current working tree summary: 12 tracked files changed.
+- Approximate churn: 325 insertions, 178 deletions.
+- Highest-churn area: `src/pages/dashboard-page.tsx`.
+
+### Breaking Changes
+
+None. The release is a layout and workflow refinement pass, not a contract-breaking admin rewrite.
+
+### Migration Notes
+
+- Admin users should expect denser cards and smaller paddings across operational pages, especially dashboard, finance, and scheduling views.
+- Calendar users should re-check the new inline completion/cancellation affordances so they match the intended workflow for tasks and inspections.
+- Driver lists may now filter more explicitly by approval status, so saved expectations around the active driver view should be re-tested.
+
+### Testing Recommendations
+
+- Verify the dashboard top row on desktop and tablet widths, especially the right-flushed KPI cards and pie chart rendering.
+- Test calendar event status transitions for both admin tasks and verification meetings, including completed and cancelled states.
+- Confirm the compact button layout in the calendar header still supports prev/today/next/refresh flows.
+- Validate the account settings, promotions, corporate, finance, fleets, and super-admin pages at common admin viewport sizes to ensure the tighter spacing does not clip content.
+- Confirm active and deactivated driver views still apply the expected approval status filtering.

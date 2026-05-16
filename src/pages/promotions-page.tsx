@@ -415,21 +415,21 @@ export default function PromotionsPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 mb-4">
-        <div className="card">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 mb-0 max-w-xl ml-4">
+        <div className="">
           <div className="text-xs text-gray-500">Visible Promotions</div>
           <div className="text-xl font-bold text-gray-900">{filteredPromotions.length}</div>
         </div>
-        <div className="card">
+        <div className="">
           <div className="text-xs text-gray-500">Active Promotions</div>
           <div className="text-xl font-bold text-green-600">{activeCount}</div>
         </div>
-        <div className="card">
-          <div className="text-xs text-gray-500">Expired</div>
+        <div className="">
+          <div className="text-xs text-gray-500">Expired Promos</div>
           <div className="text-xl font-bold text-red-600">{expiredCount}</div>
         </div>
-        <div className="card">
-          <div className="text-xs text-gray-500">Total Uses</div>
+        <div className="">
+          <div className="text-xs text-gray-500">Total Promo Usage</div>
           <div className="text-xl font-bold text-gray-900">{totalUsage}</div>
         </div>
       </div>
@@ -689,7 +689,7 @@ export default function PromotionsPage() {
                       role="button"
                       aria-label={`View promotion ${promo.title}`}
                     >
-                      <td className="p-4 whitespace-nowrap">
+                      <td className="px-4 py-2 whitespace-nowrap">
                         <div className="flex items-center">
                           <span className="text-2xl mr-3">{promo.icon || '🎉'}</span>
                           <div>
@@ -700,34 +700,34 @@ export default function PromotionsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="p-4 whitespace-nowrap">
-                        <code className="px-2 py-1 bg-gray-700 rounded text-xs font-mono">
+                      <td className="px-4 py-2 whitespace-nowrap">
+                        <code className="px-2 py-1 bg-green-300 rounded text-xs font-mono">
                           {promo.code}
                         </code>
                       </td>
-                      {/* <td className="p-4 whitespace-nowrap">
+                      {/* <td className="px-4 py-2 whitespace-nowrap">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
                           {getDiscountBadge(promo.discountType, promo.discountValue)}
                         </span>
                       </td>
-                      <td className="p-4 whitespace-nowrap text-xs text-gray-900">
+                      <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-900">
                         {promo.usageCount}
                         {promo.totalMaxUses && (
                           <span className="text-gray-500">/{promo.totalMaxUses}</span>
                         )}
                       </td> */}
                       {/* Status pill */}
-                      <td className="p-4 whitespace-nowrap">
+                      <td className="px-4 py-2 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${status.className}`}
                         >
                           {status.text}
                         </span>
                       </td>
-                      <td className="p-4 whitespace-nowrap text-xs text-gray-500">
+                      <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-500">
                         {formatPromotionDate(promo.expiresAt)}
                       </td>
-                      <td className="p-4 whitespace-nowrap text-right text-xs font-medium">
+                      <td className="px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={(e) => {

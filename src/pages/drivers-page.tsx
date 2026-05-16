@@ -31,12 +31,13 @@ export default function DriversPage() {
   const view: 'active' | 'deactivated' = viewParam === 'deactivated' ? 'deactivated' : 'active';
   const isActiveView = view === 'active';
 
-  const [query, setQuery] = useState<ListDriversQuery>({
+  const [query, setQuery] = useState<ListDriversQuery & { approvalStatus?: string }>({
     page: 1,
     pageSize: 10,
     sortBy: 'created_at',
     sortOrder: 'desc',
     isActive: true,
+    approvalStatus: 'approved',
   });
   const [searchInput, setSearchInput] = useState('');
   const statusFilterMenu = useDropdownMenu();
@@ -46,6 +47,7 @@ export default function DriversPage() {
     setQuery((prev) => ({
       ...prev,
       isActive: isActiveView,
+      approvalStatus: isActiveView ? 'approved' : undefined,
       page: 1,
     }));
   }, [isActiveView]);

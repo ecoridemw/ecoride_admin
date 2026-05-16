@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   changeAdminPassword,
@@ -517,8 +517,9 @@ export default function AccountSettingsPage() {
         </button>
       </div>
 
+      {/* Account Details */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="card">
+        <div className="">
           <h2 className="mb-2 text-base font-semibold text-gray-900">Account Details</h2>
 
           {(profileError || profileSuccess) && (
@@ -531,7 +532,8 @@ export default function AccountSettingsPage() {
             </div>
           )}
 
-          <div className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-gray-50/70 p-4 sm:flex-row sm:items-center">
+          {/* Profile Picture */}
+          <div className="flex flex-col gap-4 bg-gray-50/70 py-4 sm:flex-row sm:items-center">
             <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gray-200 text-xl font-semibold text-gray-600">
               {effectiveUser?.profilePictureUrl ? (
                 <img src={effectiveUser.profilePictureUrl} alt="" className="h-full w-full object-cover" />
@@ -621,7 +623,8 @@ export default function AccountSettingsPage() {
             </p>
           )} */}
         </div>
-
+        
+        {/* Change Password */}
         <div className="card">
           <h2 className="mb-2 text-base font-semibold text-gray-900">Change Password</h2>
 
@@ -708,7 +711,7 @@ export default function AccountSettingsPage() {
               </button>
             </div>
 
-            <div className="rounded-2xl border border-gray-100 bg-gray-50/80 p-4">
+            <div className="rounded-2xl p-0">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="text-sm font-semibold text-gray-900">Forgot your password?</div>
@@ -850,7 +853,8 @@ export default function AccountSettingsPage() {
             </div>
           </div>
         </div>
-
+        
+        {/* Contact Details */}
         <div className="card">
           <h2 className="mb-2 text-base font-semibold text-gray-900">Contact Details</h2>
 
@@ -865,7 +869,7 @@ export default function AccountSettingsPage() {
           )}
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 p-4">
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-gray-50/70 py-2">
               <div>
                 <div className="text-xs font-medium text-gray-700">Email</div>
                 <div className="text-sm text-gray-900">{displayEmail}</div>
@@ -880,7 +884,7 @@ export default function AccountSettingsPage() {
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 p-4">
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-gray-50/70 pt-2">
               <div>
                 <div className="text-xs font-medium text-gray-700">Phone Number</div>
                 <div className="text-sm text-gray-900">{effectiveUser?.phone?.trim() || '—'}</div>
@@ -995,10 +999,11 @@ export default function AccountSettingsPage() {
             )}
           </div>
         </div>
-
+        
+        {/* Settings */}
         <div className="card">
           {/* <h2 className="mb-2 text-base font-semibold text-gray-900">Privacy Settings</h2> */}
-          <div className="flex items-start justify-between gap-3 rounded-2xl border border-gray-100 bg-gray-50/70 p-4">
+          <div className="flex items-start justify-between gap-3 rounded-2xl bg-gray-50/70 py-2">
             <div>
               <div className="text-xs font-medium text-gray-700">Mask my details on this device</div>
               <div className="mt-1 text-xs text-gray-500">Masks your email display in the admin portal UI.</div>
@@ -1016,16 +1021,20 @@ export default function AccountSettingsPage() {
             </button>
           </div>
           <h2 className="my-2 text-base font-semibold text-gray-900">Grant Admin Access</h2>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-gray-100 bg-gray-50/70 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl bg-gray-50/70">
             <div className="text-xs text-gray-600">
               {isSuperAdmin
                 ? 'Grant admin access to another user to access the portal'
                 : 'Only super admins can grant admin access.'}
             </div>
             {isSuperAdmin && (
-              <Link to="/grant-admin" className="btn-secondary">
+              <button
+                type="button"
+                className="btn-secondary"
+                // disabled={confirmingContactOtp}
+                onClick={() => navigate('/grant-admin')}>
                 Grant Admin
-              </Link>
+              </button>
             )}
           </div>
         </div>

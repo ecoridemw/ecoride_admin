@@ -215,12 +215,12 @@ export default function CorporatePage() {
   const sortFilterLabel = companySortOptions.find((option) => option.value === sortBy)?.label ?? 'Earnings';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h1 className="ecoride-header">Corporate Program</h1>
-          <p className="text-xs text-gray-600">Manage corporate clients and employee riders</p>
+          <p className="text-xs text-gray-600 mb-2">Manage corporate clients and employee riders</p>
         </div>
       </div>
 
@@ -427,7 +427,7 @@ export default function CorporatePage() {
           ))}
           desktop={
             <div className="overflow-x-auto">
-            <table className="min-w-full rounded-lg">
+            <table className="min-w-full rounded-lg mt-2">
               <thead className="bg-teal-600/80 text-white">
                 <tr>
                   <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
@@ -462,7 +462,7 @@ export default function CorporatePage() {
               <tbody className="bg-white divide-y divide-gray-200">
                 {filteredCompanies.map((company) => (
                   <tr key={company.id} className="hover:bg-gray-50">
-                    <td className="p-4 whitespace-nowrap">
+                    <td className="px-4 py-2 whitespace-nowrap">
                       <div>
                         <p className="font-medium text-gray-900">{company.companyName}</p>
                         {company.contactEmail && (
@@ -470,27 +470,27 @@ export default function CorporatePage() {
                         )}
                       </div>
                     </td>
-                    <td className="p-4 whitespace-nowrap">
+                    <td className="px-4 py-2 whitespace-nowrap">
                       <span className="font-mono text-xs text-gray-600">{company.companyCode}</span>
                     </td>
-                    <td className="p-4 whitespace-nowrap">
+                    <td className="px-4 py-2 whitespace-nowrap">
                       <span className="text-gray-900">{company.totalEmployees}</span>
                       <span className="text-gray-500 text-xs"> ({company.activeEmployees} active)</span>
                     </td>
-                    <td className="p-4 whitespace-nowrap text-gray-900">
+                    <td className="px-4 py-2 whitespace-nowrap text-gray-900">
                       {company.totalRides}
                     </td>
-                    <td className="p-4 whitespace-nowrap text-gray-900">
+                    <td className="px-4 py-2 whitespace-nowrap text-gray-900">
                       {formatCurrency(company.totalSpend)}
                     </td>
-                    <td className="p-4 whitespace-nowrap text-gray-900">
+                    <td className="px-4 py-2 whitespace-nowrap text-gray-900">
                       {formatCurrency(company.totalSpend * corporateCommissionRate)}
                     </td>
-                    <td className="p-4 whitespace-nowrap text-gray-900">
+                    <td className="px-4 py-2 whitespace-nowrap text-gray-900">
                       {formatCurrency(company.totalSpend * (1 - corporateCommissionRate))}
                     </td>
                     {/* Status pill */}
-                    <td className="p-4 whitespace-nowrap">
+                    <td className="px-4 py-2 whitespace-nowrap">
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                           company.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
@@ -499,7 +499,7 @@ export default function CorporatePage() {
                         {company.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </td>
-                    <td className="p-4 whitespace-nowrap text-right">
+                    <td className="px-4 py-2 whitespace-nowrap text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => openViewModal(company)}

@@ -314,6 +314,28 @@ export default function CalendarPage() {
       .sort(compareEventStarts);
   }, [filteredHydratedEvents, selectedDate]);
 
+  const updateStatusMutation = useMutation<unknown, Error, { event: AdminCalendarEventResponse; status: string }>({
+    mutationFn: ({ event, status }) => {
+      if (event.eventType === 'admin_task') {
+        return updateAdminCalendarTask(event.sourceId, { status });
+      }
+      return updateVerificationMeeting(event.sourceId, { status });
+    },
+    onSuccess: (_, variables) => {
+      const action = variables.status === 'completed' ? 'completed' : 'cancelled';
+      const label = variables.event.eventType === 'admin_task' ? 'Task' : 'Inspection';
+      setMutationMessage(`${label} marked as ${action}.`);
+      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.all });
+    },
+    onError: () => {
+      setMutationMessage('Unable to update the status right now.');
+    },
+  });
+
+  const handleUpdateStatus = (event: AdminCalendarEventResponse, status: string) => {
+    updateStatusMutation.mutate({ event, status });
+  };
+
   const updateCalendarItemMutation = useMutation<unknown, Error, {
     event: AdminCalendarEventResponse;
     start: Date;
@@ -446,15 +468,33 @@ export default function CalendarPage() {
   // Render the content of each calendar event
   const renderEventContent = (args: EventContentArg) => {
     const rawEvent = args.event.extendedProps.calendarEvent as AdminCalendarEventResponse | undefined;
+    const isCompleted = rawEvent?.status === 'completed';
+    const isCancelled = rawEvent?.status === 'cancelled';
 
     return (
-      <div className="min-w-0 px-1 py-0.5">
-        <div className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-current/70">
-          {args.timeText || (args.event.start ? dayjs(args.event.start).format('h:mm A') : 'Scheduled')}
+      <div className={`group min-w-0 px-1 py-0.5 transition-all ${isCancelled ? 'opacity-40' : ''} ${isCompleted ? 'saturate-50' : ''}`}>
+        <div className={`flex items-center justify-between truncate text-[10px] font-semibold uppercase tracking-[0.08em] ${isCompleted ? 'text-gray-500' : 'text-current/70'}`}>
+          <div className="flex items-center gap-1">
+            {isCompleted && <span>✓</span>}
+            <span>{args.timeText || (args.event.start ? dayjs(args.event.start).format('h:mm A') : 'Scheduled')}</span>
+          </div>
+          {rawEvent?.canEdit && !isCompleted && !isCancelled && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleUpdateStatus(rawEvent, 'completed');
+              }}
+              className="opacity-0 group-hover:opacity-100 transition-opacity text-teal-600 hover:text-teal-800 px-1"
+              title="Mark completed"
+            >
+              ✓
+            </button>
+          )}
         </div>
-        <div className="truncate text-[12px] font-semibold leading-4">{args.event.title}</div>
+        <div className={`truncate text-[12px] font-semibold leading-4 ${isCancelled ? 'line-through' : ''} ${isCompleted ? 'text-gray-500' : ''}`}>{args.event.title}</div>
         {args.view.type !== 'dayGridMonth' && rawEvent ? (
-          <div className="truncate text-[11px] leading-4 text-current/80">{rawEvent.locationName}</div>
+          <div className={`truncate text-[11px] leading-4 ${isCompleted ? 'text-gray-500' : 'text-current/80'}`}>{rawEvent.locationName}</div>
         ) : null}
       </div>
     );
@@ -489,25 +529,25 @@ export default function CalendarPage() {
           <button
             type="button"
             onClick={() => setMeetingDrawerState({ initialDate: buildDefaultDrawerDate(selectedDate) })}
-            className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
+            className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 h-8 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
           >
-            <EcorideAddIcon sx={{ fontSize: 16 }} />
+            <EcorideAddIcon sx={{ fontSize: 20 }} />
             New inspection
           </button>
           <button
             type="button"
             onClick={() => setTaskDrawerState({ mode: 'create', initialDate: buildDefaultDrawerDate(selectedDate) })}
-            className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-semibold text-sky-700 shadow-sm hover:border-sky-300 hover:text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200"
+            className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 h-8 text-xs font-semibold text-sky-700 shadow-sm hover:bg-sky-300 hover:text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200"
           >
-            <EcorideAddIcon sx={{ fontSize: 16 }} />
+            <EcorideAddIcon sx={{ fontSize: 20 }} />
             New task
           </button>
           <Link
             to="/vehicle-requests"
-            className="inline-flex items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-[0_20px_40px_-24px_rgba(220,38,38,0.7)] hover:bg-red-700"
+            className="inline-flex items-center gap-2 rounded-full bg-red-600 px-3 h-8 text-xs font-semibold text-white shadow-[0_20px_40px_-24px_rgba(220,38,38,0.7)] hover:bg-red-700"
           >
             Review vehicle queue
-            <EcorideArrowRightIcon sx={{ fontSize: 16 }} />
+            <EcorideArrowRightIcon sx={{ fontSize: 20 }} />
           </Link>
         </div>
       </div>
@@ -519,7 +559,7 @@ export default function CalendarPage() {
           <div className="flex flex-col gap-4 border-b border-gray-100 pb-4 dark:border-[var(--admin-dark-border)]">
             <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
               <div>
-                <p className="text-xs font-semibold text-gray-500 dark:text-white/50">Admin Calendar</p>
+                {/* <p className="text-xs font-semibold text-gray-500 dark:text-white/50">Admin Calendar</p> */}
                 <h2 className="mt-1 text-2xl font-semibold text-gray-900 dark:text-white">{calendarTitle}</h2>
               </div>
 
@@ -527,7 +567,7 @@ export default function CalendarPage() {
                 <button
                   type="button"
                   onClick={() => calendarRef.current?.getApi().prev()}
-                  className="rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
+                  className="rounded-full border border-gray-200 bg-white px-3 h-8 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
                 >
                   Previous
                 </button>
@@ -537,21 +577,21 @@ export default function CalendarPage() {
                     calendarRef.current?.getApi().today();
                     setSelectedDate(new Date());
                   }}
-                  className="rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-700 hover:border-amber-300 hover:text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+                  className="rounded-full border border-amber-200 bg-amber-50 px-3 h-8 text-xs font-semibold text-amber-700 hover:bg-amber-300 hover:text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
                 >
                   Today
                 </button>
                 <button
                   type="button"
                   onClick={() => calendarRef.current?.getApi().next()}
-                  className="rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
+                  className="rounded-full border border-gray-200 bg-white px-3 h-8 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
                 >
                   Next
                 </button>
                 <button
                   type="button"
                   onClick={() => void calendarWindowQuery.refetch()}
-                  className="rounded-full border border-teal-200 bg-teal-50 px-4 py-2 text-xs font-semibold text-teal-700 hover:border-teal-300 hover:text-teal-800 dark:border-teal-500/30 dark:bg-teal-500/10 dark:text-teal-200"
+                  className="rounded-full border border-teal-200 bg-teal-50 px-3 h-8 text-xs font-semibold text-teal-700 hover:bg-teal-300 hover:text-teal-800 dark:border-teal-500/30 dark:bg-teal-500/10 dark:text-teal-200"
                 >
                   {calendarWindowQuery.isFetching ? 'Refreshing...' : 'Refresh'}
                 </button>
@@ -755,14 +795,36 @@ export default function CalendarPage() {
               </div>
               {/* Edit button */}
               {selectedEvent?.canEdit ? (
-                <button
-                  type="button"
-                  onClick={openSelectedEditor}
-                  className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
-                >
-                  <EcorideEditIcon sx={{ fontSize: 14 }} />
-                  {selectedEvent.eventType === 'admin_task' ? 'Edit task' : 'Edit inspection'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {!['completed', 'cancelled'].includes(selectedEvent.status) && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateStatus(selectedEvent, 'completed')}
+                        disabled={updateStatusMutation.isPending}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-teal-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
+                      >
+                        ✓ Mark Completed
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateStatus(selectedEvent, 'cancelled')}
+                        disabled={updateStatusMutation.isPending}
+                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors dark:hover:bg-white/10 dark:hover:text-white disabled:opacity-50"
+                      >
+                        Cancel {selectedEvent.eventType === 'admin_task' ? 'Task' : 'Inspection'}
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={openSelectedEditor}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
+                  >
+                    <EcorideEditIcon sx={{ fontSize: 14 }} />
+                    {selectedEvent.eventType === 'admin_task' ? 'Edit task' : 'Edit inspection'}
+                  </button>
+                </div>
               ) : null}
             </div>
 
