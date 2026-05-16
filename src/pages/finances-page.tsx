@@ -1096,6 +1096,10 @@ export default function FinancesPage() {
                     <div className="mt-1 text-xl font-bold text-gray-900">{formatMoney(driverDetailQuery.data.grossFareTotal, driverDetailQuery.data.currency)}</div>
                   </div>
                   <div className="rounded-xl bg-gray-50 p-3">
+                    <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Actual Fare</div>
+                    <div className="mt-1 text-xl font-bold text-gray-900">{formatMoney(driverDetailQuery.data.actualFareTotal, driverDetailQuery.data.currency)}</div>
+                  </div>
+                  <div className="rounded-xl bg-gray-50 p-3">
                     <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Net Entitled</div>
                     <div className="mt-1 text-xl font-bold text-gray-900">{formatMoney(driverDetailQuery.data.netEntitledTotal, driverDetailQuery.data.currency)}</div>
                   </div>
@@ -1118,6 +1122,7 @@ export default function FinancesPage() {
                             <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.14em]">Date</th>
                             <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.14em]">Type</th>
                             <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Gross Fare</th>
+                            <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Actual Fare</th>
                             <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Net Entitled</th>
                             <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Cash Collected</th>
                             <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Balance</th>
@@ -1125,7 +1130,7 @@ export default function FinancesPage() {
                         </thead>
                         <tbody>
                           {driverDetailQuery.data.rides.map((ride) => {
-                            const rideBalance = ride.netEntitled - ride.cashCollected;
+                            const rideBalance = ride.netEntitled - ride.actualFare;
                             return (
                               <tr key={ride.rideId} className="border-t border-gray-100">
                                 <td className="px-4 py-3 text-xs text-gray-500">
@@ -1134,6 +1139,7 @@ export default function FinancesPage() {
                                 </td>
                                 <td className="px-4 py-3 text-xs font-medium text-gray-700 capitalize">{ride.rideType.replace(/_/g, ' ')}</td>
                                 <td className="px-4 py-3 text-right text-xs text-gray-700">{formatMoney(ride.grossFare)}</td>
+                                <td className="px-4 py-3 text-right text-xs text-gray-700">{formatMoney(ride.actualFare)}</td>
                                 <td className="px-4 py-3 text-right text-xs text-gray-700">{formatMoney(ride.netEntitled)}</td>
                                 <td className="px-4 py-3 text-right text-xs text-gray-700">{formatMoney(ride.cashCollected)}</td>
                                 <td className={`px-4 py-3 text-right text-xs font-semibold ${rideBalance > 0 ? 'text-orange-600' : rideBalance < 0 ? 'text-red-600' : 'text-gray-400'}`}>
@@ -1147,6 +1153,7 @@ export default function FinancesPage() {
                           <tr>
                             <td colSpan={2} className="px-4 py-3 text-xs font-semibold text-gray-600">Total</td>
                             <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.grossFareTotal)}</td>
+                            <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.actualFareTotal)}</td>
                             <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.netEntitledTotal)}</td>
                             <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.cashCollectedTotal)}</td>
                             <td className={`px-4 py-3 text-right text-xs font-bold ${driverDetailQuery.data.netBalance > 0 ? 'text-orange-600' : 'text-red-600'}`}>

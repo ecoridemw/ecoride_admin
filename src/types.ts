@@ -1150,6 +1150,7 @@ export interface DriverLedgerDetailRide {
   completedAt: string;
   rideType: string;
   grossFare: number;
+  actualFare: number;
   cashCollected: number;
   netEntitled: number;
 }
@@ -1160,6 +1161,7 @@ export interface DriverLedgerDetailResponse {
   status: string;
   totalRides: number;
   grossFareTotal: number;
+  actualFareTotal: number;
   netEntitledTotal: number;
   cashCollectedTotal: number;
   netBalance: number;
