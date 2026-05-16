@@ -570,15 +570,15 @@ export default function FinancesPage() {
         </div>
       </div>
 
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex flex-col items-start justify-between gap-4 2xl:flex-row 2xl:items-end 2xl:gap-4">
         {/* Headline Metrics */}
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4 max-w-3xl">
+        <div className="grid w-full max-w-3xl grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {overview.headlineMetrics.map((metric) => (
             <FinanceHeadlineCard key={metric.key} metric={metric} />
           ))}
         </div>
         {/* Date Inputs */}
-        <div className="grid justify-end max-w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:w-[420px] xl:flex-none">
+        <div className="grid w-full max-w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:w-[420px] xl:flex-none 2xl:ml-auto">
           <DateInputField
             label="Start Date"
             value={dateRange.start}
@@ -707,7 +707,7 @@ export default function FinancesPage() {
           {/* Pie Chart Section */}
           <div className="mt-0 grid grid-cols-1 gap-12 md:min-h-[360px] md:grid-cols-[220px_minmax(0,1fr)] md:items-center">
             <div
-              className={`relative mx-auto h-[260px] w-full max-w-[240px] ${pieState.clickable ? 'cursor-pointer' : ''}`}
+              className={`relative mx-auto h-[260px] w-full max-w-[240px] origin-center xl:scale-[0.7] 2xl:scale-100 ${pieState.clickable ? 'cursor-pointer' : ''}`}
               onClick={() => {
                 if (chartMode === 'discountsBreakdown') {
                   setDiscountView((current) => (current === 'amount' ? 'count' : 'amount'));

@@ -15,13 +15,16 @@ export const adminQueryKeys = {
     list: (query: unknown) => ['drivers', query] as const,
     byId: (id: string | undefined) => ['driver', id] as const,
     pending: ['pendingDrivers'] as const,
+    pendingCount: ['pendingDriversCount'] as const,
   },
   compliance: {
     pendingDocuments: ['pendingDocuments'] as const,
+    pendingDocumentsCount: ['pendingDocumentsCount'] as const,
   },
   corporate: {
     requests: ['corporateDriverRequests'] as const,
     requestsByStatus: (status: string) => ['corporateDriverRequests', status] as const,
+    pendingRequestsCount: ['corporateDriverRequestsCount', 'pending'] as const,
   },
   vehicles: {
     requests: ['vehicleRequests'] as const,

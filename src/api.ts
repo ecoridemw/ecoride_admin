@@ -788,6 +788,7 @@ export async function getDrivers(query: ListDriversQuery = {}): Promise<DriversL
   if (query.pageSize) params.append('pageSize', query.pageSize.toString());
   if (query.search) params.append('search', query.search);
   if (query.status) params.append('status', query.status);
+  if (query.isCorporateDriver !== undefined) params.append('isCorporateDriver', query.isCorporateDriver.toString());
   if (query.approvalStatus) params.append('approvalStatus', query.approvalStatus);
   if (query.isActive !== undefined) params.append('isActive', query.isActive.toString());
   if (query.sortBy) params.append('sortBy', query.sortBy);
@@ -1517,7 +1518,33 @@ export async function addOrUpdateDocument(
  */
 export async function getPendingDocuments(): Promise<VehicleDocument[]> {
   const response = await api.get<VehicleDocument[]>('/compliance/documents/pending');
-  return response.data;
+  return response.data.map((document) => {
+    const hasCofEvidence = Boolean(
+      document.cofPictureUrl ||
+      document.cofNumber ||
+      document.cofExpiryDate ||
+      document.cofExpiryDateFormatted,
+    );
+    const hasInsuranceEvidence = Boolean(
+      document.insurancePictureUrl ||
+      document.insuranceNumber ||
+      document.insuranceProvider ||
+      document.insuranceExpiryDate ||
+      document.insuranceExpiryDateFormatted,
+    );
+
+    let normalizedType: VehicleDocument['documentType'] = document.documentType;
+    if (hasCofEvidence && !hasInsuranceEvidence) {
+      normalizedType = 'cof';
+    } else if (hasInsuranceEvidence && !hasCofEvidence) {
+      normalizedType = 'insurance';
+    }
+
+    return {
+      ...document,
+      documentType: normalizedType,
+    };
+  });
 }
 
 /**

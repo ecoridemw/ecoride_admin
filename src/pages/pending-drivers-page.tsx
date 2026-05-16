@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import {
   getDrivers,
@@ -20,6 +20,7 @@ import type { CorporateDriverRequest } from '../types';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { formatDate as formatAdminDate } from '../utils/formatters';
+import { EcorideArrowRightIcon } from '@/icons-barrel';
 
 type TabType = 'drivers' | 'documents' | 'corporate';
 
@@ -44,14 +45,25 @@ export default function PendingDriversPage() {
 
   // Batch selection
   const location = useLocation();
+  const navigate = useNavigate();
   const [selectedDriverIds, setSelectedDriverIds] = useState<Set<string>>(() => {
     const addToBatch = (location.state as { addToBatch?: string } | null)?.addToBatch;
     return addToBatch ? new Set([addToBatch]) : new Set();
   });
+  const [selectedDocumentIds, setSelectedDocumentIds] = useState<Set<string>>(new Set());
+  const [selectedCorporateIds, setSelectedCorporateIds] = useState<Set<string>>(new Set());
   const [showBatchRejectModal, setShowBatchRejectModal] = useState(false);
+  const [showBatchDocRejectModal, setShowBatchDocRejectModal] = useState(false);
+  const [showBatchCorporateRejectModal, setShowBatchCorporateRejectModal] = useState(false);
   const [batchRejectReason, setBatchRejectReason] = useState('');
+  const [batchDocRejectReason, setBatchDocRejectReason] = useState('');
+  const [batchCorporateRejectReason, setBatchCorporateRejectReason] = useState('');
   const [batchError, setBatchError] = useState('');
+  const [batchDocError, setBatchDocError] = useState('');
+  const [batchCorporateError, setBatchCorporateError] = useState('');
   const [batchSuccess, setBatchSuccess] = useState('');
+  const [batchDocSuccess, setBatchDocSuccess] = useState('');
+  const [batchCorporateSuccess, setBatchCorporateSuccess] = useState('');
   const [showSchedulingPanel, setShowSchedulingPanel] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [fromDate, setFromDate] = useState('');
@@ -201,6 +213,100 @@ export default function PendingDriversPage() {
     onError: (err: Error) => setBatchError(err.message),
   });
 
+  const batchApproveDocumentsMutation = useMutation({
+    mutationFn: async () => {
+      const selectedIds = Array.from(selectedDocumentIds);
+      const results = await Promise.allSettled(
+        selectedIds.map((id) => approveDocument(id, { approved: true })),
+      );
+      const totalSucceeded = results.filter((result) => result.status === 'fulfilled').length;
+      return {
+        totalSucceeded,
+        totalFailed: selectedIds.length - totalSucceeded,
+      };
+    },
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.compliance.pendingDocuments });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      setBatchDocSuccess(`Approved ${result.totalSucceeded} document${result.totalSucceeded !== 1 ? 's' : ''}.${result.totalFailed > 0 ? ` ${result.totalFailed} failed.` : ''}`);
+      setSelectedDocumentIds(new Set());
+      setBatchDocError('');
+    },
+    onError: (err: Error) => setBatchDocError(err.message),
+  });
+
+  const batchRejectDocumentsMutation = useMutation({
+    mutationFn: async () => {
+      const selectedIds = Array.from(selectedDocumentIds);
+      const results = await Promise.allSettled(
+        selectedIds.map((id) => approveDocument(id, { approved: false, rejectionReason: batchDocRejectReason })),
+      );
+      const totalSucceeded = results.filter((result) => result.status === 'fulfilled').length;
+      return {
+        totalSucceeded,
+        totalFailed: selectedIds.length - totalSucceeded,
+      };
+    },
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.compliance.pendingDocuments });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      setBatchDocSuccess(`Rejected ${result.totalSucceeded} document${result.totalSucceeded !== 1 ? 's' : ''}.${result.totalFailed > 0 ? ` ${result.totalFailed} failed.` : ''}`);
+      setSelectedDocumentIds(new Set());
+      setBatchDocRejectReason('');
+      setShowBatchDocRejectModal(false);
+      setBatchDocError('');
+    },
+    onError: (err: Error) => setBatchDocError(err.message),
+  });
+
+  const batchApproveCorporateMutation = useMutation({
+    mutationFn: async () => {
+      const selectedIds = Array.from(selectedCorporateIds);
+      const results = await Promise.allSettled(
+        selectedIds.map((id) => reviewCorporateDriverRequest(id, { approved: true })),
+      );
+      const totalSucceeded = results.filter((result) => result.status === 'fulfilled').length;
+      return {
+        totalSucceeded,
+        totalFailed: selectedIds.length - totalSucceeded,
+      };
+    },
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporate.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      setBatchCorporateSuccess(`Approved ${result.totalSucceeded} request${result.totalSucceeded !== 1 ? 's' : ''}.${result.totalFailed > 0 ? ` ${result.totalFailed} failed.` : ''}`);
+      setSelectedCorporateIds(new Set());
+      setBatchCorporateError('');
+    },
+    onError: (err: Error) => setBatchCorporateError(err.message),
+  });
+
+  const batchRejectCorporateMutation = useMutation({
+    mutationFn: async () => {
+      const selectedIds = Array.from(selectedCorporateIds);
+      const results = await Promise.allSettled(
+        selectedIds.map((id) => reviewCorporateDriverRequest(id, { approved: false, rejectionReason: batchCorporateRejectReason })),
+      );
+      const totalSucceeded = results.filter((result) => result.status === 'fulfilled').length;
+      return {
+        totalSucceeded,
+        totalFailed: selectedIds.length - totalSucceeded,
+      };
+    },
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporate.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      setBatchCorporateSuccess(`Rejected ${result.totalSucceeded} request${result.totalSucceeded !== 1 ? 's' : ''}.${result.totalFailed > 0 ? ` ${result.totalFailed} failed.` : ''}`);
+      setSelectedCorporateIds(new Set());
+      setBatchCorporateRejectReason('');
+      setShowBatchCorporateRejectModal(false);
+      setBatchCorporateError('');
+    },
+    onError: (err: Error) => setBatchCorporateError(err.message),
+  });
+
   const handleBatchPrintReports = async () => {
     try {
       await downloadDriverBatchReportZip(Array.from(selectedDriverIds));
@@ -223,6 +329,40 @@ export default function PendingDriversPage() {
       setSelectedDriverIds(new Set());
     } else {
       setSelectedDriverIds(new Set(allIds));
+    }
+  };
+
+  const toggleDocumentSelection = (id: string) => {
+    setSelectedDocumentIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAllDocuments = () => {
+    const allIds = filteredDocuments.map((doc) => doc.id);
+    if (allIds.every((id) => selectedDocumentIds.has(id))) {
+      setSelectedDocumentIds(new Set());
+    } else {
+      setSelectedDocumentIds(new Set(allIds));
+    }
+  };
+
+  const toggleCorporateSelection = (id: string) => {
+    setSelectedCorporateIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAllCorporate = () => {
+    const allIds = filteredCorporateRequests.map((request) => request.id);
+    if (allIds.every((id) => selectedCorporateIds.has(id))) {
+      setSelectedCorporateIds(new Set());
+    } else {
+      setSelectedCorporateIds(new Set(allIds));
     }
   };
 
@@ -333,6 +473,26 @@ export default function PendingDriversPage() {
       .join('')
       .slice(0, 2)
       .toUpperCase();
+
+  const resolveDocumentType = (doc: {
+    documentType: 'cof' | 'insurance';
+    cofPictureUrl?: string;
+    cofNumber?: string;
+    cofExpiryDate?: string;
+    insurancePictureUrl?: string;
+    insuranceNumber?: string;
+    insuranceProvider?: string;
+    insuranceExpiryDate?: string;
+  }): 'cof' | 'insurance' => {
+    const hasCofEvidence = Boolean(doc.cofPictureUrl || doc.cofNumber || doc.cofExpiryDate);
+    const hasInsuranceEvidence = Boolean(
+      doc.insurancePictureUrl || doc.insuranceNumber || doc.insuranceProvider || doc.insuranceExpiryDate,
+    );
+
+    if (hasCofEvidence && !hasInsuranceEvidence) return 'cof';
+    if (hasInsuranceEvidence && !hasCofEvidence) return 'insurance';
+    return doc.documentType;
+  };
 
   const renderDocumentPill = (label: string, href?: string | null) => {
     const isEnabled = Boolean(href);
@@ -850,6 +1010,19 @@ export default function PendingDriversPage() {
             </div>
           )}
 
+          {batchDocError && (
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-xs text-red-600">{batchDocError}</p>
+            </div>
+          )}
+
+          {batchDocSuccess && (
+            <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between">
+              <p className="text-xs text-green-700">{batchDocSuccess}</p>
+              <button onClick={() => setBatchDocSuccess('')} className="text-green-600 hover:text-green-800 text-xs ml-4">Dismiss</button>
+            </div>
+          )}
+
           {/* Loading Overlay */}
           {docsLoading ? (
             <div className="flex items-center justify-center h-64">
@@ -874,77 +1047,131 @@ export default function PendingDriversPage() {
               <p className="mt-1 text-gray-500">No pending compliance documents at this time.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredDocuments.map((doc) => (
-                <div key={doc.id} className="card flex flex-col">
-                  <div className="mb-4">
-                    {doc.documentType === 'cof' && doc.cofPictureUrl ? (
+            <>
+              {isSuperAdmin && filteredDocuments.length > 0 && (
+                <div className="mb-3 flex items-center gap-3">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 rounded border-gray-300"
+                      checked={filteredDocuments.length > 0 && filteredDocuments.every((doc) => selectedDocumentIds.has(doc.id))}
+                      onChange={toggleSelectAllDocuments}
+                    />
+                    Select all {filteredDocuments.length} documents
+                  </label>
+                  {selectedDocumentIds.size > 0 && (
+                    <span className="text-xs text-blue-600 dark:text-blue-400">{selectedDocumentIds.size} selected</span>
+                  )}
+                </div>
+              )}
+
+              {isSuperAdmin && selectedDocumentIds.size > 0 && (
+                <div className="mb-2 relative left-0 right-0 z-30 border border-gray-200 bg-white px-4 py-3 shadow-lg dark:border-gray-700 dark:bg-gray-900">
+                  <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
+                    <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      {selectedDocumentIds.size} document{selectedDocumentIds.size !== 1 ? 's' : ''} selected
+                    </span>
+                    <div className="flex flex-1 flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => {
+                          if (confirm(`Approve all ${selectedDocumentIds.size} selected documents?`)) {
+                            batchApproveDocumentsMutation.mutate();
+                          }
+                        }}
+                        disabled={batchApproveDocumentsMutation.isPending}
+                        className="btn-green text-xs"
+                      >
+                        {batchApproveDocumentsMutation.isPending ? 'Approving…' : 'Approve All'}
+                      </button>
+                      <button
+                        onClick={() => setShowBatchDocRejectModal(true)}
+                        className="btn-danger text-xs"
+                      >
+                        Reject All
+                      </button>
+                    </div>
+                    <button
+                      onClick={() => setSelectedDocumentIds(new Set())}
+                      className="ml-auto text-xs text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 text-right"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {filteredDocuments.map((doc) => {
+                const effectiveDocumentType = resolveDocumentType(doc);
+
+                return (
+                <div key={doc.id} className={`card flex flex-col hover:scale-[1.04] transition-transform ${selectedDocumentIds.has(doc.id) ? 'ring-2 ring-blue-500' : ''}`}>
+                  {isSuperAdmin && (
+                    <div className="mb-2 flex justify-start">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 rounded border-gray-300"
+                        checked={selectedDocumentIds.has(doc.id)}
+                        onChange={() => toggleDocumentSelection(doc.id)}
+                        aria-label={`Select document for ${doc.driverName}`}
+                      />
+                    </div>
+                  )}
+                  <div className="mb-1">
+                    <div className="mb-0">
+                      <span
+                        className={`inline-block px-2 py-1 rounded text-xs font-semibold text-white ${
+                          effectiveDocumentType === 'cof' ? 'bg-blue-500' : 'bg-green-500'
+                        }`}
+                      >
+                        {effectiveDocumentType === 'cof' ? 'Certificate of Fitness' : 'Insurance'}
+                      </span>
+                    </div>
+
+                    {effectiveDocumentType === 'cof' && doc.cofPictureUrl ? (
                       <div className="relative">
-                        <img
+                        {/* <img
                           src={doc.cofPictureUrl}
                           alt="COF Document"
-                          className="w-full h-40 object-cover rounded-lg bg-gray-100"
-                        />
+                          className="w-full aspect-square object-cover rounded-lg bg-gray-100"
+                        /> */}
                         <a
                           href={doc.cofPictureUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-2 text-primary-600 text-xs font-medium hover:text-primary-700 inline-flex items-center gap-1"
+                          className="mt-2 text-primary-600 text-sm font-medium hover:text-primary-700 inline-flex items-center gap-1"
                         >
                           View COF Document
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4m-4-4l-8 8m0 0l8-8"
-                            />
-                          </svg>
+                          <EcorideArrowRightIcon sx={{ fontSize: 16 }} />
                         </a>
                       </div>
-                    ) : doc.documentType === 'insurance' && doc.insurancePictureUrl ? (
+                    ) : effectiveDocumentType === 'insurance' && doc.insurancePictureUrl ? (
                       <div className="relative">
-                        <img
+                        {/* <img
                           src={doc.insurancePictureUrl}
                           alt="Insurance Document"
-                          className="w-full h-40 object-cover rounded-lg bg-gray-100"
-                        />
+                          className="w-full aspect-square object-cover rounded-lg bg-gray-100"
+                        /> */}
                         <a
                           href={doc.insurancePictureUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-2 text-primary-600 text-xs font-medium hover:text-primary-700 inline-flex items-center gap-1"
+                          className="mt-2 text-primary-600 text-sm font-medium hover:text-primary-700 inline-flex items-center gap-1"
                         >
                           View Insurance Document
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4m-4-4l-8 8m0 0l8-8"
-                            />
-                          </svg>
+                          <EcorideArrowRightIcon sx={{ fontSize: 16 }} />
                         </a>
                       </div>
                     ) : (
-                      <div className="w-full h-40 bg-gray-100 rounded-lg flex items-center justify-center">
+                      <div className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center">
                         <span className="text-gray-400 text-xs">No image available</span>
                       </div>
                     )}
                   </div>
 
                   <div className="flex-grow">
-                    <div className="mb-3">
-                      <span
-                        className={`inline-block px-2 py-1 rounded text-xs font-semibold text-white ${
-                          doc.documentType === 'cof' ? 'bg-blue-500' : 'bg-green-500'
-                        }`}
-                      >
-                        {doc.documentType === 'cof' ? 'Certificate of Fitness' : 'Insurance'}
-                      </span>
-                    </div>
 
-                    <div className="space-y-2 text-xs">
+                    <div className="space-y-1 text-xs">
                       <div>
                         <p className="text-gray-500 text-xs uppercase tracking-wide">Driver Name</p>
                         <p className="font-medium text-gray-900">{doc.driverName}</p>
@@ -958,7 +1185,7 @@ export default function PendingDriversPage() {
                         </p>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3 pt-2">
+                      <div className="grid grid-cols-2 gap-3 pt-0">
                         <div>
                           <p className="text-gray-500 text-xs uppercase tracking-wide">Submitted</p>
                           <p className="text-gray-900">
@@ -977,10 +1204,10 @@ export default function PendingDriversPage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 pt-4 border-t border-gray-200">
+                  <div className="mt-2 pt-2 border-t border-gray-200">
                     {isSuperAdmin ? (
                       <>
-                        <div className="flex gap-2 mb-3">
+                        <div className="flex gap-2 mb-0">
                           <button
                             onClick={() => handleApproveDocument(doc.id)}
                             disabled={approveDocMutation.isPending}
@@ -1032,8 +1259,10 @@ export default function PendingDriversPage() {
                     )}
                   </div>
                 </div>
-              ))}
+              );
+              })}
             </div>
+            </>
           )}
         </div>
       )}
@@ -1043,6 +1272,19 @@ export default function PendingDriversPage() {
           {corporateError && (
             <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
               <p className="text-xs text-red-600">{corporateError}</p>
+            </div>
+          )}
+
+          {batchCorporateError && (
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-xs text-red-600">{batchCorporateError}</p>
+            </div>
+          )}
+
+          {batchCorporateSuccess && (
+            <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between">
+              <p className="text-xs text-green-700">{batchCorporateSuccess}</p>
+              <button onClick={() => setBatchCorporateSuccess('')} className="text-green-600 hover:text-green-800 text-xs ml-4">Dismiss</button>
             </div>
           )}
 
@@ -1069,12 +1311,76 @@ export default function PendingDriversPage() {
               <p className="mt-1 text-gray-500">No pending corporate driver enrolment requests at this time</p>
             </div>
           ) : (
+            <>
+            {canReviewCorporate && filteredCorporateRequests.length > 0 && (
+              <div className="mb-3 flex items-center gap-3">
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-gray-300"
+                    checked={filteredCorporateRequests.length > 0 && filteredCorporateRequests.every((request) => selectedCorporateIds.has(request.id))}
+                    onChange={toggleSelectAllCorporate}
+                  />
+                  Select all {filteredCorporateRequests.length} requests
+                </label>
+                {selectedCorporateIds.size > 0 && (
+                  <span className="text-xs text-blue-600 dark:text-blue-400">{selectedCorporateIds.size} selected</span>
+                )}
+              </div>
+            )}
+
+            {canReviewCorporate && selectedCorporateIds.size > 0 && (
+              <div className="mb-2 relative left-0 right-0 z-30 border border-gray-200 bg-white px-4 py-3 shadow-lg dark:border-gray-700 dark:bg-gray-900">
+                <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
+                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    {selectedCorporateIds.size} request{selectedCorporateIds.size !== 1 ? 's' : ''} selected
+                  </span>
+                  <div className="flex flex-1 flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => {
+                        if (confirm(`Approve all ${selectedCorporateIds.size} selected corporate enrolment requests?`)) {
+                          batchApproveCorporateMutation.mutate();
+                        }
+                      }}
+                      disabled={batchApproveCorporateMutation.isPending}
+                      className="btn-primary text-xs"
+                    >
+                      {batchApproveCorporateMutation.isPending ? 'Approving…' : 'Approve All'}
+                    </button>
+                    <button
+                      onClick={() => setShowBatchCorporateRejectModal(true)}
+                      className="btn-danger text-xs"
+                    >
+                      Reject All
+                    </button>
+                  </div>
+                  <button
+                    onClick={() => setSelectedCorporateIds(new Set())}
+                    className="ml-auto text-xs text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 text-right"
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+            )}
+
             <ResponsiveDataSurface
               className="border-0 bg-transparent shadow-none"
               mobileClassName="space-y-4"
               desktopClassName="space-y-4"
               mobile={filteredCorporateRequests.map((request: CorporateDriverRequest) => (
-                <div key={request.id} className="card">
+                <div key={request.id} className={`card ${selectedCorporateIds.has(request.id) ? 'ring-2 ring-blue-500' : ''}`}>
+                  {canReviewCorporate && (
+                    <div className="mb-2 flex justify-start">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 rounded border-gray-300"
+                        checked={selectedCorporateIds.has(request.id)}
+                        onChange={() => toggleCorporateSelection(request.id)}
+                        aria-label={`Select corporate request for ${request.driverName}`}
+                      />
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
                       Corporate driver enrolment request
@@ -1196,10 +1502,19 @@ export default function PendingDriversPage() {
                 </div>
               ))}
               desktop={filteredCorporateRequests.map((request: CorporateDriverRequest) => (
-                <div key={request.id} className="card">
+                <div key={request.id} className={`card ${selectedCorporateIds.has(request.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
+                        {canReviewCorporate && (
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 rounded border-gray-300"
+                            checked={selectedCorporateIds.has(request.id)}
+                            onChange={() => toggleCorporateSelection(request.id)}
+                            aria-label={`Select corporate request for ${request.driverName}`}
+                          />
+                        )}
                         <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
                           Corporate driver enrolment request
                         </span>
@@ -1208,20 +1523,20 @@ export default function PendingDriversPage() {
                         </span>
                       </div>
 
-                      <div className="mt-3">
+                      <div className="mt-1">
                         <Link
                           to={`/drivers/${request.driverId}`}
                           className="text-base font-semibold text-gray-900 hover:text-primary-600"
                         >
                           {request.driverName}
                         </Link>
-                        <div className="mt-2 grid gap-2 text-xs text-gray-700 lg:grid-cols-2">
+                        <div className="mt-1 grid gap-1 text-xs text-gray-700 lg:grid-cols-2">
                           {request.driverEmail ? <span className="break-all">{request.driverEmail}</span> : null}
                           {request.driverPhone ? <span className="break-all">{request.driverPhone}</span> : null}
                         </div>
                       </div>
 
-                      <div className="mt-3 grid gap-2 text-xs text-gray-700 sm:grid-cols-2 lg:grid-cols-4">
+                      <div className="mt-1 grid gap-1 text-xs text-gray-700 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
                           <span className="text-gray-500">License:</span>{' '}
                           <span className="break-all font-mono">{request.licenseNumber}</span>
@@ -1241,16 +1556,16 @@ export default function PendingDriversPage() {
                       </div>
 
                       {request.notes && (
-                        <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">
+                        <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs text-gray-700">
                           <span className="font-medium text-gray-900">Driver note:</span> {request.notes}
                         </div>
                       )}
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
-                      <Link to={`/drivers/${request.driverId}`} className="btn-secondary text-xs">
+                      <button onClick={() => navigate(`/drivers/${request.driverId}`)} className="btn-secondary text-xs">
                         View Driver
-                      </Link>
+                      </button>
                       {canReviewCorporate ? (
                         <>
                           <button
@@ -1316,6 +1631,7 @@ export default function PendingDriversPage() {
                 </div>
               ))}
             />
+            </>
           )}
         </div>
       )}
@@ -1348,6 +1664,82 @@ export default function PendingDriversPage() {
                 className="btn-danger flex-1 text-xs"
               >
                 {batchRejectMutation.isPending ? 'Rejecting…' : 'Confirm Rejection'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {showBatchDocRejectModal && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
+            <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+              Reject {selectedDocumentIds.size} Document{selectedDocumentIds.size !== 1 ? 's' : ''}
+            </h3>
+            <p className="mb-3 text-xs text-gray-500">This rejection reason will be sent to all selected documents.</p>
+            <textarea
+              value={batchDocRejectReason}
+              onChange={(e) => setBatchDocRejectReason(e.target.value)}
+              className="input mb-3 h-24 w-full resize-none"
+              placeholder="Rejection reason..."
+            />
+            {batchDocError && <p className="mb-2 text-xs text-red-600">{batchDocError}</p>}
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  setShowBatchDocRejectModal(false);
+                  setBatchDocRejectReason('');
+                  setBatchDocError('');
+                }}
+                className="btn-secondary flex-1 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => batchRejectDocumentsMutation.mutate()}
+                disabled={batchRejectDocumentsMutation.isPending || !batchDocRejectReason.trim()}
+                className="btn-danger flex-1 text-xs"
+              >
+                {batchRejectDocumentsMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {showBatchCorporateRejectModal && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
+            <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+              Reject {selectedCorporateIds.size} Request{selectedCorporateIds.size !== 1 ? 's' : ''}
+            </h3>
+            <p className="mb-3 text-xs text-gray-500">This rejection reason will be sent to all selected corporate requests.</p>
+            <textarea
+              value={batchCorporateRejectReason}
+              onChange={(e) => setBatchCorporateRejectReason(e.target.value)}
+              className="input mb-3 h-24 w-full resize-none"
+              placeholder="Rejection reason..."
+            />
+            {batchCorporateError && <p className="mb-2 text-xs text-red-600">{batchCorporateError}</p>}
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  setShowBatchCorporateRejectModal(false);
+                  setBatchCorporateRejectReason('');
+                  setBatchCorporateError('');
+                }}
+                className="btn-secondary flex-1 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => batchRejectCorporateMutation.mutate()}
+                disabled={batchRejectCorporateMutation.isPending || !batchCorporateRejectReason.trim()}
+                className="btn-danger flex-1 text-xs"
+              >
+                {batchRejectCorporateMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
               </button>
             </div>
           </div>

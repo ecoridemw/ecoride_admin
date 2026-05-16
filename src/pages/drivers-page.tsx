@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getDrivers, deactivateDriver, activateDriver, getStats } from '../api';
@@ -23,6 +23,12 @@ const driverSortOptions = [
   { value: 'vehicles', label: 'Vehicles' },
 ];
 
+const corporateFilterOptions = [
+  { value: '', label: 'All' },
+  { value: 'true', label: 'Corporate' },
+  { value: 'false', label: 'Individual' },
+];
+
 export default function DriversPage() {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -41,6 +47,7 @@ export default function DriversPage() {
   });
   const [searchInput, setSearchInput] = useState('');
   const statusFilterMenu = useDropdownMenu();
+  const corporateFilterMenu = useDropdownMenu();
   const sortMenu = useDropdownMenu();
 
   useEffect(() => {
@@ -98,15 +105,36 @@ export default function DriversPage() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    setQuery({ ...query, search: searchInput, page: 1 });
+    setQuery((prev) => ({ ...prev, search: searchInput, page: 1 }));
   };
 
   const handleStatusFilter = (status: string) => {
-    setQuery({ ...query, status: status || undefined, page: 1 });
+    setQuery((prev) => ({ ...prev, status: status || undefined, page: 1 }));
   };
 
   const handleSortFilter = (sortValue: string) => {
-    setQuery({ ...query, sortBy: sortValue, page: 1 });
+    const preferredSortOrder: Record<string, 'asc' | 'desc'> = {
+      created_at: 'desc',
+      name: 'asc',
+      rating: 'desc',
+      trips: 'desc',
+      vehicles: 'desc',
+    };
+
+    setQuery((prev) => ({
+      ...prev,
+      sortBy: sortValue,
+      sortOrder: preferredSortOrder[sortValue] ?? prev.sortOrder ?? 'desc',
+      page: 1,
+    }));
+  };
+
+  const handleCorporateFilter = (corporateValue: string) => {
+    setQuery((prev) => ({
+      ...prev,
+      isCorporateDriver: corporateValue === '' ? undefined : corporateValue === 'true',
+      page: 1,
+    }));
   };
 
   const firstLetterUpper = (str: string) => {
@@ -130,7 +158,45 @@ export default function DriversPage() {
   };
 
   const statusFilterLabel = driverStatusFilterOptions.find((option) => option.value === (query.status || ''))?.label ?? 'All';
+  const corporateFilterLabel = corporateFilterOptions.find((option) => option.value === (query.isCorporateDriver === undefined ? '' : String(query.isCorporateDriver)))?.label ?? 'All';
   const sortFilterLabel = driverSortOptions.find((option) => option.value === (query.sortBy || 'created_at'))?.label ?? 'Newest';
+
+  const displayedDrivers = useMemo(() => {
+    const filteredDrivers = (data?.drivers ?? []).filter((driver) =>
+      query.isCorporateDriver === undefined ? true : driver.isCorporateDriver === query.isCorporateDriver
+    );
+    const drivers = [...filteredDrivers];
+    const sortBy = query.sortBy ?? 'created_at';
+    const isAsc = (query.sortOrder ?? 'desc') === 'asc';
+    const direction = isAsc ? 1 : -1;
+
+    const compareText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
+
+    drivers.sort((a, b) => {
+      switch (sortBy) {
+        case 'name': {
+          return compareText(a.fullName ?? '', b.fullName ?? '') * direction;
+        }
+        case 'rating': {
+          return ((a.rating ?? 0) - (b.rating ?? 0)) * direction;
+        }
+        case 'trips': {
+          return ((a.totalTrips ?? 0) - (b.totalTrips ?? 0)) * direction;
+        }
+        case 'vehicles': {
+          return ((a.vehicleCount ?? 0) - (b.vehicleCount ?? 0)) * direction;
+        }
+        case 'created_at':
+        default: {
+          const aTime = new Date(a.createdAt ?? 0).getTime();
+          const bTime = new Date(b.createdAt ?? 0).getTime();
+          return (aTime - bTime) * direction;
+        }
+      }
+    });
+
+    return drivers;
+  }, [data?.drivers, query.isCorporateDriver, query.sortBy, query.sortOrder]);
 
   if (error) {
     return (
@@ -321,6 +387,21 @@ export default function DriversPage() {
               wrapperClassName="w-full"
             />
           </div>
+          <div className="w-full md:w-56">
+            <label className="mb-1 block text-xs font-medium text-gray-600">Corporate Status</label>
+            <SelectorMenu
+              menuRef={corporateFilterMenu.menuRef}
+              isOpen={corporateFilterMenu.isOpen}
+              selectedLabel={corporateFilterLabel}
+              options={corporateFilterOptions}
+              onToggle={corporateFilterMenu.toggleMenu}
+              onSelect={(value) => {
+                handleCorporateFilter(value);
+                corporateFilterMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+            />
+          </div>
         </div>
       </div>
 
@@ -334,7 +415,7 @@ export default function DriversPage() {
         ) : (
           <>
             <ResponsiveDataSurface
-              mobile={data?.drivers.map((driver) => (
+              mobile={displayedDrivers.map((driver) => (
                 <div key={driver.id} className="admin-mobile-data-card">
                   <div className="flex flex-col gap-2">
                     <div className="flex min-w-0 items-center gap-3">
@@ -436,7 +517,7 @@ export default function DriversPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {data?.drivers.map((driver) => (
+                    {displayedDrivers.map((driver) => (
                       <tr key={driver.id} className="hover:bg-gray-50">
                         {/* Driver */}
                         <td className="w-[360px] px-4 py-2 whitespace-nowrap">
@@ -551,7 +632,7 @@ export default function DriversPage() {
             />
 
             {/* Empty state */}
-            {data?.drivers.length === 0 && (
+            {displayedDrivers.length === 0 && (
               <div className="text-center py-12">
                 <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />

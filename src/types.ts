@@ -496,6 +496,7 @@ export interface ListDriversQuery {
   pageSize?: number;
   search?: string;
   status?: string;
+  isCorporateDriver?: boolean;
   approvalStatus?: 'pending_approval' | 'approved' | 'rejected' | 'suspended';
   isActive?: boolean;
   sortBy?: string;

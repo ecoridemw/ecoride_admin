@@ -599,9 +599,9 @@ export default function CalendarPage() {
             </div>
 
             {/* View controls */}
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex flex-wrap gap-3 xl:flex-row xl:items-center xl:justify-between">
               <ScrollableTabNav items={viewItems} activeValue={viewMode} onChange={handleViewChange} />
-              <div className="flex w-full flex-col gap-3 xl:w-auto xl:flex-row xl:items-center">
+              <div className="flex w-full flex-col gap-3 xl:w-auto xl:flex-row xl:items-center justify-end">
                 {/* Search */}
                 <div className="relative min-w-0 xl:w-[320px]">
                   <EcorideSearchIcon sx={{ fontSize: 16 }} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-white/40" />

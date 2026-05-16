@@ -385,7 +385,7 @@ export default function DashboardPage() {
       </div> */}
 
       {/* Overview KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 mb-6 w-full">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1.9fr)_minmax(0,0.9fr)_minmax(0,0.9fr)] gap-4 mb-6 w-full">
         {/* Rides Today */}
         <div className="flex flex-col justify-between bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
           <div>
@@ -469,12 +469,12 @@ export default function DashboardPage() {
         </div>
 
         {/* Driver Approvals Pie Chart */}
-        <div className="flex items-center justify-between bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+        <div className="flex-row space-y-2 items-center justify-between bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
           <div className="flex flex-col justify-center">
             <h3 className="text-xs font-semibold text-gray-500 mb-1">Drivers Approved</h3>
             {/* <div className="text-[11px] text-gray-400 mb-2">Approval rate breakdown</div> */}
             
-            <div className="mt-2 space-y-1">
+            <div className="mt-0 space-y-1">
               <div className="text-xs font-medium text-gray-700">
                 Total: <span className="font-bold text-gray-900">{stats?.totalDrivers ?? 0}</span>
               </div>
@@ -524,12 +524,12 @@ export default function DashboardPage() {
         </div>
 
         {/* Registration Fees Pie Chart */}
-        <div className="flex items-center justify-between bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+        <div className="flex-row space-y-2 items-center justify-between bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
           <div className="flex flex-col justify-center">
             <h3 className="text-xs font-semibold text-gray-500 mb-1">Registrations Paid</h3>
             {/* <div className="text-[11px] text-gray-400 mb-2">Fee payment rate</div> */}
             
-            <div className="mt-2 space-y-1">
+            <div className="mt-0 space-y-1">
               <div className="text-xs font-medium text-gray-700">
                 Total: <span className="font-bold text-gray-900">{stats?.totalDrivers ?? 0}</span>
               </div>

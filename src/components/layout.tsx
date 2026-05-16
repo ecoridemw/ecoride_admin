@@ -3,7 +3,7 @@ import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
 import { useSignalR, type AdminNotification } from '../context/signal-r-context';
 import { useQuery } from '@tanstack/react-query';
-import { getStats } from '../api';
+import { getCorporateDriverRequests, getDrivers, getPendingDocuments, getStats } from '../api';
 import { getPrimaryAdminRole, hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
 import './layout.css';
@@ -73,8 +73,29 @@ export default function Layout() {
     refetchInterval: adminPollingTiers.frequent,
   });
 
+  const { data: pendingDriversData } = useQuery({
+    queryKey: adminQueryKeys.drivers.pendingCount,
+    queryFn: () => getDrivers({ approvalStatus: 'pending_approval', page: 1, pageSize: 1 }),
+    refetchInterval: adminPollingTiers.frequent,
+  });
+
+  const { data: pendingDocumentsData } = useQuery({
+    queryKey: adminQueryKeys.compliance.pendingDocumentsCount,
+    queryFn: () => getPendingDocuments(),
+    refetchInterval: adminPollingTiers.frequent,
+  });
+
+  const { data: pendingCorporateData } = useQuery({
+    queryKey: adminQueryKeys.corporate.pendingRequestsCount,
+    queryFn: () => getCorporateDriverRequests({ status: 'pending', page: 1, pageSize: 1 }),
+    refetchInterval: adminPollingTiers.frequent,
+  });
+
   // Derived state
-  const pendingApprovalCount = stats?.pendingApprovalCount ?? 0;
+  const pendingApprovalCount =
+    (pendingDriversData?.totalCount ?? stats?.pendingApprovalCount ?? 0) +
+    (pendingDocumentsData?.length ?? 0) +
+    (pendingCorporateData?.total ?? 0);
   const pendingVehicleRequestCount = stats?.pendingVehicleRequestCount ?? 0;
   const primaryAdminRole = getPrimaryAdminRole(user);
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
