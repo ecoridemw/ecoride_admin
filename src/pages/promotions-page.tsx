@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getPromotions, createPromotion, updatePromotion, deletePromotion } from '../api';
+import { getPromotions, createPromotion, updatePromotion, deletePromotion, getPromoStats } from '../api';
 import { DateInputField, ResponsiveDataSurface, SelectorMenu, SplitDateTimeField } from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { Promotion, CreatePromotionRequest, UpdatePromotionRequest, PromotionDiscountType } from '../types';
-import { formatDate, formatDateForInput, formatLocalDateTimeForInput } from '../utils/formatters';
+import { formatDate, formatDateForInput, formatLocalDateTimeForInput, formatMoney } from '../utils/formatters';
+import { adminQueryKeys } from '../utils/admin-query';
 import { createPortal } from 'react-dom';
 
 // Some important enums and types for the promotions page
@@ -104,6 +105,24 @@ function mergeLocalDateTime(date: string, time: string): string {
   return `${date}T${normalizedTime}`;
 }
 
+function derivePromoStatsDays(fromDate: string, toDate: string): number {
+  const today = new Date();
+  const end = toDate
+    ? new Date(`${toDate}T23:59:59.999`)
+    : today;
+
+  const fallbackStart = new Date(end);
+  fallbackStart.setDate(fallbackStart.getDate() - 29);
+
+  const start = fromDate
+    ? new Date(`${fromDate}T00:00:00`)
+    : fallbackStart;
+
+  const millisecondsPerDay = 24 * 60 * 60 * 1000;
+  const diffDays = Math.floor((end.getTime() - start.getTime()) / millisecondsPerDay) + 1;
+  return Math.max(1, Math.min(365, diffDays));
+}
+
 // Helper function to generate a badge text based on the promotion's discount type and value
 function getDiscountBadge(type: PromotionDiscountType, value: number): string {
   switch (type) {
@@ -177,6 +196,17 @@ export default function PromotionsPage() {
   const { data: promotions = [], isLoading, error } = useQuery({
     queryKey: ['promotions'],
     queryFn: () => getPromotions(true),
+  });
+
+  const promoStatsDays = useMemo(
+    () => derivePromoStatsDays(fromDate, toDate),
+    [fromDate, toDate],
+  );
+
+  const promoStatsQuery = useQuery({
+    queryKey: adminQueryKeys.dashboard.promoStats(promoStatsDays),
+    queryFn: () => getPromoStats(promoStatsDays),
+    staleTime: 60_000,
   });
 
   const filteredPromotions = useMemo(() => {
@@ -400,7 +430,7 @@ export default function PromotionsPage() {
 
   const activeCount = filteredPromotions.filter((p) => getStatusBadge(p).text === 'Active').length;
   const expiredCount = filteredPromotions.filter((p) => getStatusBadge(p).text === 'Expired').length;
-  const totalUsage = filteredPromotions.reduce((sum, p) => sum + p.usageCount, 0);
+  const totalDiscountImpact = promoStatsQuery.data?.totalDiscountMwk ?? 0;
 
   return (
     <div>
@@ -429,8 +459,8 @@ export default function PromotionsPage() {
           <div className="text-xl font-bold text-red-600">{expiredCount}</div>
         </div>
         <div className="">
-          <div className="text-xs text-gray-500">Total Promo Usage</div>
-          <div className="text-xl font-bold text-gray-900">{totalUsage}</div>
+          <div className="text-xs text-gray-500">Discount Impact</div>
+          <div className="text-xl font-bold text-gray-900">{formatMoney(totalDiscountImpact)}</div>
         </div>
       </div>
 
