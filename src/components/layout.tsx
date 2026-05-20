@@ -157,6 +157,11 @@ export default function Layout() {
             label: 'System Configs',
             icon: EcorideConfigsIcon,
           },
+          {
+            to: '/messages',
+            label: 'Messages',
+            icon: 'M8 10h8m-8 4h6m-9 7h14a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z',
+          },
         ]
       : []),
   ];
@@ -167,6 +172,7 @@ export default function Layout() {
     { to: '/company-rides', label: 'Ride History', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01' },
     { to: '/company-employees', label: 'Employees', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
     { to: '/company-drivers', label: 'Our Drivers', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
+    { to: '/messages', label: 'Messages', icon: 'M8 10h8m-8 4h6m-9 7h14a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z' },
   ];
 
   // Fleet manager nav items (restricted view)
@@ -174,6 +180,7 @@ export default function Layout() {
     { to: '/', label: 'Dashboard', icon: EcorideDashboardIcon, end: true },
     { to: '/drivers', label: 'Fleet Drivers', icon: EcorideRidesIcon, activeOverride: driversNavActive },
     { to: '/vehicle-requests', label: 'Vehicle Requests', icon: EcorideRidesIcon, badge: pendingVehicleRequestCount },
+    { to: '/messages', label: 'Messages', icon: 'M8 10h8m-8 4h6m-9 7h14a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z' },
   ];
 
   // Select nav items based on role
@@ -187,8 +194,9 @@ export default function Layout() {
     markNotificationRead(notification.id);
     setIsNotificationCenterOpen(false);
 
-    if (notification.route && notification.route !== location.pathname) {
-      navigate(notification.route);
+    const target = `/messages?messageId=${encodeURIComponent(notification.id)}`;
+    if (target !== `${location.pathname}${location.search}`) {
+      navigate(target);
     }
   };
 
@@ -354,19 +362,13 @@ export default function Layout() {
             <EcorideMenuIcon sx={{ fontSize: 32, color: 'white' }} />
           </button>
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8">
-              <img src="/ecoride.svg" alt="Ecoride" className="h-full w-full object-contain" />
-            </div>
-            {/* <span className="font-bold text-white text-lg">ECORIDE ADMIN</span> */}
-          </div>
-          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setIsNotificationCenterOpen((current) => !current)}
               className="relative rounded-full p-2 text-white hover:bg-white/10"
               aria-label="Open notification center"
             >
-              <EcorideNotificationsActiveIcon sx={{ fontSize: 22, color: 'white' }} />
+              <EcorideNotificationsActiveIcon sx={{ fontSize: 28, color: 'white' }} />
               {unreadCount > 0 ? (
                 <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-teal-500 px-1.5 text-[10px] font-bold text-white">
                   {unreadCount > 99 ? '99+' : unreadCount}

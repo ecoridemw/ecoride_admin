@@ -1075,6 +1075,7 @@ export interface FinanceOverviewMetric {
   count: number;
   currency: string;
   note?: string | null;
+  color?: 'green' | 'red' | 'default';
 }
 
 export interface FinanceTrendPoint {
@@ -1149,10 +1150,12 @@ export interface DriverLedgerDetailRide {
   rideId: string;
   completedAt: string;
   rideType: string;
+  isCorporateRide: boolean;
   grossFare: number;
   actualFare: number;
   cashCollected: number;
   netEntitled: number;
+  estCorporateEarnings: number;
 }
 
 export interface DriverLedgerDetailResponse {
@@ -1163,6 +1166,7 @@ export interface DriverLedgerDetailResponse {
   grossFareTotal: number;
   actualFareTotal: number;
   netEntitledTotal: number;
+  estCorporateEarningsTotal: number;
   cashCollectedTotal: number;
   netBalance: number;
   currency: string;

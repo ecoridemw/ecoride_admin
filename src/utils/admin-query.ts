@@ -46,6 +46,9 @@ export const adminQueryKeys = {
     pricingChangelog: (id: string | null) => ['pricingRuleChangelog', id] as const,
     singleSystem: (key: string) => ['systemConfig', key] as const,
   },
+  messages: {
+    list: (limit: number, offset: number) => ['adminMessages', limit, offset] as const,
+  },
   finances: {
     overview: (fromUtc: string | undefined, toUtc: string | undefined) => ['financeOverview', fromUtc, toUtc] as const,
     ledger: (category: string, filter: string | undefined, fromUtc: string | undefined, toUtc: string | undefined, page: number) => ['adminFinanceLedger', category, filter, fromUtc, toUtc, page] as const,

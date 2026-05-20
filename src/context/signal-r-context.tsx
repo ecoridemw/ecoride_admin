@@ -245,9 +245,33 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
         return [notification, ...withoutDuplicate].slice(0, MAX_ADMIN_NOTIFICATIONS);
       });
 
+      queryClient.invalidateQueries({ queryKey: ['adminMessages'] });
+
       if (options?.showToast !== false) {
         showToast({ title: notification.title, message: notification.message });
       }
+    };
+
+    const joinAdminRoom = async () => {
+      if (newConnection.state !== signalR.HubConnectionState.Connected) {
+        return false;
+      }
+
+      return await new Promise<boolean>((resolve) => {
+        const handleJoinedAdminRoom = () => {
+          newConnection.off('JoinedAdminRoom', handleJoinedAdminRoom);
+          resolve(true);
+        };
+
+        const handleJoinFailure = (error: unknown) => {
+          newConnection.off('JoinedAdminRoom', handleJoinedAdminRoom);
+          console.error('Failed to join admin room:', error);
+          resolve(false);
+        };
+
+        newConnection.on('JoinedAdminRoom', handleJoinedAdminRoom);
+        newConnection.invoke('JoinAdminRoom').catch(handleJoinFailure);
+      });
     };
 
     // Set up event handlers
@@ -396,6 +420,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
 
     newConnection.onreconnected(() => {
       setConnectionState(signalR.HubConnectionState.Connected);
+      void joinAdminRoom();
     });
 
     // Start connection
@@ -407,8 +432,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
 
         console.log('SignalR Connected to Admin Hub');
         setConnectionState(signalR.HubConnectionState.Connected);
-        // Join admin room
-        newConnection.invoke('JoinAdminRoom').catch((e: Error) => console.error(e));
+        void joinAdminRoom();
       })
       .catch((err: Error) => {
         if (isDisposed && err.name === 'AbortError') {

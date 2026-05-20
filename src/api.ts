@@ -1828,6 +1828,113 @@ export interface ConfirmSystemChangesResponse {
   emailRecipients: string[];
 }
 
+export interface AdminMessageItem {
+  messageId: string;
+  type: string;
+  severity: 'info' | 'success' | 'warning' | 'error' | string;
+  title: string;
+  message: string;
+  route?: string;
+  createdAt: string;
+  postedByUserId?: string | null;
+  postedByName?: string | null;
+  postedByEmail?: string | null;
+  recipientCount: number;
+  readCount: number;
+  readByOtherAdminsCount: number;
+  isReadByMe: boolean;
+  metadata: Record<string, unknown>;
+}
+
+export interface AdminMessagesResponse {
+  items: AdminMessageItem[];
+  returned: number;
+  offset: number;
+  limit: number;
+}
+
+export interface AdminMessageReadResult {
+  messageId: string;
+  updatedRows: number;
+  seenAt: string;
+}
+
+export interface AdminMessageReadAllResult {
+  updatedRows: number;
+  seenAt: string;
+}
+
+function toObjectRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function toStringValue(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function toNullableStringValue(value: unknown): string | null {
+  return typeof value === 'string' && value.trim().length > 0 ? value : null;
+}
+
+function toNumberValue(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function toBooleanValue(value: unknown, fallback = false): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+function normalizeAdminMessageItem(value: unknown): AdminMessageItem | null {
+  const record = toObjectRecord(value);
+  if (!record) {
+    return null;
+  }
+
+  const metadata = toObjectRecord(record.metadata ?? record.Metadata) ?? {};
+  const messageId = toStringValue(record.messageId ?? record.MessageId);
+
+  if (!messageId) {
+    return null;
+  }
+
+  return {
+    messageId,
+    type: toStringValue(record.type ?? record.Type, 'admin_activity'),
+    severity: toStringValue(record.severity ?? record.Severity, 'info'),
+    title: toStringValue(record.title ?? record.Title),
+    message: toStringValue(record.message ?? record.Message),
+    route: toNullableStringValue(record.route ?? record.Route) ?? undefined,
+    createdAt: toStringValue(record.createdAt ?? record.CreatedAt),
+    postedByUserId: toNullableStringValue(record.postedByUserId ?? record.PostedByUserId),
+    postedByName: toNullableStringValue(record.postedByName ?? record.PostedByName),
+    postedByEmail: toNullableStringValue(record.postedByEmail ?? record.PostedByEmail),
+    recipientCount: toNumberValue(record.recipientCount ?? record.RecipientCount),
+    readCount: toNumberValue(record.readCount ?? record.ReadCount),
+    readByOtherAdminsCount: toNumberValue(record.readByOtherAdminsCount ?? record.ReadByOtherAdminsCount),
+    isReadByMe: toBooleanValue(record.isReadByMe ?? record.IsReadByMe),
+    metadata,
+  };
+}
+
+function normalizeAdminMessagesResponse(value: unknown): AdminMessagesResponse {
+  const record = toObjectRecord(value) ?? {};
+  const rawItems = record.items ?? record.Items;
+  const items = Array.isArray(rawItems)
+    ? rawItems
+        .map((item) => normalizeAdminMessageItem(item))
+        .filter((item): item is AdminMessageItem => item !== null)
+    : [];
+
+  return {
+    items,
+    returned: toNumberValue(record.returned ?? record.Returned, items.length),
+    offset: toNumberValue(record.offset ?? record.Offset),
+    limit: toNumberValue(record.limit ?? record.Limit, items.length),
+  };
+}
+
 export async function getSystemConfigurations(): Promise<SystemConfiguration[]> {
   const res = await api.get<SystemConfiguration[]>('/admin/system-configurations');
   return res.data;
@@ -1867,6 +1974,23 @@ export async function deleteSystemConfiguration(key: string): Promise<void> {
 
 export async function confirmSystemChanges(payload: ConfirmSystemChangesRequest): Promise<ConfirmSystemChangesResponse> {
   const res = await api.post<ConfirmSystemChangesResponse>('/admin/system-configurations/confirm-changes', payload);
+  return res.data;
+}
+
+export async function getAdminMessages(limit = 100, offset = 0): Promise<AdminMessagesResponse> {
+  const res = await api.get<AdminMessagesResponse>('/admin/messages', {
+    params: { limit, offset },
+  });
+  return normalizeAdminMessagesResponse(res.data);
+}
+
+export async function markAdminMessageRead(messageId: string): Promise<AdminMessageReadResult> {
+  const res = await api.post<AdminMessageReadResult>(`/admin/messages/${encodeURIComponent(messageId)}/read`);
+  return res.data;
+}
+
+export async function markAllAdminMessagesRead(): Promise<AdminMessageReadAllResult> {
+  const res = await api.post<AdminMessageReadAllResult>('/admin/messages/read-all');
   return res.data;
 }
 

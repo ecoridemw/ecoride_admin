@@ -274,8 +274,19 @@ function getPaymentMethodLabel(item: AdminFinanceLedgerItem) {
 
   const normalizedType = item.paymentType.toLowerCase();
   const normalizedProvider = item.providerCode?.toLowerCase();
+  const isUuidProvider = Boolean(normalizedProvider && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(normalizedProvider));
+
+  if (normalizedType === 'bank' || normalizedType === 'bank_transfer' || normalizedType === 'mobile_bank_transfer' || normalizedType === 'bank_deposit') {
+    if (normalizedProvider) {
+      return `Bank deposit (${normalizedProvider.toUpperCase()})`;
+    }
+    return 'Bank deposit';
+  }
 
   if (normalizedType === 'mobile_money') {
+    if (isUuidProvider) {
+      return 'Bank deposit';
+    }
     if (normalizedProvider) {
       return `Mobile money (${normalizedProvider.toUpperCase()})`;
     }
@@ -294,14 +305,26 @@ function getPaymentMethodLabel(item: AdminFinanceLedgerItem) {
 }
 
 // A card component for displaying a headline finance metric with its delta percentage
-function FinanceHeadlineCard({ metric }: { metric: FinanceOverviewMetric }) {
+function FinanceHeadlineCard({ metric }: { metric: FinanceOverviewMetric}) {
   const deltaLabel = `${metric.deltaPercent >= 0 ? '+' : ''}${metric.deltaPercent.toFixed(1)}%`;
+  // const color = metric.color ?? 'default';
+  const resolveColor = (color: string) => {
+    if (color === 'green') {
+      return `text-green-700`;
+    }
+
+    if (color === 'red') {
+      return `text-red-700`;
+    }
+
+    return `text-gray-700`;
+  };
 
   // For deltas, we'll use green for positive, red for negative, and gray for neutral
   return (
-    <div className="flex min-h-[100px] flex-col justify-center py-4 pr-6">
+    <div className="flex min-h-[100px] flex-col justify-center py-2 pr-6">
       <div>
-          <div className="text-xs text-gray-500">{metric.label}</div>
+          <div className={`text-xs ${resolveColor(metric.color ?? 'default')}`}>{metric.label}</div>
           <div className="text-xl font-bold text-gray-900">{formatMoney(metric.currentValue, metric.currency)}</div>
       </div>
       <span className={`inline-flex self-start items-center rounded-full px-2.5 py-1.5 mt-1 text-xs font-semibold ${getDeltaClasses(metric.deltaPercent)}`}>
@@ -559,26 +582,17 @@ export default function FinancesPage() {
 
   return (
     <>
-    <div className="space-y-4">
+    <div className="space-y-2">
       {/* Date Range */}
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:gap-6">
         <div>
           <h1 className="ecoride-header">Financial Oversight</h1>
           <div className="sm:col-span-2 text-xs text-gray-500">
             Window: {formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}
           </div>
         </div>
-      </div>
-
-      <div className="flex flex-col items-start justify-between gap-4 2xl:flex-row 2xl:items-end 2xl:gap-4">
-        {/* Headline Metrics */}
-        <div className="grid w-full max-w-3xl grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          {overview.headlineMetrics.map((metric) => (
-            <FinanceHeadlineCard key={metric.key} metric={metric} />
-          ))}
-        </div>
         {/* Date Inputs */}
-        <div className="grid w-full max-w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:w-[420px] xl:flex-none 2xl:ml-auto">
+        <div className="grid w-full max-w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:w-[420px] xl:flex-none">
           <DateInputField
             label="Start Date"
             value={dateRange.start}
@@ -600,8 +614,20 @@ export default function FinancesPage() {
         </div>
       </div>
 
+      <div className="flex flex-col items-start justify-between gap-4 2xl:flex-row 2xl:items-end 2xl:gap-4">
+        {/* Headline Metrics */}
+        <div className="grid w-full max-w-8xl grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
+          {overview.headlineMetrics.map((metric) => (
+            <FinanceHeadlineCard key={metric.key} metric={metric} />
+          ))}
+        </div>
+      </div>
+
+      <div className="border-[1px] border-gray-200">
+      </div>
+
       {/* Left side */}
-      <div className="grid grid-cols-1 gap-2 xl:grid-cols-[minmax(0,2.4fr)_minmax(480px,1fr)]">
+      <div className="grid grid-cols-1 gap-2 xl:grid-cols-[minmax(0,2.7fr)_minmax(360px,0.9fr)]">
         <div className="px-0">
           <div className="flex flex-col gap-0">
             <h2 className="text-base font-semibold text-gray-900">
@@ -664,7 +690,7 @@ export default function FinancesPage() {
         {/* Pie */}
         <div className="pl-4">
           <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <h2 className="text-base font-semibold text-gray-900">Earnings Composition</h2>
             </div>
 
@@ -705,9 +731,9 @@ export default function FinancesPage() {
           </div>
           
           {/* Pie Chart Section */}
-          <div className="mt-0 grid grid-cols-1 gap-12 md:min-h-[360px] md:grid-cols-[220px_minmax(0,1fr)] md:items-center">
+          <div className="mt-0 flex items-center gap-4 md:min-h-[360px] md:grid md:grid-cols-[220px_minmax(0,1fr)] md:gap-12 md:items-center">
             <div
-              className={`relative mx-auto h-[260px] w-full max-w-[240px] origin-center xl:scale-[0.7] 2xl:scale-100 ${pieState.clickable ? 'cursor-pointer' : ''}`}
+              className={`relative h-[200px] w-[170px] flex-none origin-center sm:h-[220px] sm:w-[190px] md:mx-auto md:h-[260px] md:w-full md:max-w-[240px] xl:scale-[0.7] 2xl:scale-100 ${pieState.clickable ? 'cursor-pointer' : ''}`}
               onClick={() => {
                 if (chartMode === 'discountsBreakdown') {
                   setDiscountView((current) => (current === 'amount' ? 'count' : 'amount'));
@@ -738,6 +764,7 @@ export default function FinancesPage() {
                     <Cell fill="#eef2f7" />
                   </Pie>
                   <Tooltip
+                    wrapperStyle={{ zIndex: 3000, pointerEvents: 'none' }}
                     content={({ active, payload }) => {
                       if (!active || !payload?.length) {
                         return null;
@@ -750,7 +777,7 @@ export default function FinancesPage() {
                       
                       // For the discounts breakdown in count view, we want to show ride counts instead of revenue values in the tooltip
                       return (
-                        <div className="rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
+                        <div className="z-[2000] rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
                           <div className="text-xs font-semibold text-gray-900">{entry.label}</div>
                           <div className="mt-2 text-xs text-gray-600">
                             <div className="flex items-center justify-between gap-4">
@@ -797,14 +824,14 @@ export default function FinancesPage() {
               </ResponsiveContainer>
               
               {/* Center Label */}
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <div className="z-[1] pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
                 <div className="text-[10px] uppercase tracking-[0.22em] text-gray-400">{pieCenterLabel}</div>
                 <div className="mt-3 text-2xl font-bold text-gray-900">{pieCenterValue}</div>
               </div>
             </div>
             
             {/* Legend */}
-            <div className="w-full self-center">
+            <div className="z-[100] min-w-0 flex-1 self-center">
               {pieState.data.map((slice) => (
                 <div key={slice.key} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0">
                   <div className="flex items-start gap-3">
@@ -821,6 +848,9 @@ export default function FinancesPage() {
         </div>
       </div>
       
+      <div className="border-[1px] border-gray-200">
+      </div>  
+
       {/* Ledger Table */}
       <div className="">
         <div className="flex flex-col gap-4 py-4">
@@ -1104,6 +1134,10 @@ export default function FinancesPage() {
                     <div className="mt-1 text-xl font-bold text-gray-900">{formatMoney(driverDetailQuery.data.netEntitledTotal, driverDetailQuery.data.currency)}</div>
                   </div>
                   <div className="rounded-xl bg-gray-50 p-3">
+                    <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Est Corporate Earnings</div>
+                    <div className="mt-1 text-xl font-bold text-blue-600">{formatMoney(driverDetailQuery.data.estCorporateEarningsTotal, driverDetailQuery.data.currency)}</div>
+                  </div>
+                  <div className="rounded-xl bg-gray-50 p-3">
                     <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Cash Collected</div>
                     <div className="mt-1 text-xl font-bold text-gray-900">{formatMoney(driverDetailQuery.data.cashCollectedTotal, driverDetailQuery.data.currency)}</div>
                   </div>
@@ -1124,25 +1158,39 @@ export default function FinancesPage() {
                             <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Gross Fare</th>
                             <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Actual Fare</th>
                             <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Net Entitled</th>
+                            <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Est Corporate Earnings</th>
                             <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Cash Collected</th>
                             <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Balance</th>
                           </tr>
                         </thead>
                         <tbody>
                           {driverDetailQuery.data.rides.map((ride) => {
-                            const rideBalance = ride.netEntitled - ride.actualFare;
+                            const rideBalance = ride.isCorporateRide
+                              ? 0 - ride.estCorporateEarnings
+                              : ride.netEntitled - ride.actualFare;
+                            const isCorporateRide = ride.isCorporateRide;
+                            const rowClassName = isCorporateRide ? 'border-t border-[#2196F3] bg-[#2196F3]' : 'border-t border-gray-100';
+                            const textClassName = isCorporateRide ? 'text-white' : 'text-gray-700';
+                            const subTextClassName = isCorporateRide ? 'text-white/90' : 'text-gray-500';
+                            const mutedTextClassName = isCorporateRide ? 'text-white/80' : 'text-gray-400';
+                            const balanceClassName = rideBalance > 0
+                              ? (isCorporateRide ? 'text-white' : 'text-orange-600')
+                              : rideBalance < 0
+                                ? (isCorporateRide ? 'text-white' : 'text-red-600')
+                                : (isCorporateRide ? 'text-white/90' : 'text-gray-400');
                             return (
-                              <tr key={ride.rideId} className="border-t border-gray-100">
-                                <td className="px-4 py-3 text-xs text-gray-500">
+                              <tr key={ride.rideId} className={rowClassName}>
+                                <td className={`px-4 py-3 text-xs ${subTextClassName}`}>
                                   <div>{new Date(ride.completedAt).toLocaleDateString()}</div>
-                                  <div className="text-[11px] text-gray-400">{new Date(ride.completedAt).toLocaleTimeString()}</div>
+                                  <div className={`text-[11px] ${mutedTextClassName}`}>{new Date(ride.completedAt).toLocaleTimeString()}</div>
                                 </td>
-                                <td className="px-4 py-3 text-xs font-medium text-gray-700 capitalize">{ride.rideType.replace(/_/g, ' ')}</td>
-                                <td className="px-4 py-3 text-right text-xs text-gray-700">{formatMoney(ride.grossFare)}</td>
-                                <td className="px-4 py-3 text-right text-xs text-gray-700">{formatMoney(ride.actualFare)}</td>
-                                <td className="px-4 py-3 text-right text-xs text-gray-700">{formatMoney(ride.netEntitled)}</td>
-                                <td className="px-4 py-3 text-right text-xs text-gray-700">{formatMoney(ride.cashCollected)}</td>
-                                <td className={`px-4 py-3 text-right text-xs font-semibold ${rideBalance > 0 ? 'text-orange-600' : rideBalance < 0 ? 'text-red-600' : 'text-gray-400'}`}>
+                                <td className={`px-4 py-3 text-xs font-medium capitalize ${textClassName}`}>{ride.rideType.replace(/_/g, ' ')}</td>
+                                <td className={`px-4 py-3 text-right text-xs ${textClassName}`}>{formatMoney(ride.grossFare)}</td>
+                                <td className={`px-4 py-3 text-right text-xs ${textClassName}`}>{formatMoney(ride.actualFare)}</td>
+                                <td className={`px-4 py-3 text-right text-xs ${textClassName}`}>{formatMoney(ride.netEntitled)}</td>
+                                <td className={`px-4 py-3 text-right text-xs ${textClassName}`}>{formatMoney(ride.estCorporateEarnings)}</td>
+                                <td className={`px-4 py-3 text-right text-xs ${textClassName}`}>{formatMoney(ride.cashCollected)}</td>
+                                <td className={`px-4 py-3 text-right text-xs font-semibold ${balanceClassName}`}>
                                   {rideBalance > 0 ? '+' : ''}{formatMoney(rideBalance)}
                                 </td>
                               </tr>
@@ -1155,6 +1203,7 @@ export default function FinancesPage() {
                             <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.grossFareTotal)}</td>
                             <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.actualFareTotal)}</td>
                             <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.netEntitledTotal)}</td>
+                            <td className="px-4 py-3 text-right text-xs font-semibold text-blue-600">{formatMoney(driverDetailQuery.data.estCorporateEarningsTotal)}</td>
                             <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.cashCollectedTotal)}</td>
                             <td className={`px-4 py-3 text-right text-xs font-bold ${driverDetailQuery.data.netBalance > 0 ? 'text-orange-600' : 'text-red-600'}`}>
                               {driverDetailQuery.data.netBalance > 0 ? '+' : ''}{formatMoney(driverDetailQuery.data.netBalance)}

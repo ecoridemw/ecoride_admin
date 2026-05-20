@@ -36,6 +36,80 @@ param(
     [string]$Release = "private"
 )
 
+function Resolve-GitExecutable {
+    $preferredPaths = @(
+        'C:\Program Files\Git\cmd\git.exe',
+        'C:\Program Files\Git\bin\git.exe',
+        'C:\Program Files (x86)\Git\cmd\git.exe',
+        'C:\Program Files (x86)\Git\bin\git.exe'
+    )
+
+    foreach ($path in $preferredPaths) {
+        if (Test-Path $path) {
+            return $path
+        }
+    }
+
+    $gitCommand = Get-Command git -ErrorAction SilentlyContinue
+    if ($null -ne $gitCommand) {
+        return $gitCommand.Source
+    }
+
+    throw 'Git executable not found. Install Git for Windows or add git.exe to PATH.'
+}
+
+function Resolve-GhExecutable {
+    $preferredPaths = @(
+        'C:\Program Files\GitHub CLI\gh.exe',
+        'C:\Program Files (x86)\GitHub CLI\gh.exe'
+    )
+
+    foreach ($path in $preferredPaths) {
+        if (Test-Path $path) {
+            return $path
+        }
+    }
+
+    $ghCommand = Get-Command gh -ErrorAction SilentlyContinue
+    if ($null -ne $ghCommand) {
+        return $ghCommand.Source
+    }
+
+    return $null
+}
+
+$script:RepoRoot = Split-Path $PSScriptRoot -Parent
+$script:GitExe = Resolve-GitExecutable
+$script:GhExe = Resolve-GhExecutable
+
+function Invoke-Git {
+    param(
+        [Parameter(Mandatory=$true)]
+        [string[]]$Arguments
+    )
+
+    & $script:GitExe -C $script:RepoRoot @Arguments
+}
+
+function Invoke-Gh {
+    param(
+        [Parameter(Mandatory=$true)]
+        [string[]]$Arguments
+    )
+
+    if ([string]::IsNullOrWhiteSpace($script:GhExe)) {
+        throw 'GitHub CLI executable not found. Install gh.exe or add it to PATH.'
+    }
+
+    Push-Location $script:RepoRoot
+    try {
+        & $script:GhExe @Arguments
+    }
+    finally {
+        Pop-Location
+    }
+}
+
 # Color output functions
 function Write-Success {
     param([string]$Message)
@@ -135,14 +209,14 @@ function Test-GitRepository {
 function Show-GitStatus {
     Write-Info "Git Status:"
     Write-Host ""
-    git status --short
+    Invoke-Git @('status', '--short')
     Write-Host ""
 }
 
 # Force repository to be public (if needed)
 function Set-RepoPublic {
     Write-Info "Making repository public..."
-    gh repo edit --visibility public --accept-visibility-change-consequences
+    Invoke-Gh @('repo', 'edit', '--visibility', 'public', '--accept-visibility-change-consequences')
 
     if ($LASTEXITCODE -eq 0) {
         Write-Success "Repository visibility set to public"
@@ -156,7 +230,7 @@ function Set-RepoPublic {
 # Stage all changes
 function Invoke-GitAdd {
     Write-Info "Staging all changes..."
-    git add .
+    Invoke-Git @('add', '.')
     
     if ($LASTEXITCODE -eq 0) {
         Write-Success "All changes staged successfully"
@@ -185,7 +259,7 @@ function Invoke-GitCommit {
     Write-Host "  ..." -ForegroundColor DarkGray
     Write-Host ""
     
-    git commit -F $commitMessageFile
+    Invoke-Git @('commit', '-F', $commitMessageFile)
     
     if ($LASTEXITCODE -eq 0) {
         Write-Success "Commit created successfully"
@@ -206,12 +280,12 @@ function Invoke-GitTag {
     Write-Info "Creating tag: $VersionNumber"
     
     # Check if tag already exists
-    $existingTag = git tag -l $VersionNumber
+    $existingTag = Invoke-Git @('tag', '-l', $VersionNumber)
     if ($existingTag) {
         Write-Warning "Tag $VersionNumber already exists locally"
         $response = Read-Host "Do you want to delete and recreate it? ([y]/N)"
         if ($response -eq 'y' -or $response -eq 'Y' -or $response -eq '') {
-            git tag -d $VersionNumber
+            Invoke-Git @('tag', '-d', $VersionNumber)
             Write-Info "Deleted existing local tag"
         } else {
             Write-Info "Skipping tag creation"
@@ -221,14 +295,14 @@ function Invoke-GitTag {
     
     # Create annotated tag with message from file
     $tagMessageFile = Join-Path $PSScriptRoot "$VersionNumber.txt"
-    git tag -a $VersionNumber -F $tagMessageFile
+    Invoke-Git @('tag', '-a', $VersionNumber, '-F', $tagMessageFile)
     
     if ($LASTEXITCODE -eq 0) {
         Write-Success "Tag $VersionNumber created successfully"
         
         # Push tag to remote
         Write-Info "Pushing tag to $Remote..."
-        git push $Remote $VersionNumber --force
+        Invoke-Git @('push', $Remote, $VersionNumber, '--force')
         
         if ($LASTEXITCODE -eq 0) {
             Write-Success "Tag pushed to $Remote"
@@ -255,7 +329,7 @@ function Invoke-GitPush {
 
     for ($attempt = 1; $attempt -le $Retries; $attempt++) {
         Write-Info "Pushing to $Remote/$Branch... (attempt $attempt of $Retries)"
-        git push $Remote $Branch
+        Invoke-Git @('push', $Remote, $Branch)
 
         if ($LASTEXITCODE -eq 0) {
             Write-Success "Pushed to $Remote/$Branch successfully"
@@ -275,7 +349,7 @@ function Invoke-GitPush {
 function Get-RepositoryWebUrl {
     param([string]$Remote = 'origin')
 
-    $remoteUrl = git remote get-url $Remote 2>$null
+    $remoteUrl = Invoke-Git @('remote', 'get-url', $Remote) 2>$null
     if ([string]::IsNullOrWhiteSpace($remoteUrl)) {
         return $null
     }
@@ -307,7 +381,7 @@ function Set-RepoPrivate {
     }
 
     Write-Info "Setting repository back to private..."
-    gh repo edit --visibility private --accept-visibility-change-consequences
+    Invoke-Gh @('repo', 'edit', '--visibility', 'private', '--accept-visibility-change-consequences')
     
     if ($LASTEXITCODE -eq 0) {
         Write-Success "Repository visibility set to private"
@@ -387,6 +461,7 @@ function Invoke-Release {
 # Main script logic
 switch ($Action.ToLower()) {
     "list" {
+        Write-Info "Using Git executable: $script:GitExe"
         Show-AvailableVersions
     }
     

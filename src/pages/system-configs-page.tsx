@@ -693,7 +693,7 @@ export default function SystemConfigsPage() {
 
       {activeTab === 'pricing' && (
         <div>
-          <div className="mb-4 flex justify-start">
+          <div className="mb-4 flex items-center justify-between gap-3">
             <button
               onClick={() => {
                 resetPricingForm();
@@ -706,6 +706,18 @@ export default function SystemConfigsPage() {
               </svg>
               Add Pricing Rule
             </button>
+
+            <div className="flex items-center gap-2">
+              <span className="px-3 py-1 text-xs font-bold text-gray-700">Pending Changes: {pendingTotal}</span>
+              <button
+                type="button"
+                onClick={confirmPendingChanges}
+                disabled={pendingTotal === 0 || confirmChangesMutation.isPending}
+                className="btn-green disabled:opacity-50"
+              >
+                {confirmChangesMutation.isPending ? 'Confirming...' : 'Confirm Changes'}
+              </button>
+            </div>
           </div>
 
           {pricingLoading ? (
