@@ -6,17 +6,36 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.4.4\] - 2026-05-25](#0944---2026-05-25)
+    - [Driver Approval Surfaces Now Treat Registration Fee State As First-Class Review Data](#driver-approval-surfaces-now-treat-registration-fee-state-as-first-class-review-data)
+    - [Driver Detail View Now Exposes Full Registration-Fee Audit Context](#driver-detail-view-now-exposes-full-registration-fee-audit-context)
+    - [Approval Action No Longer Auto-Captures Registration Fee During Approval](#approval-action-no-longer-auto-captures-registration-fee-during-approval)
+    - [Left Sidebar Navigation Now Carries Live Weekly Calendar And Message Badges](#left-sidebar-navigation-now-carries-live-weekly-calendar-and-message-badges)
+    - [Local Vehicle Catalog Data Was Refreshed For Premium-Make Workflows](#local-vehicle-catalog-data-was-refreshed-for-premium-make-workflows)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release)
+    - [Diff Summary](#diff-summary)
+    - [Breaking Changes](#breaking-changes)
+    - [Testing Recommendations](#testing-recommendations)
+  - [\[0.9.4.3\] - 2026-05-21](#0943---2026-05-21)
+    - [Admin Messages Were Promoted Into A First-Class Read Model And Navigation Surface](#admin-messages-were-promoted-into-a-first-class-read-model-and-navigation-surface)
+    - [SignalR Reconnect Behavior Was Tightened Around Admin-Room Rejoin And Cache Invalidation](#signalr-reconnect-behavior-was-tightened-around-admin-room-rejoin-and-cache-invalidation)
+    - [Finance Oversight Was Expanded For Bank Deposits And Corporate-Earnings Visibility](#finance-oversight-was-expanded-for-bank-deposits-and-corporate-earnings-visibility)
+    - [Promotions And System Configuration Screens Now Surface More Actionable Operations Data](#promotions-and-system-configuration-screens-now-surface-more-actionable-operations-data)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-1)
+    - [Diff Summary](#diff-summary-1)
+    - [Breaking Changes](#breaking-changes-1)
+    - [Testing Recommendations](#testing-recommendations-1)
   - [\[0.9.4.2\] - 2026-05-16](#0942---2026-05-16)
     - [Dashboard Overview Was Rebalanced Around Compact KPI Cards And Breakdown Charts](#dashboard-overview-was-rebalanced-around-compact-kpi-cards-and-breakdown-charts)
     - [Calendar Day View Now Supports Inline Status Updates And Denser Scheduling Controls](#calendar-day-view-now-supports-inline-status-updates-and-denser-scheduling-controls)
     - [Operational Admin Pages Were Refined For Compact, Scannable Layouts](#operational-admin-pages-were-refined-for-compact-scannable-layouts)
     - [Driver Management Filters Were Tightened To Match The Active View State](#driver-management-filters-were-tightened-to-match-the-active-view-state)
     - [Shared Navigation Styling Was Updated For The New Theme Rhythm](#shared-navigation-styling-was-updated-for-the-new-theme-rhythm)
-    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release)
-    - [Diff Summary](#diff-summary)
-    - [Breaking Changes](#breaking-changes)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-2)
+    - [Diff Summary](#diff-summary-2)
+    - [Breaking Changes](#breaking-changes-2)
     - [Migration Notes](#migration-notes)
-    - [Testing Recommendations](#testing-recommendations)
+    - [Testing Recommendations](#testing-recommendations-2)
   - [\[0.9.4.1\] - 2026-05-13](#0941---2026-05-13)
     - [Scheduling Panel Was Completely Rewritten From Leaflet To Google Maps](#scheduling-panel-was-completely-rewritten-from-leaflet-to-google-maps)
     - [Verification Meeting Creation And Mutation APIs](#verification-meeting-creation-and-mutation-apis)
@@ -31,21 +50,21 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [Frontend Type Definitions](#frontend-type-definitions)
     - [Styling And CSS](#styling-and-css)
     - [Package Dependencies](#package-dependencies)
-    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-1)
-    - [Diff Summary](#diff-summary-1)
-    - [Breaking Changes](#breaking-changes-1)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-3)
+    - [Diff Summary](#diff-summary-3)
+    - [Breaking Changes](#breaking-changes-3)
     - [Dependencies Added](#dependencies-added)
     - [Migration Notes](#migration-notes-1)
-    - [Testing Recommendations](#testing-recommendations-1)
+    - [Testing Recommendations](#testing-recommendations-3)
   - [\[0.9.4.0\] - 2026-05-11](#0940---2026-05-11)
     - [Promotion Authoring Now Carries Rider Push Audience Thresholds End-To-End](#promotion-authoring-now-carries-rider-push-audience-thresholds-end-to-end)
     - [Promotion Activation Flow Now Separates State Change From Push Side Effects](#promotion-activation-flow-now-separates-state-change-from-push-side-effects)
     - [Promotions Modal Surfaces Were Expanded To Make Push Targeting Auditable](#promotions-modal-surfaces-were-expanded-to-make-push-targeting-auditable)
     - [Frontend Promotion Contracts Were Expanded To Match The Backend Release](#frontend-promotion-contracts-were-expanded-to-match-the-backend-release)
-    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-2)
-    - [Breaking Changes](#breaking-changes-2)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-4)
+    - [Breaking Changes](#breaking-changes-4)
     - [Migration Notes](#migration-notes-2)
-    - [Testing Recommendations](#testing-recommendations-2)
+    - [Testing Recommendations](#testing-recommendations-4)
   - [\[0.9.3.0\] - 2026-05-10](#0930---2026-05-10)
     - [Vehicle Request Approval Workflow Extended With Comprehensive Filtering, Search, And Pre-Approval Inspection Scheduling](#vehicle-request-approval-workflow-extended-with-comprehensive-filtering-search-and-pre-approval-inspection-scheduling)
     - [Compliance Document Capture And Visual Inspection For Certificate Of Fitness And Insurance Policies](#compliance-document-capture-and-visual-inspection-for-certificate-of-fitness-and-insurance-policies)
@@ -53,17 +72,17 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [Layout Navigation Badge And Query Infrastructure Refactored For Consistency](#layout-navigation-badge-and-query-infrastructure-refactored-for-consistency)
     - [API Client Surface Expanded For Compliance Document Fields And Query Parameter Routing](#api-client-surface-expanded-for-compliance-document-fields-and-query-parameter-routing)
     - [Infrastructure Updates For SignalR And Theme Context](#infrastructure-updates-for-signalr-and-theme-context)
-    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-3)
-    - [Breaking Changes](#breaking-changes-3)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-5)
+    - [Breaking Changes](#breaking-changes-5)
     - [Migration Notes](#migration-notes-3)
-    - [Testing Recommendations](#testing-recommendations-3)
+    - [Testing Recommendations](#testing-recommendations-5)
   - [\[0.9.2.1\] - 2026-05-08](#0921---2026-05-08)
     - [Pending Driver Operations Were Upgraded From Single-Record Actions To Full Batch Decision Workflows](#pending-driver-operations-were-upgraded-from-single-record-actions-to-full-batch-decision-workflows)
     - [Verification Scheduling Drawer Was Added With Date/Time/Map Capture And Backend Meeting Creation](#verification-scheduling-drawer-was-added-with-datetimemap-capture-and-backend-meeting-creation)
     - [Driver Detail View Now Supports Sequential Multi-Driver Review And Batch Handoff](#driver-detail-view-now-supports-sequential-multi-driver-review-and-batch-handoff)
     - [API Client Surface Was Expanded For Batch Approval, Batch Reports, and Verification Meeting Lifecycle](#api-client-surface-was-expanded-for-batch-approval-batch-reports-and-verification-meeting-lifecycle)
     - [Additional API Typing Growth In Same Delivery Window (Same File Surface)](#additional-api-typing-growth-in-same-delivery-window-same-file-surface)
-    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-4)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-6)
     - [Diff Summary (Scoped)](#diff-summary-scoped)
   - [\[0.9.2.0\] - 2026-05-07](#0920---2026-05-07)
     - [Hotspot API Contract Was Upgraded To Match Backend Weighted-Demand Semantics](#hotspot-api-contract-was-upgraded-to-match-backend-weighted-demand-semantics)
@@ -147,6 +166,144 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.4.4] - 2026-05-25
+
+Diff Baseline
+- Compared against tag `0.9.4.3` using `git diff 0.9.4.3 -- .` after fetching that published tag into this checkout.
+- Scope reflects tracked changes only and intentionally excludes `.commits/0.9.4.4.txt` from the release accounting.
+- `package.json` still reports `0.9.4.3` in the current working tree, so this note documents the intended `0.9.4.4` admin snapshot rather than an already-bumped package version.
+
+### Driver Approval Surfaces Now Treat Registration Fee State As First-Class Review Data
+
+- `src/pages/pending-drivers-page.tsx` now renders registration-fee status inline in both the mobile and desktop pending-driver cards, including paid/unpaid badge, amount, paid timestamp, and backend-supplied fee notes.
+- Approval actions on pending-driver cards now refuse to proceed when `registrationFeeStatus !== 'paid'`, making fee state a visible gate in the actual operational surface instead of a hidden backend-only rule.
+- The page now surfaces an explicit error when an admin attempts to approve a driver whose registration fee is still unpaid, which makes the approval failure reason obvious before a server round-trip.
+- This is a real workflow correction: the pending list now reflects the same registration-fee approval contract already enforced server-side instead of letting operators discover it only after a failed action or by opening the full driver detail view.
+
+### Driver Detail View Now Exposes Full Registration-Fee Audit Context
+
+- `src/pages/driver-detail-page.tsx` now displays registration-fee status as a first-class row inside the driver overview card rather than collapsing it into a binary paid/unpaid assumption.
+- The detail surface includes the exact amount (`registrationFeeAmountMwk`), payment timestamp (`registrationFeePaidAt`), and freeform admin/backend notes (`registrationFeeNotes`) when present.
+- This gives reviewers and finance-oriented admins enough context to distinguish normal app-settled fees from manual capture or ledger-deferral workflows without jumping to external systems.
+
+### Approval Action No Longer Auto-Captures Registration Fee During Approval
+
+- `src/api.ts` removes the old implicit `POST /admin/drivers/{id}/registration-fee/capture` call from `approveDriver(id)` and now sends approval directly to the approval endpoint.
+- This is an important workflow change: approval is no longer quietly trying to synthesize fee capture on behalf of the operator. Instead, the admin UI assumes the fee state already exists and blocks approval when it does not.
+- The result is better separation of concerns between fee settlement/capture and approval, which is necessary now that fee state can come from direct payment, admin capture, or driver-ledger deferral flows.
+
+### Left Sidebar Navigation Now Carries Live Weekly Calendar And Message Badges
+
+- `src/components/layout.tsx` now queries both `getAdminMessages(...)` and `getAdminCalendarRange(...)` directly inside the shell, allowing nav badges to reflect backend state rather than only local notification-center state.
+- The `Messages` nav item now shows unread count across the role-specific nav sets, preferring API-backed unread totals when available and falling back to the in-memory SignalR unread count when the archive is empty.
+- The `Operations Calendar` nav item now shows a badge for events whose `startAt/endAt` fall within the next seven days, using a moving weekly window derived from `dayjs().startOf('day')`.
+- This brings the left-nav badge behavior closer to the existing pending-approval bubble model and makes the admin shell itself an operational dashboard instead of a static route list.
+
+### Local Vehicle Catalog Data Was Refreshed For Premium-Make Workflows
+
+- `src/car_makes/Mercedes-Benz.json` now carries a much more granular Mercedes-Benz catalog, replacing broad model-family labels with specific trim-level entries and more explicit capacity/vehicle-type mapping.
+- `src/utils/car-makes-loader.ts` now widens the built-in make map to include the Audi catalog path alongside the existing premium makes, keeping the admin-side local lookup aligned with the broader premium-vehicle policy work happening in the backend and driver app.
+- These data changes support more accurate make/model selection and classification in admin vehicle-related workflows.
+
+### Code Files Touched (Scoped To This Release)
+
+- `src/api.ts`
+- `src/car_makes/Mercedes-Benz.json`
+- `src/components/layout.tsx`
+- `src/pages/driver-detail-page.tsx`
+- `src/pages/pending-drivers-page.tsx`
+- `src/types.ts`
+- `src/utils/car-makes-loader.ts`
+
+### Diff Summary
+
+- Tag diff (`0.9.4.3` -> current tracked state): 7 files changed
+- 204 insertions, 46 deletions
+- Highest-churn files: `pending-drivers-page.tsx`, `car_makes/Mercedes-Benz.json`, `components/layout.tsx`, and `driver-detail-page.tsx`
+- This release is centered on surfacing registration-fee approval state directly in admin review flows, tightening the approval action contract, and adding operational badges to the left navigation.
+
+### Breaking Changes
+
+No breaking route or schema changes were introduced on the admin frontend. The main behavioral change is that approval no longer auto-captures registration fees client-side; the UI now expects backend fee state to already be truthful and blocks approval when it is not.
+
+### Testing Recommendations
+
+- Test pending-driver approval for both paid and unpaid fee states and confirm unpaid drivers are blocked before the approval request is sent.
+- Verify the pending list and driver detail page both show the same registration-fee amount, paid timestamp, and notes values returned by the backend.
+- Confirm the left-nav `Messages` badge matches unread message count and updates as messages are read.
+- Confirm the left-nav `Operations Calendar` badge only counts upcoming events in the next 7 days and excludes older/completed items.
+- Validate the refreshed Mercedes-Benz catalog and the widened make loader in any admin-side make/model selection workflows that use local vehicle data.
+
+---
+
+## [0.9.4.3] - 2026-05-21
+
+Diff Baseline
+- Compared against tag `0.9.4.2` using explicit Windows Git: `git diff 0.9.4.2 -- .`.
+- Scope reflects tracked changes only and intentionally excludes any future `.commits/0.9.4.3.txt` churn from release accounting.
+- The current working tree represents the intended `0.9.4.3` admin snapshot even though `package.json` still shows `0.9.4.2` at the time of note creation.
+
+### Admin Messages Were Promoted Into A First-Class Read Model And Navigation Surface
+
+- `src/api.ts` now exposes a full typed admin-message client contract: `AdminMessageItem`, paged list response types, single-message and bulk-read mutation results, and normalization helpers that tolerate both camelCase and PascalCase API payloads.
+- New API helpers `getAdminMessages(...)`, `markAdminMessageRead(...)`, and `markAllAdminMessagesRead()` standardize message retrieval and acknowledgment instead of treating admin notifications as transient header-only UI state.
+- `src/app.tsx` adds a dedicated `/messages` route, turning the messages surface into an explicit page-level workflow rather than only a notification-popover concern.
+- `src/components/layout.tsx` adds `Messages` into the top-level navigation for the roles that need it and changes notification-click behavior so the header tray navigates to `/messages?messageId=...` instead of jumping to the original notification route directly.
+
+### SignalR Reconnect Behavior Was Tightened Around Admin-Room Rejoin And Cache Invalidation
+
+- `src/context/signal-r-context.tsx` now invalidates the `adminMessages` query whenever a new admin notification is received, ensuring the messages page stays consistent with live hub traffic instead of diverging from the in-memory toast/header state.
+- The SignalR provider now wraps `JoinAdminRoom` in a join-verification helper and explicitly re-runs that join after reconnect, reducing the risk of the admin shell showing as connected while silently missing room-scoped admin events.
+- This is a structural reliability improvement rather than cosmetic polish: reconnect logic is now aware that connection state alone is insufficient if room membership was not re-established.
+
+### Finance Oversight Was Expanded For Bank Deposits And Corporate-Earnings Visibility
+
+- `src/pages/finances-page.tsx` now recognizes bank-transfer variants (`bank_transfer`, `mobile_bank_transfer`, `bank_deposit`) as first-class payment-method labels instead of misclassifying them under generic mobile-money wording.
+- Finance headline cards now accept a color hint through `FinanceOverviewMetric.color`, allowing higher-signal KPI labeling without duplicating card components.
+- The page layout was compacted and rebalanced so metrics, date controls, pie charts, and legends use space more efficiently and avoid tooltip/legend stacking issues.
+- Driver finance drilldowns now expose `estCorporateEarnings` and `isCorporateRide` per ride, plus aggregate `estCorporateEarningsTotal`, which lets finance users separate rider-paid revenue from corporate earnings attribution.
+- Corporate rides are now visually distinguished inside the driver ledger table and use balance rules that differ from ordinary net-entitled rides, preventing misleading balance interpretation for company-paid trips.
+
+### Promotions And System Configuration Screens Now Surface More Actionable Operations Data
+
+- `src/pages/promotions-page.tsx` now pulls `getPromoStats(...)` and replaces the old total-usage stat with a monetary `Discount Impact` figure, which is materially more useful for finance/admin oversight than a raw usage count.
+- Promotion stats are now keyed through `adminQueryKeys.dashboard.promoStats(...)`, keeping the stats fetch cache-aligned with the currently selected date range.
+- `src/pages/system-configs-page.tsx` now shows `Pending Changes` inline in the pricing tab header and exposes an immediate `Confirm Changes` action there, reducing the friction between editing pricing rules and actually applying them.
+- `src/utils/admin-query.ts` gained dedicated message query keys so admin-messages caching is no longer piggybacking on unrelated query namespaces.
+
+### Code Files Touched (Scoped To This Release)
+
+- `src/api.ts`
+- `src/app.tsx`
+- `src/components/layout.tsx`
+- `src/context/signal-r-context.tsx`
+- `src/pages/finances-page.tsx`
+- `src/pages/promotions-page.tsx`
+- `src/pages/system-configs-page.tsx`
+- `src/types.ts`
+- `src/utils/admin-query.ts`
+
+### Diff Summary
+
+- Tag diff (`0.9.4.2` -> current tracked state): 9 files changed
+- 299 insertions, 49 deletions
+- Highest-churn files: `src/api.ts`, `src/pages/finances-page.tsx`, `src/pages/promotions-page.tsx`, and `src/context/signal-r-context.tsx`
+- This release is centered on promoting admin messages into a durable page-level workflow, improving SignalR room recovery, and making the finance surface more truthful about bank deposits and corporate earnings.
+
+### Breaking Changes
+
+None. The admin contract surface was widened, but all changes are additive from the perspective of route structure and API response modeling.
+
+### Testing Recommendations
+
+- Test `/messages` navigation from both the sidebar and the header notification tray.
+- Verify reconnect behavior still rejoins the admin room and that live message arrivals invalidate the messages query.
+- Confirm finance ledger rows render bank deposits and corporate rides with the expected labels, balances, and totals.
+- Validate promotions stats for different date windows and confirm the `Discount Impact` number tracks backend promo stats rather than filtered list counts.
+- Test pricing-tab pending-change confirmation directly from `System Configs` without leaving the page.
 
 ---
 

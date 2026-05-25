@@ -2,6 +2,7 @@
 // This provides offline-first vehicle makes/models from the car_makes folder
 
 import BMWData from '../car_makes/BMW.json';
+import AudiData from '../car_makes/Audi.json';
 import FordData from '../car_makes/Ford.json';
 import GWMData from '../car_makes/GWM.json';
 import HavalData from '../car_makes/Haval.json';
@@ -40,6 +41,7 @@ type VehicleModelData = Record<string, VehicleSpec>;
 
 // Map of make ID to model data
 const makesData: Record<string, VehicleModelData> = {
+  'Audi': AudiData,
   'BMW': BMWData,
   'Ford': FordData,
   'GWM': GWMData,

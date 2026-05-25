@@ -403,6 +403,15 @@ export default function PendingDriversPage() {
     });
   }, [data?.drivers, normalizedSearch, fromBoundary, toBoundary]);
 
+  const selectedDrivers = useMemo(
+    () => filteredDrivers.filter((driver) => selectedDriverIds.has(driver.id)),
+    [filteredDrivers, selectedDriverIds],
+  );
+
+  const hasSelectedDriversWithUnpaidFee = selectedDrivers.some(
+    (driver) => driver.registrationFeeStatus !== 'paid',
+  );
+
   const filteredDocuments = useMemo(() => {
     const documents = docsData ?? [];
     return documents.filter((doc) => {
@@ -687,14 +696,24 @@ export default function PendingDriversPage() {
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                       {selectedDriverIds.size} driver{selectedDriverIds.size !== 1 ? 's' : ''} selected
                     </span>
+                    {hasSelectedDriversWithUnpaidFee && (
+                      <span className="text-xs text-amber-700 dark:text-amber-300">
+                        Registration fee must be paid before batch approval.
+                      </span>
+                    )}
                     <div className="flex flex-1 flex-wrap items-center gap-2">
                       <button
                         onClick={() => {
+                          if (hasSelectedDriversWithUnpaidFee) {
+                            setBatchError('Registration fee must be paid for every selected driver before approval.');
+                            return;
+                          }
+
                           if (confirm(`Approve all ${selectedDriverIds.size} selected drivers?`)) {
                             batchApproveMutation.mutate();
                           }
                         }}
-                        disabled={batchApproveMutation.isPending}
+                        disabled={batchApproveMutation.isPending || hasSelectedDriversWithUnpaidFee}
                         className="btn-green text-xs"
                       >
                         {batchApproveMutation.isPending ? 'Approving…' : 'Approve All'}
@@ -791,6 +810,25 @@ export default function PendingDriversPage() {
                       <p className="admin-mobile-stat-label">Registered</p>
                       <p className="admin-mobile-stat-value font-mono">{driver.registeredAtSast || formatDateTime(driver.createdAt)}</p>
                     </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Registration Fee</p>
+                      <div className="mt-1 flex items-center gap-2 flex-wrap">
+                        <span className={`badge ${driver.registrationFeeStatus === 'paid' ? 'badge-green' : 'badge-yellow'}`}>
+                          {driver.registrationFeeStatus === 'paid' ? 'Fee Paid' : 'Fee Unpaid'}
+                        </span>
+                        {driver.registrationFeeAmountMwk != null && (
+                          <span className="text-xs font-mono text-gray-900">
+                            MWK {driver.registrationFeeAmountMwk.toLocaleString()}
+                          </span>
+                        )}
+                        {driver.registrationFeePaidAt && (
+                          <span className="text-xs text-gray-500">{formatDateTime(driver.registrationFeePaidAt)}</span>
+                        )}
+                        {driver.registrationFeeNotes && (
+                          <span className="w-full text-xs text-gray-500">{driver.registrationFeeNotes}</span>
+                        )}
+                      </div>
+                    </div>
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -804,6 +842,11 @@ export default function PendingDriversPage() {
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           onClick={() => {
+                            if (driver.registrationFeeStatus !== 'paid') {
+                              setError('Registration fee must be paid before approval.');
+                              return;
+                            }
+
                             if (
                               confirm(
                                 `Approve ${driver.fullName}? They will be able to log in and accept rides.`
@@ -813,7 +856,7 @@ export default function PendingDriversPage() {
                             }
                           }}
                           className="btn-green text-xs"
-                          disabled={approveMutation.isPending}
+                          disabled={approveMutation.isPending || driver.registrationFeeStatus !== 'paid'}
                         >
                           {approveMutation.isPending ? 'Approving...' : 'Approve'}
                         </button>
@@ -916,6 +959,23 @@ export default function PendingDriversPage() {
                               <span className="text-gray-500">Registered:</span>{' '}
                               <span className="font-mono text-gray-900">{driver.registeredAtSast || formatDateTime(driver.createdAt)}</span>
                             </div>
+                            <div className="lg:col-span-2 flex flex-wrap items-center gap-2">
+                              <span className="text-gray-500">Registration Fee:</span>
+                              <span className={`badge ${driver.registrationFeeStatus === 'paid' ? 'badge-green' : 'badge-yellow'}`}>
+                                {driver.registrationFeeStatus === 'paid' ? 'Fee Paid' : 'Fee Unpaid'}
+                              </span>
+                              {driver.registrationFeeAmountMwk != null && (
+                                <span className="font-mono text-gray-900">
+                                  MWK {driver.registrationFeeAmountMwk.toLocaleString()}
+                                </span>
+                              )}
+                              {driver.registrationFeePaidAt && (
+                                <span className="font-mono text-gray-900">{formatDateTime(driver.registrationFeePaidAt)}</span>
+                              )}
+                              {driver.registrationFeeNotes && (
+                                <span className="w-full text-xs text-gray-500">{driver.registrationFeeNotes}</span>
+                              )}
+                            </div>
                           </div>
                           <div className="mt-3 flex flex-wrap items-center gap-2">
                             {renderDocumentPill("Driver's License", driver.licenseUrl)}
@@ -934,6 +994,11 @@ export default function PendingDriversPage() {
                         <>
                           <button
                             onClick={() => {
+                              if (driver.registrationFeeStatus !== 'paid') {
+                                setError('Registration fee must be paid before approval.');
+                                return;
+                              }
+
                               if (
                                 confirm(
                                   `Approve ${driver.fullName}? They will be able to log in and accept rides.`
@@ -943,7 +1008,7 @@ export default function PendingDriversPage() {
                               }
                             }}
                             className="btn-green text-xs"
-                            disabled={approveMutation.isPending}
+                            disabled={approveMutation.isPending || driver.registrationFeeStatus !== 'paid'}
                           >
                             {approveMutation.isPending ? 'Approving...' : 'Approve'}
                           </button>

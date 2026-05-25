@@ -293,6 +293,8 @@ export default function DriverDetailPage() {
     return badges[status] || { class: 'badge-gray', label: status };
   };
 
+  const isRegistrationFeePaid = driver.registrationFeeStatus === 'paid';
+
   return (
     <div className="mx-auto">
       {/* Multi-driver navigation bar */}
@@ -351,6 +353,9 @@ export default function DriverDetailPage() {
                 <span className={`badge ${getApprovalBadge(driver.approvalStatus).class}`}>
                   {getApprovalBadge(driver.approvalStatus).label}
                 </span>
+                <span className={`badge ${isRegistrationFeePaid ? 'badge-green' : 'badge-yellow'}`}>
+                  {isRegistrationFeePaid ? 'Fee Paid' : 'Fee Unpaid'}
+                </span>
                 {!driver.isActive && <span className="badge badge-red">Inactive</span>}
               </div>
             </div>
@@ -389,12 +394,17 @@ export default function DriverDetailPage() {
                   </button>
                   <button
                     onClick={() => {
+                      if (!isRegistrationFeePaid) {
+                        setError('Registration fee must be paid before approval.');
+                        return;
+                      }
+
                       if (confirm('Approve this driver? They will be able to log in and accept rides.')) {
                         approveMutation.mutate();
                       }
                     }}
                     className="btn-green"
-                    disabled={approveMutation.isPending}
+                    disabled={approveMutation.isPending || !isRegistrationFeePaid}
                   >
                     {approveMutation.isPending ? 'Approving...' : 'Approve'}
                   </button>
@@ -572,6 +582,30 @@ export default function DriverDetailPage() {
                   <span className={`badge ${driver.kycStatus === 'verified' ? 'badge-green' : driver.kycStatus === 'rejected' ? 'badge-red' : 'badge-yellow'}`}>
                     {driver.kycStatus.charAt(0).toUpperCase() + driver.kycStatus.slice(1)}
                   </span>
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-xs text-gray-500">Registration Fee</dt>
+                <dd className="flex flex-wrap items-center gap-2">
+                  <span className={`badge ${isRegistrationFeePaid ? 'badge-green' : 'badge-yellow'}`}>
+                    {isRegistrationFeePaid ? 'Paid' : 'Unpaid'}
+                  </span>
+                  {driver.registrationFeeAmountMwk != null && (
+                    <span className="text-xs font-mono text-gray-900">
+                      MWK {driver.registrationFeeAmountMwk.toLocaleString()}
+                    </span>
+                  )}
+                  {driver.registrationFeePaidAt && (
+                    <span className="text-xs text-gray-500">
+                      {new Date(driver.registrationFeePaidAt).toLocaleString()}
+                    </span>
+                  )}
+                  {driver.registrationFeeNotes && (
+                    <span className="w-full text-xs text-gray-500">
+                      {driver.registrationFeeNotes}
+                    </span>
+                  )}
                 </dd>
               </div>
 

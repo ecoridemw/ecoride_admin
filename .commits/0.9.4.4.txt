@@ -1,0 +1,74 @@
+Ecoride Admin v0.9.4.4 Release Notes
+Release Date: May 25, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.4.4] - 2026-05-25
+
+Diff Baseline
+- Compared against tag `0.9.4.3` using `git diff 0.9.4.3 -- .` after fetching that published tag into this checkout.
+- Scope reflects tracked changes only and intentionally excludes `.commits/0.9.4.4.txt` from the release accounting.
+- `package.json` still reports `0.9.4.3` in the current working tree, so this note documents the intended `0.9.4.4` admin snapshot rather than an already-bumped package version.
+
+### Driver Approval Surfaces Now Treat Registration Fee State As First-Class Review Data
+
+- `src/pages/pending-drivers-page.tsx` now renders registration-fee status inline in both the mobile and desktop pending-driver cards, including paid/unpaid badge, amount, paid timestamp, and backend-supplied fee notes.
+- Approval actions on pending-driver cards now refuse to proceed when `registrationFeeStatus !== 'paid'`, making fee state a visible gate in the actual operational surface instead of a hidden backend-only rule.
+- The page now surfaces an explicit error when an admin attempts to approve a driver whose registration fee is still unpaid, which makes the approval failure reason obvious before a server round-trip.
+- This is a real workflow correction: the pending list now reflects the same registration-fee approval contract already enforced server-side instead of letting operators discover it only after a failed action or by opening the full driver detail view.
+
+### Driver Detail View Now Exposes Full Registration-Fee Audit Context
+
+- `src/pages/driver-detail-page.tsx` now displays registration-fee status as a first-class row inside the driver overview card rather than collapsing it into a binary paid/unpaid assumption.
+- The detail surface includes the exact amount (`registrationFeeAmountMwk`), payment timestamp (`registrationFeePaidAt`), and freeform admin/backend notes (`registrationFeeNotes`) when present.
+- This gives reviewers and finance-oriented admins enough context to distinguish normal app-settled fees from manual capture or ledger-deferral workflows without jumping to external systems.
+
+### Approval Action No Longer Auto-Captures Registration Fee During Approval
+
+- `src/api.ts` removes the old implicit `POST /admin/drivers/{id}/registration-fee/capture` call from `approveDriver(id)` and now sends approval directly to the approval endpoint.
+- This is an important workflow change: approval is no longer quietly trying to synthesize fee capture on behalf of the operator. Instead, the admin UI assumes the fee state already exists and blocks approval when it does not.
+- The result is better separation of concerns between fee settlement/capture and approval, which is necessary now that fee state can come from direct payment, admin capture, or driver-ledger deferral flows.
+
+### Left Sidebar Navigation Now Carries Live Weekly Calendar And Message Badges
+
+- `src/components/layout.tsx` now queries both `getAdminMessages(...)` and `getAdminCalendarRange(...)` directly inside the shell, allowing nav badges to reflect backend state rather than only local notification-center state.
+- The `Messages` nav item now shows unread count across the role-specific nav sets, preferring API-backed unread totals when available and falling back to the in-memory SignalR unread count when the archive is empty.
+- The `Operations Calendar` nav item now shows a badge for events whose `startAt/endAt` fall within the next seven days, using a moving weekly window derived from `dayjs().startOf('day')`.
+- This brings the left-nav badge behavior closer to the existing pending-approval bubble model and makes the admin shell itself an operational dashboard instead of a static route list.
+
+### Local Vehicle Catalog Data Was Refreshed For Premium-Make Workflows
+
+- `src/car_makes/Mercedes-Benz.json` now carries a much more granular Mercedes-Benz catalog, replacing broad model-family labels with specific trim-level entries and more explicit capacity/vehicle-type mapping.
+- `src/utils/car-makes-loader.ts` now widens the built-in make map to include the Audi catalog path alongside the existing premium makes, keeping the admin-side local lookup aligned with the broader premium-vehicle policy work happening in the backend and driver app.
+- These data changes support more accurate make/model selection and classification in admin vehicle-related workflows.
+
+### Code Files Touched (Scoped To This Release)
+
+- `src/api.ts`
+- `src/car_makes/Mercedes-Benz.json`
+- `src/components/layout.tsx`
+- `src/pages/driver-detail-page.tsx`
+- `src/pages/pending-drivers-page.tsx`
+- `src/types.ts`
+- `src/utils/car-makes-loader.ts`
+
+### Diff Summary
+
+- Tag diff (`0.9.4.3` -> current tracked state): 7 files changed
+- 204 insertions, 46 deletions
+- Highest-churn files: `pending-drivers-page.tsx`, `car_makes/Mercedes-Benz.json`, `components/layout.tsx`, and `driver-detail-page.tsx`
+- This release is centered on surfacing registration-fee approval state directly in admin review flows, tightening the approval action contract, and adding operational badges to the left navigation.
+
+### Breaking Changes
+
+No breaking route or schema changes were introduced on the admin frontend. The main behavioral change is that approval no longer auto-captures registration fees client-side; the UI now expects backend fee state to already be truthful and blocks approval when it is not.
+
+### Testing Recommendations
+
+- Test pending-driver approval for both paid and unpaid fee states and confirm unpaid drivers are blocked before the approval request is sent.
+- Verify the pending list and driver detail page both show the same registration-fee amount, paid timestamp, and notes values returned by the backend.
+- Confirm the left-nav `Messages` badge matches unread message count and updates as messages are read.
+- Confirm the left-nav `Operations Calendar` badge only counts upcoming events in the next 7 days and excludes older/completed items.
+- Validate the refreshed Mercedes-Benz catalog and the widened make loader in any admin-side make/model selection workflows that use local vehicle data.

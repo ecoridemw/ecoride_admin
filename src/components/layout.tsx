@@ -1,9 +1,10 @@
 import { useState, type ReactNode, type ElementType } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import dayjs from 'dayjs';
 import { useAuth } from '../context/auth-context';
 import { useSignalR, type AdminNotification } from '../context/signal-r-context';
 import { useQuery } from '@tanstack/react-query';
-import { getCorporateDriverRequests, getDrivers, getPendingDocuments, getStats } from '../api';
+import { getAdminCalendarRange, getAdminMessages, getCorporateDriverRequests, getDrivers, getPendingDocuments, getStats } from '../api';
 import { getPrimaryAdminRole, hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
 import './layout.css';
@@ -36,6 +37,8 @@ interface NavItem {
   activeOverride?: boolean;
 }
 
+const MESSAGE_BADGE_LIMIT = 200;
+
 function renderNavIcon(icon: NavIcon) {
   if (typeof icon === 'string') {
     return (
@@ -61,6 +64,15 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const pageTransitionKey = `${location.pathname}${location.search}${location.hash}`;
+  const primaryAdminRole = getPrimaryAdminRole(user);
+  const isSuperAdmin = hasAdminTier(user, 'super_admin');
+  const isCorporateAdmin = primaryAdminRole === 'corporate_admin';
+  const isFleetManager = primaryAdminRole === 'fleet_manager';
+  const isAdminTier = hasAnyAdminTier(user, ['admin', 'super_admin']);
+  const weeklyCalendarStart = dayjs().startOf('day');
+  const weeklyCalendarEnd = weeklyCalendarStart.add(7, 'day').endOf('day');
+  const weeklyCalendarFromDate = weeklyCalendarStart.format('YYYY-MM-DD');
+  const weeklyCalendarToDate = weeklyCalendarEnd.format('YYYY-MM-DD');
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -91,17 +103,35 @@ export default function Layout() {
     refetchInterval: adminPollingTiers.frequent,
   });
 
+  const { data: adminMessagesData } = useQuery({
+    queryKey: adminQueryKeys.messages.list(MESSAGE_BADGE_LIMIT, 0),
+    queryFn: () => getAdminMessages(MESSAGE_BADGE_LIMIT, 0),
+    refetchInterval: adminPollingTiers.frequent,
+  });
+
+  const { data: weeklyCalendarData } = useQuery({
+    queryKey: adminQueryKeys.calendar.range(weeklyCalendarFromDate, weeklyCalendarToDate, 'all'),
+    queryFn: () =>
+      getAdminCalendarRange({
+        fromDate: weeklyCalendarFromDate,
+        toDate: weeklyCalendarToDate,
+      }),
+    refetchInterval: adminPollingTiers.standard,
+    enabled: !isCorporateAdmin && !isFleetManager,
+  });
+
   // Derived state
   const pendingApprovalCount =
     (pendingDriversData?.totalCount ?? stats?.pendingApprovalCount ?? 0) +
     (pendingDocumentsData?.length ?? 0) +
     (pendingCorporateData?.total ?? 0);
   const pendingVehicleRequestCount = stats?.pendingVehicleRequestCount ?? 0;
-  const primaryAdminRole = getPrimaryAdminRole(user);
-  const isSuperAdmin = hasAdminTier(user, 'super_admin');
-  const isCorporateAdmin = primaryAdminRole === 'corporate_admin';
-  const isFleetManager = primaryAdminRole === 'fleet_manager';
-  const isAdminTier = hasAnyAdminTier(user, ['admin', 'super_admin']);
+  const unreadMessageCount = (adminMessagesData?.items?.length ?? 0) > 0
+    ? adminMessagesData!.items.reduce((count, message) => count + (message.isReadByMe ? 0 : 1), 0)
+    : unreadCount;
+  const weeklyCalendarEventCount = (weeklyCalendarData?.events ?? []).filter(
+    (event) => dayjs(event.endAt || event.startAt).isAfter(dayjs()),
+  ).length;
 
   // Keep "View Drivers" active for /drivers and /drivers/:id etc, but NOT for /drivers/new
   const driversNavActive =
@@ -123,7 +153,7 @@ export default function Layout() {
   // Full admin nav items (super_admin and admin)
   const fullAdminNavItems: NavItem[] = [
     { to: '/', label: 'Dashboard', icon: EcorideDashboardIcon, end: true },
-    { to: '/calendar', label: 'Operations Calendar', icon: EcorideCalendarIcon },
+    { to: '/calendar', label: 'Operations Calendar', icon: EcorideCalendarIcon, badge: weeklyCalendarEventCount },
     { to: '/pending-approvals', label: 'Pending Approvals', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', badge: pendingApprovalCount },
     { to: '/drivers/new', label: 'Register Driver', icon: 'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z' },
     { to: '/drivers', label: 'View Drivers', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', activeOverride: driversNavActive },
@@ -161,6 +191,7 @@ export default function Layout() {
             to: '/messages',
             label: 'Messages',
             icon: 'M8 10h8m-8 4h6m-9 7h14a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z',
+            badge: unreadMessageCount,
           },
         ]
       : []),
@@ -172,7 +203,7 @@ export default function Layout() {
     { to: '/company-rides', label: 'Ride History', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01' },
     { to: '/company-employees', label: 'Employees', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
     { to: '/company-drivers', label: 'Our Drivers', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
-    { to: '/messages', label: 'Messages', icon: 'M8 10h8m-8 4h6m-9 7h14a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z' },
+    { to: '/messages', label: 'Messages', icon: 'M8 10h8m-8 4h6m-9 7h14a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z', badge: unreadMessageCount },
   ];
 
   // Fleet manager nav items (restricted view)
@@ -180,7 +211,7 @@ export default function Layout() {
     { to: '/', label: 'Dashboard', icon: EcorideDashboardIcon, end: true },
     { to: '/drivers', label: 'Fleet Drivers', icon: EcorideRidesIcon, activeOverride: driversNavActive },
     { to: '/vehicle-requests', label: 'Vehicle Requests', icon: EcorideRidesIcon, badge: pendingVehicleRequestCount },
-    { to: '/messages', label: 'Messages', icon: 'M8 10h8m-8 4h6m-9 7h14a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z' },
+    { to: '/messages', label: 'Messages', icon: 'M8 10h8m-8 4h6m-9 7h14a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z', badge: unreadMessageCount },
   ];
 
   // Select nav items based on role

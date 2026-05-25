@@ -909,9 +909,6 @@ export async function getPendingDrivers(): Promise<PendingDriversResponse> {
 }
 
 export async function approveDriver(id: string): Promise<Driver> {
-  // Backend requires registration fee capture before approval.
-  // Capture is idempotent, so it's safe to call even if already captured.
-  await api.post<Driver>(`/admin/drivers/${id}/registration-fee/capture`, {});
   const response = await api.post<Driver>(`/admin/drivers/${id}/approval`, {
     approved: true,
   } satisfies DriverApprovalRequest);

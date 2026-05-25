@@ -1,0 +1,18 @@
+{
+  "Audi A1 Sportback": { "VehicleType": "compact", "Capacity": 4 },
+  "Audi A3 Sportback": { "VehicleType": "compact", "Capacity": 5 },
+  "Audi A3 Sedan": { "VehicleType": "sedan", "Capacity": 5 },
+  "Audi A4 Sedan": { "VehicleType": "sedan", "Capacity": 5 },
+  "Audi A5 Sportback": { "VehicleType": "sedan", "Capacity": 5 },
+  "Audi A6 Sedan": { "VehicleType": "sedan", "Capacity": 5 },
+  "Audi A7 Sportback": { "VehicleType": "sedan", "Capacity": 5 },
+  "Audi A8 Sedan": { "VehicleType": "sedan", "Capacity": 5 },
+  "Audi Q2": { "VehicleType": "suv", "Capacity": 5 },
+  "Audi Q3": { "VehicleType": "suv", "Capacity": 5 },
+  "Audi Q4 e-tron": { "VehicleType": "suv", "Capacity": 5 },
+  "Audi Q5": { "VehicleType": "suv", "Capacity": 5 },
+  "Audi Q7": { "VehicleType": "suv", "Capacity": 7 },
+  "Audi Q8": { "VehicleType": "suv", "Capacity": 5 },
+  "Audi e-tron": { "VehicleType": "suv", "Capacity": 5 },
+  "Audi e-tron GT": { "VehicleType": "sedan", "Capacity": 4 }
+}

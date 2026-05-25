@@ -217,6 +217,7 @@ export interface Driver {
   registrationFeeAmountMwk?: number;
   registrationFeePaidAt?: string;
   registrationFeeStatus?: 'paid' | 'unpaid';
+  registrationFeeNotes?: string;
 }
 
 export interface DriverSummary {
@@ -245,6 +246,9 @@ export interface DriverSummary {
   totalHours: number;
   isCorporateDriver: boolean;
   registrationFeeStatus?: 'paid' | 'unpaid';
+  registrationFeeAmountMwk?: number;
+  registrationFeePaidAt?: string;
+  registrationFeeNotes?: string;
 }
 
 export interface Vehicle {
