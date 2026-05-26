@@ -8,6 +8,7 @@ import ForgotPasswordPage from './pages/forgot-password-page';
 import DashboardPage from './pages/dashboard-page';
 import CalendarPage from './pages/calendar-page';
 import DriversPage from './pages/drivers-page';
+import RidersPage from './pages/riders-page';
 import DeactivatedDriversPage from './pages/deactivated-drivers-page';
 import DriverDetailPage from './pages/driver-detail-page';
 import RegisterDriverPage from './pages/register-driver-page';
@@ -86,6 +87,7 @@ function AppRoutes() {
         <Route path="account" element={<AccountSettingsPage />} />
         <Route path="pending-approvals" element={<PendingDriversPage />} />
         <Route path="drivers" element={<DriversPage />} />
+        <Route path="riders" element={<RidersPage />} />
         <Route path="drivers/deactivated" element={<DeactivatedDriversPage />} />
         <Route path="drivers/new" element={<RegisterDriverPage />} />
         <Route path="drivers/:id" element={<DriverDetailPage />} />

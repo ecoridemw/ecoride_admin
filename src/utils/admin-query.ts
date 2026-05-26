@@ -17,6 +17,11 @@ export const adminQueryKeys = {
     pending: ['pendingDrivers'] as const,
     pendingCount: ['pendingDriversCount'] as const,
   },
+  riders: {
+    all: ['riders'] as const,
+    list: (query: unknown) => ['riders', query] as const,
+    byId: (id: string | null | undefined) => ['rider', id] as const,
+  },
   compliance: {
     pendingDocuments: ['pendingDocuments'] as const,
     pendingDocumentsCount: ['pendingDocumentsCount'] as const,

@@ -365,6 +365,79 @@ export interface DriversListResponse {
   hasPreviousPage: boolean;
 }
 
+export interface ListRidersQuery {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  isActive?: boolean;
+  sortBy?: 'created_at' | 'name' | 'rides' | 'spent';
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface RiderSummary {
+  id: string;
+  email: string;
+  phone?: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  profilePictureUrl?: string;
+  isActive: boolean;
+  totalRides: number;
+  totalAmountSpent: number;
+  createdAt: string;
+  createdAtSAST: string;
+  lastRideAt?: string;
+  lastRideAtSAST?: string;
+}
+
+export interface RidersListResponse {
+  riders: RiderSummary[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+export interface RiderRideSummary {
+  rideId: string;
+  status: string;
+  rideType: string;
+  paymentType: string;
+  isCorporateRide: boolean;
+  grossFare: number;
+  actualFare: number;
+  requestTime: string;
+  startedAt?: string;
+  completedAt?: string;
+  durationSeconds?: number;
+  distanceMeters?: number;
+  pickupLabel: string;
+  dropoffLabel: string;
+  driverName?: string;
+  routeSnapshotUrl?: string;
+}
+
+export interface RiderDetails {
+  id: string;
+  email: string;
+  phone?: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  profilePictureUrl?: string;
+  isActive: boolean;
+  totalRides: number;
+  totalAmountSpent: number;
+  createdAt: string;
+  createdAtSAST: string;
+  lastRideAt?: string;
+  lastRideAtSAST?: string;
+  rides: RiderRideSummary[];
+}
+
 export interface AdminStats {
   totalDrivers: number;
   activeDrivers: number;
@@ -1153,6 +1226,7 @@ export interface AdminFinanceLedgerResponse {
 export interface DriverLedgerDetailRide {
   rideId: string;
   completedAt: string;
+  startedAt?: string;
   rideType: string;
   isCorporateRide: boolean;
   grossFare: number;
@@ -1160,6 +1234,12 @@ export interface DriverLedgerDetailRide {
   cashCollected: number;
   netEntitled: number;
   estCorporateEarnings: number;
+  durationSeconds?: number;
+  distanceMeters?: number;
+  pickupLabel?: string;
+  dropoffLabel?: string;
+  riderName?: string;
+  routeSnapshotUrl?: string;
 }
 
 export interface DriverLedgerDetailResponse {

@@ -6,36 +6,44 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.4.5\] - 2026-05-26](#0945---2026-05-26)
+    - [Riders Became A First-Class Admin Surface With Searchable Directory And Enriched Detail Drilldown](#riders-became-a-first-class-admin-surface-with-searchable-directory-and-enriched-detail-drilldown)
+    - [Router And Left Navigation Were Extended To Treat Rider Operations As A Stable Product Surface](#router-and-left-navigation-were-extended-to-treat-rider-operations-as-a-stable-product-surface)
+    - [Driver Finance Review Was Reframed Around Due/Owing As The Default And Richer Ride-Level Context](#driver-finance-review-was-reframed-around-dueowing-as-the-default-and-richer-ride-level-context)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release)
+    - [Diff Summary](#diff-summary)
+    - [Breaking Changes](#breaking-changes)
+    - [Testing Recommendations](#testing-recommendations)
   - [\[0.9.4.4\] - 2026-05-25](#0944---2026-05-25)
     - [Driver Approval Surfaces Now Treat Registration Fee State As First-Class Review Data](#driver-approval-surfaces-now-treat-registration-fee-state-as-first-class-review-data)
     - [Driver Detail View Now Exposes Full Registration-Fee Audit Context](#driver-detail-view-now-exposes-full-registration-fee-audit-context)
     - [Approval Action No Longer Auto-Captures Registration Fee During Approval](#approval-action-no-longer-auto-captures-registration-fee-during-approval)
     - [Left Sidebar Navigation Now Carries Live Weekly Calendar And Message Badges](#left-sidebar-navigation-now-carries-live-weekly-calendar-and-message-badges)
     - [Local Vehicle Catalog Data Was Refreshed For Premium-Make Workflows](#local-vehicle-catalog-data-was-refreshed-for-premium-make-workflows)
-    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release)
-    - [Diff Summary](#diff-summary)
-    - [Breaking Changes](#breaking-changes)
-    - [Testing Recommendations](#testing-recommendations)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-1)
+    - [Diff Summary](#diff-summary-1)
+    - [Breaking Changes](#breaking-changes-1)
+    - [Testing Recommendations](#testing-recommendations-1)
   - [\[0.9.4.3\] - 2026-05-21](#0943---2026-05-21)
     - [Admin Messages Were Promoted Into A First-Class Read Model And Navigation Surface](#admin-messages-were-promoted-into-a-first-class-read-model-and-navigation-surface)
     - [SignalR Reconnect Behavior Was Tightened Around Admin-Room Rejoin And Cache Invalidation](#signalr-reconnect-behavior-was-tightened-around-admin-room-rejoin-and-cache-invalidation)
     - [Finance Oversight Was Expanded For Bank Deposits And Corporate-Earnings Visibility](#finance-oversight-was-expanded-for-bank-deposits-and-corporate-earnings-visibility)
     - [Promotions And System Configuration Screens Now Surface More Actionable Operations Data](#promotions-and-system-configuration-screens-now-surface-more-actionable-operations-data)
-    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-1)
-    - [Diff Summary](#diff-summary-1)
-    - [Breaking Changes](#breaking-changes-1)
-    - [Testing Recommendations](#testing-recommendations-1)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-2)
+    - [Diff Summary](#diff-summary-2)
+    - [Breaking Changes](#breaking-changes-2)
+    - [Testing Recommendations](#testing-recommendations-2)
   - [\[0.9.4.2\] - 2026-05-16](#0942---2026-05-16)
     - [Dashboard Overview Was Rebalanced Around Compact KPI Cards And Breakdown Charts](#dashboard-overview-was-rebalanced-around-compact-kpi-cards-and-breakdown-charts)
     - [Calendar Day View Now Supports Inline Status Updates And Denser Scheduling Controls](#calendar-day-view-now-supports-inline-status-updates-and-denser-scheduling-controls)
     - [Operational Admin Pages Were Refined For Compact, Scannable Layouts](#operational-admin-pages-were-refined-for-compact-scannable-layouts)
     - [Driver Management Filters Were Tightened To Match The Active View State](#driver-management-filters-were-tightened-to-match-the-active-view-state)
     - [Shared Navigation Styling Was Updated For The New Theme Rhythm](#shared-navigation-styling-was-updated-for-the-new-theme-rhythm)
-    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-2)
-    - [Diff Summary](#diff-summary-2)
-    - [Breaking Changes](#breaking-changes-2)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-3)
+    - [Diff Summary](#diff-summary-3)
+    - [Breaking Changes](#breaking-changes-3)
     - [Migration Notes](#migration-notes)
-    - [Testing Recommendations](#testing-recommendations-2)
+    - [Testing Recommendations](#testing-recommendations-3)
   - [\[0.9.4.1\] - 2026-05-13](#0941---2026-05-13)
     - [Scheduling Panel Was Completely Rewritten From Leaflet To Google Maps](#scheduling-panel-was-completely-rewritten-from-leaflet-to-google-maps)
     - [Verification Meeting Creation And Mutation APIs](#verification-meeting-creation-and-mutation-apis)
@@ -50,21 +58,21 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [Frontend Type Definitions](#frontend-type-definitions)
     - [Styling And CSS](#styling-and-css)
     - [Package Dependencies](#package-dependencies)
-    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-3)
-    - [Diff Summary](#diff-summary-3)
-    - [Breaking Changes](#breaking-changes-3)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-4)
+    - [Diff Summary](#diff-summary-4)
+    - [Breaking Changes](#breaking-changes-4)
     - [Dependencies Added](#dependencies-added)
     - [Migration Notes](#migration-notes-1)
-    - [Testing Recommendations](#testing-recommendations-3)
+    - [Testing Recommendations](#testing-recommendations-4)
   - [\[0.9.4.0\] - 2026-05-11](#0940---2026-05-11)
     - [Promotion Authoring Now Carries Rider Push Audience Thresholds End-To-End](#promotion-authoring-now-carries-rider-push-audience-thresholds-end-to-end)
     - [Promotion Activation Flow Now Separates State Change From Push Side Effects](#promotion-activation-flow-now-separates-state-change-from-push-side-effects)
     - [Promotions Modal Surfaces Were Expanded To Make Push Targeting Auditable](#promotions-modal-surfaces-were-expanded-to-make-push-targeting-auditable)
     - [Frontend Promotion Contracts Were Expanded To Match The Backend Release](#frontend-promotion-contracts-were-expanded-to-match-the-backend-release)
-    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-4)
-    - [Breaking Changes](#breaking-changes-4)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-5)
+    - [Breaking Changes](#breaking-changes-5)
     - [Migration Notes](#migration-notes-2)
-    - [Testing Recommendations](#testing-recommendations-4)
+    - [Testing Recommendations](#testing-recommendations-5)
   - [\[0.9.3.0\] - 2026-05-10](#0930---2026-05-10)
     - [Vehicle Request Approval Workflow Extended With Comprehensive Filtering, Search, And Pre-Approval Inspection Scheduling](#vehicle-request-approval-workflow-extended-with-comprehensive-filtering-search-and-pre-approval-inspection-scheduling)
     - [Compliance Document Capture And Visual Inspection For Certificate Of Fitness And Insurance Policies](#compliance-document-capture-and-visual-inspection-for-certificate-of-fitness-and-insurance-policies)
@@ -72,17 +80,17 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [Layout Navigation Badge And Query Infrastructure Refactored For Consistency](#layout-navigation-badge-and-query-infrastructure-refactored-for-consistency)
     - [API Client Surface Expanded For Compliance Document Fields And Query Parameter Routing](#api-client-surface-expanded-for-compliance-document-fields-and-query-parameter-routing)
     - [Infrastructure Updates For SignalR And Theme Context](#infrastructure-updates-for-signalr-and-theme-context)
-    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-5)
-    - [Breaking Changes](#breaking-changes-5)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-6)
+    - [Breaking Changes](#breaking-changes-6)
     - [Migration Notes](#migration-notes-3)
-    - [Testing Recommendations](#testing-recommendations-5)
+    - [Testing Recommendations](#testing-recommendations-6)
   - [\[0.9.2.1\] - 2026-05-08](#0921---2026-05-08)
     - [Pending Driver Operations Were Upgraded From Single-Record Actions To Full Batch Decision Workflows](#pending-driver-operations-were-upgraded-from-single-record-actions-to-full-batch-decision-workflows)
     - [Verification Scheduling Drawer Was Added With Date/Time/Map Capture And Backend Meeting Creation](#verification-scheduling-drawer-was-added-with-datetimemap-capture-and-backend-meeting-creation)
     - [Driver Detail View Now Supports Sequential Multi-Driver Review And Batch Handoff](#driver-detail-view-now-supports-sequential-multi-driver-review-and-batch-handoff)
     - [API Client Surface Was Expanded For Batch Approval, Batch Reports, and Verification Meeting Lifecycle](#api-client-surface-was-expanded-for-batch-approval-batch-reports-and-verification-meeting-lifecycle)
     - [Additional API Typing Growth In Same Delivery Window (Same File Surface)](#additional-api-typing-growth-in-same-delivery-window-same-file-surface)
-    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-6)
+    - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-7)
     - [Diff Summary (Scoped)](#diff-summary-scoped)
   - [\[0.9.2.0\] - 2026-05-07](#0920---2026-05-07)
     - [Hotspot API Contract Was Upgraded To Match Backend Weighted-Demand Semantics](#hotspot-api-contract-was-upgraded-to-match-backend-weighted-demand-semantics)
@@ -166,6 +174,69 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.4.5] - 2026-05-26
+
+Diff Baseline
+- Compared against tag `0.9.4.4` using `git diff 0.9.4.4 -- .`.
+- Scope reflects tracked changes only and intentionally excludes `.commits/0.9.4.5.txt` from the release accounting.
+- Plain tag diff omits the current untracked `src/pages/riders-page.tsx`; this note includes it because it is part of the current working tree state and is required by the new riders route and navigation wiring.
+- `package.json` still reports `version: 0.9.4`, so this note documents the intended `0.9.4.5` admin snapshot rather than an already-bumped package version.
+
+### Riders Became A First-Class Admin Surface With Searchable Directory And Enriched Detail Drilldown
+
+- `src/pages/riders-page.tsx` is a new responsive rider-operations surface built around rider search, active/inactive filtering, sort modes (`created_at`, `name`, `rides`, `spent`), pagination, page-level ride/spend summary cards, and a rider-detail drawer.
+- `src/api.ts` now exposes `getRiders(query)` and `getRider(id)`, formalizing the new `/admin/riders` and `/admin/riders/{id}` backend contracts inside the admin client rather than forcing ad hoc fetches inside the page.
+- `src/types.ts` adds `ListRidersQuery`, `RiderSummary`, `RidersListResponse`, `RiderRideSummary`, and `RiderDetails`, so the rider surface has explicit type-safe transport models for both list and detail states.
+- `src/utils/admin-query.ts` adds `adminQueryKeys.riders`, which keeps the new rider directory/detail queries aligned with the existing React Query key registry instead of introducing a page-local cache shape.
+- The rider-detail drawer renders the backend’s enriched ride history directly: square route snapshot thumbnail, ride/payment status badges, driver name, request/start/end timestamps, duration, distance, pickup/dropoff labels, and actual-vs-gross fare.
+- This is a meaningful operational expansion, not just a new menu item: admin users can now inspect rider spend behavior and completed trip context from the web UI without pivoting to finance-only driver-centric views.
+
+### Router And Left Navigation Were Extended To Treat Rider Operations As A Stable Product Surface
+
+- `src/app.tsx` now imports `RidersPage` and mounts it at `/riders`, so the new rider directory sits inside the normal authenticated admin routing tree rather than as an experimental standalone screen.
+- `src/components/layout.tsx` now computes `ridersNavActive` and adds a dedicated `View Riders` nav item, which keeps route highlighting correct for `/riders` and future rider subpaths.
+- The route and nav work matters because it converts rider lookup from a hidden or temporary tool into part of the persistent admin information architecture.
+
+### Driver Finance Review Was Reframed Around Due/Owing As The Default And Richer Ride-Level Context
+
+- `src/pages/finances-page.tsx` renames the `drivers` ledger category from `Driver Finances` to `Overall Driver Finances`, which more accurately reflects that the surface now covers due, owing, and disbursement views rather than only payout-like transactions.
+- The driver ledger filter ordering now puts `due_owing` first, making the owing/due position the default operational entry point instead of burying it behind the more general `all` filter.
+- The driver detail drawer gained `formatDurationSeconds(...)` and `formatDistanceMeters(...)` helpers and now uses the enriched ride-level backend data to show ride snapshot image, rider identity, started/ended timeline, distance, duration, pickup label, and dropoff label per row.
+- The table shape was widened from a date/type view into `Ride`, `Timeline`, and `Route` columns, while still preserving gross fare, actual fare, net entitled, corporate earnings estimate, cash collected, and balance columns for the financial reconciliation side.
+- This keeps the finance surface aligned with the backend’s newer ride enrichment so finance reviewers can reason about disputed or unusual balances with actual operational context instead of only totals.
+
+### Code Files Touched (Scoped To This Release)
+
+- `src/api.ts`
+- `src/app.tsx`
+- `src/components/layout.tsx`
+- `src/pages/finances-page.tsx`
+- `src/pages/riders-page.tsx` (current untracked working-tree file)
+- `src/types.ts`
+- `src/utils/admin-query.ts`
+
+### Diff Summary
+
+- Tag diff (`0.9.4.4` -> current tracked state): 6 tracked files changed
+- 171 tracked insertions, 9 tracked deletions
+- Additional current-state file omitted by plain tag diff: `src/pages/riders-page.tsx`
+- Highest-churn tracked files: `types.ts`, `finances-page.tsx`, `api.ts`, and `utils/admin-query.ts`
+- This release is centered on a new rider-operations surface and on making the driver finance detail drawer materially more useful for operational reconciliation.
+
+### Breaking Changes
+
+No deliberate admin route or schema breaking changes were introduced in the tracked frontend diff. The new rider APIs and finance fields are additive from the admin client’s perspective.
+
+### Testing Recommendations
+
+- Test `/riders` end-to-end: search, active/inactive filter, sort changes, pagination, and rider-detail drawer loading/error states.
+- Verify the rider-detail drawer correctly renders route snapshots, ride/payment status badges, driver name, duration, distance, and actual-vs-gross fare for completed rides.
+- Confirm the left-nav `View Riders` item highlights correctly for the rider route and remains stable alongside existing driver/admin navigation.
+- Verify `Overall Driver Finances` now defaults to the due/owing view and that the drawer rows show the enriched ride metadata returned by the backend.
+- Smoke-test corporate and non-corporate rows in the finance drawer to confirm badge coloring, snapshot placeholders, and total-row alignment remain correct.
 
 ---
 

@@ -7,6 +7,8 @@ import type {
   User,
   Driver,
   DriversListResponse,
+  RiderDetails,
+  RidersListResponse,
   AdminStats,
   AdminChartsResponse,
   AdminPulse,
@@ -18,6 +20,7 @@ import type {
   VehicleRequest,
   Vehicle,
   ListDriversQuery,
+  ListRidersQuery,
   PendingDriversResponse,
   DriverApprovalRequest,
   ChangeAdminPasswordRequest,
@@ -800,6 +803,24 @@ export async function getDrivers(query: ListDriversQuery = {}): Promise<DriversL
 
 export async function getDriver(id: string): Promise<Driver> {
   const response = await api.get<Driver>(`/admin/drivers/${id}`);
+  return response.data;
+}
+
+export async function getRiders(query: ListRidersQuery = {}): Promise<RidersListResponse> {
+  const params = new URLSearchParams();
+  if (query.page) params.append('page', query.page.toString());
+  if (query.pageSize) params.append('pageSize', query.pageSize.toString());
+  if (query.search) params.append('search', query.search);
+  if (query.isActive !== undefined) params.append('isActive', query.isActive.toString());
+  if (query.sortBy) params.append('sortBy', query.sortBy);
+  if (query.sortOrder) params.append('sortOrder', query.sortOrder);
+
+  const response = await api.get<RidersListResponse>(`/admin/riders?${params.toString()}`);
+  return response.data;
+}
+
+export async function getRider(id: string): Promise<RiderDetails> {
+  const response = await api.get<RiderDetails>(`/admin/riders/${id}`);
   return response.data;
 }
 

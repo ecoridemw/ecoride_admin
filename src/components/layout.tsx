@@ -138,6 +138,9 @@ export default function Layout() {
     (location.pathname === '/drivers' || location.pathname.startsWith('/drivers/')) &&
     !location.pathname.startsWith('/drivers/new');
 
+  const ridersNavActive =
+    location.pathname === '/riders' || location.pathname.startsWith('/riders/');
+
   // Super admin nav active for /super-admin and all its subroutess
   const superAdminNavActive =
     location.pathname === '/super-admin' ||
@@ -157,6 +160,7 @@ export default function Layout() {
     { to: '/pending-approvals', label: 'Pending Approvals', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', badge: pendingApprovalCount },
     { to: '/drivers/new', label: 'Register Driver', icon: 'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z' },
     { to: '/drivers', label: 'View Drivers', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', activeOverride: driversNavActive },
+    { to: '/riders', label: 'View Riders', icon: 'M5.121 17.804A9.97 9.97 0 0112 15c2.34 0 4.49.805 6.189 2.153M15 11a3 3 0 11-6 0 3 3 0 016 0zm6 1a9 9 0 11-18 0 9 9 0 0118 0z', activeOverride: ridersNavActive },
     { to: '/vehicle-requests', label: 'Vehicle Requests', icon: EcorideRidesIcon, badge: pendingVehicleRequestCount },
     { to: '/fleets', label: 'Fleets', icon: EcorideFleetsIcon },
     { to: '/corporate', label: 'Corporate', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },

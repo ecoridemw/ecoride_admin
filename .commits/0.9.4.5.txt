@@ -1,0 +1,67 @@
+Ecoride Admin v0.9.4.5 Release Notes
+Release Date: May 26, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.4.5] - 2026-05-26
+
+Diff Baseline
+- Compared against tag `0.9.4.4` using `git diff 0.9.4.4 -- .`.
+- Scope reflects tracked changes only and intentionally excludes `.commits/0.9.4.5.txt` from the release accounting.
+- Plain tag diff omits the current untracked `src/pages/riders-page.tsx`; this note includes it because it is part of the current working tree state and is required by the new riders route and navigation wiring.
+- `package.json` still reports `version: 0.9.4`, so this note documents the intended `0.9.4.5` admin snapshot rather than an already-bumped package version.
+
+### Riders Became A First-Class Admin Surface With Searchable Directory And Enriched Detail Drilldown
+
+- `src/pages/riders-page.tsx` is a new responsive rider-operations surface built around rider search, active/inactive filtering, sort modes (`created_at`, `name`, `rides`, `spent`), pagination, page-level ride/spend summary cards, and a rider-detail drawer.
+- `src/api.ts` now exposes `getRiders(query)` and `getRider(id)`, formalizing the new `/admin/riders` and `/admin/riders/{id}` backend contracts inside the admin client rather than forcing ad hoc fetches inside the page.
+- `src/types.ts` adds `ListRidersQuery`, `RiderSummary`, `RidersListResponse`, `RiderRideSummary`, and `RiderDetails`, so the rider surface has explicit type-safe transport models for both list and detail states.
+- `src/utils/admin-query.ts` adds `adminQueryKeys.riders`, which keeps the new rider directory/detail queries aligned with the existing React Query key registry instead of introducing a page-local cache shape.
+- The rider-detail drawer renders the backend’s enriched ride history directly: square route snapshot thumbnail, ride/payment status badges, driver name, request/start/end timestamps, duration, distance, pickup/dropoff labels, and actual-vs-gross fare.
+- This is a meaningful operational expansion, not just a new menu item: admin users can now inspect rider spend behavior and completed trip context from the web UI without pivoting to finance-only driver-centric views.
+
+### Router And Left Navigation Were Extended To Treat Rider Operations As A Stable Product Surface
+
+- `src/app.tsx` now imports `RidersPage` and mounts it at `/riders`, so the new rider directory sits inside the normal authenticated admin routing tree rather than as an experimental standalone screen.
+- `src/components/layout.tsx` now computes `ridersNavActive` and adds a dedicated `View Riders` nav item, which keeps route highlighting correct for `/riders` and future rider subpaths.
+- The route and nav work matters because it converts rider lookup from a hidden or temporary tool into part of the persistent admin information architecture.
+
+### Driver Finance Review Was Reframed Around Due/Owing As The Default And Richer Ride-Level Context
+
+- `src/pages/finances-page.tsx` renames the `drivers` ledger category from `Driver Finances` to `Overall Driver Finances`, which more accurately reflects that the surface now covers due, owing, and disbursement views rather than only payout-like transactions.
+- The driver ledger filter ordering now puts `due_owing` first, making the owing/due position the default operational entry point instead of burying it behind the more general `all` filter.
+- The driver detail drawer gained `formatDurationSeconds(...)` and `formatDistanceMeters(...)` helpers and now uses the enriched ride-level backend data to show ride snapshot image, rider identity, started/ended timeline, distance, duration, pickup label, and dropoff label per row.
+- The table shape was widened from a date/type view into `Ride`, `Timeline`, and `Route` columns, while still preserving gross fare, actual fare, net entitled, corporate earnings estimate, cash collected, and balance columns for the financial reconciliation side.
+- This keeps the finance surface aligned with the backend’s newer ride enrichment so finance reviewers can reason about disputed or unusual balances with actual operational context instead of only totals.
+
+### Code Files Touched (Scoped To This Release)
+
+- `src/api.ts`
+- `src/app.tsx`
+- `src/components/layout.tsx`
+- `src/pages/finances-page.tsx`
+- `src/pages/riders-page.tsx` (current untracked working-tree file)
+- `src/types.ts`
+- `src/utils/admin-query.ts`
+
+### Diff Summary
+
+- Tag diff (`0.9.4.4` -> current tracked state): 6 tracked files changed
+- 171 tracked insertions, 9 tracked deletions
+- Additional current-state file omitted by plain tag diff: `src/pages/riders-page.tsx`
+- Highest-churn tracked files: `types.ts`, `finances-page.tsx`, `api.ts`, and `utils/admin-query.ts`
+- This release is centered on a new rider-operations surface and on making the driver finance detail drawer materially more useful for operational reconciliation.
+
+### Breaking Changes
+
+No deliberate admin route or schema breaking changes were introduced in the tracked frontend diff. The new rider APIs and finance fields are additive from the admin client’s perspective.
+
+### Testing Recommendations
+
+- Test `/riders` end-to-end: search, active/inactive filter, sort changes, pagination, and rider-detail drawer loading/error states.
+- Verify the rider-detail drawer correctly renders route snapshots, ride/payment status badges, driver name, duration, distance, and actual-vs-gross fare for completed rides.
+- Confirm the left-nav `View Riders` item highlights correctly for the rider route and remains stable alongside existing driver/admin navigation.
+- Verify `Overall Driver Finances` now defaults to the due/owing view and that the drawer rows show the enriched ride metadata returned by the backend.
+- Smoke-test corporate and non-corporate rows in the finance drawer to confirm badge coloring, snapshot placeholders, and total-row alignment remain correct.

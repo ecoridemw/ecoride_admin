@@ -87,8 +87,8 @@ const ledgerCategoryOptions: Array<{ value: FinanceLedgerCategory; label: string
   },
   {
     value: 'drivers',
-    label: 'Driver Finances',
-    description: 'Driver disbursement transactions',
+    label: 'Overall Driver Finances',
+    description: 'Driver due, owing, and disbursement transactions',
   },
 ];
 
@@ -109,10 +109,10 @@ const ledgerFilters: Record<FinanceLedgerCategory, Array<{ value: string; label:
     { value: 'ride_spend', label: 'Ride spend' },
   ],
   drivers: [
+    { value: 'due_owing', label: 'Due/Owing disbursements' },
     { value: 'all', label: 'All disbursements' },
     { value: 'mobile_money', label: 'Mobile money' },
     { value: 'bank', label: 'Bank' },
-    { value: 'due_owing', label: 'Due/Owing disbursements' },
   ],
 };
 
@@ -171,6 +171,33 @@ function formatFullDayLabel(dayUtc: string) {
 function formatSelectedDateLabel(day: string) {
   const normalized = dateStrToUtcIsoStart(day);
   return normalized ? formatFullDayLabel(normalized) : day;
+}
+
+function formatDurationSeconds(seconds?: number) {
+  if (!seconds || seconds <= 0) {
+    return '—';
+  }
+
+  const totalMinutes = Math.round(seconds / 60);
+  if (totalMinutes < 60) {
+    return `${totalMinutes} min`;
+  }
+
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+}
+
+function formatDistanceMeters(meters?: number) {
+  if (!meters || meters <= 0) {
+    return '—';
+  }
+
+  if (meters < 1000) {
+    return `${meters} m`;
+  }
+
+  return `${(meters / 1000).toFixed(1)} km`;
 }
 
 function getMetric(metrics: FinanceOverviewMetric[], key: string) {
@@ -1153,8 +1180,9 @@ export default function FinancesPage() {
                       <table className="min-w-full text-sm">
                         <thead className="bg-gray-50 text-gray-600">
                           <tr>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.14em]">Date</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.14em]">Type</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.14em]">Ride</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.14em]">Timeline</th>
+                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.14em]">Route</th>
                             <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Gross Fare</th>
                             <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Actual Fare</th>
                             <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.14em]">Net Entitled</th>
@@ -1181,10 +1209,32 @@ export default function FinancesPage() {
                             return (
                               <tr key={ride.rideId} className={rowClassName}>
                                 <td className={`px-4 py-3 text-xs ${subTextClassName}`}>
-                                  <div>{new Date(ride.completedAt).toLocaleDateString()}</div>
-                                  <div className={`text-[11px] ${mutedTextClassName}`}>{new Date(ride.completedAt).toLocaleTimeString()}</div>
+                                  <div className="flex items-start gap-3">
+                                    {ride.routeSnapshotUrl ? (
+                                      <img src={ride.routeSnapshotUrl} alt="Ride route snapshot" className="h-14 w-14 rounded-2xl border border-gray-200 object-cover" loading="lazy" />
+                                    ) : (
+                                      <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border border-dashed ${isCorporateRide ? 'border-white/40 bg-white/10 text-white/70' : 'border-gray-200 bg-gray-50 text-gray-400'}`}>
+                                        Map
+                                      </div>
+                                    )}
+                                    <div>
+                                      <div className={`text-xs font-semibold capitalize ${textClassName}`}>{ride.rideType.replace(/_/g, ' ')}</div>
+                                      <div className={`mt-1 text-[11px] ${subTextClassName}`}>{ride.riderName ?? 'Rider unavailable'}</div>
+                                      <div className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${isCorporateRide ? 'bg-white/15 text-white' : 'bg-gray-100 text-gray-600'}`}>
+                                        {isCorporateRide ? 'Corporate ride' : 'Standard ride'}
+                                      </div>
+                                    </div>
+                                  </div>
                                 </td>
-                                <td className={`px-4 py-3 text-xs font-medium capitalize ${textClassName}`}>{ride.rideType.replace(/_/g, ' ')}</td>
+                                <td className={`px-4 py-3 text-xs ${subTextClassName}`}>
+                                  <div>Started {ride.startedAt ? new Date(ride.startedAt).toLocaleString() : '—'}</div>
+                                  <div className={`mt-1 text-[11px] ${mutedTextClassName}`}>Ended {new Date(ride.completedAt).toLocaleString()}</div>
+                                  <div className={`mt-2 text-[11px] font-medium ${textClassName}`}>{formatDurationSeconds(ride.durationSeconds)} • {formatDistanceMeters(ride.distanceMeters)}</div>
+                                </td>
+                                <td className={`px-4 py-3 text-xs ${subTextClassName}`}>
+                                  <div className="max-w-[220px] truncate">{ride.pickupLabel ?? 'Pickup'}</div>
+                                  <div className={`mt-1 max-w-[220px] truncate text-[11px] ${mutedTextClassName}`}>to {ride.dropoffLabel ?? 'Dropoff'}</div>
+                                </td>
                                 <td className={`px-4 py-3 text-right text-xs ${textClassName}`}>{formatMoney(ride.grossFare)}</td>
                                 <td className={`px-4 py-3 text-right text-xs ${textClassName}`}>{formatMoney(ride.actualFare)}</td>
                                 <td className={`px-4 py-3 text-right text-xs ${textClassName}`}>{formatMoney(ride.netEntitled)}</td>
@@ -1199,7 +1249,7 @@ export default function FinancesPage() {
                         </tbody>
                         <tfoot className="border-t border-gray-200 bg-gray-50">
                           <tr>
-                            <td colSpan={2} className="px-4 py-3 text-xs font-semibold text-gray-600">Total</td>
+                            <td colSpan={3} className="px-4 py-3 text-xs font-semibold text-gray-600">Total</td>
                             <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.grossFareTotal)}</td>
                             <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.actualFareTotal)}</td>
                             <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.netEntitledTotal)}</td>
