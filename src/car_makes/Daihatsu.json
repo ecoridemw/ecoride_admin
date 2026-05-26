@@ -1,0 +1,17 @@
+{
+    "Daihatsu Hijet Truck": { "VehicleType": "truck", "Capacity": 2 },
+    "Daihatsu Hijet Cargo": { "VehicleType": "van", "Capacity": 4 },
+    "Daihatsu Mira e:S": { "VehicleType": "hatchback", "Capacity": 4 },
+    "Daihatsu Tanto": { "VehicleType": "compact", "Capacity": 4 },
+    "Daihatsu Move": { "VehicleType": "compact", "Capacity": 4 },
+    "Daihatsu Move Canbus": { "VehicleType": "compact", "Capacity": 4 },
+    "Daihatsu Terios": { "VehicleType": "suv", "Capacity": 5 },
+    "Daihatsu Taft": { "VehicleType": "suv", "Capacity": 4 },
+    "Daihatsu Rocky": { "VehicleType": "suv", "Capacity": 5 },
+    "Daihatsu Atrai": { "VehicleType": "van", "Capacity": 4 },
+    "Daihatsu Thor": { "VehicleType": "van", "Capacity": 5 },
+    "Daihatsu Copen": { "VehicleType": "convertible", "Capacity": 2 },
+    "Daihatsu Gran Max": { "VehicleType": "van", "Capacity": 3 },
+    "Daihatsu Mira": { "VehicleType": "hatchback", "Capacity": 4 },
+    "Daihatsu Boon": { "VehicleType": "hatchback", "Capacity": 5 }
+}

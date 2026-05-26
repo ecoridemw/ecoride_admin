@@ -1,7 +1,9 @@
 {
+  "Volkswagen Polo Vivo": { "VehicleType": "compact", "Capacity": 4 },
   "Volkswagen Polo": { "VehicleType": "compact", "Capacity": 4 },
-  "Volkswagen Golf": { "VehicleType": "compact", "Capacity": 5 },
+  "Volkswagen Golf": { "VehicleType": "compact", "Capacity": 4 },
   "Volkswagen Passat": { "VehicleType": "sedan", "Capacity": 5 },
+  "Volkswagen Polo Life": { "VehicleType": "sedan", "Capacity": 5 },
   "Volkswagen Arteon": { "VehicleType": "sedan", "Capacity": 5 },
   "Volkswagen T-Cross": { "VehicleType": "suv", "Capacity": 5 },
   "Volkswagen Taigo": { "VehicleType": "suv", "Capacity": 5 },

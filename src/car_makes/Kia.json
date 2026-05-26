@@ -1,6 +1,6 @@
 {
   "Kia Picanto": { "VehicleType": "compact", "Capacity": 4 },
-  "Kia Rio": { "VehicleType": "compact", "Capacity": 4 },
+  "Kia Rio": { "VehicleType": "sedan", "Capacity": 5 },
   "Kia Cerato": { "VehicleType": "sedan", "Capacity": 5 },
   "Kia Stonic": { "VehicleType": "suv", "Capacity": 5 },
   "Kia Seltos": { "VehicleType": "suv", "Capacity": 5 },

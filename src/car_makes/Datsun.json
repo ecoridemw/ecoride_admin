@@ -1,0 +1,7 @@
+{
+    "Datsun Go": { "VehicleType": "hatchback", "Capacity": 5 },
+    "Datsun Go+": { "VehicleType": "van", "Capacity": 7 },
+    "Datsun Cross": { "VehicleType": "suv", "Capacity": 7 },
+    "Datsun mi-DO": { "VehicleType": "hatchback", "Capacity": 5 },
+    "Datsun on-DO": { "VehicleType": "sedan", "Capacity": 5 }
+}
