@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { grantAdminAccess, getCompanies, getFleets, uploadAdminProfilePicture } from '../api';
+import { grantAdminAccess, getCompanies, getFleets, previewGrantAdminAccess, uploadAdminProfilePicture } from '../api';
 import { SelectorMenu } from '../components/selector-menu';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
-import type { GrantAdminAccessResponse } from '../types';
+import type { GrantAdminAccessPreviewResponse, GrantAdminAccessResponse } from '../types';
 import { hasAdminTier } from '../utils/admin-access';
 import { toTitleCase, toLowerCase, formatPhoneNumber } from '../utils/input-formatters';
 import { MAX_ADMIN_PROFILE_PICTURE_LABEL, validateAdminProfileImageFile } from '../utils/profile-picture.ts';
@@ -75,6 +75,47 @@ export default function GrantAdminPage() {
   const companyOptions = companies.map((company) => ({ value: company.id, label: company.companyName }));
   const fleetLabel = fleetOptions.find((option) => option.value === fleetId)?.label ?? 'Select a fleet...';
   const companyLabel = companyOptions.find((option) => option.value === companyId)?.label ?? 'Select a company...';
+  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedPhone = phone.trim();
+  const previewReady = normalizedEmail.includes('@') || normalizedPhone.replace(/\D/g, '').length >= 8;
+
+  const previewQuery = useQuery({
+    queryKey: ['grantAdminPreview', normalizedEmail, normalizedPhone, adminRole],
+    queryFn: () =>
+      previewGrantAdminAccess({
+        email: normalizedEmail,
+        adminRole,
+        phone: normalizedPhone || undefined,
+        companyId: adminRole === 'corporate_admin' ? companyId : undefined,
+        fleetId: adminRole === 'fleet_manager' ? fleetId : undefined,
+      }),
+    enabled: isSuperAdmin && previewReady,
+    staleTime: 15000,
+  });
+
+  const preview = previewQuery.data as GrantAdminAccessPreviewResponse | undefined;
+  const identityFieldsLocked = preview?.lockIdentityFields === true;
+
+  useEffect(() => {
+    if (!identityFieldsLocked || !preview) {
+      return;
+    }
+
+    if (preview.suggestedFirstName) {
+      setFirstName(preview.suggestedFirstName);
+    }
+    if (preview.suggestedLastName) {
+      setLastName(preview.suggestedLastName);
+    }
+    if (preview.suggestedPhone) {
+      setPhone(formatPhoneNumber(preview.suggestedPhone));
+    }
+  }, [
+    identityFieldsLocked,
+    preview?.suggestedFirstName,
+    preview?.suggestedLastName,
+    preview?.suggestedPhone,
+  ]);
 
   if (!isSuperAdmin) {
     return <Navigate to="/" replace />;
@@ -179,8 +220,37 @@ export default function GrantAdminPage() {
           {resultNote && (
             <p className="mt-2 text-xs text-green-700">{resultNote}</p>
           )}
+          {result.linkedConsumerLinked ? (
+            <p className="mt-2 text-xs text-green-700">
+              Linked to consumer account {result.linkedConsumerName || result.linkedConsumerEmail || result.linkedConsumerPhone || result.linkedConsumerUserId}.
+            </p>
+          ) : null}
+          {result.notice ? (
+            <p className="mt-2 text-xs text-green-700">{result.notice}</p>
+          ) : null}
         </div>
       )}
+
+      {preview?.notice ? (
+        <div className="my-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
+          <p className="text-xs text-amber-800">{preview.notice}</p>
+          {preview.linkedConsumerMatchFound ? (
+            <p className="mt-2 text-xs text-amber-700">
+              Consumer match: {preview.linkedConsumerName || 'Existing consumer account'}
+              {preview.linkedConsumerPhone ? ` · ${preview.linkedConsumerPhone}` : ''}
+              {preview.linkedConsumerRoles?.length ? ` · Roles: ${preview.linkedConsumerRoles.join(', ')}` : ''}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {preview?.existingAdminAccountFound ? (
+        <div className="my-4 rounded-lg border border-sky-200 bg-sky-50 p-4">
+          <p className="text-xs text-sky-800">
+            An admin account already exists for this person{preview.existingAdminEmail ? ` (${preview.existingAdminEmail})` : ''}. Submitting will update access instead of creating a new admin row.
+          </p>
+        </div>
+      ) : null}
 
       {/* Form To Grant Admin Access */}
       <form onSubmit={onSubmit} className="card space-y-4 max-w-2xl my-4">
@@ -267,9 +337,13 @@ export default function GrantAdminPage() {
               type="text"
               value={firstName}
               onChange={(e) => setFirstName(toTitleCase(e.target.value))}
+              disabled={identityFieldsLocked}
               className="input placeholder-xs"
               placeholder="Required when creating a new admin user"
             />
+            {identityFieldsLocked ? (
+              <p className="mt-1 text-xs text-gray-500">Prefilled from the matched consumer account.</p>
+            ) : null}
           </div>
 
           <div>
@@ -278,9 +352,13 @@ export default function GrantAdminPage() {
               type="text"
               value={lastName}
               onChange={(e) => setLastName(toTitleCase(e.target.value))}
+              disabled={identityFieldsLocked}
               className="input placeholder-xs"
               placeholder="Required when creating a new admin user"
             />
+            {identityFieldsLocked ? (
+              <p className="mt-1 text-xs text-gray-500">Locked to keep the sibling account identity aligned.</p>
+            ) : null}
           </div>
 
           <div className="md:col-span-2">
@@ -289,11 +367,14 @@ export default function GrantAdminPage() {
               type="tel"
               value={phone}
               onChange={(e) => setPhone(formatPhoneNumber(e.target.value))}
+              disabled={identityFieldsLocked}
               className="input placeholder-xs"
               placeholder="+265912345678"
             />
             <p className="mt-1 text-xs text-gray-500">
-              Type starting with the first non-zero digit (e.g. 912345678) and it will be auto-formatted
+              {identityFieldsLocked
+                ? 'This phone number was pulled from the matched consumer account and is locked for sibling-account linking.'
+                : 'Type starting with the first non-zero digit (e.g. 912345678) and it will be auto-formatted'}
             </p>
           </div>
 

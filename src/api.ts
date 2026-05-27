@@ -29,6 +29,7 @@ import type {
   EditAdminContactDetailsRequest,
   EditAdminContactDetailsResponse,
   GrantAdminAccessRequest,
+  GrantAdminAccessPreviewResponse,
   GrantAdminAccessResponse,
   ListAdminUsersQuery,
   Promotion,
@@ -486,6 +487,11 @@ export async function changeAdminPassword(data: ChangeAdminPasswordRequest): Pro
 
 export async function grantAdminAccess(data: GrantAdminAccessRequest): Promise<GrantAdminAccessResponse> {
   const response = await api.post<GrantAdminAccessResponse>('/admin/grant-access', data);
+  return response.data;
+}
+
+export async function previewGrantAdminAccess(data: GrantAdminAccessRequest): Promise<GrantAdminAccessPreviewResponse> {
+  const response = await api.post<GrantAdminAccessPreviewResponse>('/admin/grant-access/preview', data);
   return response.data;
 }
 

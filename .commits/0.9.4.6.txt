@@ -1,0 +1,86 @@
+Ecoride Admin v0.9.4.6 Release Notes
+Release Date: May 27, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.4.6] - 2026-05-27
+
+Diff Baseline
+- The requested previous tag `0.9.4.6` does not exist in this checkout, so this note uses `0.9.4.4` as the last coherent previous tag and compares the current state with `git diff 0.9.4.4 -- .`.
+- Scope reflects tracked changes only and intentionally excludes `.commits/0.9.4.5.txt` from the release accounting.
+- `package.json` still reports `version: 0.9.4`, so this note documents the intended `0.9.4.5` admin snapshot rather than an already-bumped package version.
+
+### Riders Became A First-Class Admin Surface With Searchable Directory, Aggregates, And Enriched Ride Drilldown
+
+- `src/pages/riders-page.tsx` is now a full rider-operations surface rather than a hidden utility: it adds rider search by name/email/phone, active/inactive filtering, explicit sort modes (`created_at`, `name`, `rides`, `spent`), 12-rider pagination, and page-level KPI cards for total riders, rides on page, and spend on page.
+- The same page also introduces a rider-detail drawer that renders enriched ride history including route snapshot imagery, ride/payment status badges, driver name, started/completed timeline, duration, distance, pickup/dropoff labels, and gross-vs-actual fare.
+- `src/api.ts` now formalizes that surface through `getRiders(query)` and `getRider(id)`, so the page is backed by explicit API helpers rather than ad hoc fetch logic.
+- `src/types.ts` widens the transport contract with `ListRidersQuery`, `RiderSummary`, `RidersListResponse`, `RiderRideSummary`, and `RiderDetails`, while `src/utils/admin-query.ts` adds `adminQueryKeys.riders` so rider list/detail caching sits inside the existing React Query topology.
+- This is not just a new page: the admin frontend now has a proper rider directory with enough operational context to investigate consumer activity without detouring through finance-only or driver-only screens.
+
+### Router And Persistent Navigation Were Extended So Rider Operations Are Stable Product Surface, Not A Temporary Tool
+
+- `src/app.tsx` now mounts `RidersPage` at `/riders`, which moves rider lookup into the authenticated route tree as a durable feature.
+- `src/components/layout.tsx` adds `ridersNavActive` and a dedicated `View Riders` nav entry, so route highlighting and side-nav placement treat rider operations as part of the persistent information architecture rather than a hidden side path.
+
+### Grant-Admin Access Now Has A Preview/Linked-Consumer Preflight Instead Of Blind Submission
+
+- `src/api.ts` now exposes `previewGrantAdminAccess(...)` in addition to the final grant call, and `src/types.ts` adds `GrantAdminAccessPreviewResponse` plus richer linked-consumer metadata on the final `GrantAdminAccessResponse`.
+- The new preview contract includes whether an admin account already exists, whether a linked consumer identity was found by email/phone, whether admin email must stay distinct, whether identity fields should be locked, and what first-name/last-name/phone suggestions should be prefilled.
+- `src/pages/grant-admin-page.tsx` was widened around that contract so the page can preflight admin grants, react to linked consumer matches, and treat admin provisioning as identity-aware onboarding rather than a blind account-create form.
+- This is a meaningful hardening step because it aligns admin provisioning with the newer linked-account model already being pushed through the backend instead of letting the frontend submit ambiguous or conflicting identity payloads.
+
+### Admin Messages Now Merge Persisted Backend Messages With Live SignalR Notifications Instead Of Showing Only One Or The Other
+
+- `src/pages/admin-messages-page.tsx` now introduces `mergeMessages(...)` to combine API-loaded message history with fallback/live SignalR notifications into one deduplicated list sorted by `createdAt`.
+- `Mark All Read` behavior is now split correctly: live-session notifications can still be locally cleared when no API messages exist, while persisted backend messages still use the mutation path when present.
+- Message rows also now render `Live session notification` when the message source is SignalR-local instead of pretending those ephemeral items have the same persisted read-count metadata as backend-stored messages.
+
+### SignalR Notification Identity Was Hardened Around Backend-Supplied `notificationId`
+
+- `src/context/signal-r-context.tsx` now threads `notificationId` through `DriverEvent` and `AdminNotificationEvent`, and prefers it over transient generated IDs when building local notification records.
+- Driver registration/approval/rejection, corporate-request, and vehicle-request notifications now all preserve backend-provided notification identity when available, which is the frontend half of the backend admin-activity-feed work.
+- This matters because the admin message center can now merge live and persisted notifications far more reliably instead of generating duplicate local records for the same underlying admin event.
+
+### Driver Finance Review Was Reframed Around Due/Owing By Default And Much Richer Ride Context
+
+- `src/pages/finances-page.tsx` renames the `drivers` ledger category from `Driver Finances` to `Overall Driver Finances`, which more accurately describes the fact that the view now covers due, owing, and disbursement states rather than a generic payout history.
+- The driver ledger filter ordering now puts `due_owing` first, turning due/owing review into the default operational posture instead of a secondary filter choice.
+- The detail drawer gained `formatDurationSeconds(...)` and `formatDistanceMeters(...)`, and its ride rows were widened from a simple date/type presentation into explicit `Ride`, `Timeline`, and `Route` columns.
+- Each ride row can now show route snapshot image, rider identity, started/completed timestamps, duration, distance, pickup label, and dropoff label alongside gross fare, actual fare, net entitled, corporate earnings estimate, cash collected, and balance.
+- This shifts finance review from abstract totals toward operationally explainable trip context, which is much more useful for due/owing reconciliation and dispute review.
+
+### Code Files Touched (Principal Runtime Scope)
+
+- `src/api.ts`
+- `src/app.tsx`
+- `src/components/layout.tsx`
+- `src/context/signal-r-context.tsx`
+- `src/pages/admin-messages-page.tsx`
+- `src/pages/finances-page.tsx`
+- `src/pages/grant-admin-page.tsx`
+- `src/pages/riders-page.tsx`
+- `src/types.ts`
+- `src/utils/admin-query.ts`
+
+### Diff Summary
+
+- Tag diff (`0.9.4.4` -> current tracked state): 11 tracked files changed
+- 885 tracked insertions, 55 tracked deletions
+- Highest-churn product files: `riders-page.tsx`, `types.ts`, `grant-admin-page.tsx`, `finances-page.tsx`, `admin-messages-page.tsx`, and `api.ts`
+- This release is centered on rider operations, admin-grant preview/linkage, notification identity unification, and finance drawer enrichment.
+
+### Breaking Changes
+
+No deliberate admin route or schema breaking changes were introduced in the tracked frontend diff. The new rider, grant-preview, and finance-response fields are additive from the admin client perspective.
+
+### Testing Recommendations
+
+- Test `/riders` end-to-end: search, active/inactive filter, sort changes, pagination, KPI cards, and rider-detail drawer loading/error states.
+- Verify rider-detail drawer rows render route snapshots, ride/payment status badges, driver name, duration, distance, pickup/dropoff labels, and actual-vs-gross fare correctly.
+- Test the grant-admin preflight flow with accounts that already exist as admin users, accounts that match linked consumer identities, and ambiguous/mismatched email-phone combinations.
+- Confirm the admin messages page now shows one merged list rather than splitting or duplicating live vs persisted notifications, and re-check `Mark All Read` behavior in both API-backed and SignalR-local cases.
+- Verify signalr-driven admin events preserve stable identity and do not duplicate when the same notification later appears from the API.
+- Verify `Overall Driver Finances` now defaults to due/owing and that the ride drawer rows show the new route/timeline context without breaking totals or corporate styling.

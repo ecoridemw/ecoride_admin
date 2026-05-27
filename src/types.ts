@@ -118,6 +118,27 @@ export interface GrantAdminAccessRequest {
   companyId?: string; // Required for corporate_admin role
 }
 
+export interface GrantAdminAccessPreviewResponse {
+  existingAdminAccountFound: boolean;
+  existingAdminUserId?: string;
+  existingAdminEmail?: string;
+  existingAdminRole?: AdminRole;
+  linkedConsumerMatchFound: boolean;
+  linkedConsumerUserId?: string;
+  linkedConsumerName?: string;
+  linkedConsumerEmail?: string;
+  linkedConsumerPhone?: string;
+  linkedConsumerRoles?: Array<'rider' | 'driver' | 'admin'>;
+  linkedConsumerDriverId?: string;
+  linkedConsumerMatchedBy?: 'email' | 'phone' | 'email_and_phone';
+  requiresDistinctAdminEmail: boolean;
+  lockIdentityFields: boolean;
+  suggestedFirstName?: string;
+  suggestedLastName?: string;
+  suggestedPhone?: string;
+  notice?: string;
+}
+
 // Response type for granting admin access, which includes details about the granted user and whether a new account was created
 export interface GrantAdminAccessResponse {
   userId: string;
@@ -131,6 +152,15 @@ export interface GrantAdminAccessResponse {
   companyId?: string;
   created: boolean;
   temporaryPassword?: string;
+  linkedConsumerLinked?: boolean;
+  linkedConsumerUserId?: string;
+  linkedConsumerName?: string;
+  linkedConsumerEmail?: string;
+  linkedConsumerPhone?: string;
+  linkedConsumerRoles?: Array<'rider' | 'driver' | 'admin'>;
+  linkedConsumerDriverId?: string;
+  linkedConsumerMatchedBy?: 'email' | 'phone' | 'email_and_phone';
+  notice?: string;
 }
 
 export interface ListAdminUsersQuery {

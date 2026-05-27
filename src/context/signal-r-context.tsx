@@ -22,6 +22,7 @@ export interface AdminNotification {
 
 interface DriverEvent {
   id: string;
+  notificationId?: string;
   fullName?: string;
   [key: string]: unknown;
 }
@@ -46,6 +47,7 @@ interface CalendarChangeEvent {
 
 interface AdminNotificationEvent {
   id?: string;
+  notificationId?: string;
   type?: string;
   title?: string;
   message?: string;
@@ -120,7 +122,7 @@ function toNotificationRecord(payload: AdminNotificationEvent & { title: string;
   const type = payload.type?.trim() || 'admin_activity';
 
   return {
-    id: payload.id?.trim() || createGeneratedNotificationId(type),
+    id: payload.notificationId?.trim() || payload.id?.trim() || createGeneratedNotificationId(type),
     type,
     title: payload.title.trim(),
     message: payload.message.trim(),
@@ -278,7 +280,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('DriverRegistered', (driver: DriverEvent) => {
       console.log('New driver registered:', driver);
       raiseNotification({
-        id: createGeneratedNotificationId('driver_registered', driver.id),
+        id: driver.notificationId?.trim() || createGeneratedNotificationId('driver_registered', driver.id),
         type: 'driver_registered',
         title: 'New driver registration',
         message: `${driver.fullName || 'A driver'} is pending approval.`,
@@ -293,7 +295,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('DriverApproved', (driver: DriverEvent) => {
       console.log('Driver approved:', driver);
       raiseNotification({
-        id: createGeneratedNotificationId('driver_approved', driver.id),
+        id: driver.notificationId?.trim() || createGeneratedNotificationId('driver_approved', driver.id),
         type: 'driver_approved',
         title: 'Driver approved',
         message: `${driver.fullName || 'A driver'} was approved.`,
@@ -309,7 +311,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('DriverRejected', (driver: DriverEvent) => {
       console.log('Driver rejected:', driver);
       raiseNotification({
-        id: createGeneratedNotificationId('driver_rejected', driver.id),
+        id: driver.notificationId?.trim() || createGeneratedNotificationId('driver_rejected', driver.id),
         type: 'driver_rejected',
         title: 'Driver rejected',
         message: `${driver.fullName || 'A driver'} was rejected.`,
@@ -325,7 +327,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('CorporateDriverRequestSubmitted', (payload: DriverEvent) => {
       console.log('Corporate driver request submitted:', payload);
       raiseNotification({
-        id: createGeneratedNotificationId('corporate_request_submitted', payload.driverId as string | undefined),
+        id: payload.notificationId?.trim() || createGeneratedNotificationId('corporate_request_submitted', payload.driverId as string | undefined),
         type: 'corporate_request_submitted',
         title: 'Corporate request submitted',
         message: `${payload.driverName || payload.fullName || 'A driver'} is waiting for corporate rides approval.`,
@@ -339,7 +341,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('CorporateDriverRequestReviewed', (payload: DriverEvent) => {
       console.log('Corporate driver request reviewed:', payload);
       raiseNotification({
-        id: createGeneratedNotificationId('corporate_request_reviewed', payload.driverId as string | undefined),
+        id: payload.notificationId?.trim() || createGeneratedNotificationId('corporate_request_reviewed', payload.driverId as string | undefined),
         type: 'corporate_request_reviewed',
         title: 'Corporate request reviewed',
         message: `${payload.driverName || payload.fullName || 'A driver'} was ${String(payload.status || 'reviewed')}.`,
@@ -355,7 +357,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('VehicleRequestSubmitted', (payload: DriverEvent) => {
       console.log('Vehicle request submitted:', payload);
       raiseNotification({
-        id: createGeneratedNotificationId('vehicle_request_submitted', payload.driverId as string | undefined),
+        id: payload.notificationId?.trim() || createGeneratedNotificationId('vehicle_request_submitted', payload.driverId as string | undefined),
         type: 'vehicle_request_submitted',
         title: 'Vehicle request submitted',
         message: `${payload.driverName || payload.fullName || 'A driver'} submitted a ${String(payload.requestType || 'vehicle')} request.`,
@@ -370,7 +372,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('VehicleRequestReviewed', (payload: DriverEvent) => {
       console.log('Vehicle request reviewed:', payload);
       raiseNotification({
-        id: createGeneratedNotificationId('vehicle_request_reviewed', payload.driverId as string | undefined),
+        id: payload.notificationId?.trim() || createGeneratedNotificationId('vehicle_request_reviewed', payload.driverId as string | undefined),
         type: 'vehicle_request_reviewed',
         title: 'Vehicle request reviewed',
         message: `${payload.driverName || payload.fullName || 'A driver'} was ${String(payload.status || 'reviewed')}.`,

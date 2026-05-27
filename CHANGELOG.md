@@ -6,14 +6,25 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.4.6\] - 2026-05-27](#0946---2026-05-27)
+    - [Riders Became A First-Class Admin Surface With Searchable Directory, Aggregates, And Enriched Ride Drilldown](#riders-became-a-first-class-admin-surface-with-searchable-directory-aggregates-and-enriched-ride-drilldown)
+    - [Router And Persistent Navigation Were Extended So Rider Operations Are Stable Product Surface, Not A Temporary Tool](#router-and-persistent-navigation-were-extended-so-rider-operations-are-stable-product-surface-not-a-temporary-tool)
+    - [Grant-Admin Access Now Has A Preview/Linked-Consumer Preflight Instead Of Blind Submission](#grant-admin-access-now-has-a-previewlinked-consumer-preflight-instead-of-blind-submission)
+    - [Admin Messages Now Merge Persisted Backend Messages With Live SignalR Notifications Instead Of Showing Only One Or The Other](#admin-messages-now-merge-persisted-backend-messages-with-live-signalr-notifications-instead-of-showing-only-one-or-the-other)
+    - [SignalR Notification Identity Was Hardened Around Backend-Supplied `notificationId`](#signalr-notification-identity-was-hardened-around-backend-supplied-notificationid)
+    - [Driver Finance Review Was Reframed Around Due/Owing By Default And Much Richer Ride Context](#driver-finance-review-was-reframed-around-dueowing-by-default-and-much-richer-ride-context)
+    - [Code Files Touched (Principal Runtime Scope)](#code-files-touched-principal-runtime-scope)
+    - [Diff Summary](#diff-summary)
+    - [Breaking Changes](#breaking-changes)
+    - [Testing Recommendations](#testing-recommendations)
   - [\[0.9.4.5\] - 2026-05-26](#0945---2026-05-26)
     - [Riders Became A First-Class Admin Surface With Searchable Directory And Enriched Detail Drilldown](#riders-became-a-first-class-admin-surface-with-searchable-directory-and-enriched-detail-drilldown)
     - [Router And Left Navigation Were Extended To Treat Rider Operations As A Stable Product Surface](#router-and-left-navigation-were-extended-to-treat-rider-operations-as-a-stable-product-surface)
     - [Driver Finance Review Was Reframed Around Due/Owing As The Default And Richer Ride-Level Context](#driver-finance-review-was-reframed-around-dueowing-as-the-default-and-richer-ride-level-context)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release)
-    - [Diff Summary](#diff-summary)
-    - [Breaking Changes](#breaking-changes)
-    - [Testing Recommendations](#testing-recommendations)
+    - [Diff Summary](#diff-summary-1)
+    - [Breaking Changes](#breaking-changes-1)
+    - [Testing Recommendations](#testing-recommendations-1)
   - [\[0.9.4.4\] - 2026-05-25](#0944---2026-05-25)
     - [Driver Approval Surfaces Now Treat Registration Fee State As First-Class Review Data](#driver-approval-surfaces-now-treat-registration-fee-state-as-first-class-review-data)
     - [Driver Detail View Now Exposes Full Registration-Fee Audit Context](#driver-detail-view-now-exposes-full-registration-fee-audit-context)
@@ -21,18 +32,18 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [Left Sidebar Navigation Now Carries Live Weekly Calendar And Message Badges](#left-sidebar-navigation-now-carries-live-weekly-calendar-and-message-badges)
     - [Local Vehicle Catalog Data Was Refreshed For Premium-Make Workflows](#local-vehicle-catalog-data-was-refreshed-for-premium-make-workflows)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-1)
-    - [Diff Summary](#diff-summary-1)
-    - [Breaking Changes](#breaking-changes-1)
-    - [Testing Recommendations](#testing-recommendations-1)
+    - [Diff Summary](#diff-summary-2)
+    - [Breaking Changes](#breaking-changes-2)
+    - [Testing Recommendations](#testing-recommendations-2)
   - [\[0.9.4.3\] - 2026-05-21](#0943---2026-05-21)
     - [Admin Messages Were Promoted Into A First-Class Read Model And Navigation Surface](#admin-messages-were-promoted-into-a-first-class-read-model-and-navigation-surface)
     - [SignalR Reconnect Behavior Was Tightened Around Admin-Room Rejoin And Cache Invalidation](#signalr-reconnect-behavior-was-tightened-around-admin-room-rejoin-and-cache-invalidation)
     - [Finance Oversight Was Expanded For Bank Deposits And Corporate-Earnings Visibility](#finance-oversight-was-expanded-for-bank-deposits-and-corporate-earnings-visibility)
     - [Promotions And System Configuration Screens Now Surface More Actionable Operations Data](#promotions-and-system-configuration-screens-now-surface-more-actionable-operations-data)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-2)
-    - [Diff Summary](#diff-summary-2)
-    - [Breaking Changes](#breaking-changes-2)
-    - [Testing Recommendations](#testing-recommendations-2)
+    - [Diff Summary](#diff-summary-3)
+    - [Breaking Changes](#breaking-changes-3)
+    - [Testing Recommendations](#testing-recommendations-3)
   - [\[0.9.4.2\] - 2026-05-16](#0942---2026-05-16)
     - [Dashboard Overview Was Rebalanced Around Compact KPI Cards And Breakdown Charts](#dashboard-overview-was-rebalanced-around-compact-kpi-cards-and-breakdown-charts)
     - [Calendar Day View Now Supports Inline Status Updates And Denser Scheduling Controls](#calendar-day-view-now-supports-inline-status-updates-and-denser-scheduling-controls)
@@ -40,10 +51,10 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [Driver Management Filters Were Tightened To Match The Active View State](#driver-management-filters-were-tightened-to-match-the-active-view-state)
     - [Shared Navigation Styling Was Updated For The New Theme Rhythm](#shared-navigation-styling-was-updated-for-the-new-theme-rhythm)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-3)
-    - [Diff Summary](#diff-summary-3)
-    - [Breaking Changes](#breaking-changes-3)
+    - [Diff Summary](#diff-summary-4)
+    - [Breaking Changes](#breaking-changes-4)
     - [Migration Notes](#migration-notes)
-    - [Testing Recommendations](#testing-recommendations-3)
+    - [Testing Recommendations](#testing-recommendations-4)
   - [\[0.9.4.1\] - 2026-05-13](#0941---2026-05-13)
     - [Scheduling Panel Was Completely Rewritten From Leaflet To Google Maps](#scheduling-panel-was-completely-rewritten-from-leaflet-to-google-maps)
     - [Verification Meeting Creation And Mutation APIs](#verification-meeting-creation-and-mutation-apis)
@@ -59,20 +70,20 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [Styling And CSS](#styling-and-css)
     - [Package Dependencies](#package-dependencies)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-4)
-    - [Diff Summary](#diff-summary-4)
-    - [Breaking Changes](#breaking-changes-4)
+    - [Diff Summary](#diff-summary-5)
+    - [Breaking Changes](#breaking-changes-5)
     - [Dependencies Added](#dependencies-added)
     - [Migration Notes](#migration-notes-1)
-    - [Testing Recommendations](#testing-recommendations-4)
+    - [Testing Recommendations](#testing-recommendations-5)
   - [\[0.9.4.0\] - 2026-05-11](#0940---2026-05-11)
     - [Promotion Authoring Now Carries Rider Push Audience Thresholds End-To-End](#promotion-authoring-now-carries-rider-push-audience-thresholds-end-to-end)
     - [Promotion Activation Flow Now Separates State Change From Push Side Effects](#promotion-activation-flow-now-separates-state-change-from-push-side-effects)
     - [Promotions Modal Surfaces Were Expanded To Make Push Targeting Auditable](#promotions-modal-surfaces-were-expanded-to-make-push-targeting-auditable)
     - [Frontend Promotion Contracts Were Expanded To Match The Backend Release](#frontend-promotion-contracts-were-expanded-to-match-the-backend-release)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-5)
-    - [Breaking Changes](#breaking-changes-5)
+    - [Breaking Changes](#breaking-changes-6)
     - [Migration Notes](#migration-notes-2)
-    - [Testing Recommendations](#testing-recommendations-5)
+    - [Testing Recommendations](#testing-recommendations-6)
   - [\[0.9.3.0\] - 2026-05-10](#0930---2026-05-10)
     - [Vehicle Request Approval Workflow Extended With Comprehensive Filtering, Search, And Pre-Approval Inspection Scheduling](#vehicle-request-approval-workflow-extended-with-comprehensive-filtering-search-and-pre-approval-inspection-scheduling)
     - [Compliance Document Capture And Visual Inspection For Certificate Of Fitness And Insurance Policies](#compliance-document-capture-and-visual-inspection-for-certificate-of-fitness-and-insurance-policies)
@@ -81,9 +92,9 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [API Client Surface Expanded For Compliance Document Fields And Query Parameter Routing](#api-client-surface-expanded-for-compliance-document-fields-and-query-parameter-routing)
     - [Infrastructure Updates For SignalR And Theme Context](#infrastructure-updates-for-signalr-and-theme-context)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-6)
-    - [Breaking Changes](#breaking-changes-6)
+    - [Breaking Changes](#breaking-changes-7)
     - [Migration Notes](#migration-notes-3)
-    - [Testing Recommendations](#testing-recommendations-6)
+    - [Testing Recommendations](#testing-recommendations-7)
   - [\[0.9.2.1\] - 2026-05-08](#0921---2026-05-08)
     - [Pending Driver Operations Were Upgraded From Single-Record Actions To Full Batch Decision Workflows](#pending-driver-operations-were-upgraded-from-single-record-actions-to-full-batch-decision-workflows)
     - [Verification Scheduling Drawer Was Added With Date/Time/Map Capture And Backend Meeting Creation](#verification-scheduling-drawer-was-added-with-datetimemap-capture-and-backend-meeting-creation)
@@ -174,6 +185,88 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.4.6] - 2026-05-27
+
+Diff Baseline
+- The requested previous tag `0.9.4.6` does not exist in this checkout, so this note uses `0.9.4.4` as the last coherent previous tag and compares the current state with `git diff 0.9.4.4 -- .`.
+- Scope reflects tracked changes only and intentionally excludes `.commits/0.9.4.5.txt` from the release accounting.
+- `package.json` still reports `version: 0.9.4`, so this note documents the intended `0.9.4.5` admin snapshot rather than an already-bumped package version.
+
+### Riders Became A First-Class Admin Surface With Searchable Directory, Aggregates, And Enriched Ride Drilldown
+
+- `src/pages/riders-page.tsx` is now a full rider-operations surface rather than a hidden utility: it adds rider search by name/email/phone, active/inactive filtering, explicit sort modes (`created_at`, `name`, `rides`, `spent`), 12-rider pagination, and page-level KPI cards for total riders, rides on page, and spend on page.
+- The same page also introduces a rider-detail drawer that renders enriched ride history including route snapshot imagery, ride/payment status badges, driver name, started/completed timeline, duration, distance, pickup/dropoff labels, and gross-vs-actual fare.
+- `src/api.ts` now formalizes that surface through `getRiders(query)` and `getRider(id)`, so the page is backed by explicit API helpers rather than ad hoc fetch logic.
+- `src/types.ts` widens the transport contract with `ListRidersQuery`, `RiderSummary`, `RidersListResponse`, `RiderRideSummary`, and `RiderDetails`, while `src/utils/admin-query.ts` adds `adminQueryKeys.riders` so rider list/detail caching sits inside the existing React Query topology.
+- This is not just a new page: the admin frontend now has a proper rider directory with enough operational context to investigate consumer activity without detouring through finance-only or driver-only screens.
+
+### Router And Persistent Navigation Were Extended So Rider Operations Are Stable Product Surface, Not A Temporary Tool
+
+- `src/app.tsx` now mounts `RidersPage` at `/riders`, which moves rider lookup into the authenticated route tree as a durable feature.
+- `src/components/layout.tsx` adds `ridersNavActive` and a dedicated `View Riders` nav entry, so route highlighting and side-nav placement treat rider operations as part of the persistent information architecture rather than a hidden side path.
+
+### Grant-Admin Access Now Has A Preview/Linked-Consumer Preflight Instead Of Blind Submission
+
+- `src/api.ts` now exposes `previewGrantAdminAccess(...)` in addition to the final grant call, and `src/types.ts` adds `GrantAdminAccessPreviewResponse` plus richer linked-consumer metadata on the final `GrantAdminAccessResponse`.
+- The new preview contract includes whether an admin account already exists, whether a linked consumer identity was found by email/phone, whether admin email must stay distinct, whether identity fields should be locked, and what first-name/last-name/phone suggestions should be prefilled.
+- `src/pages/grant-admin-page.tsx` was widened around that contract so the page can preflight admin grants, react to linked consumer matches, and treat admin provisioning as identity-aware onboarding rather than a blind account-create form.
+- This is a meaningful hardening step because it aligns admin provisioning with the newer linked-account model already being pushed through the backend instead of letting the frontend submit ambiguous or conflicting identity payloads.
+
+### Admin Messages Now Merge Persisted Backend Messages With Live SignalR Notifications Instead Of Showing Only One Or The Other
+
+- `src/pages/admin-messages-page.tsx` now introduces `mergeMessages(...)` to combine API-loaded message history with fallback/live SignalR notifications into one deduplicated list sorted by `createdAt`.
+- `Mark All Read` behavior is now split correctly: live-session notifications can still be locally cleared when no API messages exist, while persisted backend messages still use the mutation path when present.
+- Message rows also now render `Live session notification` when the message source is SignalR-local instead of pretending those ephemeral items have the same persisted read-count metadata as backend-stored messages.
+
+### SignalR Notification Identity Was Hardened Around Backend-Supplied `notificationId`
+
+- `src/context/signal-r-context.tsx` now threads `notificationId` through `DriverEvent` and `AdminNotificationEvent`, and prefers it over transient generated IDs when building local notification records.
+- Driver registration/approval/rejection, corporate-request, and vehicle-request notifications now all preserve backend-provided notification identity when available, which is the frontend half of the backend admin-activity-feed work.
+- This matters because the admin message center can now merge live and persisted notifications far more reliably instead of generating duplicate local records for the same underlying admin event.
+
+### Driver Finance Review Was Reframed Around Due/Owing By Default And Much Richer Ride Context
+
+- `src/pages/finances-page.tsx` renames the `drivers` ledger category from `Driver Finances` to `Overall Driver Finances`, which more accurately describes the fact that the view now covers due, owing, and disbursement states rather than a generic payout history.
+- The driver ledger filter ordering now puts `due_owing` first, turning due/owing review into the default operational posture instead of a secondary filter choice.
+- The detail drawer gained `formatDurationSeconds(...)` and `formatDistanceMeters(...)`, and its ride rows were widened from a simple date/type presentation into explicit `Ride`, `Timeline`, and `Route` columns.
+- Each ride row can now show route snapshot image, rider identity, started/completed timestamps, duration, distance, pickup label, and dropoff label alongside gross fare, actual fare, net entitled, corporate earnings estimate, cash collected, and balance.
+- This shifts finance review from abstract totals toward operationally explainable trip context, which is much more useful for due/owing reconciliation and dispute review.
+
+### Code Files Touched (Principal Runtime Scope)
+
+- `src/api.ts`
+- `src/app.tsx`
+- `src/components/layout.tsx`
+- `src/context/signal-r-context.tsx`
+- `src/pages/admin-messages-page.tsx`
+- `src/pages/finances-page.tsx`
+- `src/pages/grant-admin-page.tsx`
+- `src/pages/riders-page.tsx`
+- `src/types.ts`
+- `src/utils/admin-query.ts`
+
+### Diff Summary
+
+- Tag diff (`0.9.4.4` -> current tracked state): 11 tracked files changed
+- 885 tracked insertions, 55 tracked deletions
+- Highest-churn product files: `riders-page.tsx`, `types.ts`, `grant-admin-page.tsx`, `finances-page.tsx`, `admin-messages-page.tsx`, and `api.ts`
+- This release is centered on rider operations, admin-grant preview/linkage, notification identity unification, and finance drawer enrichment.
+
+### Breaking Changes
+
+No deliberate admin route or schema breaking changes were introduced in the tracked frontend diff. The new rider, grant-preview, and finance-response fields are additive from the admin client perspective.
+
+### Testing Recommendations
+
+- Test `/riders` end-to-end: search, active/inactive filter, sort changes, pagination, KPI cards, and rider-detail drawer loading/error states.
+- Verify rider-detail drawer rows render route snapshots, ride/payment status badges, driver name, duration, distance, pickup/dropoff labels, and actual-vs-gross fare correctly.
+- Test the grant-admin preflight flow with accounts that already exist as admin users, accounts that match linked consumer identities, and ambiguous/mismatched email-phone combinations.
+- Confirm the admin messages page now shows one merged list rather than splitting or duplicating live vs persisted notifications, and re-check `Mark All Read` behavior in both API-backed and SignalR-local cases.
+- Verify signalr-driven admin events preserve stable identity and do not duplicate when the same notification later appears from the API.
+- Verify `Overall Driver Finances` now defaults to due/owing and that the ride drawer rows show the new route/timeline context without breaking totals or corporate styling.
 
 ---
 

@@ -38,6 +38,22 @@ function toSummaryList(value: unknown): string[] {
     .map((entry) => entry.trim());
 }
 
+function mergeMessages(apiMessages: AdminMessageItem[], liveMessages: AdminMessageItem[]) {
+  const merged = new Map<string, AdminMessageItem>();
+
+  for (const message of liveMessages) {
+    merged.set(message.messageId, message);
+  }
+
+  for (const message of apiMessages) {
+    merged.set(message.messageId, message);
+  }
+
+  return Array.from(merged.values()).sort(
+    (left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
+  );
+}
+
 export default function AdminMessagesPage() {
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -92,7 +108,10 @@ export default function AdminMessagesPage() {
   );
 
   const usesFallbackMessages = apiMessages.length === 0 && fallbackMessages.length > 0;
-  const messages = usesFallbackMessages ? fallbackMessages : apiMessages;
+  const messages = useMemo(
+    () => mergeMessages(apiMessages, fallbackMessages),
+    [apiMessages, fallbackMessages],
+  );
 
   useEffect(() => {
     if (!focusedMessageId) {
@@ -134,17 +153,18 @@ export default function AdminMessagesPage() {
           <button
             type="button"
             onClick={() => {
-              if (usesFallbackMessages) {
+              if (fallbackMessages.length > 0) {
                 markAllNotificationsRead();
-                return;
               }
 
-              markAllReadMutation.mutate();
+              if (apiMessages.length > 0) {
+                markAllReadMutation.mutate();
+              }
             }}
-            disabled={messages.length === 0 || unreadCount === 0 || (!usesFallbackMessages && markAllReadMutation.isPending)}
+            disabled={messages.length === 0 || unreadCount === 0 || (apiMessages.length > 0 && markAllReadMutation.isPending)}
             className="btn-green disabled:opacity-50"
           >
-            {!usesFallbackMessages && markAllReadMutation.isPending ? 'Marking...' : 'Mark All Read'}
+            {apiMessages.length > 0 && markAllReadMutation.isPending ? 'Marking...' : 'Mark All Read'}
           </button>
         </div>
       </div>
@@ -193,11 +213,15 @@ export default function AdminMessagesPage() {
                       <p className="mt-1 text-xs text-gray-600">
                         Posted by {postedBy} · {formatDateTime(message.createdAt)}
                       </p>
-                      <p className="mt-1 text-xs text-gray-500">
-                        Read by {message.readByOtherAdminsCount} other admin{message.readByOtherAdminsCount === 1 ? '' : 's'}
-                        {' · '}
-                        {message.readCount}/{message.recipientCount} total
-                      </p>
+                      {message.metadata?.source === 'signalr-local' ? (
+                        <p className="mt-1 text-xs text-gray-500">Live session notification</p>
+                      ) : (
+                        <p className="mt-1 text-xs text-gray-500">
+                          Read by {message.readByOtherAdminsCount} other admin{message.readByOtherAdminsCount === 1 ? '' : 's'}
+                          {' · '}
+                          {message.readCount}/{message.recipientCount} total
+                        </p>
+                      )}
                     </div>
                     {!message.isReadByMe ? <span className="mt-1 h-2.5 w-2.5 rounded-full bg-teal-600" /> : null}
                   </div>
