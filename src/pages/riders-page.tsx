@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { getRider, getRiders } from '../api';
-import { ResponsiveDataSurface, SelectorMenu } from '../components';
+import { ContactCell, ResponsiveDataSurface, SelectorMenu, formatContactValue } from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { ListRidersQuery, RiderDetails, RidersListResponse } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
@@ -231,7 +231,13 @@ export default function RidersPage() {
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-gray-900">{rider.fullName}</p>
-                      <p className="truncate text-xs text-gray-500">{rider.email}</p>
+                      <ContactCell
+                        email={rider.email}
+                        phone={rider.phone}
+                        primaryClassName="truncate text-xs text-gray-500"
+                        secondaryClassName="truncate text-xs text-gray-500"
+                        fallbackText="-"
+                      />
                     </div>
                   </div>
                   <span className={getRiderStatusBadge(rider.isActive)}>{rider.isActive ? 'Active' : 'Inactive'}</span>
@@ -262,7 +268,8 @@ export default function RidersPage() {
                 <table className="min-w-full table-fixed">
                   <thead className="bg-teal-600/85 text-white">
                     <tr>
-                      <th className="w-[320px] px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Rider</th>
+                      <th className="w-[260px] px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Rider</th>
+                      <th className="w-[220px] px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Contact</th>
                       <th className="w-[100px] px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Status</th>
                       <th className="w-[120px] px-4 py-3 text-right text-xs font-semibold uppercase tracking-[0.16em]">Total Rides</th>
                       <th className="w-[140px] px-4 py-3 text-right text-xs font-semibold uppercase tracking-[0.16em]">Total Spent</th>
@@ -288,9 +295,11 @@ export default function RidersPage() {
                             </div>
                             <div className="min-w-0">
                               <div className="truncate text-sm font-semibold text-gray-900">{rider.fullName}</div>
-                              <div className="truncate text-xs text-gray-500">{rider.email}</div>
                             </div>
                           </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <ContactCell email={rider.email} phone={rider.phone} fallbackText="-" />
                         </td>
                         <td className="px-4 py-3 text-xs"><span className={getRiderStatusBadge(rider.isActive)}>{rider.isActive ? 'Active' : 'Inactive'}</span></td>
                         <td className="px-4 py-3 text-right text-sm text-gray-700">{rider.totalRides.toLocaleString()}</td>
@@ -340,8 +349,8 @@ export default function RidersPage() {
               <div>
                 <h2 className="text-lg font-semibold text-gray-900">{riderDetailQuery.data?.fullName ?? 'Loading rider...'}</h2>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                  <span>{riderDetailQuery.data?.email ?? '—'}</span>
-                  <span>{riderDetailQuery.data?.phone ?? '—'}</span>
+                  <span>{formatContactValue(riderDetailQuery.data?.email, '-')}</span>
+                  <span>{formatContactValue(riderDetailQuery.data?.phone, '-')}</span>
                   {riderDetailQuery.data ? (
                     <span className={getRiderStatusBadge(riderDetailQuery.data.isActive)}>{riderDetailQuery.data.isActive ? 'Active' : 'Inactive'}</span>
                   ) : null}

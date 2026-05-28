@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getDrivers, deactivateDriver, activateDriver, getStats } from '../api';
-import { ResponsiveDataSurface, ScrollableTabNav, SelectorMenu, type ScrollableTabNavItem } from '../components';
+import { ContactCell, ResponsiveDataSurface, ScrollableTabNav, SelectorMenu, type ScrollableTabNavItem } from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { ListDriversQuery } from '../types';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
@@ -435,7 +435,13 @@ export default function DriversPage() {
                         <Link to={`/drivers/${driver.id}`} className="block truncate text-sm font-medium text-gray-900 hover:text-primary-600">
                           {driver.fullName}
                         </Link>
-                        <p className="truncate text-xs text-gray-500">{driver.email}</p>
+                        <ContactCell
+                          email={driver.email}
+                          phone={driver.phone}
+                          primaryClassName="truncate text-xs text-gray-500"
+                          secondaryClassName="truncate text-xs text-gray-500"
+                          fallbackText="-"
+                        />
                       </div>
                     </div>
 
@@ -538,7 +544,13 @@ export default function DriversPage() {
                               <Link to={`/drivers/${driver.id}`} className="font-medium text-gray-900 hover:text-primary-600">
                                 {driver.fullName}
                               </Link>
-                              <p className="text-xs text-gray-500">{driver.email}</p>
+                              <ContactCell
+                                email={driver.email}
+                                phone={driver.phone}
+                                primaryClassName="truncate text-xs text-gray-500"
+                                secondaryClassName="truncate text-xs text-gray-500"
+                                fallbackText="-"
+                              />
                             </div>
                           </div>
                         </td>

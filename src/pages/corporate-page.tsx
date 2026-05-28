@@ -12,7 +12,7 @@ import {
   getCsvImportHistory,
   getSystemConfiguration,
 } from '../api';
-import { ResponsiveDataSurface, SelectorMenu } from '../components';
+import { ContactCell, ResponsiveDataSurface, SelectorMenu } from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { Company, CreateCompanyRequest, UpdateCompanyRequest } from '../types';
 import { formatDate as formatAdminDate, formatMoney } from '../utils/formatters';
@@ -737,7 +737,13 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-gray-900">{user.firstName} {user.lastName}</p>
-                      <p className="text-xs text-gray-500">{user.phone}</p>
+                      <ContactCell
+                        email={user.email}
+                        phone={user.phone}
+                        primaryClassName="text-xs text-gray-500"
+                        secondaryClassName="text-xs text-gray-500"
+                        fallbackText="-"
+                      />
                       {user.employeeId ? <p className="text-xs text-gray-400">ID: {user.employeeId}</p> : null}
                     </div>
                     <span className={`rounded-full px-2 py-1 text-xs font-medium ${user.isLinked ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>
@@ -767,7 +773,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                 <thead className="bg-teal-600/80 text-white">
                   <tr>
                     <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Name</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Phone</th>
+                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Contact</th>
                     <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Department</th>
                     <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Linked</th>
                     <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Rides</th>
@@ -787,7 +793,15 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-600">{user.phone}</td>
+                      <td className="px-4 py-3">
+                        <ContactCell
+                          email={user.email}
+                          phone={user.phone}
+                          primaryClassName="text-xs text-gray-600"
+                          secondaryClassName="text-xs text-gray-500"
+                          fallbackText="-"
+                        />
+                      </td>
                       <td className="px-4 py-3 text-xs text-gray-600">{user.department || '-'}</td>
                       <td className="px-4 py-3">
                         <span

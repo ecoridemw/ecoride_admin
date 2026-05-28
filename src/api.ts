@@ -1019,6 +1019,8 @@ export type AdminLiveRide = {
   pickupLabel: string;
   destinationLabel: string;
   fare: number | null;
+  actualFare: number | null;
+  fareCollected: number | null;
   distanceMeters: number | null;
   etaMinutes: number | null;
   requestedAt: string;

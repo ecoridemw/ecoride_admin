@@ -49,7 +49,7 @@ function renderNavIcon(icon: NavIcon) {
   }
 
   const Icon = icon;
-  return <Icon sx={{ fontSize: 20 }} className="flex-shrink-0 justify-center items-center" />;
+  return <Icon sx={{ fontSize: 16 }} className="flex-shrink-0 justify-center items-center" />;
 }
 
 export default function Layout() {
@@ -159,6 +159,25 @@ export default function Layout() {
     { to: '/', label: 'Dashboard', icon: EcorideDashboardIcon, end: true },
     { to: '/calendar', label: 'Schedules', icon: EcorideCalendarIcon, badge: weeklyCalendarEventCount },
     { to: '/pending-approvals', label: 'Pending Approvals', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', badge: pendingApprovalCount },
+    ...(isAdminTier
+      ? [
+          {
+            to: '/finances',
+            label: 'Finances',
+            icon: EcorideFinancesIcon,
+          },
+          {
+            to: '/rides-activity',
+            label: 'Rides Activity',
+            icon: EcorideRidesIcon,
+          },
+          {
+            to: '/promotions',
+            label: 'Promotions',
+            icon: 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z',
+          },
+        ]
+      : []),
     { to: '/drivers/new', label: 'Register Driver', icon: 'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z' },
     { to: '/drivers', label: 'View Drivers', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', activeOverride: driversNavActive },
     { to: '/riders', label: 'View Riders', icon: 'M5.121 17.804A9.97 9.97 0 0112 15c2.34 0 4.49.805 6.189 2.153M15 11a3 3 0 11-6 0 3 3 0 016 0zm6 1a9 9 0 11-18 0 9 9 0 0118 0z', activeOverride: ridersNavActive },
@@ -177,16 +196,6 @@ export default function Layout() {
       : []),
     ...(isAdminTier
       ? [
-          {
-            to: '/promotions',
-            label: 'Promotions',
-            icon: 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z',
-          },
-          {
-            to: '/finances',
-            label: 'Finances',
-            icon: EcorideFinancesIcon,
-          },
           {
             to: '/system-configs',
             label: 'System Configs',

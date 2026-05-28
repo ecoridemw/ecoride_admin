@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { getAdminUsers } from '../api';
-import { ResponsiveDataSurface, SelectorMenu } from '../components';
+import { ContactCell, ResponsiveDataSurface, SelectorMenu } from '../components';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { AdminUserSummary, ListAdminUsersQuery } from '../types';
@@ -195,10 +195,15 @@ export default function SuperAdminPage() {
                       <p className="truncate text-sm font-medium text-gray-900">{adminUser.fullName || adminUser.email}</p>
                       <span className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}>{getAdminRoleLabel(adminUser.adminRole)}</span>
                     </div>
-                    <p className="text-xs text-gray-500 truncate">{adminUser.email}</p>
+                    <ContactCell
+                      email={adminUser.email}
+                      phone={adminUser.phone}
+                      primaryClassName="text-xs text-gray-500 truncate"
+                      secondaryClassName="text-xs text-gray-500 truncate"
+                      fallbackText="-"
+                    />
                     <p className="mt-2 text-xs text-gray-600">{getScopeLabel(adminUser)}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                      <span>{adminUser.phone || 'No phone on file'}</span>
                       <span className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}>
                         {adminUser.isActive ? 'Active' : 'Inactive'}
                       </span>
@@ -234,8 +239,13 @@ export default function SuperAdminPage() {
                             </div>
                             <div className="min-w-0">
                               <p className="font-medium text-gray-900 truncate">{adminUser.fullName || adminUser.email}</p>
-                              <p className="text-xs text-gray-500 truncate">{adminUser.email}</p>
-                              <p className="text-xs text-gray-500 truncate">{adminUser.phone || 'No phone on file'}</p>
+                              <ContactCell
+                                email={adminUser.email}
+                                phone={adminUser.phone}
+                                primaryClassName="text-xs text-gray-500 truncate"
+                                secondaryClassName="text-xs text-gray-500 truncate"
+                                fallbackText="-"
+                              />
                             </div>
                           </div>
                         </td>
