@@ -157,7 +157,7 @@ export default function Layout() {
   // Full admin nav items (super_admin and admin)
   const fullAdminNavItems: NavItem[] = [
     { to: '/', label: 'Dashboard', icon: EcorideDashboardIcon, end: true },
-    { to: '/calendar', label: 'Operations Calendar', icon: EcorideCalendarIcon, badge: weeklyCalendarEventCount },
+    { to: '/calendar', label: 'Schedules', icon: EcorideCalendarIcon, badge: weeklyCalendarEventCount },
     { to: '/pending-approvals', label: 'Pending Approvals', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', badge: pendingApprovalCount },
     { to: '/drivers/new', label: 'Register Driver', icon: 'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z' },
     { to: '/drivers', label: 'View Drivers', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', activeOverride: driversNavActive },
