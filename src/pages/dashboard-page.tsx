@@ -20,7 +20,7 @@ import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { formatMK } from '../utils/formatters';
 
 const dayOptions = [365, 180, 90, 30, 14, 7, 3] as const;
-const LIVE_ACTIVITY_PAGE_SIZE = 20;
+const DASHBOARD_LIVE_ACTIVITY_LIMIT = 20;
 
 // Data interfaces
 type DashboardDayOption = (typeof dayOptions)[number];
@@ -165,8 +165,6 @@ export default function DashboardPage() {
   const [chartDays, setChartDays] = useState<DashboardDayOption>(30);
   const [ridesSummaryDays, setRidesSummaryDays] = useState<DashboardDayOption>(14);
   const [earningsSummaryDays, setEarningsSummaryDays] = useState<DashboardDayOption>(14);
-  const [showAllLiveActivity, setShowAllLiveActivity] = useState(false);
-  const [liveActivityPage, setLiveActivityPage] = useState(1);
   const [expandedLiveRideId, setExpandedLiveRideId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -205,7 +203,7 @@ export default function DashboardPage() {
 
   const { data: liveRides } = useQuery({
     queryKey: adminQueryKeys.dashboard.liveRides,
-    queryFn: () => getLiveRides({ limit: 200 }),
+    queryFn: () => getLiveRides({ limit: DASHBOARD_LIVE_ACTIVITY_LIMIT, pageSize: DASHBOARD_LIVE_ACTIVITY_LIMIT, liveOnly: true }),
     refetchInterval: adminPollingTiers.realtime,
   });
 
@@ -298,27 +296,8 @@ export default function DashboardPage() {
       (left, right) => new Date(right.requestedAt).getTime() - new Date(left.requestedAt).getTime(),
     );
   }, [liveRides?.rides]);
-
-  const liveActivityTotalPages = Math.max(1, Math.ceil(liveActivityRows.length / LIVE_ACTIVITY_PAGE_SIZE));
-  const currentLiveActivityPage = Math.min(liveActivityPage, liveActivityTotalPages);
-  const topTwentyRows = liveActivityRows.slice(0, LIVE_ACTIVITY_PAGE_SIZE);
-  const pagedRows = liveActivityRows.slice(
-    (currentLiveActivityPage - 1) * LIVE_ACTIVITY_PAGE_SIZE,
-    currentLiveActivityPage * LIVE_ACTIVITY_PAGE_SIZE,
-  );
-  const rowsToRender = showAllLiveActivity ? pagedRows : topTwentyRows;
+  const topTwentyRows = liveActivityRows.slice(0, DASHBOARD_LIVE_ACTIVITY_LIMIT);
   const liveActivityTotalFare = liveActivityRows.reduce((sum, ride) => sum + (ride.fare ?? 0), 0);
-
-  useEffect(() => {
-    if (!showAllLiveActivity) {
-      setLiveActivityPage(1);
-      return;
-    }
-
-    if (liveActivityPage > liveActivityTotalPages) {
-      setLiveActivityPage(liveActivityTotalPages);
-    }
-  }, [showAllLiveActivity, liveActivityPage, liveActivityTotalPages]);
 
   const chartMetricConfig = useMemo(() => {
     const buildConfig = (
@@ -1086,20 +1065,15 @@ export default function DashboardPage() {
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-xs font-semibold text-gray-500">Live Activity</h2>
-            <p className="mt-1 text-xs text-gray-500">
-              {showAllLiveActivity ? 'All recent rides activity (paginated)' : 'Latest 20 rides activity'}
-            </p>
+            <p className="mt-1 text-xs text-gray-500">Latest 20 rides activity</p>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                setShowAllLiveActivity((current) => !current);
-                setExpandedLiveRideId(null);
-              }}
+              onClick={() => navigate('/rides-activity')}
               className="px-3 py-1.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100"
             >
-              {showAllLiveActivity ? 'Show latest 20' : 'View all rides activity'}
+              View all rides activity
             </button>
           </div>
         </div>
@@ -1109,7 +1083,7 @@ export default function DashboardPage() {
             <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Total Rides</p>
-                <p className="mt-1 text-sm font-semibold text-gray-900">{liveActivityRows.length}</p>
+                <p className="mt-1 text-sm font-semibold text-gray-900">{liveRides?.totalCount ?? liveActivityRows.length}</p>
               </div>
               <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Total Spend</p>
@@ -1117,12 +1091,12 @@ export default function DashboardPage() {
               </div>
               <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Showing</p>
-                <p className="mt-1 text-sm font-semibold text-gray-900">{rowsToRender.length} rides</p>
+                <p className="mt-1 text-sm font-semibold text-gray-900">{topTwentyRows.length} rides</p>
               </div>
               <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Page</p>
                 <p className="mt-1 text-sm font-semibold text-gray-900">
-                  {showAllLiveActivity ? `${currentLiveActivityPage} / ${liveActivityTotalPages}` : '1 / 1'}
+                  {`1 / ${Math.max(1, Math.ceil((liveRides?.totalCount ?? topTwentyRows.length) / DASHBOARD_LIVE_ACTIVITY_LIMIT))}`}
                 </p>
               </div>
             </div>
@@ -1143,7 +1117,7 @@ export default function DashboardPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rowsToRender.map((r) => {
+                  {topTwentyRows.map((r) => {
                     const isExpanded = expandedLiveRideId === r.id;
 
                     return (
@@ -1220,29 +1194,6 @@ export default function DashboardPage() {
               </table>
             </div>
 
-            {showAllLiveActivity && liveActivityTotalPages > 1 ? (
-              <div className="mt-4 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setLiveActivityPage((current) => Math.max(1, current - 1))}
-                  className="px-3 py-1.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-                  disabled={currentLiveActivityPage <= 1}
-                >
-                  Previous
-                </button>
-                <span className="text-xs text-gray-600">
-                  Page {currentLiveActivityPage} of {liveActivityTotalPages}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setLiveActivityPage((current) => Math.min(liveActivityTotalPages, current + 1))}
-                  className="px-3 py-1.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-                  disabled={currentLiveActivityPage >= liveActivityTotalPages}
-                >
-                  Next
-                </button>
-              </div>
-            ) : null}
           </>
         ) : (
           <p className="text-gray-500 text-xs">No live rides</p>

@@ -26,6 +26,7 @@ import FleetManagerDashboardPage from './pages/fleet-manager-dashboard-page';
 import FinancesPage from './pages/finances-page';
 import SystemConfigsPage from './pages/system-configs-page';
 import AdminMessagesPage from './pages/admin-messages-page';
+import RidesActivityPage from './pages/rides-activity-page';
 import { getPrimaryAdminRole } from './utils/admin-access';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -94,6 +95,7 @@ function AppRoutes() {
         <Route path="promotions" element={<PromotionsPage />} />
         <Route path="finances" element={<FinancesPage />} />
         <Route path="messages" element={<AdminMessagesPage />} />
+        <Route path="rides-activity" element={<RidesActivityPage />} />
         <Route path="finances/payments" element={<Navigate to="/finances" replace />} />
         <Route path="finances/disbursements" element={<Navigate to="/finances" replace />} />
         <Route path="vehicle-requests" element={<VehicleApprovalsPage />} />

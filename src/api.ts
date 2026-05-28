@@ -1029,10 +1029,49 @@ export type AdminLiveRide = {
 
 export type AdminLiveRidesResponse = {
   rides: AdminLiveRide[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 };
 
-export async function getLiveRides({ limit = 50 }: { limit?: number }): Promise<AdminLiveRidesResponse> {
-  const response = await api.get<AdminLiveRidesResponse>(`/admin/rides/live?limit=${limit}`);
+export type GetLiveRidesQuery = {
+  limit?: number;
+  page?: number;
+  pageSize?: number;
+  status?: string;
+  fromUtc?: string;
+  toUtc?: string;
+  liveOnly?: boolean;
+};
+
+export async function getLiveRides(query: GetLiveRidesQuery = {}): Promise<AdminLiveRidesResponse> {
+  const {
+    limit = 50,
+    page = 1,
+    pageSize = 50,
+    status,
+    fromUtc,
+    toUtc,
+    liveOnly = true,
+  } = query;
+
+  const params = new URLSearchParams();
+  params.set('limit', String(limit));
+  params.set('page', String(page));
+  params.set('pageSize', String(pageSize));
+  params.set('liveOnly', String(liveOnly));
+  if (status && status.trim().length > 0) {
+    params.set('status', status.trim());
+  }
+  if (fromUtc && fromUtc.trim().length > 0) {
+    params.set('fromUtc', fromUtc.trim());
+  }
+  if (toUtc && toUtc.trim().length > 0) {
+    params.set('toUtc', toUtc.trim());
+  }
+
+  const response = await api.get<AdminLiveRidesResponse>(`/admin/rides/live?${params.toString()}`);
   return response.data;
 }
 
