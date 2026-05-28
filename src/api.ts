@@ -1012,10 +1012,17 @@ export type LiveRideStatus =
 export type AdminLiveRide = {
   id: string;
   riderName: string;
+  driverId: string | null;
   driverName: string | null;
   status: LiveRideStatus | string;
+  rideType: string;
+  pickupLabel: string;
+  destinationLabel: string;
+  fare: number | null;
+  distanceMeters: number | null;
   etaMinutes: number | null;
   requestedAt: string;
+  acceptedAt: string | null;
   originLatitude: number;
   originLongitude: number;
 };

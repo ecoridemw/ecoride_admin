@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import {
@@ -20,6 +20,7 @@ import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { formatMK } from '../utils/formatters';
 
 const dayOptions = [365, 180, 90, 30, 14, 7, 3] as const;
+const LIVE_ACTIVITY_PAGE_SIZE = 20;
 
 // Data interfaces
 type DashboardDayOption = (typeof dayOptions)[number];
@@ -115,6 +116,38 @@ function getDashboardChartAxis(series: DailyMetricPoint[]) {
   };
 }
 
+function formatDateTime(value: string | null | undefined): string {
+  if (!value) {
+    return '—';
+  }
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return '—';
+  }
+
+  return parsed.toLocaleString();
+}
+
+function formatRideType(value: string | null | undefined): string {
+  if (!value) {
+    return '—';
+  }
+
+  return value
+    .replace(/_/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function formatDistance(distanceMeters: number | null | undefined): string {
+  if (distanceMeters === null || distanceMeters === undefined || !Number.isFinite(distanceMeters)) {
+    return '—';
+  }
+
+  return `${(distanceMeters / 1000).toFixed(1)} km`;
+}
+
 export default function DashboardPage() {
 
   const queryClient = useQueryClient();
@@ -132,6 +165,9 @@ export default function DashboardPage() {
   const [chartDays, setChartDays] = useState<DashboardDayOption>(30);
   const [ridesSummaryDays, setRidesSummaryDays] = useState<DashboardDayOption>(14);
   const [earningsSummaryDays, setEarningsSummaryDays] = useState<DashboardDayOption>(14);
+  const [showAllLiveActivity, setShowAllLiveActivity] = useState(false);
+  const [liveActivityPage, setLiveActivityPage] = useState(1);
+  const [expandedLiveRideId, setExpandedLiveRideId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isChartMetricMenuOpen) {
@@ -169,7 +205,7 @@ export default function DashboardPage() {
 
   const { data: liveRides } = useQuery({
     queryKey: adminQueryKeys.dashboard.liveRides,
-    queryFn: () => getLiveRides({ limit: 25 }),
+    queryFn: () => getLiveRides({ limit: 200 }),
     refetchInterval: adminPollingTiers.realtime,
   });
 
@@ -255,7 +291,34 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const handleClick = (internalRoute: string) => {
     navigate(internalRoute);
-  }
+  };
+
+  const liveActivityRows = useMemo(() => {
+    return [...(liveRides?.rides ?? [])].sort(
+      (left, right) => new Date(right.requestedAt).getTime() - new Date(left.requestedAt).getTime(),
+    );
+  }, [liveRides?.rides]);
+
+  const liveActivityTotalPages = Math.max(1, Math.ceil(liveActivityRows.length / LIVE_ACTIVITY_PAGE_SIZE));
+  const currentLiveActivityPage = Math.min(liveActivityPage, liveActivityTotalPages);
+  const topTwentyRows = liveActivityRows.slice(0, LIVE_ACTIVITY_PAGE_SIZE);
+  const pagedRows = liveActivityRows.slice(
+    (currentLiveActivityPage - 1) * LIVE_ACTIVITY_PAGE_SIZE,
+    currentLiveActivityPage * LIVE_ACTIVITY_PAGE_SIZE,
+  );
+  const rowsToRender = showAllLiveActivity ? pagedRows : topTwentyRows;
+  const liveActivityTotalFare = liveActivityRows.reduce((sum, ride) => sum + (ride.fare ?? 0), 0);
+
+  useEffect(() => {
+    if (!showAllLiveActivity) {
+      setLiveActivityPage(1);
+      return;
+    }
+
+    if (liveActivityPage > liveActivityTotalPages) {
+      setLiveActivityPage(liveActivityTotalPages);
+    }
+  }, [showAllLiveActivity, liveActivityPage, liveActivityTotalPages]);
 
   const chartMetricConfig = useMemo(() => {
     const buildConfig = (
@@ -1020,52 +1083,167 @@ export default function DashboardPage() {
 
       {/* Live Activity */}
       <div className="admin-table-shell p-4">
-        <h2 className="text-xs font-semibold text-gray-500  mb-4">Live Activity</h2>
-
-        {liveRides?.rides && liveRides.rides.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-xs">
-              <thead>
-                <tr className="text-left text-xs font-semibold text-gray-500  border-b border-gray-200">
-                  <th className="py-2 pr-4">Rider</th>
-                  <th className="py-2 pr-4">Driver</th>
-                  <th className="py-2 pr-4">Status</th>
-                  <th className="py-2 pr-4">ETA</th>
-                  <th className="py-2 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {liveRides.rides.map((r) => (
-                  <tr key={r.id} className="border-b border-gray-200 last:border-0">
-                    <td className="py-3 pr-4 text-gray-900 font-medium whitespace-nowrap">{r.riderName}</td>
-                    <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{r.driverName ?? '—'}</td>
-                    <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatLiveRideStatus(r.status)}</td>
-                    <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{r.etaMinutes === null || r.etaMinutes === undefined ? '—' : `${r.etaMinutes}m`}</td>
-                    <td className="py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => cancelRideMutation.mutate({ rideId: r.id })}
-                          className="px-3 py-1.5 text-xs font-semibold border border-[#FF0000] text-[#FF0000] hover:bg-red-50 disabled:opacity-50"
-                          disabled={cancelRideMutation.isPending}
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => reassignRideMutation.mutate(r.id)}
-                          className="px-3 py-1.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-                          disabled={reassignRideMutation.isPending}
-                        >
-                          Re-assign
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xs font-semibold text-gray-500">Live Activity</h2>
+            <p className="mt-1 text-xs text-gray-500">
+              {showAllLiveActivity ? 'All recent rides activity (paginated)' : 'Latest 20 rides activity'}
+            </p>
           </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setShowAllLiveActivity((current) => !current);
+                setExpandedLiveRideId(null);
+              }}
+              className="px-3 py-1.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100"
+            >
+              {showAllLiveActivity ? 'Show latest 20' : 'View all rides activity'}
+            </button>
+          </div>
+        </div>
+
+        {liveActivityRows.length > 0 ? (
+          <>
+            <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Total Rides</p>
+                <p className="mt-1 text-sm font-semibold text-gray-900">{liveActivityRows.length}</p>
+              </div>
+              <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Total Spend</p>
+                <p className="mt-1 text-sm font-semibold text-gray-900">{formatMK(liveActivityTotalFare)}</p>
+              </div>
+              <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Showing</p>
+                <p className="mt-1 text-sm font-semibold text-gray-900">{rowsToRender.length} rides</p>
+              </div>
+              <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Page</p>
+                <p className="mt-1 text-sm font-semibold text-gray-900">
+                  {showAllLiveActivity ? `${currentLiveActivityPage} / ${liveActivityTotalPages}` : '1 / 1'}
+                </p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-xs">
+                <thead>
+                  <tr className="text-left text-xs font-semibold text-gray-500 border-b border-gray-200">
+                    <th className="py-2 pr-4">Rider</th>
+                    <th className="py-2 pr-4">Driver</th>
+                    <th className="py-2 pr-4">Status</th>
+                    <th className="py-2 pr-4">Ordered At</th>
+                    <th className="py-2 pr-4">Accepted At</th>
+                    <th className="py-2 pr-4">Ride Type</th>
+                    <th className="py-2 pr-4">Fare</th>
+                    <th className="py-2 pr-4">ETA</th>
+                    <th className="py-2 pr-4">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rowsToRender.map((r) => {
+                    const isExpanded = expandedLiveRideId === r.id;
+
+                    return (
+                      <Fragment key={r.id}>
+                        <tr
+                          className="border-b border-gray-200 hover:bg-gray-50"
+                          onClick={() => setExpandedLiveRideId((current) => (current === r.id ? null : r.id))}
+                        >
+                          <td className="py-3 pr-4 text-gray-900 font-medium whitespace-nowrap">{r.riderName}</td>
+                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{r.driverName ?? '—'}</td>
+                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatLiveRideStatus(r.status)}</td>
+                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatDateTime(r.requestedAt)}</td>
+                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatDateTime(r.acceptedAt)}</td>
+                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatRideType(r.rideType)}</td>
+                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{r.fare == null ? '—' : formatMK(r.fare)}</td>
+                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{r.etaMinutes == null ? '—' : `${r.etaMinutes}m`}</td>
+                          <td className="py-3 pr-4 whitespace-nowrap">
+                            <div className="inline-flex items-center gap-2" onClick={(event) => event.stopPropagation()}>
+                              <button
+                                type="button"
+                                onClick={() => cancelRideMutation.mutate({ rideId: r.id })}
+                                className="px-3 py-1.5 text-xs font-semibold border border-[#FF0000] text-[#FF0000] hover:bg-red-50 disabled:opacity-50"
+                                disabled={cancelRideMutation.isPending}
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => reassignRideMutation.mutate(r.id)}
+                                className="px-3 py-1.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                                disabled={reassignRideMutation.isPending}
+                              >
+                                Re-assign
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                        {isExpanded ? (
+                          <tr className="border-b border-gray-200 bg-gray-50">
+                            <td className="px-3 py-3 text-xs text-gray-700" colSpan={9}>
+                              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                <div>
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Pickup</p>
+                                  <p className="mt-1 text-sm text-gray-900">{r.pickupLabel || '—'}</p>
+                                </div>
+                                <div>
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Destination</p>
+                                  <p className="mt-1 text-sm text-gray-900">{r.destinationLabel || '—'}</p>
+                                </div>
+                                <div>
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Distance</p>
+                                  <p className="mt-1 text-sm text-gray-900">{formatDistance(r.distanceMeters)}</p>
+                                </div>
+                                <div>
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Fare</p>
+                                  <p className="mt-1 text-sm text-gray-900">{r.fare == null ? '—' : formatMK(r.fare)}</p>
+                                </div>
+                                <div>
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">ETA</p>
+                                  <p className="mt-1 text-sm text-gray-900">{r.etaMinutes == null ? '—' : `${r.etaMinutes} min`}</p>
+                                </div>
+                                <div>
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Driver</p>
+                                  <p className="mt-1 text-sm text-gray-900">{r.driverName || 'Unassigned'}</p>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {showAllLiveActivity && liveActivityTotalPages > 1 ? (
+              <div className="mt-4 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLiveActivityPage((current) => Math.max(1, current - 1))}
+                  className="px-3 py-1.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                  disabled={currentLiveActivityPage <= 1}
+                >
+                  Previous
+                </button>
+                <span className="text-xs text-gray-600">
+                  Page {currentLiveActivityPage} of {liveActivityTotalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLiveActivityPage((current) => Math.min(liveActivityTotalPages, current + 1))}
+                  className="px-3 py-1.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                  disabled={currentLiveActivityPage >= liveActivityTotalPages}
+                >
+                  Next
+                </button>
+              </div>
+            ) : null}
+          </>
         ) : (
           <p className="text-gray-500 text-xs">No live rides</p>
         )}
