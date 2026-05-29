@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getCorporateAdminDashboard, getCorporateAdminRides, getCorporateAdminDepartmentSpending } from '../api';
-import { ResponsiveDataSurface } from '../components';
+import { PageHeader, ResponsiveDataSurface } from '../components';
 import type { CorporateRideHistoryItem, DepartmentSpendingItem } from '../types';
 import { formatDate, formatMK, formatStatus } from '../utils/formatters';
 
@@ -52,25 +52,27 @@ export default function CorporateAdminDashboardPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="ecoride-header">{dashboard.companyName}</h1>
-        <p className="text-sm text-gray-600">Corporate Dashboard • Code: {dashboard.companyCode}</p>
+        <PageHeader
+          title={dashboard.companyName}
+          subtitle={`Corporate Dashboard • Code: ${dashboard.companyCode}`}
+        />
       </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white border border-gray-200 p-4">
+        <div className="admin-panel p-4">
           <p className="text-3xl font-bold text-accent-600">{dashboard.totalEmployees}</p>
           <p className="text-sm text-gray-500">Total Employees</p>
         </div>
-        <div className="bg-white border border-gray-200 p-4">
+        <div className="admin-panel p-4">
           <p className="text-3xl font-bold text-green-600">{dashboard.linkedAccounts}</p>
           <p className="text-sm text-gray-500">Linked Accounts</p>
         </div>
-        <div className="bg-white border border-gray-200 p-4">
+        <div className="admin-panel p-4">
           <p className="text-3xl font-bold text-blue-600">{dashboard.totalRides}</p>
           <p className="text-sm text-gray-500">Total Rides</p>
         </div>
-        <div className="bg-white border border-gray-200 p-4">
+        <div className="admin-panel p-4">
           <p className="text-3xl font-bold text-gray-900">{formatMK(dashboard.totalSpend)}</p>
           <p className="text-sm text-gray-500">Total Spend</p>
         </div>
@@ -78,7 +80,7 @@ export default function CorporateAdminDashboardPage() {
 
       {/* Time-based Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white border border-gray-200 p-4">
+        <div className="admin-panel p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-2xl font-bold text-gray-900">{dashboard.ridesToday}</p>
@@ -91,7 +93,7 @@ export default function CorporateAdminDashboardPage() {
             </div>
           </div>
         </div>
-        <div className="bg-white border border-gray-200 p-4">
+        <div className="admin-panel p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-2xl font-bold text-gray-900">{dashboard.ridesThisWeek}</p>
@@ -104,7 +106,7 @@ export default function CorporateAdminDashboardPage() {
             </div>
           </div>
         </div>
-        <div className="bg-white border border-gray-200 p-4">
+        <div className="admin-panel p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-2xl font-bold text-gray-900">{formatMK(dashboard.spendThisMonth)}</p>

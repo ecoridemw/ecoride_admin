@@ -1,11 +1,30 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
+import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
+import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
+import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+// import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import { getRider, getRiders } from '../api';
-import { ContactCell, ResponsiveDataSurface, SelectorMenu, formatContactValue } from '../components';
-import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import {
+  ContactCell,
+  DataCard,
+  DataCardHeader,
+  DataPagination,
+  MetricCard,
+  MetricsGrid,
+  PageHeader,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+  formatContactValue,
+} from '../components';
 import type { ListRidersQuery, RiderDetails, RidersListResponse } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
+import { EcorideSearchIcon } from '@/icons-barrel';
 
 const riderStatusOptions = [
   { value: 'all', label: 'All riders' },
@@ -66,8 +85,6 @@ export default function RidersPage() {
   });
   const [searchInput, setSearchInput] = useState('');
   const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
-  const statusMenu = useDropdownMenu();
-  const sortMenu = useDropdownMenu();
 
   const ridersQuery = useQuery<RidersListResponse>({
     queryKey: adminQueryKeys.riders.list(query),
@@ -85,9 +102,6 @@ export default function RidersPage() {
 
   const riders = ridersQuery.data?.riders ?? [];
   const totalPages = ridersQuery.data?.totalPages ?? 1;
-  const statusFilterValue = query.isActive === undefined ? 'all' : query.isActive ? 'active' : 'inactive';
-  const statusFilterLabel = riderStatusOptions.find((option) => option.value === statusFilterValue)?.label ?? 'All riders';
-  const sortLabel = riderSortOptions.find((option) => option.value === query.sortBy)?.label ?? 'Newest first';
 
   const pageTotals = useMemo(() => {
     return riders.reduce(
@@ -102,7 +116,7 @@ export default function RidersPage() {
 
   if (ridersQuery.isError) {
     return (
-      <div className="border border-red-200 bg-red-50 p-4">
+      <div className="rounded-lg border border-red-200 bg-red-50 p-4">
         <p className="text-sm text-red-600">Failed to load riders.</p>
       </div>
     );
@@ -111,244 +125,198 @@ export default function RidersPage() {
   return (
     <>
       <div className="space-y-4">
-        <div>
-          <h1 className="ecoride-header">Riders</h1>
-          <p className="text-xs text-gray-600">Consumer accounts with ride counts, spend totals, and enriched ride history.</p>
-        </div>
+        <PageHeader
+          title="Riders"
+          subtitle="Consumer account operations with ride frequency, spend, and lifecycle context."
+        />
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:max-w-4xl">
-          <div className="rounded-2xl border border-gray-200 bg-white px-4 py-4">
-            <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Total Riders</div>
-            <div className="mt-2 text-2xl font-bold text-gray-900">{ridersQuery.data?.totalCount?.toLocaleString() ?? '—'}</div>
-          </div>
-          <div className="rounded-2xl border border-gray-200 bg-white px-4 py-4">
-            <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Rides On Page</div>
-            <div className="mt-2 text-2xl font-bold text-gray-900">{pageTotals.totalRides.toLocaleString()}</div>
-          </div>
-          <div className="rounded-2xl border border-gray-200 bg-white px-4 py-4">
-            <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Spend On Page</div>
-            <div className="mt-2 text-2xl font-bold text-gray-900">{formatMoney(pageTotals.totalSpent)}</div>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-end">
-          <div className="relative flex-1">
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(event) => {
-                const nextValue = event.target.value;
-                setSearchInput(nextValue);
-                setQuery((current) => ({
-                  ...current,
-                  search: nextValue.trim() || undefined,
-                  page: 1,
-                }));
-              }}
-              placeholder="Search riders by name, email, or phone..."
-              className="input rounded-full"
-              style={{ paddingLeft: '2.6rem' }}
-            />
-            <svg className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </div>
-
-          <div className="w-full xl:w-56">
-            <label className="mb-1 block text-xs font-medium text-gray-600">Account Status</label>
-            <SelectorMenu
-              menuRef={statusMenu.menuRef}
-              isOpen={statusMenu.isOpen}
-              selectedLabel={statusFilterLabel}
-              options={riderStatusOptions}
-              onToggle={statusMenu.toggleMenu}
-              onSelect={(value) => {
-                setQuery((current) => ({
-                  ...current,
-                  isActive: value === 'all' ? undefined : value === 'active',
-                  page: 1,
-                }));
-                statusMenu.closeMenu();
-              }}
-              wrapperClassName="w-full"
-            />
-          </div>
-
-          <div className="w-full xl:w-56">
-            <label className="mb-1 block text-xs font-medium text-gray-600">Sort By</label>
-            <SelectorMenu
-              menuRef={sortMenu.menuRef}
-              isOpen={sortMenu.isOpen}
-              selectedLabel={sortLabel}
-              options={riderSortOptions}
-              onToggle={sortMenu.toggleMenu}
-              onSelect={(value) => {
-                const nextSortOrder: Record<string, 'asc' | 'desc'> = {
-                  created_at: 'desc',
-                  name: 'asc',
-                  rides: 'desc',
-                  spent: 'desc',
-                };
-                setQuery((current) => ({
-                  ...current,
-                  sortBy: value as ListRidersQuery['sortBy'],
-                  sortOrder: nextSortOrder[value] ?? 'desc',
-                  page: 1,
-                }));
-                sortMenu.closeMenu();
-              }}
-              wrapperClassName="w-full"
-            />
-          </div>
-        </div>
-
-        {ridersQuery.isLoading ? (
-          <div className="flex h-56 items-center justify-center rounded-2xl border border-gray-200 bg-white">
-            <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-primary-600"></div>
-          </div>
-        ) : riders.length === 0 ? (
-          <div className="rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center text-sm text-gray-500">
-            No riders found for this filter.
-          </div>
-        ) : (
-          <ResponsiveDataSurface
-            className="rounded-2xl border border-gray-200 bg-white"
-            mobile={riders.map((rider) => (
-              <button
-                key={rider.id}
-                type="button"
-                className="admin-mobile-data-card w-full text-left transition-colors hover:bg-gray-50"
-                onClick={() => setSelectedRiderId(rider.id)}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700">
-                      {rider.profilePictureUrl ? (
-                        <img src={rider.profilePictureUrl} alt="" className="h-11 w-11 rounded-full object-cover" />
-                      ) : (
-                        getInitials(rider.fullName)
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-gray-900">{rider.fullName}</p>
-                      <ContactCell
-                        email={rider.email}
-                        phone={rider.phone}
-                        primaryClassName="truncate text-xs text-gray-500"
-                        secondaryClassName="truncate text-xs text-gray-500"
-                        fallbackText="-"
-                      />
-                    </div>
-                  </div>
-                  <span className={getRiderStatusBadge(rider.isActive)}>{rider.isActive ? 'Active' : 'Inactive'}</span>
-                </div>
-
-                <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <p className="admin-mobile-stat-label">Total rides</p>
-                    <p className="admin-mobile-stat-value">{rider.totalRides.toLocaleString()}</p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Total spent</p>
-                    <p className="admin-mobile-stat-value">{formatMoney(rider.totalAmountSpent)}</p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Joined</p>
-                    <p className="admin-mobile-stat-value">{formatDate(rider.createdAt)}</p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Last ride</p>
-                    <p className="admin-mobile-stat-value">{formatDate(rider.lastRideAt, { mode: 'dateTime' })}</p>
-                  </div>
-                </div>
-              </button>
-            ))}
-            desktop={
-              <div className="overflow-x-auto">
-                <table className="min-w-full table-fixed">
-                  <thead className="bg-teal-600/85 text-white">
-                    <tr>
-                      <th className="w-[260px] px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Rider</th>
-                      <th className="w-[220px] px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Contact</th>
-                      <th className="w-[100px] px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Status</th>
-                      <th className="w-[120px] px-4 py-3 text-right text-xs font-semibold uppercase tracking-[0.16em]">Total Rides</th>
-                      <th className="w-[140px] px-4 py-3 text-right text-xs font-semibold uppercase tracking-[0.16em]">Total Spent</th>
-                      <th className="w-[160px] px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Joined</th>
-                      <th className="w-[160px] px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em]">Last Ride</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200">
-                    {riders.map((rider) => (
-                      <tr
-                        key={rider.id}
-                        className="cursor-pointer transition-colors hover:bg-gray-50"
-                        onClick={() => setSelectedRiderId(rider.id)}
-                      >
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700">
-                              {rider.profilePictureUrl ? (
-                                <img src={rider.profilePictureUrl} alt="" className="h-11 w-11 rounded-full object-cover" />
-                              ) : (
-                                getInitials(rider.fullName)
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="truncate text-sm font-semibold text-gray-900">{rider.fullName}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <ContactCell email={rider.email} phone={rider.phone} fallbackText="-" />
-                        </td>
-                        <td className="px-4 py-3 text-xs"><span className={getRiderStatusBadge(rider.isActive)}>{rider.isActive ? 'Active' : 'Inactive'}</span></td>
-                        <td className="px-4 py-3 text-right text-sm text-gray-700">{rider.totalRides.toLocaleString()}</td>
-                        <td className="px-4 py-3 text-right text-sm font-semibold text-gray-900">{formatMoney(rider.totalAmountSpent)}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{formatDate(rider.createdAt, { mode: 'dateTimeWithYear' })}</td>
-                        <td className="px-4 py-3 text-sm text-gray-600">{formatDate(rider.lastRideAt, { mode: 'dateTimeWithYear' })}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            }
+        <MetricsGrid>
+          <MetricCard
+            icon={<PersonOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+            label="Total Riders"
+            value={ridersQuery.data?.totalCount?.toLocaleString() ?? '—'}
+            note="all accounts in current filter scope"
           />
-        )}
+          <MetricCard
+            icon={<ReceiptLongOutlinedIcon sx={{ fontSize: 16 }} />}
+            label="Rides On Page"
+            value={pageTotals.totalRides.toLocaleString()}
+            note="sum of visible riders"
+          />
+          <MetricCard
+            icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
+            label="Spend On Page"
+            value={formatMoney(pageTotals.totalSpent)}
+            note="total rider spend in view"
+          />
+          <MetricCard
+            icon={<PersonOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+            label="Active Riders"
+            value={riders.filter((rider) => rider.isActive).length.toLocaleString()}
+            note="status marked active"
+          />
+        </MetricsGrid>
 
-        <div className="flex items-center justify-between gap-3 text-sm text-gray-600">
-          <div>
-            Page {query.page ?? 1} of {Math.max(totalPages, 1)}
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="rounded-full border border-gray-200 px-4 py-2 disabled:cursor-not-allowed disabled:opacity-40"
-              disabled={(query.page ?? 1) <= 1}
-              onClick={() => setQuery((current) => ({ ...current, page: Math.max((current.page ?? 1) - 1, 1) }))}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              className="rounded-full border border-gray-200 px-4 py-2 disabled:cursor-not-allowed disabled:opacity-40"
-              disabled={(query.page ?? 1) >= totalPages}
-              onClick={() => setQuery((current) => ({ ...current, page: (current.page ?? 1) + 1 }))}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <DataCard>
+          <DataCardHeader>
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_180px_180px]">
+              <div className="relative">
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(event) => {
+                    const nextValue = event.target.value;
+                    setSearchInput(nextValue);
+                    setQuery((current) => ({
+                      ...current,
+                      search: nextValue.trim() || undefined,
+                      page: 1,
+                    }));
+                  }}
+                  placeholder="Search riders by name, email, or phone"
+                className="input-corporate rounded-full"
+                style={{ paddingLeft: '2.6rem' }}
+            />
+            <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              </div>
+
+              <select
+                value={query.isActive === undefined ? 'all' : query.isActive ? 'active' : 'inactive'}
+                onChange={(event) =>
+                  setQuery((current) => ({
+                    ...current,
+                    isActive: event.target.value === 'all' ? undefined : event.target.value === 'active',
+                    page: 1,
+                  }))
+                }
+                className="input-corporate h-9 px-3"
+              >
+                {riderStatusOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={query.sortBy ?? 'created_at'}
+                onChange={(event) => {
+                  const value = (event.target.value || 'created_at') as Exclude<ListRidersQuery['sortBy'], undefined>;
+                  const nextSortOrder: Record<string, 'asc' | 'desc'> = {
+                    created_at: 'desc',
+                    name: 'asc',
+                    rides: 'desc',
+                    spent: 'desc',
+                  };
+                  setQuery((current) => ({
+                    ...current,
+                    sortBy: value,
+                    sortOrder: nextSortOrder[value] ?? 'desc',
+                    page: 1,
+                  }));
+                }}
+                className="input-corporate h-9 px-3"
+              >
+                {riderSortOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </DataCardHeader>
+
+          {ridersQuery.isLoading ? (
+            <div className="flex h-48 items-center justify-center rounded-md border border-border bg-background">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
+            </div>
+          ) : riders.length === 0 ? (
+            <div className="rounded-md border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+              No riders found for this filter.
+            </div>
+          ) : (
+            <TableSurface>
+              <StandardTable>
+                <StandardTableHead>
+                  <tr className="border-b border-border">
+                    <StandardHeadCell className="w-[250px]">Rider</StandardHeadCell>
+                    <StandardHeadCell className="w-[220px]">Contact</StandardHeadCell>
+                    <StandardHeadCell className="w-[120px]">Status</StandardHeadCell>
+                    <StandardHeadCell className="w-[120px] text-right">Total Rides</StandardHeadCell>
+                    <StandardHeadCell className="w-[140px] text-right">Total Spent</StandardHeadCell>
+                    <StandardHeadCell className="w-[160px]">Joined</StandardHeadCell>
+                    <StandardHeadCell className="w-[160px]">Last Ride</StandardHeadCell>
+                    <StandardHeadCell className="w-[80px] text-right">Actions</StandardHeadCell>
+                  </tr>
+                </StandardTableHead>
+                <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                  {riders.map((rider) => (
+                    <tr key={rider.id} className="hover:bg-muted/40">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
+                            {rider.profilePictureUrl ? (
+                              <img src={rider.profilePictureUrl} alt="" className="h-10 w-10 rounded-full object-cover" />
+                            ) : (
+                              getInitials(rider.fullName)
+                            )}
+                          </div>
+                          <div className="min-w-0 truncate text-sm font-medium text-foreground">{rider.fullName}</div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <ContactCell email={rider.email} phone={rider.phone} fallbackText="-" />
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={getRiderStatusBadge(rider.isActive)}>{rider.isActive ? 'Active' : 'Inactive'}</span>
+                      </td>
+                      <td className="px-4 py-3 text-right text-sm text-foreground">{rider.totalRides.toLocaleString()}</td>
+                      <td className="px-4 py-3 text-right text-sm font-semibold text-foreground">{formatMoney(rider.totalAmountSpent)}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{formatDate(rider.createdAt, { mode: 'dateTimeWithYear' })}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{formatDate(rider.lastRideAt, { mode: 'dateTimeWithYear' })}</td>
+                      <td className="px-4 py-3 text-right">
+                        <details className="relative inline-block text-left">
+                          <summary className="admin-icon-button cursor-pointer list-none text-muted-foreground hover:text-foreground">
+                            <MoreVertOutlinedIcon sx={{ fontSize: 16 }} />
+                          </summary>
+                          <div className="absolute right-0 z-20 mt-2 w-40 rounded-md border border-border bg-white dark:bg-slate-950 p-1 shadow-sm">
+                            <button
+                              type="button"
+                              className="block w-full rounded-sm px-3 py-2 text-left text-xs text-foreground hover:bg-muted"
+                              onClick={() => setSelectedRiderId(rider.id)}
+                            >
+                              View Details
+                            </button>
+                          </div>
+                        </details>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </StandardTable>
+            </TableSurface>
+          )}
+
+          <DataPagination
+            page={query.page ?? 1}
+            totalPages={Math.max(totalPages, 1)}
+            canPrev={(query.page ?? 1) > 1}
+            canNext={(query.page ?? 1) < totalPages}
+            onPrev={() => setQuery((current) => ({ ...current, page: Math.max((current.page ?? 1) - 1, 1) }))}
+            onNext={() => setQuery((current) => ({ ...current, page: (current.page ?? 1) + 1 }))}
+          />
+        </DataCard>
       </div>
 
       {selectedRiderId ? (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-gray-900/30 p-0 sm:items-center sm:p-6">
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6">
           <button type="button" className="absolute inset-0" aria-label="Close rider detail" onClick={() => setSelectedRiderId(null)} />
 
-          <div className="relative z-10 flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
-            <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-6 py-5">
+          <div className="relative z-10 flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-t-xl bg-white dark:bg-slate-950 shadow-2xl sm:rounded-xl">
+            <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">{riderDetailQuery.data?.fullName ?? 'Loading rider...'}</h2>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                <h2 className="text-lg font-semibold text-foreground">{riderDetailQuery.data?.fullName ?? 'Loading rider...'}</h2>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span>{formatContactValue(riderDetailQuery.data?.email, '-')}</span>
                   <span>{formatContactValue(riderDetailQuery.data?.phone, '-')}</span>
                   {riderDetailQuery.data ? (
@@ -358,92 +326,92 @@ export default function RidersPage() {
               </div>
               <button
                 type="button"
-                className="rounded-full p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
+                className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 onClick={() => setSelectedRiderId(null)}
                 aria-label="Close rider detail"
               >
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <CloseOutlinedIcon sx={{ fontSize: 18 }} />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto">
               {riderDetailQuery.isLoading ? (
-                <div className="p-6 text-sm text-gray-500">Loading rider detail…</div>
+                <div className="p-6 text-sm text-muted-foreground">Loading rider detail...</div>
               ) : riderDetailQuery.isError ? (
                 <div className="p-6 text-sm text-red-600">Failed to load rider detail.</div>
               ) : riderDetailQuery.data ? (
                 <>
                   <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-4">
-                    <div className="rounded-2xl bg-gray-50 p-4">
-                      <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Total Rides</div>
-                      <div className="mt-2 text-xl font-bold text-gray-900">{riderDetailQuery.data.totalRides.toLocaleString()}</div>
+                    <div className="rounded-lg border border-border bg-muted/40 p-4">
+                      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Total Rides</div>
+                      <div className="mt-2 text-xl font-semibold text-foreground">{riderDetailQuery.data.totalRides.toLocaleString()}</div>
                     </div>
-                    <div className="rounded-2xl bg-gray-50 p-4">
-                      <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Total Spent</div>
-                      <div className="mt-2 text-xl font-bold text-gray-900">{formatMoney(riderDetailQuery.data.totalAmountSpent)}</div>
+                    <div className="rounded-lg border border-border bg-muted/40 p-4">
+                      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Total Spent</div>
+                      <div className="mt-2 text-xl font-semibold text-foreground">{formatMoney(riderDetailQuery.data.totalAmountSpent)}</div>
                     </div>
-                    <div className="rounded-2xl bg-gray-50 p-4">
-                      <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Joined</div>
-                      <div className="mt-2 text-sm font-semibold text-gray-900">{formatDate(riderDetailQuery.data.createdAt, { mode: 'dateTimeWithYear' })}</div>
+                    <div className="rounded-lg border border-border bg-muted/40 p-4">
+                      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Joined</div>
+                      <div className="mt-2 text-sm font-medium text-foreground">{formatDate(riderDetailQuery.data.createdAt, { mode: 'dateTimeWithYear' })}</div>
                     </div>
-                    <div className="rounded-2xl bg-gray-50 p-4">
-                      <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Last Ride</div>
-                      <div className="mt-2 text-sm font-semibold text-gray-900">{formatDate(riderDetailQuery.data.lastRideAt, { mode: 'dateTimeWithYear' })}</div>
+                    <div className="rounded-lg border border-border bg-muted/40 p-4">
+                      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Last Ride</div>
+                      <div className="mt-2 text-sm font-medium text-foreground">{formatDate(riderDetailQuery.data.lastRideAt, { mode: 'dateTimeWithYear' })}</div>
                     </div>
                   </div>
 
                   <div className="px-5 pb-6">
-                    <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">Ride History</h3>
+                    <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ride History</h3>
                     {riderDetailQuery.data.rides.length === 0 ? (
-                      <div className="rounded-2xl border border-gray-100 px-6 py-12 text-center text-sm text-gray-400">No rides found for this rider.</div>
+                      <div className="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">No rides found for this rider.</div>
                     ) : (
-                      <div className="overflow-x-auto rounded-2xl border border-gray-100">
+                      <div className="overflow-x-auto rounded-md border border-border">
                         <table className="min-w-full text-sm">
-                          <thead className="bg-gray-50 text-gray-600">
+                          <thead className="table-head-standard">
                             <tr>
-                              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em]">Ride</th>
-                              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em]">Timeline</th>
-                              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.14em]">Route</th>
-                              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-[0.14em]">Fare</th>
+                              <th>Ride</th>
+                              <th>Timeline</th>
+                              <th>Route</th>
+                              <th className="text-right">Fare</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-gray-100">
+                          <tbody className="divide-y divide-border">
                             {riderDetailQuery.data.rides.map((ride) => (
                               <tr key={ride.rideId} className="align-top">
                                 <td className="px-4 py-4">
                                   <div className="flex items-start gap-3">
                                     {ride.routeSnapshotUrl ? (
-                                      <img src={ride.routeSnapshotUrl} alt="Ride route snapshot" className="h-16 w-16 rounded-2xl border border-gray-200 object-cover" loading="lazy" />
+                                      <img src={ride.routeSnapshotUrl} alt="Ride route snapshot" className="h-16 w-16 rounded-md border border-border object-cover" loading="lazy" />
                                     ) : (
-                                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50 text-[11px] text-gray-400">
+                                      <div className="flex h-16 w-16 items-center justify-center rounded-md border border-dashed border-border bg-muted text-[11px] text-muted-foreground">
                                         No map
                                       </div>
                                     )}
                                     <div className="min-w-0">
                                       <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-sm font-semibold text-gray-900">{formatStatus(ride.rideType)}</span>
+                                        <span className="text-sm font-semibold text-foreground">{formatStatus(ride.rideType)}</span>
                                         <span className={getRideStatusBadge(ride.status)}>{formatStatus(ride.status)}</span>
                                       </div>
-                                      <div className="mt-1 text-xs text-gray-500">{formatStatus(ride.paymentType)}{ride.isCorporateRide ? ' • Corporate' : ''}</div>
-                                      <div className="mt-2 text-xs text-gray-600">Driver: {ride.driverName ?? 'Unassigned'}</div>
+                                      <div className="mt-1 text-xs text-muted-foreground">
+                                        {formatStatus(ride.paymentType)}{ride.isCorporateRide ? ' • Corporate' : ''}
+                                      </div>
+                                      <div className="mt-2 text-xs text-muted-foreground">Driver: {ride.driverName ?? 'Unassigned'}</div>
                                     </div>
                                   </div>
                                 </td>
-                                <td className="px-4 py-4 text-xs text-gray-600">
+                                <td className="px-4 py-4 text-xs text-muted-foreground">
                                   <div>Requested: {formatDate(ride.requestTime, { mode: 'dateTimeWithYear' })}</div>
                                   <div className="mt-1">Started: {formatDate(ride.startedAt, { mode: 'dateTimeWithYear' })}</div>
                                   <div className="mt-1">Ended: {formatDate(ride.completedAt, { mode: 'dateTimeWithYear' })}</div>
-                                  <div className="mt-2 font-medium text-gray-900">{formatDuration(ride.durationSeconds)} • {formatDistance(ride.distanceMeters)}</div>
+                                  <div className="mt-2 font-medium text-foreground">{formatDuration(ride.durationSeconds)} • {formatDistance(ride.distanceMeters)}</div>
                                 </td>
-                                <td className="px-4 py-4 text-xs text-gray-600">
-                                  <div className="max-w-[280px] truncate font-medium text-gray-900">{ride.pickupLabel}</div>
-                                  <div className="mt-1 max-w-[280px] truncate text-gray-500">to {ride.dropoffLabel}</div>
+                                <td className="px-4 py-4 text-xs text-muted-foreground">
+                                  <div className="max-w-[280px] truncate font-medium text-foreground">{ride.pickupLabel}</div>
+                                  <div className="mt-1 max-w-[280px] truncate">to {ride.dropoffLabel}</div>
                                 </td>
                                 <td className="px-4 py-4 text-right text-xs">
-                                  <div className="font-semibold text-gray-900">{formatMoney(ride.actualFare)}</div>
-                                  <div className="mt-1 text-gray-500">Gross {formatMoney(ride.grossFare)}</div>
+                                  <div className="font-semibold text-foreground">{formatMoney(ride.actualFare)}</div>
+                                  <div className="mt-1 text-muted-foreground">Gross {formatMoney(ride.grossFare)}</div>
                                 </td>
                               </tr>
                             ))}

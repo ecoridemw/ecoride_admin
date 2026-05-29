@@ -8,10 +8,24 @@ import { getAdminCalendarRange, getAdminMessages, getCorporateDriverRequests, ge
 import { getPrimaryAdminRole, hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
 import './layout.css';
+import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
+import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
+import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
+import MonetizationOnOutlinedIcon from '@mui/icons-material/MonetizationOnOutlined';
+import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
+import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
+import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
+import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
+import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
+import CommuteOutlinedIcon from '@mui/icons-material/CommuteOutlined';
+import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
+import SettingsSuggestOutlinedIcon from '@mui/icons-material/SettingsSuggestOutlined';
+import MailOutlineOutlinedIcon from '@mui/icons-material/MailOutlineOutlined';
+import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
+import KeyboardDoubleArrowLeftOutlinedIcon from '@mui/icons-material/KeyboardDoubleArrowLeftOutlined';
+import KeyboardDoubleArrowRightOutlinedIcon from '@mui/icons-material/KeyboardDoubleArrowRightOutlined';
 import { 
-  EcorideConfigsIcon, EcorideDashboardIcon, 
-  EcorideFinancesIcon, EcorideRidesIcon,
-  EcorideFleetsIcon, EcorideMenuIcon, EcorideSuperAdminIcon, EcorideCalendarIcon,
+  EcorideMenuIcon,
   EcorideNotificationsActiveIcon, EcorideCloseIcon
 } from '@/icons-barrel';
 
@@ -26,7 +40,7 @@ import {
  * - Pure Red (#FF0000) as the primary functional accent
  */
 
-type NavIcon = string | ElementType<{ className?: string; sx?: { fontSize?: number | string } }>; // Allow either SVG path string or React component for icons
+type NavIcon = ElementType<{ className?: string; sx?: { fontSize?: number | string } }>;
 
 interface NavItem {
   to: string;
@@ -40,14 +54,6 @@ interface NavItem {
 const MESSAGE_BADGE_LIMIT = 200;
 
 function renderNavIcon(icon: NavIcon) {
-  if (typeof icon === 'string') {
-    return (
-      <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={icon} />
-      </svg>
-    );
-  }
-
   const Icon = icon;
   return <Icon sx={{ fontSize: 16 }} className="flex-shrink-0 justify-center items-center" />;
 }
@@ -156,40 +162,40 @@ export default function Layout() {
 
   // Full admin nav items (super_admin and admin)
   const fullAdminNavItems: NavItem[] = [
-    { to: '/', label: 'Dashboard', icon: EcorideDashboardIcon, end: true },
-    { to: '/calendar', label: 'Schedules', icon: EcorideCalendarIcon, badge: weeklyCalendarEventCount },
-    { to: '/pending-approvals', label: 'Pending Approvals', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', badge: pendingApprovalCount },
+    { to: '/', label: 'Dashboard', icon: DashboardOutlinedIcon, end: true },
+    { to: '/calendar', label: 'Schedules', icon: CalendarTodayOutlinedIcon, badge: weeklyCalendarEventCount },
+    { to: '/pending-approvals', label: 'Pending Approvals', icon: HowToRegOutlinedIcon, badge: pendingApprovalCount },
     ...(isAdminTier
       ? [
           {
             to: '/finances',
             label: 'Finances',
-            icon: EcorideFinancesIcon,
+            icon: MonetizationOnOutlinedIcon,
           },
           {
             to: '/rides-activity',
             label: 'Rides Activity',
-            icon: EcorideRidesIcon,
+            icon: LocalTaxiOutlinedIcon,
           },
           {
             to: '/promotions',
             label: 'Promotions',
-            icon: 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z',
+            icon: LocalOfferOutlinedIcon,
           },
         ]
       : []),
-    { to: '/drivers/new', label: 'Register Driver', icon: 'M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z' },
-    { to: '/drivers', label: 'View Drivers', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z', activeOverride: driversNavActive },
-    { to: '/riders', label: 'View Riders', icon: 'M5.121 17.804A9.97 9.97 0 0112 15c2.34 0 4.49.805 6.189 2.153M15 11a3 3 0 11-6 0 3 3 0 016 0zm6 1a9 9 0 11-18 0 9 9 0 0118 0z', activeOverride: ridersNavActive },
-    { to: '/vehicle-requests', label: 'Vehicle Requests', icon: EcorideRidesIcon, badge: pendingVehicleRequestCount },
-    { to: '/fleets', label: 'Fleets', icon: EcorideFleetsIcon },
-    { to: '/corporate', label: 'Corporate', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
+    { to: '/drivers/new', label: 'Register Driver', icon: PersonAddAltOutlinedIcon },
+    { to: '/drivers', label: 'View Drivers', icon: GroupOutlinedIcon, activeOverride: driversNavActive },
+    { to: '/riders', label: 'View Riders', icon: GroupOutlinedIcon, activeOverride: ridersNavActive },
+    { to: '/vehicle-requests', label: 'Vehicle Requests', icon: BadgeOutlinedIcon, badge: pendingVehicleRequestCount },
+    { to: '/fleets', label: 'Fleets', icon: CommuteOutlinedIcon },
+    { to: '/corporate', label: 'Corporate', icon: BusinessOutlinedIcon },
     ...(isSuperAdmin
       ? [
           {
             to: '/super-admin',
             label: 'Super Admin',
-            icon: EcorideSuperAdminIcon,
+            icon: ShieldOutlinedIcon,
             activeOverride: superAdminNavActive,
           },
         ]
@@ -199,12 +205,12 @@ export default function Layout() {
           {
             to: '/system-configs',
             label: 'System Configs',
-            icon: EcorideConfigsIcon,
+            icon: SettingsSuggestOutlinedIcon,
           },
           {
             to: '/messages',
             label: 'Messages',
-            icon: 'M8 10h8m-8 4h6m-9 7h14a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z',
+            icon: MailOutlineOutlinedIcon,
             badge: unifiedUnreadCount,
           },
         ]
@@ -213,19 +219,19 @@ export default function Layout() {
 
   // Corporate admin nav items (restricted view)
   const corporateAdminNavItems: NavItem[] = [
-    { to: '/', label: 'Dashboard', icon: EcorideDashboardIcon, end: true },
-    { to: '/company-rides', label: 'Ride History', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01' },
-    { to: '/company-employees', label: 'Employees', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
-    { to: '/company-drivers', label: 'Our Drivers', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
-    { to: '/messages', label: 'Messages', icon: 'M8 10h8m-8 4h6m-9 7h14a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z', badge: unifiedUnreadCount },
+    { to: '/', label: 'Dashboard', icon: DashboardOutlinedIcon, end: true },
+    { to: '/company-rides', label: 'Ride History', icon: LocalTaxiOutlinedIcon },
+    { to: '/company-employees', label: 'Employees', icon: GroupOutlinedIcon },
+    { to: '/company-drivers', label: 'Our Drivers', icon: BadgeOutlinedIcon },
+    { to: '/messages', label: 'Messages', icon: MailOutlineOutlinedIcon, badge: unifiedUnreadCount },
   ];
 
   // Fleet manager nav items (restricted view)
   const fleetManagerNavItems: NavItem[] = [
-    { to: '/', label: 'Dashboard', icon: EcorideDashboardIcon, end: true },
-    { to: '/drivers', label: 'Fleet Drivers', icon: EcorideRidesIcon, activeOverride: driversNavActive },
-    { to: '/vehicle-requests', label: 'Vehicle Requests', icon: EcorideRidesIcon, badge: pendingVehicleRequestCount },
-    { to: '/messages', label: 'Messages', icon: 'M8 10h8m-8 4h6m-9 7h14a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z', badge: unifiedUnreadCount },
+    { to: '/', label: 'Dashboard', icon: DashboardOutlinedIcon, end: true },
+    { to: '/drivers', label: 'Fleet Drivers', icon: GroupOutlinedIcon, activeOverride: driversNavActive },
+    { to: '/vehicle-requests', label: 'Vehicle Requests', icon: BadgeOutlinedIcon, badge: pendingVehicleRequestCount },
+    { to: '/messages', label: 'Messages', icon: MailOutlineOutlinedIcon, badge: unifiedUnreadCount },
   ];
 
   // Select nav items based on role
@@ -247,7 +253,7 @@ export default function Layout() {
 
   return (
     // Overall container with background and padding
-    <div className="flex h-[100dvh] overflow-hidden bg-transparent lg:gap-6 lg:p-6">
+    <div className="flex h-[100dvh] overflow-hidden bg-background">
       {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div 
@@ -258,14 +264,13 @@ export default function Layout() {
 
       {/* Left Sidebar - Desktop persistent, Mobile sliding */}
       <aside 
-        className={`
+          className={`
           fixed inset-y-0 left-0 z-[1300] flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden
           w-64 ${sidebarCollapsed ? 'lg:w-16' : 'lg:w-64'}
-          admin-header-bg text-white
+          admin-header-bg text-foreground
           lg:static lg:z-auto lg:h-full
           transform transition-all duration-200 ease-in-out
-          lg:rounded-[28px] lg:overflow-hidden lg:border lg:border-white/10
-          lg:shadow-[0_32px_90px_-56px_rgba(15,23,42,0.82)]
+          lg:overflow-hidden lg:border-r lg:border-border
           ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         `}
       >
@@ -276,17 +281,15 @@ export default function Layout() {
               <div className="h-8 w-8 flex items-center justify-center flex-shrink-0">
                 <img src="/ecoride.svg" alt="Ecoride" className="h-8 w-8 object-contain" />
               </div>
-              <span className="font-bold text-sm tracking-wide">ECORIDE ADMIN</span>
+              <span className="font-semibold text-sm tracking-wide">ECORIDE ADMIN</span>
             </div>
           )}
           <button
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="p-1 rounded-[16px] hover:bg-white/10 hidden lg:block"
+            className="hidden rounded-md p-1 hover:bg-muted lg:block"
             title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={sidebarCollapsed ? 'M13 5l7 7-7 7M5 5l7 7-7 7' : 'M11 19l-7-7 7-7m8 14l-7-7 7-7'} />
-            </svg>
+            {sidebarCollapsed ? <KeyboardDoubleArrowRightOutlinedIcon sx={{ fontSize: 20 }} /> : <KeyboardDoubleArrowLeftOutlinedIcon sx={{ fontSize: 20 }} />}
           </button>
         </div>
 
@@ -308,6 +311,7 @@ export default function Layout() {
               to={item.to}
               end={item.end}
               collapsed={sidebarCollapsed}
+              badge={item.badge}
               activeOverride={item.activeOverride}
               onClick={() => setMobileMenuOpen(false)}
             >
@@ -318,25 +322,14 @@ export default function Layout() {
                   {item.badge !== undefined && (
                     <span 
                       className={`
-                        min-w-[20px] h-5 w-5 flex items-center justify-center rounded-full
-                        text-sm font-bold text-white
-                        ${item.badge > 0 ? 'bg-green-500' : 'bg-green-500'}
+                        min-w-[20px] h-5 w-5 flex items-center justify-center rounded-md
+                        text-[10px] font-semibold text-white
+                        ${item.badge > 0 ? 'bg-teal-600' : 'bg-teal-600'}
                       `}
                     >
                       {item.badge}
                     </span>
                   )}
-                </span>
-              )}
-              {sidebarCollapsed && item.badge !== undefined && item.badge > 0 && (
-                <span 
-                  className={`
-                    min-w-[20px] h-5 w-5 topflex items-center justify-center rounded-full
-                    text-sm font-bold text-white
-                    ${item.badge > 0 ? 'bg-green-500' : 'bg-green-500'}
-                  `}
-                >
-                  {item.badge}
                 </span>
               )}
             </SidebarNavLink>
@@ -350,15 +343,15 @@ export default function Layout() {
               setMobileMenuOpen(false);
               navigate('/account');
             }}
-            className={`w-full flex items-center gap-3 rounded-full transition-colors ${
+            className={`w-full flex items-center gap-3 rounded-md border border-transparent transition-colors ${
               accountNavActive
-                ? 'bg-teal-600/80 text-white shadow-[0_18px_40px_-26px_rgba(0,128,128,0.85)]'
-                : 'hover:bg-white/10 text-white/90 hover:text-white'
+                ? 'bg-teal-300 text-slate-900 border-teal-300'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             } ${sidebarCollapsed ? 'justify-center p-2' : 'px-4 py-3'}`}
             title="Account settings"
           >
             {/* Picture or initials */}
-            <div className={`${sidebarCollapsed ? 'w-8 h-8' : 'w-8 h-8'} bg-gray-700 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden`}>
+            <div className={`${sidebarCollapsed ? 'w-8 h-8' : 'w-8 h-8'} bg-muted rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden`}>
               {user?.profilePictureUrl ? (
                 <img src={user.profilePictureUrl} alt="" className="h-full w-full object-cover" />
               ) : (
@@ -372,7 +365,7 @@ export default function Layout() {
                 <div className="text-xs sm:text-sm lg:text-sm font-medium truncate">
                   {user?.firstName} {user?.lastName}
                 </div>
-                <div className={`text-xs ${accountNavActive ? 'text-white/60' : 'text-gray-400'} truncate`}>{user?.email}</div>
+                <div className={`text-xs ${accountNavActive ? 'text-muted-foreground' : 'text-muted-foreground'} truncate`}>{user?.email}</div>
               </div>
             )}
           </button>
@@ -380,17 +373,17 @@ export default function Layout() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:rounded-[28px] lg:border lg:border-white/60 lg:bg-white/55 lg:backdrop-blur-sm lg:shadow-[0_32px_90px_-60px_rgba(15,23,42,0.38)]">
+      <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
         <div className="pointer-events-none absolute right-4 top-4 z-20 hidden lg:block">
           <button
             type="button"
             onClick={() => setIsNotificationCenterOpen((current) => !current)}
-            className="pointer-events-auto relative flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-white/85 text-slate-700 shadow-[0_16px_40px_-24px_rgba(15,23,42,0.45)] backdrop-blur-sm transition hover:bg-white"
+            className="pointer-events-auto relative flex h-10 w-10 items-center justify-center rounded-md border border-border bg-background text-foreground shadow-sm transition hover:bg-muted"
             aria-label="Open notification center"
           >
             <EcorideNotificationsActiveIcon sx={{ fontSize: 22 }} />
             {unifiedUnreadCount > 0 ? (
-              <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-teal-600 px-1.5 text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1.5 text-[10px] font-semibold text-white">
                 {unifiedUnreadCount > 99 ? '99+' : unifiedUnreadCount}
               </span>
             ) : null}
@@ -398,24 +391,24 @@ export default function Layout() {
         </div>
 
         {/* Mobile Header */}
-        <header className="flex h-16 shrink-0 items-center justify-between px-4 admin-header-bg backdrop-blur-sm lg:hidden">
+        <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-4 lg:hidden">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="p-1 rounded-[32px] hover:bg-red-600/70"
+            className="rounded-md p-1 hover:bg-muted"
             aria-label="Open menu"
           >
-            <EcorideMenuIcon sx={{ fontSize: 32, color: 'white' }} />
+            <EcorideMenuIcon sx={{ fontSize: 28 }} />
           </button>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setIsNotificationCenterOpen((current) => !current)}
-              className="relative rounded-full p-2 text-white hover:bg-white/10"
+              className="relative rounded-md p-2 hover:bg-muted"
               aria-label="Open notification center"
             >
-              <EcorideNotificationsActiveIcon sx={{ fontSize: 28, color: 'white' }} />
+              <EcorideNotificationsActiveIcon sx={{ fontSize: 24 }} />
               {unifiedUnreadCount > 0 ? (
-                <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-teal-500 px-1.5 text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1.5 text-[10px] font-semibold text-white">
                   {unifiedUnreadCount > 99 ? '99+' : unifiedUnreadCount}
                 </span>
               ) : null}
@@ -427,7 +420,7 @@ export default function Layout() {
               title="Account"
             >
               {/* Picture or initials */}
-              <div className={`${sidebarCollapsed ? 'w-8 h-8' : 'w-8 h-8'} bg-gray-700 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden`}>
+              <div className={`${sidebarCollapsed ? 'w-8 h-8' : 'w-8 h-8'} bg-muted rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden`}>
                 {user?.profilePictureUrl ? (
                   <img src={user.profilePictureUrl} alt="" className="h-auto w-auto object-fill" />
                 ) : (
@@ -459,7 +452,7 @@ export default function Layout() {
         ) : null}
 
         {/* Page Content */}
-        <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-4 lg:rounded-[28px] lg:p-6">
+        <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-4 lg:p-6">
           <div className="min-w-0 max-w-full">
             <div key={pageTransitionKey} className="admin-page-transition">
               <Outlet />
@@ -487,20 +480,20 @@ function NotificationCenterPanel({
   onClear: () => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-[24px] border border-white/70 bg-white/95 shadow-[0_24px_80px_-42px_rgba(15,23,42,0.55)] backdrop-blur-sm">
-      <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-4">
+    <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+      <div className="flex items-center justify-between border-b border-border px-4 py-4">
         <div>
           <p className="text-sm font-semibold text-slate-900">Admin Notifications</p>
           <p className="text-xs text-slate-500">{unreadCount} unread</p>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={onMarkAllRead} className="text-xs font-semibold text-teal-700 hover:text-teal-900">
+          <button type="button" onClick={onMarkAllRead} className="text-xs font-semibold text-primary hover:opacity-80">
             Mark all read
           </button>
-          <button type="button" onClick={onClear} className="text-xs font-semibold text-slate-500 hover:text-slate-800">
+          <button type="button" onClick={onClear} className="text-xs font-semibold text-muted-foreground hover:text-foreground">
             Clear
           </button>
-          <button type="button" onClick={onClose} className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close notification center">
+          <button type="button" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Close notification center">
             <EcorideCloseIcon sx={{ fontSize: 18 }} />
           </button>
         </div>
@@ -513,20 +506,20 @@ function NotificationCenterPanel({
             <p className="mt-1 text-xs text-slate-500">Live admin activity will appear here.</p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-200/80">
+          <div className="divide-y divide-border">
             {notifications.map((notification) => (
               <button
                 key={notification.id}
                 type="button"
                 onClick={() => onSelect(notification)}
-                className={`flex w-full flex-col gap-2 px-4 py-4 text-left transition hover:bg-slate-50 ${notification.isRead ? 'bg-white' : 'bg-teal-50/60'}`}
+                className={`flex w-full flex-col gap-2 px-4 py-4 text-left transition hover:bg-muted ${notification.isRead ? 'bg-card' : 'bg-muted/40'}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-slate-900">{notification.title}</p>
                     <p className="mt-1 text-xs text-slate-500">{formatNotificationTimestamp(notification.createdAt)}</p>
                   </div>
-                  {!notification.isRead ? <span className="mt-1 h-2.5 w-2.5 rounded-full bg-teal-600" /> : null}
+                  {!notification.isRead ? <span className="mt-1 h-2.5 w-2.5 rounded-full bg-primary" /> : null}
                 </div>
                 <p className="text-sm leading-5 text-slate-600">{notification.message}</p>
               </button>
@@ -548,6 +541,7 @@ function SidebarNavLink({
   end,
   children,
   collapsed,
+  badge,
   activeOverride,
   onClick,
 }: {
@@ -555,6 +549,7 @@ function SidebarNavLink({
   end?: boolean;
   children: ReactNode;
   collapsed: boolean;
+  badge?: number;
   activeOverride?: boolean;
   onClick?: () => void;
 }) {
@@ -567,16 +562,21 @@ function SidebarNavLink({
       className={({ isActive }) => {
         const computedIsActive = activeOverride ?? isActive;
         return `
-          relative mx-3 flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-[18px] transition-colors
+          relative mx-3 flex items-center gap-3 rounded-md border border-transparent px-4 py-2.5 text-sm font-medium transition-colors
           ${collapsed ? 'justify-center px-2' : ''}
           ${computedIsActive 
-            ? 'bg-teal-600/80 text-white shadow-[0_18px_40px_-26px_rgba(0,128,128,0.85)]' 
-            : 'text-white/90 hover:bg-white/10 hover:text-white'
+            ? 'bg-teal-300 text-slate-900 border-teal-300' 
+            : 'text-muted-foreground hover:bg-muted hover:text-foreground'
           }
         `;
       }}
     >
       {children}
+      {collapsed && badge !== undefined && badge > 0 ? (
+        <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1 text-[10px] font-semibold text-white">
+          {badge > 99 ? '99+' : badge}
+        </span>
+      ) : null}
     </NavLink>
   );
 }

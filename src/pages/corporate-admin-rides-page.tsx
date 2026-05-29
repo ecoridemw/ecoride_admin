@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getCorporateAdminRides, getCorporateAdminDashboard } from '../api';
-import { DateInputField, ResponsiveDataSurface, SelectorMenu } from '../components';
+import { DateInputField, PageHeader, ResponsiveDataSurface, SelectorMenu } from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { CorporateRideHistoryItem, CorporateRideHistoryQuery } from '../types';
 import { formatDate, formatMK, formatStatus } from '../utils/formatters';
@@ -66,8 +66,10 @@ export default function CorporateAdminRidesPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="ecoride-header">Ride History</h1>
-        <p className="text-sm text-gray-600">{dashboard?.companyName || 'Your company'}'s ride activity</p>
+        <PageHeader
+          title="Ride History"
+          subtitle={`${dashboard?.companyName || 'Your company'}'s ride activity`}
+        />
       </div>
 
       {/* Summary Stats */}

@@ -19,9 +19,10 @@ import {
   getSystemConfigurations,
   setPaymentProviderActive,
 } from '../api';
-import { DateInputField, ResponsiveDataSurface, ScrollableTabNav, SelectorMenu, type ScrollableTabNavItem } from '../components';
+import { DateInputField, PageHeader, ResponsiveDataSurface, RowActionsMenu, ScrollableTabNav, SelectorMenu, type ScrollableTabNavItem } from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { adminQueryKeys } from '../utils/admin-query';
+import { EcorideAddIcon } from '@/icons-barrel';
 
 type TabType = 'configs' | 'pricing' | 'mobile_money';
 type ChangelogTarget = { type: 'config'; key: string; title: string } | { type: 'pricing'; id: string; title: string };
@@ -469,10 +470,10 @@ export default function SystemConfigsPage() {
   return (
     <div className="p-0">
       <div className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="ecoride-header">System Configurations</h1>
-          <p className="text-xs text-gray-600">Manage system-wide settings and pricing rules</p>
-        </div>
+        <PageHeader
+          title="System Configurations"
+          subtitle="Manage system-wide settings and pricing rules."
+        />
         <div className="flex flex-col items-end gap-3">
         </div>
       </div>
@@ -517,9 +518,7 @@ export default function SystemConfigsPage() {
               }}
               className="btn-blue inline-flex items-center gap-2 px-4 h-8 text-xs font-semibold"
             >
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
+              <EcorideAddIcon sx={{ fontSize: 18 }} />
               Add Configuration
             </button>
             {/* Confirmations */}
@@ -571,52 +570,41 @@ export default function SystemConfigsPage() {
 
                   {config.description ? <p className="mt-3 text-xs text-gray-500">{config.description}</p> : null}
 
-                  <div className="mt-4 flex items-center justify-end gap-2 border-t border-gray-100 pt-3">
-                    <button
-                      onClick={() => setChangelogTarget({ type: 'config', key: config.key, title: config.key })}
-                      className="admin-icon-button text-gray-600 hover:text-gray-900"
-                      title="Changelog"
-                    >
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    </button>
-                    <button
-                      onClick={() => {
-                        setEditingConfig(config);
-                        setConfigForm({
-                          key: config.key,
-                          value: config.value,
-                          description: config.description,
-                          dataType: config.dataType,
-                          isActive: config.isActive,
-                        });
-                        setIsConfigModalOpen(true);
-                      }}
-                      className="admin-icon-button text-blue-600 hover:text-blue-900"
-                      title="Edit"
-                    >
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                    </button>
-                    <button
-                      onClick={() => handleStageConfigDelete(config)}
-                      className="admin-icon-button text-red-600 hover:text-red-900"
-                      title="Stage Delete"
-                    >
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
+                  <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
+                    <RowActionsMenu
+                      items={[
+                        {
+                          label: 'Changelog',
+                          onSelect: () => setChangelogTarget({ type: 'config', key: config.key, title: config.key }),
+                        },
+                        {
+                          label: 'Edit',
+                          onSelect: () => {
+                            setEditingConfig(config);
+                            setConfigForm({
+                              key: config.key,
+                              value: config.value,
+                              description: config.description,
+                              dataType: config.dataType,
+                              isActive: config.isActive,
+                            });
+                            setIsConfigModalOpen(true);
+                          },
+                        },
+                        {
+                          label: 'Stage Delete',
+                          tone: 'danger',
+                          onSelect: () => handleStageConfigDelete(config),
+                        },
+                      ]}
+                    />
                   </div>
                 </div>
               ))}
               desktop={
                 <div className="overflow-x-auto">
                   <table className="min-w-full rounded-lg">
-                    <thead className="bg-teal-600/80 text-white">
+                    <thead className="table-head-standard">
                       <tr>
                         <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Key</th>
                         <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Value</th>
@@ -625,7 +613,7 @@ export default function SystemConfigsPage() {
                         <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-[0.16em]">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200 bg-white">
+                    <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                       {displayConfigs.map((config) => (
                         <tr key={config.id}>
                           <td className="p-4 whitespace-nowrap text-xs font-medium text-gray-900">{config.key}</td>
@@ -644,41 +632,34 @@ export default function SystemConfigsPage() {
                               ) : null}
                             </div>
                           </td>
-                          <td className="flex justify-end gap-4 whitespace-nowrap p-4 text-right text-xs font-semibold">
-                            <button
-                              onClick={() => setChangelogTarget({ type: 'config', key: config.key, title: config.key })}
-                              className="text-gray-600 hover:text-gray-900"
-                              title="Changelog"
-                            >
-                              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                              </svg>
-                            </button>
-                            <button
-                              onClick={() => {
-                                setEditingConfig(config);
-                                setConfigForm({
-                                  key: config.key,
-                                  value: config.value,
-                                  description: config.description,
-                                  dataType: config.dataType,
-                                  isActive: config.isActive,
-                                });
-                                setIsConfigModalOpen(true);
-                              }}
-                              className="text-blue-600 hover:text-blue-900"
-                              title="Edit"
-                            >
-                              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                              </svg>
-                            </button>
-                            <button onClick={() => handleStageConfigDelete(config)} className="text-red-600 hover:text-red-900" title="Stage Delete">
-                              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                              </svg>
-                            </button>
+                          <td className="whitespace-nowrap p-4 text-right text-xs font-semibold">
+                            <RowActionsMenu
+                              items={[
+                                {
+                                  label: 'Changelog',
+                                  onSelect: () => setChangelogTarget({ type: 'config', key: config.key, title: config.key }),
+                                },
+                                {
+                                  label: 'Edit',
+                                  onSelect: () => {
+                                    setEditingConfig(config);
+                                    setConfigForm({
+                                      key: config.key,
+                                      value: config.value,
+                                      description: config.description,
+                                      dataType: config.dataType,
+                                      isActive: config.isActive,
+                                    });
+                                    setIsConfigModalOpen(true);
+                                  },
+                                },
+                                {
+                                  label: 'Stage Delete',
+                                  tone: 'danger',
+                                  onSelect: () => handleStageConfigDelete(config),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       ))}
@@ -701,9 +682,7 @@ export default function SystemConfigsPage() {
               }}
               className="btn-blue inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
             >
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
+              <EcorideAddIcon sx={{ fontSize: 18 }} />
               Add Pricing Rule
             </button>
 
@@ -723,14 +702,14 @@ export default function SystemConfigsPage() {
           {pricingLoading ? (
             <p>Loading pricing rules...</p>
           ) : !displayPricingRules.length ? (
-            <div className="rounded-lg bg-white p-8 text-center shadow">
+            <div className="admin-panel p-8 text-center">
               <p className="text-gray-500">No pricing rules configured yet.</p>
               <p className="mt-1 text-xs text-gray-400">Add a pricing rule to set base fare, per km rate, etc.</p>
             </div>
           ) : (
             <div className="space-y-4">
               {displayPricingRules.map((rule) => (
-                <div key={rule.id} className={`rounded-lg border-l-4 bg-white p-5 shadow ${rule.isActive ? 'border-green-500' : 'border-gray-300'}`}>
+                <div key={rule.id} className={`admin-panel border-l-4 p-5 ${rule.isActive ? 'border-green-500' : 'border-gray-300'}`}>
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <h3 className="text-sm font-semibold text-gray-900">{RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}</h3>
@@ -743,51 +722,50 @@ export default function SystemConfigsPage() {
                         </span>
                       ) : null}
                     </div>
-                    <div className="flex items-center gap-4">
-                      {!rule.id.startsWith('create:') ? (
-                        <button
-                          onClick={() => setChangelogTarget({ type: 'pricing', id: rule.id, title: RIDE_TYPE_LABELS[rule.rideType] || rule.rideType })}
-                          className="text-gray-600 hover:text-gray-900 text-sm font-medium"
-                        >
-                          Changelog
-                        </button>
-                      ) : null}
-                      <button
-                        onClick={() => {
-                          setEditingRule(rule as PricingRule);
-                          setPricingForm({
-                            rideType: rule.rideType,
-                            baseFare: rule.baseFare,
-                            perKmRate: rule.perKmRate,
-                            perMinuteRate: rule.perMinuteRate,
-                            minimumFare: rule.minimumFare,
-                            surgeMultiplier: rule.surgeMultiplier,
-                            luxuryMarkupPercent: rule.luxuryMarkupPercent,
-                            isActive: rule.isActive,
-                            effectiveFrom: rule.effectiveFrom ? rule.effectiveFrom.split('T')[0] : null,
-                            effectiveUntil: rule.effectiveUntil ? rule.effectiveUntil.split('T')[0] : null,
-                          });
-                          setIsPricingModalOpen(true);
-                        }}
-                        className="text-sm font-medium text-indigo-600 hover:text-indigo-900"
-                      >
-                        Edit
-                      </button>
-                      <button onClick={() => handleStagePricingDelete(rule as PricingRule)} className="text-sm font-medium text-red-600 hover:text-red-900">
-                        Delete
-                      </button>
+                    <div>
+                      <RowActionsMenu
+                        items={[
+                          ...(!rule.id.startsWith('create:')
+                            ? [{ label: 'Changelog', onSelect: () => setChangelogTarget({ type: 'pricing', id: rule.id, title: RIDE_TYPE_LABELS[rule.rideType] || rule.rideType }) }]
+                            : []),
+                          {
+                            label: 'Edit',
+                            onSelect: () => {
+                              setEditingRule(rule as PricingRule);
+                              setPricingForm({
+                                rideType: rule.rideType,
+                                baseFare: rule.baseFare,
+                                perKmRate: rule.perKmRate,
+                                perMinuteRate: rule.perMinuteRate,
+                                minimumFare: rule.minimumFare,
+                                surgeMultiplier: rule.surgeMultiplier,
+                                luxuryMarkupPercent: rule.luxuryMarkupPercent,
+                                isActive: rule.isActive,
+                                effectiveFrom: rule.effectiveFrom ? rule.effectiveFrom.split('T')[0] : null,
+                                effectiveUntil: rule.effectiveUntil ? rule.effectiveUntil.split('T')[0] : null,
+                              });
+                              setIsPricingModalOpen(true);
+                            },
+                          },
+                          {
+                            label: 'Delete',
+                            tone: 'danger',
+                            onSelect: () => handleStagePricingDelete(rule as PricingRule),
+                          },
+                        ]}
+                      />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                    <div className="rounded-lg bg-gray-50 p-3"><p className="text-xs uppercase tracking-wide text-gray-500">Base Fare</p><p className="text-sm font-bold text-gray-900">MWK {rule.baseFare.toLocaleString()}</p></div>
-                    <div className="rounded-lg bg-gray-50 p-3"><p className="text-xs uppercase tracking-wide text-gray-500">Per Km Rate</p><p className="text-sm font-bold text-gray-900">MWK {rule.perKmRate.toLocaleString()}</p></div>
-                    <div className="rounded-lg bg-gray-50 p-3"><p className="text-xs uppercase tracking-wide text-gray-500">Per Minute Rate</p><p className="text-sm font-bold text-gray-900">MWK {rule.perMinuteRate.toLocaleString()}</p></div>
-                    <div className="rounded-lg bg-gray-50 p-3"><p className="text-xs uppercase tracking-wide text-gray-500">Minimum Fare</p><p className="text-sm font-bold text-gray-900">MWK {rule.minimumFare.toLocaleString()}</p></div>
-                    <div className="rounded-lg bg-gray-50 p-3"><p className="text-xs uppercase tracking-wide text-gray-500">Surge Multiplier</p><p className="text-sm font-bold text-gray-900">{rule.surgeMultiplier}x</p></div>
-                    <div className="rounded-lg bg-gray-50 p-3"><p className="text-xs uppercase tracking-wide text-gray-500">Luxury Markup</p><p className="text-sm font-bold text-gray-900">{rule.luxuryMarkupPercent}%</p></div>
-                    <div className="rounded-lg bg-gray-50 p-3"><p className="text-xs uppercase tracking-wide text-gray-500">Effective From</p><p className="text-sm font-medium text-gray-900">{new Date(rule.effectiveFrom).toLocaleDateString()}</p></div>
-                    <div className="rounded-lg bg-gray-50 p-3"><p className="text-xs uppercase tracking-wide text-gray-500">Effective Until</p><p className="text-sm font-medium text-gray-900">{rule.effectiveUntil ? new Date(rule.effectiveUntil).toLocaleDateString() : 'No end date'}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Base Fare</p><p className="text-sm font-bold text-foreground">MWK {rule.baseFare.toLocaleString()}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Per Km Rate</p><p className="text-sm font-bold text-foreground">MWK {rule.perKmRate.toLocaleString()}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Per Minute Rate</p><p className="text-sm font-bold text-foreground">MWK {rule.perMinuteRate.toLocaleString()}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Minimum Fare</p><p className="text-sm font-bold text-foreground">MWK {rule.minimumFare.toLocaleString()}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Surge Multiplier</p><p className="text-sm font-bold text-foreground">{rule.surgeMultiplier}x</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Luxury Markup</p><p className="text-sm font-bold text-foreground">{rule.luxuryMarkupPercent}%</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Effective From</p><p className="text-sm font-medium text-foreground">{new Date(rule.effectiveFrom).toLocaleDateString()}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Effective Until</p><p className="text-sm font-medium text-foreground">{rule.effectiveUntil ? new Date(rule.effectiveUntil).toLocaleDateString() : 'No end date'}</p></div>
                   </div>
 
                   <p className="mt-3 text-xs text-gray-400">Last updated: {new Date(rule.updatedAt).toLocaleString()}</p>
@@ -805,9 +783,9 @@ export default function SystemConfigsPage() {
             <p className="mt-0 text-xs text-gray-500">Enable or disable supported mobile money operators used for rider payments and collections.</p>
           </div>
 
-          <div className="border-none rounded-[8px]">
-            <div className="flex items-center justify-between bg-teal-600/80 px-4 py-2">
-              <div className="text-xs font-semibold uppercase tracking-[0.16em] text-white">Provider Activation</div>
+          <div className="admin-table-shell">
+            <div className="table-head-standard flex items-center justify-between px-4 py-2">
+              <div className="text-xs font-semibold uppercase tracking-[0.16em]">Provider Activation</div>
               {toggleProviderMutation.isPending ? <div className="text-xs text-gray-500">Updating…</div> : null}
             </div>
 
@@ -816,7 +794,7 @@ export default function SystemConfigsPage() {
             ) : !paymentProviders.length ? (
               <div className="p-8 text-center"><p className="text-sm text-gray-500">No mobile money providers found.</p></div>
             ) : (
-              <div className="divide-y divide-gray-100">
+              <div className="divide-y divide-border bg-white dark:bg-slate-950">
                 {paymentProviders.map((provider) => (
                   <div key={provider.code} className="flex items-center justify-between gap-4 p-4">
                     <div className="min-w-0">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { PageHeader } from '../components';
 import OtpCodeInput, { OTP_LENGTH, formatOtpCountdown } from '../components/otp-code-input';
 import { useAuth } from '../context/auth-context';
 import type { AdminLoginChallenge } from '../types';
@@ -267,7 +268,7 @@ export default function LoginPage() {
 
             <div className="border border-white/70 bg-white/95 rounded-[28px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
               <div className="text-center mb-6">
-                <h1 className="ecoride-header">Admin Portal</h1>
+                <PageHeader title="Admin Portal" />
                 {loginChallenge ? (
                   <div className="space-y-2">
                     <p className="text-gray-600 pb-2">

@@ -40,7 +40,7 @@ export function DateInputField({
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={joinClasses('input !text-xs min-w-0 max-w-full', inputClassName)}
+        className={joinClasses('input-corporate !text-xs min-w-0 max-w-full', inputClassName)}
       />
       {helperText ? <span className="mt-1 block text-xs text-gray-500">{helperText}</span> : null}
     </label>
@@ -90,7 +90,7 @@ export function SplitDateTimeField({
           type="date"
           value={dateValue}
           onChange={(event) => onDateChange(event.target.value)}
-          className={joinClasses('input !text-xs min-w-0 max-w-full', dateInputClassName)}
+          className={joinClasses('input-corporate !text-xs min-w-0 max-w-full', dateInputClassName)}
         />
         <input
           {...timeInputProps}
@@ -98,7 +98,7 @@ export function SplitDateTimeField({
           type="time"
           value={timeValue}
           onChange={(event) => onTimeChange(event.target.value)}
-          className={joinClasses('input !text-xs min-w-0 max-w-full', timeInputClassName)}
+          className={joinClasses('input-corporate !text-xs min-w-0 max-w-full', timeInputClassName)}
         />
       </div>
       {helperText ? <p className="mt-1 text-xs text-gray-500">{helperText}</p> : null}

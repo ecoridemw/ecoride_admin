@@ -10,6 +10,7 @@ import {
   updateAdminMe,
   uploadAdminMyProfilePicture,
 } from '../api';
+import { PageHeader } from '../components';
 import OtpCodeInput, { formatOtpCountdown } from '../components/otp-code-input';
 import { useAuth } from '../context/auth-context';
 import type { User } from '../types';
@@ -506,10 +507,10 @@ export default function AccountSettingsPage() {
     <div>
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
-          <h1 className="ecoride-header">Account Settings</h1>
-          <p className="text-xs text-gray-600">
-            Manage your account, password, and privacy preferences.
-          </p>
+          <PageHeader
+            title="Account Settings"
+            subtitle="Manage your account, password, and privacy preferences."
+          />
         </div>
         <button type="button" className="btn-secondary flex items-center gap-2" onClick={() => navigate(-1)}>
           <EcorideBackButtonIcon sx={{ fontSize: 20 }} />

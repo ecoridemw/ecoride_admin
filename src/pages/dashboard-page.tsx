@@ -16,6 +16,7 @@ import {
 import { adminCancelRide, adminReassignRide, getCharts, getGrowthFinance, getLiveRides, getPulse, getPromoStats, getStats } from '../api';
 import type { DailyMetricPoint } from '../types';
 import HotspotHeatmap from '../components/hotspot-heatmap';
+import { PageHeader, RowActionsMenu } from '../components';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { formatMK } from '../utils/formatters';
 
@@ -297,7 +298,6 @@ export default function DashboardPage() {
     );
   }, [liveRides?.rides]);
   const topTwentyRows = liveActivityRows.slice(0, DASHBOARD_LIVE_ACTIVITY_LIMIT);
-  const liveActivityTotalFare = liveActivityRows.reduce((sum, ride) => sum + (ride.fare ?? 0), 0);
 
   const chartMetricConfig = useMemo(() => {
     const buildConfig = (
@@ -416,10 +416,10 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <h1 className="ecoride-header">Dashboard</h1>
-      <p className="text-xs text-gray-600 mb-4">
-        Visualise and monitor driver activity and performance
-      </p>
+      <PageHeader
+        title="Dashboard"
+        subtitle="Visualise and monitor driver activity and performance."
+      />
 
       {/* Operational Health */}
       {/* <div className="mb-4">
@@ -810,8 +810,7 @@ export default function DashboardPage() {
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2">
-          {/* <div className="bg-white border border-gray-200 p-4"> */}
-          <div className="flex flex-col justify-center py-2">
+          <div className="flex flex-col justify-center rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
             <div className="text-xs font-semibold text-gray-500">
               Rider : Driver Ratio
             </div>
@@ -825,7 +824,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-center p-4">
+          <div className="flex flex-col justify-center rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
             <div className="text-xs font-semibold text-gray-500">Fulfillment Rate Today</div>
             <div className="text-xl font-bold text-gray-900">
               {pulse ? `${pulse.fulfillmentRateTodayPercent.toFixed(0)}%` : '—'}
@@ -835,7 +834,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-center p-4">
+          <div className="flex flex-col justify-center rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
             <div className="text-xs font-semibold text-gray-500">Average Wait Time (ETA)</div>
             <div className="text-xl font-bold text-gray-900">
               {pulse?.averageWaitTimeMinutesToday === null || pulse?.averageWaitTimeMinutesToday === undefined
@@ -847,7 +846,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-center p-4">
+          <div className="flex flex-col justify-center rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
             <div className="text-xs font-semibold text-gray-500">Total KM Driven</div>
             <div className="text-xl font-bold text-gray-900">
               {pulse ? `${pulse.totalKilometresDrivenToday.toFixed(1)} km` : '—'}
@@ -857,7 +856,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-center p-4">
+          <div className="flex flex-col justify-center rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
             <div className="text-xs font-semibold text-gray-500">Total Hours Logged (Today)</div>
             <div className="text-xl font-bold text-gray-900">
               {pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}
@@ -912,7 +911,7 @@ export default function DashboardPage() {
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">Acquisition Funnel ({growthDays}d)</div>
             <div className="mt-3 space-y-2 text-xs">
               <div className="flex items-center justify-between">
@@ -930,7 +929,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">ARPU ({growthDays}d)</div>
             <div className="mt-3 space-y-2 text-xs">
               <div className="flex items-center justify-between">
@@ -948,7 +947,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">Churn Rate ({growthDays}d)</div>
             <div className="mt-3 space-y-2 text-xs">
               <div className="flex items-center justify-between">
@@ -966,7 +965,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">CAC ({growthDays}d)</div>
             <div className="mt-1 text-xl font-bold text-gray-900">
               {formatMKDecimal(growth?.cacMwk)}
@@ -997,7 +996,7 @@ export default function DashboardPage() {
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">Total Redemptions</div>
             <div className="mt-1 text-xl font-bold text-gray-900">
               {promoStats?.totalRedemptions ?? 0}
@@ -1005,7 +1004,7 @@ export default function DashboardPage() {
             <div className="mt-1 text-xs text-gray-500">Rides with promo applied</div>
           </div>
 
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">Total Discounts Given</div>
             <div className="mt-1 text-xl font-bold text-[#FF0000]">
               -{formatMK(promoStats?.totalDiscountMwk ?? 0)}
@@ -1013,7 +1012,7 @@ export default function DashboardPage() {
             <div className="mt-1 text-xs text-gray-500">Revenue impact from promos</div>
           </div>
 
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">Original Fares</div>
             <div className="mt-1 text-xl font-bold text-gray-900">
               {formatMK(promoStats?.totalOriginalFareMwk ?? 0)}
@@ -1021,7 +1020,7 @@ export default function DashboardPage() {
             <div className="mt-1 text-xs text-gray-500">Before promo discounts</div>
           </div>
 
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">Actual Earnings</div>
             <div className="mt-1 text-xl font-bold text-green-600">
               {formatMK(promoStats?.totalActualFareMwk ?? 0)}
@@ -1080,8 +1079,8 @@ export default function DashboardPage() {
 
         {liveActivityRows.length > 0 ? (
           <>
-            <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+            {/* <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border border-border bg-white dark:bg-slate-950 px-3 py-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Total Rides</p>
                 <p className="mt-1 text-sm font-semibold text-gray-900">{liveRides?.totalCount ?? liveActivityRows.length}</p>
               </div>
@@ -1099,7 +1098,7 @@ export default function DashboardPage() {
                   {`1 / ${Math.max(1, Math.ceil((liveRides?.totalCount ?? topTwentyRows.length) / DASHBOARD_LIVE_ACTIVITY_LIMIT))}`}
                 </p>
               </div>
-            </div>
+            </div> */}
 
             <div className="overflow-x-auto">
               <table className="min-w-full text-xs">
@@ -1134,25 +1133,22 @@ export default function DashboardPage() {
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatRideType(r.rideType)}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{r.fare == null ? '—' : formatMK(r.fare)}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{r.etaMinutes == null ? '—' : `${r.etaMinutes}m`}</td>
-                          <td className="py-3 pr-4 whitespace-nowrap">
-                            <div className="inline-flex items-center gap-2" onClick={(event) => event.stopPropagation()}>
-                              <button
-                                type="button"
-                                onClick={() => cancelRideMutation.mutate({ rideId: r.id })}
-                                className="px-3 py-1.5 text-xs font-semibold border border-[#FF0000] text-[#FF0000] hover:bg-red-50 disabled:opacity-50"
-                                disabled={cancelRideMutation.isPending}
-                              >
-                                Cancel
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => reassignRideMutation.mutate(r.id)}
-                                className="px-3 py-1.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-                                disabled={reassignRideMutation.isPending}
-                              >
-                                Re-assign
-                              </button>
-                            </div>
+                          <td className="py-3 pr-4 whitespace-nowrap" onClick={(event) => event.stopPropagation()}>
+                            <RowActionsMenu
+                              items={[
+                                {
+                                  label: 'Cancel',
+                                  tone: 'danger',
+                                  disabled: cancelRideMutation.isPending,
+                                  onSelect: () => cancelRideMutation.mutate({ rideId: r.id }),
+                                },
+                                {
+                                  label: 'Re-assign',
+                                  disabled: reassignRideMutation.isPending,
+                                  onSelect: () => reassignRideMutation.mutate(r.id),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                         {isExpanded ? (

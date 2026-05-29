@@ -12,7 +12,20 @@ import {
   XAxis,
 } from 'recharts';
 import { getAdminFinanceLedger, getDriverLedgerDetail, getFinanceOverview } from '../api';
-import { DateInputField, ResponsiveDataSurface, SelectorMenu } from '../components';
+import {
+  // DataCard,
+  // DataCardHeader,
+  DateInputField,
+  // MetricCard,
+  // MetricsGrid,
+  PageHeader,
+  ResponsiveDataSurface,
+  SelectorMenu,
+  // StandardHeadCell,
+  // StandardTable,
+  // StandardTableHead,
+  // TableSurface,
+} from '../components';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { hasAnyAdminTier } from '../utils/admin-access';
@@ -26,6 +39,7 @@ import type {
 } from '../types';
 import { dateStrToUtcIsoNextDay, dateStrToUtcIsoStart, formatMoney } from '../utils/formatters';
 import { adminQueryKeys } from '../utils/admin-query';
+import { EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
 
 type FinanceChartMode = 'driverEarnings' | 'revenueTypes' | 'discountsBreakdown';
 type FinanceRevenueView = 'all' | 'fast' | 'luxury' | 'corporate';
@@ -573,7 +587,7 @@ export default function FinancesPage() {
   if (!isAdminTier) {
     return (
       <div className="admin-panel p-6">
-        <h1 className="ecoride-header">Finances</h1>
+        <PageHeader title="Finances" subtitle="Financial reporting and payout oversight." />
         <p className="mt-2 text-gray-600">Access denied. This page is only available to admin and super_admin.</p>
       </div>
     );
@@ -582,7 +596,7 @@ export default function FinancesPage() {
   if (overviewQuery.isLoading) {
     return (
       <div className="admin-panel p-6">
-        <h1 className="ecoride-header">Finances</h1>
+        <PageHeader title="Finances" subtitle="Financial reporting and payout oversight." />
         <div className="mt-4 text-gray-600">Loading finance overview…</div>
       </div>
     );
@@ -591,7 +605,7 @@ export default function FinancesPage() {
   if (overviewQuery.isError) {
     return (
       <div className="admin-panel p-6">
-        <h1 className="ecoride-header">Finances</h1>
+        <PageHeader title="Finances" subtitle="Financial reporting and payout oversight." />
         <div className="mt-4 text-red-600">Failed to load finance data.</div>
         <div className="mt-2 text-xs text-gray-600">{String((overviewQuery.error as Error)?.message ?? '')}</div>
       </div>
@@ -601,7 +615,7 @@ export default function FinancesPage() {
   if (!overview) {
     return (
       <div className="admin-panel p-6">
-        <h1 className="ecoride-header">Finances</h1>
+        <PageHeader title="Finances" subtitle="Financial reporting and payout oversight." />
         <div className="mt-4 text-gray-600">Finance data is unavailable.</div>
       </div>
     );
@@ -613,7 +627,10 @@ export default function FinancesPage() {
       {/* Date Range */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:gap-6">
         <div>
-          <h1 className="ecoride-header">Financial Oversight</h1>
+          <PageHeader
+            title="Financial Oversight"
+            subtitle="Track finance health, payouts, and ledger movement across selected windows."
+          />
           <div className="sm:col-span-2 text-xs text-gray-500">
             Window: {formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}
           </div>
@@ -916,9 +933,7 @@ export default function FinancesPage() {
                 className="input rounded-full"
                 style={{ paddingLeft: '2.6rem' }}
               />
-              <svg className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
+              <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             </div>
 
             <div className="w-full md:w-72">
@@ -1128,9 +1143,7 @@ export default function FinancesPage() {
               onClick={() => setDriverLedgerTarget(null)}
               aria-label="Close"
             >
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <EcorideCloseIcon sx={{ fontSize: 18 }} />
             </button>
           </div>
 

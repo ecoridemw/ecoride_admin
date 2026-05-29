@@ -2,12 +2,25 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getFleets, createFleet, updateFleet, deleteFleet, getFleetVehicles, getFleetDrivers } from '../api';
-import { ResponsiveDataSurface, ScrollableTabNav, SelectorMenu, type ScrollableTabNavItem } from '../components';
+import {
+  DataCard,
+  DataCardHeader,
+  PageHeader,
+  ResponsiveDataSurface,
+  RowActionsMenu,
+  ScrollableTabNav,
+  SelectorMenu,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+  type ScrollableTabNavItem,
+} from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { Fleet, CreateFleetRequest, UpdateFleetRequest } from '../types';
 import { formatDate as formatAdminDate, formatMoney } from '../utils/formatters';
 import { toTitleCase, toLowerCase, formatPhoneNumber } from '../utils/input-formatters';
-import { EcorideFleetsIcon, EcorideAddIcon, EcorideDeleteIcon } from '@/icons-barrel';
+import { EcorideCloseIcon, EcorideFleetsIcon, EcorideAddIcon, EcorideSearchIcon } from '@/icons-barrel';
 
 type ModalMode = 'create' | 'edit' | 'view' | null;
 type FleetSortBy = 'fleetName' | 'totalEarnings' | 'totalTrips' | 'totalDrivers' | 'totalVehicles';
@@ -188,10 +201,10 @@ export default function FleetsPage() {
     <div className="space-y-2">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="ecoride-header">Fleet Management</h1>
-          <p className="text-xs text-gray-600 mb-2">Manage vehicle fleets and their drivers</p>
-        </div>
+        <PageHeader
+          title="Fleet Management"
+          subtitle="Manage vehicle fleets and their drivers."
+        />
       </div>
       
       {/* Create Fleet */}
@@ -211,12 +224,10 @@ export default function FleetsPage() {
             placeholder="Search by fleet, code, owner, email, or phone..."
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
-            className="input rounded-full"
+            className="input-corporate rounded-full"
             style={{ paddingLeft: '2.6rem' }}
           />
-          <svg className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
+          <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
         </div>
 
         <div className="w-full md:w-56">
@@ -256,7 +267,7 @@ export default function FleetsPage() {
 
       {/* Empty state */}
       {!isLoading && fleets?.length === 0 && (
-        <div className="text-center py-12 bg-white border border-gray-200">
+        <div className="admin-panel text-center py-12">
           <EcorideFleetsIcon sx={{ fontSize: 60 }} className="mx-auto text-gray-400" />
           <h3 className="mt-2 text-xs font-medium text-gray-900">No fleets yet</h3>
           <p className="mt-1 text-xs text-gray-500">Get started by creating a new fleet.</p>
@@ -272,13 +283,17 @@ export default function FleetsPage() {
 
       {/* Fleets grid */}
       {fleets && fleets.length > 0 && filteredFleets.length === 0 && (
-        <div className="border border-gray-200 bg-white py-10 text-center">
+        <div className="admin-panel py-10 text-center">
           <p className="text-xs text-gray-600">No fleets match your current search/filter.</p>
         </div>
       )}
 
       {fleets && filteredFleets.length > 0 && (
-        <ResponsiveDataSurface
+        <DataCard>
+          <DataCardHeader>
+            <div className="sr-only">Fleets list</div>
+          </DataCardHeader>
+          <ResponsiveDataSurface
           mobile={filteredFleets.map((fleet) => (
             <div key={fleet.id} className="admin-mobile-data-card">
               <div className="flex items-start justify-between gap-3">
@@ -317,120 +332,85 @@ export default function FleetsPage() {
                 <p className="mt-1 text-xs text-gray-400">Created {formatDate(fleet.createdAt)}</p>
               </div>
 
-              <div className="mt-2 flex items-center justify-end gap-2 border-t border-gray-100 pt-3">
-                <button onClick={() => openViewModal(fleet)} className="admin-icon-button text-gray-700 hover:text-gray-900" title="View fleet">
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                  </svg>
-                </button>
-                <button onClick={() => openEditModal(fleet)} className="admin-icon-button text-accent-700 hover:text-accent-900" title="Edit fleet">
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                </button>
-                <button onClick={() => handleDelete(fleet)} disabled={deleteMutation.isPending} className="admin-icon-button text-red-700 hover:text-red-900 disabled:opacity-50" title="Delete fleet">
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
+              <div className="mt-2 flex items-center justify-end border-t border-gray-100 pt-3">
+                <RowActionsMenu
+                  items={[
+                    { label: 'View fleet', onSelect: () => openViewModal(fleet) },
+                    { label: 'Edit fleet', onSelect: () => openEditModal(fleet) },
+                    {
+                      label: 'Delete fleet',
+                      tone: 'danger',
+                      disabled: deleteMutation.isPending,
+                      onSelect: () => handleDelete(fleet),
+                    },
+                  ]}
+                />
               </div>
             </div>
           ))}
-          // Desktop version with more details
           desktop={
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 py-2">
-              {filteredFleets.map((fleet) => (
-                <div
-                  key={fleet.id}
-                  className="border border-gray-200 bg-white p-4 transition-shadow hover:shadow-md"
-                >
-                  <div className="mb-1 flex items-start justify-between">
-                    <div>
-                      <h5 className="mb-2 text-sm font-semibold text-gray-900 underline">{fleet.fleetName}</h5>
-                      <p className="text-xs text-gray-500">Code: <strong>{fleet.fleetCode}</strong></p>
-                    </div>
-                    <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                        fleet.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                      }`}
-                    >
-                      {fleet.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </div>
-
-                  {/* Owner name */}
-                  {fleet.ownerName && (
-                    <p className="mb-1 text-xs text-gray-600">
-                      <span>Owner:</span> <strong>{fleet.ownerName}</strong>
-                    </p>
-                  )}
-
-                  <div className="mt-0 grid grid-cols-2 gap-4">
-                    <div>
-                      <p className="text-2xl font-bold text-accent-600">{fleet.totalVehicles}</p>
-                      <p className="text-xs text-gray-500">
-                        Vehicles ({fleet.activeVehicles ?? 0} active)
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold text-accent-600">{fleet.totalDrivers}</p>
-                      <p className="text-xs text-gray-500">
-                        Drivers ({fleet.activeDrivers ?? 0} active)
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-2 space-y-2 border-t border-gray-100 pt-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-500">Total Earnings</span>
-                      <span className="font-medium text-gray-900">
-                        {formatCurrency(fleet.totalEarnings ?? 0)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-500">Platform (10%)</span>
-                      <span className="font-medium text-gray-900">
-                        {formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-500">Fleet/Drivers (90%)</span>
-                      <span className="font-medium text-gray-900">
-                        {formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <p className="mt-2 text-xs font-semibold text-gray-400">Created {formatDate(fleet.createdAt)}</p>
-
-                  <div className="mt-4 flex gap-2">
-                    <button
-                      onClick={() => openViewModal(fleet)}
-                      className="flex-1 border border-accent-300 px-3 h-8 text-xs font-medium text-accent-700 hover:bg-accent-50"
-                    >
-                      View
-                    </button>
-                    <button
-                      onClick={() => openEditModal(fleet)}
-                      className="flex-1 border border-accent-300 px-3 h-8 text-xs font-medium text-accent-700 hover:bg-accent-50"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(fleet)}
-                      disabled={deleteMutation.isPending}
-                      className="border border-red-300 px-3 h-8 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
-                    >
-                      <EcorideDeleteIcon sx={{ fontSize: 20 }} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <TableSurface>
+              <StandardTable>
+                <StandardTableHead>
+                  <tr className="border-b border-border">
+                    <StandardHeadCell className="w-[240px]">Fleet</StandardHeadCell>
+                    <StandardHeadCell className="w-[180px]">Owner</StandardHeadCell>
+                    <StandardHeadCell className="w-[130px]">Vehicles</StandardHeadCell>
+                    <StandardHeadCell className="w-[130px]">Drivers</StandardHeadCell>
+                    <StandardHeadCell className="w-[140px]">Total Earnings</StandardHeadCell>
+                    <StandardHeadCell className="w-[130px]">Platform (10%)</StandardHeadCell>
+                    <StandardHeadCell className="w-[150px]">Fleet/Drivers (90%)</StandardHeadCell>
+                    <StandardHeadCell className="w-[110px]">Status</StandardHeadCell>
+                    <StandardHeadCell className="w-[130px]">Created</StandardHeadCell>
+                    <StandardHeadCell className="w-[130px] text-right">Actions</StandardHeadCell>
+                  </tr>
+                </StandardTableHead>
+                <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                  {filteredFleets.map((fleet) => (
+                    <tr key={fleet.id} className="hover:bg-gray-50">
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-gray-900">{fleet.fleetName}</p>
+                        <p className="text-xs text-gray-500">Code: {fleet.fleetCode}</p>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-gray-700">{fleet.ownerName || '—'}</td>
+                      <td className="px-4 py-3 text-xs text-gray-900">
+                        {fleet.totalVehicles} <span className="text-gray-500">({fleet.activeVehicles ?? 0} active)</span>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-gray-900">
+                        {fleet.totalDrivers} <span className="text-gray-500">({fleet.activeDrivers ?? 0} active)</span>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-gray-900">{formatCurrency(fleet.totalEarnings ?? 0)}</td>
+                      <td className="px-4 py-3 text-xs text-gray-900">{formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}</td>
+                      <td className="px-4 py-3 text-xs text-gray-900">{formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${fleet.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                          {fleet.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-gray-500">{formatDate(fleet.createdAt)}</td>
+                      <td className="px-4 py-3 text-right">
+                        <RowActionsMenu
+                          items={[
+                            { label: 'View fleet', onSelect: () => openViewModal(fleet) },
+                            { label: 'Edit fleet', onSelect: () => openEditModal(fleet) },
+                            {
+                              label: 'Delete fleet',
+                              tone: 'danger',
+                              disabled: deleteMutation.isPending,
+                              onSelect: () => handleDelete(fleet),
+                            },
+                          ]}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </StandardTable>
+            </TableSurface>
           }
           mobileClassName="divide-y divide-gray-200"
         />
+        </DataCard>
       )}
 
       {/* Create/Edit Modal */}
@@ -589,9 +569,7 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
               onClick={onClose}
               className="p-2 hover:bg-gray-100 rounded-lg"
             >
-              <svg className="w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <EcorideCloseIcon sx={{ fontSize: 18 }} className="text-gray-500" />
             </button>
           </div>
 

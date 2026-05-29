@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { PageHeader } from '../components';
 import OtpCodeInput, { OTP_LENGTH, formatOtpCountdown } from '../components/otp-code-input';
 import { clearAdminSessionStorage, requestAdminPasswordResetOtp, resetAdminPassword } from '../api';
 import { useAuth } from '../context/auth-context';
@@ -227,7 +228,7 @@ export default function ForgotPasswordPage() {
 
             <div className="border border-white/70 bg-white/95 rounded-[28px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
               <div className="text-center mb-6">
-                <h1 className="ecoride-header">Forgot password</h1>
+                <PageHeader title="Forgot Password" />
                 <p className="text-gray-500">
                   {isResetComplete
                     ? 'Your admin password has been updated'

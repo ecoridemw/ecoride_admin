@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { grantAdminAccess, getCompanies, getFleets, previewGrantAdminAccess, uploadAdminProfilePicture } from '../api';
+import { PageHeader } from '../components';
 import { SelectorMenu } from '../components/selector-menu';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
@@ -196,10 +197,10 @@ export default function GrantAdminPage() {
 
   return (
     <div>
-      <h1 className="ecoride-header">Grant Admin</h1>
-      <p className="text-xs text-gray-600">
-        Grant and manage admin access for platform administration
-      </p>
+      <PageHeader
+        title="Grant Admin"
+        subtitle="Grant and manage admin access for platform administration."
+      />
 
       {error && (
         <div className="my-4 p-4 bg-red-50 border border-red-200 rounded-lg">

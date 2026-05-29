@@ -1,12 +1,28 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getPromotions, createPromotion, updatePromotion, deletePromotion, getPromoStats } from '../api';
-import { DateInputField, ResponsiveDataSurface, SelectorMenu, SplitDateTimeField } from '../components';
+import {
+  DataCard,
+  DataCardHeader,
+  DateInputField,
+  MetricCard,
+  MetricsGrid,
+  PageHeader,
+  ResponsiveDataSurface,
+  RowActionsMenu,
+  SelectorMenu,
+  SplitDateTimeField,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+} from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { Promotion, CreatePromotionRequest, UpdatePromotionRequest, PromotionDiscountType } from '../types';
 import { formatDate, formatDateForInput, formatLocalDateTimeForInput, formatMoney } from '../utils/formatters';
 import { adminQueryKeys } from '../utils/admin-query';
 import { createPortal } from 'react-dom';
+import { EcorideSearchIcon } from '@/icons-barrel';
 
 // Some important enums and types for the promotions page
 type ModalMode = 'closed' | 'create' | 'edit' | 'view';
@@ -433,115 +449,100 @@ export default function PromotionsPage() {
   const totalDiscountImpact = promoStatsQuery.data?.totalDiscountMwk ?? 0;
 
   return (
-    <div>
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
-        <div>
-          <h1 className="ecoride-header">Promotions & Discounts</h1>
-          <p className="text-xs text-gray-600">
-            Manage promotional codes and discount programs
-          </p>
-        </div>
+      <div className="mb-4">
+        <PageHeader
+          title="Promotions & Discounts"
+          subtitle="Manage promotional codes and discount programs."
+        />
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 mb-0 max-w-xl ml-4">
-        <div className="">
-          <div className="text-xs text-gray-500">Visible Promotions</div>
-          <div className="text-xl font-bold text-gray-900">{filteredPromotions.length}</div>
-        </div>
-        <div className="">
-          <div className="text-xs text-gray-500">Active Promotions</div>
-          <div className="text-xl font-bold text-green-600">{activeCount}</div>
-        </div>
-        <div className="">
-          <div className="text-xs text-gray-500">Expired Promos</div>
-          <div className="text-xl font-bold text-red-600">{expiredCount}</div>
-        </div>
-        <div className="">
-          <div className="text-xs text-gray-500">Discount Impact</div>
-          <div className="text-xl font-bold text-gray-900">{formatMoney(totalDiscountImpact)}</div>
-        </div>
-      </div>
+      <MetricsGrid>
+        <MetricCard label="Visible Promotions" value={filteredPromotions.length} note="based on current filters" />
+        <MetricCard label="Active Promotions" value={activeCount} note="currently redeemable" />
+        <MetricCard label="Expired Promos" value={expiredCount} note="past expiry date" />
+        <MetricCard label="Discount Impact" value={formatMoney(totalDiscountImpact)} note="discount granted in range" />
+      </MetricsGrid>
 
-      {/* Filters */}
-      <div className="mb-4 flex flex-col gap-4">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end">
-          <div className="relative w-full md:flex-1">
-            <input
-              type="text"
-              placeholder="Search by code, title, or description..."
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              className="input rounded-full"
-              style={{ paddingLeft: '2.6rem' }}
-            />
-            <svg className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+      <DataCard>
+        <DataCardHeader>
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
+              <div className="relative w-full">
+                <input
+                  type="text"
+                  placeholder="Search by code, title, or description..."
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  className="input-corporate rounded-full"
+                  style={{ paddingLeft: '2.6rem' }}
+                />
+                <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              </div>
+
+              <div>
+                <SelectorMenu
+                  menuRef={statusFilterMenu.menuRef}
+                  isOpen={statusFilterMenu.isOpen}
+                  selectedLabel={{ all: 'All statuses', active: 'Active', inactive: 'Inactive', expired: 'Expired', scheduled: 'Scheduled' }[statusFilter]}
+                  options={[
+                    { value: 'all', label: 'All statuses' },
+                    { value: 'active', label: 'Active' },
+                    { value: 'inactive', label: 'Inactive' },
+                    { value: 'expired', label: 'Expired' },
+                    { value: 'scheduled', label: 'Scheduled' },
+                  ]}
+                  onToggle={statusFilterMenu.toggleMenu}
+                  onSelect={(value) => {
+                    setStatusFilter(value as PromotionStatusFilter);
+                    statusFilterMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
+              </div>
+
+              <DateInputField
+                id="promotions-from-date"
+                label="From"
+                value={fromDate}
+                onChange={setFromDate}
+                inputClassName="input h-10"
+                containerClassName="w-full"
+              />
+              <DateInputField
+                id="promotions-to-date"
+                label="To"
+                value={toDate}
+                onChange={setToDate}
+                inputClassName="input h-10"
+                containerClassName="w-full"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setStatusFilter('all');
+                  setFromDate('');
+                  setToDate('');
+                }}
+                className="btn-secondary text-xs"
+              >
+                Clear filters
+              </button>
+
+              <button onClick={openCreateModal} className="btn-green flex items-center gap-2">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                </svg>
+                Create New Promotion
+              </button>
+            </div>
           </div>
-
-          <div className="w-full md:w-56">
-            <SelectorMenu
-              menuRef={statusFilterMenu.menuRef}
-              isOpen={statusFilterMenu.isOpen}
-              selectedLabel={{ all: 'All statuses', active: 'Active', inactive: 'Inactive', expired: 'Expired', scheduled: 'Scheduled' }[statusFilter]}
-              options={[
-                { value: 'all', label: 'All statuses' },
-                { value: 'active', label: 'Active' },
-                { value: 'inactive', label: 'Inactive' },
-                { value: 'expired', label: 'Expired' },
-                { value: 'scheduled', label: 'Scheduled' },
-              ]}
-              onToggle={statusFilterMenu.toggleMenu}
-              onSelect={(value) => {
-                setStatusFilter(value as PromotionStatusFilter);
-                statusFilterMenu.closeMenu();
-              }}
-              wrapperClassName="w-full"
-            />
-          </div>
-
-          <DateInputField
-            id="promotions-from-date"
-            label="From"
-            value={fromDate}
-            onChange={setFromDate}
-            inputClassName="input h-10"
-            containerClassName="w-full md:w-44"
-          />
-          <DateInputField
-            id="promotions-to-date"
-            label="To"
-            value={toDate}
-            onChange={setToDate}
-            inputClassName="input h-10"
-            containerClassName="w-full md:w-44"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setSearchTerm('');
-              setStatusFilter('all');
-              setFromDate('');
-              setToDate('');
-            }}
-            className="btn-secondary text-xs"
-          >
-            Clear filters
-          </button>
-
-          <button onClick={openCreateModal} className="btn-green flex items-center gap-2">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-            Create New Promotion
-          </button>
-        </div>
-      </div>
+        </DataCardHeader>
 
       {/* Promotions Table */}
       {isLoading ? (
@@ -609,95 +610,49 @@ export default function PromotionsPage() {
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-end gap-2 border-t border-gray-700 pt-3">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openViewModal(promo);
-                    }}
-                    className="admin-icon-button text-gray-600 hover:text-gray-900"
-                    title="View details"
-                  >
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                    </svg>
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openEditModal(promo);
-                    }}
-                    className="admin-icon-button text-blue-600 hover:text-blue-900"
-                    title="Edit"
-                  >
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleToggleActive(promo);
-                    }}
-                    className={`admin-icon-button ${promo.isActive ? 'text-yellow-600 hover:text-yellow-900' : 'text-green-600 hover:text-green-900'}`}
-                    title={promo.isActive ? 'Deactivate' : 'Activate'}
-                  >
-                    {promo.isActive ? (
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                      </svg>
-                    ) : (
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    )}
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleDelete(promo);
-                    }}
-                    className="admin-icon-button text-red-600 hover:text-red-900"
-                    title="Delete"
-                  >
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
+                <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
+                  <RowActionsMenu
+                    items={[
+                      { label: 'View details', onSelect: () => openViewModal(promo) },
+                      { label: 'Edit', onSelect: () => openEditModal(promo) },
+                      {
+                        label: promo.isActive ? 'Deactivate' : 'Activate',
+                        onSelect: () => {
+                          void handleToggleActive(promo);
+                        },
+                      },
+                      {
+                        label: 'Delete',
+                        tone: 'danger',
+                        onSelect: () => {
+                          void handleDelete(promo);
+                        },
+                      },
+                    ]}
+                  />
                 </div>
               </div>
             );
           })}
           desktop={
-            <div className="overflow-x-auto">
-            <table className="min-w-full rounded-lg">
-              <thead className="bg-teal-600/80 text-white">
-                <tr>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                    Promotion
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                    Code
-                  </th>
+            <TableSurface>
+              <StandardTable>
+                <StandardTableHead>
+                  <tr className="border-b border-border">
+                    <StandardHeadCell className="w-[320px]">Promotion</StandardHeadCell>
+                    <StandardHeadCell className="w-[150px]">Code</StandardHeadCell>
                   {/* <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Discount
                   </th>
                   <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Usage
                   </th> */}
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                    Status
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                    Valid Until
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-[0.16em]">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+                    <StandardHeadCell className="w-[140px]">Status</StandardHeadCell>
+                    <StandardHeadCell className="w-[150px]">Valid Until</StandardHeadCell>
+                    <StandardHeadCell className="w-[170px] text-right">Actions</StandardHeadCell>
+                  </tr>
+                </StandardTableHead>
+                <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                 {filteredPromotions.map((promo) => {
                   const status = getStatusBadge(promo);
                   return (
@@ -731,7 +686,7 @@ export default function PromotionsPage() {
                         </div>
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap">
-                        <code className="px-2 py-1 bg-green-300 rounded text-xs font-mono">
+                        <code className="px-2 py-1 bg-muted rounded text-xs font-mono text-foreground">
                           {promo.code}
                         </code>
                       </td>
@@ -758,73 +713,36 @@ export default function PromotionsPage() {
                         {formatPromotionDate(promo.expiresAt)}
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openViewModal(promo);
-                            }}
-                            className="text-gray-600 hover:text-gray-900"
-                            title="View details"
-                          >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                            </svg>
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openEditModal(promo);
-                            }}
-                            className="text-blue-600 hover:text-blue-900"
-                            title="Edit"
-                          >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                            </svg>
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void handleToggleActive(promo);
-                            }}
-                            className={promo.isActive ? 'text-yellow-600 hover:text-yellow-900' : 'text-green-600 hover:text-green-900'}
-                            title={promo.isActive ? 'Deactivate' : 'Activate'}
-                          >
-                            {promo.isActive ? (
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                              </svg>
-                            ) : (
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                              </svg>
-                            )}
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void handleDelete(promo);
-                            }}
-                            className="text-red-600 hover:text-red-900"
-                            title="Delete"
-                          >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </button>
-                        </div>
+                        <RowActionsMenu
+                          items={[
+                            { label: 'View details', onSelect: () => openViewModal(promo) },
+                            { label: 'Edit', onSelect: () => openEditModal(promo) },
+                            {
+                              label: promo.isActive ? 'Deactivate' : 'Activate',
+                              onSelect: () => {
+                                void handleToggleActive(promo);
+                              },
+                            },
+                            {
+                              label: 'Delete',
+                              tone: 'danger',
+                              onSelect: () => {
+                                void handleDelete(promo);
+                              },
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-            </div>
+                </tbody>
+              </StandardTable>
+            </TableSurface>
           }
         />
       )}
+      </DataCard>
 
       {/* Modal/Edit or Add Promotion Overlay */}
       {modalMode !== 'closed' && createPortal(

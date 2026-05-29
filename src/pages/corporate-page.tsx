@@ -12,12 +12,35 @@ import {
   getCsvImportHistory,
   getSystemConfiguration,
 } from '../api';
-import { ContactCell, ResponsiveDataSurface, SelectorMenu } from '../components';
+import {
+  ContactCell,
+  DataCard,
+  DataCardHeader,
+  MetricCard,
+  MetricsGrid,
+  PageHeader,
+  ResponsiveDataSurface,
+  RowActionsMenu,
+  SelectorMenu,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+} from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { Company, CreateCompanyRequest, UpdateCompanyRequest } from '../types';
 import { formatDate as formatAdminDate, formatMoney } from '../utils/formatters';
 import { adminQueryKeys } from '../utils/admin-query';
-import { EcorideAddIcon } from '@/icons-barrel';
+import {
+  EcorideAddIcon,
+  EcorideArrowUpIcon,
+  EcorideCloseIcon,
+  EcorideDeleteIcon,
+  EcorideEditIcon,
+  EcorideInfoIcon,
+  EcorideSearchIcon,
+  EcorideVisibilityIcon,
+} from '@/icons-barrel';
 import { createPortal } from 'react-dom';
 
 type ModalMode = 'create' | 'edit' | 'view' | 'upload' | null;
@@ -215,43 +238,25 @@ export default function CorporatePage() {
   const sortFilterLabel = companySortOptions.find((option) => option.value === sortBy)?.label ?? 'Earnings';
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div>
-          <h1 className="ecoride-header">Corporate Program</h1>
-          <p className="text-xs text-gray-600 mb-2">Manage corporate clients and employee riders</p>
-        </div>
+        <PageHeader
+          title="Corporate Program"
+          subtitle="Manage corporate clients and employee riders."
+        />
       </div>
 
       {/* Stats Cards */}
       {stats && (
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
-            <p className="text-lg font-bold text-[#2196F3]">{stats.totalCompanies}</p>
-            <p className="text-xs text-gray-500">Companies</p>
-          </div>
-          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
-            <p className="text-lg font-bold text-[#2196F3]">{stats.totalCorporateUsers}</p>
-            <p className="text-xs text-gray-500">Corporate Users</p>
-          </div>
-          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
-            <p className="text-lg font-bold text-[#2196F3]  ">{stats.linkedUsers}</p>
-            <p className="text-xs text-gray-500">Linked Accounts</p>
-          </div>
-          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
-            <p className="text-lg font-bold text-gray-900">{formatCurrency(stats.totalCorporateSpend)}</p>
-            <p className="text-xs text-gray-500">Total Spend</p>
-          </div>
-          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
-            <p className="text-xs text-gray-500">Our Earnings ({corporateCommissionPct}%)</p>
-            <p className="text-lg font-bold text-gray-900">{formatCurrency(platformShareTotal)}</p>
-          </div>
-          <div className="admin-panel flex min-h-[50px] flex-col justify-center p-4">
-            <p className="text-xs text-gray-500">Driver/Fleet Earnings ({driverFleetPct}%)</p>
-            <p className="text-lg font-bold text-gray-900">{formatCurrency(driverOrFleetShareTotal)}</p>
-          </div>
-        </div>
+        <MetricsGrid>
+          <MetricCard label="Companies" value={stats.totalCompanies} note="total onboarded organisations" />
+          <MetricCard label="Corporate Users" value={stats.totalCorporateUsers} note="all registered staff riders" />
+          {/* <MetricCard label="Linked Accounts" value={stats.linkedUsers} note="users linked to company codes" /> */}
+          <MetricCard label="Total Spend" value={formatCurrency(stats.totalCorporateSpend)} note="gross corporate fare value" />
+          <MetricCard label={`Our Earnings (${corporateCommissionPct}%)`} value={formatCurrency(platformShareTotal)} note="platform commission share" />
+          {/* <MetricCard label={`Driver/Fleet Earnings (${driverFleetPct}%)`} value={formatCurrency(driverOrFleetShareTotal)} note="payout pool after platform cut" /> */}
+        </MetricsGrid>
       )}
 
       {/* 
@@ -268,29 +273,97 @@ export default function CorporatePage() {
         </div>
       )} */}
 
-      {/* Add Company Button */}
-
-        <button
-          onClick={openCreateModal}
-          className="inline-flex h-10 items-center gap-2 btn-blue"
-        >
-          <EcorideAddIcon sx={{ fontSize: 20 }} />
-          Add Company
-        </button>
-
-      <div className="mb-2 flex w-full flex-col gap-4 md:flex-row md:items-end">
+      {/* <div className="mb-2 flex w-full flex-col gap-4 md:flex-row md:items-end">
         <div className="relative w-full md:flex-1">
           <input
             type="text"
             placeholder="Search by company, code, email, or phone..."
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
-            className="input rounded-full"
+            className="input-corporate rounded-full"
             style={{ paddingLeft: '2.6rem' }}
           />
-          <svg className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
+          <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+        </div>
+
+        <div className="w-full md:w-56">
+          <div className="mb-1 flex items-center justify-between">
+            <label className="mb-1 block text-xs font-medium text-gray-600">Sort by</label>
+            <button
+              type="button"
+              onClick={() => setSortOrder((current) => (current === 'asc' ? 'desc' : 'asc'))}
+              className="mb-1 text-xs underline text-green-600 font-bold"
+            >
+              {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
+            </button>
+          </div>
+          <SelectorMenu
+            menuRef={sortMenu.menuRef}
+            isOpen={sortMenu.isOpen}
+            selectedLabel={sortFilterLabel}
+            options={companySortOptions}
+            onToggle={sortMenu.toggleMenu}
+            onSelect={(value) => {
+              setSortBy(value as CompanySortBy);
+              sortMenu.closeMenu();
+            }}
+            wrapperClassName="w-full"
+          />
+        </div>
+      </div> */}
+
+      {/* Loading */}
+      {isLoading && (
+        <div className="flex justify-center py-12">
+          <div className="animate-spin h-8 w-8 border-b-2 border-accent-600"></div>
+        </div>
+      )}
+
+      {/* Empty state */}
+      {!isLoading && companies?.length === 0 && (
+        <div className="text-center py-12 admin-panel">
+          <EcorideInfoIcon sx={{ fontSize: 48 }} className="mx-auto text-gray-400" />
+          <h3 className="mt-2 text-xs font-medium text-gray-900">No companies yet</h3>
+          <p className="mt-1 text-xs text-gray-500">Get started by adding a corporate client.</p>
+          <button
+            onClick={openCreateModal}
+            className="mt-4 inline-flex items-center gap-2 btn-blue"
+          >
+            <EcorideAddIcon sx={{ fontSize: 20 }} />
+            Add Company
+          </button>
+        </div>
+      )}
+
+      {/* Companies list */}
+      {companies && companies.length > 0 && filteredCompanies.length === 0 && (
+        <div className="admin-panel py-10 text-center">
+          <p className="text-xs text-gray-600">No companies match your current search/filter.</p>
+        </div>
+      )}
+
+      {companies && filteredCompanies.length > 0 && (
+        <DataCard>
+      <div className="mb-2 flex w-full flex-col gap-2 md:flex-row md:items-end">
+        {/* Add Company Button */}
+        <button
+          onClick={openCreateModal}
+          className="inline-flex py-4 items-center gap-2 btn-blue"
+        >
+          <EcorideAddIcon sx={{ fontSize: 20 }} />
+          Add Company
+        </button>
+
+        <div className="relative w-full md:flex-1">
+          <input
+            type="text"
+            placeholder="Search by company, code, email, or phone..."
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            className="input-corporate rounded-full"
+            style={{ paddingLeft: '2.6rem' }}
+          />
+          <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
         </div>
 
         <div className="w-full md:w-56">
@@ -319,50 +392,10 @@ export default function CorporatePage() {
         </div>
       </div>
 
-      {/* Loading */}
-      {isLoading && (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin h-8 w-8 border-b-2 border-accent-600"></div>
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!isLoading && companies?.length === 0 && (
-        <div className="text-center py-12 bg-white border border-gray-200">
-          <svg
-            className="mx-auto h-12 w-12 text-gray-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-            />
-          </svg>
-          <h3 className="mt-2 text-xs font-medium text-gray-900">No companies yet</h3>
-          <p className="mt-1 text-xs text-gray-500">Get started by adding a corporate client.</p>
-          <button
-            onClick={openCreateModal}
-            className="mt-4 inline-flex items-center gap-2 btn-blue"
-          >
-            <EcorideAddIcon sx={{ fontSize: 20 }} />
-            Add Company
-          </button>
-        </div>
-      )}
-
-      {/* Companies list */}
-      {companies && companies.length > 0 && filteredCompanies.length === 0 && (
-        <div className="border border-gray-200 bg-white py-10 text-center">
-          <p className="text-xs text-gray-600">No companies match your current search/filter.</p>
-        </div>
-      )}
-
-      {companies && filteredCompanies.length > 0 && (
-        <ResponsiveDataSurface
+          <DataCardHeader>
+            <div className="sr-only">Corporate companies table</div>
+          </DataCardHeader>
+          <ResponsiveDataSurface
           mobile={filteredCompanies.map((company) => (
             <div key={company.id} className="admin-mobile-data-card">
               <div className="flex items-start justify-between gap-3">
@@ -400,66 +433,35 @@ export default function CorporatePage() {
                 <p className="admin-mobile-stat-value font-medium">{formatCurrency(company.totalSpend * (1 - corporateCommissionRate))}</p>
               </div>
 
-              <div className="mt-4 flex items-center justify-end gap-2 border-t border-gray-100 pt-3">
-                <button onClick={() => openViewModal(company)} className="admin-icon-button text-gray-600 hover:text-gray-900" title="View details">
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                  </svg>
-                </button>
-                <button onClick={() => openUploadModal(company)} className="admin-icon-button text-accent-600 hover:text-accent-800" title="Upload CSV">
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                  </svg>
-                </button>
-                <button onClick={() => openEditModal(company)} className="admin-icon-button text-blue-600 hover:text-blue-900" title="Edit">
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                </button>
-                <button onClick={() => handleDelete(company)} className="admin-icon-button text-red-600 hover:text-red-800" title="Delete">
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
+              <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
+                <RowActionsMenu
+                  items={[
+                    { label: 'View details', onSelect: () => openViewModal(company) },
+                    { label: 'Upload CSV', onSelect: () => openUploadModal(company) },
+                    { label: 'Edit', onSelect: () => openEditModal(company) },
+                    { label: 'Delete', tone: 'danger', onSelect: () => handleDelete(company) },
+                  ]}
+                />
               </div>
             </div>
           ))}
           desktop={
-            <div className="overflow-x-auto">
-            <table className="min-w-full rounded-lg mt-2">
-              <thead className="bg-teal-600/80 text-white">
-                <tr>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                    Company
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                    Code
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                    Employees
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                    Rides
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                    Total Spend
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                    Platform ({corporateCommissionPct}%)
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                    Driver/Fleet ({driverFleetPct}%)
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                    Status
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-[0.16em]">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+            <TableSurface>
+              <StandardTable>
+                <StandardTableHead>
+                  <tr className="border-b border-border">
+                    <StandardHeadCell className="w-[270px]">Company</StandardHeadCell>
+                    <StandardHeadCell className="w-[100px]">Code</StandardHeadCell>
+                    <StandardHeadCell className="w-[140px]">Employees</StandardHeadCell>
+                    <StandardHeadCell className="w-[80px]">Rides</StandardHeadCell>
+                    <StandardHeadCell className="w-[120px]">Total Spend</StandardHeadCell>
+                    <StandardHeadCell className="w-[140px]">Platform ({corporateCommissionPct}%)</StandardHeadCell>
+                    <StandardHeadCell className="w-[160px]">Driver/Fleet ({driverFleetPct}%)</StandardHeadCell>
+                    <StandardHeadCell className="w-[110px]">Status</StandardHeadCell>
+                    <StandardHeadCell className="w-[140px] text-right">Actions</StandardHeadCell>
+                  </tr>
+                </StandardTableHead>
+                <tbody className="divide-y divide-border bg-card">
                 {filteredCompanies.map((company) => (
                   <tr key={company.id} className="hover:bg-gray-50">
                     <td className="px-4 py-2 whitespace-nowrap">
@@ -500,53 +502,23 @@ export default function CorporatePage() {
                       </span>
                     </td>
                     <td className="px-4 py-2 whitespace-nowrap text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => openViewModal(company)}
-                          className="text-gray-400 hover:text-gray-600"
-                          title="View details"
-                        >
-                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                          </svg>
-                        </button>
-                        <button
-                          onClick={() => openUploadModal(company)}
-                          className="text-gray-400 hover:text-accent-600"
-                          title="Upload CSV"
-                        >
-                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                          </svg>
-                        </button>
-                        <button
-                          onClick={() => openEditModal(company)}
-                          className="text-gray-400 hover:text-accent-600"
-                          title="Edit"
-                        >
-                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                          </svg>
-                        </button>
-                        <button
-                          onClick={() => handleDelete(company)}
-                          className="text-gray-400 hover:text-red-600"
-                          title="Delete"
-                        >
-                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </div>
+                      <RowActionsMenu
+                        items={[
+                          { label: 'View details', onSelect: () => openViewModal(company) },
+                          { label: 'Upload CSV', onSelect: () => openUploadModal(company) },
+                          { label: 'Edit', onSelect: () => openEditModal(company) },
+                          { label: 'Delete', tone: 'danger', onSelect: () => handleDelete(company) },
+                        ]}
+                      />
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-            </div>
+                </tbody>
+              </StandardTable>
+            </TableSurface>
           }
         />
+        </DataCard>
       )}
 
       {/* Create/Edit Modal */}
@@ -686,9 +658,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
               <p className="text-xs text-gray-500">Company Code: {company.companyCode}</p>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
-              <svg className="w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <EcorideCloseIcon sx={{ fontSize: 18 }} className="text-gray-500" />
             </button>
           </div>
 
@@ -768,19 +738,19 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                 </div>
               ))}
               desktop={
-                <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-teal-600/80 text-white">
-                  <tr>
-                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Name</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Contact</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Department</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Linked</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Rides</th>
-                    <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Spend</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
+                <TableSurface>
+                  <StandardTable>
+                    <StandardTableHead>
+                      <tr className="border-b border-border">
+                        <StandardHeadCell className="w-[240px]">Name</StandardHeadCell>
+                        <StandardHeadCell className="w-[240px]">Contact</StandardHeadCell>
+                        <StandardHeadCell className="w-[160px]">Department</StandardHeadCell>
+                        <StandardHeadCell className="w-[120px]">Linked</StandardHeadCell>
+                        <StandardHeadCell className="w-[120px]">Rides</StandardHeadCell>
+                        <StandardHeadCell className="w-[120px]">Spend</StandardHeadCell>
+                      </tr>
+                    </StandardTableHead>
+                    <tbody className="divide-y divide-border bg-card">
                   {users.map((user) => (
                     <tr key={user.id}>
                       <td className="px-4 py-3">
@@ -816,9 +786,9 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                       <td className="px-4 py-3 text-xs text-gray-900">{formatCurrency(user.totalSpend)}</td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
-                </div>
+                    </tbody>
+                  </StandardTable>
+                </TableSurface>
               }
             />
           )}
@@ -909,9 +879,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
               <p className="text-xs text-gray-500">{company.companyName}</p>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
-              <svg className="w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <EcorideCloseIcon sx={{ fontSize: 18 }} className="text-gray-500" />
             </button>
           </div>
         </div>
@@ -921,9 +889,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
           {/* Download template */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <div className="flex items-start gap-3">
-              <svg className="w-5 h-5 text-blue-600 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+              <EcorideInfoIcon sx={{ fontSize: 18 }} className="mt-0.5 text-blue-600" />
               <div className="flex-1">
                 <p className="text-xs text-blue-800">
                   Download the XLSX template to see the required format. Include columns: phone, first_name, last_name, email, employee_id, department, job_title.
@@ -957,9 +923,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
               onChange={handleFileSelect}
               className="hidden"
             />
-            <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-            </svg>
+            <EcorideArrowUpIcon sx={{ fontSize: 48 }} className="mx-auto text-gray-400" />
             <p className="mt-2 text-xs text-gray-600">
               {selectedFile ? selectedFile.name : 'Click to select or drag and drop an XLSX file'}
             </p>
@@ -969,9 +933,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
           {selectedFile && (
             <div className="flex items-center justify-between bg-gray-50 rounded-lg p-4">
               <div className="flex items-center gap-3">
-                <svg className="w-8 h-8 text-accent-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
+                <EcorideInfoIcon sx={{ fontSize: 28 }} className="text-accent-600" />
                 <div>
                   <p className="font-medium text-gray-900">{selectedFile.name}</p>
                   <p className="text-xs text-gray-500">{(selectedFile.size / 1024).toFixed(1)} KB</p>

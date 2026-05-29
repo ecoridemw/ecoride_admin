@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getFleetManagerDashboard } from '../api';
-import { ResponsiveDataSurface } from '../components';
+import { PageHeader, ResponsiveDataSurface } from '../components';
 import type { FleetManagerDashboardStats } from '../types';
 
 export default function FleetManagerDashboardPage() {
@@ -35,10 +35,10 @@ export default function FleetManagerDashboardPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="ecoride-header">Fleet Dashboard</h1>
-          <p className="text-xs text-gray-600">
-            {stats.fleetName} ({stats.fleetCode})
-          </p>
+          <PageHeader
+            title="Fleet Dashboard"
+            subtitle={`${stats.fleetName} (${stats.fleetCode})`}
+          />
         </div>
       </div>
 

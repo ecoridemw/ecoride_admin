@@ -1045,6 +1045,7 @@ export type GetLiveRidesQuery = {
   fromUtc?: string;
   toUtc?: string;
   liveOnly?: boolean;
+  driverId?: string;
 };
 
 export async function getLiveRides(query: GetLiveRidesQuery = {}): Promise<AdminLiveRidesResponse> {
@@ -1056,6 +1057,7 @@ export async function getLiveRides(query: GetLiveRidesQuery = {}): Promise<Admin
     fromUtc,
     toUtc,
     liveOnly = true,
+    driverId,
   } = query;
 
   const params = new URLSearchParams();
@@ -1071,6 +1073,9 @@ export async function getLiveRides(query: GetLiveRidesQuery = {}): Promise<Admin
   }
   if (toUtc && toUtc.trim().length > 0) {
     params.set('toUtc', toUtc.trim());
+  }
+  if (driverId && driverId.trim().length > 0) {
+    params.set('driverId', driverId.trim());
   }
 
   const response = await api.get<AdminLiveRidesResponse>(`/admin/rides/live?${params.toString()}`);

@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { registerDriver, uploadDriverLicense, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../api';
+import { PageHeader } from '../components';
 import { SelectorMenu } from '../components/selector-menu';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { RegisterDriverRequest, VehicleRequest, VehicleDocumentRequest, InsuranceCompany } from '../types';
@@ -392,12 +393,10 @@ export default function RegisterDriverPage() {
       <div className="flex items-start justify-between gap-4 mb-4">
         {/* Header */}
         <div>
-          <h1 className="ecoride-header">
-            Register New Driver
-          </h1>
-          <p className="text-xs text-gray-600">
-            Type: <strong>{registrationType.toUpperCase()}</strong>
-          </p>
+          <PageHeader
+            title="Register New Driver"
+            subtitle={`Type: ${registrationType.toUpperCase()}`}
+          />
         </div>
         {isModal && (
           <button

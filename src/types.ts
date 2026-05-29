@@ -265,6 +265,7 @@ export interface DriverSummary {
   status: string;
   rating: number;
   totalTrips: number;
+  totalEarnings?: number;
   isActive: boolean;
   vehicleCount: number;
   createdAt: string;

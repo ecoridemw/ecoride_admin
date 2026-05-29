@@ -13,14 +13,14 @@ import {
   batchApproveDrivers,
   downloadDriverBatchReportZip,
 } from '../api';
-import { DateInputField, ResponsiveDataSurface, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
+import { DateInputField, PageHeader, ResponsiveDataSurface, RowActionsMenu, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import { SchedulingPanel } from '../components/scheduling-panel';
 import { useAuth } from '../context/auth-context';
 import type { CorporateDriverRequest } from '../types';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { formatDate as formatAdminDate } from '../utils/formatters';
-import { EcorideArrowRightIcon } from '@/icons-barrel';
+import { EcorideArrowRightIcon, EcorideSearchIcon, EcorideSuccessIcon } from '@/icons-barrel';
 
 type TabType = 'drivers' | 'documents' | 'corporate';
 
@@ -552,10 +552,10 @@ export default function PendingDriversPage() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div>
-        <h1 className="ecoride-header">Pending Driver Approvals</h1>
-        <p className="text-xs text-gray-600">Review driver registrations, compliance documents, and corporate driver enrolment requests</p>
-      </div>
+      <PageHeader
+        title="Pending Driver Approvals"
+        subtitle="Review driver registrations, compliance documents, and corporate driver enrolment requests."
+      />
 
       {/* Scrollable Tabs */}
       <div className="mb-2 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
@@ -579,12 +579,10 @@ export default function PendingDriversPage() {
                 placeholder="Search by name, email, phone, document, or license..."
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                className="input rounded-full"
+                className="input-corporate rounded-full"
                 style={{ paddingLeft: '2.6rem' }}
               />
-              <svg className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
+              <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             </div>
           </form>
 
@@ -648,19 +646,7 @@ export default function PendingDriversPage() {
             </div>
           ) : filteredDrivers.length === 0 ? (
             <div className="card text-center py-12">
-              <svg
-                className="mx-auto h-12 w-12 text-green-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
+              <EcorideSuccessIcon sx={{ fontSize: 48 }} className="mx-auto text-green-400" />
               <h3 className="mt-2 text-base font-medium text-gray-900">All caught up!</h3>
               <p className="mt-1 text-gray-500">No pending driver approvals at this time.</p>
               <div className="my-4">
@@ -691,7 +677,7 @@ export default function PendingDriversPage() {
 
               {/* Batch action bar */}
               {isSuperAdmin && selectedDriverIds.size > 0 && (
-                <div className="mb-2 relative left-0 right-0 z-30 border border-gray-200 bg-white px-4 py-3 shadow-lg dark:border-gray-700 dark:bg-gray-900">
+                <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-3">
                   <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                       {selectedDriverIds.size} driver{selectedDriverIds.size !== 1 ? 's' : ''} selected
@@ -781,9 +767,9 @@ export default function PendingDriversPage() {
                         {driver.fullName}
                       </Link>
                       <p className="mt-1 text-xs text-gray-500">Pending account review</p>
-                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: filteredDrivers.map((item) => item.id) }} className="btn-secondary inline-flex items-center justify-center self-start text-xs">
-                        View Details
-                      </Link>
+                      <span className="inline-flex items-center justify-center self-start text-xs text-gray-500">
+                        Pending account review
+                      </span>
                     </div>
                   </div>
 
@@ -837,36 +823,35 @@ export default function PendingDriversPage() {
                     {renderDocumentPill('COF Badge', driver.cofPictureUrl)}
                   </div>
 
-                  <div className="mt-4 grid grid-cols-1 gap-2 border-t border-gray-100 pt-3">
+                  <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
                     {isSuperAdmin ? (
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          onClick={() => {
-                            if (driver.registrationFeeStatus !== 'paid') {
-                              setError('Registration fee must be paid before approval.');
-                              return;
-                            }
+                      <RowActionsMenu
+                        items={[
+                          {
+                            label: 'View details',
+                            onSelect: () => navigate(`/drivers/${driver.id}`),
+                          },
+                          {
+                            label: 'Approve',
+                            disabled: approveMutation.isPending || driver.registrationFeeStatus !== 'paid',
+                            onSelect: () => {
+                              if (driver.registrationFeeStatus !== 'paid') {
+                                setError('Registration fee must be paid before approval.');
+                                return;
+                              }
 
-                            if (
-                              confirm(
-                                `Approve ${driver.fullName}? They will be able to log in and accept rides.`
-                              )
-                            ) {
-                              approveMutation.mutate(driver.id);
-                            }
-                          }}
-                          className="btn-green text-xs"
-                          disabled={approveMutation.isPending || driver.registrationFeeStatus !== 'paid'}
-                        >
-                          {approveMutation.isPending ? 'Approving...' : 'Approve'}
-                        </button>
-                        <button
-                          onClick={() => setRejectingDriverId(driver.id)}
-                          className="btn-danger text-xs"
-                        >
-                          Reject
-                        </button>
-                      </div>
+                              if (confirm(`Approve ${driver.fullName}? They will be able to log in and accept rides.`)) {
+                                approveMutation.mutate(driver.id);
+                              }
+                            },
+                          },
+                          {
+                            label: 'Reject',
+                            tone: 'danger',
+                            onSelect: () => setRejectingDriverId(driver.id),
+                          },
+                        ]}
+                      />
                     ) : (
                       <span className="text-xs text-gray-500">Super admin approval required</span>
                     )}
@@ -987,38 +972,34 @@ export default function PendingDriversPage() {
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
-                      <Link to={`/drivers/${driver.id}`} state={{ driverIds: filteredDrivers.map((item) => item.id) }} className="btn-secondary inline-flex items-center justify-center self-start text-xs">
-                        View Details
-                      </Link>
                       {isSuperAdmin ? (
-                        <>
-                          <button
-                            onClick={() => {
-                              if (driver.registrationFeeStatus !== 'paid') {
-                                setError('Registration fee must be paid before approval.');
-                                return;
-                              }
+                        <RowActionsMenu
+                          items={[
+                            {
+                              label: 'View details',
+                              onSelect: () => navigate(`/drivers/${driver.id}`),
+                            },
+                            {
+                              label: 'Approve',
+                              disabled: approveMutation.isPending || driver.registrationFeeStatus !== 'paid',
+                              onSelect: () => {
+                                if (driver.registrationFeeStatus !== 'paid') {
+                                  setError('Registration fee must be paid before approval.');
+                                  return;
+                                }
 
-                              if (
-                                confirm(
-                                  `Approve ${driver.fullName}? They will be able to log in and accept rides.`
-                                )
-                              ) {
-                                approveMutation.mutate(driver.id);
-                              }
-                            }}
-                            className="btn-green text-xs"
-                            disabled={approveMutation.isPending || driver.registrationFeeStatus !== 'paid'}
-                          >
-                            {approveMutation.isPending ? 'Approving...' : 'Approve'}
-                          </button>
-                          <button
-                            onClick={() => setRejectingDriverId(driver.id)}
-                            className="btn-danger text-xs"
-                          >
-                            Reject
-                          </button>
-                        </>
+                                if (confirm(`Approve ${driver.fullName}? They will be able to log in and accept rides.`)) {
+                                  approveMutation.mutate(driver.id);
+                                }
+                              },
+                            },
+                            {
+                              label: 'Reject',
+                              tone: 'danger',
+                              onSelect: () => setRejectingDriverId(driver.id),
+                            },
+                          ]}
+                        />
                       ) : (
                         <span className="text-xs text-gray-500">Super admin approval required</span>
                       )}
@@ -1095,19 +1076,7 @@ export default function PendingDriversPage() {
             </div>
           ) : filteredDocuments.length === 0 ? (
             <div className="card text-center py-12">
-              <svg
-                className="mx-auto h-12 w-12 text-green-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
+              <EcorideSuccessIcon sx={{ fontSize: 48 }} className="mx-auto text-green-400" />
               <h3 className="mt-2 text-base font-medium text-gray-900">All caught up!</h3>
               <p className="mt-1 text-gray-500">No pending compliance documents at this time.</p>
             </div>
@@ -1131,7 +1100,7 @@ export default function PendingDriversPage() {
               )}
 
               {isSuperAdmin && selectedDocumentIds.size > 0 && (
-                <div className="mb-2 relative left-0 right-0 z-30 border border-gray-200 bg-white px-4 py-3 shadow-lg dark:border-gray-700 dark:bg-gray-900">
+                <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-3">
                   <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                       {selectedDocumentIds.size} document{selectedDocumentIds.size !== 1 ? 's' : ''} selected
@@ -1272,21 +1241,22 @@ export default function PendingDriversPage() {
                   <div className="mt-2 pt-2 border-t border-gray-200">
                     {isSuperAdmin ? (
                       <>
-                        <div className="flex gap-2 mb-0">
-                          <button
-                            onClick={() => handleApproveDocument(doc.id)}
-                            disabled={approveDocMutation.isPending}
-                            className="flex-1 btn-primary text-xs"
-                          >
-                            {approveDocMutation.isPending ? 'Approving...' : 'Approve'}
-                          </button>
-                          <button
-                            onClick={() => setRejectingDocId(doc.id)}
-                            disabled={approveDocMutation.isPending}
-                            className="flex-1 btn-danger text-xs"
-                          >
-                            Reject
-                          </button>
+                        <div className="flex justify-end">
+                          <RowActionsMenu
+                            items={[
+                              {
+                                label: 'Approve',
+                                disabled: approveDocMutation.isPending,
+                                onSelect: () => handleApproveDocument(doc.id),
+                              },
+                              {
+                                label: 'Reject',
+                                tone: 'danger',
+                                disabled: approveDocMutation.isPending,
+                                onSelect: () => setRejectingDocId(doc.id),
+                              },
+                            ]}
+                          />
                         </div>
 
                         {rejectingDocId === doc.id && (
@@ -1359,19 +1329,7 @@ export default function PendingDriversPage() {
             </div>
           ) : filteredCorporateRequests.length === 0 ? (
             <div className="card text-center py-12">
-              <svg
-                className="mx-auto h-12 w-12 text-green-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
+              <EcorideSuccessIcon sx={{ fontSize: 48 }} className="mx-auto text-green-400" />
               <h3 className="mt-2 text-base font-medium text-gray-900">All caught up!</h3>
               <p className="mt-1 text-gray-500">No pending corporate driver enrolment requests at this time</p>
             </div>
@@ -1395,7 +1353,7 @@ export default function PendingDriversPage() {
             )}
 
             {canReviewCorporate && selectedCorporateIds.size > 0 && (
-              <div className="mb-2 relative left-0 right-0 z-30 border border-gray-200 bg-white px-4 py-3 shadow-lg dark:border-gray-700 dark:bg-gray-900">
+              <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-3">
                 <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                   <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                     {selectedCorporateIds.size} request{selectedCorporateIds.size !== 1 ? 's' : ''} selected
@@ -1499,34 +1457,30 @@ export default function PendingDriversPage() {
                     </div>
                   )}
 
-                  <div className="mt-4 grid grid-cols-1 gap-2 border-t border-gray-100 pt-3">
-                    <Link to={`/drivers/${request.driverId}`} className="btn-secondary text-center text-xs">
-                      View Driver
-                    </Link>
+                  <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
                     {canReviewCorporate ? (
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          onClick={() => {
-                            if (
-                              confirm(
-                                `Approve corporate driver enrolment for ${request.driverName}? This will enable corporate trips on the driver's profile.`
-                              )
-                            ) {
-                              reviewCorporateMutation.mutate({ id: request.id, approved: true });
-                            }
-                          }}
-                          className="btn-primary text-xs"
-                          disabled={reviewCorporateMutation.isPending}
-                        >
-                          {reviewCorporateMutation.isPending ? 'Approving...' : 'Approve'}
-                        </button>
-                        <button
-                          onClick={() => setRejectingCorporateId(request.id)}
-                          className="btn-danger text-xs"
-                        >
-                          Reject
-                        </button>
-                      </div>
+                      <RowActionsMenu
+                        items={[
+                          {
+                            label: 'View Driver',
+                            onSelect: () => navigate(`/drivers/${request.driverId}`),
+                          },
+                          {
+                            label: 'Approve',
+                            disabled: reviewCorporateMutation.isPending,
+                            onSelect: () => {
+                              if (confirm(`Approve corporate driver enrolment for ${request.driverName}? This will enable corporate trips on the driver's profile.`)) {
+                                reviewCorporateMutation.mutate({ id: request.id, approved: true });
+                              }
+                            },
+                          },
+                          {
+                            label: 'Reject',
+                            tone: 'danger',
+                            onSelect: () => setRejectingCorporateId(request.id),
+                          },
+                        ]}
+                      />
                     ) : (
                       <span className="text-xs text-gray-500">Admin approval required</span>
                     )}
@@ -1628,33 +1582,29 @@ export default function PendingDriversPage() {
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
-                      <button onClick={() => navigate(`/drivers/${request.driverId}`)} className="btn-secondary text-xs">
-                        View Driver
-                      </button>
                       {canReviewCorporate ? (
-                        <>
-                          <button
-                            onClick={() => {
-                              if (
-                                confirm(
-                                  `Approve corporate driver enrolment for ${request.driverName}? This will enable corporate trips on the driver's profile.`
-                                )
-                              ) {
-                                reviewCorporateMutation.mutate({ id: request.id, approved: true });
-                              }
-                            }}
-                            className="btn-primary text-xs"
-                            disabled={reviewCorporateMutation.isPending}
-                          >
-                            {reviewCorporateMutation.isPending ? 'Approving...' : 'Approve'}
-                          </button>
-                          <button
-                            onClick={() => setRejectingCorporateId(request.id)}
-                            className="btn-danger text-xs"
-                          >
-                            Reject
-                          </button>
-                        </>
+                        <RowActionsMenu
+                          items={[
+                            {
+                              label: 'View Driver',
+                              onSelect: () => navigate(`/drivers/${request.driverId}`),
+                            },
+                            {
+                              label: 'Approve',
+                              disabled: reviewCorporateMutation.isPending,
+                              onSelect: () => {
+                                if (confirm(`Approve corporate driver enrolment for ${request.driverName}? This will enable corporate trips on the driver's profile.`)) {
+                                  reviewCorporateMutation.mutate({ id: request.id, approved: true });
+                                }
+                              },
+                            },
+                            {
+                              label: 'Reject',
+                              tone: 'danger',
+                              onSelect: () => setRejectingCorporateId(request.id),
+                            },
+                          ]}
+                        />
                       ) : (
                         <span className="text-xs text-gray-500">Admin approval required</span>
                       )}

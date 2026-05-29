@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { getDriver, getVehicleRequests, reviewVehicleRequest } from '../api';
-import { DateInputField, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
+import { DateInputField, PageHeader, RowActionsMenu, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import { SchedulingPanel } from '../components/scheduling-panel';
 import type { DriverVehicleRequest, Vehicle, VehicleRequestStatus } from '../types';
 import { formatDate as formatAdminDate } from '../utils/formatters';
@@ -205,14 +205,10 @@ export default function VehicleApprovalsPage() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div>
-        <h1 className="ecoride-header">
-          Vehicle Requests
-        </h1>
-        <p className="text-xs text-gray-600">
-          Review and approve driver vehicle additions, updates, and removals
-        </p>
-      </div>
+      <PageHeader
+        title="Vehicle Requests"
+        subtitle="Review and approve driver vehicle additions, updates, and removals."
+      />
 
       {/* Tabs */}
       <ScrollableTabNav
@@ -524,38 +520,39 @@ export default function VehicleApprovalsPage() {
 
                 {/* Actions */}
                 {request.status === 'pending' && (
-                  <div className="flex gap-2 lg:flex-col">
-                    <button
-                      onClick={() => handleApprove(request)}
-                      disabled={approveMutation.isPending}
-                      className="flex-1 lg:flex-none px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium text-xs"
-                    >
-                      Approve
-                    </button>
-                    <button
-                      onClick={() => openRejectModal(request)}
-                      disabled={rejectMutation.isPending}
-                      className="flex-1 lg:flex-none px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium text-xs"
-                    >
-                      Reject
-                    </button>
-                    <button
-                      onClick={() => setInspectionTarget({ driverId: request.driverId, driverName: request.driverName })}
-                      className="flex-1 lg:flex-none rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
-                    >
-                      Schedule Inspection
-                    </button>
+                  <div className="flex justify-end">
+                    <RowActionsMenu
+                      items={[
+                        {
+                          label: 'Approve',
+                          disabled: approveMutation.isPending,
+                          onSelect: () => handleApprove(request),
+                        },
+                        {
+                          label: 'Reject',
+                          tone: 'danger',
+                          disabled: rejectMutation.isPending,
+                          onSelect: () => openRejectModal(request),
+                        },
+                        {
+                          label: 'Schedule Inspection',
+                          onSelect: () => setInspectionTarget({ driverId: request.driverId, driverName: request.driverName }),
+                        },
+                      ]}
+                    />
                   </div>
                 )}
 
                 {request.status === 'approved' && (
-                  <div className="flex gap-2 lg:flex-col">
-                    <button
-                      onClick={() => setInspectionTarget({ driverId: request.driverId, driverName: request.driverName })}
-                      className="flex-1 lg:flex-none rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
-                    >
-                      Schedule Inspection
-                    </button>
+                  <div className="flex justify-end">
+                    <RowActionsMenu
+                      items={[
+                        {
+                          label: 'Schedule Inspection',
+                          onSelect: () => setInspectionTarget({ driverId: request.driverId, driverName: request.driverName }),
+                        },
+                      ]}
+                    />
                   </div>
                 )}
               </div>

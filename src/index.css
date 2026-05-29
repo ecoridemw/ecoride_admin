@@ -1,10 +1,20 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
+  --background: 0 0% 100%;
+  --foreground: 222.2 47.4% 11.2%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 47.4% 11.2%;
+  --border: 214.3 31.8% 91.4%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --primary: 172 56% 39%;
+  --destructive: 0 84% 60%;
+  --radius: 0.5rem;
   --yellow-card-bg: #eab308;
   --blue-card-bg: #3b82f6;
   --red-card-bg: #ef4444;
@@ -17,11 +27,21 @@
   --admin-dark-border: #374151;
   --admin-dark-text-primary: rgba(255, 255, 255, 1);
   --admin-dark-text-secondary: rgba(255, 255, 255, 0.6);
-  --admin-radius: 20px;
-  --admin-radius-lg: 24px;
+  --admin-radius: 8px;
+  --admin-radius-lg: 8px;
   --admin-radius-tight: 6px;
-  --admin-panel-shadow: 0 24px 60px -32px rgba(124, 0, 0, 0.377);
-  --admin-panel-shadow-strong: 0 36px 90px -48px rgba(15, 23, 42, 0.48);
+  --admin-panel-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --admin-panel-shadow-strong: 0 6px 24px -16px rgba(15, 23, 42, 0.2);
+}
+
+html.dark {
+  --background: 224 71% 4%;
+  --foreground: 213 31% 91%;
+  --card: 224 71% 4%;
+  --card-foreground: 213 31% 91%;
+  --border: 216 34% 17%;
+  --muted: 223 47% 11%;
+  --muted-foreground: 215 20.2% 65.1%;
 }
 
 /* ============================================
@@ -41,7 +61,7 @@ input:-webkit-autofill:active {
   -webkit-box-shadow: 0 0 0 30px white inset !important;
   box-shadow: 0 0 0 30px white inset !important;
   -webkit-text-fill-color: #111827 !important;  /* Match input text color */
-  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
   font-size: 0.875rem !important;
 }
 
@@ -57,7 +77,7 @@ html.dark input:-webkit-autofill:active {
 
 /* Optional: Style autofill caret color */
 input:-webkit-autofill::first-line {
-  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 0.875rem;
 }
 
@@ -100,16 +120,13 @@ html, body, #root {
 
 body {
   @apply text-gray-900 dark:bg-gray-950 dark:text-gray-100;
-  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  background:
-    radial-gradient(circle at top right, rgba(239, 68, 68, 0.12), transparent 24%),
-    radial-gradient(circle at left center, rgba(6, 182, 212, 0.08), transparent 18%),
-    linear-gradient(180deg, #fdfdfd 0%, #f3f6fb 100%);
+  background: hsl(var(--background));
 }
 
 #root {
@@ -118,10 +135,7 @@ body {
 
 html.dark body {
   --admin-chart-grid: var(--admin-dark-border);
-  background:
-    radial-gradient(circle at top right, rgba(239, 68, 68, 0.14), transparent 24%),
-    radial-gradient(circle at left center, rgba(6, 182, 212, 0.1), transparent 18%),
-    linear-gradient(180deg, #030712 0%, #0f172a 100%);
+  background: hsl(var(--background));
 }
 
 html.dark [class*='border-gray-'] {
@@ -455,31 +469,78 @@ input[type='datetime-local'] {
 }
 
 .badge {
-  @apply inline-flex items-center px-2.5 py-0.5 text-xs font-semibold rounded-full;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .badge-green {
-  @apply bg-green-100 text-green-700;
+  border-color: transparent;
+  background: #dcfce7;
+  color: #15803d;
 }
 
 .badge-yellow {
-  @apply bg-yellow-100 text-yellow-700;
+  border-color: transparent;
+  background: #fef3c7;
+  color: #b45309;
 }
 
 .badge-red {
-  @apply bg-red-100 text-red-700;
+  border-color: transparent;
+  background: #fee2e2;
+  color: #b91c1c;
 }
 
 .badge-gray {
-  @apply text-gray-700;
+  border-color: transparent;
+  background: #f1f5f9;
+  color: #334155;
 }
 
 .badge-blue {
-  @apply bg-blue-100 text-blue-700;
+  border-color: transparent;
+  background: #e0f2fe;
+  color: #0369a1;
 }
 
 .badge-primary {
-  @apply bg-primary-100 text-primary-700;
+  border-color: transparent;
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.pill-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.table-head-standard {
+  background: rgba(148, 163, 184, 0.14);
+  color: #64748b;
+}
+
+.table-head-standard th {
+  border-bottom: 1px solid hsl(var(--border));
+  padding: 0.5rem 1rem;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .admin-panel {
@@ -522,14 +583,15 @@ input[type='datetime-local'] {
   width: 2rem;
   align-items: center;
   justify-content: center;
-  border: 1px solid #e5e7eb;
-  border-radius: 9999px !important;
-  background: #fff;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius) !important;
+  background: hsl(var(--background));
   box-shadow: none;
 }
 
 .admin-icon-button:hover {
-  border-color: #d1d5db;
+  border-color: hsl(var(--border));
+  background: hsl(var(--muted));
 }
 
 .admin-icon-button:disabled {

@@ -2,12 +2,23 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { getAdminUsers } from '../api';
-import { ContactCell, ResponsiveDataSurface, SelectorMenu } from '../components';
+import {
+  ContactCell,
+  DataCard,
+  DataCardHeader,
+  PageHeader,
+  ResponsiveDataSurface,
+  SelectorMenu,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+} from '../components';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { AdminUserSummary, ListAdminUsersQuery } from '../types';
 import { hasAdminTier } from '../utils/admin-access';
-import { EcorideAddIcon } from '@/icons-barrel';
+import { EcorideAddIcon, EcorideSearchIcon } from '@/icons-barrel';
 
 const adminRoleFilterOptions = [
   { value: '', label: 'All admin tiers' },
@@ -118,13 +129,11 @@ export default function SuperAdminPage() {
   return (
     <div>
       {/* Header div */}
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="ecoride-header">Super Admin</h1>
-          <p className="text-xs text-gray-600">
-            Review super admins, admins, fleet managers, and corporate admins. This directory is read-only for now.
-          </p>
-        </div>
+      <div className="mb-4">
+        <PageHeader
+          title="Super Admin"
+          subtitle="Review super admins, admins, fleet managers, and corporate admins. This directory is read-only for now."
+        />
       </div>
 
       {/* BTN */}
@@ -136,8 +145,10 @@ export default function SuperAdminPage() {
         Grant Admin Access
       </button>
 
+      <DataCard>
+      <DataCardHeader>
       {/* Search & Filter */}
-      <div className="mb-4 w-full flex">
+      <div className="w-full flex">
         <div className="flex flex-col md:flex-row gap-2 w-full">
           <form onSubmit={handleSearch} className="w-full md:w-3/4 lg:w-3/4">
             <div className="relative w-full">
@@ -146,12 +157,10 @@ export default function SuperAdminPage() {
                 placeholder="Search by name, email, or phone..."
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
-                className="input rounded-full"
+                className="input-corporate rounded-full"
                 style={{ paddingLeft: '2.6rem' }}
               />
-              <svg className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
+              <EcorideSearchIcon sx={{ fontSize: 16 }} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             </div>
           </form>
           <div className="w-full md:w-1/4 lg:w-1/4">
@@ -170,6 +179,7 @@ export default function SuperAdminPage() {
           </div>
         </div>
       </div>
+      </DataCardHeader>
 
       {isLoading ? (
         <div className="card p-0">
@@ -214,18 +224,18 @@ export default function SuperAdminPage() {
               </div>
             ))}
             desktop={
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[980px] table-fixed">
-                  <thead className="bg-teal-600/80 text-white">
-                    <tr>
-                      <th className="w-[340px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Admin User</th>
-                      <th className="w-[160px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Tier</th>
-                      <th className="w-[220px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Scope</th>
-                      <th className="w-[130px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Status</th>
-                      <th className="w-[190px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Created</th>
+              <TableSurface>
+                <StandardTable>
+                  <StandardTableHead>
+                    <tr className="border-b border-border">
+                      <StandardHeadCell className="w-[340px]">Admin User</StandardHeadCell>
+                      <StandardHeadCell className="w-[160px]">Tier</StandardHeadCell>
+                      <StandardHeadCell className="w-[220px]">Scope</StandardHeadCell>
+                      <StandardHeadCell className="w-[130px]">Status</StandardHeadCell>
+                      <StandardHeadCell className="w-[190px]">Created</StandardHeadCell>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200">
+                  </StandardTableHead>
+                  <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                     {data?.users.map((adminUser) => (
                       <tr key={adminUser.id} className="hover:bg-gray-50">
                         <td className="px-4 py-2 whitespace-nowrap">
@@ -262,8 +272,8 @@ export default function SuperAdminPage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
+                </StandardTable>
+              </TableSurface>
             }
           />
 
@@ -309,6 +319,7 @@ export default function SuperAdminPage() {
           )}
         </>
       )}
+      </DataCard>
     </div>
   );
 }

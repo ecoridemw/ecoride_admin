@@ -25,7 +25,7 @@ import {
 } from '../api';
 import { CalendarTaskDrawer } from '../components/calendar-task-drawer';
 import { SchedulingPanel } from '../components/scheduling-panel';
-import { ScrollableTabNav, type ScrollableTabNavItem } from '../components';
+import { PageHeader, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import {
   EcorideAddIcon,
@@ -513,12 +513,10 @@ export default function CalendarPage() {
               Operations calendar
             </div> */}
             <div>
-              <h1 className="ecoride-header">
-                Verification calendar and upcoming rail
-              </h1>
-              <p className="text-xs text-gray-600">
-                Track verification meetings and internal admin tasks in one calendar. Create new work inline, drag items to reschedule them, and use the right rail for the next queue or a date-focused agenda.
-              </p>
+              <PageHeader
+                title="Verification Calendar And Upcoming Rail"
+                subtitle="Track verification meetings and internal admin tasks in one calendar. Create new work inline, drag items to reschedule them, and use the right rail for the next queue or a date-focused agenda."
+              />
             </div>
           </div>
         </div>

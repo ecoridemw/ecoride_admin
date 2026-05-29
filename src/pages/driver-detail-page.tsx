@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { downloadDriverReportPdf, getDriver, updateDriver, deactivateDriver, activateDriver, addVehicle, deactivateVehicle, approveDriver, rejectDriver, approveDocument, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../api';
+import { PageHeader } from '../components';
+import { downloadDriverReportPdf, getDriver, getLiveRides, updateDriver, deactivateDriver, activateDriver, addVehicle, deactivateVehicle, approveDriver, rejectDriver, approveDocument, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../api';
 import { SelectorMenu } from '../components/selector-menu';
 import type { UpdateDriverRequest, VehicleRequest, VehicleDocumentRequest, InsuranceCompany } from '../types';
 import { useAuth } from '../context/auth-context';
@@ -12,6 +13,7 @@ import { getLocalInsuranceCompanies } from '../utils/insurance-companies-loader'
 import { toUpperCase } from '../utils/input-formatters';
 import { LICENSE_PLATE_COLOR_OPTIONS, PASSENGER_CAPACITY_OPTIONS, VEHICLE_TYPE_OPTIONS } from '../utils/selector-options';
 import { VEHICLE_COLORS } from '../utils/vehicle-colors';
+import { formatMK } from '../utils/formatters';
 
 const plateColorLookup: Record<string, string> = {
   black: '#111827',
@@ -172,12 +174,21 @@ export default function DriverDetailPage() {
   const [rejectReason, setRejectReason] = useState('');
   const [error, setError] = useState('');
   const [isDownloadingReport, setIsDownloadingReport] = useState(false);
+  const [showActivityModal, setShowActivityModal] = useState(false);
+  const [activityPage, setActivityPage] = useState(1);
   const [licensePreviewFailed, setLicensePreviewFailed] = useState(false);
 
   const { data: driver, isLoading, error: loadError } = useQuery({
     queryKey: ['driver', id],
     queryFn: () => getDriver(id!),
     enabled: !!id,
+  });
+
+  const activityQuery = useQuery({
+    queryKey: ['driverActivity', id, activityPage],
+    queryFn: () => getLiveRides({ page: activityPage, pageSize: 20, liveOnly: false, driverId: driver?.id }),
+    enabled: showActivityModal && !!driver?.id,
+    staleTime: 30_000,
   });
 
   const [editForm, setEditForm] = useState<UpdateDriverRequest>({});
@@ -346,7 +357,10 @@ export default function DriverDetailPage() {
               )}
             </div>
             <div>
-              <h1 className="ecoride-header">{driver.fullName}</h1>
+              <PageHeader
+                title={driver.fullName}
+                subtitle="Driver profile, verification status, and operational controls."
+              />
               {/* Status and Approval Pills */}
               <div className="flex items-center gap-2 mt-1">
                 <span className={`badge ${getStatusBadge(driver.status)}`}>{driver.status.charAt(0).toUpperCase() + driver.status.slice(1)}</span>
@@ -362,6 +376,13 @@ export default function DriverDetailPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="btn-outline"
+            onClick={() => { setActivityPage(1); setShowActivityModal(true); }}
+          >
+            View Activity
+          </button>
           <button
             type="button"
             className="btn-outline"
@@ -449,6 +470,100 @@ export default function DriverDetailPage() {
           ) : null}
         </div>
       </div>
+
+      {/* Activity Modal */}
+      {showActivityModal && (
+        <div
+          className="fixed inset-0 z-[300] flex items-start justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setShowActivityModal(false)}
+        >
+          <div
+            className="relative mx-auto mt-8 mb-8 w-full max-w-5xl rounded-2xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+              <div>
+                <h3 className="text-base font-semibold text-gray-900">Driver Activity</h3>
+                <p className="text-xs text-gray-500">{driver?.fullName} — all rides</p>
+              </div>
+              <button type="button" className="text-gray-400 hover:text-gray-700" onClick={() => setShowActivityModal(false)}>
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="p-6">
+              {activityQuery.isLoading ? (
+                <p className="text-xs text-gray-500">Loading rides…</p>
+              ) : activityQuery.isError ? (
+                <p className="text-xs text-red-600">Failed to load ride activity.</p>
+              ) : !activityQuery.data?.rides.length ? (
+                <p className="text-xs text-gray-500">No rides found for this driver.</p>
+              ) : (
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full table-fixed text-xs">
+                      <thead className="bg-teal-600/85 text-white">
+                        <tr>
+                          <th className="w-[160px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Rider</th>
+                          <th className="w-[110px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Status</th>
+                          <th className="w-[155px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Ordered At</th>
+                          <th className="w-[120px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Ride Type</th>
+                          <th className="w-[200px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Pickup</th>
+                          <th className="w-[200px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Destination</th>
+                          <th className="w-[100px] px-4 py-2 text-right text-xs font-semibold uppercase tracking-[0.16em]">Fare</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-200">
+                        {activityQuery.data.rides.map((ride) => (
+                          <tr key={ride.id} className="hover:bg-gray-50">
+                            <td className="px-4 py-3 text-gray-900">{ride.riderName || '—'}</td>
+                            <td className="px-4 py-3">
+                              <span className={`badge ${ride.status?.toLowerCase() === 'completed' ? 'badge-green' : ride.status?.toLowerCase() === 'cancelled' ? 'badge-red' : ride.status?.toLowerCase() === 'in_progress' ? 'badge-blue' : 'badge-gray'}`}>
+                                {ride.status?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-gray-700">{ride.requestedAt ? new Date(ride.requestedAt).toLocaleString() : '—'}</td>
+                            <td className="px-4 py-3 text-gray-700">{ride.rideType?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}</td>
+                            <td className="px-4 py-3 text-gray-700 truncate max-w-[200px]">{ride.pickupLabel || '—'}</td>
+                            <td className="px-4 py-3 text-gray-700 truncate max-w-[200px]">{ride.destinationLabel || '—'}</td>
+                            <td className="px-4 py-3 text-right font-semibold text-gray-900">{ride.fare != null ? formatMK(ride.fare) : '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {(activityQuery.data.totalPages ?? 1) > 1 && (
+                    <div className="mt-4 flex items-center justify-between text-xs text-gray-600">
+                      <span>Page {activityQuery.data.page} of {activityQuery.data.totalPages}</span>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={activityPage <= 1}
+                          onClick={() => setActivityPage((p) => p - 1)}
+                          className="rounded-full border border-gray-300 px-3 py-1 disabled:opacity-40 hover:bg-gray-50"
+                        >
+                          Prev
+                        </button>
+                        <button
+                          type="button"
+                          disabled={activityPage >= (activityQuery.data.totalPages ?? 1)}
+                          onClick={() => setActivityPage((p) => p + 1)}
+                          className="rounded-full border border-gray-300 px-3 py-1 disabled:opacity-40 hover:bg-gray-50"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Reject Modal */}
       {showRejectModal && (
