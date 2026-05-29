@@ -35,11 +35,11 @@ import {
   EcorideAddIcon,
   EcorideArrowUpIcon,
   EcorideCloseIcon,
-  EcorideDeleteIcon,
-  EcorideEditIcon,
+  // EcorideDeleteIcon,
+  // EcorideEditIcon,
   EcorideInfoIcon,
   EcorideSearchIcon,
-  EcorideVisibilityIcon,
+  // EcorideVisibilityIcon,
 } from '@/icons-barrel';
 import { createPortal } from 'react-dom';
 
@@ -189,7 +189,7 @@ export default function CorporatePage() {
 
   const totalCorporateSpend = stats?.totalCorporateSpend ?? 0;
   const platformShareTotal = totalCorporateSpend * corporateCommissionRate;
-  const driverOrFleetShareTotal = totalCorporateSpend * (1 - corporateCommissionRate);
+  // const driverOrFleetShareTotal = totalCorporateSpend * (1 - corporateCommissionRate);
 
   const filteredCompanies = useMemo(() => {
     const source = companies ?? [];
