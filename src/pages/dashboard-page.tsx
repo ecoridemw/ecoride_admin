@@ -19,6 +19,7 @@ import HotspotHeatmap from '../components/hotspot-heatmap';
 import { PageHeader, RowActionsMenu } from '../components';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { formatMK } from '../utils/formatters';
+import { EcorideArrowRightIcon } from '@/icons-barrel';
 
 const dayOptions = [365, 180, 90, 30, 14, 7, 3] as const;
 const DASHBOARD_LIVE_ACTIVITY_LIMIT = 20;
@@ -128,6 +129,24 @@ function formatDateTime(value: string | null | undefined): string {
   }
 
   return parsed.toLocaleString();
+}
+
+function DashboardPulseCard({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: string;
+  note: string;
+}) {
+  return (
+    <div className="flex min-h-[132px] flex-col justify-between rounded-lg border border-border bg-white p-4 shadow-sm dark:bg-slate-950">
+      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="mt-3 text-2xl font-semibold leading-tight text-foreground">{value}</div>
+      <div className="mt-3 text-xs text-muted-foreground">{note}</div>
+    </div>
+  );
 }
 
 function formatRideType(value: string | null | undefined): string {
@@ -810,61 +829,35 @@ export default function DashboardPage() {
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2">
-          <div className="flex flex-col justify-center rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
-            <div className="text-xs font-semibold text-gray-500">
-              Rider : Driver Ratio
-            </div>
-            <div className="text-xl font-bold text-gray-900">
-              {pulse?.riderToDriverRatio === null || pulse?.riderToDriverRatio === undefined
-                ? '—'
-                : `${pulse.riderToDriverRatio.toFixed(2)}x`}
-            </div>
-            <div className="text-xs text-gray-500">
-              {pulse ? `${pulse.activeRidersToday} riders / ${pulse.onlineDrivers} online drivers` : '—'}
-            </div>
-          </div>
+          <DashboardPulseCard
+            label="Rider : Driver Ratio"
+            value={pulse?.riderToDriverRatio === null || pulse?.riderToDriverRatio === undefined ? '—' : `${pulse.riderToDriverRatio.toFixed(2)}x`}
+            note={pulse ? `${pulse.activeRidersToday} riders / ${pulse.onlineDrivers} online drivers` : '—'}
+          />
 
-          <div className="flex flex-col justify-center rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
-            <div className="text-xs font-semibold text-gray-500">Fulfillment Rate Today</div>
-            <div className="text-xl font-bold text-gray-900">
-              {pulse ? `${pulse.fulfillmentRateTodayPercent.toFixed(0)}%` : '—'}
-            </div>
-            <div className="text-xs text-gray-500">
-              {pulse ? `${pulse.totalRidesCompletedToday} completed / ${pulse.totalRidesRequestedToday} requested` : '—'}
-            </div>
-          </div>
+          <DashboardPulseCard
+            label="Fulfillment Rate Today"
+            value={pulse ? `${pulse.fulfillmentRateTodayPercent.toFixed(0)}%` : '—'}
+            note={pulse ? `${pulse.totalRidesCompletedToday} completed / ${pulse.totalRidesRequestedToday} requested` : '—'}
+          />
 
-          <div className="flex flex-col justify-center rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
-            <div className="text-xs font-semibold text-gray-500">Average Wait Time (ETA)</div>
-            <div className="text-xl font-bold text-gray-900">
-              {pulse?.averageWaitTimeMinutesToday === null || pulse?.averageWaitTimeMinutesToday === undefined
-                ? '—'
-                : `${pulse.averageWaitTimeMinutesToday.toFixed(0)}m`}
-            </div>
-            <div className="text-xs text-gray-500">
-              {pulse ? `Online drivers: ${pulse.onlineDrivers}` : '—'}
-            </div>
-          </div>
+          <DashboardPulseCard
+            label="Average Wait Time (ETA)"
+            value={pulse?.averageWaitTimeMinutesToday === null || pulse?.averageWaitTimeMinutesToday === undefined ? '—' : `${pulse.averageWaitTimeMinutesToday.toFixed(0)}m`}
+            note={pulse ? `Online drivers: ${pulse.onlineDrivers}` : '—'}
+          />
 
-          <div className="flex flex-col justify-center rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
-            <div className="text-xs font-semibold text-gray-500">Total KM Driven</div>
-            <div className="text-xl font-bold text-gray-900">
-              {pulse ? `${pulse.totalKilometresDrivenToday.toFixed(1)} km` : '—'}
-            </div>
-            <div className="text-xs text-gray-500">
-              {pulse ? `All-time: ${pulse.totalKilometresDrivenAllTime.toFixed(0)} km` : '—'}
-            </div>
-          </div>
+          <DashboardPulseCard
+            label="Total KM Driven"
+            value={pulse ? `${pulse.totalKilometresDrivenToday.toFixed(1)} km` : '—'}
+            note={pulse ? `All-time: ${pulse.totalKilometresDrivenAllTime.toFixed(0)} km` : '—'}
+          />
 
-          <div className="flex flex-col justify-center rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
-            <div className="text-xs font-semibold text-gray-500">Total Hours Logged (Today)</div>
-            <div className="text-xl font-bold text-gray-900">
-              {pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}
-            </div>
-            <div className="text-xs text-gray-500">
-              Online: {pulse?.onlineHoursToday === null || pulse?.onlineHoursToday === undefined ? '—' : `${pulse.onlineHoursToday.toFixed(1)}h`} · On Trip: {pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}
-            </div>
-          </div>
+          <DashboardPulseCard
+            label="Total Hours Logged (Today)"
+            value={pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}
+            note={`Online: ${pulse?.onlineHoursToday === null || pulse?.onlineHoursToday === undefined ? '—' : `${pulse.onlineHoursToday.toFixed(1)}h`} · On Trip: ${pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}`}
+          />
         </div>
       </div>
 
@@ -976,7 +969,7 @@ export default function DashboardPage() {
 
       {/* Promotional Impact */}
       <div className="mb-4">
-        <div className="flex items-start justify-between gap-3 mb-4">
+        {/* <div className="flex items-start justify-between gap-3 mb-4">
           <div>
             <h2 className="text-xs font-semibold text-gray-900 tracking-wide">Promotional Impact ({promoStatsDays}d)</h2>
             <p className="text-xs text-gray-600">
@@ -994,8 +987,8 @@ export default function DashboardPage() {
               Manage Promotions →
             </button>
           </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
+        </div> */}
+        {/* <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
           <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">Total Redemptions</div>
             <div className="mt-1 text-xl font-bold text-gray-900">
@@ -1027,12 +1020,29 @@ export default function DashboardPage() {
             </div>
             <div className="mt-1 text-xs text-gray-500">After promo discounts</div>
           </div>
-        </div>
+        </div> */}
 
         {/* Top Promos Table */}
         {promoStats?.topPromos && promoStats.topPromos.length > 0 && (
           <div className="admin-table-shell mt-4 p-4">
-            <h3 className="text-xs font-semibold text-gray-500  mb-3">Top Promotions</h3>
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-xs font-semibold text-gray-900 tracking-wide">Promotional Usage</h2>
+                <p className="text-xs text-gray-600">
+                  Monitor top promos
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={async () => {
+                  handleClick("/promotions")
+                }}
+              >
+                Manage Promotions
+                <EcorideArrowRightIcon sx={{ ml: 1, fontSize: 16 }} />
+              </button>
+            </div>
             <div className="overflow-x-auto">
               <table className="min-w-full text-xs">
                 <thead>
@@ -1063,16 +1073,20 @@ export default function DashboardPage() {
       <div className="admin-table-shell p-4">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xs font-semibold text-gray-500">Live Activity</h2>
-            <p className="mt-1 text-xs text-gray-500">Latest 20 rides activity</p>
+            <h2 className="text-xs font-semibold text-gray-900 tracking-wide">Rides Activity</h2>
+            <p className="text-xs text-gray-600">
+              Monitor the latest rides activity
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
+              className="btn-secondary"
               onClick={() => navigate('/rides-activity')}
-              className="px-3 py-1.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100"
+              // className="px-3 py-1.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100"
             >
               View all rides activity
+              <EcorideArrowRightIcon sx={{ ml: 1, fontSize: 16 }} />
             </button>
           </div>
         </div>

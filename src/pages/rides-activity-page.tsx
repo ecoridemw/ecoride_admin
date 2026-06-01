@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
@@ -99,7 +100,7 @@ function formatDistance(distanceMeters: number | null | undefined): string {
 
 export default function RidesActivityPage() {
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState<RideStatusFilter>('all');
+  const [status, setStatus] = useState<RideStatusFilter>('completed');
   const [searchTerm, setSearchTerm] = useState('');
   const [dateRange, setDateRange] = useState(getInitialDateRange);
   const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
@@ -211,7 +212,7 @@ export default function RidesActivityPage() {
             <button
               type="button"
               onClick={() => {
-                setStatus('all');
+                setStatus('completed');
                 setSearchTerm('');
                 setDateRange(getInitialDateRange());
                 setPage(1);
@@ -252,8 +253,26 @@ export default function RidesActivityPage() {
                   return (
                     <Fragment key={ride.id}>
                       <tr className="hover:bg-muted/40">
-                        <td className="px-4 py-3 text-foreground">{ride.riderName}</td>
-                        <td className="px-4 py-3 text-muted-foreground">{ride.driverName ?? '—'}</td>
+                        <td className="px-4 py-3 text-foreground">
+                          <Link
+                            to={`/riders?riderId=${encodeURIComponent(ride.riderId)}`}
+                            className="font-medium text-foreground transition-colors hover:text-primary"
+                          >
+                            {ride.riderName}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {ride.driverId && ride.driverName ? (
+                            <Link
+                              to={`/drivers/${ride.driverId}`}
+                              className="font-medium text-foreground transition-colors hover:text-primary"
+                            >
+                              {ride.driverName}
+                            </Link>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
                         <td className="px-4 py-3"><span className={statusPill(ride.status)}>{formatStatus(ride.status)}</span></td>
                         <td className="px-4 py-3 text-muted-foreground">{formatDateTime(ride.requestedAt)}</td>
                         <td className="px-4 py-3 text-muted-foreground">{formatDateTime(ride.acceptedAt)}</td>

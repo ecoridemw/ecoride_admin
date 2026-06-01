@@ -7,6 +7,14 @@ export const adminPollingTiers = {
 } as const;
 
 export const adminQueryKeys = {
+  shell: {
+    all: ['adminShell'] as const,
+    pendingApprovals: ['adminShell', 'pendingApprovals'] as const,
+    pendingDocuments: ['adminShell', 'pendingDocuments'] as const,
+    pendingCorporateRequests: ['adminShell', 'pendingCorporateRequests'] as const,
+    pendingVehicleRequests: ['adminShell', 'pendingVehicleRequests'] as const,
+    upcomingCalendar: ['adminShell', 'upcomingCalendar'] as const,
+  },
   stats: {
     all: ['adminStats'] as const,
   },
@@ -37,6 +45,7 @@ export const adminQueryKeys = {
   },
   dashboard: {
     liveRides: ['adminLiveRides'] as const,
+    mapPositions: (limit: number, liveOnly: boolean) => ['adminRideMapPositions', limit, liveOnly] as const,
     pulse: ['adminPulse'] as const,
     growthFinance: (days: number) => ['adminGrowthFinance', days] as const,
     promoStats: (days: number) => ['adminPromoStats', days] as const,
@@ -52,7 +61,9 @@ export const adminQueryKeys = {
     singleSystem: (key: string) => ['systemConfig', key] as const,
   },
   messages: {
-    list: (limit: number, offset: number) => ['adminMessages', limit, offset] as const,
+    all: ['adminMessages'] as const,
+    list: (limit: number, offset: number) => ['adminMessages', 'list', limit, offset] as const,
+    unreadCount: ['adminMessages', 'unreadCount'] as const,
   },
   finances: {
     overview: (fromUtc: string | undefined, toUtc: string | undefined) => ['financeOverview', fromUtc, toUtc] as const,

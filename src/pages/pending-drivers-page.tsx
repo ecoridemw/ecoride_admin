@@ -109,6 +109,7 @@ export default function PendingDriversPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setError('');
     },
     onError: (err: Error) => setError(err.message),
@@ -119,6 +120,7 @@ export default function PendingDriversPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setRejectingDriverId(null);
       setRejectReason('');
       setError('');
@@ -132,6 +134,7 @@ export default function PendingDriversPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.compliance.pendingDocuments });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setRejectingDocId(null);
       setDocRejectReason('');
       setDocError('');
@@ -146,6 +149,7 @@ export default function PendingDriversPage() {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporate.requests });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setRejectingCorporateId(null);
       setCorporateRejectReason('');
       setCorporateError('');

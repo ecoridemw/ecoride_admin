@@ -18,6 +18,7 @@
   "Mercedes-Benz E220d Cabriolet": { "VehicleType": "other", "Capacity": 4 },
   "Mercedes-Benz S350d": { "VehicleType": "sedan", "Capacity": 5 },
   "Mercedes-Benz S500": { "VehicleType": "sedan", "Capacity": 5 },
+  "Mercedes-Benz S400": { "VehicleType": "sedan", "Capacity": 5 },
   "Mercedes-Maybach S580": { "VehicleType": "sedan", "Capacity": 5 },
   "Mercedes-Benz CLA200": { "VehicleType": "sedan", "Capacity": 5 },
   "Mercedes-Benz CLA220d": { "VehicleType": "sedan", "Capacity": 5 },

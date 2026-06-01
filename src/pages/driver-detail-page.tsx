@@ -7,6 +7,7 @@ import { SelectorMenu } from '../components/selector-menu';
 import type { UpdateDriverRequest, VehicleRequest, VehicleDocumentRequest, InsuranceCompany } from '../types';
 import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
+import { adminQueryKeys } from '../utils/admin-query';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { getCarMakes, getModelsForMake, findModelSpec } from '../utils/car-makes-loader';
 import { getLocalInsuranceCompanies } from '../utils/insurance-companies-loader';
@@ -222,6 +223,7 @@ export default function DriverDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['driver', id] });
       queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setError('');
     },
     onError: (err: Error) => setError(err.message),
@@ -232,6 +234,7 @@ export default function DriverDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['driver', id] });
       queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setShowRejectModal(false);
       setRejectReason('');
       setError('');
@@ -989,6 +992,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['driver', driverId] });
       queryClient.invalidateQueries({ queryKey: ['pendingDocuments'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setRejectingDocId(null);
       setRejectReason('');
       setDocError('');

@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
@@ -77,6 +78,7 @@ function getRideStatusBadge(status: string) {
 }
 
 export default function RidersPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState<ListRidersQuery>({
     page: 1,
     pageSize: 12,
@@ -84,7 +86,18 @@ export default function RidersPage() {
     sortOrder: 'desc',
   });
   const [searchInput, setSearchInput] = useState('');
-  const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
+  const selectedRiderId = searchParams.get('riderId');
+
+  const setSelectedRiderId = (riderId: string | null) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (riderId) {
+      nextParams.set('riderId', riderId);
+    } else {
+      nextParams.delete('riderId');
+    }
+
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const ridersQuery = useQuery<RidersListResponse>({
     queryKey: adminQueryKeys.riders.list(query),

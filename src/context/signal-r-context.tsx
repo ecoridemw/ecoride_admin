@@ -247,7 +247,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
         return [notification, ...withoutDuplicate].slice(0, MAX_ADMIN_NOTIFICATIONS);
       });
 
-      queryClient.invalidateQueries({ queryKey: ['adminMessages'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.messages.all });
 
       if (options?.showToast !== false) {
         showToast({ title: notification.title, message: notification.message });
@@ -290,6 +290,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
     });
 
     newConnection.on('DriverApproved', (driver: DriverEvent) => {
@@ -306,6 +307,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(driver.id) });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
     });
 
     newConnection.on('DriverRejected', (driver: DriverEvent) => {
@@ -322,6 +324,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(driver.id) });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
     });
 
     newConnection.on('CorporateDriverRequestSubmitted', (payload: DriverEvent) => {
@@ -336,6 +339,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporate.requests });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
     });
 
     newConnection.on('CorporateDriverRequestReviewed', (payload: DriverEvent) => {
@@ -352,6 +356,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(payload.driverId as string) });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
     });
 
     newConnection.on('VehicleRequestSubmitted', (payload: DriverEvent) => {
@@ -367,6 +372,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(payload.driverId as string) });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
     });
 
     newConnection.on('VehicleRequestReviewed', (payload: DriverEvent) => {
@@ -383,6 +389,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(payload.driverId as string) });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
     });
 
     newConnection.on('DriverStatusChanged', (data: DriverEvent) => {
@@ -400,6 +407,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('CalendarChanged', (payload: CalendarChangeEvent) => {
       console.log('Calendar changed:', payload);
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
     });
 
     newConnection.on('AdminNotificationRaised', (payload: AdminNotificationEvent) => {

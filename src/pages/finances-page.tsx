@@ -13,18 +13,16 @@ import {
 } from 'recharts';
 import { getAdminFinanceLedger, getDriverLedgerDetail, getFinanceOverview } from '../api';
 import {
-  // DataCard,
-  // DataCardHeader,
+  DataCard,
+  DataCardHeader,
   DateInputField,
-  // MetricCard,
-  // MetricsGrid,
   PageHeader,
   ResponsiveDataSurface,
   SelectorMenu,
-  // StandardHeadCell,
-  // StandardTable,
-  // StandardTableHead,
-  // TableSurface,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
 } from '../components';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
@@ -348,34 +346,23 @@ function getPaymentMethodLabel(item: AdminFinanceLedgerItem) {
 // A card component for displaying a headline finance metric with its delta percentage
 function FinanceHeadlineCard({ metric }: { metric: FinanceOverviewMetric}) {
   const deltaLabel = `${metric.deltaPercent >= 0 ? '+' : ''}${metric.deltaPercent.toFixed(1)}%`;
-  // const color = metric.color ?? 'default';
-  const resolveColor = (color: string) => {
-    if (color === 'green') {
-      return `text-green-700`;
-    }
-
-    if (color === 'red') {
-      return `text-red-700`;
-    }
-
-    return `text-gray-700`;
-  };
-
-  // For deltas, we'll use green for positive, red for negative, and gray for neutral
   return (
-    <div className="flex min-h-[100px] flex-col justify-center py-2 pr-6">
-      <div>
-          <div className={`text-xs ${resolveColor(metric.color ?? 'default')}`}>{metric.label}</div>
-          <div className="text-xl font-bold text-gray-900">{formatMoney(metric.currentValue, metric.currency)}</div>
-      </div>
-      <span className={`inline-flex self-start items-center rounded-full px-2.5 py-1.5 mt-1 text-xs font-semibold ${getDeltaClasses(metric.deltaPercent)}`}>
-        {deltaLabel}
-      </span>
+    <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{metric.label}</div>
+          <div className="mt-2 text-2xl font-semibold text-foreground">{formatMoney(metric.currentValue, metric.currency)}</div>
+        </div>
 
-      {/* <div className="mt-3 flex items-center justify-between gap-4 text-xs text-gray-500">
-        <span>{metric.count.toLocaleString()} entries</span>
-        <span>Prev {formatMoney(metric.previousValue, metric.currency)}</span>
-      </div> */}
+        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${getDeltaClasses(metric.deltaPercent)}`}>
+          {deltaLabel}
+        </span>
+      </div>
+
+      <div className="mt-2 text-xs text-muted-foreground">
+        Prev {formatMoney(metric.previousValue, metric.currency)}
+        {metric.count > 0 ? `  ${metric.count.toLocaleString()} entries` : ''}
+      </div>
     </div>
   );
 }
@@ -623,7 +610,7 @@ export default function FinancesPage() {
 
   return (
     <>
-    <div className="space-y-2">
+    <div className="space-y-4">
       {/* Date Range */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:gap-6">
         <div>
@@ -660,19 +647,19 @@ export default function FinancesPage() {
 
       <div className="flex flex-col items-start justify-between gap-4 2xl:flex-row 2xl:items-end 2xl:gap-4">
         {/* Headline Metrics */}
-        <div className="grid w-full max-w-8xl grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
+        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
           {overview.headlineMetrics.map((metric) => (
             <FinanceHeadlineCard key={metric.key} metric={metric} />
           ))}
         </div>
       </div>
 
-      <div className="border-[1px] border-gray-200">
-      </div>
+      {/* <div className="border-[1px] border-gray-200">
+      </div> */}
 
       {/* Left side */}
-      <div className="grid grid-cols-1 gap-2 xl:grid-cols-[minmax(0,2.7fr)_minmax(360px,0.9fr)]">
-        <div className="px-0">
+      <div className="grid grid-cols-1 gap-2 xl:grid-cols-[minmax(0,2.2fr)_minmax(300px,0.9fr)]">
+        <DataCard>
           <div className="flex flex-col gap-0">
             <h2 className="text-base font-semibold text-gray-900">
               Revenue vs. Disbursements from {formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}
@@ -729,10 +716,10 @@ export default function FinancesPage() {
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </DataCard>
         
         {/* Pie */}
-        <div className="pl-4">
+        <DataCard>
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <h2 className="text-base font-semibold text-gray-900">Earnings Composition</h2>
@@ -775,7 +762,7 @@ export default function FinancesPage() {
           </div>
           
           {/* Pie Chart Section */}
-          <div className="mt-0 flex items-center gap-4 md:min-h-[360px] md:grid md:grid-cols-[220px_minmax(0,1fr)] md:gap-12 md:items-center">
+          <div className="mt-0 flex items-center gap-4 md:min-h-[360px] md:grid md:grid-cols-[240px_minmax(0,1fr)] md:gap-12 md:items-center">
             <div
               className={`relative h-[200px] w-[170px] flex-none origin-center sm:h-[220px] sm:w-[190px] md:mx-auto md:h-[260px] md:w-full md:max-w-[240px] xl:scale-[0.7] 2xl:scale-100 ${pieState.clickable ? 'cursor-pointer' : ''}`}
               onClick={() => {
@@ -889,71 +876,73 @@ export default function FinancesPage() {
               ))}
             </div>
           </div>
-        </div>
+        </DataCard>
       </div>
       
-      <div className="border-[1px] border-gray-200">
-      </div>  
+      {/* <div className="border-[1px] border-gray-200">
+      </div>   */}
 
       {/* Ledger Table */}
-      <div className="">
-        <div className="flex flex-col gap-4 py-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-gray-900">Recent Financial Transactions</h2>
-              <p className="text-xs text-gray-600">A ledger of recent financial activity across the platform, including ride payments, driver payouts, and adjustments.</p>
-            </div>
-            <SelectorMenu
-              menuRef={ledgerCategoryMenu.menuRef}
-              isOpen={ledgerCategoryMenu.isOpen}
-              selectedLabel={ledgerCategoryLabel}
-              options={ledgerCategoryOptions}
-              onToggle={ledgerCategoryMenu.toggleMenu}
-              onSelect={(value) => {
-                setLedgerCategory(value as FinanceLedgerCategory);
-                setLedgerFilter(ledgerFilters[value as FinanceLedgerCategory][0]?.value ?? 'all');
-                setLedgerPage(1);
-                ledgerCategoryMenu.closeMenu();
-              }}
-              variant="compact"
-              showDescriptions
-            />
-          </div>
-
-          <div className="flex flex-col gap-4 md:flex-row md:items-end">
-            <div className="relative w-full md:flex-1">
-              <input
-                type="text"
-                placeholder="Search recent transactions..."
-                value={ledgerSearchTerm}
-                onChange={(event) => {
-                  setLedgerSearchTerm(event.target.value);
-                  setLedgerPage(1);
-                }}
-                className="input rounded-full"
-                style={{ paddingLeft: '2.6rem' }}
-              />
-              <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            </div>
-
-            <div className="w-full md:w-72">
-              <label className="mb-1 block text-xs font-medium text-gray-600">Filter by</label>
+      <DataCard>
+        <DataCardHeader>
+          <div className="flex flex-col gap-4 py-1">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+              <div>
+                <h2 className="text-base font-semibold text-gray-900">Recent Financial Transactions</h2>
+                <p className="text-xs text-gray-600">A ledger of recent financial activity across the platform, including ride payments, driver payouts, and adjustments.</p>
+              </div>
               <SelectorMenu
-                menuRef={ledgerFilterMenu.menuRef}
-                isOpen={ledgerFilterMenu.isOpen}
-                selectedLabel={ledgerFilterLabel}
-                options={availableLedgerFilters}
-                onToggle={ledgerFilterMenu.toggleMenu}
+                menuRef={ledgerCategoryMenu.menuRef}
+                isOpen={ledgerCategoryMenu.isOpen}
+                selectedLabel={ledgerCategoryLabel}
+                options={ledgerCategoryOptions}
+                onToggle={ledgerCategoryMenu.toggleMenu}
                 onSelect={(value) => {
-                  setLedgerFilter(value);
+                  setLedgerCategory(value as FinanceLedgerCategory);
+                  setLedgerFilter(ledgerFilters[value as FinanceLedgerCategory][0]?.value ?? 'all');
                   setLedgerPage(1);
-                  ledgerFilterMenu.closeMenu();
+                  ledgerCategoryMenu.closeMenu();
                 }}
-                wrapperClassName="w-full"
+                variant="compact"
+                showDescriptions
               />
             </div>
+
+            <div className="flex flex-col gap-4 md:flex-row md:items-end">
+              <div className="relative w-full md:flex-1">
+                <input
+                  type="text"
+                  placeholder="Search recent transactions..."
+                  value={ledgerSearchTerm}
+                  onChange={(event) => {
+                    setLedgerSearchTerm(event.target.value);
+                    setLedgerPage(1);
+                  }}
+                  className="input rounded-full"
+                  style={{ paddingLeft: '2.6rem' }}
+                />
+                <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              </div>
+
+              <div className="w-full md:w-72">
+                <label className="mb-1 block text-xs font-medium text-gray-600">Filter by</label>
+                <SelectorMenu
+                  menuRef={ledgerFilterMenu.menuRef}
+                  isOpen={ledgerFilterMenu.isOpen}
+                  selectedLabel={ledgerFilterLabel}
+                  options={availableLedgerFilters}
+                  onToggle={ledgerFilterMenu.toggleMenu}
+                  onSelect={(value) => {
+                    setLedgerFilter(value);
+                    setLedgerPage(1);
+                    ledgerFilterMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
+              </div>
+            </div>
           </div>
-        </div>
+        </DataCardHeader>
 
         {ledgerQuery.isLoading ? (
           <div className="p-4 text-sm text-gray-600">Loading ledger entries…</div>
@@ -1018,42 +1007,42 @@ export default function FinancesPage() {
                   </div>
                 ))}
                 desktop={
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full rounded-lg divide-y divide-gray-200">
-                      <thead className="bg-teal-600/80 text-white">
-                        <tr>
-                          <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Date</th>
-                          <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Subject</th>
-                          <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Type</th>
-                          <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Amount</th>
-                          <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Status</th>
+                  <TableSurface>
+                    <StandardTable>
+                      <StandardTableHead>
+                        <tr className="border-b border-border">
+                          <StandardHeadCell className="w-[130px]">Date</StandardHeadCell>
+                          <StandardHeadCell className="w-[280px]">Subject</StandardHeadCell>
+                          <StandardHeadCell className="w-[150px]">Type</StandardHeadCell>
+                          <StandardHeadCell className="w-[150px]">Amount</StandardHeadCell>
+                          <StandardHeadCell className="w-[130px]">Status</StandardHeadCell>
                           {ledgerCategory === 'rides' ? (
-                            <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Payment Method</th>
+                            <StandardHeadCell className="w-[180px]">Payment Method</StandardHeadCell>
                           ) : null}
                         </tr>
-                      </thead>
-                      <tbody>
+                      </StandardTableHead>
+                      <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                         {filteredLedgerItems.map((item) => (
                           <tr
                             key={item.id}
-                            className={`border-t border-gray-100 ${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer hover:bg-gray-50 transition-colors' : ''}`}
+                            className={`${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer transition-colors hover:bg-muted/40' : 'hover:bg-muted/40'}`}
                             onClick={() => {
                               if (ledgerCategory === 'drivers' && ledgerFilter === 'due_owing') {
                                 setDriverLedgerTarget(item);
                               }
                             }}
                           >
-                            <td className="px-4 py-4 align-top text-xs text-gray-500">
+                            <td className="px-4 py-4 align-top text-xs text-muted-foreground">
                               <div>{new Date(item.createdAt).toLocaleDateString()}</div>
-                              <div className="mt-1 text-[11px] text-gray-400">{new Date(item.createdAt).toLocaleTimeString()}</div>
+                              <div className="mt-1 text-[11px] text-muted-foreground/80">{new Date(item.createdAt).toLocaleTimeString()}</div>
                             </td>
                             <td className="px-4 py-2 align-top">
-                              <div className="text-sm font-semibold text-gray-900">{item.subject}</div>
-                              {item.detail ? <div className="mt-1 max-w-[340px] text-xs text-gray-500">{item.detail}</div> : null}
-                              {item.reference ? <div className="mt-1 text-[11px] text-gray-400">Ref: {item.reference}</div> : null}
+                              <div className="text-sm font-semibold text-foreground">{item.subject}</div>
+                              {item.detail ? <div className="mt-1 max-w-[340px] text-xs text-muted-foreground">{item.detail}</div> : null}
+                              {item.reference ? <div className="mt-1 text-[11px] text-muted-foreground/80">Ref: {item.reference}</div> : null}
                             </td>
                             <td className="px-4 py-4 align-top">
-                              <div className="text-sm font-medium text-gray-900">{item.type}</div>
+                              <div className="text-sm font-medium text-foreground">{item.type}</div>
                             </td>
                             <td className={`px-4 py-4 align-top text-sm font-semibold ${getLedgerAmountClasses(item)}`}>
                               {formatLedgerAmount(item)}
@@ -1065,15 +1054,15 @@ export default function FinancesPage() {
                               </span>
                             </td>
                             {ledgerCategory === 'rides' ? (
-                              <td className="px-4 py-4 align-top text-sm text-gray-700">
+                              <td className="px-4 py-4 align-top text-sm text-foreground">
                                 {getPaymentMethodLabel(item)}
                               </td>
                             ) : null}
                           </tr>
                         ))}
                       </tbody>
-                    </table>
-                  </div>
+                    </StandardTable>
+                  </TableSurface>
                 }
               />
             )}
@@ -1105,7 +1094,7 @@ export default function FinancesPage() {
             </div>
           </>
         )}
-      </div>
+      </DataCard>
     </div>
 
     {/* Driver Ledger Detail Overlay */}

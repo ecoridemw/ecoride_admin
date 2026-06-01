@@ -11,7 +11,9 @@ import {
   getAdminMessages,
   markAdminMessageRead,
   markAllAdminMessagesRead,
+  type AdminCountResponse,
   type AdminMessageItem,
+  type AdminMessagesResponse,
 } from '../api';
 import {
   DataCard,
@@ -21,7 +23,7 @@ import {
   PageHeader,
 } from '../components';
 import { useSignalR } from '../context/signal-r-context';
-import { adminQueryKeys } from '../utils/admin-query';
+import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 
 const PAGE_LIMIT = 200;
 
@@ -66,24 +68,107 @@ export default function AdminMessagesPage() {
   const [expandedMessageId, setExpandedMessageId] = useState<string | null>(focusedMessageId);
   const [filter, setFilter] = useState<MessageFilter>('all');
   const { notifications, markNotificationRead, markAllNotificationsRead } = useSignalR();
+  const messageQueryKey = adminQueryKeys.messages.list(PAGE_LIMIT, 0);
+  const unreadCountQueryKey = adminQueryKeys.messages.unreadCount;
+
+  const markMessageReadLocally = (messageId: string) => {
+    let changed = false;
+
+    queryClient.setQueryData<AdminMessagesResponse>(messageQueryKey, (current) => {
+      if (!current) return current;
+
+      const items = current.items.map((message) => {
+        if (message.messageId !== messageId || message.isReadByMe) {
+          return message;
+        }
+
+        changed = true;
+
+        return {
+          ...message,
+          isReadByMe: true,
+          readCount: message.readCount + 1,
+        };
+      });
+
+      return changed ? { ...current, items } : current;
+    });
+
+    if (changed) {
+      queryClient.setQueryData<AdminCountResponse>(unreadCountQueryKey, (current) => {
+        if (!current) return current;
+        return {
+          ...current,
+          count: Math.max(0, current.count - 1),
+        };
+      });
+    }
+
+    markNotificationRead(messageId);
+  };
+
+  const markAllMessagesReadLocally = () => {
+    queryClient.setQueryData<AdminMessagesResponse>(messageQueryKey, (current) => {
+      if (!current) return current;
+
+      let changed = false;
+      const items = current.items.map((message) => {
+        if (message.isReadByMe) {
+          return message;
+        }
+
+        changed = true;
+
+        return {
+          ...message,
+          isReadByMe: true,
+          readCount: message.readCount + 1,
+        };
+      });
+
+      return changed ? { ...current, items } : current;
+    });
+
+    queryClient.setQueryData<AdminCountResponse>(unreadCountQueryKey, (current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        count: 0,
+      };
+    });
+
+    markAllNotificationsRead();
+  };
 
   const messagesQuery = useQuery({
-    queryKey: adminQueryKeys.messages.list(PAGE_LIMIT, 0),
+    queryKey: messageQueryKey,
     queryFn: () => getAdminMessages(PAGE_LIMIT, 0),
-    refetchInterval: 30_000,
+    refetchInterval: adminPollingTiers.standard,
   });
 
   const markReadMutation = useMutation({
     mutationFn: (messageId: string) => markAdminMessageRead(messageId),
+    onMutate: (messageId) => {
+      markMessageReadLocally(messageId);
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.messages.list(PAGE_LIMIT, 0) });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.messages.all });
+    },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.messages.all });
     },
   });
 
   const markAllReadMutation = useMutation({
     mutationFn: () => markAllAdminMessagesRead(),
+    onMutate: () => {
+      markAllMessagesReadLocally();
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.messages.list(PAGE_LIMIT, 0) });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.messages.all });
+    },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.messages.all });
     },
   });
 
@@ -120,6 +205,22 @@ export default function AdminMessagesPage() {
     setExpandedMessageId(focusedMessageId);
   }, [focusedMessageId]);
 
+  useEffect(() => {
+    if (!expandedMessageId) return;
+
+    const expandedMessage = messages.find((message) => message.messageId === expandedMessageId);
+    if (!expandedMessage || expandedMessage.isReadByMe) {
+      return;
+    }
+
+    if (expandedMessage.metadata?.source === 'signalr-local') {
+      markNotificationRead(expandedMessage.messageId);
+      return;
+    }
+
+    markReadMutation.mutate(expandedMessage.messageId);
+  }, [expandedMessageId, markNotificationRead, markReadMutation, messages]);
+
   const unreadCount = useMemo(() => messages.reduce((count, item) => count + (item.isReadByMe ? 0 : 1), 0), [messages]);
   const urgentCount = useMemo(
     () => messages.filter((message) => ['high', 'critical'].includes((message.severity ?? '').toLowerCase())).length,
@@ -139,14 +240,6 @@ export default function AdminMessagesPage() {
 
   const onSelectMessage = (message: AdminMessageItem) => {
     setExpandedMessageId((current) => (current === message.messageId ? null : message.messageId));
-    const isSignalRLocal = message.metadata?.source === 'signalr-local';
-
-    if (!message.isReadByMe) {
-      if (!isSignalRLocal) {
-        markReadMutation.mutate(message.messageId);
-      }
-      markNotificationRead(message.messageId);
-    }
   };
 
   return (
@@ -158,11 +251,10 @@ export default function AdminMessagesPage() {
           <button
             type="button"
             onClick={() => {
-              if (fallbackMessages.length > 0) {
-                markAllNotificationsRead();
-              }
               if (apiMessages.length > 0) {
                 markAllReadMutation.mutate();
+              } else if (fallbackMessages.length > 0) {
+                markAllNotificationsRead();
               }
             }}
             disabled={messages.length === 0 || unreadCount === 0 || (apiMessages.length > 0 && markAllReadMutation.isPending)}

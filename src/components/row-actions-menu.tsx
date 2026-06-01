@@ -37,7 +37,7 @@ export function RowActionsMenu({
       <summary className={triggerClassName ?? 'admin-icon-button cursor-pointer list-none text-muted-foreground hover:text-foreground'}>
         <MoreVertOutlinedIcon sx={{ fontSize: 16 }} />
       </summary>
-      <div className="absolute right-0 z-20 mt-2 w-40 rounded-md border border-border bg-card p-1 shadow-sm">
+      <div className="absolute right-0 z-20 mt-2 w-40 rounded-md border border-border bg-white p-1 shadow-sm dark:bg-slate-950">
         {items.map((action) => (
           <button
             key={action.label}

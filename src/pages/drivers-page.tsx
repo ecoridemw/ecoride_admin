@@ -296,7 +296,7 @@ export default function DriversPage() {
                           <summary className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground">
                             <MoreVertOutlinedIcon sx={{ fontSize: 16 }} />
                           </summary>
-                          <div className="absolute right-0 z-20 mt-2 w-44 rounded-md border border-border bg-white p-1 shadow-sm">
+                          <div className="absolute right-0 z-20 mt-2 w-44 rounded-md border border-border bg-white p-1 shadow-sm dark:bg-slate-950">
                             <Link
                               to={`/drivers/${driver.id}`}
                               className="block rounded-sm px-3 py-2 text-left text-xs text-foreground hover:bg-muted"

@@ -1,10 +1,16 @@
 import { useState, type ReactNode, type ElementType } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
-import dayjs from 'dayjs';
 import { useAuth } from '../context/auth-context';
 import { useSignalR, type AdminNotification } from '../context/signal-r-context';
 import { useQuery } from '@tanstack/react-query';
-import { getAdminCalendarRange, getAdminMessages, getCorporateDriverRequests, getDrivers, getPendingDocuments, getStats } from '../api';
+import {
+  getAdminUnreadMessageCount,
+  getAdminUpcomingCalendarCount,
+  getPendingApprovalCount,
+  getPendingCorporateRequestsCount,
+  getPendingDocumentsCount,
+  getPendingVehicleRequestsCount,
+} from '../api';
 import { getPrimaryAdminRole, hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
 import './layout.css';
@@ -51,8 +57,6 @@ interface NavItem {
   activeOverride?: boolean;
 }
 
-const MESSAGE_BADGE_LIMIT = 200;
-
 function renderNavIcon(icon: NavIcon) {
   const Icon = icon;
   return <Icon sx={{ fontSize: 16 }} className="flex-shrink-0 justify-center items-center" />;
@@ -75,69 +79,68 @@ export default function Layout() {
   const isCorporateAdmin = primaryAdminRole === 'corporate_admin';
   const isFleetManager = primaryAdminRole === 'fleet_manager';
   const isAdminTier = hasAnyAdminTier(user, ['admin', 'super_admin']);
-  const weeklyCalendarStart = dayjs().startOf('day');
-  const weeklyCalendarEnd = weeklyCalendarStart.add(7, 'day').endOf('day');
-  const weeklyCalendarFromDate = weeklyCalendarStart.format('YYYY-MM-DD');
-  const weeklyCalendarToDate = weeklyCalendarEnd.format('YYYY-MM-DD');
+  const showOperationalBadges = isAdminTier && !isCorporateAdmin && !isFleetManager;
+  const showVehicleRequestBadge = !isCorporateAdmin;
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
-  
-  // Fetch pending approval count for badge
-  const { data: stats } = useQuery({
-    queryKey: adminQueryKeys.stats.all,
-    queryFn: getStats,
-    refetchInterval: adminPollingTiers.frequent,
-  });
 
-  const { data: pendingDriversData } = useQuery({
-    queryKey: adminQueryKeys.drivers.pendingCount,
-    queryFn: () => getDrivers({ approvalStatus: 'pending_approval', page: 1, pageSize: 1 }),
-    refetchInterval: adminPollingTiers.frequent,
-  });
-
-  const { data: pendingDocumentsData } = useQuery({
-    queryKey: adminQueryKeys.compliance.pendingDocumentsCount,
-    queryFn: () => getPendingDocuments(),
-    refetchInterval: adminPollingTiers.frequent,
-  });
-
-  const { data: pendingCorporateData } = useQuery({
-    queryKey: adminQueryKeys.corporate.pendingRequestsCount,
-    queryFn: () => getCorporateDriverRequests({ status: 'pending', page: 1, pageSize: 1 }),
-    refetchInterval: adminPollingTiers.frequent,
-  });
-
-  const { data: adminMessagesData } = useQuery({
-    queryKey: adminQueryKeys.messages.list(MESSAGE_BADGE_LIMIT, 0),
-    queryFn: () => getAdminMessages(MESSAGE_BADGE_LIMIT, 0),
-    refetchInterval: adminPollingTiers.frequent,
-  });
-
-  const { data: weeklyCalendarData } = useQuery({
-    queryKey: adminQueryKeys.calendar.range(weeklyCalendarFromDate, weeklyCalendarToDate, 'all'),
-    queryFn: () =>
-      getAdminCalendarRange({
-        fromDate: weeklyCalendarFromDate,
-        toDate: weeklyCalendarToDate,
-      }),
+  const { data: pendingApprovalsCountData } = useQuery({
+    queryKey: adminQueryKeys.shell.pendingApprovals,
+    queryFn: getPendingApprovalCount,
     refetchInterval: adminPollingTiers.standard,
-    enabled: !isCorporateAdmin && !isFleetManager,
+    staleTime: adminPollingTiers.standard,
+    enabled: showOperationalBadges,
+  });
+
+  const { data: pendingDocumentsCountData } = useQuery({
+    queryKey: adminQueryKeys.shell.pendingDocuments,
+    queryFn: getPendingDocumentsCount,
+    refetchInterval: adminPollingTiers.standard,
+    staleTime: adminPollingTiers.standard,
+    enabled: showOperationalBadges,
+  });
+
+  const { data: pendingCorporateCountData } = useQuery({
+    queryKey: adminQueryKeys.shell.pendingCorporateRequests,
+    queryFn: getPendingCorporateRequestsCount,
+    refetchInterval: adminPollingTiers.standard,
+    staleTime: adminPollingTiers.standard,
+    enabled: showOperationalBadges,
+  });
+
+  const { data: pendingVehicleRequestsCountData } = useQuery({
+    queryKey: adminQueryKeys.shell.pendingVehicleRequests,
+    queryFn: getPendingVehicleRequestsCount,
+    refetchInterval: adminPollingTiers.standard,
+    staleTime: adminPollingTiers.standard,
+    enabled: showVehicleRequestBadge,
+  });
+
+  const { data: unreadMessageCountData } = useQuery({
+    queryKey: adminQueryKeys.messages.unreadCount,
+    queryFn: getAdminUnreadMessageCount,
+    refetchInterval: adminPollingTiers.standard,
+    staleTime: adminPollingTiers.standard,
+  });
+
+  const { data: upcomingCalendarCountData } = useQuery({
+    queryKey: adminQueryKeys.shell.upcomingCalendar,
+    queryFn: getAdminUpcomingCalendarCount,
+    refetchInterval: adminPollingTiers.standard,
+    staleTime: adminPollingTiers.standard,
+    enabled: showOperationalBadges,
   });
 
   // Derived state
   const pendingApprovalCount =
-    (pendingDriversData?.totalCount ?? stats?.pendingApprovalCount ?? 0) +
-    (pendingDocumentsData?.length ?? 0) +
-    (pendingCorporateData?.total ?? 0);
-  const pendingVehicleRequestCount = stats?.pendingVehicleRequestCount ?? 0;
-  const unreadMessageCount = (adminMessagesData?.items?.length ?? 0) > 0
-    ? adminMessagesData!.items.reduce((count, message) => count + (message.isReadByMe ? 0 : 1), 0)
-    : unreadCount;
-  const weeklyCalendarEventCount = (weeklyCalendarData?.events ?? []).filter(
-    (event) => dayjs(event.endAt || event.startAt).isAfter(dayjs()),
-  ).length;
+    (pendingApprovalsCountData?.count ?? 0) +
+    (pendingDocumentsCountData?.count ?? 0) +
+    (pendingCorporateCountData?.count ?? 0);
+  const pendingVehicleRequestCount = pendingVehicleRequestsCountData?.count ?? 0;
+  const unreadMessageCount = unreadMessageCountData?.count ?? 0;
+  const weeklyCalendarEventCount = upcomingCalendarCountData?.count ?? 0;
   const unifiedUnreadCount = Math.max(unreadMessageCount, unreadCount);
 
   // Keep "View Drivers" active for /drivers and /drivers/:id etc, but NOT for /drivers/new
@@ -374,7 +377,7 @@ export default function Layout() {
 
       {/* Main Content Area */}
       <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-        <div className="pointer-events-none absolute right-4 top-4 z-20 hidden lg:block">
+        {/* <div className="pointer-events-none absolute right-4 top-4 z-20 hidden lg:block">
           <button
             type="button"
             onClick={() => setIsNotificationCenterOpen((current) => !current)}
@@ -388,7 +391,7 @@ export default function Layout() {
               </span>
             ) : null}
           </button>
-        </div>
+        </div> */}
 
         {/* Mobile Header */}
         <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-4 lg:hidden">

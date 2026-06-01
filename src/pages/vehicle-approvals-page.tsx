@@ -81,11 +81,10 @@ export default function VehicleApprovalsPage() {
   // Approve mutation
   const approveMutation = useMutation({
     mutationFn: (request: DriverVehicleRequest) => reviewVehicleRequest(request.id, { approved: true }),
-    onSuccess: (_, request) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setSelectedRequest(null);
-      // Auto-open inspection scheduler after approval
-      setInspectionTarget({ driverId: request.driverId, driverName: request.driverName });
     },
   });
 
@@ -95,6 +94,7 @@ export default function VehicleApprovalsPage() {
       reviewVehicleRequest(id, { approved: false, rejectionReason: reason }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setSelectedRequest(null);
       setShowRejectModal(false);
       setRejectionReason('');

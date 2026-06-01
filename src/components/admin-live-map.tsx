@@ -3,10 +3,11 @@ import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L, { type LatLngBoundsExpression } from 'leaflet';
 import 'leaflet.heat';
 import { useQuery } from '@tanstack/react-query';
-import { getDrivers, getLiveRides } from '../api';
+import { getAdminRideMapPositions, getDrivers } from '../api';
 import { useSignalR } from '../context/signal-r-context';
 import { useDarkMode } from '../hooks/use-dark-mode';
 import { getLeafletTileConfig } from '../utils/map-tiles';
+import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 
 type DriverLocation = {
   latitude: number;
@@ -119,15 +120,17 @@ export default function AdminLiveMap({
   const [heatMode, setHeatMode] = useState<'supply' | 'demand'>('supply');
 
   const { data: driversResponse } = useQuery({
-    queryKey: ['drivers', { page: 1, pageSize: 200, isActive: true }],
+    queryKey: adminQueryKeys.drivers.list({ page: 1, pageSize: 200, isActive: true }),
     queryFn: () => getDrivers({ page: 1, pageSize: 200, isActive: true }),
-    refetchInterval: 30000,
+    refetchInterval: adminPollingTiers.slow,
+    staleTime: adminPollingTiers.standard,
   });
 
-  const { data: liveRides } = useQuery({
-    queryKey: ['adminLiveRides', { limit: 100 }],
-    queryFn: () => getLiveRides({ limit: 100 }),
-    refetchInterval: 15000,
+  const { data: rideMapPositions } = useQuery({
+    queryKey: adminQueryKeys.dashboard.mapPositions(100, true),
+    queryFn: () => getAdminRideMapPositions({ limit: 100, liveOnly: true }),
+    refetchInterval: adminPollingTiers.realtime,
+    staleTime: adminPollingTiers.realtime,
   });
 
   useEffect(() => {
@@ -151,10 +154,19 @@ export default function AdminLiveMap({
   }, [connection]);
 
   const drivers = driversResponse?.drivers ?? [];
+  const engagedDriverIds = useMemo(
+    () =>
+      new Set(
+        (rideMapPositions?.positions ?? [])
+          .map((position) => position.driverId)
+          .filter((driverId): driverId is string => Boolean(driverId)),
+      ),
+    [rideMapPositions?.positions],
+  );
 
   const availableMarkers = useMemo(() => {
     return drivers
-      .filter((d) => String(d.status).toLowerCase() === 'online')
+      .filter((d) => String(d.status).toLowerCase() === 'online' && !engagedDriverIds.has(d.id))
       .map((d) => {
         const loc = locationsByDriverId[d.id];
         if (!loc) return null;
@@ -164,24 +176,20 @@ export default function AdminLiveMap({
         };
       })
       .filter(Boolean) as Array<{ id: string; position: [number, number] }>;
-  }, [drivers, locationsByDriverId]);
+  }, [drivers, engagedDriverIds, locationsByDriverId]);
 
   const engagedMarkers = useMemo(() => {
-    return drivers
-      .filter((d) => {
-        const s = String(d.status).toLowerCase();
-        return s === 'busy' || s === 'on_trip';
-      })
-      .map((d) => {
-        const loc = locationsByDriverId[d.id];
+    return Array.from(engagedDriverIds)
+      .map((driverId) => {
+        const loc = locationsByDriverId[driverId];
         if (!loc) return null;
         return {
-          id: d.id,
+          id: driverId,
           position: [loc.latitude, loc.longitude] as [number, number],
         };
       })
       .filter(Boolean) as Array<{ id: string; position: [number, number] }>;
-  }, [drivers, locationsByDriverId]);
+  }, [engagedDriverIds, locationsByDriverId]);
 
   const bounds = useMemo<LatLngBoundsExpression | null>(() => {
     const all = [...availableMarkers, ...engagedMarkers];
@@ -193,7 +201,7 @@ export default function AdminLiveMap({
 
   const heatPoints = useMemo(() => {
     if (heatMode === 'demand') {
-      const points = (liveRides?.rides ?? [])
+      const points = (rideMapPositions?.positions ?? [])
         .filter((r) => Number.isFinite(r.originLatitude) && Number.isFinite(r.originLongitude))
         .map((r) => [r.originLatitude, r.originLongitude, 1] as [number, number, number]);
       return points;
@@ -203,7 +211,7 @@ export default function AdminLiveMap({
     const engaged = engagedMarkers.map((m) => [m.position[0], m.position[1], 1] as [number, number, number]);
     const available = availableMarkers.map((m) => [m.position[0], m.position[1], 0.4] as [number, number, number]);
     return [...available, ...engaged];
-  }, [availableMarkers, engagedMarkers, heatMode, liveRides?.rides]);
+  }, [availableMarkers, engagedMarkers, heatMode, rideMapPositions?.positions]);
 
   return (
     <div className="admin-live-map isolate relative w-full h-[320px] md:h-[360px] lg:h-[380px] overflow-hidden border border-gray-200">

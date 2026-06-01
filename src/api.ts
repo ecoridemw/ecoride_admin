@@ -514,6 +514,31 @@ export async function getStats(): Promise<AdminStats> {
   return response.data;
 }
 
+export type AdminCountResponse = {
+  count: number;
+  updatedAt: string;
+};
+
+export async function getPendingApprovalCount(): Promise<AdminCountResponse> {
+  const response = await api.get<AdminCountResponse>('/admin/counts/pending-approvals');
+  return response.data;
+}
+
+export async function getPendingDocumentsCount(): Promise<AdminCountResponse> {
+  const response = await api.get<AdminCountResponse>('/admin/counts/pending-documents');
+  return response.data;
+}
+
+export async function getPendingCorporateRequestsCount(): Promise<AdminCountResponse> {
+  const response = await api.get<AdminCountResponse>('/admin/counts/pending-corporate-requests');
+  return response.data;
+}
+
+export async function getPendingVehicleRequestsCount(): Promise<AdminCountResponse> {
+  const response = await api.get<AdminCountResponse>('/admin/counts/pending-vehicle-requests');
+  return response.data;
+}
+
 export async function getCharts(days = 14): Promise<AdminChartsResponse> {
   const response = await api.get<AdminChartsResponse>(`/admin/stats/charts?days=${days}`);
   return response.data;
@@ -1009,8 +1034,23 @@ export type LiveRideStatus =
   | 'completed'
   | 'cancelled';
 
+export type AdminRideMapPosition = {
+  rideId: string;
+  riderId: string;
+  driverId: string | null;
+  status: LiveRideStatus | string;
+  requestedAt: string;
+  originLatitude: number;
+  originLongitude: number;
+};
+
+export type AdminRideMapPositionsResponse = {
+  positions: AdminRideMapPosition[];
+};
+
 export type AdminLiveRide = {
   id: string;
+  riderId: string;
   riderName: string;
   driverId: string | null;
   driverName: string | null;
@@ -1047,6 +1087,15 @@ export type GetLiveRidesQuery = {
   liveOnly?: boolean;
   driverId?: string;
 };
+
+export async function getAdminRideMapPositions(params: { limit?: number; liveOnly?: boolean } = {}): Promise<AdminRideMapPositionsResponse> {
+  const query = new URLSearchParams();
+  query.set('limit', String(params.limit ?? 100));
+  query.set('liveOnly', String(params.liveOnly ?? true));
+
+  const response = await api.get<AdminRideMapPositionsResponse>(`/admin/rides/map-positions?${query.toString()}`);
+  return response.data;
+}
 
 export async function getLiveRides(query: GetLiveRidesQuery = {}): Promise<AdminLiveRidesResponse> {
   const {
@@ -2061,6 +2110,11 @@ export async function getAdminMessages(limit = 100, offset = 0): Promise<AdminMe
   return normalizeAdminMessagesResponse(res.data);
 }
 
+export async function getAdminUnreadMessageCount(): Promise<AdminCountResponse> {
+  const res = await api.get<AdminCountResponse>('/admin/messages/unread-count');
+  return res.data;
+}
+
 export async function markAdminMessageRead(messageId: string): Promise<AdminMessageReadResult> {
   const res = await api.post<AdminMessageReadResult>(`/admin/messages/${encodeURIComponent(messageId)}/read`);
   return res.data;
@@ -2464,6 +2518,11 @@ export async function getAdminCalendarRange(params: {
 
 export async function getAdminCalendarUpcoming(params: { limit?: number } = {}): Promise<AdminCalendarUpcomingResponse> {
   const res = await api.get<AdminCalendarUpcomingResponse>('/admin/calendar/upcoming', { params });
+  return res.data;
+}
+
+export async function getAdminUpcomingCalendarCount(): Promise<AdminCountResponse> {
+  const res = await api.get<AdminCountResponse>('/admin/counts/upcoming-calendar');
   return res.data;
 }
 
