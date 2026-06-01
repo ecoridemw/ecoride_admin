@@ -7,8 +7,9 @@ import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
 import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
+import OnlinePredictionOutlinedIcon from '@mui/icons-material/OnlinePredictionOutlined';
 import { activateDriver, deactivateDriver, getDrivers, getStats } from '../api';
-import { ContactCell, PageHeader, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
+import { ContactCell, PageHeader, ScrollableTabNav, StandardHeadCell, StandardTable, StandardTableHead, TableSurface, type ScrollableTabNavItem } from '../components';
 import type { ListDriversQuery } from '../types';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { formatMK } from '../utils/formatters';
@@ -120,6 +121,7 @@ export default function DriversPage() {
 
   const pendingApprovals = stats?.pendingApprovalCount ?? 0;
   const driversOnTrip = stats?.onTripDrivers ?? 0;
+  const onlineDrivers = stats?.onlineDrivers ?? 0;
   const flaggedAccounts = (stats?.pendingKycCount ?? 0) + (stats?.expiringLicensesCount ?? 0);
 
   return (
@@ -135,8 +137,9 @@ export default function DriversPage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <MetricCard icon={<SupervisorAccountOutlinedIcon sx={{ fontSize: 16 }} />} label="Total Active Drivers" value={stats?.activeDrivers ?? 0} note="currently verified and enabled" />
+        <MetricCard icon={<OnlinePredictionOutlinedIcon sx={{ fontSize: 16 }} />} label="Online Drivers" value={onlineDrivers} note="currently available for rides" />
         <MetricCard icon={<PersonAddAltOutlinedIcon sx={{ fontSize: 16 }} />} label="Pending Approvals" value={pendingApprovals} note="awaiting review workflow" />
         <MetricCard icon={<LocalTaxiOutlinedIcon sx={{ fontSize: 16 }} />} label="Drivers On Trip" value={driversOnTrip} note="in-progress rides right now" />
         <MetricCard icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />} label="Flagged Accounts" value={flaggedAccounts} note="KYC + expiring license risks" />
@@ -228,21 +231,21 @@ export default function DriversPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto rounded-md border border-border bg-white dark:bg-slate-950">
-              <table className="w-full min-w-[980px] table-fixed text-sm">
-                <thead className="table-head-standard sticky top-0 z-10">
+            <TableSurface>
+              <StandardTable>
+                <StandardTableHead>
                   <tr className="border-b border-border">
-                    <th className="w-[270px] px-4 py-2 text-left text-xs font-medium uppercase tracking-wider">Driver</th>
-                    <th className="w-[130px] px-4 py-2 text-left text-xs font-medium uppercase tracking-wider">License</th>
-                    <th className="w-[100px] px-4 py-2 text-left text-xs font-medium uppercase tracking-wider">Status</th>
-                    <th className="w-[110px] px-4 py-2 text-left text-xs font-medium uppercase tracking-wider">Profile</th>
-                    <th className="w-[80px] px-4 py-2 text-left text-xs font-medium uppercase tracking-wider">Rating</th>
-                    <th className="w-[70px] px-4 py-2 text-left text-xs font-medium uppercase tracking-wider">Rides</th>
-                    <th className="w-[110px] px-4 py-2 text-right text-xs font-medium uppercase tracking-wider">Earnings</th>
-                    <th className="w-[80px] px-4 py-2 text-left text-xs font-medium uppercase tracking-wider">Vehicles</th>
-                    <th className="w-[80px] px-4 py-2 text-right text-xs font-medium uppercase tracking-wider">Actions</th>
+                    <StandardHeadCell className="w-[270px]">Driver</StandardHeadCell>
+                    <StandardHeadCell className="w-[130px]">License</StandardHeadCell>
+                    <StandardHeadCell className="w-[100px]">Status</StandardHeadCell>
+                    <StandardHeadCell className="w-[110px]">Profile</StandardHeadCell>
+                    <StandardHeadCell className="w-[80px]">Rating</StandardHeadCell>
+                    <StandardHeadCell className="w-[70px]">Rides</StandardHeadCell>
+                    <StandardHeadCell className="w-[110px] text-right">Earnings</StandardHeadCell>
+                    <StandardHeadCell className="w-[80px] text-left">Vehicles</StandardHeadCell>
+                    <StandardHeadCell className="w-[80px] text-right">Actions</StandardHeadCell>
                   </tr>
-                </thead>
+                </StandardTableHead>
                 <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                   {displayedDrivers.map((driver) => (
                     <tr key={driver.id} className="hover:bg-muted/40">
@@ -332,9 +335,10 @@ export default function DriversPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+              </StandardTable>
+            </TableSurface>
 
+            {/* HNo drivers */}
             {displayedDrivers.length === 0 ? (
               <div className="rounded-md border border-dashed border-border p-10 text-center">
                 <p className="text-sm font-medium text-foreground">No drivers found</p>

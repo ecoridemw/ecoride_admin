@@ -46,7 +46,7 @@ export function StandardTable({ children }: { children: ReactNode }) {
 }
 
 export function StandardTableHead({ children }: { children: ReactNode }) {
-  return <thead className="sticky top-0 z-10 bg-muted/50 text-muted-foreground">{children}</thead>;
+  return <thead className="sticky top-0 z-10 bg-gray-100 dark:bg-slate-600/50 text-muted-foreground dark:text-white-900">{children}</thead>;
 }
 
 export function StandardHeadCell({ children, className = '' }: { children: ReactNode; className?: string }) {
