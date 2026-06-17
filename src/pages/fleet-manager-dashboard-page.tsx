@@ -178,7 +178,7 @@ export default function FleetManagerDashboardPage() {
 
       {/* Recent Rides */}
       <div className="bg-white rounded-lg shadow">
-        <div className="px-6 py-4 border-b border-gray-200">
+        <div className="px-6 py-4 border-b border-border">
           <h3 className="text-lg font-semibold text-gray-900">Recent Rides</h3>
         </div>
         {stats.recentRides.length === 0 ? (

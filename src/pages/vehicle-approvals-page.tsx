@@ -17,7 +17,7 @@ function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
   if (!src) return <p className="text-xs text-gray-400 italic">No image uploaded</p>;
   if (failed) return <p className="text-xs text-gray-500 italic">Preview unavailable</p>;
   return (
-    <div className="overflow-hidden rounded-lg border-[3px] border-gray-200 bg-white w-[300px]">
+    <div className="overflow-hidden rounded-lg border-[3px] border-border bg-white w-[300px]">
       <div className="aspect-square">
         <img src={src} alt={alt} className="h-[300px] w-[300px] object-cover object-center" onError={() => setFailed(true)} />
       </div>
@@ -308,7 +308,7 @@ export default function VehicleApprovalsPage() {
           {filteredRequests.map((request) => (
             <div
               key={request.id}
-              className="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow"
+              className="bg-white border border-border rounded-xl p-4 hover:shadow-md transition-shadow"
             >
               <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                 {/* Request info */}
@@ -660,15 +660,15 @@ export default function VehicleApprovalsPage() {
             {contextDriver && (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                  <div className="rounded-lg border border-border bg-gray-50 p-3">
                     <p className="text-xs text-gray-500">Driver Status</p>
                     <p className="text-sm font-semibold text-gray-900">{contextDriver.status}</p>
                   </div>
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                  <div className="rounded-lg border border-border bg-gray-50 p-3">
                     <p className="text-xs text-gray-500">Total Rides (Driver)</p>
                     <p className="text-sm font-semibold text-gray-900">{contextDriver.totalTrips.toLocaleString()}</p>
                   </div>
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                  <div className="rounded-lg border border-border bg-gray-50 p-3">
                     <p className="text-xs text-gray-500">Cars Owned/Driven</p>
                     <p className="text-sm font-semibold text-gray-900">{contextDriver.vehicles.length}</p>
                   </div>
@@ -684,7 +684,7 @@ export default function VehicleApprovalsPage() {
                       {contextDriver.vehicles.map((vehicle) => {
                         const rideCount = getVehicleRideCount(vehicle);
                         return (
-                          <div key={vehicle.id} className="rounded-md border border-gray-200 bg-gray-50 p-3">
+                          <div key={vehicle.id} className="rounded-md border border-border bg-gray-50 p-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <p className="text-sm font-medium text-gray-900">
                                 {vehicle.year} {vehicle.make} {vehicle.model} • {vehicle.licensePlate}
@@ -712,7 +712,7 @@ export default function VehicleApprovalsPage() {
                   ) : (
                     <div className="space-y-2">
                       {driverContextVehicleRequests.slice(0, 8).map((request) => (
-                        <div key={request.id} className="rounded-md border border-gray-200 bg-gray-50 p-3">
+                        <div key={request.id} className="rounded-md border border-border bg-gray-50 p-3">
                           <p className="text-xs font-medium text-gray-900">
                             {request.requestType.toUpperCase()} • {request.status.toUpperCase()} • {formatDate(request.createdAt)}
                           </p>

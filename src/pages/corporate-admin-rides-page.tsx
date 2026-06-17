@@ -75,15 +75,15 @@ export default function CorporateAdminRidesPage() {
       {/* Summary Stats */}
       {ridesData && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="bg-white border border-border p-4">
             <p className="text-2xl font-bold text-gray-900">{ridesData.completedRides}</p>
             <p className="text-sm text-gray-500">Completed Rides</p>
           </div>
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="bg-white border border-border p-4">
             <p className="text-2xl font-bold text-gray-900">{formatMK(ridesData.totalSpend)}</p>
             <p className="text-sm text-gray-500">Total Spend</p>
           </div>
-          <div className="bg-white border border-gray-200 p-4">
+          <div className="bg-white border border-border p-4">
             <p className="text-2xl font-bold text-gray-900">{ridesData.totalDistanceKm.toFixed(1)} km</p>
             <p className="text-sm text-gray-500">Total Distance</p>
           </div>
@@ -269,7 +269,7 @@ export default function CorporateAdminRidesPage() {
             />
 
             {/* Pagination */}
-            <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+            <div className="px-6 py-4 border-t border-border flex items-center justify-between">
               <p className="text-sm text-gray-500">
                 Showing {((query.page || 1) - 1) * (query.pageSize || 20) + 1} to{' '}
                 {Math.min((query.page || 1) * (query.pageSize || 20), ridesData.total)} of {ridesData.total} rides

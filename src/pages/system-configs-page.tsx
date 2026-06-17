@@ -973,7 +973,7 @@ export default function SystemConfigsPage() {
       {changelogTarget && createPortal(
         <div className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setChangelogTarget(null)}>
           <div className="relative w-full max-w-2xl max-h-[85dvh] overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
+            <div className="flex items-center justify-between border-b border-border px-5 py-3">
               <h3 className="text-sm font-semibold text-gray-900">Changelog: {changelogTarget.title}</h3>
               <button className="text-sm text-gray-600 hover:text-gray-900" onClick={() => setChangelogTarget(null)}>Close</button>
             </div>

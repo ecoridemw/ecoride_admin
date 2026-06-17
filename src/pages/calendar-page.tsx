@@ -30,7 +30,8 @@ import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import {
   EcorideAddIcon,
   EcorideArrowRightIcon,
-  // EcorideCalendarIcon,
+  EcorideCalendarIcon,
+  EcorideCheckIcon,
   EcorideEditIcon,
   EcorideLocationOnIcon,
   EcorideSearchIcon,
@@ -112,6 +113,42 @@ function formatStatusLabel(status: string) {
     .join(' ');
 }
 
+function getStatusTone(status: string) {
+  if (status === 'completed') {
+    return 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200';
+  }
+
+  if (status === 'cancelled') {
+    return 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200';
+  }
+
+  if (status === 'in_progress') {
+    return 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200';
+  }
+
+  return 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200';
+}
+
+function getEventTypeLabel(eventType: string) {
+  return eventType === 'admin_task' ? 'Task' : 'Inspection';
+}
+
+function getEventAccentClass(colorToken: string) {
+  if (colorToken === 'green') {
+    return 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200';
+  }
+
+  if (colorToken === 'red') {
+    return 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200';
+  }
+
+  if (colorToken === 'blue') {
+    return 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200';
+  }
+
+  return 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200';
+}
+
 function isSameDay(date: Date | string, selectedDate: Date) {
   return dayjs(date).format('YYYY-MM-DD') === dayjs(selectedDate).format('YYYY-MM-DD');
 }
@@ -182,7 +219,12 @@ function buildCalendarEventInputs(events: AdminCalendarEventResponse[]): EventIn
     title: event.title,
     start: event.startAt,
     end: event.endAt,
-    classNames: ['admin-calendar-event', `admin-calendar-event--${event.colorToken}`],
+    classNames: [
+      'admin-calendar-event',
+      `admin-calendar-event--${event.colorToken}`,
+      `admin-calendar-event-type--${event.eventType}`,
+      `admin-calendar-event-status--${event.status || 'scheduled'}`,
+    ],
     backgroundColor: calendarColorMap[event.colorToken] ?? calendarColorMap.amber,
     borderColor: calendarColorMap[event.colorToken] ?? calendarColorMap.amber,
     textColor: '#0f172a',
@@ -459,6 +501,19 @@ export default function CalendarPage() {
 
   const selectedPanelCopy = formatSelectedPanelCopy(selectedEvent);
 
+  const summaryItems = useMemo(() => {
+    const scheduledCount = calendarEvents.filter((event) => event.status === 'scheduled').length;
+    const taskCount = calendarEvents.filter((event) => event.eventType === 'admin_task').length;
+    const inspectionCount = calendarEvents.filter((event) => event.eventType === 'verification_meeting').length;
+
+    return [
+      { label: 'Visible', value: calendarEvents.length, tone: 'text-slate-900 dark:text-white' },
+      { label: 'Scheduled', value: scheduledCount, tone: 'text-amber-700 dark:text-amber-200' },
+      { label: 'Inspections', value: inspectionCount, tone: 'text-sky-700 dark:text-sky-200' },
+      { label: 'Tasks', value: taskCount, tone: 'text-emerald-700 dark:text-emerald-200' },
+    ];
+  }, [calendarEvents]);
+
   // Handle change of the calendar view mode 
   const handleViewChange = (nextView: CalendarViewMode) => {
     setViewMode(nextView);
@@ -470,13 +525,17 @@ export default function CalendarPage() {
     const rawEvent = args.event.extendedProps.calendarEvent as AdminCalendarEventResponse | undefined;
     const isCompleted = rawEvent?.status === 'completed';
     const isCancelled = rawEvent?.status === 'cancelled';
+    const eventTypeLabel = rawEvent ? getEventTypeLabel(rawEvent.eventType) : 'Inspection';
+    const accentClass = rawEvent ? getEventAccentClass(rawEvent.colorToken) : getEventAccentClass('amber');
 
     return (
-      <div className={`group min-w-0 px-1 py-0.5 transition-all ${isCancelled ? 'opacity-40' : ''} ${isCompleted ? 'saturate-50' : ''}`}>
-        <div className={`flex items-center justify-between truncate text-[10px] font-semibold uppercase tracking-[0.08em] ${isCompleted ? 'text-gray-500' : 'text-current/70'}`}>
-          <div className="flex items-center gap-1">
-            {isCompleted && <span>✓</span>}
-            <span>{args.timeText || (args.event.start ? dayjs(args.event.start).format('h:mm A') : 'Scheduled')}</span>
+      <div className={`group min-w-0 px-2.5 py-2 transition-all ${isCancelled ? 'opacity-55' : ''} ${isCompleted ? 'saturate-75' : ''}`}>
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-80" />
+            <span className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-current/75">
+              {args.timeText || (args.event.start ? dayjs(args.event.start).format('h:mm A') : 'Scheduled')}
+            </span>
           </div>
           {rawEvent?.canEdit && !isCompleted && !isCancelled && (
             <button
@@ -485,49 +544,53 @@ export default function CalendarPage() {
                 e.stopPropagation();
                 handleUpdateStatus(rawEvent, 'completed');
               }}
-              className="opacity-0 group-hover:opacity-100 transition-opacity text-teal-600 hover:text-teal-800 px-1"
+              className="shrink-0 px-1 text-[11px] font-bold text-teal-700 opacity-0 transition-opacity hover:text-teal-900 group-hover:opacity-100"
               title="Mark completed"
             >
-              ✓
+              <EcorideCheckIcon sx={{ fontSize: 14 }} />
             </button>
           )}
         </div>
-        <div className={`truncate text-[12px] font-semibold leading-4 ${isCancelled ? 'line-through' : ''} ${isCompleted ? 'text-gray-500' : ''}`}>{args.event.title}</div>
+        <div className={`mt-1 truncate text-[12px] font-semibold leading-4 ${isCancelled ? 'line-through' : ''} ${isCompleted ? 'text-gray-500' : ''}`}>{args.event.title}</div>
         {args.view.type !== 'dayGridMonth' && rawEvent ? (
-          <div className={`truncate text-[11px] leading-4 ${isCompleted ? 'text-gray-500' : 'text-current/80'}`}>{rawEvent.locationName}</div>
+          <div className={`mt-0.5 flex min-w-0 items-center justify-between gap-2 text-[11px] leading-4 ${isCompleted ? 'text-gray-500' : 'text-current/80'}`}>
+            <span className="truncate">{rawEvent.locationName}</span>
+            <span className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.06em] ${accentClass}`}>
+              {eventTypeLabel}
+            </span>
+          </div>
         ) : null}
       </div>
     );
   };
 
   return (
-    // The main calendar page container
-    // Page Wrapper
     <div className="admin-calendar-page mx-auto flex w-full max-w-[1760px] flex-col gap-4 p-0">
-      {/* 1. Calendar Header section */}
-      <section className="">
-        <div className="flex flex-col gap-2 xl:flex-row xl:items-start xl:justify-between">
-          <div className="space-y-4">
-            {/* <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-              <EcorideCalendarIcon sx={{ fontSize: 16 }} />
-              Operations calendar
-            </div> */}
-            <div>
-              <PageHeader
-                title="Verification Calendar And Upcoming Rail"
-                subtitle="Track verification meetings and internal admin tasks in one calendar. Create new work inline, drag items to reschedule them, and use the right rail for the next queue or a date-focused agenda."
-              />
-            </div>
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+          <PageHeader
+            title="Verification Calendar"
+            subtitle="Track verification meetings and internal admin tasks in one focused operations schedule."
+          />
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:w-[460px]">
+            {summaryItems.map((item) => (
+              <div
+                key={item.label}
+                className="rounded-lg border border-border bg-white px-3 py-2 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]"
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-gray-500 dark:text-white/45">{item.label}</p>
+                <p className={`mt-1 text-xl font-semibold ${item.tone}`}>{item.value}</p>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Headline stats */}
-        <div className="flex flex-col justify-between">
-        <div className="flex flex-wrap gap-4 mt-4">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setMeetingDrawerState({ initialDate: buildDefaultDrawerDate(selectedDate) })}
-            className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 h-8 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
+            className="inline-flex h-8 items-center gap-2 rounded-md border border-border bg-white px-3 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
           >
             <EcorideAddIcon sx={{ fontSize: 20 }} />
             New inspection
@@ -535,37 +598,40 @@ export default function CalendarPage() {
           <button
             type="button"
             onClick={() => setTaskDrawerState({ mode: 'create', initialDate: buildDefaultDrawerDate(selectedDate) })}
-            className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 h-8 text-xs font-semibold text-sky-700 shadow-sm hover:bg-sky-300 hover:text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200"
+            className="inline-flex h-8 items-center gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 text-xs font-semibold text-sky-700 shadow-sm hover:bg-sky-100 hover:text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200"
           >
             <EcorideAddIcon sx={{ fontSize: 20 }} />
             New task
           </button>
           <Link
             to="/vehicle-requests"
-            className="inline-flex items-center gap-2 rounded-full bg-red-600 px-3 h-8 text-xs font-semibold text-white shadow-[0_20px_40px_-24px_rgba(220,38,38,0.7)] hover:bg-red-700"
+            className="inline-flex h-8 items-center gap-2 rounded-md bg-red-600 px-3 text-xs font-semibold text-white shadow-[0_18px_36px_-26px_rgba(220,38,38,0.75)] hover:bg-red-700"
           >
             Review vehicle queue
             <EcorideArrowRightIcon sx={{ fontSize: 20 }} />
           </Link>
         </div>
-      </div>
-
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="rounded-[20px] border border-white/70 bg-white/85 p-4 sm:p-4 dark:border-[var(--admin-dark-border)] dark:bg-[rgba(8,12,21,0.94)]">
+      <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="rounded-lg border border-border bg-white p-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]">
           <div className="flex flex-col gap-4 border-b border-gray-100 pb-4 dark:border-[var(--admin-dark-border)]">
             <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-              <div>
-                {/* <p className="text-xs font-semibold text-gray-500 dark:text-white/50">Admin Calendar</p> */}
-                <h2 className="mt-1 text-2xl font-semibold text-gray-900 dark:text-white">{calendarTitle}</h2>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                  <EcorideCalendarIcon sx={{ fontSize: 20 }} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-[0.08em] text-gray-500 dark:text-white/45">Calendar window</p>
+                  <h2 className="truncate text-2xl font-semibold text-gray-900 dark:text-white">{calendarTitle}</h2>
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => calendarRef.current?.getApi().prev()}
-                  className="rounded-full border border-gray-200 bg-white px-3 h-8 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
+                  className="h-8 rounded-md border border-border bg-white px-3 text-xs font-semibold text-gray-700 shadow-sm hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
                 >
                   Previous
                 </button>
@@ -575,32 +641,38 @@ export default function CalendarPage() {
                     calendarRef.current?.getApi().today();
                     setSelectedDate(new Date());
                   }}
-                  className="rounded-full border border-amber-200 bg-amber-50 px-3 h-8 text-xs font-semibold text-amber-700 hover:bg-amber-300 hover:text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+                  className="h-8 rounded-md border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-700 shadow-sm hover:bg-amber-100 hover:text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
                 >
                   Today
                 </button>
                 <button
                   type="button"
                   onClick={() => calendarRef.current?.getApi().next()}
-                  className="rounded-full border border-gray-200 bg-white px-3 h-8 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
+                  className="h-8 rounded-md border border-border bg-white px-3 text-xs font-semibold text-gray-700 shadow-sm hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
                 >
                   Next
                 </button>
                 <button
                   type="button"
                   onClick={() => void calendarWindowQuery.refetch()}
-                  className="rounded-full border border-teal-200 bg-teal-50 px-3 h-8 text-xs font-semibold text-teal-700 hover:bg-teal-300 hover:text-teal-800 dark:border-teal-500/30 dark:bg-teal-500/10 dark:text-teal-200"
+                  className="h-8 rounded-md border border-teal-200 bg-teal-50 px-3 text-xs font-semibold text-teal-700 shadow-sm hover:bg-teal-100 hover:text-teal-800 dark:border-teal-500/30 dark:bg-teal-500/10 dark:text-teal-200"
                 >
                   {calendarWindowQuery.isFetching ? 'Refreshing...' : 'Refresh'}
                 </button>
               </div>
             </div>
 
-            {/* View controls */}
             <div className="flex flex-wrap gap-3 xl:flex-row xl:items-center xl:justify-between">
-              <ScrollableTabNav items={viewItems} activeValue={viewMode} onChange={handleViewChange} />
+              <ScrollableTabNav
+                items={viewItems}
+                activeValue={viewMode}
+                onChange={handleViewChange}
+                className="rounded-lg border border-border bg-slate-50 p-1 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40"
+                buttonClassName="rounded-md"
+                activeButtonClassName="bg-white text-gray-900 shadow-sm dark:bg-white/10 dark:text-white"
+                inactiveButtonClassName="text-gray-600 hover:bg-white/80 hover:text-gray-900 dark:text-white/60 dark:hover:bg-white/5 dark:hover:text-white"
+              />
               <div className="flex w-full flex-col gap-3 xl:w-auto xl:flex-row xl:items-center justify-end">
-                {/* Search */}
                 <div className="relative min-w-0 xl:w-[320px]">
                   <EcorideSearchIcon sx={{ fontSize: 16 }} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-white/40" />
                   <input
@@ -608,15 +680,23 @@ export default function CalendarPage() {
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder="Search title, driver, status, location..."
-                    className="w-full rounded-full border border-gray-200 bg-white py-2 pl-10 pr-4 text-sm text-gray-700 shadow-sm outline-none transition focus:border-teal-300 focus:ring-2 focus:ring-teal-100 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:placeholder:text-white/35"
+                    className="w-full rounded-md border border-border bg-white py-2 pl-10 pr-4 text-sm text-gray-700 shadow-sm outline-none transition focus:border-teal-300 focus:ring-2 focus:ring-teal-100 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:placeholder:text-white/35"
                   />
                 </div>
-                <ScrollableTabNav items={statusItems} activeValue={statusFilter} onChange={setStatusFilter} />
+                <ScrollableTabNav
+                  items={statusItems}
+                  activeValue={statusFilter}
+                  onChange={setStatusFilter}
+                  className="rounded-lg border border-border bg-slate-50 p-1 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40"
+                  buttonClassName="rounded-md"
+                  activeButtonClassName="bg-white text-gray-900 shadow-sm dark:bg-white/10 dark:text-white"
+                  inactiveButtonClassName="text-gray-600 hover:bg-white/80 hover:text-gray-900 dark:text-white/60 dark:hover:bg-white/5 dark:hover:text-white"
+                />
               </div>
             </div>
           </div>
           
-          <div className="mt-4 overflow-hidden rounded-[22px] bg-slate-200/70 p-0 dark:bg-slate-950/40">
+          <div className="mt-4 overflow-hidden rounded-lg bg-white p-0 dark:bg-slate-950/40">
             {calendarWindowQuery.isLoading ? (
               <div className="grid min-h-[720px] place-items-center rounded-[24px] border border-dashed border-gray-200 bg-white/70 text-xs text-gray-500 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/60">
                 Loading calendar feed...
@@ -663,42 +743,32 @@ export default function CalendarPage() {
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-[30px] border border-white/70 bg-white/85 p-4 shadow-[0_28px_80px_-52px_rgba(15,23,42,0.45)] backdrop-blur dark:border-[var(--admin-dark-border)] dark:bg-[rgba(8,12,21,0.94)]">
-            {/* <div className="border-b border-gray-100 pb-4 dark:border-[var(--admin-dark-border)]">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Right rail</h3>
-              <p className="mt-1 text-xs text-gray-500 dark:text-white/55">Switch between the next inspection queue and a date-focused agenda.</p>
-            </div> */}
+          <div className="rounded-lg border border-border bg-white p-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]">
+            <div className="border-b border-border pb-3 dark:border-[var(--admin-dark-border)]">
+              <p className="text-xs font-semibold text-gray-500 dark:text-white/50">Schedule helpers</p>
+              <h3 className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">Queue and date navigator</h3>
+            </div>
 
-            {/* <div className="mt-0 grid gap-2 md:grid-cols-3 max-w-lg"> */}
-              {/* <div className="px-2 pt-2"> */}
-                {/* <p className="text-xs font-semibold text-amber-700 dark:text-amber-200">Visible events</p> */}
-                {/* <p className="text-2xl font-semibold text-gray-900 dark:text-white">{calendarEvents.length}</p> */}
-                {/* <p className="text-xs text-amber-700/80 dark:text-amber-100/70">Current on-screen range</p> */}
-              {/* </div> */}
-              {/* <div className="px-2 pt-2"> */}
-                {/* <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-200">Scheduled items</p> */}
-                {/* <p className="text-2xl font-semibold text-gray-900 dark:text-white">{scheduledCount}</p> */}
-                {/* <p className="text-xs text-emerald-700/80 dark:text-emerald-100/70">Tasks and inspections open</p> */}
-              {/* </div> */}
-              {/* <div className="px-2 pt-2"> */}
-                {/* <p className="text-xs font-semibold text-sky-700 dark:text-sky-200">Task items</p> */}
-                {/* <p className="text-2xl font-semibold text-gray-900 dark:text-white">{taskCount}</p> */}
-                {/* <p className="text-xs text-sky-700/80 dark:text-sky-100/70">Generic internal work items</p> */}
-              {/* </div> */}
-            {/* </div> */}
-
-            <div className="pt-0">
-              <ScrollableTabNav items={railItems} activeValue={railMode} onChange={setRailMode} />
+            <div className="pt-3">
+              <ScrollableTabNav
+                items={railItems}
+                activeValue={railMode}
+                onChange={setRailMode}
+                className="rounded-lg border border-border bg-slate-50 p-1 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40"
+                buttonClassName="rounded-md px-3"
+                activeButtonClassName="bg-white text-gray-900 shadow-sm dark:bg-white/10 dark:text-white"
+                inactiveButtonClassName="text-gray-600 hover:bg-white/80 hover:text-gray-900 dark:text-white/60 dark:hover:bg-white/5 dark:hover:text-white"
+              />
             </div>
 
             {railMode === 'upcoming' ? (
               <div className="mt-4 space-y-2">
                 {calendarWindowQuery.isLoading ? (
-                  <div className="rounded-[20px] border border-dashed border-gray-200 px-4 py-4 text-center text-sm text-gray-500 dark:border-[var(--admin-dark-border)] dark:text-white/55">
+                  <div className="rounded-lg border border-dashed border-gray-200 px-4 py-4 text-center text-sm text-gray-500 dark:border-[var(--admin-dark-border)] dark:text-white/55">
                     Loading upcoming items...
                   </div>
                 ) : upcomingEvents.length === 0 ? (
-                  <div className="rounded-[20px] border border-dashed border-gray-200 px-4 py-4 text-center text-sm text-gray-500 dark:border-[var(--admin-dark-border)] dark:text-white/55">
+                  <div className="rounded-lg border border-dashed border-gray-200 px-4 py-4 text-center text-sm text-gray-500 dark:border-[var(--admin-dark-border)] dark:text-white/55">
                     No upcoming items in the active queue.
                   </div>
                 ) : (
@@ -707,14 +777,17 @@ export default function CalendarPage() {
                       key={event.id}
                       type="button"
                       onClick={() => focusEvent(event)}
-                      className="w-full rounded-[22px] border border-gray-200 bg-white px-2 py-2 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-[0_20px_48px_-34px_rgba(15,23,42,0.55)] dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]"
+                      className="w-full rounded-lg border border-border bg-white px-3 py-3 text-left shadow-sm transition hover:border-gray-300 hover:bg-gray-50 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:hover:bg-white/5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold text-gray-900 dark:text-white">{event.title}</p>
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className={`h-2 w-2 shrink-0 rounded-full border ${getEventAccentClass(event.colorToken)}`} />
+                            <p className="truncate text-xs font-semibold text-gray-900 dark:text-white">{event.title}</p>
+                          </div>
                           <p className="mt-1 text-xs text-gray-500 dark:text-white/55">{formatEventDateLabel(event.startAt)}</p>
                         </div>
-                        <span className="rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-amber-700 dark:bg-amber-500/10 dark:text-amber-200">
+                        <span className={`shrink-0 rounded-md border px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] ${getStatusTone(event.status)}`}>
                           {formatStatusLabel(event.status)}
                         </span>
                       </div>
@@ -725,17 +798,21 @@ export default function CalendarPage() {
                         </div>
                         <div className="flex items-center gap-2">
                           <EcorideLocationOnIcon sx={{ fontSize: 15 }} />
-                            <span className="truncate">{formatCalendarContextLabel(event)}</span>
+                          <span className="truncate">{formatCalendarContextLabel(event)}</span>
                         </div>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-gray-100 pt-2 text-[11px] font-semibold text-gray-500 dark:border-white/10 dark:text-white/45">
+                        <span>{getEventTypeLabel(event.eventType)}</span>
+                        <span>{event.scheduledByAdminName ?? 'Admin team'}</span>
                       </div>
                     </button>
                   ))
                 )}
               </div>
             ) : (
-              <div className="mt-0 space-y-0">
-                <div className="rounded-[22px] p-2 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40 text-xs [--rdp-cell-size:12px]">
-                  <div className="origin-top-left scale-[0.78]">
+              <div className="admin-day-picker mt-4 space-y-0">
+                <div className="rounded-lg border border-border bg-gray-50 p-2 text-xs dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40">
+                  <div>
                     <DayPicker 
                       mode="single" 
                       selected={selectedDate} 
@@ -748,20 +825,20 @@ export default function CalendarPage() {
           </div>
 
 
-                <div className="rounded-[22px] bg-white px-4 py-4 shadow-[0_28px_80px_-52px_rgba(15,23,42,0.45)] backdrop-blur dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]">
+                <div className="rounded-lg border border-border bg-white px-4 py-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-xs font-semibold text-gray-500 dark:text-white/50">Day agenda</p>
                       <h4 className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{formatEventDateLabel(selectedDate)}</h4>
                     </div>
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-white/5 dark:text-white/70">
+                    <span className="rounded-md border border-border bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 dark:border-[var(--admin-dark-border)] dark:bg-white/5 dark:text-white/70">
                       {selectedDateEvents.length} item{selectedDateEvents.length === 1 ? '' : 's'}
                     </span>
                   </div>
 
                   <div className="mt-3 space-y-3">
                     {selectedDateEvents.length === 0 ? (
-                      <p className="rounded-[18px] border border-dashed border-gray-200 px-4 py-3 text-sm text-gray-500 dark:border-[var(--admin-dark-border)] dark:text-white/55">
+                      <p className="rounded-lg border border-dashed border-gray-200 px-4 py-3 text-sm text-gray-500 dark:border-[var(--admin-dark-border)] dark:text-white/55">
                         No calendar items scheduled for this day.
                       </p>
                     ) : (
@@ -770,7 +847,7 @@ export default function CalendarPage() {
                           key={event.id}
                           type="button"
                           onClick={() => setSelectedEventId(event.id)}
-                          className="w-full rounded-[18px] border border-gray-200 px-3 py-3 text-left hover:border-gray-300 hover:bg-slate-50 dark:border-[var(--admin-dark-border)] dark:hover:bg-white/5"
+                          className="w-full rounded-lg border border-border px-3 py-3 text-left hover:border-gray-300 hover:bg-slate-50 dark:border-[var(--admin-dark-border)] dark:hover:bg-white/5"
                         >
                           <p className="text-sm font-semibold text-gray-900 dark:text-white">{event.title}</p>
                           <p className="mt-1 text-xs text-gray-500 dark:text-white/55">{formatEventTimeLabel(event.startAt, event.endAt)}</p>
@@ -781,7 +858,7 @@ export default function CalendarPage() {
                   </div>
                 </div>
 
-          <div className="rounded-[30px] border border-white/70 bg-white/85 p-4 shadow-[0_28px_80px_-52px_rgba(15,23,42,0.45)] backdrop-blur dark:border-[var(--admin-dark-border)] dark:bg-[rgba(8,12,21,0.94)]">
+          <div className="rounded-lg border border-border bg-white p-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]">
             <div className="border-b border-gray-100 pb-4 dark:border-[var(--admin-dark-border)]">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -800,7 +877,7 @@ export default function CalendarPage() {
                         type="button"
                         onClick={() => handleUpdateStatus(selectedEvent, 'completed')}
                         disabled={updateStatusMutation.isPending}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-teal-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-teal-700 disabled:opacity-50"
                       >
                         ✓ Mark Completed
                       </button>
@@ -808,7 +885,7 @@ export default function CalendarPage() {
                         type="button"
                         onClick={() => handleUpdateStatus(selectedEvent, 'cancelled')}
                         disabled={updateStatusMutation.isPending}
-                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors dark:hover:bg-white/10 dark:hover:text-white disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-white/10 dark:hover:text-white disabled:opacity-50"
                       >
                         Cancel {selectedEvent.eventType === 'admin_task' ? 'Task' : 'Inspection'}
                       </button>
@@ -817,7 +894,7 @@ export default function CalendarPage() {
                   <button
                     type="button"
                     onClick={openSelectedEditor}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
                   >
                     <EcorideEditIcon sx={{ fontSize: 14 }} />
                     {selectedEvent.eventType === 'admin_task' ? 'Edit task' : 'Edit inspection'}
@@ -830,7 +907,7 @@ export default function CalendarPage() {
               selectedEvent.eventType === 'admin_task' ? (
                 <div className="mt-4 space-y-4 text-sm text-gray-700 dark:text-white/70">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-white/5 dark:text-white/80">
+                    <span className={`rounded-md border px-3 py-1 text-xs font-semibold ${getStatusTone(selectedEvent.status)}`}>
                       {formatStatusLabel(selectedEvent.status)}
                     </span>
                     <span className="text-xs text-gray-500 dark:text-white/55">Internal task</span>
@@ -852,7 +929,7 @@ export default function CalendarPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-[22px] border border-gray-200 bg-slate-50/80 px-4 py-4 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40">
+                  <div className="rounded-lg border border-border bg-slate-50/80 px-4 py-4 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40">
                     <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-white/45">Created by</p>
                     <p className="mt-2 font-medium text-gray-900 dark:text-white">{selectedEvent.scheduledByAdminName ?? 'Admin team'}</p>
                     <p className="mt-3 text-xs text-gray-500 dark:text-white/55">
@@ -863,7 +940,7 @@ export default function CalendarPage() {
               ) : (
                 <div className="mt-4 space-y-4 text-sm text-gray-700 dark:text-white/70">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-white/5 dark:text-white/80">
+                    <span className={`rounded-md border px-3 py-1 text-xs font-semibold ${getStatusTone(selectedEvent.status)}`}>
                       {formatStatusLabel(selectedEvent.status)}
                     </span>
                     <span className="text-xs text-gray-500 dark:text-white/55">{selectedEvent.driverNotificationChannel ?? 'push'}</span>
@@ -886,7 +963,7 @@ export default function CalendarPage() {
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
-                    <div className="rounded-[18px] bg-slate-50 px-3 py-2 dark:bg-white/5">
+                    <div className="rounded-lg border border-border bg-slate-50 px-3 py-2 dark:border-[var(--admin-dark-border)] dark:bg-white/5">
                       <p className="text-[11px] uppercase tracking-[0.12em] text-gray-500 dark:text-white/45">Invited</p>
                       <p className="mt-1 text-xl font-semibold text-gray-900 dark:text-white">{selectedEvent.invitedCount}</p>
                     </div>
@@ -894,13 +971,13 @@ export default function CalendarPage() {
                       <p className="text-[11px] uppercase tracking-[0.12em] text-gray-500 dark:text-white/45">Confirmed</p>
                       <p className="mt-2 text-xl font-semibold text-gray-900 dark:text-white">{selectedEvent.confirmedCount}</p>
                     </div> */}
-                    <div className="rounded-[18px] bg-slate-50 px-3 py-2 dark:bg-white/5">
+                    <div className="rounded-lg border border-border bg-slate-50 px-3 py-2 dark:border-[var(--admin-dark-border)] dark:bg-white/5">
                       <p className="text-[11px] uppercase tracking-[0.12em] text-gray-500 dark:text-white/45">Attended</p>
                       <p className="mt-1 text-xl font-semibold text-gray-900 dark:text-white">{selectedEvent.attendedCount}</p>
                     </div>
                   </div>
 
-                  {/* <div className="rounded-[22px] border border-gray-200 bg-slate-50/80 px-4 py-4 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40">
+                  {/* <div className="rounded-[22px] border border-border bg-slate-50/80 px-4 py-4 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40">
                     <p className="text-xs font-semibold text-gray-500 dark:text-white/45">Activity</p>
                     <p className="mt-1 text-lg font-medium text-gray-900 dark:text-white">{selectedEvent.inspectionReason ?? 'Vehicle inspection'}</p>
                     <p className="mt-1 text-xs text-gray-500 dark:text-white/55">
@@ -910,14 +987,14 @@ export default function CalendarPage() {
                 </div>
               )
             ) : (
-              <div className="mt-4 rounded-[22px] border border-dashed border-gray-200 px-4 py-5 text-sm text-gray-500 dark:border-[var(--admin-dark-border)] dark:text-white/55">
+              <div className="mt-4 rounded-lg border border-dashed border-gray-200 px-4 py-5 text-sm text-gray-500 dark:border-[var(--admin-dark-border)] dark:text-white/55">
                 {selectedPanelCopy.empty}
               </div>
             )}
           </div>
 
           {mutationMessage ? (
-            <div className="rounded-[22px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
               {mutationMessage}
             </div>
           ) : null}

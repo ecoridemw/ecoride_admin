@@ -225,7 +225,7 @@ function getDeltaClasses(deltaPercent: number) {
     return 'border border-red-600/40 bg-red-600/40 text-white';
   }
 
-  return 'border border-gray-200 bg-transparent text-gray-600 dark:border-[var(--admin-dark-border)] dark:text-white/60';
+  return 'border border-border bg-transparent text-gray-600 dark:border-[var(--admin-dark-border)] dark:text-white/60';
 }
 
 // A function to determine the appropriate background and text color classes for a given finance item status.
@@ -257,7 +257,7 @@ function getStatusClasses(status: string) {
     return 'bg-yellow-100 text-yellow-700';
   }
 
-  // return 'bg-gray-50 text-gray-700 border border-gray-200';
+  // return 'bg-gray-50 text-gray-700 border border-border';
   return 'bg-gray-100 text-gray-700';
 }
 
@@ -654,7 +654,7 @@ export default function FinancesPage() {
         </div>
       </div>
 
-      {/* <div className="border-[1px] border-gray-200">
+      {/* <div className="border border-border">
       </div> */}
 
       {/* Left side */}
@@ -695,7 +695,7 @@ export default function FinancesPage() {
                     const disbursementValue = Number(payload.find((entry) => entry.dataKey === 'disbursements')?.value ?? 0);
 
                     return (
-                      <div className="rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
+                      <div className="rounded-2xl border border-border bg-white px-4 py-3 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
                         <div className="text-xs font-semibold text-gray-900">{label}</div>
                         <div className="mt-2 space-y-1 text-xs text-gray-600">
                           <div className="flex items-center justify-between gap-4">
@@ -808,7 +808,7 @@ export default function FinancesPage() {
                       
                       // For the discounts breakdown in count view, we want to show ride counts instead of revenue values in the tooltip
                       return (
-                        <div className="z-[2000] rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
+                        <div className="z-[2000] rounded-2xl border border-border bg-white px-4 py-3 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
                           <div className="text-xs font-semibold text-gray-900">{entry.label}</div>
                           <div className="mt-2 text-xs text-gray-600">
                             <div className="flex items-center justify-between gap-4">
@@ -879,7 +879,7 @@ export default function FinancesPage() {
         </DataCard>
       </div>
       
-      {/* <div className="border-[1px] border-gray-200">
+      {/* <div className="border border-border">
       </div>   */}
 
       {/* Ledger Table */}
@@ -1213,7 +1213,7 @@ export default function FinancesPage() {
                                 <td className={`px-4 py-3 text-xs ${subTextClassName}`}>
                                   <div className="flex items-start gap-3">
                                     {ride.routeSnapshotUrl ? (
-                                      <img src={ride.routeSnapshotUrl} alt="Ride route snapshot" className="h-14 w-14 rounded-2xl border border-gray-200 object-cover" loading="lazy" />
+                                      <img src={ride.routeSnapshotUrl} alt="Ride route snapshot" className="h-14 w-14 rounded-2xl border border-border object-cover" loading="lazy" />
                                     ) : (
                                       <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border border-dashed ${isCorporateRide ? 'border-white/40 bg-white/10 text-white/70' : 'border-gray-200 bg-gray-50 text-gray-400'}`}>
                                         Map
@@ -1249,7 +1249,7 @@ export default function FinancesPage() {
                             );
                           })}
                         </tbody>
-                        <tfoot className="border-t border-gray-200 bg-gray-50">
+                        <tfoot className="border-t border-border bg-gray-50">
                           <tr>
                             <td colSpan={3} className="px-4 py-3 text-xs font-semibold text-gray-600">Total</td>
                             <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.grossFareTotal)}</td>

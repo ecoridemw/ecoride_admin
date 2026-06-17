@@ -485,7 +485,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
 
       {toast && (
         <div className="fixed bottom-4 right-4 z-50 max-w-sm">
-          <div className="bg-white border border-gray-200 rounded-lg p-4">
+          <div className="bg-white border border-border rounded-lg p-4">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold text-gray-900">{toast.title}</p>

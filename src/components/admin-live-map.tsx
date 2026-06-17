@@ -214,7 +214,7 @@ export default function AdminLiveMap({
   }, [availableMarkers, engagedMarkers, heatMode, rideMapPositions?.positions]);
 
   return (
-    <div className="admin-live-map isolate relative w-full h-[320px] md:h-[360px] lg:h-[380px] overflow-hidden border border-gray-200">
+    <div className="admin-live-map isolate relative w-full h-[320px] md:h-[360px] lg:h-[380px] overflow-hidden border border-border">
       <MapContainer center={center} zoom={zoom} scrollWheelZoom className="w-full h-full" style={{ background: tileConfig.background }}>
         <TileLayer
           attribution={tileConfig.attribution}
@@ -234,7 +234,7 @@ export default function AdminLiveMap({
         ))}
       </MapContainer>
 
-      <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-3 py-2 border border-gray-200">
+      <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-3 py-2 border border-border">
         <div className="text-xs font-semibold text-gray-900 uppercase">Live Map</div>
         <div className="mt-1 space-y-1 text-xs text-gray-700">
           <div className="flex items-center gap-2">
@@ -252,7 +252,7 @@ export default function AdminLiveMap({
         </div>
       </div>
 
-      <div className="absolute top-3 right-3 bg-white/90 backdrop-blur border border-gray-200 p-1">
+      <div className="absolute top-3 right-3 bg-white/90 backdrop-blur border border-border p-1">
         <div className="inline-flex items-center">
           <button
             type="button"
@@ -276,7 +276,7 @@ export default function AdminLiveMap({
       </div>
 
       <div className="absolute bottom-3 left-3">
-        <div className="inline-flex items-center gap-2 px-3 py-2 bg-white/90 backdrop-blur border border-gray-200 text-xs text-gray-700">
+        <div className="inline-flex items-center gap-2 px-3 py-2 bg-white/90 backdrop-blur border border-border text-xs text-gray-700">
           <span className={`w-2 h-2 ${isConnected ? 'bg-green-500' : 'bg-yellow-500 animate-pulse'}`} />
           {isConnected ? 'Receiving live updates' : 'Waiting for live updates'}
         </div>

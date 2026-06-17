@@ -295,7 +295,7 @@ export default function SuperAdminPage() {
           )}
 
           {data && data.totalPages > 1 && (
-            <div className="flex items-center justify-between p-4 border-t border-gray-200">
+            <div className="flex items-center justify-between p-4 border-t border-border">
               <p className="text-xs text-gray-500">
                 Showing {((data.page - 1) * data.pageSize) + 1} to {Math.min(data.page * data.pageSize, data.totalCount)} of {data.totalCount} admin users
               </p>

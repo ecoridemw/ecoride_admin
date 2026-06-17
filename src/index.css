@@ -428,7 +428,7 @@ input[type='datetime-local'] {
 
 /* Input field with gray background - use for inputs WITHOUT icons */
 .input-field {
-  @apply w-full px-3 h-9 bg-gray-50 border border-gray-200 
+  @apply w-full px-3 h-9 bg-gray-50 border border-border 
          outline-none transition-all duration-300 ease-in-out
          focus:bg-white focus:border-[#FF0000]/50
          focus:ring-4 focus:ring-[#FF0000]/20 /* Use opacity for a 'glow' effect rather than a hard line */
@@ -438,7 +438,7 @@ input[type='datetime-local'] {
 
 /* Input with left icon - use pl-11 to leave room for the icon */
 .input-with-icon {
-  @apply pl-11 pr-3 w-full px-3 h-9 bg-gray-50 border border-gray-200 
+  @apply pl-11 pr-3 w-full px-3 h-9 bg-gray-50 border border-border 
          outline-none transition-all duration-300 ease-in-out
          focus:bg-white focus:border-[#FF0000]/50
          focus:ring-4 focus:ring-[#FF0000]/20 /* Use opacity for a 'glow' effect rather than a hard line */
@@ -448,7 +448,7 @@ input[type='datetime-local'] {
 
 /* Input with left and right icons - use pl-11 pr-11 */
 .input-with-icons {
-  @apply w-full pl-11 pr-11 h-9 bg-gray-50 border border-gray-200 
+  @apply w-full pl-11 pr-11 h-9 bg-gray-50 border border-border 
          outline-none transition-all duration-300 ease-in-out
          focus:bg-white focus:border-[#FF0000]/50
          focus:ring-4 focus:ring-[#FF0000]/20 /* Use opacity for a 'glow' effect rather than a hard line */
@@ -457,7 +457,7 @@ input[type='datetime-local'] {
 }
 
 .card {
-  @apply bg-white shadow-sm border border-gray-200 p-4 text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
+  @apply bg-white shadow-sm border border-border p-4 text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
   border-radius: var(--admin-radius);
   box-shadow: var(--admin-panel-shadow);
 }
@@ -544,18 +544,18 @@ input[type='datetime-local'] {
 }
 
 .admin-panel {
-  @apply bg-white border border-gray-200 text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
+  @apply bg-white border border-border text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
   border-radius: var(--admin-radius);
   box-shadow: var(--admin-panel-shadow);
 }
 
 .admin-panel-muted {
-  @apply bg-gray-50 border border-gray-200 text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
+  @apply bg-gray-50 border border-border text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
   border-radius: var(--admin-radius);
 }
 
 .admin-table-shell {
-  @apply bg-white border border-gray-200 overflow-hidden dark:bg-gray-900 dark:border-gray-800;
+  @apply bg-white border border-border overflow-hidden dark:bg-gray-900 dark:border-gray-800;
   border-radius: var(--admin-radius);
   box-shadow: var(--admin-panel-shadow);
 }

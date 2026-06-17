@@ -6,6 +6,15 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.5.0\] - 2026-06-16](#0950---2026-06-16)
+    - [Calendar And Operations Scheduling Refinement](#calendar-and-operations-scheduling-refinement)
+    - [Admin Shell And Shared Component Polish](#admin-shell-and-shared-component-polish)
+    - [Cross-Page Design Normalization](#cross-page-design-normalization)
+    - [Dependency Changes](#dependency-changes)
+    - [Code Files Touched](#code-files-touched)
+    - [Diff Summary](#diff-summary)
+    - [Breaking Changes](#breaking-changes)
+    - [Testing Recommendations](#testing-recommendations)
   - [\[0.9.4.6\] - 2026-05-27](#0946---2026-05-27)
     - [Riders Became A First-Class Admin Surface With Searchable Directory, Aggregates, And Enriched Ride Drilldown](#riders-became-a-first-class-admin-surface-with-searchable-directory-aggregates-and-enriched-ride-drilldown)
     - [Router And Persistent Navigation Were Extended So Rider Operations Are Stable Product Surface, Not A Temporary Tool](#router-and-persistent-navigation-were-extended-so-rider-operations-are-stable-product-surface-not-a-temporary-tool)
@@ -14,17 +23,17 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [SignalR Notification Identity Was Hardened Around Backend-Supplied `notificationId`](#signalr-notification-identity-was-hardened-around-backend-supplied-notificationid)
     - [Driver Finance Review Was Reframed Around Due/Owing By Default And Much Richer Ride Context](#driver-finance-review-was-reframed-around-dueowing-by-default-and-much-richer-ride-context)
     - [Code Files Touched (Principal Runtime Scope)](#code-files-touched-principal-runtime-scope)
-    - [Diff Summary](#diff-summary)
-    - [Breaking Changes](#breaking-changes)
-    - [Testing Recommendations](#testing-recommendations)
+    - [Diff Summary](#diff-summary-1)
+    - [Breaking Changes](#breaking-changes-1)
+    - [Testing Recommendations](#testing-recommendations-1)
   - [\[0.9.4.5\] - 2026-05-26](#0945---2026-05-26)
     - [Riders Became A First-Class Admin Surface With Searchable Directory And Enriched Detail Drilldown](#riders-became-a-first-class-admin-surface-with-searchable-directory-and-enriched-detail-drilldown)
     - [Router And Left Navigation Were Extended To Treat Rider Operations As A Stable Product Surface](#router-and-left-navigation-were-extended-to-treat-rider-operations-as-a-stable-product-surface)
     - [Driver Finance Review Was Reframed Around Due/Owing As The Default And Richer Ride-Level Context](#driver-finance-review-was-reframed-around-dueowing-as-the-default-and-richer-ride-level-context)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release)
-    - [Diff Summary](#diff-summary-1)
-    - [Breaking Changes](#breaking-changes-1)
-    - [Testing Recommendations](#testing-recommendations-1)
+    - [Diff Summary](#diff-summary-2)
+    - [Breaking Changes](#breaking-changes-2)
+    - [Testing Recommendations](#testing-recommendations-2)
   - [\[0.9.4.4\] - 2026-05-25](#0944---2026-05-25)
     - [Driver Approval Surfaces Now Treat Registration Fee State As First-Class Review Data](#driver-approval-surfaces-now-treat-registration-fee-state-as-first-class-review-data)
     - [Driver Detail View Now Exposes Full Registration-Fee Audit Context](#driver-detail-view-now-exposes-full-registration-fee-audit-context)
@@ -32,18 +41,18 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [Left Sidebar Navigation Now Carries Live Weekly Calendar And Message Badges](#left-sidebar-navigation-now-carries-live-weekly-calendar-and-message-badges)
     - [Local Vehicle Catalog Data Was Refreshed For Premium-Make Workflows](#local-vehicle-catalog-data-was-refreshed-for-premium-make-workflows)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-1)
-    - [Diff Summary](#diff-summary-2)
-    - [Breaking Changes](#breaking-changes-2)
-    - [Testing Recommendations](#testing-recommendations-2)
+    - [Diff Summary](#diff-summary-3)
+    - [Breaking Changes](#breaking-changes-3)
+    - [Testing Recommendations](#testing-recommendations-3)
   - [\[0.9.4.3\] - 2026-05-21](#0943---2026-05-21)
     - [Admin Messages Were Promoted Into A First-Class Read Model And Navigation Surface](#admin-messages-were-promoted-into-a-first-class-read-model-and-navigation-surface)
     - [SignalR Reconnect Behavior Was Tightened Around Admin-Room Rejoin And Cache Invalidation](#signalr-reconnect-behavior-was-tightened-around-admin-room-rejoin-and-cache-invalidation)
     - [Finance Oversight Was Expanded For Bank Deposits And Corporate-Earnings Visibility](#finance-oversight-was-expanded-for-bank-deposits-and-corporate-earnings-visibility)
     - [Promotions And System Configuration Screens Now Surface More Actionable Operations Data](#promotions-and-system-configuration-screens-now-surface-more-actionable-operations-data)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-2)
-    - [Diff Summary](#diff-summary-3)
-    - [Breaking Changes](#breaking-changes-3)
-    - [Testing Recommendations](#testing-recommendations-3)
+    - [Diff Summary](#diff-summary-4)
+    - [Breaking Changes](#breaking-changes-4)
+    - [Testing Recommendations](#testing-recommendations-4)
   - [\[0.9.4.2\] - 2026-05-16](#0942---2026-05-16)
     - [Dashboard Overview Was Rebalanced Around Compact KPI Cards And Breakdown Charts](#dashboard-overview-was-rebalanced-around-compact-kpi-cards-and-breakdown-charts)
     - [Calendar Day View Now Supports Inline Status Updates And Denser Scheduling Controls](#calendar-day-view-now-supports-inline-status-updates-and-denser-scheduling-controls)
@@ -51,10 +60,10 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [Driver Management Filters Were Tightened To Match The Active View State](#driver-management-filters-were-tightened-to-match-the-active-view-state)
     - [Shared Navigation Styling Was Updated For The New Theme Rhythm](#shared-navigation-styling-was-updated-for-the-new-theme-rhythm)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-3)
-    - [Diff Summary](#diff-summary-4)
-    - [Breaking Changes](#breaking-changes-4)
+    - [Diff Summary](#diff-summary-5)
+    - [Breaking Changes](#breaking-changes-5)
     - [Migration Notes](#migration-notes)
-    - [Testing Recommendations](#testing-recommendations-4)
+    - [Testing Recommendations](#testing-recommendations-5)
   - [\[0.9.4.1\] - 2026-05-13](#0941---2026-05-13)
     - [Scheduling Panel Was Completely Rewritten From Leaflet To Google Maps](#scheduling-panel-was-completely-rewritten-from-leaflet-to-google-maps)
     - [Verification Meeting Creation And Mutation APIs](#verification-meeting-creation-and-mutation-apis)
@@ -70,20 +79,20 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [Styling And CSS](#styling-and-css)
     - [Package Dependencies](#package-dependencies)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-4)
-    - [Diff Summary](#diff-summary-5)
-    - [Breaking Changes](#breaking-changes-5)
+    - [Diff Summary](#diff-summary-6)
+    - [Breaking Changes](#breaking-changes-6)
     - [Dependencies Added](#dependencies-added)
     - [Migration Notes](#migration-notes-1)
-    - [Testing Recommendations](#testing-recommendations-5)
+    - [Testing Recommendations](#testing-recommendations-6)
   - [\[0.9.4.0\] - 2026-05-11](#0940---2026-05-11)
     - [Promotion Authoring Now Carries Rider Push Audience Thresholds End-To-End](#promotion-authoring-now-carries-rider-push-audience-thresholds-end-to-end)
     - [Promotion Activation Flow Now Separates State Change From Push Side Effects](#promotion-activation-flow-now-separates-state-change-from-push-side-effects)
     - [Promotions Modal Surfaces Were Expanded To Make Push Targeting Auditable](#promotions-modal-surfaces-were-expanded-to-make-push-targeting-auditable)
     - [Frontend Promotion Contracts Were Expanded To Match The Backend Release](#frontend-promotion-contracts-were-expanded-to-match-the-backend-release)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-5)
-    - [Breaking Changes](#breaking-changes-6)
+    - [Breaking Changes](#breaking-changes-7)
     - [Migration Notes](#migration-notes-2)
-    - [Testing Recommendations](#testing-recommendations-6)
+    - [Testing Recommendations](#testing-recommendations-7)
   - [\[0.9.3.0\] - 2026-05-10](#0930---2026-05-10)
     - [Vehicle Request Approval Workflow Extended With Comprehensive Filtering, Search, And Pre-Approval Inspection Scheduling](#vehicle-request-approval-workflow-extended-with-comprehensive-filtering-search-and-pre-approval-inspection-scheduling)
     - [Compliance Document Capture And Visual Inspection For Certificate Of Fitness And Insurance Policies](#compliance-document-capture-and-visual-inspection-for-certificate-of-fitness-and-insurance-policies)
@@ -92,9 +101,9 @@ All notable changes to the **driver-admin** portal will be documented in this fi
     - [API Client Surface Expanded For Compliance Document Fields And Query Parameter Routing](#api-client-surface-expanded-for-compliance-document-fields-and-query-parameter-routing)
     - [Infrastructure Updates For SignalR And Theme Context](#infrastructure-updates-for-signalr-and-theme-context)
     - [Code Files Touched (Scoped To This Release)](#code-files-touched-scoped-to-this-release-6)
-    - [Breaking Changes](#breaking-changes-7)
+    - [Breaking Changes](#breaking-changes-8)
     - [Migration Notes](#migration-notes-3)
-    - [Testing Recommendations](#testing-recommendations-7)
+    - [Testing Recommendations](#testing-recommendations-8)
   - [\[0.9.2.1\] - 2026-05-08](#0921---2026-05-08)
     - [Pending Driver Operations Were Upgraded From Single-Record Actions To Full Batch Decision Workflows](#pending-driver-operations-were-upgraded-from-single-record-actions-to-full-batch-decision-workflows)
     - [Verification Scheduling Drawer Was Added With Date/Time/Map Capture And Backend Meeting Creation](#verification-scheduling-drawer-was-added-with-datetimemap-capture-and-backend-meeting-creation)
@@ -185,6 +194,65 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.5.0] - 2026-06-16
+
+Diff Baseline
+- Compared against tag `0.9.4.6` using `git diff 0.9.4.6 -- . ':(exclude).commits/*'`.
+- Runtime diff size: 29 files changed, 493 insertions, 235 deletions.
+- `package.json` still reports package version `0.9.4`; this release note records the repository release stream as `0.9.5.0`.
+
+### Calendar And Operations Scheduling Refinement
+
+- Updated `src/pages/calendar-page.tsx` with a focused scheduling page refactor. The page now computes visible, scheduled, inspection, and task summary counters from the active calendar event set.
+- Added status/event tone helpers in `calendar-page.tsx` so completed, cancelled, in-progress, scheduled, task, inspection, and color-token states render through deterministic class mappings.
+- Reworked the FullCalendar event renderer to include compact time rows, status-aware opacity/saturation, event type chips, inline completion controls, and clearer location/context rows.
+- Reframed the right rail into a structured queue/date navigator, with tab styling passed through the `ScrollableTabNav` API and a more compact day-picker section.
+- Reworked selected-event details so admin tasks and verification meetings expose status, scheduled-by, attendance, and context information in the same dense admin visual language.
+- Updated `src/pages/calendar-page.css` to move the calendar away from blurred/high-radius cards toward standard bordered admin panels, cleaner grid cells, status-background consistency, and compact day-picker dimensions.
+
+### Admin Shell And Shared Component Polish
+
+- Updated `src/components/layout.tsx` to simplify the sidebar shell background and remove extra borders from the desktop and mobile header structures.
+- Updated `src/components/data-page-primitives.tsx`, `selector-menu.tsx`, `scheduling-panel.tsx`, and `calendar-task-drawer.tsx` to keep the revised calendar controls and shared page primitives visually aligned.
+- Updated `src/components/admin-live-map.tsx` and `src/components/hotspot-heatmap.tsx` for small layout/visual consistency fixes.
+- Updated `src/context/signal-r-context.tsx` with a small real-time context adjustment so the admin app's notification/live update behavior remains compatible with the current UI shell.
+
+### Cross-Page Design Normalization
+
+- Updated dashboard and operational pages including `dashboard-page.tsx`, `drivers-page.tsx`, `driver-detail-page.tsx`, `pending-drivers-page.tsx`, `vehicle-approvals-page.tsx`, `finances-page.tsx`, `promotions-page.tsx`, `register-driver-page.tsx`, `super-admin-page.tsx`, and system/account settings pages.
+- These changes are mostly targeted text, spacing, tone, border, and control adjustments so pages remain consistent after the calendar and shell polish.
+- Updated `src/index.css` and `tailwind.config.js`; Tailwind now exposes design-token color keys for `border`, `background`, `foreground`, `card`, `card-foreground`, `muted`, and `muted-foreground`.
+
+### Dependency Changes
+
+- Added the `fallow` package in `package.json` and `package-lock.json`.
+- The dependency graph changed only at the npm layer; no backend contract or controller interface changes are implied by this admin release note.
+
+### Code Files Touched
+
+- Shell/shared components: `src/components/layout.tsx`, `data-page-primitives.tsx`, `selector-menu.tsx`, `scheduling-panel.tsx`, `calendar-task-drawer.tsx`, `admin-live-map.tsx`, `hotspot-heatmap.tsx`.
+- Calendar: `src/pages/calendar-page.tsx`, `src/pages/calendar-page.css`.
+- Admin pages: account settings, corporate admin dashboard/rides, corporate page, dashboard, driver detail, drivers, finances, fleet manager dashboard, pending drivers, promotions, register driver, super admin, system configs, vehicle approvals.
+- Styling/config: `src/index.css`, `tailwind.config.js`, `package.json`, `package-lock.json`.
+
+### Diff Summary
+
+- 29 runtime files changed.
+- The largest change is the calendar page refactor, followed by shell styling cleanup and design-token alignment.
+- No route removals, controller changes, or intentional API payload changes are represented in this release.
+
+### Breaking Changes
+
+- No intentional interfacial/data changes to API controllers.
+- NPM installs will resolve the added `fallow` dependency, so CI/deploy caches should be refreshed from `package-lock.json`.
+
+### Testing Recommendations
+
+- Run `npm install` or equivalent lockfile-respecting install, `npm run build`, and the admin app's lint/typecheck pipeline.
+- Regression-test the verification calendar, admin task creation/editing, event completion/cancellation, right-rail filtering, sidebar collapse/expand, notifications panel, dashboard, driver detail, and vehicle approval screens
 
 ---
 

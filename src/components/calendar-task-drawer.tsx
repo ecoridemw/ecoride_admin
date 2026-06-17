@@ -207,7 +207,7 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
         aria-label={titleLabel}
         className="fixed right-0 top-0 z-50 flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white shadow-2xl dark:bg-gray-900"
       >
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-gray-700">
+        <div className="flex items-center justify-between border-b border-border px-6 py-4 dark:border-gray-700">
           <div>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{titleLabel}</h2>
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
@@ -358,7 +358,7 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
               </span>
             </div>
 
-            <div className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-gray-200 bg-slate-50/70 p-3 dark:border-gray-700 dark:bg-gray-800/60">
+            <div className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-border bg-slate-50/70 p-3 dark:border-gray-700 dark:bg-gray-800/60">
               {availableWatchers.length === 0 ? (
                 <p className="text-xs text-gray-500 dark:text-gray-400">No additional admin or super admin users available.</p>
               ) : (

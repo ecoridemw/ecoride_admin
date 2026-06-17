@@ -657,7 +657,7 @@ export default function DriverDetailPage() {
               </div>
 
               <div>
-                <label className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 bg-gray-50">
+                <label className="flex items-center gap-3 p-3 rounded-lg border border-border bg-gray-50">
                   <input
                     type="checkbox"
                     checked={Boolean(editForm.isCorporateDriver)}
@@ -960,7 +960,7 @@ function DocumentPreview({
   }
 
   return (
-    <div className={`overflow-hidden rounded-lg border-[4px] border-gray-200 bg-white ${frameClassName}`}>
+    <div className={`overflow-hidden rounded-lg border-[4px] border-border bg-white ${frameClassName}`}>
       <div className={aspectClassName}>
         <img src={src} alt={alt} className={imageClassName} onError={onError} />
       </div>
@@ -1681,7 +1681,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
 
             {includeComplianceDocs ? (
               <div className="space-y-6">
-                <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                <div className="rounded-lg border border-border bg-gray-50 p-4">
                   <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-gray-900">
                     <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -1731,7 +1731,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                <div className="rounded-lg border border-border bg-gray-50 p-4">
                   <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-gray-900">
                     <svg className="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />

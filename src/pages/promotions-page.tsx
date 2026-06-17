@@ -1057,7 +1057,7 @@ export default function PromotionsPage() {
                       </div>
                     </div>
 {/* 
-                    <div className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2">
+                    <div className="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
 
                     </div> */}
                   </div>

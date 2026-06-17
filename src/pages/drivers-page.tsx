@@ -381,7 +381,10 @@ export default function DriversPage() {
 function MetricCard({ icon, label, value, note }: { icon: React.ReactNode; label: string; value: number; note: string }) {
   return (
     <div className="rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
-      <div className="mb-2 flex items-center gap-2 text-muted-foreground">{icon}<span className="text-xs font-medium uppercase tracking-wider">{label}</span></div>
+      <div className="mb-2 flex items-center gap-2 text-muted-foreground">
+        {/* {icon} */}
+        <span className="text-xs font-medium uppercase tracking-wider">{label}</span>
+      </div>
       <p className="text-2xl font-semibold text-foreground">{value}</p>
       <p className="mt-1 text-xs text-muted-foreground">{note}</p>
     </div>

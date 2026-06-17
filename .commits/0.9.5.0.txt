@@ -1,0 +1,55 @@
+Ecoride Admin v0.9.5.0 Release Notes
+Release Date: June 16, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.5.0] - 2026-06-16
+
+Diff Baseline
+- Compared against tag `0.9.4.6` using `git diff 0.9.4.6 -- . ':(exclude).commits/*'`.
+- Runtime diff size: 29 files changed, 493 insertions, 235 deletions.
+- `package.json` still reports package version `0.9.4`; this release note records the repository release stream as `0.9.5.0`.
+
+### Calendar And Operations Scheduling Refinement
+- Updated `src/pages/calendar-page.tsx` with a focused scheduling page refactor. The page now computes visible, scheduled, inspection, and task summary counters from the active calendar event set.
+- Added status/event tone helpers in `calendar-page.tsx` so completed, cancelled, in-progress, scheduled, task, inspection, and color-token states render through deterministic class mappings.
+- Reworked the FullCalendar event renderer to include compact time rows, status-aware opacity/saturation, event type chips, inline completion controls, and clearer location/context rows.
+- Reframed the right rail into a structured queue/date navigator, with tab styling passed through the `ScrollableTabNav` API and a more compact day-picker section.
+- Reworked selected-event details so admin tasks and verification meetings expose status, scheduled-by, attendance, and context information in the same dense admin visual language.
+- Updated `src/pages/calendar-page.css` to move the calendar away from blurred/high-radius cards toward standard bordered admin panels, cleaner grid cells, status-background consistency, and compact day-picker dimensions.
+
+### Admin Shell And Shared Component Polish
+- Updated `src/components/layout.tsx` to simplify the sidebar shell background and remove extra borders from the desktop and mobile header structures.
+- Updated `src/components/data-page-primitives.tsx`, `selector-menu.tsx`, `scheduling-panel.tsx`, and `calendar-task-drawer.tsx` to keep the revised calendar controls and shared page primitives visually aligned.
+- Updated `src/components/admin-live-map.tsx` and `src/components/hotspot-heatmap.tsx` for small layout/visual consistency fixes.
+- Updated `src/context/signal-r-context.tsx` with a small real-time context adjustment so the admin app's notification/live update behavior remains compatible with the current UI shell.
+
+### Cross-Page Design Normalization
+- Updated dashboard and operational pages including `dashboard-page.tsx`, `drivers-page.tsx`, `driver-detail-page.tsx`, `pending-drivers-page.tsx`, `vehicle-approvals-page.tsx`, `finances-page.tsx`, `promotions-page.tsx`, `register-driver-page.tsx`, `super-admin-page.tsx`, and system/account settings pages.
+- These changes are mostly targeted text, spacing, tone, border, and control adjustments so pages remain consistent after the calendar and shell polish.
+- Updated `src/index.css` and `tailwind.config.js`; Tailwind now exposes design-token color keys for `border`, `background`, `foreground`, `card`, `card-foreground`, `muted`, and `muted-foreground`.
+
+### Dependency Changes
+- Added the `fallow` package in `package.json` and `package-lock.json`.
+- The dependency graph changed only at the npm layer; no backend contract or controller interface changes are implied by this admin release note.
+
+### Code Files Touched
+- Shell/shared components: `src/components/layout.tsx`, `data-page-primitives.tsx`, `selector-menu.tsx`, `scheduling-panel.tsx`, `calendar-task-drawer.tsx`, `admin-live-map.tsx`, `hotspot-heatmap.tsx`.
+- Calendar: `src/pages/calendar-page.tsx`, `src/pages/calendar-page.css`.
+- Admin pages: account settings, corporate admin dashboard/rides, corporate page, dashboard, driver detail, drivers, finances, fleet manager dashboard, pending drivers, promotions, register driver, super admin, system configs, vehicle approvals.
+- Styling/config: `src/index.css`, `tailwind.config.js`, `package.json`, `package-lock.json`.
+
+### Diff Summary
+- 29 runtime files changed.
+- The largest change is the calendar page refactor, followed by shell styling cleanup and design-token alignment.
+- No route removals, controller changes, or intentional API payload changes are represented in this release.
+
+### Breaking Changes
+- No intentional interfacial/data changes to API controllers.
+- NPM installs will resolve the added `fallow` dependency, so CI/deploy caches should be refreshed from `package-lock.json`.
+
+### Testing Recommendations
+- Run `npm install` or equivalent lockfile-respecting install, `npm run build`, and the admin app's lint/typecheck pipeline.
+- Regression-test the verification calendar, admin task creation/editing, event completion/cancellation, right-rail filtering, sidebar collapse/expand, notifications panel, dashboard, driver detail, and vehicle approval screens.

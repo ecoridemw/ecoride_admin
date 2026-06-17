@@ -521,7 +521,7 @@ export default function PendingDriversPage() {
       </a>
     ) : (
       <span
-        className="inline-flex cursor-not-allowed items-center rounded-full border border-gray-200 bg-gray-100 px-3 py-1 text-xs font-medium text-gray-400 dark:border-[var(--admin-dark-border)] dark:bg-transparent dark:text-white/60"
+        className="inline-flex cursor-not-allowed items-center rounded-full border border-border bg-gray-100 px-3 py-1 text-xs font-medium text-gray-400 dark:border-[var(--admin-dark-border)] dark:bg-transparent dark:text-white/60"
         aria-disabled="true"
       >
         {label}
@@ -1242,7 +1242,7 @@ export default function PendingDriversPage() {
                     </div>
                   </div>
 
-                  <div className="mt-2 pt-2 border-t border-gray-200">
+                  <div className="mt-2 pt-2 border-t border-border">
                     {isSuperAdmin ? (
                       <>
                         <div className="flex justify-end">
@@ -1456,7 +1456,7 @@ export default function PendingDriversPage() {
                   </div>
 
                   {request.notes && (
-                    <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">
+                    <div className="mt-3 rounded-lg border border-border bg-gray-50 p-3 text-xs text-gray-700">
                       <span className="font-medium text-gray-900">Driver note:</span> {request.notes}
                     </div>
                   )}
@@ -1579,7 +1579,7 @@ export default function PendingDriversPage() {
                       </div>
 
                       {request.notes && (
-                        <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs text-gray-700">
+                        <div className="mt-3 rounded-lg border border-border bg-gray-50 p-2 text-xs text-gray-700">
                           <span className="font-medium text-gray-900">Driver note:</span> {request.notes}
                         </div>
                       )}

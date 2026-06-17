@@ -250,7 +250,7 @@ export default function LoginPage() {
           </div>
 
           <div className="relative z-10">
-            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.4. All rights reserved.</p>
+            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.5. All rights reserved.</p>
           </div>
         </div>
 

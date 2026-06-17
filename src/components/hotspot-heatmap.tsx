@@ -163,7 +163,7 @@ export default function HotspotHeatmap({
     hotspotMetricOptions.find((o) => o.value === type)?.label ?? type;
 
   return (
-    <div className={`bg-white rounded-[10px] shadow-sm border border-gray-200 ${className}`}>
+    <div className={`bg-white rounded-[10px] shadow-sm border border-border ${className}`}>
       {/* Header */}
       <div className="p-4 border-gray-200">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -417,7 +417,7 @@ export default function HotspotHeatmap({
       </div>
 
       {/* Legend */}
-      <div className="pt-3 px-4 pb-4 border-b border-gray-200 bg-gray-50 rounded-b-[8px] lg:rounded-b-[8px]">
+      <div className="pt-3 px-4 pb-4 border-b border-border bg-gray-50 rounded-b-[8px] lg:rounded-b-[8px]">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           {/* Color scale with real 0→max labels */}
           <div className="flex items-center gap-2">

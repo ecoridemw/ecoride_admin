@@ -1,3 +1,4 @@
+import Link from '@mui/material/Link';
 import type { ReactNode } from 'react';
 
 export function PageHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
@@ -20,7 +21,7 @@ export function MetricCard({ label, value, note, icon }: { label: string; value:
   return (
     <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
       <div className="mb-2 flex items-center gap-2 text-muted-foreground">
-        {icon}
+        {/* {icon} */}
         <span className="text-xs font-medium uppercase tracking-wider">{label}</span>
       </div>
       <p className="text-2xl font-semibold text-foreground">{value}</p>
@@ -49,8 +50,14 @@ export function StandardTableHead({ children }: { children: ReactNode }) {
   return <thead className="sticky top-0 z-10 bg-gray-100 dark:bg-slate-600/50 text-muted-foreground dark:text-white-900">{children}</thead>;
 }
 
-export function StandardHeadCell({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <th className={`px-4 py-2 text-left text-xs font-medium uppercase tracking-wider ${className}`}>{children}</th>;
+export function StandardHeadCell({ children, linkTo = '', className = '' }: { children: ReactNode; linkTo?: string; className?: string }) {
+  return <th className={`px-4 py-2 text-left text-xs font-medium uppercase tracking-wider ${className}`}>
+    {linkTo ? (
+      <Link href={linkTo}>{children}</Link>
+    ) : (
+      children
+    )}
+  </th>;
 }
 
 export function DataPagination({

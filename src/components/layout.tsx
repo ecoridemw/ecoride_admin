@@ -270,15 +270,15 @@ export default function Layout() {
           className={`
           fixed inset-y-0 left-0 z-[1300] flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden
           w-64 ${sidebarCollapsed ? 'lg:w-16' : 'lg:w-64'}
-          admin-header-bg text-foreground
+          bg-secondary text-slate-900
           lg:static lg:z-auto lg:h-full
           transform transition-all duration-200 ease-in-out
-          lg:overflow-hidden lg:border-r lg:border-border
+          lg:overflow-hidden
           ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         `}
       >
         {/* Sidebar Header */}
-        <div className="flex h-16 shrink-0 items-center justify-between px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between px-4 transition-all">
           {!sidebarCollapsed && (
             <div className="flex items-center gap-2">
               <div className="h-8 w-8 flex items-center justify-center flex-shrink-0">
@@ -289,7 +289,7 @@ export default function Layout() {
           )}
           <button
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="hidden rounded-md p-1 hover:bg-muted lg:block"
+            className="hidden rounded-md p-1 hover:bg-muted lg:block transition-all"
             title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {sidebarCollapsed ? <KeyboardDoubleArrowRightOutlinedIcon sx={{ fontSize: 20 }} /> : <KeyboardDoubleArrowLeftOutlinedIcon sx={{ fontSize: 20 }} />}
@@ -394,7 +394,7 @@ export default function Layout() {
         </div> */}
 
         {/* Mobile Header */}
-        <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-4 lg:hidden">
+        <header className="flex h-16 shrink-0 items-center justify-between bg-card px-4 lg:hidden">
           <button
             onClick={() => setMobileMenuOpen(true)}
             className="rounded-md p-1 hover:bg-muted"
@@ -483,8 +483,8 @@ function NotificationCenterPanel({
   onClear: () => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
-      <div className="flex items-center justify-between border-b border-border px-4 py-4">
+    <div className="overflow-hidden rounded-lg bg-card shadow-sm">
+      <div className="flex items-center justify-between px-4 py-4">
         <div>
           <p className="text-sm font-semibold text-slate-900">Admin Notifications</p>
           <p className="text-xs text-slate-500">{unreadCount} unread</p>

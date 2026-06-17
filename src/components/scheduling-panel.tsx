@@ -391,7 +391,7 @@ export function SchedulingPanel({
         className="fixed right-0 top-0 z-50 flex h-full w-full max-w-lg flex-col bg-white shadow-2xl dark:bg-gray-900 overflow-y-auto"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-200 pl-4 pr-2 py-2 dark:border-gray-700">
+        <div className="flex items-center justify-between border-b border-border pl-4 pr-2 py-2 dark:border-gray-700">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
             {isEditMode ? 'Edit Verification Appointment' : 'Schedule Verification Appointment'}
           </h2>
@@ -457,7 +457,7 @@ export function SchedulingPanel({
                 </span>
               </div>
 
-              <div className="max-h-44 space-y-2 overflow-y-auto rounded-[22px] border border-gray-200 bg-slate-50/70 px-1 py-1 dark:border-gray-700 dark:bg-gray-800/60">
+              <div className="max-h-44 space-y-2 overflow-y-auto rounded-[22px] border border-border bg-slate-50/70 px-1 py-1 dark:border-gray-700 dark:bg-gray-800/60">
                 {mergedDriverOptions.length === 0 ? (
                   <p className="text-xs text-gray-500 dark:text-gray-400">No inspection-eligible drivers are currently available.</p>
                 ) : (
@@ -645,7 +645,7 @@ export function SchedulingPanel({
                 </button>
               ))}
             </div>
-            <div className="h-[240px] overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
+            <div className="h-[240px] overflow-hidden rounded-lg border border-border dark:border-gray-700">
               {!GOOGLE_MAPS_API_KEY ? (
                 <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">
                   Add <span className="mx-1 font-semibold">VITE_GOOGLE_MAPS_API_KEY</span> to enable Google Maps in the scheduler.

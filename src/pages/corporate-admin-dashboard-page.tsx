@@ -184,7 +184,7 @@ export default function CorporateAdminDashboardPage() {
           </div>
 
           {/* Grand total footer */}
-          <div className="mt-4 pt-4 border-t border-gray-200 flex items-center justify-between">
+          <div className="mt-4 pt-4 border-t border-border flex items-center justify-between">
             <p className="text-sm font-medium text-gray-500">Grand Total</p>
             <div className="text-right">
               <p className="text-lg font-bold text-gray-900">{formatMK(deptSpending.grandTotalSpend)}</p>
@@ -196,7 +196,7 @@ export default function CorporateAdminDashboardPage() {
 
       {/* Recent Rides */}
       <div className="admin-table-shell">
-        <div className="px-6 py-4 border-b border-gray-200">
+        <div className="px-6 py-4 border-b border-border">
           <h2 className="text-lg font-semibold text-gray-900">Recent Rides</h2>
         </div>
         
@@ -295,7 +295,7 @@ export default function CorporateAdminDashboardPage() {
 
             {/* Pagination */}
             {ridesData.totalPages > 1 && (
-              <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+              <div className="px-6 py-4 border-t border-border flex items-center justify-between">
                 <p className="text-sm text-gray-500">
                   Page {ridesData.page} of {ridesData.totalPages}
                 </p>
