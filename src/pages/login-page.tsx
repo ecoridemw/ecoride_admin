@@ -258,17 +258,17 @@ export default function LoginPage() {
         <div className="flex-1 flex items-center justify-center p-6 sm:p-6">
           <div className="w-full max-w-md">
             {/* Mobile Logo */}
-            <div className="relative z-10 lg:hidden flex flex-col items-center justify-center mb-6 rounded-[20px] border border-white/15 bg-white/10 px-6 py-5 backdrop-blur-md">
-              <img src={logo} alt="Ecoride" className="w-12 h-12 object-contain mb-1" />
-              <div className="text-center">
+            <div className="relative z-10 lg:hidden flex flex-row items-center justify-center mb-6 backdrop-blur-md">
+              <img src={logo} alt="Ecoride" className="w-16 h-16 object-contain" />
+              <div className="text-start ml-4">
                 <span className="text-2xl font-bold text-white block">Ecoride</span>
-                <span className="text-white/80 text-xl block">Admin</span>
+                <span className="text-white/80 text-2xl block">Admin</span>
               </div>
             </div>
 
             <div className="border border-white/70 bg-white/95 rounded-[28px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
-              <div className="text-center mb-6">
-                <PageHeader title="Admin Portal" />
+              <div className="text-center mb-4">
+                <PageHeader title="Login" align="center" />
                 {loginChallenge ? (
                   <div className="space-y-2">
                     <p className="text-gray-600 pb-2">
@@ -279,7 +279,7 @@ export default function LoginPage() {
                     </div>
                   </div>
                 ) : (
-                  <p className="text-gray-500">Sign in to manage your fleet</p>
+                  <p className="text-gray-500">Sign in to manage your ecoride</p>
                 )}
               </div>
 
@@ -300,15 +300,15 @@ export default function LoginPage() {
                 {loginChallenge ? (
                   <>
                     <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-4">
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center justify-center gap-3">
                         <div>
                           <p className="text-sm font-medium text-slate-700">OTP Entry</p>
                           {/* <p className="text-xs text-slate-500 mt-1">Purpose: login</p> */}
                         </div>
-                        <div className="text-right">
-                          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Timeout</p>
-                          <p className="text-sm font-semibold text-slate-900">5 minutes</p>
-                        </div>
+                        {/* <div className="text-right"> */}
+                          {/* <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500"></p> */}
+                          {/* <p className="text-sm font-semibold text-slate-900">Timeout in 5 minutes</p> */}
+                        {/* </div> */}
                       </div>
 
                       <div className="mt-4">
@@ -320,8 +320,8 @@ export default function LoginPage() {
                         />
                       </div>
 
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-                        <div className="text-slate-500">
+                      <div className="mt-4 flex-row items-center justify-center gap-3 text-xs space-y-3">
+                        <div className="text-slate-500 text-center">
                           {challengeExpiresInSeconds > 0
                             ? `This code expires in ${formatOtpCountdown(challengeExpiresInSeconds)}`
                             : 'This code has expired. Sign in again to request a new one'}
@@ -360,7 +360,7 @@ export default function LoginPage() {
                       <button
                         type="button"
                         onClick={resetLoginChallenge}
-                        className="w-full rounded-[30px] border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                        className="btn-login-white w-full flex items-center justify-center gap-2"
                       >
                         Use another email
                       </button>

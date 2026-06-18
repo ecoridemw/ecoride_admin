@@ -1,11 +1,17 @@
 import Link from '@mui/material/Link';
 import type { ReactNode } from 'react';
 
-export function PageHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+const AlignmentMap = {
+  center: 'items-center justify-center',
+  left: 'items-start justify-start',
+  right: 'items-end justify-end',
+}
+
+export function PageHeader({ title, subtitle, right, align='left' }: { title: string; subtitle?: string; right?: ReactNode, align?: 'left' | 'center' | 'right'}) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className={`flex flex-col gap-3 mb-2 sm:flex-row ${AlignmentMap[align]}`}>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
+        <h1 className="text-lg font-semibold tracking-tight text-foreground">{title}</h1>
         {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
       </div>
       {right ? <div>{right}</div> : null}

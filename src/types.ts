@@ -420,6 +420,8 @@ export interface RiderSummary {
   createdAtSAST: string;
   lastRideAt?: string;
   lastRideAtSAST?: string;
+  platform?: 'ios' | 'android';
+  appVersion?: string;
 }
 
 export interface RidersListResponse {
@@ -466,6 +468,8 @@ export interface RiderDetails {
   createdAtSAST: string;
   lastRideAt?: string;
   lastRideAtSAST?: string;
+  platform?: 'ios' | 'android';
+  appVersion?: string;
   rides: RiderRideSummary[];
 }
 

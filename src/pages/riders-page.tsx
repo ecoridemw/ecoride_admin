@@ -1,6 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import AndroidIcon from '@mui/icons-material/Android';
+import AppleIcon from '@mui/icons-material/Apple';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
@@ -66,6 +68,20 @@ function formatDuration(seconds?: number) {
 
 function getRiderStatusBadge(isActive: boolean) {
   return isActive ? 'badge badge-green' : 'badge badge-red';
+}
+
+function PlatformValue({ platform, appVersion }: { platform?: string; appVersion?: string }) {
+  const normalizedPlatform = platform?.toLowerCase();
+  const Icon = normalizedPlatform === 'android' ? AndroidIcon : normalizedPlatform === 'ios' ? AppleIcon : null;
+
+  if (!Icon) return <span className="text-sm text-muted-foreground">—</span>;
+
+  return (
+    <div className="inline-flex items-center gap-1.5 text-sm text-foreground" title={`${normalizedPlatform}${appVersion ? ` ${appVersion}` : ''}`}>
+      {appVersion ? <span className="font-medium">v{appVersion.replace(/^v/i, '')}</span> : null}
+      <Icon sx={{ fontSize: 16 }} className="text-muted-foreground" aria-label={normalizedPlatform} />
+    </div>
+  );
 }
 
 function getRideStatusBadge(status: string) {
@@ -255,6 +271,7 @@ export default function RidersPage() {
                     <StandardHeadCell className="w-[250px]">Rider</StandardHeadCell>
                     <StandardHeadCell className="w-[220px]">Contact</StandardHeadCell>
                     <StandardHeadCell className="w-[120px]">Status</StandardHeadCell>
+                    <StandardHeadCell className="w-[150px]">Platform</StandardHeadCell>
                     <StandardHeadCell className="w-[120px] text-right">Total Rides</StandardHeadCell>
                     <StandardHeadCell className="w-[140px] text-right">Total Spent</StandardHeadCell>
                     <StandardHeadCell className="w-[160px]">Joined</StandardHeadCell>
@@ -282,6 +299,9 @@ export default function RidersPage() {
                       </td>
                       <td className="px-4 py-3">
                         <span className={getRiderStatusBadge(rider.isActive)}>{rider.isActive ? 'Active' : 'Inactive'}</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <PlatformValue platform={rider.platform} appVersion={rider.appVersion} />
                       </td>
                       <td className="px-4 py-3 text-right text-sm text-foreground">{rider.totalRides.toLocaleString()}</td>
                       <td className="px-4 py-3 text-right text-sm font-semibold text-foreground">{formatMoney(rider.totalAmountSpent)}</td>
