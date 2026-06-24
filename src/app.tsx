@@ -24,6 +24,7 @@ import CorporateAdminDashboardPage from './pages/corporate-admin-dashboard-page'
 import CorporateAdminRidesPage from './pages/corporate-admin-rides-page';
 import FleetManagerDashboardPage from './pages/fleet-manager-dashboard-page';
 import FinancesPage from './pages/finances-page';
+import DisbursementsPage from './pages/disbursements-page';
 import SystemConfigsPage from './pages/system-configs-page';
 import AdminMessagesPage from './pages/admin-messages-page';
 import RidesActivityPage from './pages/rides-activity-page';
@@ -97,7 +98,7 @@ function AppRoutes() {
         <Route path="messages" element={<AdminMessagesPage />} />
         <Route path="rides-activity" element={<RidesActivityPage />} />
         <Route path="finances/payments" element={<Navigate to="/finances" replace />} />
-        <Route path="finances/disbursements" element={<Navigate to="/finances" replace />} />
+        <Route path="finances/disbursements" element={<DisbursementsPage />} />
         <Route path="vehicle-requests" element={<VehicleApprovalsPage />} />
         <Route path="fleets" element={<FleetsPage />} />
         <Route path="corporate" element={<CorporatePage />} />

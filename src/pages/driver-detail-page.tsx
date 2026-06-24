@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { PageHeader } from '../components';
+import { PageHeader, TargetedDisbursementDialog } from '../components';
 import { downloadDriverReportPdf, getDriver, getLiveRides, updateDriver, deactivateDriver, activateDriver, addVehicle, deactivateVehicle, approveDriver, rejectDriver, approveDocument, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../api';
 import { SelectorMenu } from '../components/selector-menu';
-import type { UpdateDriverRequest, VehicleRequest, VehicleDocumentRequest, InsuranceCompany } from '../types';
+import type { DriverFinancialPositionCandidate, UpdateDriverRequest, VehicleRequest, VehicleDocumentRequest, InsuranceCompany } from '../types';
 import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
 import { adminQueryKeys } from '../utils/admin-query';
@@ -178,6 +178,7 @@ export default function DriverDetailPage() {
   const [showActivityModal, setShowActivityModal] = useState(false);
   const [activityPage, setActivityPage] = useState(1);
   const [licensePreviewFailed, setLicensePreviewFailed] = useState(false);
+  const [showDisbursementDialog, setShowDisbursementDialog] = useState(false);
 
   const { data: driver, isLoading, error: loadError } = useQuery({
     queryKey: ['driver', id],
@@ -308,6 +309,33 @@ export default function DriverDetailPage() {
   };
 
   const isRegistrationFeePaid = driver.registrationFeeStatus === 'paid';
+  const disbursementIneligibility =
+    driver.currentNetBalance <= 0
+      ? 'This driver is not currently owed money.'
+      : driver.matureAvailableBalance <= 0
+        ? 'No mature balance is currently available.'
+        : !driver.defaultPayoutMethodMasked
+          ? 'A verified default payout method is required.'
+          : driver.disbursementHoldUntil
+            ? 'An active disbursement hold is applied.'
+            : driver.pendingDisbursementAmount > 0
+              ? 'A payout is already pending.'
+              : null;
+  const disbursementCandidate: DriverFinancialPositionCandidate = {
+    driverId: driver.id,
+    driverName: driver.fullName,
+    email: driver.email,
+    phone: driver.phone,
+    currentNetBalance: driver.currentNetBalance,
+    matureAvailableBalance: driver.matureAvailableBalance,
+    pendingReservedAmount: driver.pendingDisbursementAmount,
+    position: driver.currentNetBalance > 0 ? 'owed' : driver.currentNetBalance < 0 ? 'owing' : 'settled',
+    eligibleForDisbursement: disbursementIneligibility == null,
+    ineligibilityReason: disbursementIneligibility,
+    payoutMethodType: driver.defaultPayoutMethodType,
+    payoutMethodMasked: driver.defaultPayoutMethodMasked,
+    disbursementHoldUntil: driver.disbursementHoldUntil,
+  };
 
   return (
     <div className="mx-auto">
@@ -379,6 +407,16 @@ export default function DriverDetailPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {isSuperAdmin && driver.approvalStatus === 'approved' ? (
+            <button
+              type="button"
+              className="btn-blue"
+              disabled={driver.currentNetBalance <= 0}
+              onClick={() => setShowDisbursementDialog(true)}
+            >
+              Trigger Disbursement
+            </button>
+          ) : null}
           <button
             type="button"
             className="btn-outline"
@@ -837,16 +875,34 @@ export default function DriverDetailPage() {
               <dd className="font-semibold text-green-600">MWK {driver.totalEarnings.toLocaleString('en-US', { minimumFractionDigits: 2 })}</dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-xs text-gray-500">Cash Collected</dt>
-              <dd className="font-semibold">MWK {(driver.actualEarnings ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</dd>
+              <dt className="text-xs text-gray-500">Current Net Position</dt>
+              <dd className={`font-semibold ${(driver.currentNetBalance ?? 0) >= 0 ? 'text-emerald-600' : 'text-orange-600'}`}>
+                MWK {Math.abs(driver.currentNetBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-xs text-gray-500">
-                {(driver.totalEarnings - (driver.actualEarnings ?? 0)) >= 0 ? 'Owed to Driver' : 'Driver Owes'}
-              </dt>
-              <dd className={`font-semibold ${(driver.totalEarnings - (driver.actualEarnings ?? 0)) >= 0 ? 'text-emerald-600' : 'text-orange-500'}`}>
-                MWK {Math.abs(driver.totalEarnings - (driver.actualEarnings ?? 0)).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              <dt className="text-xs text-gray-500">Mature Available</dt>
+              <dd className="font-semibold text-emerald-600">MWK {(driver.matureAvailableBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-gray-500">Pending Payout</dt>
+              <dd className="font-semibold text-amber-600">MWK {(driver.pendingDisbursementAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-gray-500">Lifetime Disbursed</dt>
+              <dd className="font-semibold">MWK {(driver.lifetimeDisbursedAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-gray-500">Default Payout Method</dt>
+              <dd className="font-semibold capitalize">
+                {driver.defaultPayoutMethodMasked
+                  ? `${(driver.defaultPayoutMethodType ?? '').replace(/_/g, ' ')} ${driver.defaultPayoutMethodMasked}`
+                  : 'Method required'}
               </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-gray-500">Financial Status</dt>
+              <dd className="font-semibold capitalize">{(driver.financialPositionStatus ?? 'settled').replace(/_/g, ' ')}</dd>
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-xs text-gray-500">Kilometres Driven</dt>
@@ -929,6 +985,12 @@ export default function DriverDetailPage() {
             }}
           />
         )}
+        {showDisbursementDialog ? (
+          <TargetedDisbursementDialog
+            drivers={[disbursementCandidate]}
+            onClose={() => setShowDisbursementDialog(false)}
+          />
+        ) : null}
       </div>
     </div>
   );

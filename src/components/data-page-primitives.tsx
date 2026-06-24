@@ -7,12 +7,13 @@ const AlignmentMap = {
   right: 'items-end justify-end',
 }
 
+// Page header
 export function PageHeader({ title, subtitle, right, align='left' }: { title: string; subtitle?: string; right?: ReactNode, align?: 'left' | 'center' | 'right'}) {
   return (
     <div className={`flex flex-col gap-3 mb-2 sm:flex-row ${AlignmentMap[align]}`}>
       <div>
         <h1 className="text-lg font-semibold tracking-tight text-foreground">{title}</h1>
-        {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
+        {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
       </div>
       {right ? <div>{right}</div> : null}
     </div>
@@ -23,7 +24,7 @@ export function MetricsGrid({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
 }
 
-export function MetricCard({ label, value, note, icon }: { label: string; value: ReactNode; note?: string; icon?: ReactNode }) {
+export function MetricCard({ label, value, note }: { label: string; value: ReactNode; note?: string; icon?: ReactNode }) {
   return (
     <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
       <div className="mb-2 flex items-center gap-2 text-muted-foreground">

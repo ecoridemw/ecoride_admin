@@ -248,6 +248,16 @@ export interface Driver {
   registrationFeePaidAt?: string;
   registrationFeeStatus?: 'paid' | 'unpaid';
   registrationFeeNotes?: string;
+  currentNetBalance: number;
+  matureAvailableBalance: number;
+  pendingDisbursementAmount: number;
+  lifetimeDisbursedAmount: number;
+  lastSuccessfulDisbursementAt?: string | null;
+  defaultPayoutMethodMasked?: string | null;
+  defaultPayoutMethodType?: string | null;
+  financialPositionStatus: string;
+  disbursementHoldUntil?: string | null;
+  disbursementHoldReason?: string | null;
 }
 
 export interface DriverSummary {
@@ -280,6 +290,17 @@ export interface DriverSummary {
   registrationFeeAmountMwk?: number;
   registrationFeePaidAt?: string;
   registrationFeeNotes?: string;
+  currentNetBalance: number;
+  matureAvailableBalance: number;
+  pendingDisbursementAmount: number;
+  lifetimeDisbursedAmount: number;
+  financialPositionStatus: string;
+  payoutMethodRequired: boolean;
+  defaultPayoutMethodMasked?: string | null;
+  defaultPayoutMethodType?: string | null;
+  defaultPayoutMethodVerified: boolean;
+  defaultPayoutMethodCooldownUntil?: string | null;
+  disbursementHoldUntil?: string | null;
 }
 
 export interface Vehicle {
@@ -407,7 +428,7 @@ export interface ListRidersQuery {
 
 export interface RiderSummary {
   id: string;
-  email: string;
+  email?: string | null;
   phone?: string;
   firstName: string;
   lastName: string;
@@ -455,7 +476,7 @@ export interface RiderRideSummary {
 
 export interface RiderDetails {
   id: string;
-  email: string;
+  email?: string | null;
   phone?: string;
   firstName: string;
   lastName: string;
@@ -1288,8 +1309,224 @@ export interface DriverLedgerDetailResponse {
   estCorporateEarningsTotal: number;
   cashCollectedTotal: number;
   netBalance: number;
+  matureAvailableBalance: number;
+  pendingReservedAmount: number;
+  lifetimeDisbursedAmount: number;
   currency: string;
   rides: DriverLedgerDetailRide[];
+  disbursements: Array<{
+    id: string;
+    amountMwk: number;
+    currency: string;
+    source: string;
+    methodType: string;
+    providerCode?: string | null;
+    maskedAccountNumber: string;
+    status: string;
+    reference?: string | null;
+    failureMessage?: string | null;
+    createdAtUtc: string;
+    completedAtUtc?: string | null;
+  }>;
+}
+
+export interface AdminDriverDisbursementItem {
+  id: string;
+  kind: string;
+  status: string;
+  userId: string;
+  userEmail?: string | null;
+  userPhone?: string | null;
+  userName: string;
+  methodType: string;
+  providerCode?: string | null;
+  providerName?: string | null;
+  amount: number;
+  currency: string;
+  reference?: string | null;
+  createdAt: string;
+}
+
+export interface AdminDriverDisbursementsResponse {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  items: AdminDriverDisbursementItem[];
+}
+
+export interface DriverDisbursementBatch {
+  id: string;
+  scheduleKey: string;
+  cadence: string;
+  timeZone: string;
+  windowStartUtc: string;
+  windowEndUtc: string;
+  eligibilityCutoffUtc: string;
+  settlementDelayDaysSnapshot: number;
+  status: string;
+  eligibleDriverCount: number;
+  totalReservedMwk: number;
+  totalSucceededMwk: number;
+  totalFailedMwk: number;
+  createdAt: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
+}
+
+export interface DriverDisbursementBatchDetail extends DriverDisbursementBatch {
+  disbursements: Array<{
+    id: string;
+    driverId: string;
+    driverName: string;
+    amountMwk: number;
+    methodType: string;
+    source: string;
+    status: string;
+    providerReference?: string | null;
+    failureMessage?: string | null;
+  }>;
+}
+
+export interface DriverDisbursementDetail {
+  id: string;
+  batchId?: string | null;
+  driverId: string;
+  driverName: string;
+  amountMwk: number;
+  currency: string;
+  source: string;
+  methodType: string;
+  providerCode?: string | null;
+  bankNameSnapshot?: string | null;
+  accountNameSnapshot: string;
+  maskedAccountNumber: string;
+  status: string;
+  reservedAt?: string | null;
+  submittedAt?: string | null;
+  succeededAt?: string | null;
+  failedAt?: string | null;
+  providerReference?: string | null;
+  bankTransactionReference?: string | null;
+  failureCode?: string | null;
+  failureMessage?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  attempts: Array<{
+    id: string;
+    attemptNumber: number;
+    providerChargeId: string;
+    providerReference?: string | null;
+    providerTransactionId?: string | null;
+    status: string;
+    errorCode?: string | null;
+    sanitizedErrorMessage?: string | null;
+    initiatedAt: string;
+    verifiedAt?: string | null;
+    completedAt?: string | null;
+  }>;
+}
+
+export interface DisbursementRunPreviewCandidate {
+  id: string;
+  name: string;
+  currentNetBalance: number;
+  matureAvailableBalance: number;
+  pendingReservedAmount: number;
+  proposedAmountMwk: number;
+  eligible: boolean;
+  methodRequired: boolean;
+  disbursementHoldUntil?: string | null;
+  disbursementHoldReason?: string | null;
+}
+
+export interface DisbursementRunPreview {
+  cadence: string;
+  settlementDelayDays: number;
+  runLocalTime: string;
+  timeZone: string;
+  dryRun: boolean;
+  eligibleDriverCount: number;
+  proposedTotalMwk: number;
+  candidates: DisbursementRunPreviewCandidate[];
+}
+
+export interface ManualDisbursementImportRow {
+  id: string;
+  rowNumber: number;
+  externalReference: string;
+  driverId?: string | null;
+  driverName?: string | null;
+  amountMwk: number;
+  paidAtUtc?: string | null;
+  bankName: string;
+  accountName: string;
+  maskedAccountNumber: string;
+  bankTransactionReference: string;
+  isValid: boolean;
+  validationErrors: string[];
+  availableBalanceAtPreviewMwk?: number | null;
+  projectedBalanceAfterMwk?: number | null;
+}
+
+export interface ManualDisbursementImport {
+  id: string;
+  fileName: string;
+  status: string;
+  totalRows: number;
+  validRows: number;
+  invalidRows: number;
+  totalAmountMwk: number;
+  createdAtUtc: string;
+  rows: ManualDisbursementImportRow[];
+}
+
+export interface ManualDisbursementImportListItem {
+  id: string;
+  fileName: string;
+  status: string;
+  totalRows: number;
+  validRows: number;
+  invalidRows: number;
+  totalAmountMwk: number;
+  uploadedBy: string;
+  approvedBy?: string | null;
+  createdAt: string;
+  submittedAt?: string | null;
+  approvedAt?: string | null;
+  rejectedAt?: string | null;
+  rejectionReason?: string | null;
+}
+
+export interface DriverFinancialPositionCandidate {
+  driverId: string;
+  driverName: string;
+  email?: string | null;
+  phone?: string | null;
+  currentNetBalance: number;
+  matureAvailableBalance: number;
+  pendingReservedAmount: number;
+  position: 'owed' | 'owing' | 'settled';
+  eligibleForDisbursement: boolean;
+  ineligibilityReason?: string | null;
+  payoutMethodType?: string | null;
+  payoutMethodMasked?: string | null;
+  disbursementHoldUntil?: string | null;
+}
+
+export interface DriverFinancialPositionCandidatesResponse {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  items: DriverFinancialPositionCandidate[];
+}
+
+export interface TargetedDisbursementRunResponse {
+  id: string;
+  scheduleKey: string;
+  status: string;
+  eligibleDriverCount: number;
+  totalReservedMwk: number;
+  driverIds: string[];
 }
 
 export interface BankDto {

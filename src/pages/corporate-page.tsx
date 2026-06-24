@@ -238,7 +238,7 @@ export default function CorporatePage() {
   const sortFilterLabel = companySortOptions.find((option) => option.value === sortBy)?.label ?? 'Earnings';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <PageHeader
@@ -258,6 +258,8 @@ export default function CorporatePage() {
           {/* <MetricCard label={`Driver/Fleet Earnings (${driverFleetPct}%)`} value={formatCurrency(driverOrFleetShareTotal)} note="payout pool after platform cut" /> */}
         </MetricsGrid>
       )}
+
+      <div className="pb-0.5"/>
 
       {/* 
       {stats && (
@@ -344,53 +346,53 @@ export default function CorporatePage() {
 
       {companies && filteredCompanies.length > 0 && (
         <DataCard>
-      <div className="mb-2 flex w-full flex-col gap-2 md:flex-row md:items-end">
-        {/* Add Company Button */}
-        <button
-          onClick={openCreateModal}
-          className="inline-flex py-4 items-center gap-2 btn-blue"
-        >
-          <EcorideAddIcon sx={{ fontSize: 20 }} />
-          Add Company
-        </button>
-
-        <div className="relative w-full md:flex-1">
-          <input
-            type="text"
-            placeholder="Search by company, code, email, or phone..."
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            className="input-corporate rounded-full"
-            style={{ paddingLeft: '2.6rem' }}
-          />
-          <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-        </div>
-
-        <div className="w-full md:w-56">
-          <div className="mb-1 flex items-center justify-between">
-            <label className="mb-1 block text-xs font-medium text-gray-600">Sort by</label>
+          <div className="mb-2 flex w-full flex-col gap-2 md:flex-row md:items-end">
+            {/* Add Company Button */}
             <button
-              type="button"
-              onClick={() => setSortOrder((current) => (current === 'asc' ? 'desc' : 'asc'))}
-              className="mb-1 text-xs underline text-green-600 font-bold"
+              onClick={openCreateModal}
+              className="inline-flex py-4 items-center gap-2 btn-blue"
             >
-              {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
+              <EcorideAddIcon sx={{ fontSize: 20 }} />
+              Add Company
             </button>
+
+            <div className="relative w-full md:flex-1">
+              <input
+                type="text"
+                placeholder="Search by company, code, email, or phone..."
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                className="input-corporate rounded-full"
+                style={{ paddingLeft: '2.6rem' }}
+              />
+              <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            </div>
+
+            <div className="w-full md:w-56">
+              <div className="mb-1 flex items-center justify-between">
+                <label className="mb-1 block text-xs font-medium text-gray-600">Sort by</label>
+                <button
+                  type="button"
+                  onClick={() => setSortOrder((current) => (current === 'asc' ? 'desc' : 'asc'))}
+                  className="mb-1 text-xs underline text-green-600 font-bold"
+                >
+                  {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
+                </button>
+              </div>
+              <SelectorMenu
+                menuRef={sortMenu.menuRef}
+                isOpen={sortMenu.isOpen}
+                selectedLabel={sortFilterLabel}
+                options={companySortOptions}
+                onToggle={sortMenu.toggleMenu}
+                onSelect={(value) => {
+                  setSortBy(value as CompanySortBy);
+                  sortMenu.closeMenu();
+                }}
+                wrapperClassName="w-full"
+              />
+            </div>
           </div>
-          <SelectorMenu
-            menuRef={sortMenu.menuRef}
-            isOpen={sortMenu.isOpen}
-            selectedLabel={sortFilterLabel}
-            options={companySortOptions}
-            onToggle={sortMenu.toggleMenu}
-            onSelect={(value) => {
-              setSortBy(value as CompanySortBy);
-              sortMenu.closeMenu();
-            }}
-            wrapperClassName="w-full"
-          />
-        </div>
-      </div>
 
           <DataCardHeader>
             <div className="sr-only">Corporate companies table</div>
@@ -458,7 +460,7 @@ export default function CorporatePage() {
                     <StandardHeadCell className="w-[140px]">Platform ({corporateCommissionPct}%)</StandardHeadCell>
                     <StandardHeadCell className="w-[160px]">Driver/Fleet ({driverFleetPct}%)</StandardHeadCell>
                     <StandardHeadCell className="w-[110px]">Status</StandardHeadCell>
-                    <StandardHeadCell className="w-[140px] text-right">Actions</StandardHeadCell>
+                    <StandardHeadCell className="sticky-actions-head w-[140px] text-right">Actions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border bg-card">
@@ -501,7 +503,7 @@ export default function CorporatePage() {
                         {company.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </td>
-                    <td className="px-4 py-2 whitespace-nowrap text-right">
+                    <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right">
                       <RowActionsMenu
                         items={[
                           { label: 'View details', onSelect: () => openViewModal(company) },

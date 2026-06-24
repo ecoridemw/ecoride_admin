@@ -649,7 +649,7 @@ export default function PromotionsPage() {
                   </th> */}
                     <StandardHeadCell className="w-[140px]">Status</StandardHeadCell>
                     <StandardHeadCell className="w-[150px]">Valid Until</StandardHeadCell>
-                    <StandardHeadCell className="w-[170px] text-right">Actions</StandardHeadCell>
+                    <StandardHeadCell className="sticky-actions-head w-[170px] text-right">Actions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
@@ -712,7 +712,7 @@ export default function PromotionsPage() {
                       <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-500">
                         {formatPromotionDate(promo.expiresAt)}
                       </td>
-                      <td className="px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
+                      <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
                         <RowActionsMenu
                           items={[
                             { label: 'View details', onSelect: () => openViewModal(promo) },

@@ -543,6 +543,36 @@ input[type='datetime-local'] {
   letter-spacing: 0.05em;
 }
 
+.sticky-actions-head,
+.sticky-actions-cell {
+  position: sticky;
+  right: 0;
+}
+
+.sticky-actions-head {
+  z-index: 30;
+  background: rgb(243 244 246);
+  box-shadow: -8px 0 12px -12px rgb(15 23 42 / 0.45);
+}
+
+.sticky-actions-cell {
+  z-index: 20;
+  background: white;
+  box-shadow: -8px 0 12px -12px rgb(15 23 42 / 0.45);
+}
+
+tr:hover > .sticky-actions-cell {
+  background: hsl(var(--muted));
+}
+
+html.dark .sticky-actions-head {
+  background: rgb(71 85 105);
+}
+
+html.dark .sticky-actions-cell {
+  background: rgb(2 6 23);
+}
+
 .admin-panel {
   @apply bg-white border border-border text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
   border-radius: var(--admin-radius);

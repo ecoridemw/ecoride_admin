@@ -19,13 +19,28 @@ import {
   getSystemConfigurations,
   setPaymentProviderActive,
 } from '../api';
-import { DateInputField, PageHeader, ResponsiveDataSurface, RowActionsMenu, ScrollableTabNav, SelectorMenu, type ScrollableTabNavItem } from '../components';
+import {
+  DateInputField,
+  PageHeader,
+  ResponsiveDataSurface,
+  RowActionsMenu,
+  ScrollableTabNav,
+  SelectorMenu,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+  type ScrollableTabNavItem,
+} from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import { useAuth } from '../context/auth-context';
+import { hasAdminTier } from '../utils/admin-access';
 import { adminQueryKeys } from '../utils/admin-query';
 import { EcorideAddIcon } from '@/icons-barrel';
 
 type TabType = 'configs' | 'pricing' | 'mobile_money';
 type ChangelogTarget = { type: 'config'; key: string; title: string } | { type: 'pricing'; id: string; title: string };
+type ConfigCategory = 'all' | string;
 
 type LocalPendingPricingChange = PendingPricingRuleChange & { localKey: string };
 
@@ -59,14 +74,58 @@ function validateConfigValue(dataType: string, value: string): string | null {
 }
 
 function ConfigValueInput({
+  configKey,
   dataType,
   value,
   onChange,
 }: {
+  configKey: string;
   dataType: string;
   value: string;
   onChange: (nextValue: string) => void;
 }) {
+  if (configKey === 'Disbursements:Cadence') {
+    return (
+      <select
+        aria-label="Configuration value"
+        className="input-corporate"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="daily">daily</option>
+        <option value="weekly">weekly</option>
+      </select>
+    );
+  }
+
+  if (configKey === 'Disbursements:WeeklyRunDay') {
+    return (
+      <select
+        aria-label="Configuration value"
+        className="input-corporate"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => (
+          <option key={day} value={day}>{day}</option>
+        ))}
+      </select>
+    );
+  }
+
+  if (configKey === 'Disbursements:RunLocalTime') {
+    return (
+      <input
+        aria-label="Configuration value"
+        type="time"
+        className="input-corporate"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        required
+      />
+    );
+  }
+
   if (dataType === 'bool') {
     return (
       <select
@@ -135,10 +194,14 @@ function formatChangelogLine(entry: ConfigChangelogEntry) {
 
 export default function SystemConfigsPage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const pricingRideTypeMenu = useDropdownMenu();
   const configKeyMenu = useDropdownMenu();
+  const configCategoryMenu = useDropdownMenu();
 
   const [activeTab, setActiveTab] = useState<TabType>('configs');
+  const [selectedConfigCategory, setSelectedConfigCategory] = useState<ConfigCategory>('all');
   const [sendEmailNotification, setSendEmailNotification] = useState(false);
 
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
@@ -210,11 +273,19 @@ export default function SystemConfigsPage() {
     { value: 'mobile_money', label: 'Mobile Money Settings', count: paymentProviders.length },
   ];
 
-  const configCatalogueOptions = configCatalogue.map((entry) => ({
+  const configuredKeys = useMemo(
+    () => new Set([...configs.map((config) => config.key), ...pendingConfigChanges.filter((change) => change.operation === 'create').map((change) => change.key)]),
+    [configs, pendingConfigChanges],
+  );
+
+  const configCatalogueOptions = configCatalogue
+    .filter((entry) => !configuredKeys.has(entry.key))
+    .filter((entry) => isSuperAdmin || entry.category !== 'Disbursements')
+    .map((entry) => ({
     value: entry.key,
     label: `${entry.category} · ${entry.label}`,
     description: `${entry.key} · ${entry.dataType} · default ${entry.defaultValue}`,
-  }));
+    }));
 
   const selectedCatalogueEntry = configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
 
@@ -413,6 +484,54 @@ export default function SystemConfigsPage() {
     return Array.from(byKey.values()).sort((a, b) => a.key.localeCompare(b.key));
   }, [configs, pendingConfigChanges]);
 
+  const catalogueByKey = useMemo(
+    () => new Map(configCatalogue.map((entry) => [entry.key, entry])),
+    [configCatalogue],
+  );
+
+  const configCategories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const config of displayConfigs) {
+      const category = config.category ?? catalogueByKey.get(config.key)?.category ?? 'Other';
+      counts.set(category, (counts.get(category) ?? 0) + 1);
+    }
+
+    return Array.from(counts.entries())
+      .sort(([left], [right]) => {
+        if (left === 'Disbursements') return -1;
+        if (right === 'Disbursements') return 1;
+        return left.localeCompare(right);
+      })
+      .map(([category, count]) => ({ category, count }));
+  }, [catalogueByKey, displayConfigs]);
+
+  const configCategoryOptions = [
+    {
+      value: 'all',
+      label: `All categories (${displayConfigs.length})`,
+      description: 'Show every persisted system configuration.',
+    },
+    ...configCategories.map(({ category, count }) => ({
+      value: category,
+      label: `${category} (${count})`,
+      description: category === 'Disbursements'
+        ? 'Driver payout master switches, schedule, limits, and safeguards.'
+        : `Configurations in the ${category} category.`,
+    })),
+  ];
+
+  const selectedCategoryLabel = selectedConfigCategory === 'all'
+    ? `All categories (${displayConfigs.length})`
+    : `${selectedConfigCategory} (${configCategories.find(({ category }) => category === selectedConfigCategory)?.count ?? 0})`;
+
+  const filteredDisplayConfigs = useMemo(
+    () => displayConfigs.filter((config) => (
+      selectedConfigCategory === 'all'
+      || (config.category ?? catalogueByKey.get(config.key)?.category ?? 'Other') === selectedConfigCategory
+    )),
+    [catalogueByKey, displayConfigs, selectedConfigCategory],
+  );
+
   const displayPricingRules = useMemo(() => {
     const byId = new Map(pricingRules.map((r) => [r.id, { ...r, pendingOperation: null as null | 'create' | 'update' | 'delete' }]));
 
@@ -510,17 +629,33 @@ export default function SystemConfigsPage() {
 
       {activeTab === 'configs' && (
         <div>
-          <div className="mb-4 flex justify-between items-center">
-            <button
-              onClick={() => {
-                resetConfigForm();
-                setIsConfigModalOpen(true);
-              }}
-              className="btn-blue inline-flex items-center gap-2 px-4 h-8 text-xs font-semibold"
-            >
-              <EcorideAddIcon sx={{ fontSize: 18 }} />
-              Add Configuration
-            </button>
+          <div className="mb-4 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <SelectorMenu
+                menuRef={configCategoryMenu.menuRef}
+                isOpen={configCategoryMenu.isOpen}
+                selectedLabel={selectedCategoryLabel}
+                options={configCategoryOptions}
+                onToggle={configCategoryMenu.toggleMenu}
+                onSelect={(value) => {
+                  setSelectedConfigCategory(value);
+                  configCategoryMenu.closeMenu();
+                }}
+                showDescriptions
+                wrapperClassName="w-full sm:w-80"
+                menuClassName="max-h-80 overflow-y-auto"
+              />
+              <button
+                onClick={() => {
+                  resetConfigForm();
+                  setIsConfigModalOpen(true);
+                }}
+                className="btn-blue inline-flex h-9 items-center justify-center gap-2 px-4 text-xs font-semibold"
+              >
+                <EcorideAddIcon sx={{ fontSize: 18 }} />
+                Add Configuration
+              </button>
+            </div>
             {/* Confirmations */}
             <div className="flex justify-end items-center gap-2">
               {/* <label className="flex items-center gap-3 rounded-full border border-teal-200 bg-teal-50/80 px-3 py-2 text-xs font-semibold text-teal-900">
@@ -544,21 +679,79 @@ export default function SystemConfigsPage() {
             </div>
           </div>
 
+          {/* {selectedConfigCategory === 'Disbursements' && disbursementMasterSwitches.length > 0 ? (
+            <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/70 dark:bg-amber-950/20">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold text-amber-950 dark:text-amber-100">Driver disbursement safety controls</h2>
+                  <p className="mt-1 max-w-3xl text-xs text-amber-800 dark:text-amber-200/80">
+                    These database-backed master switches override deployment environment defaults while active.
+                    Keep automated payouts disabled and dry-run enabled until provider reconciliation has passed.
+                    {!isSuperAdmin ? ' These financial controls are read-only for non-super-admin accounts.' : ''}
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {disbursementMasterSwitches.map((config) => {
+                    if (!config) return null;
+                    const catalogueEntry = catalogueByKey.get(config.key);
+                    const enabled = (config.isActive ? config.value : config.effectiveValue ?? config.value).toLowerCase() === 'true';
+                    return (
+                      <button
+                        key={config.key}
+                        type="button"
+                        className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-left shadow-sm transition hover:border-amber-300 dark:border-amber-900 dark:bg-slate-950"
+                        disabled={!isSuperAdmin}
+                        onClick={() => {
+                          setEditingConfig(config);
+                          setConfigForm({
+                            key: config.key,
+                            value: config.value,
+                            description: config.description,
+                            dataType: config.dataType,
+                            isActive: config.isActive,
+                          });
+                          setIsConfigModalOpen(true);
+                        }}
+                      >
+                        <span className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300">
+                          {config.label ?? catalogueEntry?.label ?? config.key}
+                        </span>
+                        <span className={`mt-1 block text-xs font-bold ${enabled ? 'text-green-700' : 'text-red-700'}`}>
+                          {config.isActive ? config.value.toUpperCase() : 'INACTIVE · ENV FALLBACK'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : null} */}
+
           {configsLoading ? (
             <p>Loading configurations...</p>
+          ) : filteredDisplayConfigs.length === 0 ? (
+            <div className="admin-panel p-8 text-center">
+              <p className="text-sm text-gray-500">No configurations are persisted in this category.</p>
+            </div>
           ) : (
             // ResponsiveDataSurface is a custom component that takes care of rendering a table on desktop and a card layout on mobile. It accepts two props: 'mobile' and 'desktop', which are the respective JSX elements to render for each view.
             <ResponsiveDataSurface
-              mobile={displayConfigs.map((config) => (
+              mobile={filteredDisplayConfigs.map((config) => {
+                const catalogueEntry = catalogueByKey.get(config.key);
+                return (
                 <div key={config.id} className="admin-mobile-data-card">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-gray-900">{config.key}</p>
+                      <p className="truncate text-sm font-semibold text-gray-900">{config.label ?? catalogueEntry?.label ?? config.key}</p>
+                      <p className="mt-0.5 truncate text-[11px] text-gray-400">{config.key}</p>
                       <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-bold text-gray-500">{config.value}</p>
+                      {!config.isActive && config.effectiveValue ? (
+                        <p className="mt-1 text-[11px] font-medium text-blue-700">Effective fallback: {config.effectiveValue}</p>
+                      ) : null}
                     </div>
                     <div className="flex flex-col items-end gap-1">
                       <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${config.isActive ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
-                        {config.isActive ? 'Active' : 'Inactive'}
+                        {config.isActive ? 'Database override' : `${config.effectiveSource ?? 'environment'} fallback`}
                       </span>
                       {config.pendingOperation ? (
                         <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${pendingBadge(config.pendingOperation)}`}>
@@ -577,7 +770,7 @@ export default function SystemConfigsPage() {
                           label: 'Changelog',
                           onSelect: () => setChangelogTarget({ type: 'config', key: config.key, title: config.key }),
                         },
-                        {
+                        ...((config.category ?? catalogueEntry?.category) !== 'Disbursements' || isSuperAdmin ? [{
                           label: 'Edit',
                           onSelect: () => {
                             setEditingConfig(config);
@@ -590,40 +783,51 @@ export default function SystemConfigsPage() {
                             });
                             setIsConfigModalOpen(true);
                           },
-                        },
+                        } as const,
                         {
                           label: 'Stage Delete',
                           tone: 'danger',
                           onSelect: () => handleStageConfigDelete(config),
-                        },
+                        } as const] : []),
                       ]}
                     />
                   </div>
                 </div>
-              ))}
+                );
+              })}
               desktop={
-                <div className="overflow-x-auto">
-                  <table className="min-w-full rounded-lg">
-                    <thead className="table-head-standard">
-                      <tr>
-                        <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Key</th>
-                        <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Value</th>
-                        <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Description</th>
-                        <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Status</th>
-                        <th className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-[0.16em]">Actions</th>
+                <TableSurface>
+                  <StandardTable>
+                    <StandardTableHead>
+                      <tr className="border-b border-border">
+                        <StandardHeadCell className="w-[300px]">Key</StandardHeadCell>
+                        <StandardHeadCell className="w-[120px]">Value</StandardHeadCell>
+                        <StandardHeadCell className="w-[360px]">Description</StandardHeadCell>
+                        <StandardHeadCell className="w-[180px]">Status</StandardHeadCell>
+                        <StandardHeadCell className="sticky-actions-head w-[100px] text-right">Actions</StandardHeadCell>
                       </tr>
-                    </thead>
+                    </StandardTableHead>
                     <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
-                      {displayConfigs.map((config) => (
-                        <tr key={config.id}>
-                          <td className="p-4 whitespace-nowrap text-xs font-medium text-gray-900">{config.key}</td>
-                          <td className="p-4 whitespace-nowrap text-xs text-gray-500">{config.value}</td>
-                          <td className="p-4 whitespace-normal text-xs text-gray-500">{config.description}</td>
+                      {filteredDisplayConfigs.map((config) => {
+                        const catalogueEntry = catalogueByKey.get(config.key);
+                        return (
+                        <tr key={config.id} className="hover:bg-muted/40">
+                          <td className="px-4 py-3 text-xs text-foreground">
+                            <div className="font-semibold text-sm">{config.label ?? catalogueEntry?.label ?? config.key}</div>
+                            <div className="whitespace-nowrap text-xs text-muted-foreground">{config.key}</div>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-muted-foreground">
+                            <div>{config.value}</div>
+                            {!config.isActive && config.effectiveValue ? (
+                              <div className="mt-1 whitespace-nowrap text-[11px] font-medium text-blue-700">Effective: {config.effectiveValue}</div>
+                            ) : null}
+                          </td>
+                          <td className="px-4 py-3 whitespace-normal text-xs text-muted-foreground">{config.description}</td>
                           {/* Status pill */}
-                          <td className="p-4 whitespace-nowrap text-xs">
+                          <td className="px-4 py-3 whitespace-nowrap text-xs">
                             <div className="flex items-center gap-2">
                               <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${config.isActive ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
-                                {config.isActive ? 'Active' : 'Inactive'}
+                                {config.isActive ? 'Database override' : `${config.effectiveSource ?? 'environment'} fallback`}
                               </span>
                               {config.pendingOperation ? (
                                 <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${pendingBadge(config.pendingOperation)}`}>
@@ -632,14 +836,14 @@ export default function SystemConfigsPage() {
                               ) : null}
                             </div>
                           </td>
-                          <td className="whitespace-nowrap p-4 text-right text-xs font-semibold">
+                          <td className="sticky-actions-cell whitespace-nowrap px-4 py-3 text-right text-xs font-semibold">
                             <RowActionsMenu
                               items={[
                                 {
                                   label: 'Changelog',
                                   onSelect: () => setChangelogTarget({ type: 'config', key: config.key, title: config.key }),
                                 },
-                                {
+                                ...((config.category ?? catalogueEntry?.category) !== 'Disbursements' || isSuperAdmin ? [{
                                   label: 'Edit',
                                   onSelect: () => {
                                     setEditingConfig(config);
@@ -652,20 +856,21 @@ export default function SystemConfigsPage() {
                                     });
                                     setIsConfigModalOpen(true);
                                   },
-                                },
+                                } as const,
                                 {
                                   label: 'Stage Delete',
                                   tone: 'danger',
                                   onSelect: () => handleStageConfigDelete(config),
-                                },
+                                } as const] : []),
                               ]}
                             />
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
-                  </table>
-                </div>
+                  </StandardTable>
+                </TableSurface>
               }
             />
           )}
@@ -777,15 +982,15 @@ export default function SystemConfigsPage() {
       )}
 
       {activeTab === 'mobile_money' && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="p-0">
             <h2 className="text-base font-semibold text-gray-900">Mobile Money Providers</h2>
             <p className="mt-0 text-xs text-gray-500">Enable or disable supported mobile money operators used for rider payments and collections.</p>
           </div>
 
           <div className="admin-table-shell">
-            <div className="table-head-standard flex items-center justify-between px-4 py-2">
-              <div className="text-xs font-semibold uppercase tracking-[0.16em]">Provider Activation</div>
+            <div className="table-head-standard flex items-center justify-between px-4 py-2 border-b">
+              <div className="text-left text-xs font-medium uppercase tracking-wider">Provider Activation</div>
               {toggleProviderMutation.isPending ? <div className="text-xs text-gray-500">Updating…</div> : null}
             </div>
 
@@ -796,10 +1001,10 @@ export default function SystemConfigsPage() {
             ) : (
               <div className="divide-y divide-border bg-white dark:bg-slate-950">
                 {paymentProviders.map((provider) => (
-                  <div key={provider.code} className="flex items-center justify-between gap-4 p-4">
+                  <div key={provider.code} className="flex items-center justify-between gap-4 px-4 py-3">
                     <div className="min-w-0">
-                      <div className="truncate font-medium text-gray-900">{provider.name}</div>
-                      <div className="mt-1 text-xs text-gray-500">code: {provider.code} • prefix: {provider.phonePrefix} • operator: {provider.operatorId}</div>
+                      <div className="truncate font-semibold text-sm text-gray-900">{provider.name}</div>
+                      <div className="text-xs text-gray-500">code: {provider.code} • prefix: {provider.phonePrefix} • operator: {provider.operatorId}</div>
                     </div>
                     <label className="flex items-center gap-3">
                       <span className={`text-xs font-medium ${provider.isActive ? 'text-green-700' : 'text-gray-500'}`}>{provider.isActive ? 'Active' : 'Inactive'}</span>
@@ -859,7 +1064,7 @@ export default function SystemConfigsPage() {
                 </div>
                 <div className="mb-4">
                   <label className="mb-2 block text-xs font-semibold text-gray-700">Value</label>
-                  <ConfigValueInput dataType={configForm.dataType} value={configForm.value} onChange={(value) => setConfigForm({ ...configForm, value })} />
+                  <ConfigValueInput configKey={configForm.key} dataType={configForm.dataType} value={configForm.value} onChange={(value) => setConfigForm({ ...configForm, value })} />
                 </div>
                 <div className="mb-4">
                   <label className="mb-2 block text-xs font-semibold text-gray-700">Description</label>

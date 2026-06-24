@@ -7,6 +7,9 @@ export { SelectorMenu } from './selector-menu';
 export type { SelectorMenuOption } from './selector-menu';
 export { RowActionsMenu } from './row-actions-menu';
 export type { RowActionItem } from './row-actions-menu';
+export { LongPressTableRow } from './long-press-table-row';
+export { ProfilePicturePortal } from './profile-picture-portal';
+export { TargetedDisbursementDialog } from './targeted-disbursement-dialog';
 export {
 	PageHeader,
 	MetricsGrid,

@@ -416,7 +416,9 @@ export default function DashboardPage() {
 
   const feeBreakdown = charts?.driversByRegistrationFeeStatus ?? [];
   const feeTotal = feeBreakdown.reduce((sum, p) => sum + (p.value ?? 0), 0);
-  const paidCount = feeBreakdown.find((p) => String(p.category).toLowerCase().includes('paid'))?.value ?? 0;
+  const totalDrivers = stats?.totalDrivers ?? 0;
+  const paidCountNumber: number = Math.trunc((feeBreakdown.find((p) => String(p.category).toLowerCase().includes('paid'))?.value ?? 0) * totalDrivers / 100);
+  const paidCount: number = (feeBreakdown.find((p) => String(p.category).toLowerCase().includes('paid'))?.value ?? 0);
   const paidPct: number = feeTotal > 0 ? parseFloat(((paidCount / feeTotal) * 100).toFixed(1)) : 0;
 
   if (isLoading) {
@@ -597,7 +599,7 @@ export default function DashboardPage() {
                 Total: <span className="font-bold text-gray-900">{stats?.totalDrivers ?? 0}</span>
               </div>
               <div className="text-xs font-medium text-gray-700">
-                Paid: <span className="font-bold text-gray-900">{paidCount}</span>
+                Paid: <span className="font-bold text-gray-900">{paidCountNumber}</span>
               </div>
             </div>
           </div>
@@ -642,7 +644,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Charts */}
+      {/* Rides Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 mb-4">
         {chartData && (
           <div className="admin-table-shell lg:col-span-12 overflow-hidden bg-white">
@@ -715,7 +717,8 @@ export default function DashboardPage() {
                 <p className="mt-2 text-xs text-gray-500">{chartMetricConfig.description}</p>
               </div>
 
-              <div className="flex flex-wrap items-center border border-border bg-white p-1 self-start">
+              {/* Days */}
+              <div className="flex flex-wrap items-center  border border-border bg-gray-50 rounded-[16px] p-1">
                 {dayOptions.map((d) => (
                   <button
                     key={d}
@@ -723,8 +726,8 @@ export default function DashboardPage() {
                     onClick={() => setChartDays(d)}
                     className={
                       d === chartDays
-                        ? 'justify-between gap-2 rounded-[16px] px-3 py-1 text-left text-xs font-medium bg-gray-900 text-white'
-                        : 'justify-between gap-2 rounded-[16px] px-3 py-1 text-left text-xs font-medium text-gray-700 hover:bg-gray-100'
+                        ? 'justify-between gap-2 rounded-[14px] px-3 py-1 text-left text-xs font-medium bg-[#FF0000] text-white'
+                        : 'justify-between gap-2 rounded-[14px] px-3 py-1 text-left text-xs font-medium text-gray-700 hover:bg-gray-100'
                     }
                   >
                     {formatDashboardPeriodLabel(d)}
@@ -742,7 +745,7 @@ export default function DashboardPage() {
                       <stop offset="100%" stopColor={chartMetricConfig.color} stopOpacity={0.04} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="var(--admin-chart-grid)" strokeDasharray="0" horizontal vertical />
+                  <CartesianGrid stroke="var(--admin-chart-grid)" strokeDasharray="3 3" vertical={false} />
                   <XAxis
                     dataKey="date"
                     tickFormatter={formatDashboardChartDate}
@@ -758,8 +761,8 @@ export default function DashboardPage() {
                     ticks={chartAxis.ticks}
                     axisLine={false}
                     tickLine={false}
-                    tickMargin={5}
-                    width={50}
+                    tickMargin={8}
+                    width={58}
                     tick={{ fill: '#9ca3af', fontSize: 12 }}
                     tickFormatter={(value: number) => formatDashboardMetricValue(chartMetric, Number(value), 'compact')}
                   />
@@ -1128,7 +1131,7 @@ export default function DashboardPage() {
                     <th className="py-2 pr-4">Ride Type</th>
                     <th className="py-2 pr-4">Fare</th>
                     <th className="py-2 pr-4">ETA</th>
-                    <th className="py-2 pr-4">Actions</th>
+                    <th className="sticky-actions-head py-2 pr-4">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1149,7 +1152,7 @@ export default function DashboardPage() {
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatRideType(r.rideType)}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{r.fare == null ? '—' : formatMK(r.fare)}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{r.etaMinutes == null ? '—' : `${r.etaMinutes}m`}</td>
-                          <td className="py-3 pr-4 whitespace-nowrap" onClick={(event) => event.stopPropagation()}>
+                          <td className="sticky-actions-cell py-3 pr-4 whitespace-nowrap" onClick={(event) => event.stopPropagation()}>
                             <RowActionsMenu
                               items={[
                                 {

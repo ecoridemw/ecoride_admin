@@ -11,9 +11,13 @@ export type RowActionItem = {
 export function RowActionsMenu({
   items,
   triggerClassName,
+  open,
+  onOpenChange,
 }: {
   items: RowActionItem[];
   triggerClassName?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const handleActionClick = (event: MouseEvent<HTMLButtonElement>, action: RowActionItem) => {
     event.preventDefault();
@@ -26,10 +30,13 @@ export function RowActionsMenu({
     if (detailsElement) {
       detailsElement.removeAttribute('open');
     }
+    onOpenChange?.(false);
   };
 
   return (
     <details
+      open={open}
+      onToggle={(event) => onOpenChange?.(event.currentTarget.open)}
       className="relative inline-block text-left"
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}

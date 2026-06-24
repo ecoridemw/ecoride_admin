@@ -18,6 +18,7 @@ import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
 import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import MonetizationOnOutlinedIcon from '@mui/icons-material/MonetizationOnOutlined';
+import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
@@ -174,6 +175,12 @@ export default function Layout() {
             to: '/finances',
             label: 'Finances',
             icon: MonetizationOnOutlinedIcon,
+            end: true,
+          },
+          {
+            to: '/finances/disbursements',
+            label: 'Disbursements',
+            icon: AccountBalanceWalletOutlinedIcon,
           },
           {
             to: '/rides-activity',

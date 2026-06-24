@@ -67,6 +67,15 @@ import type {
   AdminFinanceLedgerResponse,
   BankDto,
   DriverLedgerDetailResponse,
+  AdminDriverDisbursementsResponse,
+  DriverDisbursementBatch,
+  DriverDisbursementBatchDetail,
+  DriverDisbursementDetail,
+  DisbursementRunPreview,
+  ManualDisbursementImport,
+  ManualDisbursementImportListItem,
+  DriverFinancialPositionCandidatesResponse,
+  TargetedDisbursementRunResponse,
 } from './types';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 
@@ -626,6 +635,172 @@ export async function getDriverLedgerDetail(params: {
   if (params.fromUtc) query.set('fromUtc', params.fromUtc);
   if (params.toUtc) query.set('toUtc', params.toUtc);
   const response = await api.get<DriverLedgerDetailResponse>(`/admin/finances/drivers/${encodeURIComponent(params.driverId)}/ledger-detail?${query.toString()}`);
+  return response.data;
+}
+
+export async function getDriverDisbursements(params?: {
+  status?: string;
+  methodType?: string;
+  providerCode?: string;
+  source?: string;
+  kind?: 'driver_payout' | 'ride_refund';
+  page?: number;
+  pageSize?: number;
+}): Promise<AdminDriverDisbursementsResponse> {
+  const response = await api.get<AdminDriverDisbursementsResponse>('/admin/finances/disbursements', {
+    params,
+  });
+  return response.data;
+}
+
+export async function getDriverDisbursementBatches(): Promise<DriverDisbursementBatch[]> {
+  const response = await api.get<DriverDisbursementBatch[]>('/admin/finances/disbursement-batches');
+  return response.data;
+}
+
+export async function getDriverDisbursementBatch(id: string): Promise<DriverDisbursementBatchDetail> {
+  const response = await api.get<DriverDisbursementBatchDetail>(
+    `/admin/finances/disbursement-batches/${encodeURIComponent(id)}`,
+  );
+  return response.data;
+}
+
+export async function getDriverDisbursement(id: string): Promise<DriverDisbursementDetail> {
+  const response = await api.get<DriverDisbursementDetail>(
+    `/admin/finances/disbursements/${encodeURIComponent(id)}`,
+  );
+  return response.data;
+}
+
+export async function reconcileDriverDisbursement(id: string): Promise<DriverDisbursementDetail> {
+  const response = await api.post<DriverDisbursementDetail>(
+    `/admin/finances/disbursements/${encodeURIComponent(id)}/reconcile`,
+  );
+  return response.data;
+}
+
+export async function retryDriverDisbursement(id: string): Promise<DriverDisbursementDetail> {
+  const response = await api.post<DriverDisbursementDetail>(
+    `/admin/finances/disbursements/${encodeURIComponent(id)}/retry`,
+  );
+  return response.data;
+}
+
+export async function resolveDriverDisbursementReview(
+  id: string,
+  status: 'succeeded' | 'failed',
+  reason: string,
+  providerReference?: string,
+): Promise<DriverDisbursementDetail> {
+  const response = await api.post<DriverDisbursementDetail>(
+    `/admin/finances/disbursements/${encodeURIComponent(id)}/resolve-review`,
+    { status, reason, providerReference },
+  );
+  return response.data;
+}
+
+export async function reverseDriverDisbursement(id: string, reason: string): Promise<void> {
+  await api.post(`/admin/finances/disbursements/${encodeURIComponent(id)}/reverse`, { reason });
+}
+
+export async function previewDriverDisbursementRun(): Promise<DisbursementRunPreview> {
+  const response = await api.post<DisbursementRunPreview>('/admin/finances/disbursement-runs/preview');
+  return response.data;
+}
+
+export async function executeDriverDisbursementRun(): Promise<{
+  id: string;
+  scheduleKey: string;
+  status: string;
+  eligibleDriverCount: number;
+}> {
+  const response = await api.post('/admin/finances/disbursement-runs/execute');
+  return response.data;
+}
+
+export async function getDriverFinancialPositions(params?: {
+  position?: 'owed' | 'owing' | 'all';
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<DriverFinancialPositionCandidatesResponse> {
+  const response = await api.get<DriverFinancialPositionCandidatesResponse>(
+    '/admin/finances/drivers/financial-positions',
+    { params },
+  );
+  return response.data;
+}
+
+export async function executeTargetedDriverDisbursementRun(
+  driverIds: string[],
+  requestId = crypto.randomUUID(),
+): Promise<TargetedDisbursementRunResponse> {
+  const response = await api.post<TargetedDisbursementRunResponse>(
+    '/admin/finances/disbursement-runs/targeted',
+    { requestId, driverIds },
+  );
+  return response.data;
+}
+
+export async function downloadManualDisbursementTemplate(): Promise<void> {
+  const response = await api.get('/admin/finances/manual-disbursements/template', {
+    responseType: 'blob',
+  });
+  const href = URL.createObjectURL(response.data as Blob);
+  const anchor = document.createElement('a');
+  anchor.href = href;
+  anchor.download = 'ecoride-manual-driver-disbursements-v1.csv';
+  anchor.click();
+  URL.revokeObjectURL(href);
+}
+
+export async function previewManualDisbursementImport(file: File): Promise<ManualDisbursementImport> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await api.post<ManualDisbursementImport>(
+    '/admin/finances/manual-disbursements/imports/preview',
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  );
+  return response.data;
+}
+
+export async function getManualDisbursementImports(): Promise<ManualDisbursementImportListItem[]> {
+  const response = await api.get<ManualDisbursementImportListItem[]>(
+    '/admin/finances/manual-disbursements/imports',
+  );
+  return response.data;
+}
+
+export async function getManualDisbursementImport(id: string): Promise<ManualDisbursementImport> {
+  const response = await api.get<ManualDisbursementImport>(
+    `/admin/finances/manual-disbursements/imports/${encodeURIComponent(id)}`,
+  );
+  return response.data;
+}
+
+export async function submitManualDisbursementImport(id: string): Promise<ManualDisbursementImport> {
+  const response = await api.post<ManualDisbursementImport>(
+    `/admin/finances/manual-disbursements/imports/${encodeURIComponent(id)}/submit`,
+  );
+  return response.data;
+}
+
+export async function approveManualDisbursementImport(id: string): Promise<ManualDisbursementImport> {
+  const response = await api.post<ManualDisbursementImport>(
+    `/admin/finances/manual-disbursements/imports/${encodeURIComponent(id)}/approve`,
+  );
+  return response.data;
+}
+
+export async function rejectManualDisbursementImport(
+  id: string,
+  reason: string,
+): Promise<ManualDisbursementImport> {
+  const response = await api.post<ManualDisbursementImport>(
+    `/admin/finances/manual-disbursements/imports/${encodeURIComponent(id)}/reject`,
+    { reason },
+  );
   return response.data;
 }
 
@@ -1869,6 +2044,10 @@ export interface SystemConfiguration {
   description: string;
   dataType: string;
   isActive: boolean;
+  effectiveValue?: string;
+  effectiveSource?: 'database' | 'environment' | 'default';
+  label?: string | null;
+  category?: string | null;
   createdAt: string;
   updatedAt: string;
 }

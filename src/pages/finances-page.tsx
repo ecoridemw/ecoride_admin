@@ -10,6 +10,7 @@ import {
   ResponsiveContainer,
   Tooltip,
   XAxis,
+  YAxis,
 } from 'recharts';
 import { getAdminFinanceLedger, getDriverLedgerDetail, getFinanceOverview } from '../api';
 import {
@@ -242,7 +243,7 @@ function getStatusClasses(status: string) {
     return 'bg-red-100 text-red-700';
   }
 
-  if (normalized.includes('success') || normalized.includes('complete') || normalized === 'posted') {
+  if (normalized.includes('success') || normalized.includes('succeed') || normalized.includes('complete') || normalized === 'posted') {
     // return 'bg-green-100 text-green-700 border border-green-200';
     return 'bg-green-100 text-green-700';
   }
@@ -660,12 +661,14 @@ export default function FinancesPage() {
       {/* Left side */}
       <div className="grid grid-cols-1 gap-2 xl:grid-cols-[minmax(0,2.2fr)_minmax(300px,0.9fr)]">
         <DataCard>
-          <div className="flex flex-col gap-0">
+          <div className="flex flex-col gap-2">
             <h2 className="text-base font-semibold text-gray-900">
               Revenue vs. Disbursements from {formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}
             </h2>
             <div className="rounded-2xl bg-gray-50 py-2 text-xs text-gray-600">
-              Revenue {revenueMetric ? formatCompactMoney(revenueMetric.currentValue) : '0'} • Disbursed {disbursementMetric ? formatCompactMoney(disbursementMetric.currentValue) : '0'}
+              <span className="mx-2">
+                Revenue {revenueMetric ? formatCompactMoney(revenueMetric.currentValue) : '0'} • Disbursed {disbursementMetric ? formatCompactMoney(disbursementMetric.currentValue) : '0'}
+              </span>
             </div>
           </div>
 
@@ -684,7 +687,23 @@ export default function FinancesPage() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke="var(--admin-chart-grid)" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="dayLabel" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: '#6b7280' }} />
+                <XAxis
+                  dataKey="dayLabel"
+                  tickLine={false}
+                  axisLine={false}
+                  height={52}
+                  tickMargin={12}
+                  minTickGap={28}
+                  tick={{ fill: '#9ca3af', fontSize: 12 }}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tickMargin={8}
+                  width={58}
+                  tick={{ fill: '#9ca3af', fontSize: 12 }}
+                  tickFormatter={(value: number) => formatCompactMoney(Number(value))}
+                />
                 <Tooltip
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) {
@@ -720,12 +739,12 @@ export default function FinancesPage() {
         
         {/* Pie */}
         <DataCard>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <h2 className="text-base font-semibold text-gray-900">Earnings Composition</h2>
             </div>
 
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <SelectorMenu
                 menuRef={chartModeMenu.menuRef}
                 isOpen={chartModeMenu.isOpen}
@@ -1163,12 +1182,36 @@ export default function FinancesPage() {
                     <div className="mt-1 text-xl font-bold text-gray-900">{formatMoney(driverDetailQuery.data.netEntitledTotal, driverDetailQuery.data.currency)}</div>
                   </div>
                   <div className="rounded-xl bg-gray-50 p-3">
-                    <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Est Corporate Earnings</div>
-                    <div className="mt-1 text-xl font-bold text-blue-600">{formatMoney(driverDetailQuery.data.estCorporateEarningsTotal, driverDetailQuery.data.currency)}</div>
+                    <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Mature Available</div>
+                    <div className="mt-1 text-xl font-bold text-emerald-600">{formatMoney(driverDetailQuery.data.matureAvailableBalance, driverDetailQuery.data.currency)}</div>
                   </div>
                   <div className="rounded-xl bg-gray-50 p-3">
-                    <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Cash Collected</div>
-                    <div className="mt-1 text-xl font-bold text-gray-900">{formatMoney(driverDetailQuery.data.cashCollectedTotal, driverDetailQuery.data.currency)}</div>
+                    <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Payout Reserved</div>
+                    <div className="mt-1 text-xl font-bold text-amber-600">{formatMoney(driverDetailQuery.data.pendingReservedAmount, driverDetailQuery.data.currency)}</div>
+                  </div>
+                  <div className="rounded-xl bg-gray-50 p-3">
+                    <div className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Lifetime Disbursed</div>
+                    <div className="mt-1 text-xl font-bold text-gray-900">{formatMoney(driverDetailQuery.data.lifetimeDisbursedAmount, driverDetailQuery.data.currency)}</div>
+                  </div>
+                </div>
+
+                <div className="px-5 pb-5">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">Payout History</h3>
+                  <div className="space-y-2">
+                    {driverDetailQuery.data.disbursements.length === 0 ? (
+                      <p className="py-3 text-sm text-gray-400">No payouts in this period.</p>
+                    ) : driverDetailQuery.data.disbursements.map((payout) => (
+                      <div key={payout.id} className="flex items-center justify-between rounded-xl border border-gray-100 p-3">
+                        <div>
+                          <div className="text-sm font-semibold capitalize">{payout.source.replace(/_/g, ' ')} · {payout.methodType.replace(/_/g, ' ')}</div>
+                          <div className="text-xs text-gray-500">{payout.maskedAccountNumber} · {payout.reference ?? new Date(payout.createdAtUtc).toLocaleString()}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-sm font-bold">{formatMoney(payout.amountMwk, payout.currency)}</div>
+                          <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${getStatusClasses(payout.status)}`}>{payout.status}</span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
@@ -1195,9 +1238,7 @@ export default function FinancesPage() {
                         </thead>
                         <tbody>
                           {driverDetailQuery.data.rides.map((ride) => {
-                            const rideBalance = ride.isCorporateRide
-                              ? 0 - ride.estCorporateEarnings
-                              : ride.netEntitled - ride.actualFare;
+                            const rideBalance = ride.netEntitled - ride.cashCollected;
                             const isCorporateRide = ride.isCorporateRide;
                             const rowClassName = isCorporateRide ? 'border-t border-[#2196F3] bg-[#2196F3]' : 'border-t border-gray-100';
                             const textClassName = isCorporateRide ? 'text-white' : 'text-gray-700';

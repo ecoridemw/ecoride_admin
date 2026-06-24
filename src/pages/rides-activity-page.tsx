@@ -1,7 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
 // import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
@@ -15,11 +14,14 @@ import {
   MetricCard,
   MetricsGrid,
   PageHeader,
+  RowActionsMenu,
+  SelectorMenu,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
   TableSurface,
 } from '../components';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { formatMK } from '../utils/formatters';
 import { adminPollingTiers } from '../utils/admin-query';
 import { EcorideSearchIcon } from '@/icons-barrel';
@@ -104,6 +106,7 @@ export default function RidesActivityPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [dateRange, setDateRange] = useState(getInitialDateRange);
   const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
+  const statusMenu = useDropdownMenu();
 
   const fromUtc = useMemo(() => toIsoFromDatetimeLocal(dateRange.start), [dateRange.start]);
   const toUtc = useMemo(() => toIsoFromDatetimeLocal(dateRange.end), [dateRange.end]);
@@ -156,20 +159,19 @@ export default function RidesActivityPage() {
       <DataCard>
         <DataCardHeader>
           <div className="grid grid-cols-1 gap-2 lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
-            <select
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value as RideStatusFilter);
+            <SelectorMenu
+              menuRef={statusMenu.menuRef}
+              isOpen={statusMenu.isOpen}
+              selectedLabel={statusOptions.find((option) => option.value === status)?.label ?? 'All statuses'}
+              options={statusOptions}
+              onToggle={statusMenu.toggleMenu}
+              onSelect={(value) => {
+                setStatus(value as RideStatusFilter);
                 setPage(1);
+                statusMenu.closeMenu();
               }}
-              className="input-corporate h-9 px-3"
-            >
-              {statusOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              wrapperClassName="w-full"
+            />
 
             <div className="relative">
               {/* <SearchOutlinedIcon sx={{ fontSize: 16 }} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /> */}
@@ -243,7 +245,7 @@ export default function RidesActivityPage() {
                   <StandardHeadCell className="w-[130px]">Ride Type</StandardHeadCell>
                   <StandardHeadCell className="w-[120px] text-right">Fare</StandardHeadCell>
                   <StandardHeadCell className="w-[90px] text-right">ETA</StandardHeadCell>
-                  <StandardHeadCell className="w-[80px] text-right">Actions</StandardHeadCell>
+                  <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
@@ -279,21 +281,13 @@ export default function RidesActivityPage() {
                         <td className="px-4 py-3 text-muted-foreground">{formatRideType(ride.rideType)}</td>
                         <td className="px-4 py-3 text-right font-semibold text-foreground">{ride.fare == null ? '—' : formatMK(ride.fare)}</td>
                         <td className="px-4 py-3 text-right text-muted-foreground">{ride.etaMinutes == null ? '—' : `${ride.etaMinutes}m`}</td>
-                        <td className="px-4 py-3 text-right">
-                          <details className="relative inline-block text-left">
-                            <summary className="admin-icon-button cursor-pointer list-none text-muted-foreground hover:text-foreground">
-                              <MoreVertOutlinedIcon sx={{ fontSize: 16 }} />
-                            </summary>
-                            <div className="absolute right-0 z-20 mt-2 w-36 rounded-md border border-border bg-white dark:bg-slate-950 p-1 shadow-sm">
-                              <button
-                                type="button"
-                                onClick={() => setExpandedRideId((current) => (current === ride.id ? null : ride.id))}
-                                className="block w-full rounded-sm px-3 py-2 text-left text-xs text-foreground hover:bg-muted"
-                              >
-                                {isExpanded ? 'Hide Details' : 'View Details'}
-                              </button>
-                            </div>
-                          </details>
+                        <td className="sticky-actions-cell px-4 py-3 text-right">
+                          <RowActionsMenu
+                            items={[{
+                              label: isExpanded ? 'Hide Details' : 'View Details',
+                              onSelect: () => setExpandedRideId((current) => (current === ride.id ? null : ride.id)),
+                            }]}
+                          />
                         </td>
                       </tr>
                       {isExpanded ? (

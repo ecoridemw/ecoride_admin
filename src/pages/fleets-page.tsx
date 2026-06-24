@@ -206,18 +206,50 @@ export default function FleetsPage() {
           subtitle="Manage vehicle fleets and their drivers."
         />
       </div>
-      
-      {/* Create Fleet */}
-      <button
-        onClick={openCreateModal}
-        className="btn-blue inline-flex items-center gap-2"
-      >
-        <EcorideAddIcon sx={{ fontSize: 20 }} />
-        Create Fleet
-      </button>
 
+      {/* Loading */}
+      {isLoading && (
+        <div className="flex justify-center py-12">
+          <div className="animate-spin h-8 w-8 border-b-2 border-accent-600"></div>
+        </div>
+      )}
+
+      {/* Empty state */}
+      {!isLoading && fleets?.length === 0 && (
+        <div className="admin-panel text-center py-12">
+          <EcorideFleetsIcon sx={{ fontSize: 60 }} className="mx-auto text-gray-400" />
+          <h3 className="mt-2 text-xs font-medium text-gray-900">No fleets yet</h3>
+          <p className="mt-1 text-xs text-gray-500">Get started by creating a new fleet.</p>
+          <button
+            onClick={openCreateModal}
+            className="btn-blue inline-flex items-center gap-2 mt-4"
+          >
+            <EcorideAddIcon sx={{ fontSize: 20 }} />
+            Create Fleet
+          </button>
+        </div>
+      )}
+
+      {/* Fleets grid */}
+      {fleets && fleets.length > 0 && filteredFleets.length === 0 && (
+        <div className="admin-panel py-10 text-center">
+          <p className="text-xs text-gray-600">No fleets match your current search/filter.</p>
+        </div>
+      )}
+
+      {fleets && filteredFleets.length > 0 && (
+        <DataCard>
       {/* Search and Filter */}
       <div className="mb-2 flex w-full flex-col gap-2 md:flex-row md:items-end">
+      {/* Create Fleet */}
+        <button
+          onClick={openCreateModal}
+          className="inline-flex py-4 items-center gap-2 btn-blue"
+        >
+          <EcorideAddIcon sx={{ fontSize: 20 }} />
+          Create Fleet
+        </button>
+
         <div className="relative w-full md:flex-1">
           <input
             type="text"
@@ -258,38 +290,6 @@ export default function FleetsPage() {
         </div>
       </div>
 
-      {/* Loading */}
-      {isLoading && (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin h-8 w-8 border-b-2 border-accent-600"></div>
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!isLoading && fleets?.length === 0 && (
-        <div className="admin-panel text-center py-12">
-          <EcorideFleetsIcon sx={{ fontSize: 60 }} className="mx-auto text-gray-400" />
-          <h3 className="mt-2 text-xs font-medium text-gray-900">No fleets yet</h3>
-          <p className="mt-1 text-xs text-gray-500">Get started by creating a new fleet.</p>
-          <button
-            onClick={openCreateModal}
-            className="btn-blue inline-flex items-center gap-2 mt-4"
-          >
-            <EcorideAddIcon sx={{ fontSize: 20 }} />
-            Create Fleet
-          </button>
-        </div>
-      )}
-
-      {/* Fleets grid */}
-      {fleets && fleets.length > 0 && filteredFleets.length === 0 && (
-        <div className="admin-panel py-10 text-center">
-          <p className="text-xs text-gray-600">No fleets match your current search/filter.</p>
-        </div>
-      )}
-
-      {fleets && filteredFleets.length > 0 && (
-        <DataCard>
           <DataCardHeader>
             <div className="sr-only">Fleets list</div>
           </DataCardHeader>
@@ -362,7 +362,7 @@ export default function FleetsPage() {
                     <StandardHeadCell className="w-[150px]">Fleet/Drivers (90%)</StandardHeadCell>
                     <StandardHeadCell className="w-[110px]">Status</StandardHeadCell>
                     <StandardHeadCell className="w-[130px]">Created</StandardHeadCell>
-                    <StandardHeadCell className="w-[130px] text-right">Actions</StandardHeadCell>
+                    <StandardHeadCell className="sticky-actions-head w-[130px] text-right">Actions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
@@ -388,7 +388,7 @@ export default function FleetsPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-gray-500">{formatDate(fleet.createdAt)}</td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="sticky-actions-cell px-4 py-3 text-right">
                         <RowActionsMenu
                           items={[
                             { label: 'View fleet', onSelect: () => openViewModal(fleet) },

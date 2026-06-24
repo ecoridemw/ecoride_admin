@@ -1,16 +1,32 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
-import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import OnlinePredictionOutlinedIcon from '@mui/icons-material/OnlinePredictionOutlined';
 import { activateDriver, deactivateDriver, getDrivers, getStats } from '../api';
-import { ContactCell, PageHeader, ScrollableTabNav, StandardHeadCell, StandardTable, StandardTableHead, TableSurface, type ScrollableTabNavItem } from '../components';
-import type { ListDriversQuery } from '../types';
+import {
+  ContactCell,
+  LongPressTableRow,
+  PageHeader,
+  ProfilePicturePortal,
+  RowActionsMenu,
+  ScrollableTabNav,
+  SelectorMenu,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+  TargetedDisbursementDialog,
+  type ScrollableTabNavItem,
+} from '../components';
+import { useAuth } from '../context/auth-context';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import type { DriverFinancialPositionCandidate, DriverSummary, ListDriversQuery } from '../types';
+import { hasAdminTier } from '../utils/admin-access';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { formatMK } from '../utils/formatters';
 import { EcorideSearchIcon } from '@/icons-barrel';
@@ -37,9 +53,39 @@ const corporateFilterOptions = [
   { value: 'false', label: 'Individual' },
 ];
 
+function driverFinancialPosition(driver: {
+  financialPositionStatus: string;
+  currentNetBalance: number;
+  pendingDisbursementAmount: number;
+}) {
+  const status = driver.financialPositionStatus;
+  if (status === 'payout_pending') {
+    return { label: `Payout pending · ${formatMK(driver.pendingDisbursementAmount)}`, className: 'bg-amber-100 text-amber-700' };
+  }
+  if (status === 'method_required') {
+    return { label: 'Method required', className: 'bg-orange-100 text-orange-700' };
+  }
+  if (status === 'payout_hold') {
+    return { label: 'Payout hold', className: 'bg-red-100 text-red-700' };
+  }
+  if (status === 'due') {
+    return { label: `Due ${formatMK(driver.currentNetBalance)}`, className: 'bg-emerald-100 text-emerald-700' };
+  }
+  if (status === 'owing') {
+    return { label: `Owing ${formatMK(Math.abs(driver.currentNetBalance))}`, className: 'bg-red-100 text-red-700' };
+  }
+  return { label: 'Settled', className: 'bg-gray-100 text-gray-700' };
+}
+
 export default function DriversPage() {
+  const { user } = useAuth();
+  const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const statusMenu = useDropdownMenu();
+  const sortMenu = useDropdownMenu();
+  const corporateMenu = useDropdownMenu();
 
   const viewParam = (searchParams.get('view') ?? '').toLowerCase();
   const view: 'active' | 'deactivated' = viewParam === 'deactivated' ? 'deactivated' : 'active';
@@ -54,6 +100,9 @@ export default function DriversPage() {
     approvalStatus: 'approved',
   });
   const [searchInput, setSearchInput] = useState('');
+  const [profilePicture, setProfilePicture] = useState<{ url: string; name: string } | null>(null);
+  const [openActionsDriverId, setOpenActionsDriverId] = useState<string | null>(null);
+  const [disbursementDriver, setDisbursementDriver] = useState<DriverFinancialPositionCandidate | null>(null);
 
   useEffect(() => {
     setQuery((prev) => ({
@@ -105,10 +154,43 @@ export default function DriversPage() {
     () => (data?.drivers ?? []).filter((driver) => (query.isCorporateDriver === undefined ? true : driver.isCorporateDriver === query.isCorporateDriver)),
     [data?.drivers, query.isCorporateDriver],
   );
+  const statusValue = query.status ?? '';
+  const sortValue = query.sortBy ?? 'created_at';
+  const corporateValue = query.isCorporateDriver === undefined ? '' : String(query.isCorporateDriver);
 
   const onSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setQuery((prev) => ({ ...prev, search: searchInput, page: 1 }));
+  };
+
+  const openDisbursement = (driver: DriverSummary) => {
+    const ineligibilityReason =
+      driver.currentNetBalance <= 0
+        ? 'This driver is not currently owed money.'
+        : driver.matureAvailableBalance <= 0
+          ? 'No mature balance is currently available.'
+          : driver.payoutMethodRequired
+            ? 'A verified default payout method is required.'
+            : driver.disbursementHoldUntil
+              ? 'An active disbursement hold is applied.'
+              : driver.pendingDisbursementAmount > 0
+                ? 'A payout is already pending.'
+                : null;
+    setDisbursementDriver({
+      driverId: driver.id,
+      driverName: driver.fullName,
+      email: driver.email,
+      phone: driver.phone,
+      currentNetBalance: driver.currentNetBalance,
+      matureAvailableBalance: driver.matureAvailableBalance,
+      pendingReservedAmount: driver.pendingDisbursementAmount,
+      position: driver.currentNetBalance > 0 ? 'owed' : driver.currentNetBalance < 0 ? 'owing' : 'settled',
+      eligibleForDisbursement: ineligibilityReason == null,
+      ineligibilityReason,
+      payoutMethodType: driver.defaultPayoutMethodType,
+      payoutMethodMasked: driver.defaultPayoutMethodMasked,
+      disbursementHoldUntil: driver.disbursementHoldUntil,
+    });
   };
 
   if (error) {
@@ -172,20 +254,27 @@ export default function DriversPage() {
             <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           </form>
 
-          <select
-            value={query.status ?? ''}
-            onChange={(event) => setQuery((prev) => ({ ...prev, status: event.target.value || undefined, page: 1 }))}
-            className="input-corporate h-9 px-3"
-          >
-            {driverStatusFilterOptions.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
+          <SelectorMenu
+            menuRef={statusMenu.menuRef}
+            isOpen={statusMenu.isOpen}
+            selectedLabel={driverStatusFilterOptions.find((option) => option.value === statusValue)?.label ?? 'All statuses'}
+            options={driverStatusFilterOptions}
+            onToggle={statusMenu.toggleMenu}
+            onSelect={(value) => {
+              setQuery((prev) => ({ ...prev, status: value || undefined, page: 1 }));
+              statusMenu.closeMenu();
+            }}
+            wrapperClassName="w-full"
+          />
 
-          <select
-            value={query.sortBy ?? 'created_at'}
-            onChange={(event) => {
-              const nextSort = event.target.value;
+          <SelectorMenu
+            menuRef={sortMenu.menuRef}
+            isOpen={sortMenu.isOpen}
+            selectedLabel={driverSortOptions.find((option) => option.value === sortValue)?.label ?? 'Newest'}
+            options={driverSortOptions}
+            onToggle={sortMenu.toggleMenu}
+            onSelect={(value) => {
+              const nextSort = value;
               const preferredSortOrder: Record<string, 'asc' | 'desc'> = {
                 created_at: 'desc',
                 name: 'asc',
@@ -199,30 +288,27 @@ export default function DriversPage() {
                 sortOrder: preferredSortOrder[nextSort] ?? 'desc',
                 page: 1,
               }));
+              sortMenu.closeMenu();
             }}
-            className="input-corporate h-9 px-3"
-          >
-            {driverSortOptions.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
+            wrapperClassName="w-full"
+          />
 
-          <select
-            value={query.isCorporateDriver === undefined ? '' : String(query.isCorporateDriver)}
-            onChange={(event) => {
-              const value = event.target.value;
+          <SelectorMenu
+            menuRef={corporateMenu.menuRef}
+            isOpen={corporateMenu.isOpen}
+            selectedLabel={corporateFilterOptions.find((option) => option.value === corporateValue)?.label ?? 'All drivers'}
+            options={corporateFilterOptions}
+            onToggle={corporateMenu.toggleMenu}
+            onSelect={(value) => {
               setQuery((prev) => ({
                 ...prev,
                 isCorporateDriver: value === '' ? undefined : value === 'true',
                 page: 1,
               }));
+              corporateMenu.closeMenu();
             }}
-            className="input-corporate h-9 px-3"
-          >
-            {corporateFilterOptions.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
+            wrapperClassName="w-full"
+          />
         </div>
 
         {isLoading ? (
@@ -239,30 +325,46 @@ export default function DriversPage() {
                     <StandardHeadCell className="w-[130px]">License</StandardHeadCell>
                     <StandardHeadCell className="w-[100px]">Status</StandardHeadCell>
                     <StandardHeadCell className="w-[110px]">Profile</StandardHeadCell>
-                    <StandardHeadCell className="w-[80px]">Rating</StandardHeadCell>
-                    <StandardHeadCell className="w-[70px]">Rides</StandardHeadCell>
+                    <StandardHeadCell className="w-[80px] text-right">Rating</StandardHeadCell>
+                    <StandardHeadCell className="w-[100px] text-right">Total Rides</StandardHeadCell>
                     <StandardHeadCell className="w-[110px] text-right">Earnings</StandardHeadCell>
+                    <StandardHeadCell className="w-[170px]">Financial Position</StandardHeadCell>
                     <StandardHeadCell className="w-[80px] text-left">Vehicles</StandardHeadCell>
-                    <StandardHeadCell className="w-[80px] text-right">Actions</StandardHeadCell>
+                    <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                   {displayedDrivers.map((driver) => (
-                    <tr key={driver.id} className="hover:bg-muted/40">
+                    <LongPressTableRow
+                      key={driver.id}
+                      className="hover:bg-muted/40"
+                      onLongPress={() => setOpenActionsDriverId(driver.id)}
+                    >
                       <td className="px-4 py-2">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-muted">
-                            {driver.profilePictureUrl ? (
+                          {driver.profilePictureUrl ? (
+                            <button
+                              type="button"
+                              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+                              onClick={() => setProfilePicture({ url: driver.profilePictureUrl!, name: driver.fullName })}
+                              aria-label={`View ${driver.fullName}'s profile picture`}
+                            >
                               <img src={driver.profilePictureUrl} alt="" className="h-9 w-9 object-cover" />
-                            ) : (
+                            </button>
+                          ) : (
+                            <Link
+                              to={`/drivers/${driver.id}`}
+                              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+                              aria-label={`View ${driver.fullName}`}
+                            >
                               <span className="text-xs font-semibold text-muted-foreground">
                                 {driver.fullName
                                   .split(' ')
                                   .map((part) => part[0])
                                   .join('')}
                               </span>
-                            )}
-                          </div>
+                            </Link>
+                          )}
                           <div className="min-w-0">
                             <Link to={`/drivers/${driver.id}`} className="block truncate font-medium text-foreground hover:text-primary">
                               {driver.fullName}
@@ -288,51 +390,55 @@ export default function DriversPage() {
                           {driver.isCorporateDriver ? 'Corporate' : 'Individual'}
                         </span>
                       </td>
-                      <td className="px-4 py-2 text-xs text-foreground">{driver.rating.toFixed(2)}</td>
-                      <td className="px-4 py-2 text-xs text-muted-foreground">{driver.totalTrips}</td>
-                      <td className="px-4 py-2 text-left text-xs font-semibold text-foreground">
+                      {/* Average rating */}
+                      <td className="px-4 py-2 text-right text-xs text-foreground">{driver.rating.toFixed(2)}</td>
+                      {/* Total rides */}
+                      <td className="px-4 py-2 text-right text-xs text-muted-foreground">{driver.totalTrips}</td>
+                      {/* Total earnings */}
+                      <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
                         {driver.totalEarnings != null ? formatMK(driver.totalEarnings) : '—'}
                       </td>
-                      <td className="px-4 py-2 text-xs text-muted-foreground">{driver.vehicleCount}</td>
-                      <td className="px-4 py-2 text-right">
-                        <details className="group relative inline-block text-left">
-                          <summary className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground">
-                            <MoreVertOutlinedIcon sx={{ fontSize: 16 }} />
-                          </summary>
-                          <div className="absolute right-0 z-20 mt-2 w-44 rounded-md border border-border bg-white p-1 shadow-sm dark:bg-slate-950">
-                            <Link
-                              to={`/drivers/${driver.id}`}
-                              className="block rounded-sm px-3 py-2 text-left text-xs text-foreground hover:bg-muted"
-                            >
-                              View Details
-                            </Link>
-                            {driver.isActive ? (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (window.confirm('Deactivate this driver?')) {
-                                    deactivateMutation.mutate(driver.id);
-                                  }
-                                }}
-                                className="block w-full rounded-sm px-3 py-2 text-left text-xs text-red-600 hover:bg-red-50"
-                                disabled={deactivateMutation.isPending}
-                              >
-                                Deactivate Driver
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => activateMutation.mutate(driver.id)}
-                                className="block w-full rounded-sm px-3 py-2 text-left text-xs text-teal-700 hover:bg-muted"
-                                disabled={activateMutation.isPending}
-                              >
-                                Activate Driver
-                              </button>
-                            )}
-                          </div>
-                        </details>
+                      <td className="px-4 py-2">
+                        {(() => {
+                          const position = driverFinancialPosition(driver);
+                          return <span className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${position.className}`}>{position.label}</span>;
+                        })()}
                       </td>
-                    </tr>
+                      {/* Vehicle count */}
+                      <td className="px-4 py-2 text-xs text-muted-foreground">{driver.vehicleCount}</td>
+                      <td className="sticky-actions-cell px-4 py-2 text-right">
+                        <RowActionsMenu
+                          open={openActionsDriverId === driver.id}
+                          onOpenChange={(open) => setOpenActionsDriverId((current) => (open ? driver.id : current === driver.id ? null : current))}
+                          items={[
+                            {
+                              label: 'View Details',
+                              onSelect: () => navigate(`/drivers/${driver.id}`),
+                            },
+                            ...(isSuperAdmin ? [{
+                              label: 'Trigger Disbursement',
+                              disabled: driver.currentNetBalance <= 0,
+                              onSelect: () => openDisbursement(driver),
+                            }] : []),
+                            driver.isActive
+                              ? {
+                                  label: 'Deactivate Driver',
+                                  tone: 'danger',
+                                  disabled: deactivateMutation.isPending,
+                                  onSelect: () => {
+                                    if (window.confirm('Deactivate this driver?')) deactivateMutation.mutate(driver.id);
+                                  },
+                                }
+                              : {
+                                  label: 'Activate Driver',
+                                  disabled: activateMutation.isPending,
+                                  onSelect: () => activateMutation.mutate(driver.id),
+                                },
+                          ]}
+                          triggerClassName="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                        />
+                      </td>
+                    </LongPressTableRow>
                   ))}
                 </tbody>
               </StandardTable>
@@ -374,11 +480,22 @@ export default function DriversPage() {
           </>
         )}
       </div>
+      <ProfilePicturePortal
+        imageUrl={profilePicture?.url ?? null}
+        alt={profilePicture?.name ?? 'Driver'}
+        onClose={() => setProfilePicture(null)}
+      />
+      {disbursementDriver ? (
+        <TargetedDisbursementDialog
+          drivers={[disbursementDriver]}
+          onClose={() => setDisbursementDriver(null)}
+        />
+      ) : null}
     </div>
   );
 }
 
-function MetricCard({ icon, label, value, note }: { icon: React.ReactNode; label: string; value: number; note: string }) {
+function MetricCard({ label, value, note }: { icon: React.ReactNode; label: string; value: number; note: string }) {
   return (
     <div className="rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
       <div className="mb-2 flex items-center gap-2 text-muted-foreground">

@@ -4,7 +4,6 @@ import { useSearchParams } from 'react-router-dom';
 import AndroidIcon from '@mui/icons-material/Android';
 import AppleIcon from '@mui/icons-material/Apple';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
-import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
@@ -15,15 +14,20 @@ import {
   DataCard,
   DataCardHeader,
   DataPagination,
+  LongPressTableRow,
   MetricCard,
   MetricsGrid,
   PageHeader,
+  ProfilePicturePortal,
+  RowActionsMenu,
+  SelectorMenu,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
   TableSurface,
   formatContactValue,
 } from '../components';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { ListRidersQuery, RiderDetails, RidersListResponse } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
@@ -72,7 +76,7 @@ function getRiderStatusBadge(isActive: boolean) {
 
 function PlatformValue({ platform, appVersion }: { platform?: string; appVersion?: string }) {
   const normalizedPlatform = platform?.toLowerCase();
-  const Icon = normalizedPlatform === 'android' ? AndroidIcon : normalizedPlatform === 'ios' ? AppleIcon : null;
+  const Icon = normalizedPlatform === 'android' ? AndroidIcon : normalizedPlatform === 'ios' ? AppleIcon : AndroidIcon;
 
   if (!Icon) return <span className="text-sm text-muted-foreground">—</span>;
 
@@ -102,6 +106,10 @@ export default function RidersPage() {
     sortOrder: 'desc',
   });
   const [searchInput, setSearchInput] = useState('');
+  const statusMenu = useDropdownMenu();
+  const sortMenu = useDropdownMenu();
+  const [profilePicture, setProfilePicture] = useState<{ url: string; name: string } | null>(null);
+  const [openActionsRiderId, setOpenActionsRiderId] = useState<string | null>(null);
   const selectedRiderId = searchParams.get('riderId');
 
   const setSelectedRiderId = (riderId: string | null) => {
@@ -209,28 +217,31 @@ export default function RidersPage() {
             <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               </div>
 
-              <select
-                value={query.isActive === undefined ? 'all' : query.isActive ? 'active' : 'inactive'}
-                onChange={(event) =>
+              <SelectorMenu
+                menuRef={statusMenu.menuRef}
+                isOpen={statusMenu.isOpen}
+                selectedLabel={riderStatusOptions.find((option) => option.value === (query.isActive === undefined ? 'all' : query.isActive ? 'active' : 'inactive'))?.label ?? 'All riders'}
+                options={riderStatusOptions}
+                onToggle={statusMenu.toggleMenu}
+                onSelect={(value) => {
                   setQuery((current) => ({
                     ...current,
-                    isActive: event.target.value === 'all' ? undefined : event.target.value === 'active',
+                    isActive: value === 'all' ? undefined : value === 'active',
                     page: 1,
-                  }))
-                }
-                className="input-corporate h-9 px-3"
-              >
-                {riderStatusOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                  }));
+                  statusMenu.closeMenu();
+                }}
+                wrapperClassName="w-full"
+              />
 
-              <select
-                value={query.sortBy ?? 'created_at'}
-                onChange={(event) => {
-                  const value = (event.target.value || 'created_at') as Exclude<ListRidersQuery['sortBy'], undefined>;
+              <SelectorMenu
+                menuRef={sortMenu.menuRef}
+                isOpen={sortMenu.isOpen}
+                selectedLabel={riderSortOptions.find((option) => option.value === (query.sortBy ?? 'created_at'))?.label ?? 'Newest first'}
+                options={riderSortOptions}
+                onToggle={sortMenu.toggleMenu}
+                onSelect={(selectedValue) => {
+                  const value = (selectedValue || 'created_at') as Exclude<ListRidersQuery['sortBy'], undefined>;
                   const nextSortOrder: Record<string, 'asc' | 'desc'> = {
                     created_at: 'desc',
                     name: 'asc',
@@ -243,15 +254,10 @@ export default function RidersPage() {
                     sortOrder: nextSortOrder[value] ?? 'desc',
                     page: 1,
                   }));
+                  sortMenu.closeMenu();
                 }}
-                className="input-corporate h-9 px-3"
-              >
-                {riderSortOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                wrapperClassName="w-full"
+              />
             </div>
           </DataCardHeader>
 
@@ -269,33 +275,60 @@ export default function RidersPage() {
                 <StandardTableHead>
                   <tr className="border-b border-border">
                     <StandardHeadCell className="w-[250px]">Rider</StandardHeadCell>
-                    <StandardHeadCell className="w-[220px]">Contact</StandardHeadCell>
                     <StandardHeadCell className="w-[120px]">Status</StandardHeadCell>
                     <StandardHeadCell className="w-[150px]">Platform</StandardHeadCell>
                     <StandardHeadCell className="w-[120px] text-right">Total Rides</StandardHeadCell>
                     <StandardHeadCell className="w-[140px] text-right">Total Spent</StandardHeadCell>
                     <StandardHeadCell className="w-[160px]">Joined</StandardHeadCell>
                     <StandardHeadCell className="w-[160px]">Last Ride</StandardHeadCell>
-                    <StandardHeadCell className="w-[80px] text-right">Actions</StandardHeadCell>
+                    <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                   {riders.map((rider) => (
-                    <tr key={rider.id} className="hover:bg-muted/40">
+                    <LongPressTableRow
+                      key={rider.id}
+                      className="hover:bg-muted/40"
+                      onLongPress={() => setOpenActionsRiderId(rider.id)}
+                    >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
-                            {rider.profilePictureUrl ? (
+                          {rider.profilePictureUrl ? (
+                            <button
+                              type="button"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+                              onClick={() => setProfilePicture({ url: rider.profilePictureUrl!, name: rider.fullName })}
+                              aria-label={`View ${rider.fullName}'s profile picture`}
+                            >
                               <img src={rider.profilePictureUrl} alt="" className="h-10 w-10 rounded-full object-cover" />
-                            ) : (
-                              getInitials(rider.fullName)
-                            )}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
+                              onClick={() => setSelectedRiderId(rider.id)}
+                              aria-label={`View ${rider.fullName}`}
+                            >
+                              {getInitials(rider.fullName)}
+                            </button>
+                          )}
+                          <div className="min-w-0">
+                            <button
+                              type="button"
+                              className="block max-w-full truncate text-left text-sm font-medium text-foreground hover:text-primary"
+                              onClick={() => setSelectedRiderId(rider.id)}
+                            >
+                              {rider.fullName}
+                            </button>
+                            <ContactCell
+                              email={rider.email}
+                              phone={rider.phone}
+                              primaryClassName="truncate text-xs text-muted-foreground"
+                              secondaryClassName="truncate text-xs text-muted-foreground"
+                              fallbackText="-"
+                            />
                           </div>
-                          <div className="min-w-0 truncate text-sm font-medium text-foreground">{rider.fullName}</div>
                         </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <ContactCell email={rider.email} phone={rider.phone} fallbackText="-" />
                       </td>
                       <td className="px-4 py-3">
                         <span className={getRiderStatusBadge(rider.isActive)}>{rider.isActive ? 'Active' : 'Inactive'}</span>
@@ -303,27 +336,18 @@ export default function RidersPage() {
                       <td className="px-4 py-3">
                         <PlatformValue platform={rider.platform} appVersion={rider.appVersion} />
                       </td>
-                      <td className="px-4 py-3 text-right text-sm text-foreground">{rider.totalRides.toLocaleString()}</td>
-                      <td className="px-4 py-3 text-right text-sm font-semibold text-foreground">{formatMoney(rider.totalAmountSpent)}</td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground">{formatDate(rider.createdAt, { mode: 'dateTimeWithYear' })}</td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground">{formatDate(rider.lastRideAt, { mode: 'dateTimeWithYear' })}</td>
-                      <td className="px-4 py-3 text-right">
-                        <details className="relative inline-block text-left">
-                          <summary className="admin-icon-button cursor-pointer list-none text-muted-foreground hover:text-foreground">
-                            <MoreVertOutlinedIcon sx={{ fontSize: 16 }} />
-                          </summary>
-                          <div className="absolute right-0 z-20 mt-2 w-40 rounded-md border border-border bg-white dark:bg-slate-950 p-1 shadow-sm">
-                            <button
-                              type="button"
-                              className="block w-full rounded-sm px-3 py-2 text-left text-xs text-foreground hover:bg-muted"
-                              onClick={() => setSelectedRiderId(rider.id)}
-                            >
-                              View Details
-                            </button>
-                          </div>
-                        </details>
+                      <td className="px-4 py-3 text-right text-xs text-foreground">{rider.totalRides.toLocaleString()}</td>
+                      <td className="px-4 py-3 text-right text-xs font-semibold text-foreground">{formatMoney(rider.totalAmountSpent)}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{formatDate(rider.createdAt, { mode: 'dateTimeWithYear' })}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{formatDate(rider.lastRideAt, { mode: 'dateTimeWithYear' })}</td>
+                      <td className="sticky-actions-cell px-4 py-3 text-right">
+                        <RowActionsMenu
+                          open={openActionsRiderId === rider.id}
+                          onOpenChange={(open) => setOpenActionsRiderId((current) => (open ? rider.id : current === rider.id ? null : current))}
+                          items={[{ label: 'View Details', onSelect: () => setSelectedRiderId(rider.id) }]}
+                        />
                       </td>
-                    </tr>
+                    </LongPressTableRow>
                   ))}
                 </tbody>
               </StandardTable>
@@ -459,6 +483,11 @@ export default function RidersPage() {
           </div>
         </div>
       ) : null}
+      <ProfilePicturePortal
+        imageUrl={profilePicture?.url ?? null}
+        alt={profilePicture?.name ?? 'Rider'}
+        onClose={() => setProfilePicture(null)}
+      />
     </>
   );
 }
