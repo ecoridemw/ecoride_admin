@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
@@ -6,7 +6,7 @@ import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
 // import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import TimeToLeaveOutlinedIcon from '@mui/icons-material/TimeToLeaveOutlined';
-import { getLiveRides } from '../api';
+import { getLiveRides, type AdminLiveRide } from '../api';
 import {
   DataCard,
   DataCardHeader,
@@ -100,6 +100,139 @@ function formatDistance(distanceMeters: number | null | undefined): string {
   return `${(distanceMeters / 1000).toFixed(1)} km`;
 }
 
+function formatDuration(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return '—';
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return remainder === 0 ? `${hours} hr` : `${hours} hr ${remainder} min`;
+}
+
+function formatMoney(value: number | null | undefined): string {
+  return value === null || value === undefined ? '—' : formatMK(value);
+}
+
+function formatCoordinates(latitude: number | null | undefined, longitude: number | null | undefined): string {
+  if (
+    latitude === null ||
+    latitude === undefined ||
+    longitude === null ||
+    longitude === undefined ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
+  ) {
+    return '—';
+  }
+  return `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+}
+
+function formatYesNo(value: boolean | null | undefined): string {
+  if (value === null || value === undefined) return '—';
+  return value ? 'Yes' : 'No';
+}
+
+function DetailItem({ label, value, mono = false }: { label: string; value: ReactNode; mono?: boolean }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+      <div className={`mt-1 break-words text-sm text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}>{value || '—'}</div>
+    </div>
+  );
+}
+
+function DetailSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-semibold text-foreground">{title}</p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
+    </div>
+  );
+}
+
+function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
+  const routeSnapshot = ride.routeSnapshotUrl ? (
+    <a href={ride.routeSnapshotUrl} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">
+      Open snapshot
+    </a>
+  ) : (
+    '—'
+  );
+
+  return (
+    <div className="space-y-5 rounded-md border border-border bg-background/80 p-4">
+      <DetailSection title="Identity">
+        <DetailItem label="Ride ID" value={ride.id} mono />
+        <DetailItem label="Rider ID" value={ride.riderId} mono />
+        <DetailItem label="Driver ID" value={ride.driverId ?? '—'} mono />
+        <DetailItem label="Vehicle ID" value={ride.vehicleId ?? '—'} mono />
+        <DetailItem label="Corporate User ID" value={ride.corporateUserId ?? '—'} mono />
+        <DetailItem label="Selection Mode" value={formatRideType(ride.driverSelectionMode)} />
+      </DetailSection>
+
+      <DetailSection title="Timeline">
+        <DetailItem label="Requested" value={formatDateTime(ride.requestedAt)} />
+        <DetailItem label="Scheduled" value={formatDateTime(ride.scheduledAt)} />
+        <DetailItem label="Accepted" value={formatDateTime(ride.acceptedAt)} />
+        <DetailItem label="Driver Arrived" value={formatDateTime(ride.driverArrivedAt)} />
+        <DetailItem label="Pickup Time" value={formatDateTime(ride.pickupTime)} />
+        <DetailItem label="Dropoff Time" value={formatDateTime(ride.dropoffTime)} />
+        <DetailItem label="Created" value={formatDateTime(ride.createdAt)} />
+        <DetailItem label="Updated" value={formatDateTime(ride.updatedAt)} />
+      </DetailSection>
+
+      <DetailSection title="Route">
+        <DetailItem label="Pickup Label" value={ride.pickupLabel || '—'} />
+        <DetailItem label="Pickup Address" value={ride.pickupAddress || '—'} />
+        <DetailItem label="Pickup Coordinates" value={formatCoordinates(ride.originLatitude, ride.originLongitude)} mono />
+        <DetailItem label="Destination Label" value={ride.destinationLabel || '—'} />
+        <DetailItem label="Destination Address" value={ride.destinationAddress || '—'} />
+        <DetailItem label="Destination Coordinates" value={formatCoordinates(ride.destinationLatitude, ride.destinationLongitude)} mono />
+        <DetailItem label="Estimated Distance" value={formatDistance(ride.estimatedDistanceMeters)} />
+        <DetailItem label="Actual Distance" value={formatDistance(ride.actualDistanceMeters)} />
+        <DetailItem label="Estimated Duration" value={formatDuration(ride.estimatedDurationSeconds)} />
+        <DetailItem label="Actual Duration" value={formatDuration(ride.actualDurationSeconds)} />
+        <DetailItem label="Route Snapshot" value={routeSnapshot} />
+      </DetailSection>
+
+      <DetailSection title="Payment And Fare">
+        <DetailItem label="Payment Type" value={formatRideType(ride.paymentType)} />
+        <DetailItem label="Payment Status" value={formatStatus(ride.paymentStatus)} />
+        <DetailItem label="Payment ID" value={ride.paymentId ?? '—'} mono />
+        <DetailItem label="Payment Method ID" value={ride.paymentMethodId ?? '—'} mono />
+        <DetailItem label="Base Fare" value={formatMoney(ride.baseFare)} />
+        <DetailItem label="Distance Fare" value={formatMoney(ride.distanceFare)} />
+        <DetailItem label="Time Fare" value={formatMoney(ride.timeFare)} />
+        <DetailItem label="Original Fare" value={formatMoney(ride.originalFare)} />
+        <DetailItem label="Service Fare" value={formatMoney(ride.serviceFare)} />
+        <DetailItem label="Actual Fare" value={formatMoney(ride.actualFare)} />
+        <DetailItem label="Fare Collected" value={formatMoney(ride.fareCollected)} />
+        <DetailItem label="Driver Earnings" value={formatMoney(ride.driverEarnings)} />
+        <DetailItem label="Cash Collected" value={formatMoney(ride.actualCashCollected)} />
+        <DetailItem label="Change Given" value={formatMoney(ride.changeGiven)} />
+        <DetailItem label="Credited To Rider" value={formatMoney(ride.creditedToRider)} />
+      </DetailSection>
+
+      <DetailSection title="Adjustments And Exceptions">
+        <DetailItem label="Promo Discount" value={formatMoney(ride.promoDiscount)} />
+        <DetailItem label="Promotion ID" value={ride.appliedPromotionId ?? '—'} mono />
+        <DetailItem label="Referral Balance Used" value={formatMoney(ride.referralBalanceUsed)} />
+        <DetailItem label="RideHub Balance Reserved" value={formatMoney(ride.rideHubBalanceReservedAmount)} />
+        <DetailItem label="Wallet Reservation" value={formatStatus(ride.walletReservationStatus)} />
+        <DetailItem label="Overdriven" value={formatYesNo(ride.isOverDriven)} />
+        <DetailItem label="Overdrive Original Fare" value={formatMoney(ride.overdrivenOriginalFare)} />
+        <DetailItem label="Overdrive Fare" value={formatMoney(ride.overdrivenFare)} />
+        <DetailItem label="Overdrive Extra Distance" value={formatDistance(ride.overdrivenExtraDistanceMeters)} />
+        <DetailItem label="Overdrive Detected" value={formatDateTime(ride.overdrivenDetectedAt)} />
+        <DetailItem label="Pending Additional Fare" value={formatMoney(ride.pendingAdditionalFare)} />
+        <DetailItem label="Cancelled By" value={formatRideType(ride.cancelledBy)} />
+        <DetailItem label="Cancellation Code" value={formatRideType(ride.cancellationReasonCode)} />
+        <DetailItem label="Cancellation Reason" value={ride.cancellationReason ?? '—'} />
+      </DetailSection>
+    </div>
+  );
+}
+
 export default function RidesActivityPage() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<RideStatusFilter>('completed');
@@ -138,7 +271,18 @@ export default function RidesActivityPage() {
     return rides.filter((ride) => {
       const riderName = (ride.riderName ?? '').toLowerCase();
       const driverName = (ride.driverName ?? '').toLowerCase();
-      return riderName.includes(normalizedSearchTerm) || driverName.includes(normalizedSearchTerm);
+      const rideId = (ride.id ?? '').toLowerCase();
+      const paymentId = (ride.paymentId ?? '').toLowerCase();
+      const pickup = (ride.pickupLabel ?? '').toLowerCase();
+      const destination = (ride.destinationLabel ?? '').toLowerCase();
+      return (
+        riderName.includes(normalizedSearchTerm) ||
+        driverName.includes(normalizedSearchTerm) ||
+        rideId.includes(normalizedSearchTerm) ||
+        paymentId.includes(normalizedSearchTerm) ||
+        pickup.includes(normalizedSearchTerm) ||
+        destination.includes(normalizedSearchTerm)
+      );
     });
   }, [normalizedSearchTerm, rides]);
 
@@ -293,32 +437,7 @@ export default function RidesActivityPage() {
                       {isExpanded ? (
                         <tr key={`${ride.id}-detail`} className="bg-muted/30">
                           <td className="px-4 py-3 text-xs text-muted-foreground" colSpan={9}>
-                            <div className="grid grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-4">
-                              <div>
-                                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Ride Status</p>
-                                <p className="mt-1 text-sm text-foreground">{formatStatus(ride.status)}</p>
-                              </div>
-                              <div>
-                                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Pickup</p>
-                                <p className="mt-1 text-sm text-foreground">{ride.pickupLabel || '—'}</p>
-                              </div>
-                              <div>
-                                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Destination</p>
-                                <p className="mt-1 text-sm text-foreground">{ride.destinationLabel || '—'}</p>
-                              </div>
-                              <div>
-                                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Distance</p>
-                                <p className="mt-1 text-sm text-foreground">{formatDistance(ride.distanceMeters)}</p>
-                              </div>
-                              <div>
-                                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Actual Fare</p>
-                                <p className="mt-1 text-sm text-foreground">{ride.actualFare == null ? '—' : formatMK(ride.actualFare)}</p>
-                              </div>
-                              <div>
-                                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Fare Collected</p>
-                                <p className="mt-1 text-sm text-foreground">{ride.fareCollected == null ? '—' : formatMK(ride.fareCollected)}</p>
-                              </div>
-                            </div>
+                            <RideDetailsPanel ride={ride} />
                           </td>
                         </tr>
                       ) : null}
