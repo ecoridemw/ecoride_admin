@@ -212,12 +212,12 @@ export default function LoginPage() {
                 <span className="text-white/80 text-xl ml-2">Admin</span>
               </div>
             </div>
-            <p className="max-w-xl text-red-50/90 text-xl leading-relaxed">Manage approvals, live operations, and reporting from one calmer control room</p>
+            {/* <p className="max-w-xl text-red-50/90 text-xl leading-relaxed">Manage approvals, live operations, and reporting from one calmer control room</p> */}
           </div>
 
           <div className="relative z-10 space-y-6">
             <div className="flex items-start gap-4 backdrop-blur-md">
-              <div className="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
+              <div className="w-16 h-16 bg-white/20 rounded-[12px] flex items-center justify-center flex-shrink-0">
                 <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
@@ -229,7 +229,7 @@ export default function LoginPage() {
             </div>
 
             <div className="flex items-start gap-4 backdrop-blur-md">
-              <div className="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
+              <div className="w-16 h-16 bg-white/20 rounded-[12px] flex items-center justify-center flex-shrink-0">
                 <EcorideDashboardIcon sx={{ color: 'white', fontSize: 24 }} />
               </div>
               <div>
@@ -239,7 +239,7 @@ export default function LoginPage() {
             </div>
 
             <div className="flex items-start gap-4 backdrop-blur-md">
-              <div className="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
+              <div className="w-16 h-16 bg-white/20 rounded-[12px] flex items-center justify-center flex-shrink-0">
                 <EcorideNotificationsActiveIcon sx={{ color: 'white', fontSize: 24 }} />
               </div>
               <div>
@@ -266,27 +266,27 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="border border-white/70 bg-white/95 rounded-[28px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
+            <div className="border border-white/70 bg-white/95 rounded-[12px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
               <div className="text-center mb-4">
-                <PageHeader title="Login" align="center" />
-                {loginChallenge ? (
+                <PageHeader title="Login" align="center" subtitle="Sign in to manage your ecoride account"/>
+                {/* Login Challenge */}
+                {loginChallenge && (
                   <div className="space-y-2">
                     <p className="text-gray-600 pb-2">
                       Verify your login attempt by entering the OTP we sent to <span className="font-medium text-gray-900">{challengeDestination}</span>
                     </p>
-                    <div className="inline-flex items-center gap-2 rounded-full border border-primary-100 bg-primary-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-primary-700">
+                    <div className="inline-flex items-center gap-2 rounded-[12px] border border-primary-100 bg-primary-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-primary-700">
                       <span>Code expires in {formatOtpCountdown(challengeExpiresInSeconds)}</span>
                     </div>
                   </div>
-                ) : (
-                  <p className="text-gray-500">Sign in to manage your ecoride</p>
                 )}
               </div>
-
+              
+              {/* Error Message */}
               {error && (
-                <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-xl">
+                <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-[12px]">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+                    <div className="w-10 h-10 bg-red-100 rounded-[12px] flex items-center justify-center flex-shrink-0">
                       <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
@@ -299,7 +299,7 @@ export default function LoginPage() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 {loginChallenge ? (
                   <>
-                    <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-4">
+                    <div className="rounded-[12px] border border-slate-200 bg-slate-50 p-4">
                       <div className="flex items-center justify-center gap-3">
                         <div>
                           <p className="text-sm font-medium text-slate-700">OTP Entry</p>
@@ -330,7 +330,7 @@ export default function LoginPage() {
                           type="button"
                           onClick={handleResendOtp}
                           disabled={isResending || resendAvailableInSeconds > 0 || challengeExpiresInSeconds <= 0}
-                          className="btn-blue inline-flex items-center rounded-full disabled:cursor-not-allowed disabled:opacity-50"
+                          className="btn-blue inline-flex items-center rounded-[12px] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {isResending
                             ? 'Resending...'

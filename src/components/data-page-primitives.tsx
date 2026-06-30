@@ -38,7 +38,7 @@ export function MetricCard({ label, value, note }: { label: string; value: React
 }
 
 export function DataCard({ children }: { children: ReactNode }) {
-  return <section className="space-y-3 rounded-lg border border-border bg-card p-3 shadow-sm">{children}</section>;
+  return <section className="min-w-0 space-y-3 rounded-lg border border-border bg-card p-3 shadow-sm">{children}</section>;
 }
 
 export function DataCardHeader({ children }: { children: ReactNode }) {
@@ -49,8 +49,8 @@ export function TableSurface({ children }: { children: ReactNode }) {
   return <div className="overflow-x-auto rounded-md border border-border">{children}</div>;
 }
 
-export function StandardTable({ children }: { children: ReactNode }) {
-  return <table className="w-full min-w-[980px] table-fixed text-sm">{children}</table>;
+export function StandardTable({ children, className = 'w-full min-w-[980px] table-fixed text-sm' }: { children: ReactNode; className?: string }) {
+  return <table className={className}>{children}</table>;
 }
 
 export function StandardTableHead({ children }: { children: ReactNode }) {

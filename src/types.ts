@@ -1335,6 +1335,7 @@ export interface AdminDriverDisbursementItem {
   kind: string;
   status: string;
   userId: string;
+  driverId?: string | null;
   userEmail?: string | null;
   userPhone?: string | null;
   userName: string;

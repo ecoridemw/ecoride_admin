@@ -1,0 +1,50 @@
+Ecoride Admin v0.9.6.0 Release Notes
+Release Date: June 29, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.6.0] - 2026-06-29
+
+Diff Baseline
+- Requested previous documented version: `0.9.5.0`.
+- Compared against tag `0.9.5.0` using `git diff 0.9.5.0 -- . ':(exclude).commits/*'`.
+- Runtime diff size: 3 files changed, 39 insertions, 33 deletions.
+- Version mapping: this release-note stream records admin release `0.9.6.0` replacing `0.9.5.0`. `package.json` currently reports `0.9.5`, so package metadata must be bumped separately if deployment automation keys from that field.
+
+### Finance Pie Chart Layout And Color Differentiation
+- Updated `src/pages/finances-page.tsx` so finance pie slices use more distinct palette assignments for fleet, corporate, solo, fast, luxury, discounted, and full-fare slices.
+- Added `fallbackPieColors` and `getPieSliceColor()` so unknown or newly introduced breakdown keys still receive deterministic, visually distinct colors instead of falling back to a single slate tone.
+- Reworked the pie chart section layout from a medium-screen two-column composition to a narrower, `2xl`-gated grid with `min-w-0` constraints and smaller chart dimensions.
+- Converted pie radii to percentage values (`58%` inner, `86%` outer) so chart geometry scales with the containing box rather than fixed pixel radii.
+- Reworked the legend into a single-column grid with `min-w-0` and fixed color bars so long labels/values do not overflow the card.
+
+### Shared Data Card Overflow Hardening
+- Updated `src/components/data-page-primitives.tsx` so `DataCard` includes `min-w-0`.
+- This small primitive-level change prevents nested finance/dashboard cards from forcing their parent grids wider than the viewport when child content contains charts, legends, tables, or long labels.
+
+### Login Page Radius And Copy Alignment
+- Updated `src/pages/login-page.tsx` to replace several rounded-xl/rounded-full/large-radius treatments with the admin system's tighter `12px` radius.
+- Added a `PageHeader` subtitle: `Sign in to manage your ecoride account`.
+- Simplified the login challenge branch so the challenge detail only renders when a challenge exists, removing the alternate generic sign-in paragraph.
+- Standardized OTP, resend, error, feature icon, and form card radii around the same `rounded-[12px]` visual language.
+
+### Code Files Touched
+- Shared primitives: `src/components/data-page-primitives.tsx`.
+- Finance dashboard: `src/pages/finances-page.tsx`.
+- Authentication shell: `src/pages/login-page.tsx`.
+
+### Diff Summary
+- 3 runtime files changed.
+- Functional center of gravity: admin UI layout resilience, finance chart readability, deterministic finance-breakdown colors, and login card visual normalization.
+- No API client, routing, authentication transport, or backend contract files changed.
+
+### Breaking Changes
+- No intentional API payload, route, permission, or backend dependency change is introduced.
+- Finance chart visuals will change because slice colors and layout constraints are intentionally different.
+
+### Testing Recommendations
+- Run `npm install` or the lockfile-respecting equivalent, then `npm run build` and the admin app's lint/typecheck pipeline.
+- Regression-test the finance page across laptop, desktop, and ultrawide widths, especially pie chart labels, legend wrapping, discount/full-fare views, and unknown breakdown keys.
+- Regression-test the login challenge/OTP flow, resend button state, error panel, and normal login mode to ensure the copy/radius changes did not affect form behavior.

@@ -1,0 +1,64 @@
+Ecoride Admin v0.9.6.1 Release Notes
+Release Date: June 29, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.6.1] - 2026-06-29
+
+Diff Baseline
+- Requested previous documented version: `0.9.6.0`.
+- Local previous note exists at `.commits/0.9.6.0.txt`, but there is no local git tag named `0.9.6.0`.
+- Effective git comparison used the nearest available prior tag: `git diff 0.9.5.0 -- . ':(exclude).commits/*'`.
+- Runtime tracked diff size from that effective baseline: 4 files changed, 205 insertions, 61 deletions.
+- Version mapping: this release-note stream records admin release `0.9.6.1` replacing `0.9.6.0`. `package.json` currently reports `0.9.5`, so package metadata must be bumped or explicitly mapped before deployment automation if it keys from that field.
+
+### Row Actions Menu Portal Positioning
+- Replaced the previous native `details`/`summary` implementation in `RowActionsMenu` with an explicit React state model and button trigger.
+- Added controlled/uncontrolled open-state support using `open`, `onOpenChange`, and internal state.
+- Renders menu content through `createPortal(document.body)` so row action menus are not clipped by table/card overflow containers.
+- Computes fixed viewport coordinates from the trigger element, constraining the menu inside viewport margins.
+- Repositions the menu on resize and scroll, and flips above the trigger when there is insufficient space below.
+- Adds outside-click and Escape-key dismissal, returning focus to the trigger on Escape.
+- Adds ARIA menu attributes including `aria-haspopup`, `aria-expanded`, `aria-controls`, `role="menu"`, and `role="menuitem"`.
+- Closes the menu after a successful action select and preserves disabled-action behavior.
+
+### Shared Data Card Overflow Hardening
+- Updated `DataCard` so the shared card primitive includes `min-w-0`.
+- This prevents nested chart, table, legend, and row-action content from forcing parent grids wider than their available viewport.
+- The primitive-level change supports both the finance dashboard layout work from `0.9.6.0` and the row-action portal changes in this patch release.
+
+### Finance Pie Chart Layout And Color Differentiation
+- Retains and documents the finance dashboard updates introduced in the current untagged admin release window.
+- Finance pie slices use more distinct palette assignments for fleet, corporate, solo, fast, luxury, discounted, and full-fare slices.
+- Added deterministic fallback colors for unknown breakdown keys via `fallbackPieColors` and `getPieSliceColor()`.
+- Reworked pie chart layout with tighter `min-w-0` constraints, percentage radii, smaller chart bounds, and a more resilient legend layout.
+
+### Login Page Radius And Copy Alignment
+- Retains and documents the login page UI alignment from the current untagged admin release window.
+- Login cards, OTP controls, resend controls, error panels, and feature icon surfaces now use a tighter `12px` radius family.
+- Login header copy was aligned around `Sign in to manage your ecoride account`.
+- Challenge copy renders only when a challenge exists, avoiding the previous generic alternate branch.
+
+### Code Files Touched
+- Shared primitives: `src/components/data-page-primitives.tsx`.
+- Row actions: `src/components/row-actions-menu.tsx`.
+- Finance dashboard: `src/pages/finances-page.tsx`.
+- Authentication shell: `src/pages/login-page.tsx`.
+
+### Diff Summary
+- 4 runtime files changed from the effective git baseline.
+- Functional center of gravity: robust admin row action menus, overflow resilience in shared cards, finance chart readability, and login shell visual consistency.
+- No API client, route definition, authentication transport, permission model, or backend contract files changed.
+
+### Breaking Changes
+- No intentional API payload, route, permission, or backend dependency change is introduced.
+- Row action menu DOM structure changes intentionally from native `details` markup to a portal-rendered menu, so any selectors or tests tied to the old DOM structure may need updating.
+
+### Testing Recommendations
+- Run `npm install` or the lockfile-respecting equivalent, then `npm run build` and the admin app's lint/typecheck pipeline.
+- Regression-test row action menus inside tables, cards, scroll containers, narrow screens, and near the bottom/right edges of the viewport.
+- Verify outside-click dismissal, Escape dismissal, disabled menu items, action selection, and controlled `open` usage where present.
+- Regression-test finance chart layout and login challenge/OTP flows because those remain part of the effective untagged release diff.
+- Verify `package.json` is bumped or deployment automation maps this release to `0.9.6.1` before deployment.

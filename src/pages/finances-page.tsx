@@ -131,13 +131,19 @@ const ledgerFilters: Record<FinanceLedgerCategory, Array<{ value: string; label:
 
 const pieColors: Record<string, string> = {
   fleet: '#2563eb',
-  corporate: '#2196F3',
-  solo: '#2c9c8e',
-  fast: '#2c9c8e',
-  luxury: '#2c9c8e',
+  corporate: '#f59e0b',
+  solo: '#14b8a6',
+  fast: '#10b981',
+  luxury: '#8b5cf6',
   discounted: '#ef4444',
-  full_fare: '#4CAF50',
+  full_fare: '#22c55e',
 };
+
+const fallbackPieColors = ['#2563eb', '#8b5cf6', '#14b8a6', '#f59e0b', '#ef4444', '#06b6d4'];
+
+function getPieSliceColor(slice: FinanceBreakdownSlice, index: number) {
+  return pieColors[slice.key] ?? fallbackPieColors[index % fallbackPieColors.length];
+}
 
 function getInitialDateRange() {
   const end = new Date();
@@ -781,9 +787,9 @@ export default function FinancesPage() {
           </div>
           
           {/* Pie Chart Section */}
-          <div className="mt-0 flex items-center gap-4 md:min-h-[360px] md:grid md:grid-cols-[240px_minmax(0,1fr)] md:gap-12 md:items-center">
+          <div className="mt-2 flex min-w-0 flex-col items-center gap-4 2xl:min-h-[320px] 2xl:grid 2xl:grid-cols-[minmax(0,200px)_minmax(0,1fr)] 2xl:gap-3">
             <div
-              className={`relative h-[200px] w-[170px] flex-none origin-center sm:h-[220px] sm:w-[190px] md:mx-auto md:h-[260px] md:w-full md:max-w-[240px] xl:scale-[0.7] 2xl:scale-100 ${pieState.clickable ? 'cursor-pointer' : ''}`}
+              className={`relative mx-auto h-[220px] w-full max-w-[220px] min-w-0 flex-none 2xl:h-[200px] 2xl:max-w-[200px] ${pieState.clickable ? 'cursor-pointer' : ''}`}
               onClick={() => {
                 if (chartMode === 'discountsBreakdown') {
                   setDiscountView((current) => (current === 'amount' ? 'count' : 'amount'));
@@ -806,8 +812,8 @@ export default function FinancesPage() {
                     dataKey="value"
                     cx="50%"
                     cy="50%"
-                    innerRadius={72}
-                    outerRadius={108}
+                    innerRadius="58%"
+                    outerRadius="86%"
                     stroke="none"
                     isAnimationActive={false}
                   >
@@ -856,15 +862,15 @@ export default function FinancesPage() {
                       nameKey="label"
                       cx="50%"
                       cy="50%"
-                      innerRadius={72}
-                      outerRadius={108}
+                      innerRadius="58%"
+                      outerRadius="86%"
                       paddingAngle={4}
                       stroke="none"
                     >
-                      {pieState.data.map((slice) => (
+                      {pieState.data.map((slice, index) => (
                         <Cell
                           key={slice.key}
-                          fill={pieColors[slice.key] ?? '#94a3b8'}
+                          fill={getPieSliceColor(slice, index)}
                           fillOpacity={pieState.activeKey && pieState.activeKey !== slice.key ? 0.3 : 1}
                         />
                       ))}
@@ -881,12 +887,12 @@ export default function FinancesPage() {
             </div>
             
             {/* Legend */}
-            <div className="z-[100] min-w-0 flex-1 self-center">
-              {pieState.data.map((slice) => (
+            <div className="z-[100] grid w-full min-w-0 grid-cols-1 gap-1 self-center">
+              {pieState.data.map((slice, index) => (
                 <div key={slice.key} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0">
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 h-9 w-2 rounded-full" style={{ backgroundColor: pieColors[slice.key] ?? '#94a3b8' }} />
-                    <div>
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="mt-0.5 h-9 w-2 flex-none rounded-full" style={{ backgroundColor: getPieSliceColor(slice, index) }} />
+                    <div className="min-w-0">
                       <div className="text-xs font-medium text-gray-500">{slice.label}</div>
                       <div className="text-xl font-bold text-gray-900">{formatSlicePercentage(slice.value, pieTotalValue)}</div>
                     </div>

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { executeTargetedDriverDisbursementRun } from '../api';
 import type { DriverFinancialPositionCandidate } from '../types';
 import { formatMoney } from '../utils/formatters';
@@ -68,7 +69,13 @@ export function TargetedDisbursementDialog({
             {drivers.map((driver) => (
               <div key={driver.driverId} className="flex items-start justify-between gap-4 px-3 py-3">
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold text-foreground">{driver.driverName}</div>
+                  <Link
+                    to={`/drivers/${driver.driverId}`}
+                    className="block truncate text-sm font-semibold text-foreground hover:text-blue-700 hover:underline"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    {driver.driverName}
+                  </Link>
                   <div className="text-xs text-muted-foreground">
                     {driver.payoutMethodType?.replace(/_/g, ' ')
                       ?? (driver.eligibleForDisbursement ? 'Verified payout method' : 'No payout method')}{' '}

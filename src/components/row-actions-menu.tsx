@@ -1,4 +1,13 @@
-import type { MouseEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+} from 'react';
+import { createPortal } from 'react-dom';
 import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
 
 export type RowActionItem = {
@@ -7,6 +16,10 @@ export type RowActionItem = {
   disabled?: boolean;
   tone?: 'default' | 'danger';
 };
+
+const MENU_WIDTH = 160;
+const MENU_GAP = 8;
+const VIEWPORT_MARGIN = 8;
 
 export function RowActionsMenu({
   items,
@@ -19,46 +32,171 @@ export function RowActionsMenu({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
+  const menuId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState<{
+    top: number;
+    left: number;
+  } | null>(null);
+  const isControlled = open !== undefined;
+  const isOpen = isControlled ? open : internalOpen;
+
+  const setOpen = useCallback(
+    (nextOpen: boolean) => {
+      if (!isControlled) {
+        setInternalOpen(nextOpen);
+      }
+      onOpenChange?.(nextOpen);
+    },
+    [isControlled, onOpenChange],
+  );
+
+  const updateMenuPosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const menuWidth = menuRef.current?.offsetWidth ?? MENU_WIDTH;
+    const menuHeight = menuRef.current?.offsetHeight ?? 0;
+
+    const maxLeft = Math.max(VIEWPORT_MARGIN, window.innerWidth - menuWidth - VIEWPORT_MARGIN);
+    const left = Math.min(Math.max(VIEWPORT_MARGIN, rect.right - menuWidth), maxLeft);
+
+    let top = rect.bottom + MENU_GAP;
+    if (
+      menuHeight > 0 &&
+      top + menuHeight > window.innerHeight - VIEWPORT_MARGIN &&
+      rect.top - MENU_GAP - menuHeight >= VIEWPORT_MARGIN
+    ) {
+      top = rect.top - MENU_GAP - menuHeight;
+    } else if (menuHeight > 0) {
+      top = Math.min(top, window.innerHeight - menuHeight - VIEWPORT_MARGIN);
+    }
+    top = Math.max(VIEWPORT_MARGIN, top);
+
+    setMenuPosition({ top, left });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      setMenuPosition(null);
+      return;
+    }
+
+    updateMenuPosition();
+  }, [isOpen, updateMenuPosition]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const handleDocumentMouseDown = (event: globalThis.MouseEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+
+      if (
+        triggerRef.current?.contains(target) ||
+        menuRef.current?.contains(target)
+      ) {
+        return;
+      }
+
+      setOpen(false);
+    };
+
+    const handleDocumentKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('mousedown', handleDocumentMouseDown);
+    document.addEventListener('keydown', handleDocumentKeyDown);
+    window.addEventListener('resize', updateMenuPosition);
+    window.addEventListener('scroll', updateMenuPosition, true);
+
+    return () => {
+      document.removeEventListener('mousedown', handleDocumentMouseDown);
+      document.removeEventListener('keydown', handleDocumentKeyDown);
+      window.removeEventListener('resize', updateMenuPosition);
+      window.removeEventListener('scroll', updateMenuPosition, true);
+    };
+  }, [isOpen, setOpen, updateMenuPosition]);
+
   const handleActionClick = (event: MouseEvent<HTMLButtonElement>, action: RowActionItem) => {
     event.preventDefault();
     event.stopPropagation();
     if (action.disabled) return;
 
     action.onSelect();
-
-    const detailsElement = event.currentTarget.closest('details');
-    if (detailsElement) {
-      detailsElement.removeAttribute('open');
-    }
-    onOpenChange?.(false);
+    setOpen(false);
   };
 
+  const handleTriggerClick = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setOpen(!isOpen);
+  };
+
+  const menu =
+    isOpen && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            style={{
+              position: 'fixed',
+              top: menuPosition?.top ?? 0,
+              left: menuPosition?.left ?? 0,
+              visibility: menuPosition ? 'visible' : 'hidden',
+              width: MENU_WIDTH,
+            }}
+            className="z-[10000] rounded-md border border-border bg-white p-1 text-left shadow-lg dark:bg-slate-950"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
+          >
+            {items.map((action) => (
+              <button
+                key={action.label}
+                type="button"
+                role="menuitem"
+                disabled={action.disabled}
+                onClick={(event) => handleActionClick(event, action)}
+                className={`block w-full rounded-sm px-3 py-2 text-left text-xs hover:bg-muted ${
+                  action.tone === 'danger' ? 'text-red-600 hover:text-red-700' : 'text-foreground'
+                } ${action.disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
-    <details
-      open={open}
-      onToggle={(event) => onOpenChange?.(event.currentTarget.open)}
-      className="relative inline-block text-left"
+    <span
+      className="inline-block text-left"
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      <summary className={triggerClassName ?? 'admin-icon-button cursor-pointer list-none text-muted-foreground hover:text-foreground'}>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label="More actions"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? menuId : undefined}
+        className={triggerClassName ?? 'admin-icon-button cursor-pointer text-muted-foreground hover:text-foreground'}
+        onClick={handleTriggerClick}
+        onPointerDown={(event) => event.stopPropagation()}
+      >
         <MoreVertOutlinedIcon sx={{ fontSize: 16 }} />
-      </summary>
-      <div className="absolute right-0 z-20 mt-2 w-40 rounded-md border border-border bg-white p-1 shadow-sm dark:bg-slate-950">
-        {items.map((action) => (
-          <button
-            key={action.label}
-            type="button"
-            disabled={action.disabled}
-            onClick={(event) => handleActionClick(event, action)}
-            className={`block w-full rounded-sm px-3 py-2 text-left text-xs hover:bg-muted ${
-              action.tone === 'danger' ? 'text-red-600 hover:text-red-700' : 'text-foreground'
-            } ${action.disabled ? 'cursor-not-allowed opacity-50' : ''}`}
-          >
-            {action.label}
-          </button>
-        ))}
-      </div>
-    </details>
+      </button>
+      {menu}
+    </span>
   );
 }
