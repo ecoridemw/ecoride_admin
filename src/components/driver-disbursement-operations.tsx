@@ -13,6 +13,7 @@ import {
   getDriverFinancialPositions,
   getManualDisbursementImport,
   getManualDisbursementImports,
+  getPayChanguAccountBalanceHealth,
   previewDriverDisbursementRun,
   previewManualDisbursementImport,
   reconcileDriverDisbursement,
@@ -65,6 +66,7 @@ const operationQueryKeys = {
     ['driverDisbursements', status, method, source, page] as const,
   batches: ['driverDisbursementBatches'] as const,
   imports: ['manualDriverDisbursementImports'] as const,
+  payChanguBalance: ['payChanguAccountBalance'] as const,
 };
 
 const sourceOptions = [
@@ -127,6 +129,13 @@ function selectorLabel(options: Array<{ value: string; label: string }>, value: 
   return options.find((option) => option.value === value)?.label ?? value;
 }
 
+function payChanguHealthClasses(status: string) {
+  const value = status.toLowerCase();
+  if (value === 'healthy') return 'bg-emerald-100 text-emerald-700';
+  if (value === 'insufficient') return 'bg-red-100 text-red-700';
+  return 'bg-amber-100 text-amber-700';
+}
+
 function ErrorNotice({ error }: { error: unknown }) {
   if (!error) return null;
   return (
@@ -187,6 +196,12 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
     queryFn: getManualDisbursementImports,
     staleTime: 15_000,
   });
+  const payChanguBalanceQuery = useQuery({
+    queryKey: operationQueryKeys.payChanguBalance,
+    queryFn: getPayChanguAccountBalanceHealth,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+  });
   const positionsQuery = useQuery({
     queryKey: ['driverFinancialPositions', positionView],
     queryFn: () => getDriverFinancialPositions({ position: positionView, page: 1, pageSize: 100 }),
@@ -198,6 +213,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
       queryClient.invalidateQueries({ queryKey: ['driverDisbursements'] }),
       queryClient.invalidateQueries({ queryKey: operationQueryKeys.batches }),
       queryClient.invalidateQueries({ queryKey: operationQueryKeys.imports }),
+      queryClient.invalidateQueries({ queryKey: operationQueryKeys.payChanguBalance }),
       queryClient.invalidateQueries({ queryKey: ['financeOverview'] }),
       queryClient.invalidateQueries({ queryKey: ['adminFinanceLedger'] }),
     ]);
@@ -318,6 +334,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
   ).length;
   const recentPaid = batches.reduce((total, batch) => total + batch.totalSucceededMwk, 0);
   const pendingImports = imports.filter((item) => ['preview', 'submitted'].includes(item.status.toLowerCase())).length;
+  const payChanguBalance = payChanguBalanceQuery.data;
 
   const tabs: ScrollableTabNavItem<WorkspaceTab>[] = [
     { value: 'disbursements', label: 'Disbursements', count: payoutsQuery.data?.totalCount ?? 0 },
@@ -455,6 +472,30 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
           label="Recent batch success"
           value={formatMoney(recentPaid)}
           note={`Across ${batches.length} loaded payout batches`}
+        />
+        <MetricCard
+          label="PayChangu Account Balance"
+          value={
+            <span className="flex min-w-0 flex-wrap items-center gap-2">
+              <span>{payChanguBalance?.mainBalance == null ? '—' : formatMoney(payChanguBalance.mainBalance, payChanguBalance.currency || 'MWK')}</span>
+              <span
+                className={`rounded-full px-2 py-1 text-xs font-semibold ${payChanguHealthClasses(payChanguBalance?.healthStatus ?? 'unavailable')}`}
+              >
+                {payChanguBalanceQuery.isLoading
+                  ? 'Checking'
+                  : payChanguBalance?.healthStatus === 'insufficient'
+                    ? 'Low balance'
+                    : payChanguBalance?.healthStatus === 'healthy'
+                      ? 'Healthy'
+                      : 'Unavailable'}
+              </span>
+            </span>
+          }
+          note={
+            payChanguBalance
+              ? `${payChanguBalance.message} Mature today: ${formatMoney(payChanguBalance.matureDriverBalancesMwk)}`
+              : 'Checking provider wallet against mature driver balances.'
+          }
         />
         <MetricCard
           label="Manual queue"
@@ -874,9 +915,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   <StandardTable>
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell className="w-[260px]">Settlement window</StandardHeadCell>
-                        <StandardHeadCell className="w-[130px]">Cadence</StandardHeadCell>
-                        <StandardHeadCell className="w-[140px]">Status</StandardHeadCell>
+                        <StandardHeadCell className="w-[240px]">Settlement window</StandardHeadCell>
+                        <StandardHeadCell className="w-[100px]">Cadence</StandardHeadCell>
+                        <StandardHeadCell className="w-[210px]">Status</StandardHeadCell>
                         <StandardHeadCell className="w-[110px] text-right">Drivers</StandardHeadCell>
                         <StandardHeadCell className="w-[160px] text-right">Succeeded</StandardHeadCell>
                         <StandardHeadCell className="w-[160px] text-right">Failed</StandardHeadCell>

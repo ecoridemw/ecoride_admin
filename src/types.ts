@@ -1521,6 +1521,20 @@ export interface DriverFinancialPositionCandidatesResponse {
   items: DriverFinancialPositionCandidate[];
 }
 
+export interface PayChanguAccountBalanceHealth {
+  currency: string;
+  environment?: string | null;
+  mainBalance?: number | null;
+  collectionBalance?: number | null;
+  matureDriverBalancesMwk: number;
+  shortfallMwk: number;
+  hasSufficientBalance: boolean;
+  healthStatus: 'healthy' | 'insufficient' | 'unavailable' | string;
+  message: string;
+  checkedAtUtc: string;
+  isConfigured: boolean;
+}
+
 export interface TargetedDisbursementRunResponse {
   id: string;
   scheduleKey: string;

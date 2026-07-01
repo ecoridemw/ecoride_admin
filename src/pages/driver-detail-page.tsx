@@ -16,6 +16,16 @@ import { LICENSE_PLATE_COLOR_OPTIONS, PASSENGER_CAPACITY_OPTIONS, VEHICLE_TYPE_O
 import { VEHICLE_COLORS } from '../utils/vehicle-colors';
 import { formatMK } from '../utils/formatters';
 
+const DRIVER_POSITION_THRESHOLD_MWK = 100;
+
+function isDriverOwed(balance: number | null | undefined) {
+  return (balance ?? 0) >= DRIVER_POSITION_THRESHOLD_MWK;
+}
+
+function isDriverOwing(balance: number | null | undefined) {
+  return (balance ?? 0) <= -DRIVER_POSITION_THRESHOLD_MWK;
+}
+
 const plateColorLookup: Record<string, string> = {
   black: '#111827',
   white: '#ffffff',
@@ -316,7 +326,7 @@ export default function DriverDetailPage() {
 
   const isRegistrationFeePaid = driver.registrationFeeStatus === 'paid';
   const disbursementIneligibility =
-    driver.currentNetBalance <= 0
+    !isDriverOwed(driver.currentNetBalance)
       ? 'This driver is not currently owed money.'
       : driver.matureAvailableBalance <= 0
         ? 'No mature balance is currently available.'
@@ -335,7 +345,7 @@ export default function DriverDetailPage() {
     currentNetBalance: driver.currentNetBalance,
     matureAvailableBalance: driver.matureAvailableBalance,
     pendingReservedAmount: driver.pendingDisbursementAmount,
-    position: driver.currentNetBalance > 0 ? 'owed' : driver.currentNetBalance < 0 ? 'owing' : 'settled',
+    position: isDriverOwed(driver.currentNetBalance) ? 'owed' : isDriverOwing(driver.currentNetBalance) ? 'owing' : 'settled',
     eligibleForDisbursement: disbursementIneligibility == null,
     ineligibilityReason: disbursementIneligibility,
     payoutMethodType: driver.defaultPayoutMethodType,
@@ -417,7 +427,7 @@ export default function DriverDetailPage() {
             <button
               type="button"
               className="btn-blue"
-              disabled={driver.currentNetBalance <= 0}
+              disabled={!isDriverOwed(driver.currentNetBalance)}
               onClick={() => setShowDisbursementDialog(true)}
             >
               Trigger Disbursement

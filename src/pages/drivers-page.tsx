@@ -47,6 +47,16 @@ const driverSortOptions = [
   { value: 'vehicles', label: 'Vehicles' },
 ];
 
+const DRIVER_POSITION_THRESHOLD_MWK = 100;
+
+function isDriverOwed(balance: number | null | undefined) {
+  return (balance ?? 0) >= DRIVER_POSITION_THRESHOLD_MWK;
+}
+
+function isDriverOwing(balance: number | null | undefined) {
+  return (balance ?? 0) <= -DRIVER_POSITION_THRESHOLD_MWK;
+}
+
 const corporateFilterOptions = [
   { value: '', label: 'All drivers' },
   { value: 'true', label: 'Corporate' },
@@ -165,7 +175,7 @@ export default function DriversPage() {
 
   const openDisbursement = (driver: DriverSummary) => {
     const ineligibilityReason =
-      driver.currentNetBalance <= 0
+      !isDriverOwed(driver.currentNetBalance)
         ? 'This driver is not currently owed money.'
         : driver.matureAvailableBalance <= 0
           ? 'No mature balance is currently available.'
@@ -184,7 +194,7 @@ export default function DriversPage() {
       currentNetBalance: driver.currentNetBalance,
       matureAvailableBalance: driver.matureAvailableBalance,
       pendingReservedAmount: driver.pendingDisbursementAmount,
-      position: driver.currentNetBalance > 0 ? 'owed' : driver.currentNetBalance < 0 ? 'owing' : 'settled',
+      position: isDriverOwed(driver.currentNetBalance) ? 'owed' : isDriverOwing(driver.currentNetBalance) ? 'owing' : 'settled',
       eligibleForDisbursement: ineligibilityReason == null,
       ineligibilityReason,
       payoutMethodType: driver.defaultPayoutMethodType,
@@ -417,7 +427,7 @@ export default function DriversPage() {
                             },
                             ...(isSuperAdmin ? [{
                               label: 'Trigger Disbursement',
-                              disabled: driver.currentNetBalance <= 0,
+                              disabled: !isDriverOwed(driver.currentNetBalance),
                               onSelect: () => openDisbursement(driver),
                             }] : []),
                             driver.isActive

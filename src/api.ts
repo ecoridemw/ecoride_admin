@@ -76,6 +76,7 @@ import type {
   ManualDisbursementImportListItem,
   DriverFinancialPositionCandidatesResponse,
   TargetedDisbursementRunResponse,
+  PayChanguAccountBalanceHealth,
 } from './types';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 
@@ -727,6 +728,13 @@ export async function getDriverFinancialPositions(params?: {
   const response = await api.get<DriverFinancialPositionCandidatesResponse>(
     '/admin/finances/drivers/financial-positions',
     { params },
+  );
+  return response.data;
+}
+
+export async function getPayChanguAccountBalanceHealth(): Promise<PayChanguAccountBalanceHealth> {
+  const response = await api.get<PayChanguAccountBalanceHealth>(
+    '/admin/finances/paychangu-account-balance',
   );
   return response.data;
 }
