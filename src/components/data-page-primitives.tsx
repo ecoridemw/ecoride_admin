@@ -24,6 +24,10 @@ export function MetricsGrid({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
 }
 
+export function MetricsGridFive({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">{children}</div>;
+}
+
 export function MetricCard({ label, value, note }: { label: string; value: ReactNode; note?: string; icon?: ReactNode }) {
   return (
     <div className="rounded-lg border border-border bg-card p-4 shadow-sm">

@@ -38,7 +38,7 @@ import {
   DataPagination,
   LongPressTableRow,
   MetricCard,
-  MetricsGrid,
+  // MetricsGridFive,
   ResponsiveDataSurface,
   RowActionsMenu,
   ScrollableTabNav,
@@ -50,6 +50,7 @@ import {
   TargetedDisbursementDialog,
   type ScrollableTabNavItem,
 } from '.';
+import { MetricsGridFive } from './data-page-primitives';
 
 type WorkspaceTab = 'disbursements' | 'positions' | 'batches' | 'manual';
 type PositionView = 'owed' | 'owing';
@@ -457,7 +458,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
 
   return (
     <div className="space-y-4">
-      <MetricsGrid>
+      <MetricsGridFive>
         <MetricCard
           label="Disbursement records"
           value={(payoutsQuery.data?.totalCount ?? 0).toLocaleString()}
@@ -493,7 +494,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
           }
           note={
             payChanguBalance
-              ? `${payChanguBalance.message} Mature today: ${formatMoney(payChanguBalance.matureDriverBalancesMwk)}`
+              ? `Mature today: ${formatMoney(payChanguBalance.matureDriverBalancesMwk)}`
               : 'Checking provider wallet against mature driver balances.'
           }
         />
@@ -502,7 +503,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
           value={pendingImports.toLocaleString()}
           note="Previewed or awaiting approval"
         />
-      </MetricsGrid>
+      </MetricsGridFive>
 
       <DataCard>
         <DataCardHeader>
