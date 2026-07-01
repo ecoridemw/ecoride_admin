@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { PageHeader, TargetedDisbursementDialog } from '../components';
@@ -171,6 +171,7 @@ export default function DriverDetailPage() {
   };
   const [isEditing, setIsEditing] = useState(false);
   const [showAddVehicle, setShowAddVehicle] = useState(false);
+  const [hasVehicleDraft, setHasVehicleDraft] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [error, setError] = useState('');
@@ -185,6 +186,11 @@ export default function DriverDetailPage() {
     queryFn: () => getDriver(id!),
     enabled: !!id,
   });
+
+  useEffect(() => {
+    if (!id) return;
+    setHasVehicleDraft(Boolean(readAddVehicleDraft(id)));
+  }, [id, showAddVehicle]);
 
   const activityQuery = useQuery({
     queryKey: ['driverActivity', id, activityPage],
@@ -954,7 +960,7 @@ export default function DriverDetailPage() {
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-semibold text-gray-900">Vehicles</h2>
           <button onClick={() => setShowAddVehicle(true)} className="btn-secondary text-xs">
-            + Add Vehicle
+            {hasVehicleDraft ? 'Continue Vehicle Draft' : '+ Add Vehicle'}
           </button>
         </div>
 
@@ -978,9 +984,13 @@ export default function DriverDetailPage() {
         {showAddVehicle && (
           <AddVehicleModal
             driverId={driver.id}
-            onClose={() => setShowAddVehicle(false)}
+            onClose={() => {
+              setShowAddVehicle(false);
+              setHasVehicleDraft(Boolean(readAddVehicleDraft(driver.id)));
+            }}
             onSuccess={() => {
               setShowAddVehicle(false);
+              setHasVehicleDraft(false);
               queryClient.invalidateQueries({ queryKey: ['driver', id] });
             }}
           />
@@ -1326,9 +1336,20 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
   );
 }
 
-// Add Vehicle Modal
-function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; onClose: () => void; onSuccess: () => void }) {
-  const [form, setForm] = useState<VehicleRequest>({
+const ADD_VEHICLE_DRAFT_VERSION = 1;
+
+type AddVehicleDraft = {
+  version: number;
+  form: VehicleRequest;
+  selectedMake: string;
+  includeComplianceDocs: boolean;
+  cofData: VehicleDocumentRequest;
+  insuranceData: VehicleDocumentRequest;
+  savedAt: string;
+};
+
+function createEmptyVehicleForm(): VehicleRequest {
+  return {
     make: '',
     model: '',
     year: new Date().getFullYear(),
@@ -1337,23 +1358,167 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
     licensePlateColor: 'blackyellow',
     vehicleType: 'sedan',
     capacity: 4,
-  });
-  const [error, setError] = useState('');
-  const [includeComplianceDocs, setIncludeComplianceDocs] = useState(false);
-  const [selectedMake, setSelectedMake] = useState('');
-  const [cofData, setCofData] = useState<VehicleDocumentRequest>({
+  };
+}
+
+function createEmptyCofData(): VehicleDocumentRequest {
+  return {
     documentType: 'cof',
     cofNumber: '',
     cofExpiryDate: '',
     cofPictureUrl: '',
-  });
-  const [insuranceData, setInsuranceData] = useState<VehicleDocumentRequest>({
+  };
+}
+
+function createEmptyInsuranceData(): VehicleDocumentRequest {
+  return {
     documentType: 'insurance',
     insuranceNumber: '',
     insuranceProvider: '',
     insuranceExpiryDate: '',
     insurancePictureUrl: '',
-  });
+  };
+}
+
+function getAddVehicleDraftKey(driverId: string) {
+  return `ecoride_admin:add_vehicle_draft:${driverId}`;
+}
+
+function isLicensePlateColor(value: unknown): value is VehicleRequest['licensePlateColor'] {
+  return LICENSE_PLATE_COLOR_OPTIONS.some((option) => option.value === value);
+}
+
+function isVehicleType(value: unknown): value is VehicleRequest['vehicleType'] {
+  return VEHICLE_TYPE_OPTIONS.some((option) => option.value === value);
+}
+
+function normalizeVehicleDraftForm(raw: unknown): VehicleRequest {
+  const defaults = createEmptyVehicleForm();
+  if (!raw || typeof raw !== 'object') return defaults;
+
+  const source = raw as Partial<VehicleRequest>;
+  const parsedYear = Number(source.year);
+  const parsedCapacity = Number(source.capacity);
+
+  return {
+    make: typeof source.make === 'string' ? source.make : defaults.make,
+    model: typeof source.model === 'string' ? source.model : defaults.model,
+    year: Number.isFinite(parsedYear) ? parsedYear : defaults.year,
+    color: typeof source.color === 'string' ? source.color : defaults.color,
+    licensePlate: typeof source.licensePlate === 'string' ? source.licensePlate : defaults.licensePlate,
+    licensePlateColor: isLicensePlateColor(source.licensePlateColor) ? source.licensePlateColor : defaults.licensePlateColor,
+    vehicleType: isVehicleType(source.vehicleType) ? source.vehicleType : defaults.vehicleType,
+    capacity: Number.isFinite(parsedCapacity) ? parsedCapacity : defaults.capacity,
+  };
+}
+
+function normalizeCofDraftData(raw: unknown): VehicleDocumentRequest {
+  const defaults = createEmptyCofData();
+  if (!raw || typeof raw !== 'object') return defaults;
+
+  const source = raw as Partial<VehicleDocumentRequest>;
+  return {
+    documentType: 'cof',
+    cofNumber: typeof source.cofNumber === 'string' ? source.cofNumber : defaults.cofNumber,
+    cofExpiryDate: typeof source.cofExpiryDate === 'string' ? source.cofExpiryDate : defaults.cofExpiryDate,
+    cofPictureUrl: typeof source.cofPictureUrl === 'string' ? source.cofPictureUrl : defaults.cofPictureUrl,
+  };
+}
+
+function normalizeInsuranceDraftData(raw: unknown): VehicleDocumentRequest {
+  const defaults = createEmptyInsuranceData();
+  if (!raw || typeof raw !== 'object') return defaults;
+
+  const source = raw as Partial<VehicleDocumentRequest>;
+  return {
+    documentType: 'insurance',
+    insuranceNumber: typeof source.insuranceNumber === 'string' ? source.insuranceNumber : defaults.insuranceNumber,
+    insuranceProvider: typeof source.insuranceProvider === 'string' ? source.insuranceProvider : defaults.insuranceProvider,
+    insuranceExpiryDate: typeof source.insuranceExpiryDate === 'string' ? source.insuranceExpiryDate : defaults.insuranceExpiryDate,
+    insurancePictureUrl: typeof source.insurancePictureUrl === 'string' ? source.insurancePictureUrl : defaults.insurancePictureUrl,
+  };
+}
+
+function hasAddVehicleDraftContent(draft: Pick<AddVehicleDraft, 'form' | 'cofData' | 'insuranceData'>) {
+  const { form, cofData, insuranceData } = draft;
+  return Boolean(
+    form.make ||
+      form.model ||
+      form.color ||
+      form.licensePlate ||
+      cofData.cofNumber ||
+      cofData.cofExpiryDate ||
+      insuranceData.insuranceNumber ||
+      insuranceData.insuranceProvider ||
+      insuranceData.insuranceExpiryDate
+  );
+}
+
+function readAddVehicleDraft(driverId: string): AddVehicleDraft | null {
+  if (typeof window === 'undefined') return null;
+
+  try {
+    const raw = window.localStorage.getItem(getAddVehicleDraftKey(driverId));
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw) as Partial<AddVehicleDraft>;
+    const form = normalizeVehicleDraftForm(parsed.form);
+    const cofData = normalizeCofDraftData(parsed.cofData);
+    const insuranceData = normalizeInsuranceDraftData(parsed.insuranceData);
+    const selectedMake = typeof parsed.selectedMake === 'string' ? parsed.selectedMake : form.make;
+
+    return {
+      version: ADD_VEHICLE_DRAFT_VERSION,
+      form,
+      selectedMake,
+      includeComplianceDocs: Boolean(parsed.includeComplianceDocs),
+      cofData,
+      insuranceData,
+      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeAddVehicleDraft(driverId: string, draft: Omit<AddVehicleDraft, 'version' | 'savedAt'>) {
+  if (typeof window === 'undefined') return false;
+
+  try {
+    window.localStorage.setItem(
+      getAddVehicleDraftKey(driverId),
+      JSON.stringify({
+        ...draft,
+        version: ADD_VEHICLE_DRAFT_VERSION,
+        savedAt: new Date().toISOString(),
+      })
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function removeAddVehicleDraft(driverId: string) {
+  if (typeof window === 'undefined') return;
+
+  try {
+    window.localStorage.removeItem(getAddVehicleDraftKey(driverId));
+  } catch {
+    // Ignore local storage failures.
+  }
+}
+
+// Add Vehicle Modal
+function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; onClose: () => void; onSuccess: () => void }) {
+  const initialDraft = useMemo(() => readAddVehicleDraft(driverId), [driverId]);
+  const [form, setForm] = useState<VehicleRequest>(() => initialDraft?.form ?? createEmptyVehicleForm());
+  const [error, setError] = useState('');
+  const [draftStatus, setDraftStatus] = useState(initialDraft ? 'Draft restored' : '');
+  const [includeComplianceDocs, setIncludeComplianceDocs] = useState(() => initialDraft?.includeComplianceDocs ?? false);
+  const [selectedMake, setSelectedMake] = useState(() => initialDraft?.selectedMake ?? initialDraft?.form.make ?? '');
+  const [cofData, setCofData] = useState<VehicleDocumentRequest>(() => initialDraft?.cofData ?? createEmptyCofData());
+  const [insuranceData, setInsuranceData] = useState<VehicleDocumentRequest>(() => initialDraft?.insuranceData ?? createEmptyInsuranceData());
   const [cofFile, setCofFile] = useState<File | null>(null);
   const [insuranceFile, setInsuranceFile] = useState<File | null>(null);
   const [cofUploadError, setCofUploadError] = useState('');
@@ -1398,6 +1563,67 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
   const vehicleTypeLabel = VEHICLE_TYPE_OPTIONS.find((option) => option.value === form.vehicleType)?.label ?? 'Sedan';
   const capacityLabel = PASSENGER_CAPACITY_OPTIONS.find((option) => option.value === String(form.capacity))?.label ?? '4 passengers';
   const insuranceProviderLabel = insuranceProviderOptions.find((option) => option.value === (insuranceData.insuranceProvider || ''))?.label ?? 'Select Provider';
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const draft = {
+        form,
+        selectedMake,
+        includeComplianceDocs,
+        cofData,
+        insuranceData,
+      };
+
+      if (hasAddVehicleDraftContent(draft)) {
+        writeAddVehicleDraft(driverId, draft);
+      } else {
+        removeAddVehicleDraft(driverId);
+      }
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [cofData, driverId, form, includeComplianceDocs, insuranceData, selectedMake]);
+
+  const persistDraftNow = () => {
+    const draft = {
+      form,
+      selectedMake,
+      includeComplianceDocs,
+      cofData,
+      insuranceData,
+    };
+
+    if (!hasAddVehicleDraftContent(draft)) {
+      removeAddVehicleDraft(driverId);
+      setDraftStatus('Nothing to save');
+      return;
+    }
+
+    const saved = writeAddVehicleDraft(driverId, draft);
+    setDraftStatus(saved ? 'Draft saved' : 'Draft could not be saved');
+  };
+
+  const clearDraft = () => {
+    removeAddVehicleDraft(driverId);
+    setForm(createEmptyVehicleForm());
+    setSelectedMake('');
+    setIncludeComplianceDocs(false);
+    setCofData(createEmptyCofData());
+    setInsuranceData(createEmptyInsuranceData());
+    setCofFile(null);
+    setInsuranceFile(null);
+    setCofUploadError('');
+    setInsuranceUploadError('');
+    setError('');
+    setDraftStatus('Draft cleared');
+    if (cofInputRef.current) cofInputRef.current.value = '';
+    if (insuranceInputRef.current) insuranceInputRef.current.value = '';
+  };
+
+  const handleClose = () => {
+    persistDraftNow();
+    onClose();
+  };
 
   const validateAndSetFile = (
     file: File | undefined,
@@ -1513,6 +1739,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
       return { vehicle, uploadFailures };
     },
     onSuccess: ({ uploadFailures }) => {
+      removeAddVehicleDraft(driverId);
       if (uploadFailures.length > 0) {
         window.alert(
           `Vehicle added, but some compliance uploads failed. You can retry from the vehicle section.\n\n- ${uploadFailures.join(
@@ -1576,11 +1803,22 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={handleClose}>
       <div className="mx-4 max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
-        <div className="mb-4">
-          <h3 className="text-base font-semibold text-gray-900">Add Vehicle</h3>
-          <p className="text-xs text-gray-600">Capture vehicle information and optionally upload compliance documents now.</p>
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="text-base font-semibold text-gray-900">Add Vehicle</h3>
+            <p className="text-xs text-gray-600">Capture vehicle information and optionally upload compliance documents now.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {draftStatus ? <span className="text-xs text-gray-500">{draftStatus}</span> : null}
+            <button type="button" onClick={persistDraftNow} className="btn-secondary text-xs">
+              Save draft
+            </button>
+            <button type="button" onClick={clearDraft} className="btn-secondary text-xs">
+              Clear draft
+            </button>
+          </div>
         </div>
 
         {error ? (
@@ -1872,7 +2110,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="btn-secondary">
+            <button type="button" onClick={handleClose} className="btn-secondary">
               Cancel
             </button>
             <button type="submit" className="btn-primary" disabled={mutation.isPending}>

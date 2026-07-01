@@ -1,24 +1,5 @@
-// Vehicle catalog loader for local JSON files
-// This provides offline-first vehicle makes/models from the car_makes folder
-
-import BMWData from '../car_makes/BMW.json';
-import AudiData from '../car_makes/Audi.json';
-import FordData from '../car_makes/Ford.json';
-import GWMData from '../car_makes/GWM.json';
-import HavalData from '../car_makes/Haval.json';
-import HondaData from '../car_makes/Honda.json';
-import HyundaiData from '../car_makes/Hyundai.json';
-import KiaData from '../car_makes/Kia.json';
-import MazdaData from '../car_makes/Mazda.json';
-import MercedesBenzData from '../car_makes/Mercedes-Benz.json';
-import MitsubishiData from '../car_makes/Mitsubishi.json';
-import OmodaData from '../car_makes/Omoda.json';
-import PeugeotData from '../car_makes/Peugeot.json';
-import RenaultData from '../car_makes/Renault.json';
-import SuzukiData from '../car_makes/Suzuki.json';
-import ToyotaData from '../car_makes/Toyota.json';
-import VolvoData from '../car_makes/Volvo.json';
-import VWData from '../car_makes/VW.json';
+// Vehicle catalog loader for local JSON files.
+// This provides offline-first vehicle makes/models from every file in car_makes.
 
 export interface VehicleSpec {
   VehicleType: string;
@@ -40,26 +21,18 @@ export interface VehicleModel {
 type VehicleModelData = Record<string, VehicleSpec>;
 
 // Map of make ID to model data
-const makesData: Record<string, VehicleModelData> = {
-  'Audi': AudiData,
-  'BMW': BMWData,
-  'Ford': FordData,
-  'GWM': GWMData,
-  'Haval': HavalData,
-  'Honda': HondaData,
-  'Hyundai': HyundaiData,
-  'Kia': KiaData,
-  'Mazda': MazdaData,
-  'Mercedes-Benz': MercedesBenzData,
-  'Mitsubishi': MitsubishiData,
-  'Omoda': OmodaData,
-  'Peugeot': PeugeotData,
-  'Renault': RenaultData,
-  'Suzuki': SuzukiData,
-  'Toyota': ToyotaData,
-  'Volvo': VolvoData,
-  'VW': VWData,
-};
+const carMakeModules = import.meta.glob<VehicleModelData>('../car_makes/*.json', {
+  eager: true,
+  import: 'default',
+});
+
+const makesData: Record<string, VehicleModelData> = Object.fromEntries(
+  Object.entries(carMakeModules).map(([path, data]) => {
+    const fileName = path.split('/').pop() ?? '';
+    const makeName = fileName.replace(/\.json$/i, '');
+    return [makeName, data];
+  })
+);
 
 /**
  * Get all available car makes

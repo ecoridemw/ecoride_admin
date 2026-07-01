@@ -11,6 +11,7 @@
     "Nissan Patrol": { "VehicleType": "suv", "Capacity": 7 },
     "Nissan AD Van": { "VehicleType": "wagon", "Capacity": 5 },
     "Nissan Roox": { "VehicleType": "compact", "Capacity": 4 },
+    "Nissan Otti": { "VehicleType": "compact", "Capacity": 4 },
     "Nissan Sakura": { "VehicleType": "compact", "Capacity": 4 },
     "Nissan Qashqai": { "VehicleType": "suv", "Capacity": 5 },
     "Nissan Juke": { "VehicleType": "suv", "Capacity": 5 },
