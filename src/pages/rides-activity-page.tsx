@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
@@ -151,14 +151,6 @@ function DetailSection({ title, children }: { title: string; children: ReactNode
 }
 
 function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
-  const routeSnapshot = ride.routeSnapshotUrl ? (
-    <a href={ride.routeSnapshotUrl} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">
-      Open snapshot
-    </a>
-  ) : (
-    '—'
-  );
-
   return (
     <div className="space-y-5 rounded-md border border-border bg-background/80 p-4">
       <DetailSection title="Identity">
@@ -182,6 +174,24 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
       </DetailSection>
 
       <DetailSection title="Route">
+        {ride.routeSnapshotUrl ? (
+          <div className="sm:col-span-2 xl:col-span-3">
+            <a
+              href={ride.routeSnapshotUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="block max-w-sm overflow-hidden rounded-md border border-border bg-muted"
+              aria-label="Open route snapshot"
+            >
+              <img
+                src={ride.routeSnapshotUrl}
+                alt="Ride route snapshot"
+                className="aspect-square w-full object-cover"
+                loading="lazy"
+              />
+            </a>
+          </div>
+        ) : null}
         <DetailItem label="Pickup Label" value={ride.pickupLabel || '—'} />
         <DetailItem label="Pickup Address" value={ride.pickupAddress || '—'} />
         <DetailItem label="Pickup Coordinates" value={formatCoordinates(ride.originLatitude, ride.originLongitude)} mono />
@@ -192,7 +202,6 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
         <DetailItem label="Actual Distance" value={formatDistance(ride.actualDistanceMeters)} />
         <DetailItem label="Estimated Duration" value={formatDuration(ride.estimatedDurationSeconds)} />
         <DetailItem label="Actual Duration" value={formatDuration(ride.actualDurationSeconds)} />
-        <DetailItem label="Route Snapshot" value={routeSnapshot} />
       </DetailSection>
 
       <DetailSection title="Payment And Fare">
@@ -239,6 +248,7 @@ export default function RidesActivityPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [dateRange, setDateRange] = useState(getInitialDateRange);
   const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
+  const [didAutoExpandInitialRide, setDidAutoExpandInitialRide] = useState(false);
   const statusMenu = useDropdownMenu();
 
   const fromUtc = useMemo(() => toIsoFromDatetimeLocal(dateRange.start), [dateRange.start]);
@@ -285,6 +295,12 @@ export default function RidesActivityPage() {
       );
     });
   }, [normalizedSearchTerm, rides]);
+
+  useEffect(() => {
+    if (didAutoExpandInitialRide || displayedRides.length === 0) return;
+    setExpandedRideId(displayedRides[0].id);
+    setDidAutoExpandInitialRide(true);
+  }, [didAutoExpandInitialRide, displayedRides]);
 
   return (
     <div className="space-y-4">
