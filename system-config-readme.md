@@ -4,9 +4,10 @@ This guide explains how to manage **system configurations** and **pricing rules*
 
 ## Accessing the System Configs Page
 
-Navigate to: **https://ecoride-admin.computemore.com/system-configs**
+Navigate to: **<https://ecoride-admin.computemore.com/system-configs>**
 
 The page has two tabs:
+
 - **General Settings** — Key-value system configurations
 - **Pricing Rules** — Ride fare parameters (base fare, per-km rate, etc.)
 
@@ -83,7 +84,7 @@ For **Luxury rides**, the base fare, distance fare, and time fare all get an ext
 ### Pricing Rule Fields
 
 | Field | Description | Example |
-|---|---|---|
+| --- | --- | --- |
 | **Ride Type** | Which ride tier this rule applies to | `Ecoride Fast` or `Ecoride Luxury` |
 | **Base Fare** | Fixed fee charged per ride (MWK) | `1500` |
 | **Per Km Rate** | Amount charged per kilometre (MWK) | `750` |
@@ -149,7 +150,7 @@ Toggle the **Active** checkbox off. The system will fall back to the next most r
 ### System Configurations
 
 | Method | Endpoint | Description |
-|---|---|---|
+| --- | --- | --- |
 | `GET` | `/api/admin/system-configurations` | List all configs |
 | `GET` | `/api/admin/system-configurations/{key}` | Get config by key |
 | `POST` | `/api/admin/system-configurations` | Create config |
@@ -159,7 +160,7 @@ Toggle the **Active** checkbox off. The system will fall back to the next most r
 ### Pricing Rules
 
 | Method | Endpoint | Description |
-|---|---|---|
+| --- | --- | --- |
 | `GET` | `/api/admin/pricing-rules` | List all pricing rules |
 | `GET` | `/api/admin/pricing-rules/{id}` | Get rule by ID |
 | `POST` | `/api/admin/pricing-rules` | Create pricing rule |
@@ -197,6 +198,7 @@ The backend (`PricingService.cs`) selects the active pricing rule with this logi
 5. Pick the **most recently effective** rule (latest `effectiveFrom`)
 
 This means:
+
 - Creating a rule with a future `effectiveFrom` date will auto-activate it on that date
 - Setting `effectiveUntil` to a past date effectively expires the rule
 - The newest active rule always takes priority
@@ -206,7 +208,7 @@ This means:
 ## Quick Reference: Common Tasks
 
 | Task | Steps |
-|---|---|
+| --- | --- |
 | **Raise prices by 10%** | Edit active rule → multiply Base Fare, Per Km, Per Min by 1.1 |
 | **Enable surge pricing** | Edit active rule → set Surge Multiplier to 1.5 (or desired) |
 | **Disable surge pricing** | Edit active rule → set Surge Multiplier back to 1.0 |

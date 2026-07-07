@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document defines the visual and interaction standards for the Ecoride Admin Portal, transitioning the interface to a modern, high-density, shadcn/ui-inspired aesthetic. 
+This document defines the visual and interaction standards for the Ecoride Admin Portal, transitioning the interface to a modern, high-density, shadcn/ui-inspired aesthetic.
 
 The goal is "Operational Fullness": every page must feel complete, utilizing composite layouts (summary cards, charts, and tables) rather than isolated, monolithic components.
 
@@ -29,6 +29,7 @@ Remove legacy heavy gradients (e.g., the maroon sidebar). Use a clean, light/dar
 #### 1.3 Reusable Primitives
 
 Rely heavily on standard shadcn/ui layouts:
+
 - `Card`, `CardHeader`, `CardTitle`, `CardContent` for all surface boundaries.
 - `Table`, `TableHeader`, `TableRow`, `TableHead`, `TableCell` for data grids.
 - `DropdownMenu` for row-level actions (the `...` menu) instead of exposed icon clusters.
@@ -47,7 +48,7 @@ Move away from hardcoded hex values in component classes. Map everything to CSS 
 - `--card-foreground`: `222.2 47.4% 11.2%` / `213 31% 91%`
 - `--border`: `214.3 31.8% 91.4%` / `216 34% 17%`
 - `--muted`: `210 40% 96.1%` / `223 47% 11%`
-- `--primary` (Ecoride Teal): `172 56% 39%` 
+- `--primary` (Ecoride Teal): `172 56% 39%`
 - `--destructive` (Ecoride Red): `0 84% 60%`
 
 ### 2.2 Radius & Elevation
@@ -58,11 +59,11 @@ Move away from hardcoded hex values in component classes. Map everything to CSS 
 ### 2.3 Icons
 
 - Absolutely no more custom svg. Only Mui icons
-  - Extend the icons barrels 
+  - Extend the icons barrels
   - Forenav buttons, icons in the buttons must be fontSize 16
   - For icons used in data, fontsize 16 as well.
   
-### Refactoring our current buttons, selctiors, search bars and all other toggable/interactive components 
+### Refactoring our current buttons, selctiors, search bars and all other toggable/interactive components
 
 - Use shadcn/ui primitives and patterns is also part of this token standardization, but the details of that will be worked out in the implementation phase with the frontend engineer.
 
@@ -91,7 +92,9 @@ Move away from hardcoded hex values in component classes. Map everything to CSS 
 - only this to change is the Shacdn/ui styling of the sidebar buttons - we will keep the same icons and the same structure but we will restyle them to match the shadcn/ui design system - this means removing any custom css classes and replacing them with standard shadcn/ui button styles, and ensuring that active states and hover states are consistent with the new design tokens.
 
 ### 4.2 Page Layout Structure
+
 :
+
 1. **Page Header:** Title and global date/status filters.
 2. **Metrics Grid:** A `grid-cols-1 md:grid-cols-3 lg:grid-cols-4` layout of `Card` components summarizing the data below.
 3. **Data Surface:** The main `Card` containing the filter bar, data table, and pagination footer.

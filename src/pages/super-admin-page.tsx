@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { getAdminUsers } from '../api';
+import { createPortal } from 'react-dom';
+import { getAdminUsers, updateAdminUser } from '../api';
 import {
   ContactCell,
   DataCard,
   DataCardHeader,
+  LongPressTableRow,
   PageHeader,
   ResponsiveDataSurface,
+  RowActionsMenu,
   SelectorMenu,
   StandardHeadCell,
   StandardTable,
@@ -16,7 +19,7 @@ import {
 } from '../components';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
-import type { AdminUserSummary, ListAdminUsersQuery } from '../types';
+import type { AdminApprovalPrivileges, AdminUserSummary, ListAdminUsersQuery } from '../types';
 import { hasAdminTier } from '../utils/admin-access';
 import { EcorideAddIcon, EcorideSearchIcon } from '@/icons-barrel';
 
@@ -75,9 +78,26 @@ function getInitials(user: AdminUserSummary) {
   return `${firstInitial}${lastInitial}`.trim() || fallback.toUpperCase();
 }
 
+function hasAdminRole(user: AdminUserSummary, role: AdminUserSummary['adminRole']) {
+  return user.adminRole === role || user.adminRoles?.includes(role) === true;
+}
+
+function getApprovalPrivilegeLabels(user: AdminUserSummary) {
+  const privileges = user.approvalPrivileges;
+  const labels = [
+    privileges?.canApproveDriverRequests ? 'Driver approvals' : null,
+    privileges?.canApproveVehicleRequests ? 'Vehicle requests' : null,
+    privileges?.canApproveDocumentRequests ? 'Document requests' : null,
+  ].filter(Boolean);
+
+  return labels.length > 0 ? labels : ['No delegated approvals'];
+}
+
 export default function SuperAdminPage() {
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [query, setQuery] = useState<ListAdminUsersQuery>({
     page: 1,
     pageSize: 10,
@@ -85,19 +105,36 @@ export default function SuperAdminPage() {
     sortOrder: 'desc',
   });
   const [searchInput, setSearchInput] = useState('');
+  const [selectedAdminUser, setSelectedAdminUser] = useState<AdminUserSummary | null>(null);
+  const [editingAdminUser, setEditingAdminUser] = useState<AdminUserSummary | null>(null);
+  const [openActionsAdminId, setOpenActionsAdminId] = useState<string | null>(null);
+  const [privilegeForm, setPrivilegeForm] = useState<AdminApprovalPrivileges>({
+    canApproveDriverRequests: false,
+    canApproveVehicleRequests: false,
+    canApproveDocumentRequests: false,
+  });
   const adminRoleMenu = useDropdownMenu();
+  const adminUsersQueryKey = ['adminUsers', query] as const;
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['adminUsers', query],
+    queryKey: adminUsersQueryKey,
     queryFn: () => getAdminUsers(query),
     enabled: isSuperAdmin,
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Parameters<typeof updateAdminUser>[1] }) => updateAdminUser(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
+      setSelectedAdminUser(null);
+      setEditingAdminUser(null);
+      setOpenActionsAdminId(null);
+    },
   });
 
   if (!isSuperAdmin) {
     return <Navigate to="/" replace />;
   }
-
-  const navigate = useNavigate();
 
   const adminRoleFilterLabel = adminRoleFilterOptions.find((option) => option.value === (query.adminRole ?? ''))?.label ?? 'All admin tiers';
 
@@ -118,6 +155,49 @@ export default function SuperAdminPage() {
     }));
   };
 
+  const canManageAdminUser = (adminUser: AdminUserSummary) => adminUser.id !== user?.id;
+
+  const openPrivilegeEditor = (adminUser: AdminUserSummary) => {
+    setEditingAdminUser(adminUser);
+    setSelectedAdminUser(null);
+    setPrivilegeForm({
+      canApproveDriverRequests: adminUser.approvalPrivileges?.canApproveDriverRequests ?? false,
+      canApproveVehicleRequests: adminUser.approvalPrivileges?.canApproveVehicleRequests ?? false,
+      canApproveDocumentRequests: adminUser.approvalPrivileges?.canApproveDocumentRequests ?? false,
+    });
+  };
+
+  const elevateToSuperAdmin = (adminUser: AdminUserSummary) => {
+    if (!canManageAdminUser(adminUser)) return;
+    if (!window.confirm(`Elevate ${adminUser.fullName || adminUser.email} to super admin?`)) return;
+    updateMutation.mutate({ id: adminUser.id, data: { adminRole: 'super_admin' } });
+  };
+
+  const saveApprovalPrivileges = () => {
+    if (!editingAdminUser) return;
+    updateMutation.mutate({
+      id: editingAdminUser.id,
+      data: { approvalPrivileges: privilegeForm },
+    });
+  };
+
+  const getAdminActions = (adminUser: AdminUserSummary) => [
+    {
+      label: 'View Details',
+      onSelect: () => setSelectedAdminUser(adminUser),
+    },
+    {
+      label: 'Edit Privileges',
+      disabled: !canManageAdminUser(adminUser) || updateMutation.isPending,
+      onSelect: () => openPrivilegeEditor(adminUser),
+    },
+    {
+      label: hasAdminRole(adminUser, 'super_admin') ? 'Already Super Admin' : 'Elevate to Super Admin',
+      disabled: !canManageAdminUser(adminUser) || hasAdminRole(adminUser, 'super_admin') || updateMutation.isPending,
+      onSelect: () => elevateToSuperAdmin(adminUser),
+    },
+  ];
+
   if (error) {
     return (
       <div className="bg-red-50 border border-red-200 p-4">
@@ -132,7 +212,7 @@ export default function SuperAdminPage() {
       <div className="mb-4">
         <PageHeader
           title="Super Admin"
-          subtitle="Review super admins, admins, fleet managers, and corporate admins. This directory is read-only for now."
+          subtitle="Review admin accounts, inspect details, and manage delegated approval privileges."
         />
       </div>
 
@@ -191,7 +271,11 @@ export default function SuperAdminPage() {
         <>
           <ResponsiveDataSurface
             mobile={data?.users.map((adminUser) => (
-              <div key={adminUser.id} className="admin-mobile-data-card">
+              <div
+                key={adminUser.id}
+                className="admin-mobile-data-card cursor-pointer"
+                onClick={() => setSelectedAdminUser(adminUser)}
+              >
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
                     {adminUser.profilePictureUrl ? (
@@ -201,9 +285,18 @@ export default function SuperAdminPage() {
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-medium text-gray-900">{adminUser.fullName || adminUser.email}</p>
-                      <span className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}>{getAdminRoleLabel(adminUser.adminRole)}</span>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="truncate text-sm font-medium text-gray-900">{adminUser.fullName || adminUser.email}</p>
+                          <span className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}>{getAdminRoleLabel(adminUser.adminRole)}</span>
+                        </div>
+                      </div>
+                      <RowActionsMenu
+                        open={openActionsAdminId === adminUser.id}
+                        onOpenChange={(open) => setOpenActionsAdminId((current) => (open ? adminUser.id : current === adminUser.id ? null : current))}
+                        items={getAdminActions(adminUser)}
+                      />
                     </div>
                     <ContactCell
                       email={adminUser.email}
@@ -213,6 +306,7 @@ export default function SuperAdminPage() {
                       fallbackText="-"
                     />
                     <p className="mt-2 text-xs text-gray-600">{getScopeLabel(adminUser)}</p>
+                    <p className="mt-2 text-xs text-gray-500">{getApprovalPrivilegeLabels(adminUser).join(', ')}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                       <span className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}>
                         {adminUser.isActive ? 'Active' : 'Inactive'}
@@ -231,13 +325,20 @@ export default function SuperAdminPage() {
                       <StandardHeadCell className="w-[340px]">Admin User</StandardHeadCell>
                       <StandardHeadCell className="w-[160px]">Tier</StandardHeadCell>
                       <StandardHeadCell className="w-[220px]">Scope</StandardHeadCell>
+                      <StandardHeadCell className="w-[220px]">Approval Privileges</StandardHeadCell>
                       <StandardHeadCell className="w-[130px]">Status</StandardHeadCell>
                       <StandardHeadCell className="w-[190px]">Created</StandardHeadCell>
+                      <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                     {data?.users.map((adminUser) => (
-                      <tr key={adminUser.id} className="hover:bg-gray-50">
+                      <LongPressTableRow
+                        key={adminUser.id}
+                        className="cursor-pointer hover:bg-gray-50"
+                        onClick={() => setSelectedAdminUser(adminUser)}
+                        onLongPress={() => setOpenActionsAdminId(adminUser.id)}
+                      >
                         <td className="px-4 py-2 whitespace-nowrap">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center overflow-hidden">
@@ -263,13 +364,22 @@ export default function SuperAdminPage() {
                           <span className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}>{getAdminRoleLabel(adminUser.adminRole)}</span>
                         </td>
                         <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-600">{getScopeLabel(adminUser)}</td>
+                        <td className="px-4 py-2 text-xs text-gray-600">{getApprovalPrivilegeLabels(adminUser).join(', ')}</td>
                         <td className="px-4 py-2 whitespace-nowrap">
                           <span className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}>
                             {adminUser.isActive ? 'Active' : 'Inactive'}
                           </span>
                         </td>
                         <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-500">{adminUser.createdAtSAST}</td>
-                      </tr>
+                        <td className="sticky-actions-cell px-4 py-2 text-right">
+                          <RowActionsMenu
+                            open={openActionsAdminId === adminUser.id}
+                            onOpenChange={(open) => setOpenActionsAdminId((current) => (open ? adminUser.id : current === adminUser.id ? null : current))}
+                            items={getAdminActions(adminUser)}
+                            triggerClassName="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                          />
+                        </td>
+                      </LongPressTableRow>
                     ))}
                   </tbody>
                 </StandardTable>
@@ -320,6 +430,147 @@ export default function SuperAdminPage() {
         </>
       )}
       </DataCard>
+
+      {selectedAdminUser && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedAdminUser(null)}
+        >
+          <div
+            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Admin Details</p>
+                <h3 className="text-xl font-semibold text-gray-900">{selectedAdminUser.fullName || selectedAdminUser.email}</h3>
+                <p className="text-xs text-gray-600">{selectedAdminUser.email}{selectedAdminUser.phone ? ` - ${selectedAdminUser.phone}` : ''}</p>
+              </div>
+              <button type="button" onClick={() => setSelectedAdminUser(null)} className="btn-secondary text-xs">
+                Close
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <DetailTile label="Tier" value={getAdminRoleLabel(selectedAdminUser.adminRole)} />
+              <DetailTile label="Status" value={selectedAdminUser.isActive ? 'Active' : 'Inactive'} />
+              <DetailTile label="Scope" value={getScopeLabel(selectedAdminUser)} />
+              <DetailTile label="Created" value={selectedAdminUser.createdAtSAST} />
+            </div>
+
+            <div className="mt-4 rounded-lg border border-border bg-gray-50 p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Approval Privileges</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {getApprovalPrivilegeLabels(selectedAdminUser).map((label) => (
+                  <span key={label} className="badge badge-blue">{label}</span>
+                ))}
+              </div>
+            </div>
+
+            {canManageAdminUser(selectedAdminUser) && (
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <button type="button" onClick={() => openPrivilegeEditor(selectedAdminUser)} className="btn-secondary text-xs">
+                  Edit Privileges
+                </button>
+                {!hasAdminRole(selectedAdminUser, 'super_admin') && (
+                  <button type="button" onClick={() => elevateToSuperAdmin(selectedAdminUser)} className="btn-green text-xs">
+                    Elevate to Super Admin
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {editingAdminUser && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setEditingAdminUser(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-xl bg-white p-5 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Edit Approval Privileges</p>
+              <h3 className="text-lg font-semibold text-gray-900">{editingAdminUser.fullName || editingAdminUser.email}</h3>
+              <p className="mt-1 text-xs text-gray-600">Keep this user as an admin while delegating specific review workflows.</p>
+            </div>
+
+            <div className="space-y-3">
+              <PrivilegeCheckbox
+                checked={privilegeForm.canApproveDriverRequests}
+                label="Approve driver registrations"
+                onChange={(checked) => setPrivilegeForm((previous) => ({ ...previous, canApproveDriverRequests: checked }))}
+              />
+              <PrivilegeCheckbox
+                checked={privilegeForm.canApproveVehicleRequests}
+                label="Approve vehicle requests"
+                onChange={(checked) => setPrivilegeForm((previous) => ({ ...previous, canApproveVehicleRequests: checked }))}
+              />
+              <PrivilegeCheckbox
+                checked={privilegeForm.canApproveDocumentRequests}
+                label="Approve vehicle documents"
+                onChange={(checked) => setPrivilegeForm((previous) => ({ ...previous, canApproveDocumentRequests: checked }))}
+              />
+            </div>
+
+            {updateMutation.error && (
+              <p className="mt-3 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+                {(updateMutation.error as Error).message || 'Failed to update admin user.'}
+              </p>
+            )}
+
+            <div className="mt-5 flex gap-3">
+              <button type="button" onClick={() => setEditingAdminUser(null)} className="flex-1 btn-secondary text-xs">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={saveApprovalPrivileges}
+                disabled={updateMutation.isPending}
+                className="flex-1 btn-green text-xs disabled:opacity-50"
+              >
+                {updateMutation.isPending ? 'Saving...' : 'Save Privileges'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
+  );
+}
+
+function DetailTile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-gray-50 p-3">
+      <p className="text-xs text-gray-500">{label}</p>
+      <p className="mt-1 text-sm font-semibold text-gray-900">{value || '-'}</p>
+    </div>
+  );
+}
+
+function PrivilegeCheckbox({
+  checked,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  label: string;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 text-sm text-gray-800 hover:bg-gray-50">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+      />
+      <span>{label}</span>
+    </label>
   );
 }

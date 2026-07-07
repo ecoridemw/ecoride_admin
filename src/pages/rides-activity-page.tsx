@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
@@ -25,8 +25,6 @@ import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { formatMK } from '../utils/formatters';
 import { adminPollingTiers } from '../utils/admin-query';
 import { EcorideSearchIcon } from '@/icons-barrel';
-
-const PAGE_SIZE = 20;
 
 type RideStatusFilter =
   | 'all'
@@ -244,22 +242,22 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
 
 export default function RidesActivityPage() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [status, setStatus] = useState<RideStatusFilter>('completed');
   const [searchTerm, setSearchTerm] = useState('');
   const [dateRange, setDateRange] = useState(getInitialDateRange);
   const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
-  const [didAutoExpandInitialRide, setDidAutoExpandInitialRide] = useState(false);
   const statusMenu = useDropdownMenu();
 
   const fromUtc = useMemo(() => toIsoFromDatetimeLocal(dateRange.start), [dateRange.start]);
   const toUtc = useMemo(() => toIsoFromDatetimeLocal(dateRange.end), [dateRange.end]);
 
   const query = useQuery({
-    queryKey: ['adminRidesActivity', page, status, fromUtc, toUtc],
+    queryKey: ['adminRidesActivity', page, pageSize, status, fromUtc, toUtc],
     queryFn: () =>
       getLiveRides({
         page,
-        pageSize: PAGE_SIZE,
+        pageSize,
         status: status === 'all' ? undefined : status,
         fromUtc,
         toUtc,
@@ -296,12 +294,6 @@ export default function RidesActivityPage() {
     });
   }, [normalizedSearchTerm, rides]);
 
-  useEffect(() => {
-    if (didAutoExpandInitialRide || displayedRides.length === 0) return;
-    setExpandedRideId(displayedRides[0].id);
-    setDidAutoExpandInitialRide(true);
-  }, [didAutoExpandInitialRide, displayedRides]);
-
   return (
     <div className="space-y-4">
       <PageHeader
@@ -328,6 +320,7 @@ export default function RidesActivityPage() {
               onSelect={(value) => {
                 setStatus(value as RideStatusFilter);
                 setPage(1);
+                setExpandedRideId(null);
                 statusMenu.closeMenu();
               }}
               wrapperClassName="w-full"
@@ -341,6 +334,7 @@ export default function RidesActivityPage() {
                 onChange={(event) => {
                   setSearchTerm(event.target.value);
                   setPage(1);
+                  setExpandedRideId(null);
                 }}
                 placeholder="Search rider or driver"
                 className="input-corporate rounded-full"
@@ -355,6 +349,7 @@ export default function RidesActivityPage() {
               onChange={(event) => {
                 setDateRange((current) => ({ ...current, start: event.target.value }));
                 setPage(1);
+                setExpandedRideId(null);
               }}
               max={dateRange.end || undefined}
               className="input-corporate h-9 px-3"
@@ -366,6 +361,7 @@ export default function RidesActivityPage() {
               onChange={(event) => {
                 setDateRange((current) => ({ ...current, end: event.target.value }));
                 setPage(1);
+                setExpandedRideId(null);
               }}
               min={dateRange.start || undefined}
               className="input-corporate h-9 px-3"
@@ -378,6 +374,7 @@ export default function RidesActivityPage() {
                 setSearchTerm('');
                 setDateRange(getInitialDateRange());
                 setPage(1);
+                setExpandedRideId(null);
               }}
               className="h-9 rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground hover:bg-muted"
             >
@@ -414,11 +411,15 @@ export default function RidesActivityPage() {
 
                   return (
                     <Fragment key={ride.id}>
-                      <tr className="hover:bg-muted/40">
+                      <tr
+                        className="cursor-pointer hover:bg-muted/40"
+                        onClick={() => setExpandedRideId((current) => (current === ride.id ? null : ride.id))}
+                      >
                         <td className="px-4 py-3 text-foreground">
                           <Link
                             to={`/riders?riderId=${encodeURIComponent(ride.riderId)}`}
                             className="font-medium text-foreground transition-colors hover:text-primary"
+                            onClick={(event) => event.stopPropagation()}
                           >
                             {ride.riderName}
                           </Link>
@@ -428,6 +429,7 @@ export default function RidesActivityPage() {
                             <Link
                               to={`/drivers/${ride.driverId}`}
                               className="font-medium text-foreground transition-colors hover:text-primary"
+                              onClick={(event) => event.stopPropagation()}
                             >
                               {ride.driverName}
                             </Link>
@@ -470,8 +472,22 @@ export default function RidesActivityPage() {
           totalPages={totalPages}
           canPrev={page > 1}
           canNext={page < totalPages}
-          onPrev={() => setPage((current) => Math.max(1, current - 1))}
-          onNext={() => setPage((current) => Math.min(totalPages, current + 1))}
+          onPrev={() => {
+            setPage((current) => Math.max(1, current - 1));
+            setExpandedRideId(null);
+          }}
+          onNext={() => {
+            setPage((current) => Math.min(totalPages, current + 1));
+            setExpandedRideId(null);
+          }}
+          pageSize={pageSize}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+            setExpandedRideId(null);
+          }}
+          pageSizeOptions={[10, 20, 50, 100]}
+          totalCount={totalCount}
         />
       </DataCard>
     </div>

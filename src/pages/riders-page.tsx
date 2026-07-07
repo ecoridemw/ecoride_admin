@@ -361,6 +361,10 @@ export default function RidersPage() {
             canNext={(query.page ?? 1) < totalPages}
             onPrev={() => setQuery((current) => ({ ...current, page: Math.max((current.page ?? 1) - 1, 1) }))}
             onNext={() => setQuery((current) => ({ ...current, page: (current.page ?? 1) + 1 }))}
+            pageSize={query.pageSize ?? 12}
+            onPageSizeChange={(size) => setQuery((current) => ({ ...current, pageSize: size, page: 1 }))}
+            pageSizeOptions={[12, 24, 48, 96]}
+            totalCount={ridersQuery.data?.totalCount}
           />
         </DataCard>
       </div>

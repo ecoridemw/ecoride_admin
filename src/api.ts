@@ -32,6 +32,7 @@ import type {
   GrantAdminAccessPreviewResponse,
   GrantAdminAccessResponse,
   ListAdminUsersQuery,
+  UpdateAdminUserRequest,
   Promotion,
   CreatePromotionRequest,
   UpdatePromotionRequest,
@@ -44,6 +45,7 @@ import type {
   // Vehicle request types
   DriverVehicleRequest,
   VehicleRequestApproval,
+  BatchVehicleRequestApprovalRequest,
   CorporateDriverRequest,
   CorporateDriverRequestsListResponse,
   ReviewCorporateDriverRequestPayload,
@@ -104,6 +106,22 @@ function toApiError(error: unknown, fallbackMessage: string): Error {
 
 function stripTrailingSlash(url: string) {
   return url.endsWith('/') ? url.slice(0, -1) : url;
+}
+
+function resolveApiAssetUrl(value: string | null | undefined): string | null {
+  if (!value || !value.trim()) return null;
+
+  const trimmed = value.trim();
+  if (/^(https?:|data:|blob:)/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  try {
+    const base = API_BASE.endsWith('/') ? API_BASE : `${API_BASE}/`;
+    return new URL(trimmed, base).toString();
+  } catch {
+    return trimmed;
+  }
 }
 
 function resolveApiBase() {
@@ -516,6 +534,11 @@ export async function getAdminUsers(query: ListAdminUsersQuery = {}): Promise<Ad
 
   const suffix = params.toString() ? `?${params.toString()}` : '';
   const response = await api.get<AdminUsersListResponse>(`/admin/users${suffix}`);
+  return response.data;
+}
+
+export async function updateAdminUser(id: string, data: UpdateAdminUserRequest): Promise<AdminUsersListResponse['users'][number]> {
+  const response = await api.patch<AdminUsersListResponse['users'][number]>(`/admin/users/${id}`, data);
   return response.data;
 }
 
@@ -1356,7 +1379,13 @@ export async function getLiveRides(query: GetLiveRidesQuery = {}): Promise<Admin
   }
 
   const response = await api.get<AdminLiveRidesResponse>(`/admin/rides/live?${params.toString()}`);
-  return response.data;
+  return {
+    ...response.data,
+    rides: response.data.rides.map((ride) => ({
+      ...ride,
+      routeSnapshotUrl: resolveApiAssetUrl(ride.routeSnapshotUrl),
+    })),
+  };
 }
 
 export async function adminCancelRide(
@@ -1564,6 +1593,26 @@ export async function getVehicleRequest(id: string): Promise<DriverVehicleReques
 export async function reviewVehicleRequest(id: string, data: VehicleRequestApproval): Promise<DriverVehicleRequest> {
   const response = await api.post<VehicleRequestsListResponse['requests'][number]>(`/vehicle-requests/${id}/review`, data);
   return mapVehicleRequestToUi(response.data);
+}
+
+export interface BatchVehicleRequestApprovalFailure {
+  requestId: string;
+  error: string;
+}
+
+export interface BatchVehicleRequestApprovalResponse {
+  succeeded: string[];
+  failed: BatchVehicleRequestApprovalFailure[];
+  totalRequested: number;
+  totalSucceeded: number;
+  totalFailed: number;
+}
+
+export async function batchReviewVehicleRequests(
+  payload: BatchVehicleRequestApprovalRequest,
+): Promise<BatchVehicleRequestApprovalResponse> {
+  const response = await api.post<BatchVehicleRequestApprovalResponse>('/vehicle-requests/batch-review', payload);
+  return response.data;
 }
 
 // =====================================================

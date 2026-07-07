@@ -34,6 +34,7 @@ export interface User {
   role: 'rider' | 'driver' | 'admin';
   adminRole?: AdminRole;
   adminRoles?: AdminRole[];
+  approvalPrivileges?: AdminApprovalPrivileges;
   roles?: UserRoleSummary[];
   fleetId?: string;
   companyId?: string;
@@ -163,6 +164,17 @@ export interface GrantAdminAccessResponse {
   notice?: string;
 }
 
+export interface AdminApprovalPrivileges {
+  canApproveDriverRequests: boolean;
+  canApproveVehicleRequests: boolean;
+  canApproveDocumentRequests: boolean;
+}
+
+export interface UpdateAdminUserRequest {
+  adminRole?: AdminRole;
+  approvalPrivileges?: Partial<AdminApprovalPrivileges>;
+}
+
 export interface ListAdminUsersQuery {
   page?: number;
   pageSize?: number;
@@ -184,6 +196,7 @@ export interface AdminUserSummary {
   accountContext?: 'admin';
   adminRole: AdminRole;
   adminRoles?: AdminRole[];
+  approvalPrivileges: AdminApprovalPrivileges;
   isActive: boolean;
   fleetId?: string;
   fleetName?: string;
@@ -809,6 +822,14 @@ export interface DriverVehicleRequest {
 export interface VehicleRequestApproval {
   approved: boolean;
   rejectionReason?: string;
+  notes?: string;
+}
+
+export interface BatchVehicleRequestApprovalRequest {
+  requestIds: string[];
+  approved: boolean;
+  rejectionReason?: string;
+  notes?: string;
 }
 
 export type CorporateDriverRequestStatus = 'pending' | 'approved' | 'rejected';

@@ -1,5 +1,6 @@
 import Link from '@mui/material/Link';
 import type { ReactNode } from 'react';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 
 const AlignmentMap = {
   center: 'items-center justify-center',
@@ -79,6 +80,10 @@ export function DataPagination({
   onPrev,
   onNext,
   summary,
+  pageSize,
+  onPageSizeChange,
+  pageSizeOptions = [10, 20, 50, 100],
+  totalCount,
 }: {
   page: number;
   totalPages: number;
@@ -87,27 +92,92 @@ export function DataPagination({
   onPrev: () => void;
   onNext: () => void;
   summary?: ReactNode;
+  pageSize?: number;
+  onPageSizeChange?: (size: number) => void;
+  pageSizeOptions?: number[];
+  totalCount?: number;
 }) {
+  const menu = useDropdownMenu();
+
   return (
-    <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
-      <p>{summary ?? `Page ${page} of ${Math.max(totalPages, 1)}`}</p>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onPrev}
-          disabled={!canPrev}
-          className="rounded-md border border-border bg-background px-3 py-1.5 text-xs text-foreground disabled:opacity-40"
-        >
-          Previous
-        </button>
-        <button
-          type="button"
-          onClick={onNext}
-          disabled={!canNext}
-          className="rounded-md border border-border bg-background px-3 py-1.5 text-xs text-foreground disabled:opacity-40"
-        >
-          Next
-        </button>
+    <div className="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
+      <div>
+        {summary ? (
+          summary
+        ) : totalCount !== undefined && pageSize !== undefined ? (
+          <p>
+            Showing <span className="font-medium text-foreground">{(page - 1) * pageSize + 1}</span> to{' '}
+            <span className="font-medium text-foreground">{Math.min(page * pageSize, totalCount)}</span> of{' '}
+            <span className="font-medium text-foreground">{totalCount}</span> entries
+          </p>
+        ) : (
+          <p>
+            Page <span className="font-medium text-foreground">{page}</span> of{' '}
+            <span className="font-medium text-foreground">{Math.max(totalPages, 1)}</span>
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4">
+        {pageSize !== undefined && onPageSizeChange && (
+          <div ref={menu.menuRef} className="relative flex items-center gap-2">
+            <span>Rows per page:</span>
+            <button
+              type="button"
+              onClick={menu.toggleMenu}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground hover:bg-muted font-medium transition-colors"
+            >
+              <span>{pageSize}</span>
+              <svg
+                className={`h-3 w-3 text-muted-foreground transition-transform ${menu.isOpen ? 'rotate-180' : ''}`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            {menu.isOpen && (
+              <div className="absolute bottom-full right-0 z-30 mb-1 min-w-[70px] rounded-md border border-border bg-white p-1 shadow-lg dark:bg-slate-950">
+                {pageSizeOptions.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => {
+                      onPageSizeChange(option);
+                      menu.closeMenu();
+                    }}
+                    className={`flex w-full items-center justify-center rounded px-2 py-1 text-center text-xs hover:bg-muted font-medium ${
+                      option === pageSize ? 'bg-primary/10 text-primary font-semibold' : 'text-foreground'
+                    }`}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onPrev}
+            disabled={!canPrev}
+            className="rounded-md border border-border bg-background px-3 py-1.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            onClick={onNext}
+            disabled={!canNext}
+            className="rounded-md border border-border bg-background px-3 py-1.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
+          >
+            Next
+          </button>
+        </div>
       </div>
     </div>
   );

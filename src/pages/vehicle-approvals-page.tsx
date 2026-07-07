@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { getDriver, getVehicleRequests, reviewVehicleRequest } from '../api';
+import { batchReviewVehicleRequests, getDriver, getVehicleRequests, reviewVehicleRequest } from '../api';
 import { DateInputField, PageHeader, RowActionsMenu, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import { SchedulingPanel } from '../components/scheduling-panel';
+import { useAuth } from '../context/auth-context';
 import type { DriverVehicleRequest, Vehicle, VehicleRequestStatus } from '../types';
+import { hasAdminTier } from '../utils/admin-access';
 import { formatDate as formatAdminDate } from '../utils/formatters';
 import { adminQueryKeys } from '../utils/admin-query';
 
@@ -27,11 +29,21 @@ function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
 
 export default function VehicleApprovalsPage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const canApproveVehicleRequests =
+    hasAdminTier(user, 'super_admin') ||
+    hasAdminTier(user, 'fleet_manager') ||
+    user?.approvalPrivileges?.canApproveVehicleRequests === true;
   const [activeTab, setActiveTab] = useState<TabStatus>('pending');
   const [selectedRequest, setSelectedRequest] = useState<DriverVehicleRequest | null>(null);
   const [expandedRequestId, setExpandedRequestId] = useState<string | null>(null);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [selectedRequestIds, setSelectedRequestIds] = useState<Set<string>>(new Set());
+  const [showBatchRejectModal, setShowBatchRejectModal] = useState(false);
+  const [batchRejectionReason, setBatchRejectionReason] = useState('');
+  const [batchMessage, setBatchMessage] = useState('');
+  const [batchError, setBatchError] = useState('');
   const [inspectionTarget, setInspectionTarget] = useState<{ driverId: string; driverName?: string | null } | null>(null);
   const [contextDriverId, setContextDriverId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -101,6 +113,28 @@ export default function VehicleApprovalsPage() {
     },
   });
 
+  const batchReviewMutation = useMutation({
+    mutationFn: (variables: { approved: boolean; rejectionReason?: string }) =>
+      batchReviewVehicleRequests({
+        requestIds: Array.from(selectedRequestIds),
+        approved: variables.approved,
+        rejectionReason: variables.rejectionReason,
+      }),
+    onSuccess: (result, variables) => {
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
+      setSelectedRequestIds(new Set());
+      setShowBatchRejectModal(false);
+      setBatchRejectionReason('');
+      setBatchError('');
+      const action = variables.approved ? 'approved' : 'rejected';
+      setBatchMessage(`${result.totalSucceeded} vehicle request${result.totalSucceeded === 1 ? '' : 's'} ${action}.${result.totalFailed ? ` ${result.totalFailed} failed.` : ''}`);
+    },
+    onError: (error) => {
+      setBatchError((error as Error).message || 'Failed to review selected vehicle requests.');
+    },
+  });
+
   const handleApprove = (request: DriverVehicleRequest) => {
     if (window.confirm(`Approve this ${request.requestType} request from ${request.driverName || 'driver'}?`)) {
       approveMutation.mutate(request);
@@ -116,6 +150,22 @@ export default function VehicleApprovalsPage() {
   const openRejectModal = (request: DriverVehicleRequest) => {
     setSelectedRequest(request);
     setShowRejectModal(true);
+  };
+
+  const handleBatchApprove = () => {
+    if (selectedRequestIds.size === 0) return;
+    if (window.confirm(`Approve ${selectedRequestIds.size} selected vehicle request${selectedRequestIds.size === 1 ? '' : 's'}?`)) {
+      batchReviewMutation.mutate({ approved: true });
+    }
+  };
+
+  const handleBatchReject = () => {
+    if (!batchRejectionReason.trim()) {
+      setBatchError('Please provide a rejection reason.');
+      return;
+    }
+
+    batchReviewMutation.mutate({ approved: false, rejectionReason: batchRejectionReason.trim() });
   };
 
   const formatDate = (dateStr: string) => {
@@ -154,6 +204,12 @@ export default function VehicleApprovalsPage() {
 
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (activeTab !== 'pending') {
+      setSelectedRequestIds(new Set());
+    }
+  }, [activeTab]);
+
   const filteredRequests = useMemo(() => {
     const source = currentRequests ?? [];
     const term = searchTerm.trim().toLowerCase();
@@ -187,6 +243,44 @@ export default function VehicleApprovalsPage() {
       return searchable.includes(term);
     });
   }, [currentRequests, fromDate, searchTerm, toDate]);
+
+  const selectableRequests = useMemo(
+    () => (canApproveVehicleRequests ? filteredRequests.filter((request) => request.status === 'pending') : []),
+    [canApproveVehicleRequests, filteredRequests]
+  );
+
+  const selectedRequests = useMemo(
+    () => selectableRequests.filter((request) => selectedRequestIds.has(request.id)),
+    [selectableRequests, selectedRequestIds]
+  );
+
+  const allSelectableRequestsSelected = selectableRequests.length > 0
+    && selectableRequests.every((request) => selectedRequestIds.has(request.id));
+
+  const toggleRequestSelection = (requestId: string) => {
+    setBatchMessage('');
+    setBatchError('');
+    setSelectedRequestIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(requestId)) {
+        next.delete(requestId);
+      } else {
+        next.add(requestId);
+      }
+      return next;
+    });
+  };
+
+  const toggleAllSelectableRequests = () => {
+    setBatchMessage('');
+    setBatchError('');
+    setSelectedRequestIds((previous) => {
+      if (selectableRequests.length > 0 && selectableRequests.every((request) => previous.has(request.id))) {
+        return new Set();
+      }
+      return new Set(selectableRequests.map((request) => request.id));
+    });
+  };
 
   const driverContextVehicleRequests = useMemo(() => {
     if (!contextDriverId) return [];
@@ -266,6 +360,57 @@ export default function VehicleApprovalsPage() {
         <p className="text-xs text-gray-500">
           Showing {filteredRequests.length} request{filteredRequests.length === 1 ? '' : 's'}
         </p>
+
+        {batchError && (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2">
+            <p className="text-xs text-red-700">{batchError}</p>
+          </div>
+        )}
+
+        {batchMessage && (
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+            <p className="text-xs text-emerald-700">{batchMessage}</p>
+          </div>
+        )}
+
+        {activeTab === 'pending' && selectableRequests.length > 0 && (
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+            <label className="flex items-center gap-2 text-xs font-medium text-gray-700">
+              <input
+                type="checkbox"
+                checked={allSelectableRequestsSelected}
+                onChange={toggleAllSelectableRequests}
+                className="h-4 w-4 rounded border-gray-300 text-accent-600 focus:ring-accent-500"
+              />
+              Select all {selectableRequests.length} pending request{selectableRequests.length === 1 ? '' : 's'}
+            </label>
+
+            {selectedRequests.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-gray-500">{selectedRequests.length} selected</span>
+                <button
+                  type="button"
+                  onClick={handleBatchApprove}
+                  disabled={batchReviewMutation.isPending}
+                  className="btn-green text-xs disabled:opacity-50"
+                >
+                  {batchReviewMutation.isPending ? 'Approving...' : 'Approve Selected'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBatchError('');
+                    setShowBatchRejectModal(true);
+                  }}
+                  disabled={batchReviewMutation.isPending}
+                  className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                >
+                  Reject Selected
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Loading */}
@@ -311,6 +456,18 @@ export default function VehicleApprovalsPage() {
               className="bg-white border border-border rounded-xl p-4 hover:shadow-md transition-shadow"
             >
               <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                {request.status === 'pending' && canApproveVehicleRequests && (
+                  <div className="pt-1">
+                    <input
+                      type="checkbox"
+                      checked={selectedRequestIds.has(request.id)}
+                      onChange={() => toggleRequestSelection(request.id)}
+                      onClick={(event) => event.stopPropagation()}
+                      className="h-4 w-4 rounded border-gray-300 text-accent-600 focus:ring-accent-500"
+                      aria-label={`Select vehicle request from ${request.driverName || 'driver'}`}
+                    />
+                  </div>
+                )}
                 {/* Request info */}
                 <div className="flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -523,17 +680,19 @@ export default function VehicleApprovalsPage() {
                   <div className="flex justify-end">
                     <RowActionsMenu
                       items={[
-                        {
-                          label: 'Approve',
-                          disabled: approveMutation.isPending,
-                          onSelect: () => handleApprove(request),
-                        },
-                        {
-                          label: 'Reject',
-                          tone: 'danger',
-                          disabled: rejectMutation.isPending,
-                          onSelect: () => openRejectModal(request),
-                        },
+                        ...(canApproveVehicleRequests ? [
+                          {
+                            label: 'Approve',
+                            disabled: approveMutation.isPending,
+                            onSelect: () => handleApprove(request),
+                          },
+                          {
+                            label: 'Reject',
+                            tone: 'danger' as const,
+                            disabled: rejectMutation.isPending,
+                            onSelect: () => openRejectModal(request),
+                          },
+                        ] : []),
                         {
                           label: 'Schedule Inspection',
                           onSelect: () => setInspectionTarget({ driverId: request.driverId, driverName: request.driverName }),
@@ -559,6 +718,51 @@ export default function VehicleApprovalsPage() {
             </div>
           ))}
         </div>
+      )}
+
+      {/* Batch Reject Modal */}
+      {showBatchRejectModal && createPortal(
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => {
+            setShowBatchRejectModal(false);
+            setBatchRejectionReason('');
+          }}
+        >
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Reject Selected Requests</h3>
+            <p className="text-xs text-gray-600 mb-4">
+              This reason will be sent by SMS to each selected driver so they can update the request in the driver app.
+            </p>
+            <textarea
+              value={batchRejectionReason}
+              onChange={(e) => setBatchRejectionReason(e.target.value)}
+              placeholder="Enter rejection reason..."
+              rows={4}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+            />
+            {batchError && <p className="mt-2 text-xs text-red-600">{batchError}</p>}
+            <div className="flex gap-3 mt-4">
+              <button
+                onClick={() => {
+                  setShowBatchRejectModal(false);
+                  setBatchRejectionReason('');
+                }}
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleBatchReject}
+                disabled={!batchRejectionReason.trim() || batchReviewMutation.isPending}
+                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium text-xs"
+              >
+                {batchReviewMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
 
       {/* Reject Modal */}

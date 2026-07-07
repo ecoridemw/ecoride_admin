@@ -200,6 +200,7 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 ## [0.9.5.0] - 2026-06-16
 
 Diff Baseline
+
 - Compared against tag `0.9.4.6` using `git diff 0.9.4.6 -- . ':(exclude).commits/*'`.
 - Runtime diff size: 29 files changed, 493 insertions, 235 deletions.
 - `package.json` still reports package version `0.9.4`; this release note records the repository release stream as `0.9.5.0`.
@@ -259,6 +260,7 @@ Diff Baseline
 ## [0.9.4.6] - 2026-05-27
 
 Diff Baseline
+
 - The requested previous tag `0.9.4.6` does not exist in this checkout, so this note uses `0.9.4.4` as the last coherent previous tag and compares the current state with `git diff 0.9.4.4 -- .`.
 - Scope reflects tracked changes only and intentionally excludes `.commits/0.9.4.5.txt` from the release accounting.
 - `package.json` still reports `version: 0.9.4`, so this note documents the intended `0.9.4.5` admin snapshot rather than an already-bumped package version.
@@ -341,6 +343,7 @@ No deliberate admin route or schema breaking changes were introduced in the trac
 ## [0.9.4.5] - 2026-05-26
 
 Diff Baseline
+
 - Compared against tag `0.9.4.4` using `git diff 0.9.4.4 -- .`.
 - Scope reflects tracked changes only and intentionally excludes `.commits/0.9.4.5.txt` from the release accounting.
 - Plain tag diff omits the current untracked `src/pages/riders-page.tsx`; this note includes it because it is part of the current working tree state and is required by the new riders route and navigation wiring.
@@ -404,6 +407,7 @@ No deliberate admin route or schema breaking changes were introduced in the trac
 ## [0.9.4.4] - 2026-05-25
 
 Diff Baseline
+
 - Compared against tag `0.9.4.3` using `git diff 0.9.4.3 -- .` after fetching that published tag into this checkout.
 - Scope reflects tracked changes only and intentionally excludes `.commits/0.9.4.4.txt` from the release accounting.
 - `package.json` still reports `0.9.4.3` in the current working tree, so this note documents the intended `0.9.4.4` admin snapshot rather than an already-bumped package version.
@@ -474,6 +478,7 @@ No breaking route or schema changes were introduced on the admin frontend. The m
 ## [0.9.4.3] - 2026-05-21
 
 Diff Baseline
+
 - Compared against tag `0.9.4.2` using explicit Windows Git: `git diff 0.9.4.2 -- .`.
 - Scope reflects tracked changes only and intentionally excludes any future `.commits/0.9.4.3.txt` churn from release accounting.
 - The current working tree represents the intended `0.9.4.3` admin snapshot even though `package.json` still shows `0.9.4.2` at the time of note creation.
@@ -542,6 +547,7 @@ None. The admin contract surface was widened, but all changes are additive from 
 ## [0.9.4.2] - 2026-05-16
 
 Diff Baseline
+
 - Compared against the 0.9.4.1 admin snapshot using the current working tree diff.
 - Scope reflects tracked file changes from `git status --short` and `git diff --stat`.
 
@@ -623,6 +629,7 @@ None. The release is a layout and workflow refinement pass, not a contract-break
 ## [0.9.4.1] - 2026-05-13
 
 Diff Baseline
+
 - Compared against tag `0.9.4.0` using `git diff 0.9.4.0`.
 - Scope reflects tracked file changes; untracked additions are excluded.
 
@@ -775,6 +782,7 @@ None. Existing promotions, drivers, and fleets pages remain unchanged. Schedulin
 ## [0.9.4.0] - 2026-05-11
 
 Diff Baseline
+
 - Compared against tag `0.9.3.0` using `git diff 0.9.3.0`.
 - Scope currently contains 2 modified tracked files from `git status --short` and no untracked additions.
 
@@ -946,6 +954,7 @@ Operationally, promotion activation is no longer just an on/off toggle in the UI
 ### Code Files Touched (Scoped To This Release)
 
 Core Feature Files:
+
 - src/pages/vehicle-approvals-page.tsx (major overhaul: +240 LOC, -95 LOC)
 - src/components/layout.tsx (badge wiring and query modernization: +16 LOC, -8 LOC)
 - src/api.ts (compliance DTO extension and encoding fixes: +25 LOC, -3 LOC)
@@ -953,19 +962,23 @@ Core Feature Files:
 - src/utils/admin-query.ts (new query key infrastructure: +57 LOC new file)
 
 Infrastructure and Context:
+
 - src/context/signal-r-context.tsx (lifecycle management improvements: +62 LOC, -58 LOC)
 - src/main.tsx (minor initialization updates: +4 LOC)
 - src/index.css (theme refinements: +7 LOC)
 
 Supporting Pages (Collision Fixes):
+
 - src/pages/system-configs-page.tsx (tag query param migration: +29 LOC, -11 LOC)
 - src/pages/promotions-page.tsx (tag query param migration: +155 LOC, -84 LOC)
 
 Components and Utilities:
+
 - src/components/scrollable-tab-nav.tsx (styling refinements: +4 LOC, -2 LOC)
 - src/components/responsive-data-surface.tsx (minor fix: +1 LOC, -1 LOC)
 
 Documentation:
+
 - docs/recommendations-for-better-request-shaping.md (new guidance: 92 LOC)
 - docs/fixing-driver-vehicle-requests-messaging.md (new context: 30 LOC)
 
@@ -1436,7 +1449,7 @@ System configuration endpoint callers should ensure keys with special characters
   - Updated dependencies to the latest stable versions to ensure security and compatibility.
   - Minor UI tweaks for better consistency and user experience in the admin portal.
   - Many UI tweaks using MUI more extensively, although not entirely
-  - UX features adding notifier circles to pane items   
+  - UX features adding notifier circles to pane items
 
 ### Augmenting Admin Account Settings
 

@@ -90,7 +90,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!isMounted) return;
 
           setToken(refreshed.accessToken);
-          setUser(refreshed.user);
+          const refreshedUser = await getAdminMe();
+          if (!isMounted) return;
+
+          persistAdminUser(refreshedUser);
+          setUser(refreshedUser);
         } else {
           const refreshedUser = await getAdminMe();
           if (!isMounted) return;
@@ -149,16 +153,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     applyAuthenticatedSession(response);
+    const adminUser = await getAdminMe();
+    updateUser(adminUser);
 
     return {
       status: 'authenticated',
-      user: response.user,
+      user: adminUser,
     };
   };
 
   const verifyLoginOtp = async (challengeToken: string, otpCode: string) => {
     const response = await apiVerifyAdminLoginOtp(challengeToken, otpCode);
     applyAuthenticatedSession(response);
+    const adminUser = await getAdminMe();
+    updateUser(adminUser);
   };
 
   const resendLoginOtp = async (challengeToken: string) => {

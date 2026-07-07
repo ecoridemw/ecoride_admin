@@ -28,6 +28,8 @@ export default function PendingDriversPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
+  const canApproveDriverRequests = isSuperAdmin || user?.approvalPrivileges?.canApproveDriverRequests === true;
+  const canApproveDocumentRequests = isSuperAdmin || user?.approvalPrivileges?.canApproveDocumentRequests === true;
   const canReviewCorporate = hasAnyAdminTier(user, ['super_admin', 'admin']);
   const [activeTab, setActiveTab] = useState<TabType>('drivers');
 
@@ -661,8 +663,8 @@ export default function PendingDriversPage() {
             </div>
           ) : (
             <>
-              {/* Select-all bar (only for super admins when drivers exist) */}
-              {isSuperAdmin && filteredDrivers.length > 0 && (
+              {/* Select-all bar for admins with driver approval access */}
+              {canApproveDriverRequests && filteredDrivers.length > 0 && (
                 <div className="mb-3 flex items-center gap-3">
                   <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                     <input
@@ -680,7 +682,7 @@ export default function PendingDriversPage() {
               )}
 
               {/* Batch action bar */}
-              {isSuperAdmin && selectedDriverIds.size > 0 && (
+              {canApproveDriverRequests && selectedDriverIds.size > 0 && (
                 <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-3">
                   <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -745,7 +747,7 @@ export default function PendingDriversPage() {
               mobile={filteredDrivers.map((driver) => (
                 <div key={driver.id} className={`card ${selectedDriverIds.has(driver.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   <div className="flex items-center gap-3">
-                    {isSuperAdmin && (
+                    {canApproveDriverRequests && (
                       <input
                         type="checkbox"
                         className="h-4 w-4 shrink-0 rounded border-gray-300"
@@ -828,7 +830,7 @@ export default function PendingDriversPage() {
                   </div>
 
                   <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
-                    {isSuperAdmin ? (
+                    {canApproveDriverRequests ? (
                       <RowActionsMenu
                         items={[
                           {
@@ -857,7 +859,7 @@ export default function PendingDriversPage() {
                         ]}
                       />
                     ) : (
-                      <span className="text-xs text-gray-500">Super admin approval required</span>
+                      <span className="text-xs text-gray-500">Approval privilege required</span>
                     )}
                   </div>
 
@@ -900,7 +902,7 @@ export default function PendingDriversPage() {
                   <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                        {isSuperAdmin && (
+                        {canApproveDriverRequests && (
                           <input
                             type="checkbox"
                             className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300"
@@ -976,7 +978,7 @@ export default function PendingDriversPage() {
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
-                      {isSuperAdmin ? (
+                      {canApproveDriverRequests ? (
                         <RowActionsMenu
                           items={[
                             {
@@ -1005,7 +1007,7 @@ export default function PendingDriversPage() {
                           ]}
                         />
                       ) : (
-                        <span className="text-xs text-gray-500">Super admin approval required</span>
+                        <span className="text-xs text-gray-500">Approval privilege required</span>
                       )}
                     </div>
                   </div>
@@ -1086,7 +1088,7 @@ export default function PendingDriversPage() {
             </div>
           ) : (
             <>
-              {isSuperAdmin && filteredDocuments.length > 0 && (
+              {canApproveDocumentRequests && filteredDocuments.length > 0 && (
                 <div className="mb-3 flex items-center gap-3">
                   <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                     <input
@@ -1103,7 +1105,7 @@ export default function PendingDriversPage() {
                 </div>
               )}
 
-              {isSuperAdmin && selectedDocumentIds.size > 0 && (
+              {canApproveDocumentRequests && selectedDocumentIds.size > 0 && (
                 <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-3">
                   <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -1144,7 +1146,7 @@ export default function PendingDriversPage() {
 
                 return (
                 <div key={doc.id} className={`card flex flex-col hover:scale-[1.04] transition-transform ${selectedDocumentIds.has(doc.id) ? 'ring-2 ring-blue-500' : ''}`}>
-                  {isSuperAdmin && (
+                  {canApproveDocumentRequests && (
                     <div className="mb-2 flex justify-start">
                       <input
                         type="checkbox"
@@ -1243,7 +1245,7 @@ export default function PendingDriversPage() {
                   </div>
 
                   <div className="mt-2 pt-2 border-t border-border">
-                    {isSuperAdmin ? (
+                    {canApproveDocumentRequests ? (
                       <>
                         <div className="flex justify-end">
                           <RowActionsMenu
@@ -1294,7 +1296,7 @@ export default function PendingDriversPage() {
                         )}
                       </>
                     ) : (
-                      <p className="text-xs text-gray-500 text-center">Super admin approval required</p>
+                      <p className="text-xs text-gray-500 text-center">Approval privilege required</p>
                     )}
                   </div>
                 </div>
@@ -1779,4 +1781,3 @@ export default function PendingDriversPage() {
     </div>
   );
 }
-

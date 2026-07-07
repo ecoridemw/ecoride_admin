@@ -1,0 +1,33 @@
+Ecoride Admin v0.9.6.2 Release Notes
+Release Date: July 07, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.6.2] - 2026-07-07
+
+Diff Baseline
+- Requested previous documented version: `0.9.6.1`.
+- Compared against tag `0.9.6.1` using `git diff 0.9.6.1 -- . ':(exclude).commits/*'`.
+- Runtime tracked diff size from that effective baseline: 11 files changed, 185 insertions, 63 deletions.
+- Version mapping: this release-note stream records admin release `0.9.6.2` replacing `0.9.6.1`. `package.json` currently reports `0.9.6`.
+
+### Parameterized row-size and pagesize pagination
+- Added page size support (`pageSize`, `onPageSizeChange`, `pageSizeOptions`, `totalCount`) to shared primitive `DataPagination`.
+- Implemented dropdown selector hook `useDropdownMenu` in `src/components/data-page-primitives.tsx`.
+- Updated `DriversPage`, `RidersPage`, and `RidesActivityPage` to display and change row pagination limits.
+
+### Code files touched
+- Components: `src/components/data-page-primitives.tsx`.
+- Pages: `src/pages/drivers-page.tsx`, `src/pages/riders-page.tsx`, `src/pages/rides-activity-page.tsx`.
+
+### Diff summary
+- 11 runtime files changed from the effective git baseline.
+- Functional center of gravity: row size selection, custom dropdown primitive, and page-by-page grid refactoring.
+
+### Breaking changes
+- None.
+
+### Testing recommendations
+- Verify row pagination size changes update the grid, test pagesize option persistence and loading boundaries.

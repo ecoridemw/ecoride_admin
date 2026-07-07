@@ -10,6 +10,7 @@ import OnlinePredictionOutlinedIcon from '@mui/icons-material/OnlinePredictionOu
 import { activateDriver, deactivateDriver, getDrivers, getStats } from '../api';
 import {
   ContactCell,
+  DataPagination,
   LongPressTableRow,
   PageHeader,
   ProfilePicturePortal,
@@ -462,30 +463,19 @@ export default function DriversPage() {
               </div>
             ) : null}
 
-            {data && data.totalPages > 1 ? (
-              <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
-                <p>
-                  Showing {(data.page - 1) * data.pageSize + 1} to {Math.min(data.page * data.pageSize, data.totalCount)} of {data.totalCount} drivers
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setQuery((prev) => ({ ...prev, page: (prev.page ?? 1) - 1 }))}
-                    disabled={!data.hasPreviousPage}
-                    className="rounded-md border border-border bg-background px-3 py-1.5 text-xs text-foreground disabled:opacity-40"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setQuery((prev) => ({ ...prev, page: (prev.page ?? 1) + 1 }))}
-                    disabled={!data.hasNextPage}
-                    className="rounded-md border border-border bg-background px-3 py-1.5 text-xs text-foreground disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
+            {data ? (
+              <DataPagination
+                page={query.page ?? 1}
+                totalPages={data.totalPages}
+                canPrev={data.hasPreviousPage}
+                canNext={data.hasNextPage}
+                onPrev={() => setQuery((prev) => ({ ...prev, page: Math.max((prev.page ?? 1) - 1, 1) }))}
+                onNext={() => setQuery((prev) => ({ ...prev, page: (prev.page ?? 1) + 1 }))}
+                pageSize={query.pageSize ?? 10}
+                onPageSizeChange={(size) => setQuery((prev) => ({ ...prev, pageSize: size, page: 1 }))}
+                pageSizeOptions={[10, 20, 50, 100]}
+                totalCount={data.totalCount}
+              />
             ) : null}
           </>
         )}

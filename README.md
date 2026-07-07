@@ -142,7 +142,7 @@ src/
 ## API Endpoints Used
 
 | Endpoint | Method | Description |
-|----------|--------|-------------|
+| ---------- | -------- | ------------- |
 | `/api/auth/login` | POST | Admin authentication |
 | `/api/admin/stats` | GET | Dashboard statistics |
 | `/api/admin/drivers` | GET | List drivers (paginated) |
