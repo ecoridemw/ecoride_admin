@@ -277,7 +277,7 @@ export default function Layout() {
           className={`
           fixed inset-y-0 left-0 z-[1300] flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden
           w-64 ${sidebarCollapsed ? 'lg:w-16' : 'lg:w-64'}
-          bg-secondary text-slate-900
+          bg-white text-slate-900
           lg:static lg:z-auto lg:h-full
           transform transition-all duration-200 ease-in-out
           lg:overflow-hidden
