@@ -20,7 +20,7 @@ import {
 import { DateInputField, PageHeader, ResponsiveDataSurface, RowActionsMenu, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import { SchedulingPanel } from '../components/scheduling-panel';
 import { useAuth } from '../context/auth-context';
-import type { CorporateDriverRequest, DriverVehicleRequest, Vehicle, VehicleRequestStatus } from '../types';
+import type { CorporateDriverRequest, DriverVehicleRequest, Vehicle } from '../types';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { formatDate as formatAdminDate } from '../utils/formatters';
@@ -205,7 +205,7 @@ export default function PendingDriversPage() {
   const isCorporateLoading = corporateLoading || approvedCorpLoading || rejectedCorpLoading;
   const corporateLoadErrorCombined = corporateLoadError || approvedCorpError || rejectedCorpError;
 
-  const { data: allVehicleRequests, isLoading: vehiclesLoading, error: vehiclesLoadError } = useQuery({
+  const { data: allVehicleRequests, isLoading: vehiclesLoading } = useQuery({
     queryKey: adminQueryKeys.vehicles.requestsByScope('all'),
     queryFn: () => getVehicleRequests(),
     enabled: activeTab === 'vehicles',
@@ -332,7 +332,11 @@ export default function PendingDriversPage() {
 
   const batchReviewVehicleMutation = useMutation({
     mutationFn: (variables: { approved: boolean; rejectionReason?: string }) =>
-      batchReviewVehicleRequests(Array.from(selectedVehicleRequestIds), variables),
+      batchReviewVehicleRequests({
+        requestIds: Array.from(selectedVehicleRequestIds),
+        approved: variables.approved,
+        rejectionReason: variables.rejectionReason,
+      }),
     onSuccess: (result, variables) => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
