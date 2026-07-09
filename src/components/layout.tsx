@@ -135,11 +135,12 @@ export default function Layout() {
   });
 
   // Derived state
+  const pendingVehicleRequestCount = pendingVehicleRequestsCountData?.count ?? 0;
   const pendingApprovalCount =
     (pendingApprovalsCountData?.count ?? 0) +
     (pendingDocumentsCountData?.count ?? 0) +
-    (pendingCorporateCountData?.count ?? 0);
-  const pendingVehicleRequestCount = pendingVehicleRequestsCountData?.count ?? 0;
+    (pendingCorporateCountData?.count ?? 0) +
+    pendingVehicleRequestCount;
   const unreadMessageCount = unreadMessageCountData?.count ?? 0;
   const weeklyCalendarEventCount = upcomingCalendarCountData?.count ?? 0;
   const unifiedUnreadCount = Math.max(unreadMessageCount, unreadCount);
@@ -197,7 +198,6 @@ export default function Layout() {
     { to: '/drivers/new', label: 'Register Driver', icon: PersonAddAltOutlinedIcon },
     { to: '/drivers', label: 'View Drivers', icon: GroupOutlinedIcon, activeOverride: driversNavActive },
     { to: '/riders', label: 'View Riders', icon: GroupOutlinedIcon, activeOverride: ridersNavActive },
-    { to: '/vehicle-requests', label: 'Vehicle Requests', icon: BadgeOutlinedIcon, badge: pendingVehicleRequestCount },
     { to: '/fleets', label: 'Fleets', icon: CommuteOutlinedIcon },
     { to: '/corporate', label: 'Corporate', icon: BusinessOutlinedIcon },
     ...(isSuperAdmin
@@ -240,7 +240,7 @@ export default function Layout() {
   const fleetManagerNavItems: NavItem[] = [
     { to: '/', label: 'Dashboard', icon: DashboardOutlinedIcon, end: true },
     { to: '/drivers', label: 'Fleet Drivers', icon: GroupOutlinedIcon, activeOverride: driversNavActive },
-    { to: '/vehicle-requests', label: 'Vehicle Requests', icon: BadgeOutlinedIcon, badge: pendingVehicleRequestCount },
+    { to: '/pending-approvals?tab=vehicles', label: 'Vehicle Requests', icon: BadgeOutlinedIcon, badge: pendingVehicleRequestCount },
     { to: '/messages', label: 'Messages', icon: MailOutlineOutlinedIcon, badge: unifiedUnreadCount },
   ];
 

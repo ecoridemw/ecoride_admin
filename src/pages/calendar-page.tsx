@@ -604,7 +604,7 @@ export default function CalendarPage() {
             New task
           </button>
           <Link
-            to="/vehicle-requests"
+            to="/pending-approvals?tab=vehicles"
             className="inline-flex h-8 items-center gap-2 rounded-md bg-red-600 px-3 text-xs font-semibold text-white shadow-[0_18px_36px_-26px_rgba(220,38,38,0.75)] hover:bg-red-700"
           >
             Review vehicle queue

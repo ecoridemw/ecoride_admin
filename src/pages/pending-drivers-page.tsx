@@ -12,17 +12,35 @@ import {
   reviewCorporateDriverRequest,
   batchApproveDrivers,
   downloadDriverBatchReportZip,
+  getVehicleRequests,
+  reviewVehicleRequest,
+  batchReviewVehicleRequests,
+  getDriver,
 } from '../api';
 import { DateInputField, PageHeader, ResponsiveDataSurface, RowActionsMenu, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import { SchedulingPanel } from '../components/scheduling-panel';
 import { useAuth } from '../context/auth-context';
-import type { CorporateDriverRequest } from '../types';
+import type { CorporateDriverRequest, DriverVehicleRequest, Vehicle, VehicleRequestStatus } from '../types';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { formatDate as formatAdminDate } from '../utils/formatters';
 import { EcorideArrowRightIcon, EcorideSearchIcon, EcorideSuccessIcon } from '@/icons-barrel';
 
-type TabType = 'drivers' | 'documents' | 'corporate';
+type TabType = 'drivers' | 'documents' | 'corporate' | 'vehicles';
+
+// Inline document image preview component
+function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src) return <p className="text-xs text-gray-400 italic">No image uploaded</p>;
+  if (failed) return <p className="text-xs text-gray-500 italic">Preview unavailable</p>;
+  return (
+    <div className="overflow-hidden rounded-lg border-[3px] border-border bg-white w-[300px]">
+      <div className="aspect-square">
+        <img src={src} alt={alt} className="h-[300px] w-[300px] object-cover object-center" onError={() => setFailed(true)} />
+      </div>
+    </div>
+  );
+}
 
 export default function PendingDriversPage() {
   const queryClient = useQueryClient();
@@ -31,7 +49,24 @@ export default function PendingDriversPage() {
   const canApproveDriverRequests = isSuperAdmin || user?.approvalPrivileges?.canApproveDriverRequests === true;
   const canApproveDocumentRequests = isSuperAdmin || user?.approvalPrivileges?.canApproveDocumentRequests === true;
   const canReviewCorporate = hasAnyAdminTier(user, ['super_admin', 'admin']);
-  const [activeTab, setActiveTab] = useState<TabType>('drivers');
+  const canApproveVehicleRequests =
+    isSuperAdmin ||
+    hasAdminTier(user, 'fleet_manager') ||
+    user?.approvalPrivileges?.canApproveVehicleRequests === true;
+
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [activeTab, setActiveTab] = useState<TabType>(() => {
+    const stateTab = (location.state as { activeTab?: TabType } | null)?.activeTab;
+    if (stateTab) return stateTab;
+    const params = new URLSearchParams(location.search);
+    const tabParam = params.get('tab') as TabType;
+    if (tabParam && ['drivers', 'documents', 'corporate', 'vehicles'].includes(tabParam)) {
+      return tabParam;
+    }
+    return 'drivers';
+  });
   const [reviewStatus, setReviewStatus] = useState<'pending' | 'reviewed'>('pending');
 
   const [rejectingDriverId, setRejectingDriverId] = useState<string | null>(null);
@@ -46,9 +81,19 @@ export default function PendingDriversPage() {
   const [corporateRejectReason, setCorporateRejectReason] = useState('');
   const [corporateError, setCorporateError] = useState('');
 
+  const [selectedVehicleRequest, setSelectedVehicleRequest] = useState<DriverVehicleRequest | null>(null);
+  const [expandedVehicleRequestId, setExpandedVehicleRequestId] = useState<string | null>(null);
+  const [showVehicleRejectModal, setShowVehicleRejectModal] = useState(false);
+  const [vehicleRejectionReason, setVehicleRejectionReason] = useState('');
+  const [selectedVehicleRequestIds, setSelectedVehicleRequestIds] = useState<Set<string>>(new Set());
+  const [showBatchVehicleRejectModal, setShowBatchVehicleRejectModal] = useState(false);
+  const [batchVehicleRejectionReason, setBatchVehicleRejectionReason] = useState('');
+  const [batchVehicleSuccess, setBatchVehicleSuccess] = useState('');
+  const [batchVehicleError, setBatchVehicleError] = useState('');
+  const [inspectionTarget, setInspectionTarget] = useState<{ driverId: string; driverName?: string | null } | null>(null);
+  const [contextDriverId, setContextDriverId] = useState<string | null>(null);
+
   // Batch selection
-  const location = useLocation();
-  const navigate = useNavigate();
   const [selectedDriverIds, setSelectedDriverIds] = useState<Set<string>>(() => {
     const addToBatch = (location.state as { addToBatch?: string } | null)?.addToBatch;
     return addToBatch ? new Set([addToBatch]) : new Set();
@@ -81,12 +126,28 @@ export default function PendingDriversPage() {
 
   useEffect(() => {
     setReviewStatus('pending');
+    setSelectedDriverIds(new Set());
+    setSelectedDocumentIds(new Set());
+    setSelectedCorporateIds(new Set());
+    setSelectedVehicleRequestIds(new Set());
+    setBatchVehicleSuccess('');
+    setBatchVehicleError('');
   }, [activeTab]);
+
+  useEffect(() => {
+    setSelectedDriverIds(new Set());
+    setSelectedDocumentIds(new Set());
+    setSelectedCorporateIds(new Set());
+    setSelectedVehicleRequestIds(new Set());
+    setBatchVehicleSuccess('');
+    setBatchVehicleError('');
+  }, [reviewStatus]);
 
   const activeTabRefetchInterval = {
     drivers: activeTab === 'drivers' ? adminPollingTiers.queue : false,
     documents: activeTab === 'documents' ? adminPollingTiers.queue : false,
     corporate: activeTab === 'corporate' ? adminPollingTiers.queue : false,
+    vehicles: activeTab === 'vehicles' ? adminPollingTiers.queue : false,
   } as const;
 
   const { data, isLoading, error: loadError } = useQuery({
@@ -115,6 +176,7 @@ export default function PendingDriversPage() {
     queryKey: adminQueryKeys.compliance.pendingDocuments,
     queryFn: () => getPendingDocuments(),
     refetchInterval: activeTabRefetchInterval.documents,
+    enabled: activeTab === 'documents',
   });
 
   const {
@@ -142,6 +204,23 @@ export default function PendingDriversPage() {
 
   const isCorporateLoading = corporateLoading || approvedCorpLoading || rejectedCorpLoading;
   const corporateLoadErrorCombined = corporateLoadError || approvedCorpError || rejectedCorpError;
+
+  const { data: allVehicleRequests, isLoading: vehiclesLoading, error: vehiclesLoadError } = useQuery({
+    queryKey: adminQueryKeys.vehicles.requestsByScope('all'),
+    queryFn: () => getVehicleRequests(),
+    enabled: activeTab === 'vehicles',
+    refetchInterval: activeTabRefetchInterval.vehicles,
+  });
+
+  const {
+    data: contextDriver,
+    isLoading: contextDriverLoading,
+    error: contextDriverError,
+  } = useQuery({
+    queryKey: adminQueryKeys.drivers.byId(contextDriverId ?? undefined),
+    queryFn: () => getDriver(contextDriverId!),
+    enabled: Boolean(contextDriverId),
+  });
 
   const approveMutation = useMutation({
     mutationFn: approveDriver,
@@ -228,6 +307,76 @@ export default function PendingDriversPage() {
       approved: false,
       rejectionReason: corporateRejectReason,
     });
+  };
+
+  const approveVehicleMutation = useMutation({
+    mutationFn: (request: DriverVehicleRequest) => reviewVehicleRequest(request.id, { approved: true }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
+      setSelectedVehicleRequest(null);
+    },
+  });
+
+  const rejectVehicleMutation = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      reviewVehicleRequest(id, { approved: false, rejectionReason: reason }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
+      setShowVehicleRejectModal(false);
+      setVehicleRejectionReason('');
+      setSelectedVehicleRequest(null);
+    },
+  });
+
+  const batchReviewVehicleMutation = useMutation({
+    mutationFn: (variables: { approved: boolean; rejectionReason?: string }) =>
+      batchReviewVehicleRequests(Array.from(selectedVehicleRequestIds), variables),
+    onSuccess: (result, variables) => {
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
+      setSelectedVehicleRequestIds(new Set());
+      const action = variables.approved ? 'approved' : 'rejected';
+      setBatchVehicleSuccess(`${result.totalSucceeded} vehicle request${result.totalSucceeded === 1 ? '' : 's'} ${action}.${result.totalFailed ? ` ${result.totalFailed} failed.` : ''}`);
+    },
+    onError: (error) => {
+      setBatchVehicleError((error as Error).message || 'Failed to review selected vehicle requests.');
+    },
+  });
+
+  const handleApproveVehicle = (request: DriverVehicleRequest) => {
+    if (window.confirm(`Approve this ${request.requestType} request from ${request.driverName || 'driver'}?`)) {
+      approveVehicleMutation.mutate(request);
+    }
+  };
+
+  const handleRejectVehicle = () => {
+    if (selectedVehicleRequest && vehicleRejectionReason.trim()) {
+      rejectVehicleMutation.mutate({ id: selectedVehicleRequest.id, reason: vehicleRejectionReason });
+    }
+  };
+
+  const openVehicleRejectModal = (request: DriverVehicleRequest) => {
+    setSelectedVehicleRequest(request);
+    setShowVehicleRejectModal(true);
+  };
+
+  const handleBatchApproveVehicle = () => {
+    if (selectedVehicleRequestIds.size === 0) return;
+    if (window.confirm(`Approve ${selectedVehicleRequestIds.size} selected vehicle request${selectedVehicleRequestIds.size === 1 ? '' : 's'}?`)) {
+      batchReviewVehicleMutation.mutate({ approved: true });
+    }
+  };
+
+  const handleBatchRejectVehicle = () => {
+    if (!batchVehicleRejectionReason.trim()) {
+      setBatchVehicleError('Please provide a rejection reason.');
+      return;
+    }
+    batchReviewVehicleMutation.mutate({ approved: false, rejectionReason: batchVehicleRejectionReason.trim() });
+    setShowBatchVehicleRejectModal(false);
+    setBatchVehicleRejectionReason('');
   };
 
   const batchApproveMutation = useMutation({
@@ -409,6 +558,25 @@ export default function PendingDriversPage() {
     }
   };
 
+  const toggleVehicleRequestSelection = (id: string) => {
+    setSelectedVehicleRequestIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAllSelectableVehicleRequests = () => {
+    setBatchVehicleSuccess('');
+    setBatchVehicleError('');
+    setSelectedVehicleRequestIds((previous) => {
+      if (filteredVehicleRequests.length > 0 && filteredVehicleRequests.every((request) => previous.has(request.id))) {
+        return new Set();
+      }
+      return new Set(filteredVehicleRequests.map((request) => request.id));
+    });
+  };
+
   const formatDateTime = (value: string) =>
     formatAdminDate(value, { locale: 'en-US', mode: 'dateTimeWithYear' });
 
@@ -516,9 +684,67 @@ export default function PendingDriversPage() {
     });
   }, [corporateList, normalizedSearch, fromBoundary, toBoundary]);
 
+  const pendingVehicleRequests = useMemo(
+    () => (allVehicleRequests ?? []).filter((request) => request.status === 'pending'),
+    [allVehicleRequests]
+  );
+
+  const reviewedVehicleRequests = useMemo(
+    () =>
+      (allVehicleRequests ?? [])
+        .filter((request) => request.status === 'approved' || request.status === 'rejected')
+        .sort((a, b) => new Date(b.reviewedAt || b.createdAt).getTime() - new Date(a.reviewedAt || a.createdAt).getTime()),
+    [allVehicleRequests]
+  );
+
+  const currentVehicleRequests = reviewStatus === 'pending' ? pendingVehicleRequests : reviewedVehicleRequests;
+
+  const filteredVehicleRequests = useMemo(() => {
+    const source = currentVehicleRequests ?? [];
+    const term = normalizedSearch;
+
+    return source.filter((request) => {
+      if (!isDateInRange(request.createdAt)) return false;
+      if (!term) return true;
+
+      const searchable = [
+        request.driverName,
+        request.requestType,
+        request.status,
+        request.make,
+        request.model,
+        request.licensePlate,
+        request.vehicleCode,
+        request.notes,
+        request.rejectionReason,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+
+      return searchable.includes(term);
+    });
+  }, [currentVehicleRequests, normalizedSearch, fromBoundary, toBoundary]);
+
+  const driverContextVehicleRequests = useMemo(() => {
+    if (!contextDriverId) return [];
+    return (allVehicleRequests ?? [])
+      .filter((request) => request.driverId === contextDriverId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [allVehicleRequests, contextDriverId]);
+
+  const getVehicleRideCount = (vehicle: Vehicle): number | null => {
+    const maybeVehicle = vehicle as Vehicle & { rideCount?: number; totalTrips?: number };
+    if (typeof maybeVehicle.rideCount === 'number') return maybeVehicle.rideCount;
+    if (typeof maybeVehicle.totalTrips === 'number') return maybeVehicle.totalTrips;
+    return null;
+  };
+
   const pendingDriverCount = data?.totalCount ?? 0;
   const pendingDocumentCount = docsData?.length ?? 0;
   const pendingCorporateCount = corporateData?.total ?? 0;
+  const pendingVehicleCount = pendingVehicleRequests.length;
+
   // Scrollable Tabs
   const tabs: ScrollableTabNavItem<TabType>[] = [
     {
@@ -535,6 +761,11 @@ export default function PendingDriversPage() {
       value: 'corporate',
       label: 'Corporate Driver Enrolment',
       count: pendingCorporateCount,
+    },
+    {
+      value: 'vehicles',
+      label: 'Vehicle Requests',
+      count: pendingVehicleCount,
     },
   ];
 
@@ -1866,6 +2097,357 @@ export default function PendingDriversPage() {
         </div>
       )}
 
+      {activeTab === 'vehicles' && (
+        <div className="mb-4">
+          {batchVehicleError && (
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-xs text-red-600">{batchVehicleError}</p>
+            </div>
+          )}
+
+          {batchVehicleSuccess && (
+            <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between">
+              <p className="text-xs text-green-700">{batchVehicleSuccess}</p>
+              <button onClick={() => setBatchVehicleSuccess('')} className="text-green-600 hover:text-green-800 text-xs ml-4">Dismiss</button>
+            </div>
+          )}
+
+          {vehiclesLoading ? (
+            <div className="flex items-center justify-center h-64">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+            </div>
+          ) : filteredVehicleRequests.length === 0 ? (
+            <div className="card text-center py-12">
+              <EcorideSuccessIcon sx={{ fontSize: 48 }} className="mx-auto text-green-400" />
+              <h3 className="mt-2 text-base font-medium text-gray-900">
+                {reviewStatus === 'pending' ? 'All caught up!' : 'No reviewed requests'}
+              </h3>
+              <p className="mt-1 text-gray-500">
+                {reviewStatus === 'pending'
+                  ? 'No pending vehicle requests at this time.'
+                  : 'No reviewed vehicle requests found.'}
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* Select-all bar */}
+              {canApproveVehicleRequests && reviewStatus === 'pending' && filteredVehicleRequests.length > 0 && (
+                <div className="mb-3 flex items-center gap-3">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 rounded border-gray-300"
+                      checked={filteredVehicleRequests.length > 0 && filteredVehicleRequests.every((request) => selectedVehicleRequestIds.has(request.id))}
+                      onChange={toggleAllSelectableVehicleRequests}
+                    />
+                    Select all {filteredVehicleRequests.length} requests
+                  </label>
+                  {selectedVehicleRequestIds.size > 0 && (
+                    <span className="text-xs text-blue-600 dark:text-blue-400">{selectedVehicleRequestIds.size} selected</span>
+                  )}
+                </div>
+              )}
+
+              {/* Batch actions bar */}
+              {canApproveVehicleRequests && reviewStatus === 'pending' && selectedVehicleRequestIds.size > 0 && (
+                <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-3">
+                  <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
+                    <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      {selectedVehicleRequestIds.size} request{selectedVehicleRequestIds.size !== 1 ? 's' : ''} selected
+                    </span>
+                    <div className="flex flex-1 flex-wrap items-center gap-2">
+                      <button
+                        onClick={handleBatchApproveVehicle}
+                        disabled={batchReviewVehicleMutation.isPending}
+                        className="btn-primary text-xs"
+                      >
+                        {batchReviewVehicleMutation.isPending ? 'Approving…' : 'Approve Selected'}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setBatchVehicleError('');
+                          setShowBatchVehicleRejectModal(true);
+                        }}
+                        disabled={batchReviewVehicleMutation.isPending}
+                        className="btn-danger text-xs"
+                      >
+                        Reject Selected
+                      </button>
+                    </div>
+                    <button
+                      onClick={() => setSelectedVehicleRequestIds(new Set())}
+                      className="ml-auto text-xs text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 text-right"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid gap-4">
+                {filteredVehicleRequests.map((request) => (
+                  <div
+                    key={request.id}
+                    className="bg-white dark:bg-slate-900 border border-border rounded-xl p-4 hover:shadow-md transition-shadow"
+                  >
+                    <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                      <div className="flex flex-1 items-start gap-3">
+                        {reviewStatus === 'pending' && canApproveVehicleRequests && (
+                          <input
+                            type="checkbox"
+                            checked={selectedVehicleRequestIds.has(request.id)}
+                            onChange={() => toggleVehicleRequestSelection(request.id)}
+                            className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-accent-600 focus:ring-accent-500"
+                            aria-label={`Select vehicle request from ${request.driverName || 'driver'}`}
+                          />
+                        )}
+
+                        <div className="flex-1 space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {/* Request Type Badge */}
+                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                              request.requestType === 'add' ? 'bg-blue-100 text-blue-800' :
+                              request.requestType === 'update' ? 'bg-purple-100 text-purple-800' :
+                              request.requestType === 'remove' ? 'bg-gray-100 text-gray-800' :
+                              'bg-indigo-100 text-indigo-800'
+                            }`}>
+                              {request.requestType === 'add' ? 'Add Vehicle' :
+                               request.requestType === 'update' ? 'Update Vehicle' :
+                               request.requestType === 'remove' ? 'Remove Vehicle' : request.requestType}
+                            </span>
+
+                            {/* Status Badge */}
+                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                              request.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                              request.status === 'approved' ? 'bg-green-100 text-green-800' :
+                              'bg-red-100 text-red-800'
+                            }`}>
+                              {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+                            </span>
+
+                            {request.isFleetVehicle && (
+                              <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
+                                Fleet Vehicle
+                              </span>
+                            )}
+                            {request.isDriverActive !== undefined && (
+                              <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${request.isDriverActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>
+                                {request.isDriverActive ? 'Active Driver' : 'Inactive Driver'}
+                              </span>
+                            )}
+                          </div>
+
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() => setContextDriverId(request.driverId)}
+                              className="text-left text-sm font-semibold text-gray-900 dark:text-gray-100 underline decoration-transparent transition hover:text-accent-700 hover:decoration-accent-400"
+                            >
+                              {request.driverName || 'Unknown Driver'}
+                            </button>
+                            <p className="text-xs text-gray-500 mt-0.5">
+                              Submitted {formatDateTime(request.createdAt)}
+                            </p>
+                          </div>
+
+                          {request.notes && (
+                            <div className="text-xs text-gray-700 dark:text-gray-300">
+                              <span className="font-medium text-gray-900 dark:text-gray-100">Notes:</span>{' '}
+                              <span>{request.notes}</span>
+                            </div>
+                          )}
+
+                          {request.status === 'rejected' && request.rejectionReason && (
+                            <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-xs text-red-800">
+                              <strong>Rejection reason:</strong> {request.rejectionReason}
+                            </div>
+                          )}
+
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setExpandedVehicleRequestId((curr) => (curr === request.id ? null : request.id))}
+                              className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"
+                            >
+                              {expandedVehicleRequestId === request.id ? 'Hide details' : 'View details'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/drivers/${request.driverId}`)}
+                              className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"
+                            >
+                              Open Driver Record
+                            </button>
+                          </div>
+
+                          {expandedVehicleRequestId === request.id && (
+                            <div className="space-y-3 pt-2">
+                              {(request.make || request.vehicleCode || request.licensePlate) && (
+                                <div className="bg-gray-50 dark:bg-slate-800 rounded-lg p-3">
+                                  <p className="text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Vehicle Details</p>
+                                  <div className="grid grid-cols-2 gap-1.5 text-xs text-gray-600 dark:text-gray-400">
+                                    {request.vehicleCode && (
+                                      <div>
+                                        <span className="text-gray-500">Code:</span>{' '}
+                                        <span className="font-medium text-gray-900 dark:text-gray-100">{request.vehicleCode}</span>
+                                      </div>
+                                    )}
+                                    {request.make && (
+                                      <div>
+                                        <span className="text-gray-500">Make:</span>{' '}
+                                        <span className="font-medium text-gray-900 dark:text-gray-100">{request.make}</span>
+                                      </div>
+                                    )}
+                                    {request.model && (
+                                      <div>
+                                        <span className="text-gray-500">Model:</span>{' '}
+                                        <span className="font-medium text-gray-900 dark:text-gray-100">{request.model}</span>
+                                      </div>
+                                    )}
+                                    {request.year && (
+                                      <div>
+                                        <span className="text-gray-500">Year:</span>{' '}
+                                        <span className="font-medium text-gray-900 dark:text-gray-100">{request.year}</span>
+                                      </div>
+                                    )}
+                                    {request.color && (
+                                      <div>
+                                        <span className="text-gray-500">Color:</span>{' '}
+                                        <span className="font-medium text-gray-900 dark:text-gray-100">{request.color}</span>
+                                      </div>
+                                    )}
+                                    {request.licensePlate && (
+                                      <div>
+                                        <span className="text-gray-500">License:</span>{' '}
+                                        <span className="font-medium text-gray-900 dark:text-gray-100">{request.licensePlate}</span>
+                                      </div>
+                                    )}
+                                    {request.vehicleType && (
+                                      <div>
+                                        <span className="text-gray-500">Type:</span>{' '}
+                                        <span className="font-medium text-gray-900 dark:text-gray-100">{request.vehicleType}</span>
+                                      </div>
+                                    )}
+                                    {request.capacity && (
+                                      <div>
+                                        <span className="text-gray-500">Capacity:</span>{' '}
+                                        <span className="font-medium text-gray-900 dark:text-gray-100">{request.capacity} passengers</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+
+                              {(request.cofPictureUrl || request.cofNumber || request.cofExpiryDate ||
+                                request.insurancePictureUrl || request.insuranceNumber || request.insuranceDocumentExpiryDate) && (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                  {/* COF */}
+                                  <div className="bg-gray-50 dark:bg-slate-800 rounded-lg p-3">
+                                    <p className="text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Certificate of Fitness</p>
+                                    {request.cofNumber || request.cofExpiryDate ? (
+                                      <div className="text-xs text-gray-500 space-y-0.5 mb-2">
+                                        {request.cofNumber && <p>Number: <span className="font-medium text-gray-700 dark:text-gray-300">{request.cofNumber}</span></p>}
+                                        {request.cofExpiryDate && (
+                                          <p>
+                                            Expires:{' '}
+                                            <span className={`font-medium ${new Date(request.cofExpiryDate) < new Date() ? 'text-red-600' : 'text-gray-700 dark:text-gray-300'}`}>
+                                              {new Date(request.cofExpiryDate).toLocaleDateString()}
+                                            </span>
+                                          </p>
+                                        )}
+                                      </div>
+                                    ) : null}
+                                    <DocImagePreview src={request.cofPictureUrl} alt="Certificate of Fitness" />
+                                    {request.cofPictureUrl && (
+                                      <a href={request.cofPictureUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs text-blue-600 underline hover:text-blue-800">
+                                        View full document
+                                      </a>
+                                    )}
+                                  </div>
+
+                                  {/* Insurance */}
+                                  <div className="bg-gray-50 dark:bg-slate-800 rounded-lg p-3">
+                                    <p className="text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                                      Insurance Badge {request.insuranceProvider && <span>Provider: <span className="font-bold">{request.insuranceProvider}</span></span>}
+                                    </p>
+                                    {(request.insuranceNumber || request.insuranceDocumentExpiryDate) ? (
+                                      <div className="text-xs text-gray-500 space-y-0.5 mb-2">
+                                        {request.insuranceNumber && <p>Number: <span className="font-medium text-gray-700 dark:text-gray-300">{request.insuranceNumber}</span></p>}
+                                        {request.insuranceDocumentExpiryDate && (
+                                          <p>
+                                            Expires:{' '}
+                                            <span className={`font-medium ${new Date(request.insuranceDocumentExpiryDate) < new Date() ? 'text-red-600' : 'text-gray-700 dark:text-gray-300'}`}>
+                                              {new Date(request.insuranceDocumentExpiryDate).toLocaleDateString()}
+                                            </span>
+                                          </p>
+                                        )}
+                                      </div>
+                                    ) : null}
+                                    <DocImagePreview src={request.insurancePictureUrl} alt="Insurance Badge" />
+                                    {request.insurancePictureUrl && (
+                                      <a href={request.insurancePictureUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs text-blue-600 underline hover:text-blue-800">
+                                        View full document
+                                      </a>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+
+                              {request.reviewedAt && (
+                                <div className="text-xs text-gray-500 bg-gray-50 dark:bg-slate-800 p-2 rounded-lg">
+                                  Reviewed {formatDateTime(request.reviewedAt)}
+                                  {request.reviewedByName && ` by ${request.reviewedByName}`}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex shrink-0 items-center justify-end">
+                        {request.status === 'pending' ? (
+                          <RowActionsMenu
+                            items={[
+                              ...(canApproveVehicleRequests ? [
+                                {
+                                  label: 'Approve',
+                                  disabled: approveVehicleMutation.isPending,
+                                  onSelect: () => handleApproveVehicle(request),
+                                },
+                                {
+                                  label: 'Reject',
+                                  tone: 'danger' as const,
+                                  disabled: rejectVehicleMutation.isPending,
+                                  onSelect: () => openVehicleRejectModal(request),
+                                },
+                              ] : []),
+                              {
+                                label: 'Schedule Inspection',
+                                onSelect: () => setInspectionTarget({ driverId: request.driverId, driverName: request.driverName }),
+                              },
+                            ]}
+                          />
+                        ) : (
+                          <RowActionsMenu
+                            items={[
+                              {
+                                label: 'Schedule Inspection',
+                                onSelect: () => setInspectionTarget({ driverId: request.driverId, driverName: request.driverName }),
+                              },
+                            ]}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
       {/* Batch reject modal */}
       {showBatchRejectModal && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -1972,6 +2554,210 @@ export default function PendingDriversPage() {
                 {batchRejectCorporateMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
               </button>
             </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {showBatchVehicleRejectModal && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
+            <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+              Reject Selected Vehicle Requests
+            </h3>
+            <p className="mb-3 text-xs text-gray-500">
+              This reason will be sent by SMS to each selected driver.
+            </p>
+            <textarea
+              value={batchVehicleRejectionReason}
+              onChange={(e) => setBatchVehicleRejectionReason(e.target.value)}
+              className="input mb-3 h-24 w-full resize-none"
+              placeholder="Rejection reason…"
+            />
+            {batchVehicleError && <p className="mb-2 text-xs text-red-600">{batchVehicleError}</p>}
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  setShowBatchVehicleRejectModal(false);
+                  setBatchVehicleRejectionReason('');
+                  setBatchVehicleError('');
+                }}
+                className="btn-secondary flex-1 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleBatchRejectVehicle}
+                disabled={batchReviewVehicleMutation.isPending || !batchVehicleRejectionReason.trim()}
+                className="btn-danger flex-1 text-xs"
+              >
+                {batchReviewVehicleMutation.isPending ? 'Rejecting…' : 'Confirm Rejection'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {showVehicleRejectModal && selectedVehicleRequest && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
+            <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-100">
+              Reject Vehicle Request
+            </h3>
+            <p className="mb-3 text-xs text-gray-500">
+              Please provide a reason for rejecting this {selectedVehicleRequest.requestType} request.
+            </p>
+            <textarea
+              value={vehicleRejectionReason}
+              onChange={(e) => setVehicleRejectionReason(e.target.value)}
+              className="input mb-3 h-24 w-full resize-none"
+              placeholder="Rejection reason…"
+            />
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  setShowVehicleRejectModal(false);
+                  setVehicleRejectionReason('');
+                  setSelectedVehicleRequest(null);
+                }}
+                className="btn-secondary flex-1 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleRejectVehicle}
+                disabled={rejectVehicleMutation.isPending || !vehicleRejectionReason.trim()}
+                className="btn-danger flex-1 text-xs"
+              >
+                {rejectVehicleMutation.isPending ? 'Rejecting…' : 'Confirm Rejection'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {inspectionTarget && createPortal(
+        <SchedulingPanel
+          driverIds={[inspectionTarget.driverId]}
+          driverNames={inspectionTarget.driverName ? [inspectionTarget.driverName] : undefined}
+          onClose={() => setInspectionTarget(null)}
+          onScheduled={() => setInspectionTarget(null)}
+        />,
+        document.body
+      )}
+
+      {contextDriverId && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setContextDriverId(null)}
+        >
+          <div
+            className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white dark:bg-slate-900 p-5 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Driver Context</p>
+                <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{contextDriver?.fullName || 'Loading driver...'}</h3>
+                {contextDriver && (
+                  <p className="text-xs text-gray-600 dark:text-gray-400">
+                    {contextDriver.email} • {contextDriver.phone || 'No phone'}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setContextDriverId(null)}
+                className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"
+              >
+                Close
+              </button>
+            </div>
+
+            {contextDriverLoading && <p className="text-xs text-gray-600 dark:text-gray-400">Loading driver context...</p>}
+
+            {contextDriverError && (
+              <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                Failed to load driver context: {(contextDriverError as Error).message || 'Unknown error'}
+              </p>
+            )}
+
+            {contextDriver && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-lg border border-border bg-gray-50 dark:bg-slate-800 p-3">
+                    <p className="text-xs text-gray-500">Driver Status</p>
+                    <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{contextDriver.status}</p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-gray-50 dark:bg-slate-800 p-3">
+                    <p className="text-xs text-gray-500">Total Rides (Driver)</p>
+                    <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{contextDriver.totalTrips.toLocaleString()}</p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-gray-50 dark:bg-slate-800 p-3">
+                    <p className="text-xs text-gray-500">Cars Owned/Driven</p>
+                    <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{contextDriver.vehicles.length}</p>
+                  </div>
+                </div>
+
+                <div className="rounded-lg">
+                  <h4 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-100">Owned/Driven Cars</h4>
+                  {contextDriver.vehicles.length === 0 ? (
+                    <p className="text-xs text-gray-500">No registered vehicles found for this driver.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {contextDriver.vehicles.map((vehicle) => {
+                        const rideCount = getVehicleRideCount(vehicle);
+                        return (
+                          <div key={vehicle.id} className="rounded-md border border-border bg-gray-50 dark:bg-slate-800 p-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                                {vehicle.year} {vehicle.make} {vehicle.model} • {vehicle.licensePlate}
+                              </p>
+                              <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${vehicle.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}`}>
+                                {vehicle.isActive ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                              Type: {vehicle.vehicleType} • Capacity: {vehicle.capacity}
+                              {rideCount !== null ? ` • Rides on this car: ${rideCount}` : ' • Rides on this car: unavailable in current API payload'}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-lg">
+                  <h4 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-100">Vehicle Request History</h4>
+                  {driverContextVehicleRequests.length === 0 ? (
+                    <p className="text-xs text-gray-500">No vehicle requests found for this driver.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {driverContextVehicleRequests.slice(0, 8).map((req) => (
+                        <div key={req.id} className="rounded-md border border-border bg-gray-50 dark:bg-slate-800 p-3">
+                          <p className="text-xs font-medium text-gray-900 dark:text-gray-100">
+                            {req.requestType.toUpperCase()} request • Plate: {req.licensePlate || 'N/A'} • Status:{' '}
+                            <span className={req.status === 'approved' ? 'text-green-600' : req.status === 'rejected' ? 'text-red-600' : 'text-yellow-600'}>
+                              {req.status}
+                            </span>
+                          </p>
+                          <p className="text-[10px] text-gray-500">
+                            Submitted {formatDateTime(req.createdAt)}
+                            {req.reviewedAt && ` • Reviewed {formatDateTime(req.reviewedAt)}`}
+                          </p>
+                          {req.rejectionReason && (
+                            <p className="mt-1 text-xs text-red-600">Rejection reason: {req.rejectionReason}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>,
         document.body

@@ -17,7 +17,6 @@ import GrantAdminPage from './pages/grant-admin-page';
 import SuperAdminPage from './pages/super-admin-page';
 import AccountSettingsPage from './pages/account-settings-page';
 import PromotionsPage from './pages/promotions-page';
-import VehicleApprovalsPage from './pages/vehicle-approvals-page';
 import FleetsPage from './pages/fleets-page';
 import CorporatePage from './pages/corporate-page';
 import CorporateAdminDashboardPage from './pages/corporate-admin-dashboard-page';
@@ -99,7 +98,7 @@ function AppRoutes() {
         <Route path="rides-activity" element={<RidesActivityPage />} />
         <Route path="finances/payments" element={<Navigate to="/finances" replace />} />
         <Route path="finances/disbursements" element={<DisbursementsPage />} />
-        <Route path="vehicle-requests" element={<VehicleApprovalsPage />} />
+        <Route path="vehicle-requests" element={<Navigate to="/pending-approvals?tab=vehicles" replace />} />
         <Route path="fleets" element={<FleetsPage />} />
         <Route path="corporate" element={<CorporatePage />} />
         <Route path="grant-admin" element={<GrantAdminPage />} />

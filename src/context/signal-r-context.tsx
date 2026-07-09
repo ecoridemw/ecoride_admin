@@ -367,7 +367,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
         title: 'Vehicle request submitted',
         message: `${payload.driverName || payload.fullName || 'A driver'} submitted a ${String(payload.requestType || 'vehicle')} request.`,
         severity: 'info',
-        route: '/vehicle-requests',
+        route: '/pending-approvals?tab=vehicles',
       });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
@@ -383,7 +383,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
         title: 'Vehicle request reviewed',
         message: `${payload.driverName || payload.fullName || 'A driver'} was ${String(payload.status || 'reviewed')}.`,
         severity: String(payload.status || '').toLowerCase().includes('approved') ? 'success' : 'info',
-        route: '/vehicle-requests',
+        route: '/pending-approvals?tab=vehicles',
       });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
