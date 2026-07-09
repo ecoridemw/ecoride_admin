@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
@@ -11,6 +11,8 @@ import {
   PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
+  ScrollableTabNav,
+  type ScrollableTabNavItem,
   SelectorMenu,
   StandardHeadCell,
   StandardTable,
@@ -108,6 +110,7 @@ export default function SuperAdminPage() {
   const [selectedAdminUser, setSelectedAdminUser] = useState<AdminUserSummary | null>(null);
   const [editingAdminUser, setEditingAdminUser] = useState<AdminUserSummary | null>(null);
   const [openActionsAdminId, setOpenActionsAdminId] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<'all' | 'normal' | 'fleet' | 'corporate'>('all');
   const [privilegeForm, setPrivilegeForm] = useState<AdminApprovalPrivileges>({
     canApproveDriverRequests: false,
     canApproveVehicleRequests: false,
@@ -121,6 +124,29 @@ export default function SuperAdminPage() {
     queryFn: () => getAdminUsers(query),
     enabled: isSuperAdmin,
   });
+
+  const filteredUsers = useMemo(() => {
+    const users = data?.users ?? [];
+    return users.filter((u) => {
+      if (activeCategory === 'normal') {
+        return u.adminRole === 'super_admin' || u.adminRole === 'admin';
+      }
+      if (activeCategory === 'fleet') {
+        return u.adminRole === 'fleet_manager';
+      }
+      if (activeCategory === 'corporate') {
+        return u.adminRole === 'corporate_admin';
+      }
+      return true;
+    });
+  }, [data?.users, activeCategory]);
+
+  const tabs: ScrollableTabNavItem<'all' | 'normal' | 'fleet' | 'corporate'>[] = [
+    { value: 'all', label: 'All Admins', count: data?.users.length ?? 0 },
+    { value: 'normal', label: 'Normal', count: data?.users.filter(u => u.adminRole === 'super_admin' || u.adminRole === 'admin').length ?? 0 },
+    { value: 'fleet', label: 'Fleet', count: data?.users.filter(u => u.adminRole === 'fleet_manager').length ?? 0 },
+    { value: 'corporate', label: 'Corporate', count: data?.users.filter(u => u.adminRole === 'corporate_admin').length ?? 0 },
+  ];
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Parameters<typeof updateAdminUser>[1] }) => updateAdminUser(id, data),
@@ -225,6 +251,16 @@ export default function SuperAdminPage() {
         Grant Admin Access
       </button>
 
+      <ScrollableTabNav
+        className="mb-4"
+        items={tabs}
+        activeValue={activeCategory}
+        onChange={(val) => {
+          setActiveCategory(val);
+          setQuery((prev) => ({ ...prev, adminRole: undefined }));
+        }}
+      />
+
       <DataCard>
       <DataCardHeader>
       {/* Search & Filter */}
@@ -270,7 +306,7 @@ export default function SuperAdminPage() {
       ) : (
         <>
           <ResponsiveDataSurface
-            mobile={data?.users.map((adminUser) => (
+            mobile={filteredUsers.map((adminUser) => (
               <div
                 key={adminUser.id}
                 className="admin-mobile-data-card cursor-pointer"
@@ -332,7 +368,7 @@ export default function SuperAdminPage() {
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
-                    {data?.users.map((adminUser) => (
+                    {filteredUsers.map((adminUser) => (
                       <LongPressTableRow
                         key={adminUser.id}
                         className="cursor-pointer hover:bg-gray-50"
@@ -387,14 +423,14 @@ export default function SuperAdminPage() {
             }
           />
 
-          {data?.users.length === 0 && (
+          {filteredUsers.length === 0 && (
             <div className="text-center py-12">
               <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
               <h3 className="mt-2 text-xs font-medium text-gray-900">No admin users found</h3>
               <p className="mt-1 text-xs text-gray-500">
-                {query.search || query.adminRole ? 'Try adjusting your search or filters.' : 'Grant admin access to see accounts listed here.'}
+                {query.search || query.adminRole || activeCategory !== 'all' ? 'Try adjusting your search or filters.' : 'Grant admin access to see accounts listed here.'}
               </p>
               <div className="mt-6">
                 <Link to="/grant-admin" className="btn-green py-2">

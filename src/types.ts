@@ -314,6 +314,11 @@ export interface DriverSummary {
   defaultPayoutMethodVerified: boolean;
   defaultPayoutMethodCooldownUntil?: string | null;
   disbursementHoldUntil?: string | null;
+  approvedAt?: string;
+  approvedBy?: string;
+  rejectedAt?: string;
+  rejectionReason?: string;
+  updatedAt?: string;
 }
 
 export interface Vehicle {

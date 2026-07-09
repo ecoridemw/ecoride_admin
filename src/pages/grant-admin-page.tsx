@@ -195,6 +195,23 @@ export default function GrantAdminPage() {
     }
   };
 
+  const handleClear = () => {
+    setEmail('');
+    setAdminRole('admin');
+    setCompanyId('');
+    setFleetId('');
+    setFirstName('');
+    setLastName('');
+    setPhone('');
+    setProfilePictureFile(null);
+    if (profilePictureInputRef.current) {
+      profilePictureInputRef.current.value = '';
+    }
+    setError('');
+    setResult(null);
+    setResultNote('');
+  };
+
   return (
     <div>
       <PageHeader
@@ -446,7 +463,15 @@ export default function GrantAdminPage() {
           </div>
         </div>
 
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={handleClear}
+            disabled={isSubmitting}
+          >
+            Clear Fields
+          </button>
           <button type="submit" className="btn-primary" disabled={isSubmitting}>
             {isSubmitting ? 'Granting…' : 'Grant Admin'}
           </button>

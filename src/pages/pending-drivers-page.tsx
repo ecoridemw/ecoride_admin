@@ -32,6 +32,7 @@ export default function PendingDriversPage() {
   const canApproveDocumentRequests = isSuperAdmin || user?.approvalPrivileges?.canApproveDocumentRequests === true;
   const canReviewCorporate = hasAnyAdminTier(user, ['super_admin', 'admin']);
   const [activeTab, setActiveTab] = useState<TabType>('drivers');
+  const [reviewStatus, setReviewStatus] = useState<'pending' | 'reviewed'>('pending');
 
   const [rejectingDriverId, setRejectingDriverId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -78,6 +79,10 @@ export default function PendingDriversPage() {
     }
   }, []);
 
+  useEffect(() => {
+    setReviewStatus('pending');
+  }, [activeTab]);
+
   const activeTabRefetchInterval = {
     drivers: activeTab === 'drivers' ? adminPollingTiers.queue : false,
     documents: activeTab === 'documents' ? adminPollingTiers.queue : false,
@@ -88,7 +93,23 @@ export default function PendingDriversPage() {
     queryKey: adminQueryKeys.drivers.pending,
     queryFn: () => getDrivers({ approvalStatus: 'pending_approval', pageSize: 50 }),
     refetchInterval: activeTabRefetchInterval.drivers,
+    enabled: activeTab === 'drivers' && reviewStatus === 'pending',
   });
+
+  const { data: approvedDriversData, isLoading: approvedLoading, error: approvedError } = useQuery({
+    queryKey: ['drivers', { approvalStatus: 'approved' }],
+    queryFn: () => getDrivers({ approvalStatus: 'approved', pageSize: 50 }),
+    enabled: activeTab === 'drivers' && reviewStatus === 'reviewed',
+  });
+
+  const { data: rejectedDriversData, isLoading: rejectedLoading, error: rejectedError } = useQuery({
+    queryKey: ['drivers', { approvalStatus: 'rejected' }],
+    queryFn: () => getDrivers({ approvalStatus: 'rejected', pageSize: 50 }),
+    enabled: activeTab === 'drivers' && reviewStatus === 'reviewed',
+  });
+
+  const isDriversLoading = isLoading || approvedLoading || rejectedLoading;
+  const driversLoadError = loadError || approvedError || rejectedError;
 
   const { data: docsData, isLoading: docsLoading, error: docsLoadError } = useQuery({
     queryKey: adminQueryKeys.compliance.pendingDocuments,
@@ -104,7 +125,23 @@ export default function PendingDriversPage() {
     queryKey: adminQueryKeys.corporate.requestsByStatus('pending'),
     queryFn: () => getCorporateDriverRequests({ status: 'pending', pageSize: 50 }),
     refetchInterval: activeTabRefetchInterval.corporate,
+    enabled: activeTab === 'corporate' && reviewStatus === 'pending',
   });
+
+  const { data: approvedCorporateData, isLoading: approvedCorpLoading, error: approvedCorpError } = useQuery({
+    queryKey: adminQueryKeys.corporate.requestsByStatus('approved'),
+    queryFn: () => getCorporateDriverRequests({ status: 'approved', pageSize: 50 }),
+    enabled: activeTab === 'corporate' && reviewStatus === 'reviewed',
+  });
+
+  const { data: rejectedCorporateData, isLoading: rejectedCorpLoading, error: rejectedCorpError } = useQuery({
+    queryKey: adminQueryKeys.corporate.requestsByStatus('rejected'),
+    queryFn: () => getCorporateDriverRequests({ status: 'rejected', pageSize: 50 }),
+    enabled: activeTab === 'corporate' && reviewStatus === 'reviewed',
+  });
+
+  const isCorporateLoading = corporateLoading || approvedCorpLoading || rejectedCorpLoading;
+  const corporateLoadErrorCombined = corporateLoadError || approvedCorpError || rejectedCorpError;
 
   const approveMutation = useMutation({
     mutationFn: approveDriver,
@@ -388,8 +425,18 @@ export default function PendingDriversPage() {
     return true;
   };
 
+  const driversList = useMemo(() => {
+    if (reviewStatus === 'pending') {
+      return data?.drivers ?? [];
+    } else {
+      const approved = approvedDriversData?.drivers ?? [];
+      const rejected = rejectedDriversData?.drivers ?? [];
+      return [...approved, ...rejected].sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime());
+    }
+  }, [reviewStatus, data?.drivers, approvedDriversData?.drivers, rejectedDriversData?.drivers]);
+
   const filteredDrivers = useMemo(() => {
-    const drivers = data?.drivers ?? [];
+    const drivers = driversList;
     return drivers.filter((driver) => {
       if (!isDateInRange(driver.createdAt)) return false;
       if (!normalizedSearch) return true;
@@ -407,7 +454,7 @@ export default function PendingDriversPage() {
 
       return searchableText.includes(normalizedSearch);
     });
-  }, [data?.drivers, normalizedSearch, fromBoundary, toBoundary]);
+  }, [driversList, normalizedSearch, fromBoundary, toBoundary]);
 
   const selectedDrivers = useMemo(
     () => filteredDrivers.filter((driver) => selectedDriverIds.has(driver.id)),
@@ -438,8 +485,18 @@ export default function PendingDriversPage() {
     });
   }, [docsData, normalizedSearch, fromBoundary, toBoundary]);
 
+  const corporateList = useMemo(() => {
+    if (reviewStatus === 'pending') {
+      return corporateData?.requests ?? [];
+    } else {
+      const approved = approvedCorporateData?.requests ?? [];
+      const rejected = rejectedCorporateData?.requests ?? [];
+      return [...approved, ...rejected].sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime());
+    }
+  }, [reviewStatus, corporateData?.requests, approvedCorporateData?.requests, rejectedCorporateData?.requests]);
+
   const filteredCorporateRequests = useMemo(() => {
-    const requests = corporateData?.requests ?? [];
+    const requests = corporateList;
     return requests.filter((request) => {
       if (!isDateInRange(request.createdAt)) return false;
       if (!normalizedSearch) return true;
@@ -457,7 +514,7 @@ export default function PendingDriversPage() {
 
       return searchableText.includes(normalizedSearch);
     });
-  }, [corporateData?.requests, normalizedSearch, fromBoundary, toBoundary]);
+  }, [corporateList, normalizedSearch, fromBoundary, toBoundary]);
 
   const pendingDriverCount = data?.totalCount ?? 0;
   const pendingDocumentCount = docsData?.length ?? 0;
@@ -531,10 +588,10 @@ export default function PendingDriversPage() {
     );
   };
 
-  if (loadError && activeTab === 'drivers') {
+  if (driversLoadError && activeTab === 'drivers') {
     return (
       <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <p className="text-red-600">Failed to load pending drivers</p>
+        <p className="text-red-600">Failed to load drivers</p>
       </div>
     );
   }
@@ -547,10 +604,10 @@ export default function PendingDriversPage() {
     );
   }
 
-  if (corporateLoadError && activeTab === 'corporate') {
+  if (corporateLoadErrorCombined && activeTab === 'corporate') {
     return (
       <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <p className="text-red-600">Failed to load pending corporate driver requests</p>
+        <p className="text-red-600">Failed to load corporate driver requests</p>
       </div>
     );
   }
@@ -571,6 +628,35 @@ export default function PendingDriversPage() {
           activeValue={activeTab}
           onChange={setActiveTab}
         />
+        {activeTab !== 'documents' && (
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-gray-500">Status:</span>
+            <div className="inline-flex rounded-lg border border-border p-1 bg-gray-50 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={() => setReviewStatus('pending')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
+                  reviewStatus === 'pending'
+                    ? 'bg-white dark:bg-slate-800 shadow-sm text-foreground font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Pending
+              </button>
+              <button
+                type="button"
+                onClick={() => setReviewStatus('reviewed')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
+                  reviewStatus === 'reviewed'
+                    ? 'bg-white dark:bg-slate-800 shadow-sm text-foreground font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Reviewed
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="mb-4 flex w-full flex-col gap-2">
@@ -646,25 +732,31 @@ export default function PendingDriversPage() {
             </div>
           )}
 
-          {isLoading ? (
+          {isDriversLoading ? (
             <div className="flex items-center justify-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
             </div>
           ) : filteredDrivers.length === 0 ? (
             <div className="card text-center py-12">
               <EcorideSuccessIcon sx={{ fontSize: 48 }} className="mx-auto text-green-400" />
-              <h3 className="mt-2 text-base font-medium text-gray-900">All caught up!</h3>
-              <p className="mt-1 text-gray-500">No pending driver approvals at this time.</p>
-              <div className="my-4">
-                <Link to="/drivers" className="btn-secondary">
-                  View All Drivers
-                </Link>
-              </div>
+              <h3 className="mt-2 text-base font-medium text-gray-900">
+                {reviewStatus === 'pending' ? 'All caught up!' : 'No reviewed drivers'}
+              </h3>
+              <p className="mt-1 text-gray-500">
+                {reviewStatus === 'pending' ? 'No pending driver approvals at this time.' : 'No reviewed driver approvals found.'}
+              </p>
+              {reviewStatus === 'pending' && (
+                <div className="my-4">
+                  <Link to="/drivers" className="btn-secondary">
+                    View All Drivers
+                  </Link>
+                </div>
+              )}
             </div>
           ) : (
             <>
               {/* Select-all bar for admins with driver approval access */}
-              {canApproveDriverRequests && filteredDrivers.length > 0 && (
+              {canApproveDriverRequests && reviewStatus === 'pending' && filteredDrivers.length > 0 && (
                 <div className="mb-3 flex items-center gap-3">
                   <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                     <input
@@ -682,7 +774,7 @@ export default function PendingDriversPage() {
               )}
 
               {/* Batch action bar */}
-              {canApproveDriverRequests && selectedDriverIds.size > 0 && (
+              {canApproveDriverRequests && reviewStatus === 'pending' && selectedDriverIds.size > 0 && (
                 <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-3">
                   <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -747,7 +839,7 @@ export default function PendingDriversPage() {
               mobile={filteredDrivers.map((driver) => (
                 <div key={driver.id} className={`card ${selectedDriverIds.has(driver.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   <div className="flex items-center gap-3">
-                    {canApproveDriverRequests && (
+                    {canApproveDriverRequests && reviewStatus === 'pending' && (
                       <input
                         type="checkbox"
                         className="h-4 w-4 shrink-0 rounded border-gray-300"
@@ -772,10 +864,22 @@ export default function PendingDriversPage() {
                       <Link to={`/drivers/${driver.id}`} state={{ driverIds: filteredDrivers.map((item) => item.id) }} className="block text-sm font-semibold text-gray-900 hover:text-primary-600">
                         {driver.fullName}
                       </Link>
-                      <p className="mt-1 text-xs text-gray-500">Pending account review</p>
-                      <span className="inline-flex items-center justify-center self-start text-xs text-gray-500">
-                        Pending account review
-                      </span>
+                      {driver.approvalStatus === 'pending_approval' ? (
+                        <>
+                          <p className="mt-1 text-xs text-gray-500">Pending account review</p>
+                          <span className="inline-flex items-center justify-center self-start text-xs text-gray-500">
+                            Pending account review
+                          </span>
+                        </>
+                      ) : (
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+                            driver.approvalStatus === 'approved' ? 'badge-green' : 'badge-red'
+                          }`}>
+                            {driver.approvalStatus === 'approved' ? 'Approved' : 'Rejected'}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -829,10 +933,23 @@ export default function PendingDriversPage() {
                     {renderDocumentPill('COF Badge', driver.cofPictureUrl)}
                   </div>
 
+                  {driver.approvalStatus !== 'pending_approval' && (
+                    <div className="mt-3 rounded-lg border border-border bg-gray-50 p-2 text-xs text-gray-700">
+                      <span className="font-medium text-gray-900">Reviewed:</span>{' '}
+                      {formatDateTime(driver.approvedAt || driver.rejectedAt || driver.updatedAt || driver.createdAt)}
+                      {driver.approvedBy && ` by ${driver.approvedBy}`}
+                      {driver.rejectionReason && (
+                        <div className="mt-1 text-red-600">
+                          <span className="font-medium text-red-700">Reason:</span> {driver.rejectionReason}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
                     {canApproveDriverRequests ? (
                       <RowActionsMenu
-                        items={[
+                        items={reviewStatus === 'pending' ? [
                           {
                             label: 'View details',
                             onSelect: () => navigate(`/drivers/${driver.id}`),
@@ -855,6 +972,11 @@ export default function PendingDriversPage() {
                             label: 'Reject',
                             tone: 'danger',
                             onSelect: () => setRejectingDriverId(driver.id),
+                          },
+                        ] : [
+                          {
+                            label: 'View details',
+                            onSelect: () => navigate(`/drivers/${driver.id}`),
                           },
                         ]}
                       />
@@ -902,7 +1024,7 @@ export default function PendingDriversPage() {
                   <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                        {canApproveDriverRequests && (
+                        {canApproveDriverRequests && reviewStatus === 'pending' && (
                           <input
                             type="checkbox"
                             className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300"
@@ -923,12 +1045,21 @@ export default function PendingDriversPage() {
                           )}
                         </Link>
                         <div className="min-w-0 flex-1">
-                          <Link
-                            to={`/drivers/${driver.id}`}
-                            className="text-base font-semibold text-gray-900 hover:text-primary-600"
-                          >
-                            {driver.fullName}
-                          </Link>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              to={`/drivers/${driver.id}`}
+                              className="text-base font-semibold text-gray-900 hover:text-primary-600"
+                            >
+                              {driver.fullName}
+                            </Link>
+                            {driver.approvalStatus !== 'pending_approval' && (
+                              <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+                                driver.approvalStatus === 'approved' ? 'badge-green' : 'badge-red'
+                              }`}>
+                                {driver.approvalStatus === 'approved' ? 'Approved' : 'Rejected'}
+                              </span>
+                            )}
+                          </div>
                           <div className="mt-1 grid gap-1  text-xs text-gray-700 lg:grid-cols-2">
                             <div>
                               <span className="text-gray-500">Email:</span>{' '}
@@ -980,7 +1111,7 @@ export default function PendingDriversPage() {
                     <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
                       {canApproveDriverRequests ? (
                         <RowActionsMenu
-                          items={[
+                          items={reviewStatus === 'pending' ? [
                             {
                               label: 'View details',
                               onSelect: () => navigate(`/drivers/${driver.id}`),
@@ -1004,6 +1135,11 @@ export default function PendingDriversPage() {
                               tone: 'danger',
                               onSelect: () => setRejectingDriverId(driver.id),
                             },
+                          ] : [
+                            {
+                              label: 'View details',
+                              onSelect: () => navigate(`/drivers/${driver.id}`),
+                            },
                           ]}
                         />
                       ) : (
@@ -1011,6 +1147,19 @@ export default function PendingDriversPage() {
                       )}
                     </div>
                   </div>
+
+                  {driver.approvalStatus !== 'pending_approval' && (
+                    <div className="mt-3 rounded-lg border border-border bg-gray-50 p-2 text-xs text-gray-700">
+                      <span className="font-medium text-gray-900">Reviewed:</span>{' '}
+                      {formatDateTime(driver.approvedAt || driver.rejectedAt || driver.updatedAt || driver.createdAt)}
+                      {driver.approvedBy && ` by ${driver.approvedBy}`}
+                      {driver.rejectionReason && (
+                        <div className="mt-1 text-red-600">
+                          <span className="font-medium text-red-700">Reason:</span> {driver.rejectionReason}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {rejectingDriverId === driver.id && (
                     <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
@@ -1329,19 +1478,23 @@ export default function PendingDriversPage() {
             </div>
           )}
 
-          {corporateLoading ? (
+          {isCorporateLoading ? (
             <div className="flex items-center justify-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
             </div>
           ) : filteredCorporateRequests.length === 0 ? (
             <div className="card text-center py-12">
               <EcorideSuccessIcon sx={{ fontSize: 48 }} className="mx-auto text-green-400" />
-              <h3 className="mt-2 text-base font-medium text-gray-900">All caught up!</h3>
-              <p className="mt-1 text-gray-500">No pending corporate driver enrolment requests at this time</p>
+              <h3 className="mt-2 text-base font-medium text-gray-900">
+                {reviewStatus === 'pending' ? 'All caught up!' : 'No reviewed requests'}
+              </h3>
+              <p className="mt-1 text-gray-500">
+                {reviewStatus === 'pending' ? 'No pending corporate driver enrolment requests at this time' : 'No reviewed corporate driver enrolment requests found.'}
+              </p>
             </div>
           ) : (
             <>
-            {canReviewCorporate && filteredCorporateRequests.length > 0 && (
+            {canReviewCorporate && reviewStatus === 'pending' && filteredCorporateRequests.length > 0 && (
               <div className="mb-3 flex items-center gap-3">
                 <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                   <input
@@ -1358,7 +1511,7 @@ export default function PendingDriversPage() {
               </div>
             )}
 
-            {canReviewCorporate && selectedCorporateIds.size > 0 && (
+            {canReviewCorporate && reviewStatus === 'pending' && selectedCorporateIds.size > 0 && (
               <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-3">
                 <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                   <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -1399,7 +1552,7 @@ export default function PendingDriversPage() {
               desktopClassName="space-y-4"
               mobile={filteredCorporateRequests.map((request: CorporateDriverRequest) => (
                 <div key={request.id} className={`card ${selectedCorporateIds.has(request.id) ? 'ring-2 ring-blue-500' : ''}`}>
-                  {canReviewCorporate && (
+                  {canReviewCorporate && reviewStatus === 'pending' && (
                     <div className="mb-2 flex justify-start">
                       <input
                         type="checkbox"
@@ -1414,9 +1567,19 @@ export default function PendingDriversPage() {
                     <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
                       Corporate driver enrolment request
                     </span>
-                    <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-1 text-xs font-medium text-yellow-800">
-                      Pending
-                    </span>
+                    {request.status === 'pending' ? (
+                      <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-1 text-xs font-medium text-yellow-800">
+                        Pending
+                      </span>
+                    ) : request.status === 'approved' ? (
+                      <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-800">
+                        Approved
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-800">
+                        Rejected
+                      </span>
+                    )}
                   </div>
 
                   <div className="mt-3">
@@ -1463,10 +1626,23 @@ export default function PendingDriversPage() {
                     </div>
                   )}
 
+                  {request.status !== 'pending' && (
+                    <div className="mt-3 rounded-lg border border-border bg-gray-50 p-2 text-xs text-gray-700">
+                      <span className="font-medium text-gray-900">Reviewed:</span>{' '}
+                      {formatDateTime(request.reviewedAt || request.updatedAt)}
+                      {request.reviewedByName && ` by ${request.reviewedByName}`}
+                      {request.rejectionReason && (
+                        <div className="mt-1 text-red-600">
+                          <span className="font-medium text-red-700">Reason:</span> {request.rejectionReason}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
                     {canReviewCorporate ? (
                       <RowActionsMenu
-                        items={[
+                        items={reviewStatus === 'pending' ? [
                           {
                             label: 'View Driver',
                             onSelect: () => navigate(`/drivers/${request.driverId}`),
@@ -1484,6 +1660,11 @@ export default function PendingDriversPage() {
                             label: 'Reject',
                             tone: 'danger',
                             onSelect: () => setRejectingCorporateId(request.id),
+                          },
+                        ] : [
+                          {
+                            label: 'View Driver',
+                            onSelect: () => navigate(`/drivers/${request.driverId}`),
                           },
                         ]}
                       />
@@ -1531,7 +1712,7 @@ export default function PendingDriversPage() {
                   <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        {canReviewCorporate && (
+                        {canReviewCorporate && reviewStatus === 'pending' && (
                           <input
                             type="checkbox"
                             className="h-4 w-4 rounded border-gray-300"
@@ -1543,9 +1724,19 @@ export default function PendingDriversPage() {
                         <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
                           Corporate driver enrolment request
                         </span>
-                        <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-1 text-xs font-medium text-yellow-800">
-                          Pending
-                        </span>
+                        {request.status === 'pending' ? (
+                          <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-1 text-xs font-medium text-yellow-800">
+                            Pending
+                          </span>
+                        ) : request.status === 'approved' ? (
+                          <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-800">
+                            Approved
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-800">
+                            Rejected
+                          </span>
+                        )}
                       </div>
 
                       <div className="mt-1">
@@ -1590,7 +1781,7 @@ export default function PendingDriversPage() {
                     <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
                       {canReviewCorporate ? (
                         <RowActionsMenu
-                          items={[
+                          items={reviewStatus === 'pending' ? [
                             {
                               label: 'View Driver',
                               onSelect: () => navigate(`/drivers/${request.driverId}`),
@@ -1609,6 +1800,11 @@ export default function PendingDriversPage() {
                               tone: 'danger',
                               onSelect: () => setRejectingCorporateId(request.id),
                             },
+                          ] : [
+                            {
+                              label: 'View Driver',
+                              onSelect: () => navigate(`/drivers/${request.driverId}`),
+                            },
                           ]}
                         />
                       ) : (
@@ -1616,6 +1812,19 @@ export default function PendingDriversPage() {
                       )}
                     </div>
                   </div>
+
+                  {request.status !== 'pending' && (
+                    <div className="mt-3 rounded-lg border border-border bg-gray-50 p-2 text-xs text-gray-700">
+                      <span className="font-medium text-gray-900">Reviewed:</span>{' '}
+                      {formatDateTime(request.reviewedAt || request.updatedAt)}
+                      {request.reviewedByName && ` by ${request.reviewedByName}`}
+                      {request.rejectionReason && (
+                        <div className="mt-1 text-red-600">
+                          <span className="font-medium text-red-700">Reason:</span> {request.rejectionReason}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {rejectingCorporateId === request.id && (
                     <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">

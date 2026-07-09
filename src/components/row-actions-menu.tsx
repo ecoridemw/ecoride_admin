@@ -58,6 +58,11 @@ export function RowActionsMenu({
     if (!trigger) return;
 
     const rect = trigger.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      setMenuPosition(null);
+      return;
+    }
+
     const menuWidth = menuRef.current?.offsetWidth ?? MENU_WIDTH;
     const menuHeight = menuRef.current?.offsetHeight ?? 0;
 
@@ -140,8 +145,13 @@ export function RowActionsMenu({
     setOpen(!isOpen);
   };
 
+  const trigger = triggerRef.current;
+  const isTriggerVisible = trigger
+    ? trigger.offsetWidth > 0 || trigger.offsetHeight > 0 || trigger.getClientRects().length > 0
+    : true;
+
   const menu =
-    isOpen && typeof document !== 'undefined'
+    isOpen && isTriggerVisible && typeof document !== 'undefined'
       ? createPortal(
           <div
             ref={menuRef}
