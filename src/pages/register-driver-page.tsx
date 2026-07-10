@@ -389,8 +389,8 @@ export default function RegisterDriverPage() {
   };
 
   const content = (
-    <div className="max-w-2xl mx-auto p">
-      <div className="flex items-start justify-between gap-4 mb-4">
+    <div className="max-w-2xl mx-auto">
+      <div className="flex items-start justify-between gap-4 mb-2">
         {/* Header */}
         <div>
           <PageHeader
@@ -415,7 +415,7 @@ export default function RegisterDriverPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-2">
+      <form onSubmit={handleSubmit} className="space-y-4">
         {/* Personal Information */}
         <div className="card">
           <h2 className="text-base font-semibold text-gray-900 mb-2">Personal Information</h2>
@@ -717,7 +717,7 @@ export default function RegisterDriverPage() {
               <textarea
                 value={formData.registrationFeeNotes ?? ''}
                 onChange={(e) => updateField('registrationFeeNotes', e.target.value)}
-                className="input w-full h-24 resize-none"
+                className="input w-full h-24 resize-y"
                 placeholder="Receipt number, payment method, etc."
                 disabled={!formData.registrationFeePaid}
               />
@@ -932,7 +932,7 @@ export default function RegisterDriverPage() {
             </div>
 
             {includeComplianceDocs && (
-              <div className="space-y-6">
+              <div className="space-y-4">
                 {/* Certificate of Fitness (COF) */}
                 <div className="p-4 bg-gray-50 rounded-lg border border-border">
                   <h3 className="text-md font-medium text-gray-900 mb-3 flex items-center gap-2">
@@ -1089,7 +1089,7 @@ export default function RegisterDriverPage() {
         )}
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-4">
+        <div className="flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => navigate('/drivers')}
@@ -1111,7 +1111,7 @@ export default function RegisterDriverPage() {
                 Registering...
               </>
             ) : (
-              'Register Driver'
+              'Finalise Registration'
             )}
           </button>
         </div>

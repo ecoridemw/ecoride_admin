@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   clearAdminSessionStorage,
   getAdminMe,
@@ -31,10 +32,11 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-
+  
   useEffect(() => {
     let isMounted = true;
 
@@ -135,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     persistAdminSession(response);
     setToken(response.accessToken);
     setUser(response.user);
+    queryClient.clear();
   };
 
   const login = async (email: string, password: string): Promise<LoginResult> => {
@@ -177,6 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(null);
     setUser(null);
     clearAdminSessionStorage();
+    queryClient.clear();
   };
 
   const updateUser = (updatedUser: User) => {

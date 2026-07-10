@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+// import { Link } from 'react-router-dom';
 import { PageHeader } from '../components';
 import { DriverDisbursementOperations } from '../components/driver-disbursement-operations';
 import { useAuth } from '../context/auth-context';
@@ -25,9 +25,6 @@ export default function DisbursementsPage() {
           title="Driver Disbursements"
           subtitle="Run, reconcile, and audit automated and manual driver payouts."
         />
-        <Link to="/system-configs" className="btn-outline inline-flex items-center justify-center">
-          Disbursement settings
-        </Link>
       </div>
 
       {!canManage ? (

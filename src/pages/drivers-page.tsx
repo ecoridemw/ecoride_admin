@@ -99,8 +99,10 @@ export default function DriversPage() {
   const corporateMenu = useDropdownMenu();
 
   const viewParam = (searchParams.get('view') ?? '').toLowerCase();
-  const view: 'active' | 'deactivated' = viewParam === 'deactivated' ? 'deactivated' : 'active';
+  const view: 'active' | 'deactivated' | 'flagged' =
+    viewParam === 'deactivated' ? 'deactivated' : viewParam === 'flagged' ? 'flagged' : 'active';
   const isActiveView = view === 'active';
+  const isFlaggedView = view === 'flagged';
 
   const [query, setQuery] = useState<ListDriversQuery & { approvalStatus?: string }>({
     page: 1,
@@ -118,11 +120,12 @@ export default function DriversPage() {
   useEffect(() => {
     setQuery((prev) => ({
       ...prev,
-      isActive: isActiveView,
-      approvalStatus: isActiveView ? 'approved' : undefined,
+      isActive: isFlaggedView ? undefined : isActiveView,
+      approvalStatus: isFlaggedView ? undefined : isActiveView ? 'approved' : undefined,
+      status: isFlaggedView ? 'flagged' : undefined,
       page: 1,
     }));
-  }, [isActiveView]);
+  }, [isActiveView, isFlaggedView]);
 
   const { data, isLoading, error } = useQuery({
     queryKey: adminQueryKeys.drivers.list(query),
@@ -154,11 +157,14 @@ export default function DriversPage() {
   const activeDriversCount = stats?.activeDrivers ?? (isActiveView ? data?.totalCount : undefined);
   const deactivatedDriversCount = stats
     ? Math.max(stats.totalDrivers - stats.activeDrivers, 0)
-    : (!isActiveView ? data?.totalCount : undefined);
+    : (!isActiveView && !isFlaggedView ? data?.totalCount : undefined);
+  const flaggedAccountsCount = stats?.flaggedDriversCount
+    ?? ((stats?.pendingKycCount ?? 0) + (stats?.expiringLicensesCount ?? 0));
 
-  const tabs: ScrollableTabNavItem<'active' | 'deactivated'>[] = [
+  const tabs: ScrollableTabNavItem<'active' | 'deactivated' | 'flagged'>[] = [
     { value: 'active', label: 'Active Drivers', count: activeDriversCount },
     { value: 'deactivated', label: 'Deactivated/Removed', count: deactivatedDriversCount },
+    { value: 'flagged', label: 'Flagged Drivers', count: flaggedAccountsCount },
   ];
 
   const displayedDrivers = useMemo(
@@ -215,16 +221,15 @@ export default function DriversPage() {
   const pendingApprovals = stats?.pendingApprovalCount ?? 0;
   const driversOnTrip = stats?.onTripDrivers ?? 0;
   const onlineDrivers = stats?.onlineDrivers ?? 0;
-  const flaggedAccounts = (stats?.pendingKycCount ?? 0) + (stats?.expiringLicensesCount ?? 0);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <PageHeader
           title="Drivers"
           subtitle="Operational view of onboarding, availability, and account health."
         />
-        <Link to="/drivers/new" className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-background px-3 text-sm font-medium text-foreground hover:bg-muted">
+        <Link to="/drivers/new" className="inline-flex items-center gap-2 btn-primary">
           <AddOutlinedIcon sx={{ fontSize: 16 }} />
           Register Driver
         </Link>
@@ -235,7 +240,7 @@ export default function DriversPage() {
         <MetricCard icon={<OnlinePredictionOutlinedIcon sx={{ fontSize: 16 }} />} label="Online Drivers" value={onlineDrivers} note="currently available for rides" />
         <MetricCard icon={<PersonAddAltOutlinedIcon sx={{ fontSize: 16 }} />} label="Pending Approvals" value={pendingApprovals} note="awaiting review workflow" />
         <MetricCard icon={<LocalTaxiOutlinedIcon sx={{ fontSize: 16 }} />} label="Drivers On Trip" value={driversOnTrip} note="in-progress rides right now" />
-        <MetricCard icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />} label="Flagged Accounts" value={flaggedAccounts} note="KYC + expiring license risks" />
+        <MetricCard icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />} label="Flagged Accounts" value={flaggedAccountsCount} note="KYC + expiring license risks" />
       </div>
 
       <div className="space-y-3 rounded-lg border border-border bg-white dark:bg-slate-950 p-3 shadow-sm">
@@ -332,15 +337,15 @@ export default function DriversPage() {
               <StandardTable>
                 <StandardTableHead>
                   <tr className="border-b border-border">
-                    <StandardHeadCell className="w-[270px]">Driver</StandardHeadCell>
-                    <StandardHeadCell className="w-[130px]">License</StandardHeadCell>
-                    <StandardHeadCell className="w-[100px]">Status</StandardHeadCell>
-                    <StandardHeadCell className="w-[110px]">Profile</StandardHeadCell>
-                    <StandardHeadCell className="w-[80px] text-right">Rating</StandardHeadCell>
-                    <StandardHeadCell className="w-[100px] text-right">Total Rides</StandardHeadCell>
+                    <StandardHeadCell className="w-[224px]">Driver</StandardHeadCell>
+                    <StandardHeadCell className="w-[112px]">License</StandardHeadCell>
+                    <StandardHeadCell className="w-[72px] text-left">Status</StandardHeadCell>
+                    <StandardHeadCell className="w-[84px] text-left">Profile</StandardHeadCell>
+                    <StandardHeadCell className="w-[72px] text-right">Vehicles</StandardHeadCell>
+                    <StandardHeadCell className="w-[64px] text-right">Rating</StandardHeadCell>
+                    <StandardHeadCell className="w-[56px] text-right">Trips</StandardHeadCell>
                     <StandardHeadCell className="w-[110px] text-right">Earnings</StandardHeadCell>
-                    <StandardHeadCell className="w-[170px]">Financial Position</StandardHeadCell>
-                    <StandardHeadCell className="w-[80px] text-left">Vehicles</StandardHeadCell>
+                    <StandardHeadCell className="w-[150px]">Financial Position</StandardHeadCell>
                     <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
@@ -356,16 +361,16 @@ export default function DriversPage() {
                           {driver.profilePictureUrl ? (
                             <button
                               type="button"
-                              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
                               onClick={() => setProfilePicture({ url: driver.profilePictureUrl!, name: driver.fullName })}
                               aria-label={`View ${driver.fullName}'s profile picture`}
                             >
-                              <img src={driver.profilePictureUrl} alt="" className="h-9 w-9 object-cover" />
+                              <img src={driver.profilePictureUrl} alt="" className="h-10 w-10 rounded-full object-cover" />
                             </button>
                           ) : (
                             <Link
                               to={`/drivers/${driver.id}`}
-                              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
                               aria-label={`View ${driver.fullName}`}
                             >
                               <span className="text-xs font-semibold text-muted-foreground">
@@ -391,20 +396,22 @@ export default function DriversPage() {
                         </div>
                       </td>
                       <td className="px-4 py-2 font-mono text-xs text-muted-foreground">{driver.licenseNumber || '—'}</td>
-                      <td className="px-4 py-2">
+                      <td className="px-4 py-2 justify-items-end">
                         <span className={`badge ${driver.isActive ? getStatusBadge(driver.status) : 'badge-red'}`}>
                           {driver.isActive ? titleCase(driver.status) : 'Inactive'}
                         </span>
                       </td>
-                      <td className="px-4 py-2">
+                      <td className="px-4 py-2 justify-items-end">
                         <span className={`badge ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}>
                           {driver.isCorporateDriver ? 'Corporate' : 'Individual'}
                         </span>
                       </td>
+                      {/* Vehicle Count */}
+                      <td className="px-4 py-2 text-right text-xs text-foreground">{driver.vehicleCount}</td>
                       {/* Average rating */}
                       <td className="px-4 py-2 text-right text-xs text-foreground">{driver.rating.toFixed(2)}</td>
                       {/* Total rides */}
-                      <td className="px-4 py-2 text-right text-xs text-muted-foreground">{driver.totalTrips}</td>
+                      <td className="px-4 py-2 text-right text-xs text-foreground">{driver.totalTrips}</td>
                       {/* Total earnings */}
                       <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
                         {driver.totalEarnings != null ? formatMK(driver.totalEarnings) : '—'}
@@ -416,7 +423,6 @@ export default function DriversPage() {
                         })()}
                       </td>
                       {/* Vehicle count */}
-                      <td className="px-4 py-2 text-xs text-muted-foreground">{driver.vehicleCount}</td>
                       <td className="sticky-actions-cell px-4 py-2 text-right">
                         <RowActionsMenu
                           open={openActionsDriverId === driver.id}
@@ -502,7 +508,7 @@ function MetricCard({ label, value, note }: { icon: React.ReactNode; label: stri
         {/* {icon} */}
         <span className="text-xs font-medium uppercase tracking-wider">{label}</span>
       </div>
-      <p className="text-2xl font-semibold text-foreground">{value}</p>
+      <p className="text-lg font-semibold text-foreground">{value}</p>
       <p className="mt-1 text-xs text-muted-foreground">{note}</p>
     </div>
   );

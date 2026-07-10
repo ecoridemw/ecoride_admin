@@ -22,7 +22,9 @@ import {
   MetricsGrid,
   PageHeader,
 } from '../components';
+import { useAuth } from '../context/auth-context';
 import { useSignalR } from '../context/signal-r-context';
+import { getPrimaryAdminRole } from '../utils/admin-access';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 
 const PAGE_LIMIT = 200;
@@ -62,6 +64,10 @@ function mergeMessages(apiMessages: AdminMessageItem[], liveMessages: AdminMessa
 type MessageFilter = 'all' | 'unread' | 'system';
 
 export default function AdminMessagesPage() {
+  const { user } = useAuth();
+  const primaryAdminRole = getPrimaryAdminRole(user);
+  const isCorporateAdmin = primaryAdminRole === 'corporate_admin';
+
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const focusedMessageId = searchParams.get('messageId');
@@ -221,22 +227,69 @@ export default function AdminMessagesPage() {
     markReadMutation.mutate(expandedMessage.messageId);
   }, [expandedMessageId, markNotificationRead, markReadMutation, messages]);
 
-  const unreadCount = useMemo(() => messages.reduce((count, item) => count + (item.isReadByMe ? 0 : 1), 0), [messages]);
+  const scopedMessages = useMemo(() => {
+    let result = messages;
+    if (isCorporateAdmin && user?.companyId) {
+      const companyIdLower = user.companyId.toLowerCase();
+      const companyNameLower = (user.companyName ?? '').toLowerCase();
+      
+      result = messages.filter((msg) => {
+        const titleLower = (msg.title ?? '').toLowerCase();
+        const bodyLower = (msg.message ?? '').toLowerCase();
+        const routeLower = (msg.route ?? '').toLowerCase();
+        const metadataStr = JSON.stringify(msg.metadata || {}).toLowerCase();
+        
+        // 1. Must be corporate/ride/admin related
+        const isCorporateRelated = 
+          titleLower.includes('corporate') || 
+          titleLower.includes('company') || 
+          titleLower.includes('ride') || 
+          titleLower.includes('trip') || 
+          titleLower.includes('booking') || 
+          titleLower.includes('admin') ||
+          bodyLower.includes('corporate') || 
+          bodyLower.includes('company') || 
+          bodyLower.includes('ride') || 
+          bodyLower.includes('trip') || 
+          bodyLower.includes('booking') || 
+          bodyLower.includes('admin');
+
+        if (!isCorporateRelated) return false;
+        
+        // 2. Must be scoped to this organisation
+        const isScopedToCompany = 
+          (companyNameLower && (titleLower.includes(companyNameLower) || bodyLower.includes(companyNameLower) || metadataStr.includes(companyNameLower))) ||
+          titleLower.includes(companyIdLower) ||
+          bodyLower.includes(companyIdLower) ||
+          routeLower.includes(companyIdLower) ||
+          metadataStr.includes(companyIdLower) ||
+          routeLower.includes('company-rides') ||
+          routeLower.includes('company-spending') ||
+          routeLower.includes('company-employees') ||
+          routeLower.includes('company-drivers');
+          
+        return isScopedToCompany;
+      });
+    }
+    return result;
+  }, [messages, isCorporateAdmin, user]);
+
+  const unreadCount = useMemo(() => scopedMessages.reduce((count, item) => count + (item.isReadByMe ? 0 : 1), 0), [scopedMessages]);
   const urgentCount = useMemo(
-    () => messages.filter((message) => ['high', 'critical'].includes((message.severity ?? '').toLowerCase())).length,
-    [messages],
+    () => scopedMessages.filter((message) => ['high', 'critical'].includes((message.severity ?? '').toLowerCase())).length,
+    [scopedMessages],
   );
   const systemCount = useMemo(
-    () => messages.filter((message) => (message.postedByName ?? '').toLowerCase() === 'system').length,
-    [messages],
+    () => scopedMessages.filter((message) => (message.postedByName ?? '').toLowerCase() === 'system').length,
+    [scopedMessages],
   );
-  const resolvedCount = messages.length - unreadCount;
+  const resolvedCount = scopedMessages.length - unreadCount;
 
   const filteredMessages = useMemo(() => {
-    if (filter === 'unread') return messages.filter((message) => !message.isReadByMe);
-    if (filter === 'system') return messages.filter((message) => (message.postedByName ?? '').toLowerCase() === 'system');
-    return messages;
-  }, [filter, messages]);
+    if (filter === 'unread') return scopedMessages.filter((message) => !message.isReadByMe);
+    if (filter === 'system') return scopedMessages.filter((message) => (message.postedByName ?? '').toLowerCase() === 'system');
+    return scopedMessages;
+  }, [filter, scopedMessages]);
 
   const onSelectMessage = (message: AdminMessageItem) => {
     setExpandedMessageId((current) => (current === message.messageId ? null : message.messageId));

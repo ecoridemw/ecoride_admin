@@ -10,7 +10,8 @@ import {
   EcorideFieldOnIcon, 
   EcorideFieldOffIcon,
   EcorideForwardIcon, 
-  EcorideDashboardIcon 
+  EcorideDashboardIcon,
+  EcorideChargeIcon
 } from '@/icons-barrel';
 
 // Icons as Image components
@@ -163,7 +164,7 @@ export default function LoginPage() {
   };
 
   const handleResendOtp = async () => {
-    if (!loginChallenge || resendAvailableInSeconds > 0 || challengeExpiresInSeconds <= 0) {
+    if (!loginChallenge || resendAvailableInSeconds > 0) {
       return;
     }
 
@@ -208,8 +209,8 @@ export default function LoginPage() {
             <div className="flex items-center gap-2 mb-0">
               <EcorideIcon />
               <div>
-                <span className="text-3xl font-bold text-white">Ecoride</span>
-                <span className="text-white/80 text-xl ml-2">Admin</span>
+                <span className="text-2xl font-medium text-white">Ecoride</span>
+                <span className="text-red-100 text-2xl ml-2">Admin</span>
               </div>
             </div>
             {/* <p className="max-w-xl text-red-50/90 text-xl leading-relaxed">Manage approvals, live operations, and reporting from one calmer control room</p> */}
@@ -217,34 +218,32 @@ export default function LoginPage() {
 
           <div className="relative z-10 space-y-6">
             <div className="flex items-start gap-4 backdrop-blur-md">
-              <div className="w-16 h-16 bg-white/20 rounded-[12px] flex items-center justify-center flex-shrink-0">
-                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-              </div>
+              <div className="w-12 h-12 bg-white/0 rounded-[12px] flex items-center justify-center flex-shrink-0">
+                <EcorideChargeIcon sx={{ color: 'white', fontSize: 24 }} />
+              </div> 
               <div>
-                <h3 className="text-white font-semibold text-xl">Driver Management</h3>
-                <p className="text-red-100 mt-1 text-lg">Approve, monitor, and manage drivers</p>
+                <h3 className="text-white font-medium text-lg">Driver Management</h3>
+                <p className="text-red-100 mt-1 text-base">Approve, monitor, and manage drivers</p>
               </div>
             </div>
 
             <div className="flex items-start gap-4 backdrop-blur-md">
-              <div className="w-16 h-16 bg-white/20 rounded-[12px] flex items-center justify-center flex-shrink-0">
+              <div className="w-12 h-12 bg-white/0 rounded-[12px] flex items-center justify-center flex-shrink-0">
                 <EcorideDashboardIcon sx={{ color: 'white', fontSize: 24 }} />
               </div>
               <div>
-                <h3 className="text-white font-semibold text-xl">Analytics Dashboard</h3>
-                <p className="text-red-100 mt-1 text-lg">Real-time insights and reports on driver behavior</p>
+                <h3 className="text-white font-medium text-lg">Analytics Dashboard</h3>
+                <p className="text-red-100 mt-1 text-base">Real-time insights and reports on driver behavior</p>
               </div>
             </div>
 
             <div className="flex items-start gap-4 backdrop-blur-md">
-              <div className="w-16 h-16 bg-white/20 rounded-[12px] flex items-center justify-center flex-shrink-0">
+              <div className="w-12 h-12 bg-white/0 rounded-[12px] flex items-center justify-center flex-shrink-0">
                 <EcorideNotificationsActiveIcon sx={{ color: 'white', fontSize: 24 }} />
               </div>
               <div>
-                <h3 className="text-white font-semibold text-xl">Real-time Notifications</h3>
-                <p className="text-red-100 mt-1 text-lg">Instant alerts for pending approvals of new registrants</p>
+                <h3 className="text-white font-medium text-lg">Real-time Notifications</h3>
+                <p className="text-red-100 mt-1 text-base">Instant alerts for pending approvals of new registrants</p>
               </div>
             </div>
           </div>
@@ -272,12 +271,12 @@ export default function LoginPage() {
                 {/* Login Challenge */}
                 {loginChallenge && (
                   <div className="space-y-2">
-                    <p className="text-gray-600 pb-2">
+                    <p className="text-gray-600 text-sm pb-1 pt-1">
                       Verify your login attempt by entering the OTP we sent to <span className="font-medium text-gray-900">{challengeDestination}</span>
                     </p>
-                    <div className="inline-flex items-center gap-2 rounded-[12px] border border-primary-100 bg-primary-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-primary-700">
+                    {/* <div className="inline-flex items-center gap-2 rounded-[12px] border border-primary-100 bg-primary-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-primary-700">
                       <span>Code expires in {formatOtpCountdown(challengeExpiresInSeconds)}</span>
-                    </div>
+                    </div> */}
                   </div>
                 )}
               </div>
@@ -329,7 +328,7 @@ export default function LoginPage() {
                         <button
                           type="button"
                           onClick={handleResendOtp}
-                          disabled={isResending || resendAvailableInSeconds > 0 || challengeExpiresInSeconds <= 0}
+                          disabled={isResending || resendAvailableInSeconds > 0}
                           className="btn-blue inline-flex items-center rounded-[12px] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {isResending

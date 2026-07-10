@@ -1,21 +1,167 @@
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
+import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
+import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
+import TimeToLeaveOutlinedIcon from '@mui/icons-material/TimeToLeaveOutlined';
 import { getCorporateAdminRides, getCorporateAdminDashboard } from '../api';
-import { DateInputField, PageHeader, ResponsiveDataSurface, SelectorMenu } from '../components';
+import {
+  DataCard,
+  DataCardHeader,
+  DataPagination,
+  MetricCard,
+  MetricsGrid,
+  PageHeader,
+  RowActionsMenu,
+  SelectorMenu,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+  DateInputField,
+} from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { CorporateRideHistoryItem, CorporateRideHistoryQuery } from '../types';
 import { formatDate, formatMK, formatStatus } from '../utils/formatters';
+import { EcorideSearchIcon } from '@/icons-barrel';
 
 const formatRideDate = (dateStr: string | undefined | null) =>
   formatDate(dateStr, { mode: 'dateTimeWithYear', locale: 'en-US' });
 
 const rideStatusFilterOptions = [
-  { value: '', label: 'All Statuses' },
+  { value: 'all', label: 'All Statuses' },
   { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' },
   { value: 'in_progress', label: 'In Progress' },
   { value: 'requested', label: 'Requested' },
 ];
+
+function statusPill(status: string | null | undefined) {
+  const value = (status ?? '').toLowerCase();
+  if (value === 'completed') return 'badge badge-green';
+  if (value === 'cancelled') return 'badge badge-red';
+  if (value === 'in_progress') return 'badge badge-blue';
+  if (value === 'requested') return 'badge badge-yellow';
+  return 'badge badge-gray';
+}
+
+function formatCoordinates(lat?: number, lng?: number) {
+  if (lat == null || lng == null) return '—';
+  return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+}
+
+function formatDistance(meters?: number) {
+  if (!meters || meters <= 0) return '—';
+  if (meters < 1000) return `${meters} m`;
+  return `${(meters / 1000).toFixed(1)} km`;
+}
+
+function formatDuration(seconds?: number) {
+  if (!seconds || seconds <= 0) return '—';
+  const totalMinutes = Math.round(seconds / 60);
+  if (totalMinutes < 60) return `${totalMinutes} min`;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+}
+
+function formatYesNo(val?: boolean) {
+  return val ? 'Yes' : 'No';
+}
+
+function DetailItem({ label, value, mono = false }: { label: string; value: ReactNode; mono?: boolean }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+      <div className={`mt-1 break-words text-sm text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}>{value || '—'}</div>
+    </div>
+  );
+}
+
+function DetailSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-semibold text-foreground">{title}</p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
+    </div>
+  );
+}
+
+function CorporateRideDetailsPanel({ ride }: { ride: CorporateRideHistoryItem }) {
+  return (
+    <div className="space-y-5 rounded-md border border-border bg-background/80 p-4">
+      <DetailSection title="Identity">
+        <DetailItem label="Ride ID" value={ride.rideId} mono />
+        <DetailItem label="Rider Name" value={ride.riderName} />
+        {ride.riderEmployeeId && <DetailItem label="Rider Employee ID" value={ride.riderEmployeeId} mono />}
+        {ride.riderDepartment && <DetailItem label="Rider Department" value={ride.riderDepartment} />}
+      </DetailSection>
+
+      <DetailSection title="Timeline & Status">
+        <DetailItem label="Status" value={formatStatus(ride.status)} />
+        <DetailItem label="Requested At" value={formatRideDate(ride.requestedAt)} />
+        <DetailItem label="Completed At" value={formatRideDate(ride.completedAt)} />
+      </DetailSection>
+
+      <DetailSection title="Route">
+        {ride.routeSnapshotUrl ? (
+          <div className="sm:col-span-2 xl:col-span-3">
+            <a
+              href={ride.routeSnapshotUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="block max-w-sm overflow-hidden rounded-md border border-border bg-muted"
+              aria-label="Open route snapshot"
+            >
+              <img
+                src={ride.routeSnapshotUrl}
+                alt="Ride route snapshot"
+                className="aspect-square w-full object-cover"
+                loading="lazy"
+              />
+            </a>
+          </div>
+        ) : null}
+        <DetailItem label="Pickup Label" value={ride.pickupLabel || '—'} />
+        <DetailItem label="Pickup Address" value={ride.pickupAddress || '—'} />
+        <DetailItem label="Pickup Coordinates" value={formatCoordinates(ride.originLatitude, ride.originLongitude)} mono />
+        <DetailItem label="Destination Label" value={ride.destinationLabel || '—'} />
+        <DetailItem label="Destination Address" value={ride.dropoffAddress || '—'} />
+        <DetailItem label="Destination Coordinates" value={formatCoordinates(ride.destinationLatitude, ride.destinationLongitude)} mono />
+        <DetailItem label="Estimated Distance" value={formatDistance(ride.estimatedDistanceMeters)} />
+        <DetailItem label="Actual Distance" value={formatDistance(ride.actualDistanceMeters)} />
+        <DetailItem label="Estimated Duration" value={formatDuration(ride.estimatedDurationSeconds)} />
+        <DetailItem label="Actual Duration" value={formatDuration(ride.actualDurationSeconds)} />
+      </DetailSection>
+
+      <DetailSection title="Driver & Vehicle">
+        <DetailItem label="Driver Name" value={ride.driverName || '—'} />
+        <DetailItem label="Vehicle" value={ride.vehicleMake && ride.vehicleModel ? `${ride.vehicleMake} ${ride.vehicleModel}` : '—'} />
+        <DetailItem label="License Plate" value={ride.vehicleLicensePlate || '—'} mono />
+      </DetailSection>
+
+      <DetailSection title="Payment And Fare">
+        <DetailItem label="Payment Type" value={ride.paymentType || '—'} />
+        <DetailItem label="Payment Status" value={ride.paymentStatus || '—'} />
+        <DetailItem label="Base Fare" value={ride.baseFare ? formatMK(ride.baseFare) : '—'} />
+        <DetailItem label="Distance Fare" value={ride.distanceFare ? formatMK(ride.distanceFare) : '—'} />
+        <DetailItem label="Time Fare" value={ride.timeFare ? formatMK(ride.timeFare) : '—'} />
+        <DetailItem label="Service Fare" value={ride.serviceFare ? formatMK(ride.serviceFare) : '—'} />
+        <DetailItem label="Actual Fare" value={ride.fare ? formatMK(ride.fare) : '—'} />
+        <DetailItem label="Driver Earnings" value={ride.driverEarnings ? formatMK(ride.driverEarnings) : '—'} />
+      </DetailSection>
+
+      <DetailSection title="Adjustments And Exceptions">
+        <DetailItem label="Promo Discount" value={ride.promoDiscount ? formatMK(ride.promoDiscount) : '—'} />
+        <DetailItem label="Overdriven" value={formatYesNo(ride.isOverDriven)} />
+        <DetailItem label="Overdrive Fare" value={ride.overdrivenFare ? formatMK(ride.overdrivenFare) : '—'} />
+        <DetailItem label="Overdrive Extra Distance" value={formatDistance(ride.overdrivenExtraDistanceMeters)} />
+        <DetailItem label="Cancelled By" value={ride.cancelledBy || '—'} />
+        <DetailItem label="Cancellation Reason" value={ride.cancellationReason || '—'} />
+      </DetailSection>
+    </div>
+  );
+}
 
 export default function CorporateAdminRidesPage() {
   const [query, setQuery] = useState<CorporateRideHistoryQuery>({
@@ -25,6 +171,7 @@ export default function CorporateAdminRidesPage() {
     sortOrder: 'desc',
   });
   const [searchInput, setSearchInput] = useState('');
+  const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
   const statusFilterMenu = useDropdownMenu();
 
   // Get company info
@@ -40,19 +187,17 @@ export default function CorporateAdminRidesPage() {
     refetchInterval: 30000,
   });
 
-  const handleSearch = () => {
-    setQuery(q => ({ ...q, page: 1, search: searchInput || undefined }));
-  };
-
   const handleStatusFilter = (status: string | null) => {
-    setQuery(q => ({ ...q, page: 1, status: status || undefined }));
+    setQuery(q => ({ ...q, page: 1, status: (status === 'all' || !status) ? undefined : status }));
+    setExpandedRideId(null);
   };
 
   const handleDateFilter = (from: string | null, to: string | null) => {
     setQuery(q => ({ ...q, page: 1, from: from || undefined, to: to || undefined }));
+    setExpandedRideId(null);
   };
 
-  const statusFilterLabel = rideStatusFilterOptions.find((option) => option.value === (query.status || ''))?.label ?? 'All Statuses';
+  const statusFilterLabel = rideStatusFilterOptions.find((option) => option.value === (query.status || 'all'))?.label ?? 'All Statuses';
 
   if (error) {
     return (
@@ -61,6 +206,10 @@ export default function CorporateAdminRidesPage() {
       </div>
     );
   }
+
+  const rides = ridesData?.rides ?? [];
+  const totalCount = ridesData?.total ?? 0;
+  const totalPages = ridesData?.totalPages ?? 1;
 
   return (
     <div className="space-y-6">
@@ -74,230 +223,215 @@ export default function CorporateAdminRidesPage() {
 
       {/* Summary Stats */}
       {ridesData && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="bg-white border border-border p-4">
-            <p className="text-2xl font-bold text-gray-900">{ridesData.completedRides}</p>
-            <p className="text-sm text-gray-500">Completed Rides</p>
-          </div>
-          <div className="bg-white border border-border p-4">
-            <p className="text-2xl font-bold text-gray-900">{formatMK(ridesData.totalSpend)}</p>
-            <p className="text-sm text-gray-500">Total Spend</p>
-          </div>
-          <div className="bg-white border border-border p-4">
-            <p className="text-2xl font-bold text-gray-900">{ridesData.totalDistanceKm.toFixed(1)} km</p>
-            <p className="text-sm text-gray-500">Total Distance</p>
-          </div>
-        </div>
+        <MetricsGrid>
+          <MetricCard
+            icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />}
+            label="Total Rides Requested"
+            value={totalCount.toLocaleString()}
+            note="rides matching current filters"
+          />
+          <MetricCard
+            icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
+            label="Total Spent on Rides"
+            value={formatMK(ridesData.totalSpend)}
+            note="grand total company spend"
+          />
+          <MetricCard
+            icon={<TaskAltOutlinedIcon sx={{ fontSize: 16 }} />}
+            label="Completed Rides"
+            value={ridesData.completedRides.toLocaleString()}
+            note="successful trips"
+          />
+          <MetricCard
+            icon={<TimeToLeaveOutlinedIcon sx={{ fontSize: 16 }} />}
+            label="Total Distance"
+            value={`${ridesData.totalDistanceKm.toFixed(1)} km`}
+            note="cumulative kilometers driven"
+          />
+        </MetricsGrid>
       )}
 
-      {/* Filters */}
-      <div className="admin-panel p-4">
-        <div className="flex flex-wrap gap-4">
-          {/* Search */}
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Search</label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Employee name or ID..."
-                className="flex-1 px-3 py-2 border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500"
-                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+      {/* Filters & Table */}
+      <DataCard>
+        <DataCardHeader>
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-[200px_minmax(0,1fr)_180px_180px] lg:items-end w-full">
+            <div className="w-full">
+              <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
+              <SelectorMenu
+                menuRef={statusFilterMenu.menuRef}
+                isOpen={statusFilterMenu.isOpen}
+                selectedLabel={statusFilterLabel}
+                options={rideStatusFilterOptions}
+                onToggle={statusFilterMenu.toggleMenu}
+                onSelect={(value) => {
+                  handleStatusFilter(value || null);
+                  statusFilterMenu.closeMenu();
+                }}
+                wrapperClassName="w-full"
               />
-              <button
-                onClick={handleSearch}
-                className="px-4 py-2 bg-accent-600 text-white text-sm hover:bg-accent-700"
-              >
-                Search
-              </button>
             </div>
-          </div>
 
-          {/* Status Filter */}
-          <div className="w-40">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-            <SelectorMenu
-              menuRef={statusFilterMenu.menuRef}
-              isOpen={statusFilterMenu.isOpen}
-              selectedLabel={statusFilterLabel}
-              options={rideStatusFilterOptions}
-              onToggle={statusFilterMenu.toggleMenu}
-              onSelect={(value) => {
-                handleStatusFilter(value || null);
-                statusFilterMenu.closeMenu();
-              }}
-              wrapperClassName="w-full"
-            />
-          </div>
-
-          {/* Date Filter */}
-          <div className="w-40">
-            <DateInputField
-              label="From"
-              value={query.from?.split('T')[0] || ''}
-              onChange={(value) => handleDateFilter(value || null, query.to || null)}
-            />
-          </div>
-          <div className="w-40">
-            <DateInputField
-              label="To"
-              value={query.to?.split('T')[0] || ''}
-              onChange={(value) => handleDateFilter(query.from || null, value || null)}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Rides Table */}
-      <div className="admin-table-shell">
-        {isLoading ? (
-          <div className="p-8 flex justify-center">
-            <div className="animate-spin h-8 w-8 border-4 border-accent-600 border-t-transparent"></div>
-          </div>
-        ) : ridesData && ridesData.rides.length > 0 ? (
-          <>
-            <ResponsiveDataSurface
-              className="border-0 bg-transparent shadow-none"
-              mobile={ridesData.rides.map((ride: CorporateRideHistoryItem) => (
-                <div key={ride.rideId} className="admin-mobile-data-card">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900">{ride.riderName}</p>
-                      {ride.riderEmployeeId ? <p className="mt-1 text-xs text-gray-500">ID: {ride.riderEmployeeId}</p> : null}
-                      {ride.riderDepartment ? <p className="text-xs text-gray-500">{ride.riderDepartment}</p> : null}
-                    </div>
-                    <span className={`inline-flex px-2 py-1 text-xs font-medium ${
-                      ride.status === 'completed' ? 'bg-green-100 text-green-800' :
-                      ride.status === 'cancelled' ? 'bg-red-100 text-red-800' :
-                      ride.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
-                      'bg-gray-100 text-gray-800'
-                    }`}>
-                      {formatStatus(ride.status)}
-                    </span>
-                  </div>
-
-                  <div className="mt-3 grid gap-3">
-                    <div>
-                      <p className="admin-mobile-stat-label">Requested</p>
-                      <p className="admin-mobile-stat-value">{formatRideDate(ride.requestedAt)}</p>
-                      <p className="mt-1 text-xs text-gray-500">Completed {formatRideDate(ride.completedAt)}</p>
-                    </div>
-                    <div>
-                      <p className="admin-mobile-stat-label">Route</p>
-                      <p className="admin-mobile-stat-value">{ride.pickupAddress}</p>
-                      <p className="mt-1 text-xs text-gray-500">to {ride.dropoffAddress}</p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <p className="admin-mobile-stat-label">Driver</p>
-                        <p className="admin-mobile-stat-value">{ride.driverName || '—'}</p>
-                      </div>
-                      <div>
-                        <p className="admin-mobile-stat-label">Vehicle</p>
-                        <p className="admin-mobile-stat-value">{ride.vehicleMake && ride.vehicleModel ? `${ride.vehicleMake} ${ride.vehicleModel}` : '—'}</p>
-                        {ride.vehicleLicensePlate ? <p className="text-xs text-gray-500">{ride.vehicleLicensePlate}</p> : null}
-                      </div>
-                      <div>
-                        <p className="admin-mobile-stat-label">Distance</p>
-                        <p className="admin-mobile-stat-value">{ride.distanceKm ? `${ride.distanceKm.toFixed(1)} km` : '—'}</p>
-                      </div>
-                      <div>
-                        <p className="admin-mobile-stat-label">Fare</p>
-                        <p className="admin-mobile-stat-value font-semibold">{ride.fare ? formatMK(ride.fare) : '—'}</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              desktop={
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
-                      <tr>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Requested</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Completed</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Pickup</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Dropoff</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Driver</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Vehicle</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                        <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Distance</th>
-                        <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Fare</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200">
-                      {ridesData.rides.map((ride: CorporateRideHistoryItem) => (
-                        <tr key={ride.rideId} className="hover:bg-gray-50">
-                          <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">{formatRideDate(ride.requestedAt)}</td>
-                          <td className="px-4 py-3 text-sm text-gray-500 whitespace-nowrap">{formatRideDate(ride.completedAt)}</td>
-                          <td className="px-4 py-3 text-sm">
-                            <div className="font-medium text-gray-900">{ride.riderName}</div>
-                            {ride.riderEmployeeId && <div className="text-xs text-gray-500">ID: {ride.riderEmployeeId}</div>}
-                            {ride.riderDepartment && <div className="text-xs text-gray-500">{ride.riderDepartment}</div>}
-                          </td>
-                          <td className="px-4 py-3 text-sm"><div className="max-w-[150px] truncate text-gray-900" title={ride.pickupAddress}>{ride.pickupAddress}</div></td>
-                          <td className="px-4 py-3 text-sm"><div className="max-w-[150px] truncate text-gray-900" title={ride.dropoffAddress}>{ride.dropoffAddress}</div></td>
-                          <td className="px-4 py-3 text-sm text-gray-900">{ride.driverName || '—'}</td>
-                          <td className="px-4 py-3 text-sm text-gray-500">
-                            {ride.vehicleMake && ride.vehicleModel ? (
-                              <>
-                                {ride.vehicleMake} {ride.vehicleModel}
-                                {ride.vehicleLicensePlate && <div className="text-xs">{ride.vehicleLicensePlate}</div>}
-                              </>
-                            ) : '—'}
-                          </td>
-                          <td className="px-4 py-3 text-sm">
-                            <span className={`inline-flex px-2 py-1 text-xs font-medium ${
-                              ride.status === 'completed' ? 'bg-green-100 text-green-800' :
-                              ride.status === 'cancelled' ? 'bg-red-100 text-red-800' :
-                              ride.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
-                              'bg-gray-100 text-gray-800'
-                            }`}>
-                              {formatStatus(ride.status)}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-sm text-right text-gray-900">{ride.distanceKm ? `${ride.distanceKm.toFixed(1)} km` : '—'}</td>
-                          <td className="px-4 py-3 text-sm text-right font-medium text-gray-900">{ride.fare ? formatMK(ride.fare) : '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              }
-            />
-
-            {/* Pagination */}
-            <div className="px-6 py-4 border-t border-border flex items-center justify-between">
-              <p className="text-sm text-gray-500">
-                Showing {((query.page || 1) - 1) * (query.pageSize || 20) + 1} to{' '}
-                {Math.min((query.page || 1) * (query.pageSize || 20), ridesData.total)} of {ridesData.total} rides
-              </p>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setQuery(q => ({ ...q, page: Math.max(1, (q.page || 1) - 1) }))}
-                  disabled={(query.page || 1) === 1}
-                  className="px-3 py-1 text-sm border border-gray-300 disabled:opacity-50 hover:bg-gray-50"
-                >
-                  Previous
-                </button>
-                <button
-                  onClick={() => setQuery(q => ({ ...q, page: Math.min(ridesData.totalPages, (q.page || 1) + 1) }))}
-                  disabled={(query.page || 1) >= ridesData.totalPages}
-                  className="px-3 py-1 text-sm border border-gray-300 disabled:opacity-50 hover:bg-gray-50"
-                >
-                  Next
-                </button>
+            <div className="relative w-full">
+              <label className="block text-xs font-medium text-gray-700 mb-1">Search</label>
+              <div className="relative">
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSearchInput(val);
+                    setQuery((q) => ({ ...q, page: 1, search: val.trim() || undefined }));
+                    setExpandedRideId(null);
+                  }}
+                  placeholder="Search employee..."
+                  className="input-corporate rounded-full w-full h-9"
+                  style={{ paddingLeft: '2.6rem' }}
+                />
+                <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               </div>
             </div>
-          </>
-        ) : (
-          <div className="p-8 text-center text-gray-500">
-            No rides found matching your filters
+
+            <div className="w-full">
+              <DateInputField
+                label="From"
+                value={query.from?.split('T')[0] || ''}
+                onChange={(value) => handleDateFilter(value || null, query.to || null)}
+              />
+            </div>
+
+            <div className="w-full">
+              <DateInputField
+                label="To"
+                value={query.to?.split('T')[0] || ''}
+                onChange={(value) => handleDateFilter(query.from || null, value || null)}
+              />
+            </div>
           </div>
+        </DataCardHeader>
+
+        {isLoading ? (
+          <div className="p-8 text-center text-sm text-muted-foreground">Loading ride history...</div>
+        ) : rides.length === 0 ? (
+          <div className="rounded-md border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+            No ride history found matching your filters.
+          </div>
+        ) : (
+          <TableSurface>
+            <StandardTable>
+              <StandardTableHead>
+                <tr className="border-b border-border">
+                  <StandardHeadCell>Requested</StandardHeadCell>
+                  <StandardHeadCell>Completed</StandardHeadCell>
+                  <StandardHeadCell>Employee</StandardHeadCell>
+                  {/* <StandardHeadCell>Pickup</StandardHeadCell>
+                  <StandardHeadCell>Dropoff</StandardHeadCell> */}
+                  <StandardHeadCell>Driver</StandardHeadCell>
+                  <StandardHeadCell>Vehicle</StandardHeadCell>
+                  <StandardHeadCell>Status</StandardHeadCell>
+                  <StandardHeadCell className="text-right">Distance</StandardHeadCell>
+                  <StandardHeadCell className="text-right">Fare</StandardHeadCell>
+                  <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
+                </tr>
+              </StandardTableHead>
+              <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                {rides.map((ride) => {
+                  const isExpanded = expandedRideId === ride.rideId;
+
+                  return (
+                    <Fragment key={ride.rideId}>
+                      <tr
+                        className="cursor-pointer hover:bg-muted/40"
+                        onClick={() => setExpandedRideId(isExpanded ? null : ride.rideId)}
+                      >
+                        <td className="px-4 py-2 text-sm text-gray-900 whitespace-nowrap">
+                          {formatRideDate(ride.requestedAt)}
+                        </td>
+                        <td className="px-4 py-2 text-sm text-gray-500 whitespace-nowrap">
+                          {formatRideDate(ride.completedAt)}
+                        </td>
+                        <td className="px-4 py-2 text-sm">
+                          <div className="font-medium text-gray-900">{ride.riderName}</div>
+                          {ride.riderEmployeeId && <div className="text-xs text-gray-500">ID: {ride.riderEmployeeId}</div>}
+                          {ride.riderDepartment && <div className="text-xs text-gray-500">{ride.riderDepartment}</div>}
+                        </td>
+                        {/* <td className="px-4 py-2 text-sm">
+                          <div className="max-w-[150px] truncate text-gray-900" title={ride.pickupAddress}>
+                            {ride.pickupAddress}
+                          </div>
+                        </td>
+                        <td className="px-4 py-2 text-sm">
+                          <div className="max-w-[150px] truncate text-gray-900" title={ride.dropoffAddress}>
+                            {ride.dropoffAddress}
+                          </div>
+                        </td> */}
+                        <td className="px-4 py-2 text-sm text-gray-900">
+                          {ride.driverName || '—'}
+                        </td>
+                        <td className="px-4 py-2 text-sm text-gray-500">
+                          {ride.vehicleMake && ride.vehicleModel ? (
+                            <>
+                              {ride.vehicleMake} {ride.vehicleModel}
+                              {ride.vehicleLicensePlate && <div className="text-xs">{ride.vehicleLicensePlate}</div>}
+                            </>
+                          ) : '—'}
+                        </td>
+                        <td className="px-4 py-2 text-sm">
+                          <span className={statusPill(ride.status)}>
+                            {formatStatus(ride.status)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2 text-sm text-right text-gray-900">
+                          {ride.distanceKm ? `${ride.distanceKm.toFixed(1)} km` : '—'}
+                        </td>
+                        <td className="px-4 py-2 text-sm text-right font-medium text-gray-900">
+                          {ride.fare ? formatMK(ride.fare) : '—'}
+                        </td>
+                        <td className="sticky-actions-cell px-4 py-2 text-right">
+                          <RowActionsMenu
+                            items={[{
+                              label: isExpanded ? 'Hide Details' : 'View Details',
+                              onSelect: () => setExpandedRideId(isExpanded ? null : ride.rideId),
+                            }]}
+                          />
+                        </td>
+                      </tr>
+                      {isExpanded && (
+                        <tr className="bg-muted/30">
+                          <td className="px-4 py-2 text-xs text-muted-foreground" colSpan={11}>
+                            <CorporateRideDetailsPanel ride={ride} />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </StandardTable>
+          </TableSurface>
         )}
-      </div>
+
+        <DataPagination
+          page={query.page || 1}
+          totalPages={totalPages}
+          canPrev={(query.page || 1) > 1}
+          canNext={(query.page || 1) < totalPages}
+          onPrev={() => {
+            setQuery((current) => ({ ...current, page: Math.max(1, (current.page || 1) - 1) }));
+            setExpandedRideId(null);
+          }}
+          onNext={() => {
+            setQuery((current) => ({ ...current, page: Math.min(totalPages, (current.page || 1) + 1) }));
+            setExpandedRideId(null);
+          }}
+          pageSize={query.pageSize || 20}
+          onPageSizeChange={(size) => {
+            setQuery((current) => ({ ...current, pageSize: size, page: 1 }));
+            setExpandedRideId(null);
+          }}
+          pageSizeOptions={[10, 20, 50, 100]}
+          totalCount={totalCount}
+        />
+      </DataCard>
     </div>
   );
 }

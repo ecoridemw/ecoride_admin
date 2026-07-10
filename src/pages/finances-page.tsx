@@ -225,14 +225,14 @@ function getMetric(metrics: FinanceOverviewMetric[], key: string) {
 
 function getDeltaClasses(deltaPercent: number) {
   if (deltaPercent > 0) {
-    return 'border border-green-600/40 bg-green-600/40 text-white';
+    return 'border border-green-600/80 bg-green-600/80 text-white';
   }
 
   if (deltaPercent < 0) {
-    return 'border border-red-600/40 bg-red-600/40 text-white';
+    return 'border border-red-600/80 bg-red-600/80 text-white';
   }
 
-  return 'border border-border bg-transparent text-gray-600 dark:border-[var(--admin-dark-border)] dark:text-white/60';
+  return 'border border-border bg-transparent text-gray-600 dark:border-[var(--admin-dark-border)] dark:text-white/80';
 }
 
 // A function to determine the appropriate background and text color classes for a given finance item status.
@@ -358,17 +358,17 @@ function FinanceHeadlineCard({ metric }: { metric: FinanceOverviewMetric}) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{metric.label}</div>
-          <div className="mt-2 text-2xl font-semibold text-foreground">{formatMoney(metric.currentValue, metric.currency)}</div>
+          <div className="mt-2 text-lg font-semibold text-foreground">{formatMoney(metric.currentValue, metric.currency)}</div>
         </div>
 
-        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${getDeltaClasses(metric.deltaPercent)}`}>
+        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${getDeltaClasses(metric.deltaPercent)}`}>
           {deltaLabel}
         </span>
       </div>
 
-      <div className="mt-2 text-xs text-muted-foreground">
-        Prev {formatMoney(metric.previousValue, metric.currency)}
-        {metric.count > 0 ? `  ${metric.count.toLocaleString()} entries` : ''}
+      <div className="mt-1 text-xs text-muted-foreground">
+        Previous: <strong className="font-bold">{formatMoney(metric.previousValue, metric.currency)}</strong>
+        {metric.count > 0 ? ` - ${metric.count.toLocaleString()} entries` : ''}
       </div>
     </div>
   );

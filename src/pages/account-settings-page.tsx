@@ -14,7 +14,7 @@ import { PageHeader } from '../components';
 import OtpCodeInput, { formatOtpCountdown } from '../components/otp-code-input';
 import { useAuth } from '../context/auth-context';
 import type { User } from '../types';
-import { hasAdminTier } from '../utils/admin-access';
+import { hasAdminTier, getPrimaryAdminRole } from '../utils/admin-access';
 import { getPasswordStrengthUI } from '../utils/password-strength';
 import { MAX_ADMIN_PROFILE_PICTURE_LABEL, validateAdminProfileImageFile } from '../utils/profile-picture.ts';
 import { EcorideBackButtonIcon, EcorideExitButtonIcon } from '@/icons-barrel';
@@ -41,6 +41,9 @@ export default function AccountSettingsPage() {
   const { user, updateUser, logout } = useAuth();
 
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
+  const primaryAdminRole = getPrimaryAdminRole(user);
+  const isCorporateAdmin = primaryAdminRole === 'corporate_admin';
+  const canGrantAdmin = isSuperAdmin || isCorporateAdmin;
 
   const [maskMyDetails, setMaskMyDetails] = useState(() => {
     return localStorage.getItem(PRIVACY_MASK_KEY) === 'true';
@@ -1026,13 +1029,14 @@ export default function AccountSettingsPage() {
             <div className="text-xs text-gray-600">
               {isSuperAdmin
                 ? 'Grant admin access to another user to access the portal'
-                : 'Only super admins can grant admin access.'}
+                : isCorporateAdmin
+                  ? 'Grant corporate admin access to another user in your company'
+                  : 'Only super admins can grant admin access.'}
             </div>
-            {isSuperAdmin && (
+            {canGrantAdmin && (
               <button
                 type="button"
                 className="btn-secondary"
-                // disabled={confirmingContactOtp}
                 onClick={() => navigate('/grant-admin')}>
                 Grant Admin
               </button>

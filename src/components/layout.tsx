@@ -231,6 +231,7 @@ export default function Layout() {
   const corporateAdminNavItems: NavItem[] = [
     { to: '/', label: 'Dashboard', icon: DashboardOutlinedIcon, end: true },
     { to: '/company-rides', label: 'Ride History', icon: LocalTaxiOutlinedIcon },
+    { to: '/company-spending', label: 'Departmental Spending', icon: MonetizationOnOutlinedIcon },
     { to: '/company-employees', label: 'Employees', icon: GroupOutlinedIcon },
     { to: '/company-drivers', label: 'Our Drivers', icon: BadgeOutlinedIcon },
     { to: '/messages', label: 'Messages', icon: MailOutlineOutlinedIcon, badge: unifiedUnreadCount },

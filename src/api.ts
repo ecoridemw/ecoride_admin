@@ -2055,6 +2055,7 @@ export async function getCorporateAdminEmployees(query: {
   page?: number;
   pageSize?: number;
   search?: string;
+  department?: string;
   isActive?: boolean;
   isMatched?: boolean;
   sortBy?: string;
@@ -2065,6 +2066,7 @@ export async function getCorporateAdminEmployees(query: {
       page: query.page ?? 1,
       pageSize: query.pageSize ?? 20,
       search: query.search,
+      department: query.department,
       isActive: query.isActive,
       isMatched: query.isMatched,
       sortBy: query.sortBy ?? 'last_name',

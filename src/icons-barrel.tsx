@@ -15,6 +15,7 @@ export { default as EcorideForwardIcon } from '@mui/icons-material/ArrowForwardI
 export { default as EcorideMenuIcon } from '@mui/icons-material/MenuOutlined';
 export { default as EcorideSuperAdminIcon } from '@mui/icons-material/SupervisorAccountOutlined';
 export { default as EcorideAddIcon } from '@mui/icons-material/AddOutlined';
+export { default as EcorideChargeIcon } from '@mui/icons-material/FlashAutoOutlined';
 export { default as EcorideEditIcon } from '@mui/icons-material/EditOutlined';
 export { default as EcorideDeleteIcon } from '@mui/icons-material/DeleteOutlineOutlined';
 export { default as EcorideSearchIcon } from '@mui/icons-material/SearchOutlined';

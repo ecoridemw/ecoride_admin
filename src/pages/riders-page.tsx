@@ -274,12 +274,12 @@ export default function RidersPage() {
               <StandardTable>
                 <StandardTableHead>
                   <tr className="border-b border-border">
-                    <StandardHeadCell className="w-[250px]">Rider</StandardHeadCell>
-                    <StandardHeadCell className="w-[120px]">Status</StandardHeadCell>
-                    <StandardHeadCell className="w-[150px]">Platform</StandardHeadCell>
-                    <StandardHeadCell className="w-[120px] text-right">Total Rides</StandardHeadCell>
-                    <StandardHeadCell className="w-[140px] text-right">Total Spent</StandardHeadCell>
-                    <StandardHeadCell className="w-[160px]">Joined</StandardHeadCell>
+                    <StandardHeadCell className="w-[224px]">Rider</StandardHeadCell>
+                    <StandardHeadCell className="w-[72px] text-left">Status</StandardHeadCell>
+                    <StandardHeadCell className="w-[100px]">Platform</StandardHeadCell>
+                    <StandardHeadCell className="w-[100px] text-right">Total Rides</StandardHeadCell>
+                    <StandardHeadCell className="w-[120px] text-right">Total Spent</StandardHeadCell>
+                    <StandardHeadCell className="w-[140px]">Joined</StandardHeadCell>
                     <StandardHeadCell className="w-[160px]">Last Ride</StandardHeadCell>
                     <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                   </tr>
@@ -291,7 +291,7 @@ export default function RidersPage() {
                       className="hover:bg-muted/40"
                       onLongPress={() => setOpenActionsRiderId(rider.id)}
                     >
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2">
                         <div className="flex items-center gap-3">
                           {rider.profilePictureUrl ? (
                             <button
@@ -330,17 +330,17 @@ export default function RidersPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2">
                         <span className={getRiderStatusBadge(rider.isActive)}>{rider.isActive ? 'Active' : 'Inactive'}</span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2">
                         <PlatformValue platform={rider.platform} appVersion={rider.appVersion} />
                       </td>
-                      <td className="px-4 py-3 text-right text-xs text-foreground">{rider.totalRides.toLocaleString()}</td>
-                      <td className="px-4 py-3 text-right text-xs font-semibold text-foreground">{formatMoney(rider.totalAmountSpent)}</td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">{formatDate(rider.createdAt, { mode: 'dateTimeWithYear' })}</td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">{formatDate(rider.lastRideAt, { mode: 'dateTimeWithYear' })}</td>
-                      <td className="sticky-actions-cell px-4 py-3 text-right">
+                      <td className="px-4 py-2 text-right text-xs text-foreground">{rider.totalRides.toLocaleString()}</td>
+                      <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">{formatMoney(rider.totalAmountSpent)}</td>
+                      <td className="px-4 py-2 text-xs text-muted-foreground">{formatDate(rider.createdAt, { mode: 'dateTimeWithYear' })}</td>
+                      <td className="px-4 py-2 text-xs text-muted-foreground">{formatDate(rider.lastRideAt, { mode: 'dateTimeWithYear' })}</td>
+                      <td className="sticky-actions-cell px-4 py-2 text-right">
                         <RowActionsMenu
                           open={openActionsRiderId === rider.id}
                           onOpenChange={(open) => setOpenActionsRiderId((current) => (open ? rider.id : current === rider.id ? null : current))}

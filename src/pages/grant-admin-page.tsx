@@ -7,7 +7,7 @@ import { SelectorMenu } from '../components/selector-menu';
 import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { GrantAdminAccessPreviewResponse, GrantAdminAccessResponse } from '../types';
-import { hasAdminTier } from '../utils/admin-access';
+import { hasAdminTier, getPrimaryAdminRole } from '../utils/admin-access';
 import { toTitleCase, toLowerCase, formatPhoneNumber } from '../utils/input-formatters';
 import { MAX_ADMIN_PROFILE_PICTURE_LABEL, validateAdminProfileImageFile } from '../utils/profile-picture.ts';
 
@@ -22,16 +22,27 @@ const adminRoleOptions: Array<{ value: AdminRoleType; label: string }> = [
 
 export default function GrantAdminPage() {
   const { user } = useAuth();
+  const primaryAdminRole = getPrimaryAdminRole(user);
+  const isCorporateAdmin = primaryAdminRole === 'corporate_admin';
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
 
   const [email, setEmail] = useState('');
-  const [adminRole, setAdminRole] = useState<AdminRoleType>('admin');
-  const [companyId, setCompanyId] = useState<string>('');
+  const [adminRole, setAdminRole] = useState<AdminRoleType>(isCorporateAdmin ? 'corporate_admin' : 'admin');
+  const [companyId, setCompanyId] = useState<string>(isCorporateAdmin && user?.companyId ? user.companyId : '');
   const [fleetId, setFleetId] = useState<string>('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [profilePictureFile, setProfilePictureFile] = useState<File | null>(null);
+
+  useEffect(() => {
+    if (isCorporateAdmin) {
+      setAdminRole('corporate_admin');
+      if (user?.companyId) {
+        setCompanyId(user.companyId);
+      }
+    }
+  }, [isCorporateAdmin, user?.companyId]);
   const adminRoleMenu = useDropdownMenu();
   const fleetMenu = useDropdownMenu();
   const companyMenu = useDropdownMenu();
@@ -90,7 +101,7 @@ export default function GrantAdminPage() {
         companyId: adminRole === 'corporate_admin' ? companyId : undefined,
         fleetId: adminRole === 'fleet_manager' ? fleetId : undefined,
       }),
-    enabled: isSuperAdmin && previewReady,
+    enabled: (isSuperAdmin || isCorporateAdmin) && previewReady,
     staleTime: 15000,
   });
 
@@ -118,7 +129,7 @@ export default function GrantAdminPage() {
     preview?.suggestedPhone,
   ]);
 
-  if (!isSuperAdmin) {
+  if (!isSuperAdmin && !isCorporateAdmin) {
     return <Navigate to="/" replace />;
   }
 
@@ -178,8 +189,8 @@ export default function GrantAdminPage() {
       setResultNote(nextResultNote);
       // Reset form on success
       setEmail('');
-      setAdminRole('admin');
-      setCompanyId('');
+      setAdminRole(isCorporateAdmin ? 'corporate_admin' : 'admin');
+      setCompanyId(isCorporateAdmin && user?.companyId ? user.companyId : '');
       setFleetId('');
       setFirstName('');
       setLastName('');
@@ -197,8 +208,8 @@ export default function GrantAdminPage() {
 
   const handleClear = () => {
     setEmail('');
-    setAdminRole('admin');
-    setCompanyId('');
+    setAdminRole(isCorporateAdmin ? 'corporate_admin' : 'admin');
+    setCompanyId(isCorporateAdmin && user?.companyId ? user.companyId : '');
     setFleetId('');
     setFirstName('');
     setLastName('');
@@ -287,24 +298,33 @@ export default function GrantAdminPage() {
 
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">Admin Tier *</label>
-            <SelectorMenu
-              menuRef={adminRoleMenu.menuRef}
-              isOpen={adminRoleMenu.isOpen}
-              selectedLabel={adminRoleLabel}
-              options={adminRoleOptions}
-              onToggle={adminRoleMenu.toggleMenu}
-              onSelect={(value) => {
-                setAdminRole(value as AdminRoleType);
-                if (value !== 'corporate_admin') {
-                  setCompanyId('');
-                }
-                if (value !== 'fleet_manager') {
-                  setFleetId('');
-                }
-                adminRoleMenu.closeMenu();
-              }}
-              wrapperClassName="w-full"
-            />
+            {isCorporateAdmin ? (
+              <input
+                type="text"
+                className="input bg-gray-100 cursor-not-allowed"
+                value="Corporate Admin"
+                disabled
+              />
+            ) : (
+              <SelectorMenu
+                menuRef={adminRoleMenu.menuRef}
+                isOpen={adminRoleMenu.isOpen}
+                selectedLabel={adminRoleLabel}
+                options={adminRoleOptions}
+                onToggle={adminRoleMenu.toggleMenu}
+                onSelect={(value) => {
+                  setAdminRole(value as AdminRoleType);
+                  if (value !== 'corporate_admin') {
+                    setCompanyId('');
+                  }
+                  if (value !== 'fleet_manager') {
+                    setFleetId('');
+                  }
+                  adminRoleMenu.closeMenu();
+                }}
+                wrapperClassName="w-full"
+              />
+            )}
           </div>
 
           {adminRole === 'fleet_manager' && (
@@ -331,18 +351,27 @@ export default function GrantAdminPage() {
           {adminRole === 'corporate_admin' && (
             <div className="md:col-span-2">
               <label className="block text-xs font-medium text-gray-700 mb-1">Company *</label>
-              <SelectorMenu
-                menuRef={companyMenu.menuRef}
-                isOpen={companyMenu.isOpen}
-                selectedLabel={companyLabel}
-                options={companyOptions}
-                onToggle={companyMenu.toggleMenu}
-                onSelect={(value) => {
-                  setCompanyId(value);
-                  companyMenu.closeMenu();
-                }}
-                wrapperClassName="w-full"
-              />
+              {isCorporateAdmin ? (
+                <input
+                  type="text"
+                  className="input bg-gray-100 cursor-not-allowed"
+                  value={user?.companyName || 'Your Company'}
+                  disabled
+                />
+              ) : (
+                <SelectorMenu
+                  menuRef={companyMenu.menuRef}
+                  isOpen={companyMenu.isOpen}
+                  selectedLabel={companyLabel}
+                  options={companyOptions}
+                  onToggle={companyMenu.toggleMenu}
+                  onSelect={(value) => {
+                    setCompanyId(value);
+                    companyMenu.closeMenu();
+                  }}
+                  wrapperClassName="w-full"
+                />
+              )}
               <p className="mt-1 text-xs text-gray-500">
                 Corporate admins can only view data for their assigned company
               </p>

@@ -238,14 +238,14 @@ export default function CorporatePage() {
   const sortFilterLabel = companySortOptions.find((option) => option.value === sortBy)?.label ?? 'Earnings';
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      {/* <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"> */}
         <PageHeader
           title="Corporate Program"
           subtitle="Manage corporate clients and employee riders."
         />
-      </div>
+      {/* </div> */}
 
       {/* Stats Cards */}
       {stats && (
@@ -259,7 +259,7 @@ export default function CorporatePage() {
         </MetricsGrid>
       )}
 
-      <div className="pb-0.5"/>
+      <div className="pb-0"/>
 
       {/* 
       {stats && (

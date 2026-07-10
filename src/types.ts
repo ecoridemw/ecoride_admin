@@ -38,6 +38,7 @@ export interface User {
   roles?: UserRoleSummary[];
   fleetId?: string;
   companyId?: string;
+  companyName?: string;
   isCorporate?: boolean;
   kycStatus: string;
 }
@@ -292,6 +293,8 @@ export interface DriverSummary {
   isActive: boolean;
   vehicleCount: number;
   createdAt: string;
+  kycStatus?: string;
+  licenseExpiry?: string;
   // New fields
   nationalId?: string;
   approvalStatus: 'pending_approval' | 'approved' | 'rejected' | 'suspended';
@@ -524,6 +527,7 @@ export interface AdminStats {
   expiringLicensesCount: number;
   pendingApprovalCount: number; // Drivers awaiting approval
   pendingVehicleRequestCount: number; // Vehicle requests awaiting review
+  flaggedDriversCount?: number; // Distinct drivers with pending KYC or expiring license
   recentActivity: RecentActivity[];
 }
 
@@ -929,6 +933,7 @@ export interface CorporateUser {
   isActive: boolean;
   totalRides: number;
   totalSpend: number;
+  totalDistanceKm?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -1002,6 +1007,30 @@ export interface CorporateRideHistoryItem {
   distanceKm?: number;
   durationMinutes?: number;
   fare?: number;
+  routeSnapshotUrl?: string;
+  originLatitude?: number;
+  originLongitude?: number;
+  destinationLatitude?: number;
+  destinationLongitude?: number;
+  estimatedDistanceMeters?: number;
+  estimatedDurationSeconds?: number;
+  actualDistanceMeters?: number;
+  actualDurationSeconds?: number;
+  pickupLabel?: string;
+  destinationLabel?: string;
+  paymentType?: string;
+  paymentStatus?: string;
+  baseFare?: number;
+  distanceFare?: number;
+  timeFare?: number;
+  serviceFare?: number;
+  driverEarnings?: number;
+  promoDiscount?: number;
+  isOverDriven?: boolean;
+  overdrivenFare?: number;
+  overdrivenExtraDistanceMeters?: number;
+  cancelledBy?: string;
+  cancellationReason?: string;
 }
 
 export interface CorporateRideHistoryQuery {
