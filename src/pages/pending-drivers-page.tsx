@@ -16,6 +16,10 @@ import {
   reviewVehicleRequest,
   batchReviewVehicleRequests,
   getDriver,
+  getPendingApprovalCount,
+  getPendingDocumentsCount,
+  getPendingCorporateRequestsCount,
+  getPendingVehicleRequestsCount,
 } from '../api';
 import { DateInputField, PageHeader, ResponsiveDataSurface, RowActionsMenu, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import { SchedulingPanel } from '../components/scheduling-panel';
@@ -210,6 +214,29 @@ export default function PendingDriversPage() {
     queryFn: () => getVehicleRequests(),
     enabled: activeTab === 'vehicles',
     refetchInterval: activeTabRefetchInterval.vehicles,
+  });
+
+  // Lightweight count queries — always enabled so tab badges show immediately.
+  // These share query keys with the layout shell, so the cache is reused.
+  const { data: shellDriverCount } = useQuery({
+    queryKey: adminQueryKeys.shell.pendingApprovals,
+    queryFn: getPendingApprovalCount,
+    staleTime: adminPollingTiers.standard,
+  });
+  const { data: shellDocCount } = useQuery({
+    queryKey: adminQueryKeys.shell.pendingDocuments,
+    queryFn: getPendingDocumentsCount,
+    staleTime: adminPollingTiers.standard,
+  });
+  const { data: shellCorporateCount } = useQuery({
+    queryKey: adminQueryKeys.shell.pendingCorporateRequests,
+    queryFn: getPendingCorporateRequestsCount,
+    staleTime: adminPollingTiers.standard,
+  });
+  const { data: shellVehicleCount } = useQuery({
+    queryKey: adminQueryKeys.shell.pendingVehicleRequests,
+    queryFn: getPendingVehicleRequestsCount,
+    staleTime: adminPollingTiers.standard,
   });
 
   const {
@@ -744,10 +771,12 @@ export default function PendingDriversPage() {
     return null;
   };
 
-  const pendingDriverCount = data?.totalCount ?? 0;
-  const pendingDocumentCount = docsData?.length ?? 0;
-  const pendingCorporateCount = corporateData?.total ?? 0;
-  const pendingVehicleCount = pendingVehicleRequests.length;
+  // Prefer full-data counts when the tab data is loaded; otherwise fall back
+  // to the lightweight shell count so badges are visible before clicking a tab.
+  const pendingDriverCount = data?.totalCount ?? shellDriverCount?.count ?? 0;
+  const pendingDocumentCount = docsData ? docsData.length : (shellDocCount?.count ?? 0);
+  const pendingCorporateCount = corporateData?.total ?? shellCorporateCount?.count ?? 0;
+  const pendingVehicleCount = allVehicleRequests ? pendingVehicleRequests.length : (shellVehicleCount?.count ?? 0);
 
   // Scrollable Tabs
   const tabs: ScrollableTabNavItem<TabType>[] = [
