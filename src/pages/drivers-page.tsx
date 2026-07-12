@@ -339,7 +339,7 @@ export default function DriversPage() {
                   <tr className="border-b border-border">
                     <StandardHeadCell className="w-[224px]">Driver</StandardHeadCell>
                     <StandardHeadCell className="w-[112px]">License</StandardHeadCell>
-                    <StandardHeadCell className="w-[72px] text-left">Status</StandardHeadCell>
+                    <StandardHeadCell className="w-[100px] text-left">Status</StandardHeadCell>
                     <StandardHeadCell className="w-[84px] text-left">Profile</StandardHeadCell>
                     <StandardHeadCell className="w-[72px] text-right">Vehicles</StandardHeadCell>
                     <StandardHeadCell className="w-[64px] text-right">Rating</StandardHeadCell>

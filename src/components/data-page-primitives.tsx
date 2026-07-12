@@ -1,6 +1,58 @@
-import Link from '@mui/material/Link';
-import type { ReactNode } from 'react';
+import { Children, cloneElement, createContext, isValidElement, useContext, useMemo, useRef, useState } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+
+type SortDirection = 'ascending' | 'descending';
+
+type TableSortContextValue = {
+  column: number | null;
+  direction: SortDirection;
+  toggleColumn: (column: number) => void;
+};
+
+const TableSortContext = createContext<TableSortContextValue | null>(null);
+
+function textContent(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textContent).join(' ');
+  if (isValidElement<{ children?: ReactNode }>(node)) return textContent(node.props.children);
+  return '';
+}
+
+function compareCellValues(left: string, right: string): number {
+  const numericPattern = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?$/;
+  const normalizedLeft = left.replace(/^(?:MWK|MK|\$)\s*/i, '').trim();
+  const normalizedRight = right.replace(/^(?:MWK|MK|\$)\s*/i, '').trim();
+
+  if (numericPattern.test(normalizedLeft) && numericPattern.test(normalizedRight)) {
+    return Number(normalizedLeft.replace(/[,%]/g, '')) - Number(normalizedRight.replace(/[,%]/g, ''));
+  }
+
+  const hasDateShape = /\d{1,4}[/-]\d|\d{1,2}:\d{2}/;
+  if (hasDateShape.test(left) && hasDateShape.test(right)) {
+    const leftDate = Date.parse(left);
+    const rightDate = Date.parse(right);
+    if (!Number.isNaN(leftDate) && !Number.isNaN(rightDate)) return leftDate - rightDate;
+  }
+
+  return left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' });
+}
+
+function sortTableRows(children: ReactNode, column: number, direction: SortDirection): ReactNode {
+  const rows = Children.toArray(children);
+  if (!rows.every((row) => isValidElement<{ children?: ReactNode }>(row) && row.type === 'tr')) return children;
+
+  return rows
+    .map((row, index) => {
+      const cells = Children.toArray((row as ReactElement<{ children?: ReactNode }>).props.children);
+      return { row, index, value: textContent(cells[column]) };
+    })
+    .sort((left, right) => {
+      const comparison = compareCellValues(left.value, right.value);
+      return comparison === 0 ? left.index - right.index : direction === 'ascending' ? comparison : -comparison;
+    })
+    .map(({ row }) => row);
+}
 
 const AlignmentMap = {
   center: 'items-center justify-center',
@@ -55,20 +107,42 @@ export function TableSurface({ children }: { children: ReactNode }) {
 }
 
 export function StandardTable({ children, className = 'w-full min-w-[980px] table-fixed text-sm' }: { children: ReactNode; className?: string }) {
-  return <table className={className}>{children}</table>;
+  const [sortColumn, setSortColumn] = useState<number | null>(null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>('ascending');
+  const sortedChildren = useMemo(() => Children.map(children, (child) => {
+    if (sortColumn === null || !isValidElement<{ children?: ReactNode }>(child) || child.type !== 'tbody') return child;
+    return cloneElement(child, undefined, sortTableRows(child.props.children, sortColumn, sortDirection));
+  }), [children, sortColumn, sortDirection]);
+  const toggleColumn = (column: number) => {
+    if (sortColumn === column) {
+      setSortDirection((current) => current === 'ascending' ? 'descending' : 'ascending');
+      return;
+    }
+    setSortColumn(column);
+    setSortDirection('ascending');
+  };
+
+  return <TableSortContext.Provider value={{ column: sortColumn, direction: sortDirection, toggleColumn }}><table className={className}>{sortedChildren}</table></TableSortContext.Provider>;
 }
 
 export function StandardTableHead({ children }: { children: ReactNode }) {
   return <thead className="sticky top-0 z-10 bg-gray-100 dark:bg-slate-600/50 text-muted-foreground dark:text-white-900">{children}</thead>;
 }
 
-export function StandardHeadCell({ children, linkTo = '', className = '' }: { children: ReactNode; linkTo?: string; className?: string }) {
-  return <th className={`px-4 py-2 text-left text-xs font-medium uppercase tracking-wider ${className}`}>
-    {linkTo ? (
-      <Link href={linkTo}>{children}</Link>
-    ) : (
-      children
-    )}
+export function StandardHeadCell({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const headerRef = useRef<HTMLTableCellElement>(null);
+  const sorting = useContext(TableSortContext);
+  const column = headerRef.current?.cellIndex ?? null;
+  const isSorted = column !== null && sorting?.column === column;
+  const direction = isSorted ? sorting.direction : null;
+
+  return <th ref={headerRef} scope="col" aria-sort={direction ?? 'none'} className={`px-4 py-2 text-left text-xs font-medium uppercase tracking-wider ${className}`}>
+    <button type="button" onClick={() => {
+      const cellIndex = headerRef.current?.cellIndex;
+      if (cellIndex !== undefined) sorting?.toggleColumn(cellIndex);
+    }} className="inline-flex w-full items-center gap-1 text-inherit hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <span>{children}</span><span aria-hidden="true" className={`text-sm normal-case ${isSorted ? 'text-primary' : 'text-muted-foreground/60'}`}>{direction === 'ascending' ? '↑' : direction === 'descending' ? '↓' : '↕'}</span>
+    </button>
   </th>;
 }
 

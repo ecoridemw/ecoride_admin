@@ -275,7 +275,7 @@ export default function RidersPage() {
                 <StandardTableHead>
                   <tr className="border-b border-border">
                     <StandardHeadCell className="w-[224px]">Rider</StandardHeadCell>
-                    <StandardHeadCell className="w-[72px] text-left">Status</StandardHeadCell>
+                    <StandardHeadCell className="w-[100px] text-left">Status</StandardHeadCell>
                     <StandardHeadCell className="w-[100px]">Platform</StandardHeadCell>
                     <StandardHeadCell className="w-[100px] text-right">Total Rides</StandardHeadCell>
                     <StandardHeadCell className="w-[120px] text-right">Total Spent</StandardHeadCell>
