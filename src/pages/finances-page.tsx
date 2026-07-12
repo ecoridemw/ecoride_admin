@@ -39,6 +39,7 @@ import type {
 import { dateStrToUtcIsoNextDay, dateStrToUtcIsoStart, formatMoney } from '../utils/formatters';
 import { adminQueryKeys } from '../utils/admin-query';
 import { EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
+import { Link } from 'react-router-dom';
 
 type FinanceChartMode = 'driverEarnings' | 'revenueTypes' | 'discountsBreakdown';
 type FinanceRevenueView = 'all' | 'fast' | 'luxury' | 'corporate';
@@ -915,6 +916,7 @@ export default function FinancesPage() {
               <div>
                 <h2 className="text-base font-semibold text-gray-900">Recent Financial Transactions</h2>
                 <p className="text-xs text-gray-600">A ledger of recent financial activity across the platform, including ride payments, driver payouts, and adjustments.</p>
+                <Link to="/finances/transactions" className="mt-2 inline-flex text-xs font-medium text-primary underline">View All Transactions, including unhonoured rides</Link>
               </div>
               <SelectorMenu
                 menuRef={ledgerCategoryMenu.menuRef}

@@ -29,6 +29,8 @@ import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import SettingsSuggestOutlinedIcon from '@mui/icons-material/SettingsSuggestOutlined';
 import MailOutlineOutlinedIcon from '@mui/icons-material/MailOutlineOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import KeyboardDoubleArrowLeftOutlinedIcon from '@mui/icons-material/KeyboardDoubleArrowLeftOutlined';
 import KeyboardDoubleArrowRightOutlinedIcon from '@mui/icons-material/KeyboardDoubleArrowRightOutlined';
 import { 
@@ -177,6 +179,16 @@ export default function Layout() {
             label: 'Finances',
             icon: MonetizationOnOutlinedIcon,
             end: true,
+          },
+          {
+            to: '/finances/transactions',
+            label: 'All Transactions',
+            icon: ReceiptLongOutlinedIcon,
+          },
+          {
+            to: '/criticality',
+            label: 'Criticality Centre',
+            icon: WarningAmberOutlinedIcon,
           },
           {
             to: '/finances/disbursements',

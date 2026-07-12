@@ -1690,3 +1690,88 @@ export interface BankDto {
   uuid: string;
   name: string;
 }
+
+export interface AdminTransaction {
+  id: string;
+  sourceType: string;
+  direction: 'in' | 'out' | 'internal' | string;
+  intent: string;
+  status: string;
+  fulfilmentStatus: string;
+  amount: number;
+  feeAmount?: number | null;
+  netAmount?: number | null;
+  currency: string;
+  userId?: string | null;
+  userName?: string | null;
+  userEmail?: string | null;
+  maskedPhone?: string | null;
+  rideId?: string | null;
+  paymentId?: string | null;
+  criticalityCaseId?: string | null;
+  providerCode?: string | null;
+  reference?: string | null;
+  occurredAt: string;
+}
+
+export interface AdminTransactionListResponse {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  items: AdminTransaction[];
+}
+
+export interface CriticalityEvent {
+  id: string;
+  eventType: string;
+  actorId?: string | null;
+  actorType: string;
+  fromStatus?: string | null;
+  toStatus?: string | null;
+  note?: string | null;
+  createdAt: string;
+}
+
+export interface CriticalityCase {
+  id: string;
+  caseNumber: number;
+  category: string;
+  severity: string;
+  priorityScore: number;
+  status: string;
+  source: string;
+  summary: string;
+  userId?: string | null;
+  userName?: string | null;
+  userEmail?: string | null;
+  maskedPhone?: string | null;
+  phoneVerified: boolean;
+  driverId?: string | null;
+  rideId?: string | null;
+  paymentId?: string | null;
+  refundId?: string | null;
+  withdrawalId?: string | null;
+  amountAtRisk?: number | null;
+  currency: string;
+  assignedTo?: string | null;
+  slaDueAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  events: CriticalityEvent[];
+}
+
+export interface CriticalityCaseListResponse {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  items: CriticalityCase[];
+}
+
+export interface RefundToWalletResult {
+  refundId: string;
+  walletTransactionId: string;
+  amount: number;
+  balanceAfter: number;
+  status: string;
+  communicationStatus: string;
+}

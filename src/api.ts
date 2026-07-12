@@ -79,6 +79,10 @@ import type {
   DriverFinancialPositionCandidatesResponse,
   TargetedDisbursementRunResponse,
   PayChanguAccountBalanceHealth,
+  AdminTransactionListResponse,
+  CriticalityCaseListResponse,
+  CriticalityCase,
+  RefundToWalletResult,
 } from './types';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 
@@ -647,6 +651,65 @@ export async function getAdminFinanceLedger(params: {
   if (params.pageSize) query.set('pageSize', String(params.pageSize));
 
   const response = await api.get<AdminFinanceLedgerResponse>(`/admin/finances/ledger?${query.toString()}`);
+  return response.data;
+}
+
+export async function getAdminTransactions(params?: {
+  fromUtc?: string; toUtc?: string; intent?: string; status?: string; page?: number; pageSize?: number;
+}): Promise<AdminTransactionListResponse> {
+  const response = await api.get<AdminTransactionListResponse>('/admin/finances/transactions', { params });
+  return response.data;
+}
+
+export async function detectCriticalityCases(): Promise<{ created: number }> {
+  const response = await api.post<{ created: number }>('/admin/criticality/detect');
+  return response.data;
+}
+
+export async function getCriticalityCases(params?: { status?: string; category?: string; page?: number; pageSize?: number }): Promise<CriticalityCaseListResponse> {
+  const response = await api.get<CriticalityCaseListResponse>('/admin/criticality/cases', { params });
+  return response.data;
+}
+
+export async function getCriticalityCase(id: string): Promise<CriticalityCase> {
+  const response = await api.get<CriticalityCase>(`/admin/criticality/cases/${encodeURIComponent(id)}`);
+  return response.data;
+}
+
+export async function claimCriticalityCase(id: string): Promise<CriticalityCase> {
+  const response = await api.post<CriticalityCase>(`/admin/criticality/cases/${encodeURIComponent(id)}/claim`);
+  return response.data;
+}
+
+export async function transitionCriticalityCase(id: string, status: string, note?: string, resolutionCode?: string): Promise<CriticalityCase> {
+  const response = await api.post<CriticalityCase>(`/admin/criticality/cases/${encodeURIComponent(id)}/transition`, { status, note, resolutionCode });
+  return response.data;
+}
+
+export async function refundCriticalityCaseToWallet(id: string, amount?: number, note?: string, sendSms = true): Promise<RefundToWalletResult> {
+  const response = await api.post<RefundToWalletResult>(
+    `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-wallet`,
+    { amount, reasonCode: 'service_not_honoured', note, sendSms },
+    { headers: { 'Idempotency-Key': crypto.randomUUID() } },
+  );
+  return response.data;
+}
+
+export async function refundCriticalityCaseToSource(id: string, amount?: number, note?: string, sendSms = true): Promise<RefundToWalletResult> {
+  const response = await api.post<RefundToWalletResult>(
+    `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-source`,
+    { amount, reasonCode: 'service_not_honoured', note, sendSms },
+    { headers: { 'Idempotency-Key': crypto.randomUUID() } },
+  );
+  return response.data;
+}
+
+export async function withdrawCriticalityWallet(id: string, grossAmount: number, providerCode: string): Promise<unknown> {
+  const response = await api.post(
+    `/admin/criticality/cases/${encodeURIComponent(id)}/actions/wallet-withdrawal`,
+    { grossAmount, providerCode },
+    { headers: { 'Idempotency-Key': crypto.randomUUID() } },
+  );
   return response.data;
 }
 

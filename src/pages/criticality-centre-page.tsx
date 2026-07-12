@@ -1,0 +1,45 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { claimCriticalityCase, detectCriticalityCases, getCriticalityCase, getCriticalityCases, refundCriticalityCaseToSource, refundCriticalityCaseToWallet, transitionCriticalityCase, withdrawCriticalityWallet } from '../api';
+import { DataCard, PageHeader, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from '../components';
+import { useAuth } from '../context/auth-context';
+import { hasAdminTier } from '../utils/admin-access';
+import { formatMoney } from '../utils/formatters';
+
+export default function CriticalityCentrePage() {
+  const [params, setParams] = useSearchParams();
+  const selectedId = params.get('case');
+  const [status, setStatus] = useState('all');
+  const client = useQueryClient();
+  const { user } = useAuth();
+  const canAct = hasAdminTier(user, 'super_admin');
+  const list = useQuery({ queryKey: ['criticality', status], queryFn: () => getCriticalityCases({ status, pageSize: 100 }) });
+  const detail = useQuery({ queryKey: ['criticality', 'case', selectedId], queryFn: () => getCriticalityCase(selectedId!), enabled: !!selectedId });
+  const refresh = () => client.invalidateQueries({ queryKey: ['criticality'] });
+  const detect = useMutation({ mutationFn: detectCriticalityCases, onSuccess: refresh });
+  const claim = useMutation({ mutationFn: (id: string) => claimCriticalityCase(id), onSuccess: refresh });
+  const refund = useMutation({ mutationFn: (id: string) => refundCriticalityCaseToWallet(id, undefined, 'Service was not honoured', true), onSuccess: refresh });
+  const sourceRefund = useMutation({ mutationFn: (id: string) => refundCriticalityCaseToSource(id, undefined, 'Service was not honoured', true), onSuccess: refresh });
+  const withdrawal = useMutation({ mutationFn: ({ id, amount, provider }: { id: string; amount: number; provider: string }) => withdrawCriticalityWallet(id, amount, provider), onSuccess: refresh });
+  const resolve = useMutation({ mutationFn: (id: string) => transitionCriticalityCase(id, 'resolved', 'Financial remedy verified.', 'remedied'), onSuccess: refresh });
+  const counts = useMemo(() => ({ open: list.data?.items.filter(x => !['resolved', 'dismissed'].includes(x.status)).length ?? 0, p1: list.data?.items.filter(x => x.severity === 'p1').length ?? 0 }), [list.data]);
+
+  return <div className="space-y-3">
+    <PageHeader title="Criticality Centre" subtitle="Triage, remedy, communicate, verify, and close high-impact operational cases." right={<button className="btn btn-secondary" onClick={() => detect.mutate()} disabled={detect.isPending}>{detect.isPending ? 'Scanning…' : 'Run detectors'}</button>} />
+    <div className="grid gap-3 sm:grid-cols-2"><DataCard><div className="text-xs text-muted-foreground">Open cases</div><div className="text-2xl font-semibold">{counts.open}</div></DataCard><DataCard><div className="text-xs text-muted-foreground">P1 money at risk</div><div className="text-2xl font-semibold text-red-600">{counts.p1}</div></DataCard></div>
+    <DataCard>
+      <select className="input max-w-xs" value={status} onChange={e => setStatus(e.target.value)}>{['all', 'new', 'assigned', 'investigating', 'action_pending', 'waiting_external', 'verifying', 'resolved'].map(x => <option key={x} value={x}>{x.split('_').join(' ')}</option>)}</select>
+      <TableSurface><StandardTable className="w-full min-w-[960px] text-sm"><StandardTableHead><tr><StandardHeadCell>Case</StandardHeadCell><StandardHeadCell>Severity</StandardHeadCell><StandardHeadCell>Category</StandardHeadCell><StandardHeadCell>Customer</StandardHeadCell><StandardHeadCell>Amount at risk</StandardHeadCell><StandardHeadCell>Status</StandardHeadCell></tr></StandardTableHead><tbody>
+        {list.data?.items.map(item => <tr key={item.id} onClick={() => setParams({ case: item.id })} className="cursor-pointer border-t border-border hover:bg-muted/40"><td className="px-4 py-3 font-medium">CR-{item.caseNumber}</td><td className="px-4 py-3 uppercase text-red-600">{item.severity}</td><td className="px-4 py-3 capitalize">{item.category.split('_').join(' ')}</td><td className="px-4 py-3"><div>{item.userName || item.userEmail}</div><div className="text-xs text-muted-foreground">{item.maskedPhone || 'No phone'} · {item.phoneVerified ? 'verified' : 'unverified'}</div></td><td className="px-4 py-3">{item.amountAtRisk == null ? '—' : formatMoney(item.amountAtRisk, item.currency)}</td><td className="px-4 py-3 capitalize">{item.status.split('_').join(' ')}</td></tr>)}
+      </tbody></StandardTable></TableSurface>
+    </DataCard>
+    {selectedId && detail.data ? <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={() => setParams({})}><aside className="h-full w-full max-w-xl overflow-y-auto bg-card p-5 shadow-xl" onClick={e => e.stopPropagation()}>
+      <div className="flex justify-between"><div><h2 className="text-lg font-semibold">CR-{detail.data.caseNumber}</h2><p className="text-sm text-muted-foreground">{detail.data.summary}</p></div><button onClick={() => setParams({})}>✕</button></div>
+      <div className="my-4 grid grid-cols-2 gap-3 text-sm"><div><span className="text-muted-foreground">Status</span><div className="capitalize">{detail.data.status.split('_').join(' ')}</div></div><div><span className="text-muted-foreground">Amount</span><div>{detail.data.amountAtRisk == null ? '—' : formatMoney(detail.data.amountAtRisk, detail.data.currency)}</div></div><div><span className="text-muted-foreground">Payment</span><div className="break-all text-xs">{detail.data.paymentId || '—'}</div></div><div><span className="text-muted-foreground">Ride</span><div className="break-all text-xs">{detail.data.rideId || '—'}</div></div></div>
+      <div className="flex flex-wrap gap-2"><button className="btn btn-secondary" onClick={() => claim.mutate(detail.data.id)}>Claim</button>{canAct && detail.data.paymentId && !detail.data.refundId ? <><button className="btn btn-primary" onClick={() => sourceRefund.mutate(detail.data.id)} disabled={sourceRefund.isPending}>Refund to source + SMS</button><button className="btn btn-secondary" onClick={() => refund.mutate(detail.data.id)} disabled={refund.isPending}>Refund to wallet + SMS</button></> : null}{canAct && detail.data.userId ? <button className="btn btn-secondary" onClick={() => { const raw = window.prompt('Gross wallet amount to withdraw (5% fee applies)'); const provider = window.prompt('Provider code: airtel or tnm', 'airtel'); const amount = Number(raw); if (amount > 0 && provider) withdrawal.mutate({ id: detail.data!.id, amount, provider }); }}>Manual wallet withdrawal</button> : null}<button className="btn btn-secondary" onClick={() => resolve.mutate(detail.data.id)}>Resolve</button></div>
+      {!canAct ? <p className="mt-3 text-xs text-blue-700">Financial actions require a super administrator.</p> : null}
+      <h3 className="mt-6 font-semibold">Audit timeline</h3><div className="mt-2 space-y-2">{detail.data.events.map(event => <div key={event.id} className="rounded border border-border p-3 text-sm"><div className="font-medium capitalize">{event.eventType.split('_').join(' ')}</div><div className="text-xs text-muted-foreground">{new Date(event.createdAt).toLocaleString()}</div>{event.note ? <p className="mt-1">{event.note}</p> : null}</div>)}</div>
+    </aside></div> : null}
+  </div>;
+}

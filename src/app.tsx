@@ -30,6 +30,8 @@ import DisbursementsPage from './pages/disbursements-page';
 import SystemConfigsPage from './pages/system-configs-page';
 import AdminMessagesPage from './pages/admin-messages-page';
 import RidesActivityPage from './pages/rides-activity-page';
+import AllTransactionsPage from './pages/all-transactions-page';
+import CriticalityCentrePage from './pages/criticality-centre-page';
 import { getPrimaryAdminRole } from './utils/admin-access';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -99,8 +101,10 @@ function AppRoutes() {
         <Route path="finances" element={<FinancesPage />} />
         <Route path="messages" element={<AdminMessagesPage />} />
         <Route path="rides-activity" element={<RidesActivityPage />} />
-        <Route path="finances/payments" element={<Navigate to="/finances" replace />} />
+        <Route path="finances/payments" element={<Navigate to="/finances/transactions" replace />} />
+        <Route path="finances/transactions" element={<AllTransactionsPage />} />
         <Route path="finances/disbursements" element={<DisbursementsPage />} />
+        <Route path="criticality" element={<CriticalityCentrePage />} />
         <Route path="vehicle-requests" element={<Navigate to="/pending-approvals?tab=vehicles" replace />} />
         <Route path="fleets" element={<FleetsPage />} />
         <Route path="corporate" element={<CorporatePage />} />
