@@ -1774,4 +1774,7 @@ export interface RefundToWalletResult {
   balanceAfter: number;
   status: string;
   communicationStatus: string;
+  notificationMethod?: RefundNotificationMethod | null;
 }
+
+export type RefundNotificationMethod = 'sms' | 'push' | 'email';

@@ -83,6 +83,7 @@ import type {
   CriticalityCaseListResponse,
   CriticalityCase,
   RefundToWalletResult,
+  RefundNotificationMethod,
 } from './types';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 
@@ -686,19 +687,19 @@ export async function transitionCriticalityCase(id: string, status: string, note
   return response.data;
 }
 
-export async function refundCriticalityCaseToWallet(id: string, amount?: number, note?: string, sendSms = true): Promise<RefundToWalletResult> {
+export async function refundCriticalityCaseToWallet(id: string, amount?: number, note?: string, notificationMethod: RefundNotificationMethod = 'sms'): Promise<RefundToWalletResult> {
   const response = await api.post<RefundToWalletResult>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-wallet`,
-    { amount, reasonCode: 'service_not_honoured', note, sendSms },
+    { amount, reasonCode: 'service_not_honoured', note, notificationMethod },
     { headers: { 'Idempotency-Key': crypto.randomUUID() } },
   );
   return response.data;
 }
 
-export async function refundCriticalityCaseToSource(id: string, amount?: number, note?: string, sendSms = true): Promise<RefundToWalletResult> {
+export async function refundCriticalityCaseToSource(id: string, amount?: number, note?: string, notificationMethod: RefundNotificationMethod = 'sms'): Promise<RefundToWalletResult> {
   const response = await api.post<RefundToWalletResult>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-source`,
-    { amount, reasonCode: 'service_not_honoured', note, sendSms },
+    { amount, reasonCode: 'service_not_honoured', note, notificationMethod },
     { headers: { 'Idempotency-Key': crypto.randomUUID() } },
   );
   return response.data;
