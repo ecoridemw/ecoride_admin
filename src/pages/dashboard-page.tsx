@@ -463,8 +463,8 @@ export default function DashboardPage() {
                   onClick={() => setRidesSummaryDays(d)}
                   className={
                     ridesSummaryDays === d
-                      ? 'justify-between gap-2 rounded-[14px] px-3 py-1 text-left text-xs font-medium bg-[#FF0000] text-white'
-                      : 'justify-between gap-2 rounded-[14px] px-3 py-1 text-left text-xs font-medium text-gray-700 hover:bg-gray-200 transition-colors'
+                      ? 'justify-between gap-2 rounded-[14px] px-2 py-0.5 text-left text-xs font-medium bg-[#FF0000] text-white'
+                      : 'justify-between gap-2 rounded-[14px] px-2 py-0.5 text-left text-xs font-medium text-gray-700 hover:bg-gray-200 transition-colors'
                   }
                 >
                   {formatDashboardPeriodLabel(d)}
@@ -503,8 +503,8 @@ export default function DashboardPage() {
                   onClick={() => setEarningsSummaryDays(d)}
                   className={
                     earningsSummaryDays === d
-                      ? 'justify-between gap-2 rounded-[14px] px-3 py-1 text-left text-xs font-medium bg-[#FF0000] text-white'
-                      : 'justify-between gap-2 rounded-[14px] px-3 py-1 text-left text-xs font-medium text-gray-700 hover:bg-gray-200 transition-colors'
+                      ? 'justify-between gap-2 rounded-[14px] px-2 py-0.5 text-left text-xs font-medium bg-[#FF0000] text-white'
+                      : 'justify-between gap-2 rounded-[14px] px-2 py-0.5 text-left text-xs font-medium text-gray-700 hover:bg-gray-200 transition-colors'
                   }
                 >
                   {formatDashboardPeriodLabel(d)}
@@ -726,8 +726,8 @@ export default function DashboardPage() {
                     onClick={() => setChartDays(d)}
                     className={
                       d === chartDays
-                        ? 'justify-between gap-2 rounded-[14px] px-3 py-1 text-left text-xs font-medium bg-[#FF0000] text-white'
-                        : 'justify-between gap-2 rounded-[14px] px-3 py-1 text-left text-xs font-medium text-gray-700 hover:bg-gray-100'
+                        ? 'justify-between gap-2 rounded-[14px] px-2 py-0.5 text-left text-xs font-medium bg-[#FF0000] text-white'
+                        : 'justify-between gap-2 rounded-[14px] px-2 py-0.5 text-left text-xs font-medium text-gray-700 hover:bg-gray-100'
                     }
                   >
                     {formatDashboardPeriodLabel(d)}
@@ -801,7 +801,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setMapCity('blantyre')}
-                className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`px-2 py-0.5.5 text-xs font-medium transition-colors ${
                   mapCity === 'blantyre'
                     ? 'bg-[#FF0000] text-white'
                     : 'text-gray-700 hover:bg-gray-100'
@@ -812,7 +812,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setMapCity('lilongwe')}
-                className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`px-2 py-0.5.5 text-xs font-medium transition-colors ${
                   mapCity === 'lilongwe'
                     ? 'bg-[#FF0000] text-white'
                     : 'text-gray-700 hover:bg-gray-100'
@@ -1088,7 +1088,7 @@ export default function DashboardPage() {
               type="button"
               className="btn-secondary"
               onClick={() => navigate('/rides-activity')}
-              // className="px-3 py-1.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100"
+              // className="px-2 py-0.5.5 text-xs font-semibold border border-gray-300 text-gray-700 hover:bg-gray-100"
             >
               View all rides activity
               <EcorideArrowRightIcon sx={{ ml: 1, fontSize: 16 }} />

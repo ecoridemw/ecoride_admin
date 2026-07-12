@@ -4,26 +4,29 @@ import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import TimeToLeaveOutlinedIcon from '@mui/icons-material/TimeToLeaveOutlined';
-import { getCorporateAdminRides, getCorporateAdminDashboard } from '../api';
+import { downloadCorporateAdminRidesExport, getCorporateAdminRides, getCorporateAdminDashboard, getCorporateAdminDepartmentSpending } from '../api';
 import {
   DataCard,
   DataCardHeader,
+  DataSelector,
   DataPagination,
   MetricCard,
   MetricsGrid,
   PageHeader,
   RowActionsMenu,
-  SelectorMenu,
+  ResponsiveDataSurface,
+  StatusPill,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
-  TableSurface,
-  DateInputField,
+  CorporatePeriodControls,
 } from '../components';
-import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { CorporateRideHistoryItem, CorporateRideHistoryQuery } from '../types';
 import { formatDate, formatMK, formatStatus } from '../utils/formatters';
 import { EcorideSearchIcon } from '@/icons-barrel';
+import { getCorporatePeriodQuery, type CorporatePeriodPreset } from '../utils/corporate-reporting';
+import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
+import { useSearchParams } from 'react-router-dom';
 
 const formatRideDate = (dateStr: string | undefined | null) =>
   formatDate(dateStr, { mode: 'dateTimeWithYear', locale: 'en-US' });
@@ -35,15 +38,6 @@ const rideStatusFilterOptions = [
   { value: 'in_progress', label: 'In Progress' },
   { value: 'requested', label: 'Requested' },
 ];
-
-function statusPill(status: string | null | undefined) {
-  const value = (status ?? '').toLowerCase();
-  if (value === 'completed') return 'badge badge-green';
-  if (value === 'cancelled') return 'badge badge-red';
-  if (value === 'in_progress') return 'badge badge-blue';
-  if (value === 'requested') return 'badge badge-yellow';
-  return 'badge badge-gray';
-}
 
 function formatCoordinates(lat?: number, lng?: number) {
   if (lat == null || lng == null) return '—';
@@ -164,40 +158,43 @@ function CorporateRideDetailsPanel({ ride }: { ride: CorporateRideHistoryItem })
 }
 
 export default function CorporateAdminRidesPage() {
+  const [searchParams] = useSearchParams();
+  const [periodPreset, setPeriodPreset] = useState<CorporatePeriodPreset>('this_month');
   const [query, setQuery] = useState<CorporateRideHistoryQuery>({
+    ...getCorporatePeriodQuery('this_month'),
     page: 1,
     pageSize: 20,
     sortBy: 'requested_at',
     sortOrder: 'desc',
+    department: searchParams.get('department') || undefined,
+    status: searchParams.get('status') || undefined,
   });
   const [searchInput, setSearchInput] = useState('');
   const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
-  const statusFilterMenu = useDropdownMenu();
 
   // Get company info
   const { data: dashboard } = useQuery({
-    queryKey: ['corporateAdminDashboard'],
+    queryKey: adminQueryKeys.corporateAdmin.profile,
     queryFn: getCorporateAdminDashboard,
+    staleTime: adminPollingTiers.slow,
   });
 
   // Fetch rides
   const { data: ridesData, isLoading, error } = useQuery({
-    queryKey: ['corporateAdminRides', query],
+    queryKey: adminQueryKeys.corporateAdmin.rides(query),
     queryFn: () => getCorporateAdminRides(query),
-    refetchInterval: 30000,
+    staleTime: adminPollingTiers.standard,
+  });
+  const { data: departmentData } = useQuery({
+    queryKey: adminQueryKeys.corporateAdmin.spending({ from: query.from, to: query.to }),
+    queryFn: () => getCorporateAdminDepartmentSpending({ from: query.from, to: query.to }),
+    staleTime: adminPollingTiers.slow,
   });
 
   const handleStatusFilter = (status: string | null) => {
     setQuery(q => ({ ...q, page: 1, status: (status === 'all' || !status) ? undefined : status }));
     setExpandedRideId(null);
   };
-
-  const handleDateFilter = (from: string | null, to: string | null) => {
-    setQuery(q => ({ ...q, page: 1, from: from || undefined, to: to || undefined }));
-    setExpandedRideId(null);
-  };
-
-  const statusFilterLabel = rideStatusFilterOptions.find((option) => option.value === (query.status || 'all'))?.label ?? 'All Statuses';
 
   if (error) {
     return (
@@ -218,6 +215,7 @@ export default function CorporateAdminRidesPage() {
         <PageHeader
           title="Ride History"
           subtitle={`${dashboard?.companyName || 'Your company'}'s ride activity`}
+          right={<button type="button" className="btn-secondary" onClick={() => void downloadCorporateAdminRidesExport(query)}>Export CSV</button>}
         />
       </div>
 
@@ -254,22 +252,16 @@ export default function CorporateAdminRidesPage() {
       {/* Filters & Table */}
       <DataCard>
         <DataCardHeader>
-          <div className="grid grid-cols-1 gap-2 lg:grid-cols-[200px_minmax(0,1fr)_180px_180px] lg:items-end w-full">
-            <div className="w-full">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
-              <SelectorMenu
-                menuRef={statusFilterMenu.menuRef}
-                isOpen={statusFilterMenu.isOpen}
-                selectedLabel={statusFilterLabel}
-                options={rideStatusFilterOptions}
-                onToggle={statusFilterMenu.toggleMenu}
-                onSelect={(value) => {
-                  handleStatusFilter(value || null);
-                  statusFilterMenu.closeMenu();
-                }}
-                wrapperClassName="w-full"
-              />
-            </div>
+          <CorporatePeriodControls
+            query={query}
+            preset={periodPreset}
+            onPresetChange={setPeriodPreset}
+            onQueryChange={(period) => { setQuery((current) => ({ ...current, ...period, page: 1 })); setExpandedRideId(null); }}
+          />
+          <div className="grid w-full min-w-0 grid-cols-1 gap-2 lg:grid-cols-[180px_180px_minmax(0,1fr)] lg:items-end">
+            <DataSelector label="Status" value={query.status || 'all'} options={rideStatusFilterOptions} onChange={(value) => handleStatusFilter(value || null)} />
+
+            <DataSelector label="Department" value={query.department || ''} placeholder="All departments" options={[{ value: '', label: 'All departments' }, ...(departmentData?.departments ?? []).map((department) => ({ value: department.department, label: department.department }))]} onChange={(department) => { setQuery((current) => ({ ...current, department: department || undefined, page: 1 })); setExpandedRideId(null); }} />
 
             <div className="relative w-full">
               <label className="block text-xs font-medium text-gray-700 mb-1">Search</label>
@@ -284,28 +276,13 @@ export default function CorporateAdminRidesPage() {
                     setExpandedRideId(null);
                   }}
                   placeholder="Search employee..."
-                  className="input-corporate rounded-full w-full h-9"
+                  className="input-corporate w-full h-9"
                   style={{ paddingLeft: '2.6rem' }}
                 />
                 <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               </div>
             </div>
 
-            <div className="w-full">
-              <DateInputField
-                label="From"
-                value={query.from?.split('T')[0] || ''}
-                onChange={(value) => handleDateFilter(value || null, query.to || null)}
-              />
-            </div>
-
-            <div className="w-full">
-              <DateInputField
-                label="To"
-                value={query.to?.split('T')[0] || ''}
-                onChange={(value) => handleDateFilter(query.from || null, value || null)}
-              />
-            </div>
           </div>
         </DataCardHeader>
 
@@ -316,8 +293,25 @@ export default function CorporateAdminRidesPage() {
             No ride history found matching your filters.
           </div>
         ) : (
-          <TableSurface>
-            <StandardTable>
+          <ResponsiveDataSurface
+            className="mt-3"
+            mobile={rides.map((ride) => {
+              const isExpanded = expandedRideId === ride.rideId;
+              return (
+                <div key={ride.rideId} className="p-4">
+                  <button type="button" className="w-full text-left" onClick={() => setExpandedRideId(isExpanded ? null : ride.rideId)} aria-expanded={isExpanded}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0"><p className="font-medium text-foreground">{ride.riderName}</p><p className="mt-1 text-xs text-muted-foreground">{ride.riderDepartment ?? 'Unassigned'} · {formatRideDate(ride.requestedAt)}</p></div>
+                      <StatusPill status={ride.status}>{formatStatus(ride.status)}</StatusPill>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-3 text-xs"><div><p className="admin-mobile-stat-label">Driver</p><p className="admin-mobile-stat-value">{ride.driverName || 'Unassigned'}</p></div><div className="text-right"><p className="admin-mobile-stat-label">Fare</p><p className="admin-mobile-stat-value font-medium">{ride.fare == null ? '—' : formatMK(ride.fare)}</p></div></div>
+                    <div className="mt-3"><p className="admin-mobile-stat-label">Route</p><p className="admin-mobile-stat-value truncate">{ride.pickupAddress || '—'}</p><p className="mt-1 truncate text-xs text-muted-foreground">to {ride.dropoffAddress || '—'}</p></div>
+                  </button>
+                  {isExpanded ? <div className="mt-4 border-t border-border pt-4"><CorporateRideDetailsPanel ride={ride} /></div> : null}
+                </div>
+              );
+            })}
+            desktop={<div className="overflow-x-auto"><StandardTable>
               <StandardTableHead>
                 <tr className="border-b border-border">
                   <StandardHeadCell>Requested</StandardHeadCell>
@@ -376,9 +370,7 @@ export default function CorporateAdminRidesPage() {
                           ) : '—'}
                         </td>
                         <td className="px-4 py-2 text-sm">
-                          <span className={statusPill(ride.status)}>
-                            {formatStatus(ride.status)}
-                          </span>
+                          <StatusPill status={ride.status}>{formatStatus(ride.status)}</StatusPill>
                         </td>
                         <td className="px-4 py-2 text-sm text-right text-gray-900">
                           {ride.distanceKm ? `${ride.distanceKm.toFixed(1)} km` : '—'}
@@ -397,7 +389,7 @@ export default function CorporateAdminRidesPage() {
                       </tr>
                       {isExpanded && (
                         <tr className="bg-muted/30">
-                          <td className="px-4 py-2 text-xs text-muted-foreground" colSpan={11}>
+                          <td className="px-4 py-2 text-xs text-muted-foreground" colSpan={9}>
                             <CorporateRideDetailsPanel ride={ride} />
                           </td>
                         </tr>
@@ -406,8 +398,8 @@ export default function CorporateAdminRidesPage() {
                   );
                 })}
               </tbody>
-            </StandardTable>
-          </TableSurface>
+            </StandardTable></div>}
+          />
         )}
 
         <DataPagination

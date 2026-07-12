@@ -617,7 +617,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                         {driverNameLink(item.driverId, item.userName, 'block truncate text-sm font-semibold text-foreground')}
                         <p className="mt-0.5 text-xs capitalize text-muted-foreground">{formatStatus(item.methodType)}</p>
                       </div>
-                      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>
                         {formatStatus(item.status)}
                       </span>
                     </div>
@@ -666,7 +666,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                             </td>
                             <td className="px-4 py-2 text-sm capitalize text-muted-foreground">{formatStatus(item.methodType)}</td>
                             <td className="px-4 py-2">
-                              <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}>
+                              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>
                                 {formatStatus(item.status)}
                               </span>
                             </td>
@@ -766,7 +766,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                         {driverNameLink(driver.driverId, driver.driverName, 'block truncate text-sm font-semibold text-foreground')}
                         <p className="truncate text-xs text-muted-foreground">{driver.email ?? driver.phone ?? 'No contact detail'}</p>
                       </div>
-                      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                         {driver.position}
                       </span>
                     </div>
@@ -840,7 +840,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                               {driverNameLink(driver.driverId, driver.driverName)}
                               <div className="truncate text-xs text-muted-foreground">{driver.email ?? driver.phone ?? '—'}</div>
                             </td>
-                            <td className="px-4 py-2"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{driver.position[0].toUpperCase() + driver.position.slice(1).toLowerCase()}</span></td>
+                            <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{driver.position[0].toUpperCase() + driver.position.slice(1).toLowerCase()}</span></td>
                             <td className="px-4 py-2 text-right text-xs font-semibold">{formatMoney(Math.abs(driver.currentNetBalance))}</td>
                             <td className="px-4 py-2 text-right text-xs font-semibold">{formatMoney(Math.max(0, driver.matureAvailableBalance))}</td>
                             <td className="truncate px-4 py-2 text-xs capitalize text-muted-foreground">{driver.payoutMethodType ? `${formatStatus(driver.payoutMethodType)} ${driver.payoutMethodMasked ?? ''}` : '—'}</td>
@@ -903,7 +903,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       <p className="text-sm font-semibold text-foreground">{batch.cadence} payout</p>
                       <p className="text-xs text-muted-foreground">{new Date(batch.windowEndUtc).toLocaleString()}</p>
                     </div>
-                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(batch.status)}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(batch.status)}`}>
                       {formatStatus(batch.status)}
                     </span>
                   </div>
@@ -931,16 +931,16 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                       {batches.map((batch) => (
                         <tr key={batch.id} className="hover:bg-muted/40">
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-2">
                             <div className="text-sm font-semibold text-foreground">{new Date(batch.windowStartUtc).toLocaleDateString()} – {new Date(batch.windowEndUtc).toLocaleDateString()}</div>
                             <div className="text-xs text-muted-foreground">{batch.timeZone} · delay {batch.settlementDelayDaysSnapshot} days</div>
                           </td>
-                          <td className="px-4 py-3 text-xs capitalize text-muted-foreground">{batch.cadence}</td>
-                          <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(batch.status)}`}>{formatStatus(batch.status)}</span></td>
-                          <td className="px-4 py-3 text-right text-sm font-semibold">{batch.eligibleDriverCount}</td>
-                          <td className="px-4 py-3 text-right text-sm font-semibold text-emerald-700">{formatMoney(batch.totalSucceededMwk)}</td>
-                          <td className="px-4 py-3 text-right text-sm font-semibold text-red-700">{formatMoney(batch.totalFailedMwk)}</td>
-                          <td className="sticky-actions-cell px-4 py-3 text-right">
+                          <td className="px-4 py-2 text-xs capitalize text-muted-foreground">{batch.cadence}</td>
+                          <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(batch.status)}`}>{formatStatus(batch.status)}</span></td>
+                          <td className="px-4 py-2 text-right text-sm font-semibold">{batch.eligibleDriverCount}</td>
+                          <td className="px-4 py-2 text-right text-sm font-semibold text-emerald-700">{formatMoney(batch.totalSucceededMwk)}</td>
+                          <td className="px-4 py-2 text-right text-sm font-semibold text-red-700">{formatMoney(batch.totalFailedMwk)}</td>
+                          <td className="sticky-actions-cell px-4 py-2 text-right">
                             <RowActionsMenu items={[{ label: 'View batch', onSelect: () => loadBatchMutation.mutate(batch.id) }]} />
                           </td>
                         </tr>
@@ -1000,7 +1000,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-semibold text-foreground">{selectedImport.fileName}</h3>
-                      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(selectedImport.status)}`}>{formatStatus(selectedImport.status)}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(selectedImport.status)}`}>{formatStatus(selectedImport.status)}</span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {selectedImport.validRows} valid · {selectedImport.invalidRows} invalid · {formatMoney(selectedImport.totalAmountMwk)}
@@ -1047,18 +1047,18 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                     {selectedImport.rows.map((row) => (
                       <tr key={row.id}>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">{row.rowNumber}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-2 text-xs text-muted-foreground">{row.rowNumber}</td>
+                        <td className="px-4 py-2">
                           {driverNameLink(row.driverId, row.driverName ?? row.driverId ?? 'Unresolved driver')}
                           <div className="text-xs text-muted-foreground">{row.bankName} · {row.maskedAccountNumber}</div>
                         </td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">{row.bankTransactionReference}</td>
-                        <td className="px-4 py-3 text-xs">
+                        <td className="px-4 py-2 text-xs text-muted-foreground">{row.bankTransactionReference}</td>
+                        <td className="px-4 py-2 text-xs">
                           {row.isValid
                             ? <span className="font-semibold text-emerald-700">Valid</span>
                             : <span className="text-red-700">{row.validationErrors.join('; ')}</span>}
                         </td>
-                        <td className="px-4 py-3 text-right text-sm font-semibold">{formatMoney(row.amountMwk)}</td>
+                        <td className="px-4 py-2 text-right text-sm font-semibold">{formatMoney(row.amountMwk)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1086,7 +1086,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   <div key={item.id} className="admin-mobile-data-card">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.fileName}</p><p className="text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleString()}</p></div>
-                      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}>{formatStatus(item.status)}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>{formatStatus(item.status)}</span>
                     </div>
                     <div className="mt-3 flex items-end justify-between gap-3">
                       <div className="text-xs text-muted-foreground">{item.totalRows} rows · {formatMoney(item.totalAmountMwk)}</div>
@@ -1110,12 +1110,12 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                         {imports.map((item) => (
                           <tr key={item.id} className="hover:bg-muted/40">
-                            <td className="px-4 py-3"><div className="text-sm font-semibold">{item.fileName}</div><div className="text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleString()}</div></td>
-                            <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}>{formatStatus(item.status)}</span></td>
-                            <td className="px-4 py-3 text-right text-sm">{item.totalRows}</td>
-                            <td className="px-4 py-3 text-right text-sm font-semibold">{formatMoney(item.totalAmountMwk)}</td>
-                            <td className="px-4 py-3 text-xs text-muted-foreground">{item.uploadedBy}</td>
-                            <td className="sticky-actions-cell px-4 py-3 text-right"><RowActionsMenu items={[{ label: 'View import', onSelect: () => loadImportMutation.mutate(item.id) }]} /></td>
+                            <td className="px-4 py-2"><div className="text-sm font-semibold">{item.fileName}</div><div className="text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleString()}</div></td>
+                            <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>{formatStatus(item.status)}</span></td>
+                            <td className="px-4 py-2 text-right text-sm">{item.totalRows}</td>
+                            <td className="px-4 py-2 text-right text-sm font-semibold">{formatMoney(item.totalAmountMwk)}</td>
+                            <td className="px-4 py-2 text-xs text-muted-foreground">{item.uploadedBy}</td>
+                            <td className="sticky-actions-cell px-4 py-2 text-right"><RowActionsMenu items={[{ label: 'View import', onSelect: () => loadImportMutation.mutate(item.id) }]} /></td>
                           </tr>
                         ))}
                       </tbody>
@@ -1156,10 +1156,10 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   <tbody className="divide-y divide-border">
                     {previewEligibleCandidates.map((candidate) => (
                       <tr key={candidate.id}>
-                        <td className="px-4 py-3">{driverNameLink(candidate.id, candidate.name, 'text-sm font-semibold')}</td>
-                        <td className="px-4 py-3 text-right text-sm">{formatMoney(candidate.matureAvailableBalance)}</td>
-                        <td className="px-4 py-3 text-right text-sm">{formatMoney(candidate.pendingReservedAmount)}</td>
-                        <td className="px-4 py-3 text-right text-sm font-semibold">{formatMoney(candidate.proposedAmountMwk)}</td>
+                        <td className="px-4 py-2">{driverNameLink(candidate.id, candidate.name, 'text-sm font-semibold')}</td>
+                        <td className="px-4 py-2 text-right text-sm">{formatMoney(candidate.matureAvailableBalance)}</td>
+                        <td className="px-4 py-2 text-right text-sm">{formatMoney(candidate.pendingReservedAmount)}</td>
+                        <td className="px-4 py-2 text-right text-sm font-semibold">{formatMoney(candidate.proposedAmountMwk)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1230,7 +1230,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                 <div key={attempt.id} className="admin-panel-muted p-3">
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-sm font-semibold">Attempt {attempt.attemptNumber}</span>
-                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(attempt.status)}`}>{formatStatus(attempt.status)}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(attempt.status)}`}>{formatStatus(attempt.status)}</span>
                   </div>
                   <div className="mt-1 break-all text-xs text-muted-foreground">{attempt.providerChargeId}</div>
                   {attempt.errorCode ? <div className="mt-1 text-xs font-medium text-amber-700">{formatStatus(attempt.errorCode)}</div> : null}

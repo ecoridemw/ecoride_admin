@@ -415,7 +415,7 @@ export default function RidesActivityPage() {
                         className="cursor-pointer hover:bg-muted/40"
                         onClick={() => setExpandedRideId((current) => (current === ride.id ? null : ride.id))}
                       >
-                        <td className="px-4 py-3 text-foreground">
+                        <td className="px-4 py-2 text-foreground">
                           <Link
                             to={`/riders?riderId=${encodeURIComponent(ride.riderId)}`}
                             className="font-medium text-foreground transition-colors hover:text-primary"
@@ -424,7 +424,7 @@ export default function RidesActivityPage() {
                             {ride.riderName}
                           </Link>
                         </td>
-                        <td className="px-4 py-3 text-muted-foreground">
+                        <td className="px-4 py-2 text-muted-foreground">
                           {ride.driverId && ride.driverName ? (
                             <Link
                               to={`/drivers/${ride.driverId}`}
@@ -437,13 +437,13 @@ export default function RidesActivityPage() {
                             '—'
                           )}
                         </td>
-                        <td className="px-4 py-3"><span className={statusPill(ride.status)}>{formatStatus(ride.status)}</span></td>
-                        <td className="px-4 py-3 text-muted-foreground">{formatDateTime(ride.requestedAt)}</td>
-                        <td className="px-4 py-3 text-muted-foreground">{formatDateTime(ride.acceptedAt)}</td>
-                        <td className="px-4 py-3 text-muted-foreground">{formatRideType(ride.rideType)}</td>
-                        <td className="px-4 py-3 text-right font-semibold text-foreground">{ride.fare == null ? '—' : formatMK(ride.fare)}</td>
-                        <td className="px-4 py-3 text-right text-muted-foreground">{ride.etaMinutes == null ? '—' : `${ride.etaMinutes}m`}</td>
-                        <td className="sticky-actions-cell px-4 py-3 text-right">
+                        <td className="px-4 py-2"><span className={statusPill(ride.status)}>{formatStatus(ride.status)}</span></td>
+                        <td className="px-4 py-2 text-muted-foreground">{formatDateTime(ride.requestedAt)}</td>
+                        <td className="px-4 py-2 text-muted-foreground">{formatDateTime(ride.acceptedAt)}</td>
+                        <td className="px-4 py-2 text-muted-foreground">{formatRideType(ride.rideType)}</td>
+                        <td className="px-4 py-2 text-right font-semibold text-foreground">{ride.fare == null ? '—' : formatMK(ride.fare)}</td>
+                        <td className="px-4 py-2 text-right text-muted-foreground">{ride.etaMinutes == null ? '—' : `${ride.etaMinutes}m`}</td>
+                        <td className="sticky-actions-cell px-4 py-2 text-right">
                           <RowActionsMenu
                             items={[{
                               label: isExpanded ? 'Hide Details' : 'View Details',
@@ -454,7 +454,7 @@ export default function RidesActivityPage() {
                       </tr>
                       {isExpanded ? (
                         <tr key={`${ride.id}-detail`} className="bg-muted/30">
-                          <td className="px-4 py-3 text-xs text-muted-foreground" colSpan={9}>
+                          <td className="px-4 py-2 text-xs text-muted-foreground" colSpan={9}>
                             <RideDetailsPanel ride={ride} />
                           </td>
                         </tr>

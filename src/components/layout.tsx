@@ -358,7 +358,7 @@ export default function Layout() {
               accountNavActive
                 ? 'bg-teal-300 text-slate-900 border-teal-300'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-            } ${sidebarCollapsed ? 'justify-center p-2' : 'px-4 py-3'}`}
+            } ${sidebarCollapsed ? 'justify-center p-2' : 'px-4 py-2'}`}
             title="Account settings"
           >
             {/* Picture or initials */}

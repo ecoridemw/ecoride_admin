@@ -10,6 +10,13 @@ export type { RowActionItem } from './row-actions-menu';
 export { LongPressTableRow } from './long-press-table-row';
 export { ProfilePicturePortal } from './profile-picture-portal';
 export { TargetedDisbursementDialog } from './targeted-disbursement-dialog';
+export { CorporatePeriodControls } from './corporate-period-controls';
+export { DateRangeTabs } from './date-range-tabs';
+export type { DateRangeTab } from './date-range-tabs';
+export { DataSelector } from './data-selector';
+export type { DataSelectorOption } from './data-selector';
+export { StatusPill, getStatusPillTone } from './status-pill';
+export type { StatusPillTone } from './status-pill';
 export {
 	PageHeader,
 	MetricsGrid,

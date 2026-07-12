@@ -81,9 +81,15 @@ export const adminQueryKeys = {
     assignableAdmins: ['adminCalendar', 'assignableAdmins'] as const,
   },
   corporateAdmin: {
+    profile: ['corporateAdmin', 'profile'] as const,
     stats: ['corporateStats'] as const,
     companies: ['companies'] as const,
     companyUsers: (companyId: string) => ['companyUsers', companyId] as const,
     csvImports: (companyId: string) => ['csvImports', companyId] as const,
+    overview: (query: unknown) => ['corporateAdmin', 'overview', query] as const,
+    rides: (query: unknown) => ['corporateAdmin', 'rides', query] as const,
+    employees: (query: unknown) => ['corporateAdmin', 'employees', query] as const,
+    spending: (query: unknown) => ['corporateAdmin', 'spending', query] as const,
+    drivers: (query: unknown) => ['corporateAdmin', 'drivers', query] as const,
   },
 } as const;

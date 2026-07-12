@@ -1629,6 +1629,7 @@ type BackendCorporateDashboardStats = {
     companyId: string;
     companyName: string;
     totalRides: number;
+    totalDistanceKm: number;
     totalSpend: number;
   }>;
 };
@@ -1671,6 +1672,7 @@ type BackendCorporateUsersListResponse = {
     isMatched: boolean;
     isActive: boolean;
     totalRides: number;
+    totalDistanceKm: number;
     totalSpend: number;
     createdAt: string;
     updatedAt: string;
@@ -1680,6 +1682,28 @@ type BackendCorporateUsersListResponse = {
   pageSize: number;
   totalPages: number;
 };
+
+function mapBackendCorporateUser(user: BackendCorporateUsersListResponse['users'][number]): CorporateUser {
+  return {
+    id: user.id,
+    companyId: user.companyId,
+    companyName: user.companyName,
+    userId: user.userId ?? undefined,
+    employeeId: user.employeeId ?? undefined,
+    phone: user.phone,
+    email: user.email ?? undefined,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    department: user.department ?? undefined,
+    isLinked: user.isMatched,
+    isActive: user.isActive,
+    totalRides: user.totalRides,
+    totalDistanceKm: user.totalDistanceKm,
+    totalSpend: user.totalSpend,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+  };
+}
 
 type BackendCsvImportResponse = {
   importId: string;
@@ -2004,6 +2028,8 @@ export async function reactivateDriverForCompliance(
 
 import type {
   CorporateAdminDashboardStats,
+  CorporateAdminOverviewResponse,
+  CorporateReportingQuery,
   CorporateRideHistoryQuery,
   CorporateRideHistoryResponse,
   CorporateDriversResponse,
@@ -2019,6 +2045,22 @@ export async function getCorporateAdminDashboard(): Promise<CorporateAdminDashbo
   return response.data;
 }
 
+export async function getCorporateAdminOverview(query: CorporateReportingQuery = {}): Promise<CorporateAdminOverviewResponse> {
+  const response = await api.get<CorporateAdminOverviewResponse>('/corporate/admin/overview', {
+    params: {
+      from: query.from,
+      to: query.to,
+      timezone: query.timezone ?? 'Africa/Blantyre',
+    },
+  });
+  return response.data;
+}
+
+export async function downloadCorporateAdminOverviewExport(query: CorporateReportingQuery = {}): Promise<void> {
+  const response = await api.get('/corporate/admin/overview/export', { params: query, responseType: 'blob' });
+  triggerBrowserDownload(response.data as Blob, 'corporate-operations-report.csv');
+}
+
 /**
  * Get ride history for corporate admin (own company's rides only)
  */
@@ -2031,11 +2073,20 @@ export async function getCorporateAdminRides(query: CorporateRideHistoryQuery = 
       to: query.to,
       search: query.search,
       status: query.status,
+      department: query.department,
       sortBy: query.sortBy ?? 'requested_at',
       sortOrder: query.sortOrder ?? 'desc',
     },
   });
   return response.data;
+}
+
+export async function downloadCorporateAdminRidesExport(query: CorporateRideHistoryQuery = {}): Promise<void> {
+  const response = await api.get('/corporate/admin/rides/export', {
+    params: query,
+    responseType: 'blob',
+  });
+  triggerBrowserDownload(response.data as Blob, 'corporate-rides.csv');
 }
 
 /**
@@ -2061,7 +2112,7 @@ export async function getCorporateAdminEmployees(query: {
   sortBy?: string;
   sortOrder?: string;
 } = {}): Promise<CorporateUsersListResponse> {
-  const response = await api.get<CorporateUsersListResponse>('/corporate/admin/employees', {
+  const response = await api.get<BackendCorporateUsersListResponse>('/corporate/admin/employees', {
     params: {
       page: query.page ?? 1,
       pageSize: query.pageSize ?? 20,
@@ -2073,14 +2124,51 @@ export async function getCorporateAdminEmployees(query: {
       sortOrder: query.sortOrder ?? 'asc',
     },
   });
-  return response.data;
+  return {
+    users: response.data.users.map(mapBackendCorporateUser),
+    total: response.data.total,
+    page: response.data.page,
+    pageSize: response.data.pageSize,
+    totalPages: response.data.totalPages,
+  };
+}
+
+export type CorporateEmployeeUpsertInput = {
+  id?: string;
+  companyId: string;
+  employeeId?: string;
+  email?: string;
+  phone: string;
+  firstName: string;
+  lastName: string;
+  department?: string;
+  jobTitle?: string;
+  isActive: boolean;
+};
+
+export async function upsertCorporateEmployee(input: CorporateEmployeeUpsertInput): Promise<CorporateUser> {
+  const response = await api.post<BackendCorporateUsersListResponse['users'][number]>('/corporate/users', input);
+  return mapBackendCorporateUser(response.data);
+}
+
+export async function downloadCorporateAdminEmployeesExport(query: {
+  search?: string;
+  department?: string;
+  isActive?: boolean;
+  isMatched?: boolean;
+} = {}): Promise<void> {
+  const response = await api.get('/corporate/admin/employees/export', {
+    params: query,
+    responseType: 'blob',
+  });
+  triggerBrowserDownload(response.data as Blob, 'corporate-employees.csv');
 }
 
 /**
  * Get spending breakdown by department for the corporate admin's company
  */
-export async function getCorporateAdminDepartmentSpending(): Promise<DepartmentSpendingResponse> {
-  const response = await api.get<DepartmentSpendingResponse>('/corporate/admin/department-spending');
+export async function getCorporateAdminDepartmentSpending(query: CorporateReportingQuery = {}): Promise<DepartmentSpendingResponse> {
+  const response = await api.get<DepartmentSpendingResponse>('/corporate/admin/department-spending', { params: query });
   return response.data;
 }
 

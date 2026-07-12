@@ -353,7 +353,7 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
                 <p className="text-xs font-medium text-gray-700 dark:text-gray-300">Watchers</p>
                 <p className="text-xs text-gray-500 dark:text-gray-400">Optional collaborators who should see this task in their calendar feed.</p>
               </div>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-700 dark:bg-white/5 dark:text-white/70">
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-white/5 dark:text-white/70">
                 {watcherAdminIds.length} selected
               </span>
             </div>

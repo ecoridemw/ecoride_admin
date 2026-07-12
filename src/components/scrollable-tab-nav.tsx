@@ -22,6 +22,7 @@ export function ScrollableTabNav<Value extends string>({
   activeButtonClassName,
   inactiveButtonClassName,
   showZeroCount = false,
+  ariaLabel = 'Page sections',
 }: {
   items: Array<ScrollableTabNavItem<Value>>;
   activeValue: Value;
@@ -32,11 +33,12 @@ export function ScrollableTabNav<Value extends string>({
   activeButtonClassName?: string;
   inactiveButtonClassName?: string;
   showZeroCount?: boolean;
+  ariaLabel?: string;
 }) {
   return (
     <div className={joinClasses('min-w-0', className)}>
       <div className="admin-hide-scrollbar overflow-x-auto overscroll-x-contain">
-        <div className={joinClasses('flex min-w-max gap-0 pb-0', tabsClassName)}>
+        <div className={joinClasses('tab-list flex min-w-max gap-1 pb-0', tabsClassName)} role="tablist" aria-label={ariaLabel}>
           {items.map((item) => {
             const isActive = item.value === activeValue;
             const showCount = item.count !== undefined && (showZeroCount || item.count > 0);
@@ -46,13 +48,15 @@ export function ScrollableTabNav<Value extends string>({
                 key={item.value}
                 type="button"
                 disabled={item.disabled}
-                aria-pressed={isActive}
+                role="tab"
+                aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
                 onClick={() => onChange(item.value)}
                 className={joinClasses(
-                  'inline-flex h-8 shrink-0 items-center rounded-full border-none px-4 text-xs font-medium whitespace-nowrap transition-all',
+                  'tab-control inline-flex h-8 shrink-0 items-center whitespace-nowrap',
                   isActive
-                    ? activeButtonClassName ?? 'border-primary-600 bg-primary-200 text-primary-700 dark:border-primary-500/20 dark:bg-primary-500/80 dark:text-white'
-                    : inactiveButtonClassName ?? 'border-transparent text-gray-600 hover:border-gray-200 hover:bg-white hover:text-gray-900 dark:text-white/60 dark:hover:border-[var(--admin-dark-border)] dark:hover:bg-white/5 dark:hover:text-white',
+                    ? activeButtonClassName ?? 'tab-control-active'
+                    : inactiveButtonClassName ?? 'tab-control-inactive',
                   item.disabled && 'cursor-not-allowed opacity-60',
                   buttonClassName,
                 )}
@@ -62,7 +66,7 @@ export function ScrollableTabNav<Value extends string>({
                 {showCount ? (
                   <span
                     className={joinClasses(
-                      'ml-2 inline-flex items-center justify-center rounded-full bg-green-500 text-sm font-bold leading-none text-white',
+                      'ml-2 inline-flex items-center justify-center rounded-full bg-emerald-600 text-[10px] font-medium leading-none text-white',
                       (item.count ?? 0) > 9 ? 'h-5 px-2' : 'h-5 w-5',
                     )}
                   >

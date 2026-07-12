@@ -1,0 +1,69 @@
+Ecoride Admin v0.9.6.3 Release Notes
+Release Date: July 12, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.6.3] - 2026-07-12
+
+Diff Baseline
+- Previous documented/admin release tag: `0.9.6.2`.
+- Release scope was derived from the current worktree using `git diff 0.9.6.2 -- . ':(exclude).commits/**'`, not from the preceding commit.
+- Tracked runtime delta at note creation: 33 files changed, 784 insertions, and 922 deletions. The worktree also contains new, untracked corporate reporting and shared primitive files; these are included in this note because Git diff does not report untracked files.
+- Version mapping: this note records the next admin release `0.9.6.3`; `package.json` remains at application version `0.9.6`.
+
+### Corporate operations reporting contract
+- Added a date-scoped corporate overview client contract: `CorporateReportingQuery`, reporting-window metadata, period-over-period metrics, daily spend/ride trend data, department analytics, attention items, live corporate rides, credit utilisation, and generated timestamp fields.
+- Added `getCorporateAdminOverview` and CSV overview export wrappers for `/corporate/admin/overview` and `/corporate/admin/overview/export`; requests carry the selected `from`, `to`, and business timezone (`Africa/Blantyre`).
+- Extended corporate ride requests with department filtering and CSV export support. The department filter is passed through unchanged to the API rather than being applied after pagination in the browser.
+- Updated corporate user response mapping to normalise backend `isMatched` into UI `isLinked`, preserve distance/spend aggregates, and provide typed employee upsert and export calls.
+- Added period-aware department-spending requests and expanded driver/reporting types for completion, cancellation, recent-trip, and reporting-period data.
+
+### Corporate dashboard and drill-down redesign
+- Replaced the legacy aggregate corporate dashboard with a shared-period operations overview: spend, completed rides, completion/cancellation rates, active employee adoption, distance, credit control, daily spend/activity trend, department spend, attention queue, and recent rides.
+- Added manual refresh and overview export actions. Dashboard query keys are now parameterised by the reporting range and use the common polling tier rather than page-local hard-coded intervals.
+- Added actionable drill-throughs to employees, ride history, and departmental spending. The page uses the same reporting-period utility for preset ranges, custom date ranges, period labels, and Blantyre business-date calculations.
+- Rebuilt Department Spending around the overview response so spend, average fare, distance, department share, prior-period variance, and ride drill-downs are calculated from one reporting payload.
+- Expanded corporate ride history with filtered totals, status/department selectors, CSV export, route/payment/vehicle detail panels, responsive mobile activity cards, and retained desktop table actions.
+- Added the Corporate Employees route and page. It supports roster search/filtering, manual employee maintenance, CSV/XLSX roster import, template/download actions, import history, and company-scoped employee metrics.
+- Updated Corporate Drivers to use the shared profile/query primitives and display company service completion information consistently.
+
+### Shared data, polling, and realtime behaviour
+- Centralised corporate React Query keys for profile, overview, rides, employees, spending, and drivers; existing operational pages were aligned with the polling tier vocabulary where applicable.
+- Added `CorporateRideChanged` SignalR handling. Corporate-scoped cache entries are invalidated when the server signals a company ride change, allowing dashboard, activity, and reporting data to refresh without waiting solely for the fallback polling interval.
+- Continued standardisation of data tables, pagers, operations panels, map/heatmap refreshes, dashboard controls, and sidebar/page consumers around the shared query and responsive primitives.
+
+### Shared UI primitives and responsive containment
+- Added `CorporatePeriodControls`, `DateRangeTabs`, and `DataSelector` primitives. Date presets are custom tabs; custom date selection uses the installed `react-day-picker` library, while select menus use the installed MUI Select component.
+- Contained date-tab rows with horizontal scrolling, constrained custom calendar width to the parent/viewport, and added responsive PageHeader/data-surface sizing so narrow cards cannot expand page width.
+- Enhanced `SelectorMenu` keyboard and ARIA semantics: listbox/option roles, selected state, trigger controls, Escape, Home/End, Arrow key movement, and focus restoration.
+- Updated shared scrollable tabs with tab roles, selected state, focus behaviour, compact counters, and standard active/inactive styling.
+- Added `StatusPill` and semantic tone mapping. Its base contract is `inline-flex rounded-full px-2 py-0.5 text-xs font-medium`; legacy badge tokens now use the same spacing/weight contract.
+
+### Design-token and visual-system alignment
+- Reconciled `src/index.css` semantic tokens so the application primary/action colour is Ecoride red, while corporate teal is reserved for primary data visualisation and blue is the secondary chart series.
+- Added semantic brand, focus, chart, and status foreground/background variables, including dark-mode equivalents. Chart series now consume CSS variables instead of hard-coded corporate colours.
+- Standardised selector, tab, status-pill, panel, responsive-surface, focus-ring, and MUI select styling around the established admin radius, border, card, muted, and dark-mode tokens.
+
+### Compatibility and migration notes
+- No server route removals are introduced by this admin change. New overview/export endpoints and richer response fields require the corresponding Ecoride API release to be available before the new corporate dashboard is deployed.
+- Existing `.badge` consumers remain supported; `StatusPill` is the preferred primitive for new status rendering. Existing pages can migrate incrementally without changing status colour semantics.
+- The reporting UI assumes the API honours the selected business timezone. Ride-history date-boundary behaviour should be verified against the matching API release before production rollout.
+
+### Code files touched
+- API/types/query infrastructure: `src/api.ts`, `src/types.ts`, `src/utils/admin-query.ts`, `src/context/signal-r-context.tsx`.
+- Corporate routes/pages: `src/app.tsx`, `src/pages/corporate-admin-dashboard-page.tsx`, `src/pages/corporate-admin-rides-page.tsx`, `src/pages/corporate-admin-department-spending-page.tsx`, `src/pages/corporate-admin-employees-page.tsx`, `src/pages/corporate-admin-drivers-page.tsx`.
+- Shared UI: `src/components/corporate-period-controls.tsx`, `src/components/date-range-tabs.tsx`, `src/components/data-selector.tsx`, `src/components/status-pill.tsx`, `src/components/selector-menu.tsx`, `src/components/scrollable-tab-nav.tsx`, `src/components/responsive-data-surface.tsx`, `src/components/data-page-primitives.tsx`.
+- Styling/utilities: `src/index.css`, `src/utils/corporate-reporting.ts`, plus dependent admin operational pages/components standardised to the shared primitives.
+
+### Validation
+- Type validation completed with `npx tsc --noEmit`.
+- Patch whitespace validation completed with `git diff --check`.
+- A final local Vite build could not create temporary configuration output because the workstation had approximately 116 MiB free disk space; this is an environment-capacity constraint, not a reported source compilation failure. Re-run `npm run build` after freeing workspace disk capacity.
+
+### Recommended release checks
+- Verify overview, rides, department spending, and CSV export return the same company-scoped results for every preset and a custom Blantyre date range.
+- Verify a `CorporateRideChanged` hub event invalidates currently mounted corporate overview and ride-history queries.
+- Test the date tab strip, custom DayPicker dialog, MUI selectors, and ride activity cards at narrow mobile widths to confirm horizontal scrolling remains inside each card and no page-level overflow is introduced.
+- Verify corporate employee import/upsert/export permissions and CSV/XLSX failure states with a corporate-admin account.

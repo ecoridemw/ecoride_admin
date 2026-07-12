@@ -33,6 +33,13 @@ interface LocationEvent {
   longitude: number;
 }
 
+interface CorporateRideEvent {
+  rideId: string;
+  status: string;
+  companyId: string;
+  timestamp: string;
+}
+
 interface CalendarChangeEvent {
   entityType?: string;
   action?: string;
@@ -402,6 +409,11 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('DriverLocationUpdated', (data: LocationEvent) => {
       // This could be used for real-time map updates if needed
       console.log('Driver location updated:', data);
+    });
+
+    newConnection.on('CorporateRideChanged', (data: CorporateRideEvent) => {
+      console.log('Corporate ride changed:', data);
+      queryClient.invalidateQueries({ queryKey: ['corporateAdmin'] });
     });
 
     newConnection.on('CalendarChanged', (payload: CalendarChangeEvent) => {

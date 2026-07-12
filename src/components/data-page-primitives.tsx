@@ -11,12 +11,12 @@ const AlignmentMap = {
 // Page header
 export function PageHeader({ title, subtitle, right, align='left' }: { title: string; subtitle?: string; right?: ReactNode, align?: 'left' | 'center' | 'right'}) {
   return (
-    <div className={`flex flex-col gap-3 mb-2 sm:flex-row ${AlignmentMap[align]}`}>
-      <div>
+    <div className={`flex min-w-0 flex-col gap-3 mb-2 sm:flex-row sm:justify-between ${AlignmentMap[align]}`}>
+      <div className="min-w-0">
         <h1 className="text-lg font-semibold tracking-tight text-foreground">{title}</h1>
         {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
       </div>
-      {right ? <div>{right}</div> : null}
+      {right ? <div className="min-w-0 max-w-full">{right}</div> : null}
     </div>
   );
 }
@@ -29,11 +29,11 @@ export function MetricsGridFive({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">{children}</div>;
 }
 
-export function MetricCard({ label, value, note }: { label: string; value: ReactNode; note?: string; icon?: ReactNode }) {
+export function MetricCard({ label, value, note, icon }: { label: string; value: ReactNode; note?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
       <div className="mb-2 flex items-center gap-2 text-muted-foreground">
-        {/* {icon} */}
+        {icon ? <span className="text-primary">{icon}</span> : null}
         <span className="text-xs font-medium uppercase tracking-wider">{label}</span>
       </div>
       <p className="text-lg font-semibold text-foreground">{value}</p>
@@ -125,7 +125,7 @@ export function DataPagination({
             <button
               type="button"
               onClick={menu.toggleMenu}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground hover:bg-muted font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground hover:bg-muted font-medium transition-colors"
             >
               <span>{pageSize}</span>
               <svg
@@ -148,7 +148,7 @@ export function DataPagination({
                       onPageSizeChange(option);
                       menu.closeMenu();
                     }}
-                    className={`flex w-full items-center justify-center rounded px-2 py-1 text-center text-xs hover:bg-muted font-medium ${
+                    className={`flex w-full items-center justify-center rounded px-2 py-0.5 text-center text-xs hover:bg-muted font-medium ${
                       option === pageSize ? 'bg-primary/10 text-primary font-semibold' : 'text-foreground'
                     }`}
                   >
@@ -165,7 +165,7 @@ export function DataPagination({
             type="button"
             onClick={onPrev}
             disabled={!canPrev}
-            className="rounded-md border border-border bg-background px-3 py-1.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
+            className="rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
           >
             Previous
           </button>
@@ -173,7 +173,7 @@ export function DataPagination({
             type="button"
             onClick={onNext}
             disabled={!canNext}
-            className="rounded-md border border-border bg-background px-3 py-1.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
+            className="rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground disabled:opacity-40 hover:bg-muted transition-colors"
           >
             Next
           </button>

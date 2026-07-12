@@ -18,8 +18,8 @@ export function ResponsiveDataSurface({
   desktopClassName?: string;
 }) {
   return (
-    <div className={joinClasses('border-none rounded-[8px]', className)}>
-      <div className={joinClasses('sm:hidden', mobileClassName ?? 'divide-y divide-gray-200')}>{mobile}</div>
+    <div className={joinClasses('min-w-0 overflow-hidden rounded-[var(--admin-radius)] border border-border bg-card shadow-sm', className)}>
+      <div className={joinClasses('sm:hidden divide-y divide-border', mobileClassName)}>{mobile}</div>
       <div className={joinClasses('hidden sm:block', desktopClassName)}>{desktop}</div>
     </div>
   );

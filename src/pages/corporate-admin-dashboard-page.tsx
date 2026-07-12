@@ -1,329 +1,123 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { getCorporateAdminDashboard, getCorporateAdminRides, getCorporateAdminDepartmentSpending } from '../api';
-import { PageHeader, ResponsiveDataSurface } from '../components';
-import type { CorporateRideHistoryItem, DepartmentSpendingItem } from '../types';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
+import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
+import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
+import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
+import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined';
+import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
+import { Link, useNavigate } from 'react-router-dom';
+import { downloadCorporateAdminOverviewExport, getCorporateAdminOverview, getCorporateAdminRides } from '../api';
+import { CorporatePeriodControls, DataCard, MetricCard, MetricsGrid, PageHeader, StandardHeadCell, StandardTable, StandardTableHead, StatusPill, TableSurface } from '../components';
+import type { CorporateReportingQuery } from '../types';
 import { formatDate, formatMK, formatStatus } from '../utils/formatters';
+import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
+import { formatCorporatePeriod, getCorporatePeriodQuery, type CorporatePeriodPreset } from '../utils/corporate-reporting';
 
-const formatRideDate = (dateStr: string | undefined | null) =>
-  formatDate(dateStr, { mode: 'dateTime', locale: 'en-US' });
+function ChangeNote({ change }: { change: number }) {
+  if (change === 0) return <span className="text-muted-foreground">No change vs prior period</span>;
+  return <span className={change > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}>{change > 0 ? '+' : ''}{change.toFixed(1)}% vs prior period</span>;
+}
 
 export default function CorporateAdminDashboardPage() {
-  const [ridesPage, setRidesPage] = useState(1);
-
-  // Fetch dashboard stats
-  const { data: dashboard, isLoading: isLoadingDashboard, error: dashboardError } = useQuery({
-    queryKey: ['corporateAdminDashboard'],
-    queryFn: getCorporateAdminDashboard,
-    refetchInterval: 30000,
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [preset, setPreset] = useState<CorporatePeriodPreset>('this_month');
+  const [period, setPeriod] = useState<CorporateReportingQuery>(() => getCorporatePeriodQuery('this_month'));
+  const overviewQuery = useQuery({
+    queryKey: adminQueryKeys.corporateAdmin.overview(period),
+    queryFn: () => getCorporateAdminOverview(period),
+    staleTime: adminPollingTiers.standard,
+    refetchInterval: adminPollingTiers.standard,
+  });
+  const recentRidesQuery = useQuery({
+    queryKey: adminQueryKeys.corporateAdmin.rides({ ...period, dashboard: true }),
+    queryFn: () => getCorporateAdminRides({ ...period, page: 1, pageSize: 6, sortBy: 'requested_at', sortOrder: 'desc' }),
+    staleTime: adminPollingTiers.standard,
   });
 
-  // Fetch recent rides
-  const { data: ridesData, isLoading: isLoadingRides } = useQuery({
-    queryKey: ['corporateAdminRides', ridesPage],
-    queryFn: () => getCorporateAdminRides({ page: ridesPage, pageSize: 10, sortBy: 'requested_at', sortOrder: 'desc' }),
-    refetchInterval: 30000,
-  });
+  const overview = overviewQuery.data;
+  if (overviewQuery.isLoading) return <div className="p-8 text-sm text-muted-foreground">Loading company operations...</div>;
+  if (overviewQuery.error || !overview) return <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">Unable to load company operations. Refresh the page or check access permissions.</div>;
 
-  // Fetch department spending breakdown
-  const { data: deptSpending } = useQuery({
-    queryKey: ['corporateAdminDeptSpending'],
-    queryFn: getCorporateAdminDepartmentSpending,
-    refetchInterval: 60000,
-  });
-
-  if (isLoadingDashboard) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin h-12 w-12 border-4 border-accent-600 border-t-transparent"></div>
-      </div>
-    );
-  }
-
-  if (dashboardError || !dashboard) {
-    return (
-      <div className="bg-red-50 border border-red-200 p-4">
-        <p className="text-red-600">Failed to load dashboard. Please check your access permissions.</p>
-      </div>
-    );
-  }
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['corporateAdmin'] });
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <PageHeader
-          title={dashboard.companyName}
-          subtitle={`Corporate Dashboard • Code: ${dashboard.companyCode}`}
-        />
+    <div className="space-y-5">
+      <PageHeader
+        title={overview.companyName}
+        subtitle={`${formatCorporatePeriod(period)} · Reporting is based on ride request date · Updated ${formatDate(overview.generatedAt, { mode: 'dateTime', locale: 'en-US' })}`}
+        right={
+          <div className="flex flex-wrap items-end gap-2">
+            <CorporatePeriodControls query={period} preset={preset} onPresetChange={setPreset} onQueryChange={setPeriod} />
+            <button type="button" className="admin-icon-button" title="Refresh reporting data" aria-label="Refresh reporting data" onClick={refresh}><RefreshOutlinedIcon sx={{ fontSize: 18 }} /></button>
+            <button type="button" className="btn-secondary" onClick={() => void downloadCorporateAdminOverviewExport(period)}>Export report</button>
+          </div>
+        }
+      />
+
+      <MetricsGrid>
+        <MetricCard icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />} label="Spend" value={formatMK(overview.totalSpend.value)} note={<ChangeNote change={overview.totalSpend.changePercent} />} />
+        <MetricCard icon={<LocalTaxiOutlinedIcon sx={{ fontSize: 16 }} />} label="Completed rides" value={overview.completedRides.value.toLocaleString()} note={<ChangeNote change={overview.completedRides.changePercent} />} />
+        <MetricCard icon={<AssessmentOutlinedIcon sx={{ fontSize: 16 }} />} label="Completion rate" value={`${overview.completionRate.toFixed(1)}%`} note={`${overview.cancellationRate.toFixed(1)}% cancellation rate`} />
+        <MetricCard icon={<GroupOutlinedIcon sx={{ fontSize: 16 }} />} label="Active employees" value={overview.activeEmployees.toLocaleString()} note={`${overview.linkedAccountRate.toFixed(1)}% account linked`} />
+      </MetricsGrid>
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)]">
+        <DataCard>
+          <div className="flex items-start justify-between gap-4">
+            <div><h2 className="text-sm font-semibold text-foreground">Spend and ride activity</h2><p className="mt-1 text-xs text-muted-foreground">Daily corporate activity for the selected period.</p></div>
+            <div className="text-right text-xs text-muted-foreground"><p className="font-semibold text-foreground">{overview.totalDistanceKm.toFixed(1)} km</p><p>Total completed distance</p></div>
+          </div>
+          <div className="mt-3 h-[280px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={overview.trend} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+                <defs><linearGradient id="corporateSpendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="var(--chart-primary)" stopOpacity={0.28} /><stop offset="95%" stopColor="var(--chart-primary)" stopOpacity={0} /></linearGradient></defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--admin-chart-grid)" vertical={false} />
+                <XAxis dataKey="date" tickFormatter={(value) => value.slice(5)} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={24} />
+                <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={48} />
+                <Tooltip formatter={(value: number, name: string) => name === 'Spend' ? formatMK(value) : value} />
+                <Area type="monotone" dataKey="spend" name="Spend" stroke="var(--chart-primary)" strokeWidth={2.5} fill="url(#corporateSpendFill)" />
+                <Area type="monotone" dataKey="rides" name="Rides" stroke="var(--chart-secondary)" strokeWidth={2} fill="transparent" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </DataCard>
+
+        <DataCard>
+          <h2 className="text-sm font-semibold text-foreground">Credit control</h2>
+          <dl className="mt-4 space-y-4 text-sm">
+            <div className="flex items-center justify-between"><dt className="text-muted-foreground">Billing cycle</dt><dd className="font-medium capitalize">{overview.billingCycle}</dd></div>
+            <div className="flex items-center justify-between"><dt className="text-muted-foreground">Outstanding balance</dt><dd className="font-semibold">{formatMK(overview.currentBalance)}</dd></div>
+            <div className="flex items-center justify-between"><dt className="text-muted-foreground">Credit limit</dt><dd className="font-medium">{overview.creditLimit == null ? 'Unlimited' : formatMK(overview.creditLimit)}</dd></div>
+            {overview.creditLimit != null && <><div className="flex items-center justify-between"><dt className="text-muted-foreground">Available credit</dt><dd className="font-semibold">{formatMK(overview.remainingCredit ?? 0)}</dd></div><div><div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>Credit utilised</span><span>{overview.creditUtilisationPercent?.toFixed(1)}%</span></div><div className="h-2 overflow-hidden rounded bg-muted"><div className="h-full bg-primary" style={{ width: `${overview.creditUtilisationPercent ?? 0}%` }} /></div></div></>}
+          </dl>
+          <div className="mt-5 grid grid-cols-2 gap-2"><Link to="/company-employees" className="btn-secondary flex items-center justify-center">Manage employees</Link><Link to="/company-rides" className="btn-secondary flex items-center justify-center">Ride history</Link></div>
+        </DataCard>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="admin-panel p-4">
-          <p className="text-3xl font-bold text-accent-600">{dashboard.totalEmployees}</p>
-          <p className="text-sm text-gray-500">Total Employees</p>
-        </div>
-        <div className="admin-panel p-4">
-          <p className="text-3xl font-bold text-green-600">{dashboard.linkedAccounts}</p>
-          <p className="text-sm text-gray-500">Linked Accounts</p>
-        </div>
-        <div className="admin-panel p-4">
-          <p className="text-3xl font-bold text-blue-600">{dashboard.totalRides}</p>
-          <p className="text-sm text-gray-500">Total Rides</p>
-        </div>
-        <div className="admin-panel p-4">
-          <p className="text-3xl font-bold text-gray-900">{formatMK(dashboard.totalSpend)}</p>
-          <p className="text-sm text-gray-500">Total Spend</p>
-        </div>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)]">
+        <DataCard>
+          <div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold text-foreground">Department spend</h2><p className="mt-1 text-xs text-muted-foreground">Completed rides in the selected period.</p></div><Link to="/company-spending" className="text-xs font-medium text-primary hover:underline">View analysis</Link></div>
+          <div className="mt-3 h-[240px]">
+            <ResponsiveContainer width="100%" height="100%"><BarChart data={overview.departments.slice(0, 6)} layout="vertical" margin={{ top: 6, right: 8, left: 8, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--admin-chart-grid)" horizontal={false} /><XAxis type="number" hide /><YAxis dataKey="department" type="category" width={100} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} /><Tooltip formatter={(value: number) => formatMK(value)} /><Bar dataKey="totalSpend" name="Spend" fill="var(--chart-primary)" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer>
+          </div>
+        </DataCard>
+        <DataCard>
+          <div className="flex items-center gap-2"><WarningAmberOutlinedIcon sx={{ fontSize: 17 }} className="text-amber-600" /><h2 className="text-sm font-semibold text-foreground">Attention needed</h2></div>
+          <div className="mt-3 space-y-3">
+            {overview.attentionItems.length === 0 ? <p className="rounded-md border border-dashed border-border p-5 text-center text-xs text-muted-foreground">No exceptions need attention for this period.</p> : overview.attentionItems.map((item) => <button key={item.type} type="button" onClick={() => navigate(item.route)} className="w-full rounded-md border border-border p-3 text-left hover:bg-muted"><p className="text-xs font-semibold text-foreground">{item.title}</p><p className="mt-1 text-xs text-muted-foreground">{item.detail}</p></button>)}
+          </div>
+        </DataCard>
       </div>
 
-      {/* Time-based Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="admin-panel p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{dashboard.ridesToday}</p>
-              <p className="text-sm text-gray-500">Rides Today</p>
-            </div>
-            <div className="w-12 h-12 bg-blue-100 flex items-center justify-center">
-              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-          </div>
-        </div>
-        <div className="admin-panel p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{dashboard.ridesThisWeek}</p>
-              <p className="text-sm text-gray-500">Rides This Week</p>
-            </div>
-            <div className="w-12 h-12 bg-green-100 flex items-center justify-center">
-              <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-              </svg>
-            </div>
-          </div>
-        </div>
-        <div className="admin-panel p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{formatMK(dashboard.spendThisMonth)}</p>
-              <p className="text-sm text-gray-500">Spend This Month</p>
-            </div>
-            <div className="w-12 h-12 bg-purple-100 flex items-center justify-center">
-              <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Billing Info */}
-      <div className="admin-panel p-6">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Billing Information</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <p className="text-sm text-gray-500">Billing Cycle</p>
-            <p className="font-medium capitalize">{dashboard.billingCycle}</p>
-          </div>
-          <div>
-            <p className="text-sm text-gray-500">Credit Limit</p>
-            <p className="font-medium">{dashboard.creditLimit ? formatMK(dashboard.creditLimit) : 'Unlimited'}</p>
-          </div>
-          <div>
-            <p className="text-sm text-gray-500">Current Balance</p>
-            <p className={`font-medium ${dashboard.currentBalance > 0 ? 'text-red-600' : 'text-green-600'}`}>
-              {formatMK(dashboard.currentBalance)}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Spending by Department */}
-      {deptSpending && deptSpending.departments.length > 0 && (
-        <div className="admin-panel p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-900">Spending by Department</h2>
-            <div className="text-sm text-gray-500">
-              {deptSpending.departments.length} department{deptSpending.departments.length !== 1 ? 's' : ''}
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {deptSpending.departments.map((dept: DepartmentSpendingItem) => {
-              const pct = deptSpending.grandTotalSpend > 0
-                ? (dept.totalSpend / deptSpending.grandTotalSpend) * 100
-                : 0;
-              return (
-                <div key={dept.department} className="border border-gray-100 p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <div>
-                      <p className="font-medium text-gray-900">{dept.department}</p>
-                      <p className="text-xs text-gray-500">
-                        {dept.employeeCount} employee{dept.employeeCount !== 1 ? 's' : ''} · {dept.rideCount} ride{dept.rideCount !== 1 ? 's' : ''}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-semibold text-gray-900">{formatMK(dept.totalSpend)}</p>
-                      <p className="text-xs text-gray-500">{pct.toFixed(1)}%</p>
-                    </div>
-                  </div>
-                  {/* Progress bar */}
-                  <div className="w-full bg-gray-100 h-2">
-                    <div
-                      className="bg-accent-600 h-2 transition-all duration-300"
-                      style={{ width: `${Math.min(pct, 100)}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Grand total footer */}
-          <div className="mt-4 pt-4 border-t border-border flex items-center justify-between">
-            <p className="text-sm font-medium text-gray-500">Grand Total</p>
-            <div className="text-right">
-              <p className="text-lg font-bold text-gray-900">{formatMK(deptSpending.grandTotalSpend)}</p>
-              <p className="text-xs text-gray-500">{deptSpending.grandTotalRides} ride{deptSpending.grandTotalRides !== 1 ? 's' : ''}</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Recent Rides */}
-      <div className="admin-table-shell">
-        <div className="px-6 py-4 border-b border-border">
-          <h2 className="text-lg font-semibold text-gray-900">Recent Rides</h2>
-        </div>
-        
-        {isLoadingRides ? (
-          <div className="p-8 flex justify-center">
-            <div className="animate-spin h-8 w-8 border-4 border-accent-600 border-t-transparent"></div>
-          </div>
-        ) : ridesData && ridesData.rides.length > 0 ? (
-          <>
-            <ResponsiveDataSurface
-              className="border-0 bg-transparent shadow-none"
-              mobile={ridesData.rides.map((ride: CorporateRideHistoryItem) => (
-                <div key={ride.rideId} className="admin-mobile-data-card">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900">{ride.riderName}</p>
-                      {ride.riderDepartment ? <p className="mt-1 text-xs text-gray-500">{ride.riderDepartment}</p> : null}
-                      <p className="mt-1 text-xs text-gray-500">{formatRideDate(ride.requestedAt)}</p>
-                    </div>
-                    <span className={`inline-flex px-2 py-1 text-xs font-medium ${
-                      ride.status === 'completed' ? 'bg-green-100 text-green-800' :
-                      ride.status === 'cancelled' ? 'bg-red-100 text-red-800' :
-                      ride.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
-                      'bg-gray-100 text-gray-800'
-                    }`}>
-                      {formatStatus(ride.status)}
-                    </span>
-                  </div>
-                  <div className="mt-3 grid gap-3">
-                    <div>
-                      <p className="admin-mobile-stat-label">Route</p>
-                      <p className="admin-mobile-stat-value">{ride.pickupAddress}</p>
-                      <p className="mt-1 text-xs text-gray-500">to {ride.dropoffAddress}</p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <p className="admin-mobile-stat-label">Driver</p>
-                        <p className="admin-mobile-stat-value">{ride.driverName || '—'}</p>
-                        {ride.vehicleLicensePlate ? <p className="text-xs text-gray-500">{ride.vehicleLicensePlate}</p> : null}
-                      </div>
-                      <div>
-                        <p className="admin-mobile-stat-label">Fare</p>
-                        <p className="admin-mobile-stat-value font-semibold">{ride.fare ? formatMK(ride.fare) : '—'}</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              desktop={
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-gray-100 dark:bg-gray-900 dark:text-white/60">
-                      <tr>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Employee</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Route</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Driver</th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                        <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Fare</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200">
-                      {ridesData.rides.map((ride: CorporateRideHistoryItem) => (
-                        <tr key={ride.rideId} className="hover:bg-gray-50">
-                          <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">{formatRideDate(ride.requestedAt)}</td>
-                          <td className="px-4 py-3 text-sm">
-                            <div className="font-medium text-gray-900">{ride.riderName}</div>
-                            {ride.riderDepartment && <div className="text-xs text-gray-500">{ride.riderDepartment}</div>}
-                          </td>
-                          <td className="px-4 py-3 text-sm">
-                            <div className="max-w-xs truncate text-gray-900" title={ride.pickupAddress}>{ride.pickupAddress}</div>
-                            <div className="max-w-xs truncate text-xs text-gray-500" title={ride.dropoffAddress}>→ {ride.dropoffAddress}</div>
-                          </td>
-                          <td className="px-4 py-3 text-sm text-gray-900">
-                            {ride.driverName || '—'}
-                            {ride.vehicleLicensePlate && <div className="text-xs text-gray-500">{ride.vehicleLicensePlate}</div>}
-                          </td>
-                          <td className="px-4 py-3 text-sm">
-                            <span className={`inline-flex px-2 py-1 text-xs font-medium ${
-                              ride.status === 'completed' ? 'bg-green-100 text-green-800' :
-                              ride.status === 'cancelled' ? 'bg-red-100 text-red-800' :
-                              ride.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
-                              'bg-gray-100 text-gray-800'
-                            }`}>
-                              {formatStatus(ride.status)}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-sm text-right font-medium text-gray-900">{ride.fare ? formatMK(ride.fare) : '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              }
-            />
-
-            {/* Pagination */}
-            {ridesData.totalPages > 1 && (
-              <div className="px-6 py-4 border-t border-border flex items-center justify-between">
-                <p className="text-sm text-gray-500">
-                  Page {ridesData.page} of {ridesData.totalPages}
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setRidesPage(p => Math.max(1, p - 1))}
-                    disabled={ridesPage === 1}
-                    className="px-3 py-1 text-sm border border-gray-300 disabled:opacity-50 hover:bg-gray-50"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    onClick={() => setRidesPage(p => Math.min(ridesData.totalPages, p + 1))}
-                    disabled={ridesPage >= ridesData.totalPages}
-                    className="px-3 py-1 text-sm border border-gray-300 disabled:opacity-50 hover:bg-gray-50"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="p-8 text-center text-gray-500">
-            No rides found for your company
-          </div>
-        )}
-      </div>
+      <DataCard>
+        <div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold text-foreground">Recent activity</h2><p className="mt-1 text-xs text-muted-foreground">Latest requested corporate rides in the selected period.</p></div><Link to="/company-rides" className="text-xs font-medium text-primary hover:underline">View all rides</Link></div>
+        {recentRidesQuery.isLoading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading recent activity...</p> : (recentRidesQuery.data?.rides.length ?? 0) === 0 ? <p className="mt-3 rounded-md border border-dashed border-border p-6 text-center text-xs text-muted-foreground">No rides in the selected period.</p> : <TableSurface><StandardTable className="w-full min-w-[760px] text-sm"><StandardTableHead><tr><StandardHeadCell>Requested</StandardHeadCell><StandardHeadCell>Employee</StandardHeadCell><StandardHeadCell>Route</StandardHeadCell><StandardHeadCell>Driver</StandardHeadCell><StandardHeadCell>Status</StandardHeadCell><StandardHeadCell className="text-right">Fare</StandardHeadCell></tr></StandardTableHead><tbody className="divide-y divide-border">{recentRidesQuery.data?.rides.map((ride) => <tr key={ride.rideId} className="hover:bg-muted/40"><td className="px-4 py-2 text-xs">{formatDate(ride.requestedAt, { mode: 'dateTime', locale: 'en-US' })}</td><td className="px-4 py-2"><p className="text-sm font-medium">{ride.riderName}</p><p className="text-xs text-muted-foreground">{ride.riderDepartment ?? 'Unassigned'}</p></td><td className="max-w-[220px] px-4 py-2 text-xs"><p className="truncate">{ride.pickupAddress}</p><p className="truncate text-muted-foreground">to {ride.dropoffAddress}</p></td><td className="px-4 py-2 text-xs">{ride.driverName ?? 'Unassigned'}</td><td className="px-4 py-2"><StatusPill status={ride.status}>{formatStatus(ride.status)}</StatusPill></td><td className="px-4 py-2 text-right text-sm font-medium">{ride.fare == null ? '—' : formatMK(ride.fare)}</td></tr>)}</tbody></StandardTable></TableSurface>}
+      </DataCard>
     </div>
   );
 }

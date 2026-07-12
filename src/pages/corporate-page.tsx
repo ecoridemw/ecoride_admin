@@ -406,7 +406,7 @@ export default function CorporatePage() {
                   <p className="truncate font-mono text-xs text-gray-500">{company.companyCode}</p>
                   {company.contactEmail ? <p className="truncate text-xs text-gray-500">{company.contactEmail}</p> : null}
                 </div>
-                <span className={`rounded-full px-2 py-1 text-xs font-medium ${company.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${company.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                   {company.isActive ? 'Active' : 'Inactive'}
                 </span>
               </div>
@@ -718,7 +718,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                       />
                       {user.employeeId ? <p className="text-xs text-gray-400">ID: {user.employeeId}</p> : null}
                     </div>
-                    <span className={`rounded-full px-2 py-1 text-xs font-medium ${user.isLinked ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${user.isLinked ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>
                       {user.isLinked ? 'Linked' : 'Not Linked'}
                     </span>
                   </div>
@@ -755,7 +755,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                     <tbody className="divide-y divide-border bg-card">
                   {users.map((user) => (
                     <tr key={user.id}>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2">
                         <div>
                           <p className="font-medium text-gray-900">
                             {user.firstName} {user.lastName}
@@ -765,7 +765,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2">
                         <ContactCell
                           email={user.email}
                           phone={user.phone}
@@ -774,18 +774,18 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                           fallbackText="-"
                         />
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-600">{user.department || '-'}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2 text-xs text-gray-600">{user.department || '-'}</td>
+                      <td className="px-4 py-2">
                         <span
-                          className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                             user.isLinked ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
                           }`}
                         >
                           {user.isLinked ? 'Yes' : 'No'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-900">{user.totalRides}</td>
-                      <td className="px-4 py-3 text-xs text-gray-900">{formatCurrency(user.totalSpend)}</td>
+                      <td className="px-4 py-2 text-xs text-gray-900">{user.totalRides}</td>
+                      <td className="px-4 py-2 text-xs text-gray-900">{formatCurrency(user.totalSpend)}</td>
                     </tr>
                   ))}
                     </tbody>
@@ -985,7 +985,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
                     </div>
                     <div className="text-right">
                       <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                           imp.status === 'completed'
                             ? 'bg-green-100 text-green-800'
                             : imp.status === 'failed'

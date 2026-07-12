@@ -720,7 +720,7 @@ export default function FinancesPage() {
                     const disbursementValue = Number(payload.find((entry) => entry.dataKey === 'disbursements')?.value ?? 0);
 
                     return (
-                      <div className="rounded-2xl border border-border bg-white px-4 py-3 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
+                      <div className="rounded-2xl border border-border bg-white px-4 py-2 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
                         <div className="text-xs font-semibold text-gray-900">{label}</div>
                         <div className="mt-2 space-y-1 text-xs text-gray-600">
                           <div className="flex items-center justify-between gap-4">
@@ -833,7 +833,7 @@ export default function FinancesPage() {
                       
                       // For the discounts breakdown in count view, we want to show ride counts instead of revenue values in the tooltip
                       return (
-                        <div className="z-[2000] rounded-2xl border border-border bg-white px-4 py-3 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
+                        <div className="z-[2000] rounded-2xl border border-border bg-white px-4 py-2 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
                           <div className="text-xs font-semibold text-gray-900">{entry.label}</div>
                           <div className="mt-2 text-xs text-gray-600">
                             <div className="flex items-center justify-between gap-4">
@@ -1257,7 +1257,7 @@ export default function FinancesPage() {
                                 : (isCorporateRide ? 'text-white/90' : 'text-gray-400');
                             return (
                               <tr key={ride.rideId} className={rowClassName}>
-                                <td className={`px-4 py-3 text-xs ${subTextClassName}`}>
+                                <td className={`px-4 py-2 text-xs ${subTextClassName}`}>
                                   <div className="flex items-start gap-3">
                                     {ride.routeSnapshotUrl ? (
                                       <img src={ride.routeSnapshotUrl} alt="Ride route snapshot" className="h-14 w-14 rounded-2xl border border-border object-cover" loading="lazy" />
@@ -1275,21 +1275,21 @@ export default function FinancesPage() {
                                     </div>
                                   </div>
                                 </td>
-                                <td className={`px-4 py-3 text-xs ${subTextClassName}`}>
+                                <td className={`px-4 py-2 text-xs ${subTextClassName}`}>
                                   <div>Started {ride.startedAt ? new Date(ride.startedAt).toLocaleString() : '—'}</div>
                                   <div className={`mt-1 text-[11px] ${mutedTextClassName}`}>Ended {new Date(ride.completedAt).toLocaleString()}</div>
                                   <div className={`mt-2 text-[11px] font-medium ${textClassName}`}>{formatDurationSeconds(ride.durationSeconds)} • {formatDistanceMeters(ride.distanceMeters)}</div>
                                 </td>
-                                <td className={`px-4 py-3 text-xs ${subTextClassName}`}>
+                                <td className={`px-4 py-2 text-xs ${subTextClassName}`}>
                                   <div className="max-w-[220px] truncate">{ride.pickupLabel ?? 'Pickup'}</div>
                                   <div className={`mt-1 max-w-[220px] truncate text-[11px] ${mutedTextClassName}`}>to {ride.dropoffLabel ?? 'Dropoff'}</div>
                                 </td>
-                                <td className={`px-4 py-3 text-right text-xs ${textClassName}`}>{formatMoney(ride.grossFare)}</td>
-                                <td className={`px-4 py-3 text-right text-xs ${textClassName}`}>{formatMoney(ride.actualFare)}</td>
-                                <td className={`px-4 py-3 text-right text-xs ${textClassName}`}>{formatMoney(ride.netEntitled)}</td>
-                                <td className={`px-4 py-3 text-right text-xs ${textClassName}`}>{formatMoney(ride.estCorporateEarnings)}</td>
-                                <td className={`px-4 py-3 text-right text-xs ${textClassName}`}>{formatMoney(ride.cashCollected)}</td>
-                                <td className={`px-4 py-3 text-right text-xs font-semibold ${balanceClassName}`}>
+                                <td className={`px-4 py-2 text-right text-xs ${textClassName}`}>{formatMoney(ride.grossFare)}</td>
+                                <td className={`px-4 py-2 text-right text-xs ${textClassName}`}>{formatMoney(ride.actualFare)}</td>
+                                <td className={`px-4 py-2 text-right text-xs ${textClassName}`}>{formatMoney(ride.netEntitled)}</td>
+                                <td className={`px-4 py-2 text-right text-xs ${textClassName}`}>{formatMoney(ride.estCorporateEarnings)}</td>
+                                <td className={`px-4 py-2 text-right text-xs ${textClassName}`}>{formatMoney(ride.cashCollected)}</td>
+                                <td className={`px-4 py-2 text-right text-xs font-semibold ${balanceClassName}`}>
                                   {rideBalance > 0 ? '+' : ''}{formatMoney(rideBalance)}
                                 </td>
                               </tr>
@@ -1298,13 +1298,13 @@ export default function FinancesPage() {
                         </tbody>
                         <tfoot className="border-t border-border bg-gray-50">
                           <tr>
-                            <td colSpan={3} className="px-4 py-3 text-xs font-semibold text-gray-600">Total</td>
-                            <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.grossFareTotal)}</td>
-                            <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.actualFareTotal)}</td>
-                            <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.netEntitledTotal)}</td>
-                            <td className="px-4 py-3 text-right text-xs font-semibold text-blue-600">{formatMoney(driverDetailQuery.data.estCorporateEarningsTotal)}</td>
-                            <td className="px-4 py-3 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.cashCollectedTotal)}</td>
-                            <td className={`px-4 py-3 text-right text-xs font-bold ${driverDetailQuery.data.netBalance > 0 ? 'text-orange-600' : 'text-red-600'}`}>
+                            <td colSpan={3} className="px-4 py-2 text-xs font-semibold text-gray-600">Total</td>
+                            <td className="px-4 py-2 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.grossFareTotal)}</td>
+                            <td className="px-4 py-2 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.actualFareTotal)}</td>
+                            <td className="px-4 py-2 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.netEntitledTotal)}</td>
+                            <td className="px-4 py-2 text-right text-xs font-semibold text-blue-600">{formatMoney(driverDetailQuery.data.estCorporateEarningsTotal)}</td>
+                            <td className="px-4 py-2 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.cashCollectedTotal)}</td>
+                            <td className={`px-4 py-2 text-right text-xs font-bold ${driverDetailQuery.data.netBalance > 0 ? 'text-orange-600' : 'text-red-600'}`}>
                               {driverDetailQuery.data.netBalance > 0 ? '+' : ''}{formatMoney(driverDetailQuery.data.netBalance)}
                             </td>
                           </tr>

@@ -736,7 +736,7 @@ export default function CalendarPage() {
           </div>
 
           {calendarWindowQuery.isError ? (
-            <div className="mt-4 rounded-[22px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+            <div className="mt-4 rounded-[22px] border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
               Unable to load the calendar feed. Refresh and retry.
             </div>
           ) : null}
@@ -787,7 +787,7 @@ export default function CalendarPage() {
                           </div>
                           <p className="mt-1 text-xs text-gray-500 dark:text-white/55">{formatEventDateLabel(event.startAt)}</p>
                         </div>
-                        <span className={`shrink-0 rounded-md border px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] ${getStatusTone(event.status)}`}>
+                        <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${getStatusTone(event.status)}`}>
                           {formatStatusLabel(event.status)}
                         </span>
                       </div>
@@ -831,14 +831,14 @@ export default function CalendarPage() {
                       <p className="text-xs font-semibold text-gray-500 dark:text-white/50">Day agenda</p>
                       <h4 className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{formatEventDateLabel(selectedDate)}</h4>
                     </div>
-                    <span className="rounded-md border border-border bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 dark:border-[var(--admin-dark-border)] dark:bg-white/5 dark:text-white/70">
+                    <span className="rounded-md border border-border bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:border-[var(--admin-dark-border)] dark:bg-white/5 dark:text-white/70">
                       {selectedDateEvents.length} item{selectedDateEvents.length === 1 ? '' : 's'}
                     </span>
                   </div>
 
                   <div className="mt-3 space-y-3">
                     {selectedDateEvents.length === 0 ? (
-                      <p className="rounded-lg border border-dashed border-gray-200 px-4 py-3 text-sm text-gray-500 dark:border-[var(--admin-dark-border)] dark:text-white/55">
+                      <p className="rounded-lg border border-dashed border-gray-200 px-4 py-2 text-sm text-gray-500 dark:border-[var(--admin-dark-border)] dark:text-white/55">
                         No calendar items scheduled for this day.
                       </p>
                     ) : (
@@ -907,7 +907,7 @@ export default function CalendarPage() {
               selectedEvent.eventType === 'admin_task' ? (
                 <div className="mt-4 space-y-4 text-sm text-gray-700 dark:text-white/70">
                   <div className="flex items-center justify-between gap-3">
-                    <span className={`rounded-md border px-3 py-1 text-xs font-semibold ${getStatusTone(selectedEvent.status)}`}>
+                    <span className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${getStatusTone(selectedEvent.status)}`}>
                       {formatStatusLabel(selectedEvent.status)}
                     </span>
                     <span className="text-xs text-gray-500 dark:text-white/55">Internal task</span>
@@ -940,7 +940,7 @@ export default function CalendarPage() {
               ) : (
                 <div className="mt-4 space-y-4 text-sm text-gray-700 dark:text-white/70">
                   <div className="flex items-center justify-between gap-3">
-                    <span className={`rounded-md border px-3 py-1 text-xs font-semibold ${getStatusTone(selectedEvent.status)}`}>
+                    <span className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${getStatusTone(selectedEvent.status)}`}>
                       {formatStatusLabel(selectedEvent.status)}
                     </span>
                     <span className="text-xs text-gray-500 dark:text-white/55">{selectedEvent.driverNotificationChannel ?? 'push'}</span>
@@ -994,7 +994,7 @@ export default function CalendarPage() {
           </div>
 
           {mutationMessage ? (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
               {mutationMessage}
             </div>
           ) : null}

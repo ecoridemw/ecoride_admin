@@ -1,0 +1,71 @@
+import { useEffect, useMemo, useState } from 'react';
+import { DayPicker, type DateRange } from 'react-day-picker';
+import 'react-day-picker/dist/style.css';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+
+export type DateRangeTab<Value extends string = string> = { value: Value; label: string };
+
+function toDate(value: string | undefined) {
+  return value ? new Date(`${value}T12:00:00`) : undefined;
+}
+
+function toIsoDate(value: Date) {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function DateRangeTabs<Value extends string>({
+  tabs,
+  activeValue,
+  from,
+  to,
+  onTabChange,
+  onRangeChange,
+  customValue,
+  label = 'Reporting period',
+}: {
+  tabs: Array<DateRangeTab<Value>>;
+  activeValue: Value;
+  from?: string;
+  to?: string;
+  onTabChange: (value: Value) => void;
+  onRangeChange: (range: { from: string; to: string }) => void;
+  customValue: Value;
+  label?: string;
+}) {
+  const calendar = useDropdownMenu();
+  const selectedRange = useMemo<DateRange | undefined>(() => ({ from: toDate(from), to: toDate(to) }), [from, to]);
+  const [draftRange, setDraftRange] = useState<DateRange | undefined>(selectedRange);
+
+  useEffect(() => setDraftRange(selectedRange), [selectedRange]);
+
+  const selectTab = (value: Value) => {
+    onTabChange(value);
+    if (value === customValue) calendar.openMenu();
+    else calendar.closeMenu();
+  };
+
+  return (
+    <div className="date-range-tabs min-w-0 max-w-full" aria-label={label}>
+      <div className="date-range-tabs-scroll">
+        <div className="date-range-tabs-list" role="tablist" aria-label={label}>
+          {tabs.map((tab) => {
+            const active = activeValue === tab.value;
+            return <button key={tab.value} type="button" role="tab" aria-selected={active} className={`date-range-tab ${active ? 'date-range-tab-active' : ''}`} onClick={() => selectTab(tab.value)}>{tab.label}</button>;
+          })}
+        </div>
+      </div>
+      {activeValue === customValue ? (
+        <div ref={calendar.menuRef} className="relative mt-2 w-full max-w-full">
+          <button type="button" className="date-range-summary selector-trigger w-full" onClick={calendar.toggleMenu} aria-expanded={calendar.isOpen} aria-haspopup="dialog">
+            <span className="truncate">{from && to ? `${from} – ${to}` : 'Choose a date range'}</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+          {calendar.isOpen ? <div className="date-range-calendar" role="dialog" aria-label="Choose a custom date range"><DayPicker mode="range" selected={draftRange} onSelect={(range) => { setDraftRange(range); if (range?.from && range.to) { onRangeChange({ from: toIsoDate(range.from), to: toIsoDate(range.to) }); calendar.closeMenu(); } }} numberOfMonths={1} showOutsideDays /></div> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

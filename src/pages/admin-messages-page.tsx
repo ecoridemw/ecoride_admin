@@ -333,21 +333,21 @@ export default function AdminMessagesPage() {
               <button
                 type="button"
                 onClick={() => setFilter('all')}
-                className={`rounded-sm px-3 py-1.5 ${filter === 'all' ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
+                className={`rounded-sm px-2 py-0.5.5 ${filter === 'all' ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
               >
                 All
               </button>
               <button
                 type="button"
                 onClick={() => setFilter('unread')}
-                className={`rounded-sm px-3 py-1.5 ${filter === 'unread' ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
+                className={`rounded-sm px-2 py-0.5.5 ${filter === 'unread' ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
               >
                 Unread
               </button>
               <button
                 type="button"
                 onClick={() => setFilter('system')}
-                className={`rounded-sm px-3 py-1.5 ${filter === 'system' ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
+                className={`rounded-sm px-2 py-0.5.5 ${filter === 'system' ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
               >
                 System
               </button>
@@ -361,7 +361,7 @@ export default function AdminMessagesPage() {
         </DataCardHeader>
 
         {messagesQuery.isError ? (
-          <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
             Unable to load archived messages. Showing live session notifications when available.
           </div>
         ) : null}

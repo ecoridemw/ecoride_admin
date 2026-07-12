@@ -257,7 +257,7 @@ export default function AdminLiveMap({
           <button
             type="button"
             onClick={() => setHeatMode('demand')}
-            className={`px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`px-2 py-0.5.5 text-xs font-semibold transition-colors ${
               heatMode === 'demand' ? 'bg-[#FF0000] text-white' : 'text-gray-700 hover:bg-gray-100'
             }`}
           >
@@ -266,7 +266,7 @@ export default function AdminLiveMap({
           <button
             type="button"
             onClick={() => setHeatMode('supply')}
-            className={`px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`px-2 py-0.5.5 text-xs font-semibold transition-colors ${
               heatMode === 'supply' ? 'bg-[#FF0000] text-white' : 'text-gray-700 hover:bg-gray-100'
             }`}
           >

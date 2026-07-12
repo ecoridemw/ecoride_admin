@@ -809,13 +809,13 @@ export default function PendingDriversPage() {
         href={href!}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700 transition-colors hover:border-primary-300 hover:bg-primary-100 dark:border-[var(--admin-dark-border)] dark:bg-transparent dark:text-white dark:hover:bg-white/5"
+        className="inline-flex items-center rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700 transition-colors hover:border-primary-300 hover:bg-primary-100 dark:border-[var(--admin-dark-border)] dark:bg-transparent dark:text-white dark:hover:bg-white/5"
       >
         {label}
       </a>
     ) : (
       <span
-        className="inline-flex cursor-not-allowed items-center rounded-full border border-border bg-gray-100 px-3 py-1 text-xs font-medium text-gray-400 dark:border-[var(--admin-dark-border)] dark:bg-transparent dark:text-white/60"
+        className="inline-flex cursor-not-allowed items-center rounded-full border border-border bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-400 dark:border-[var(--admin-dark-border)] dark:bg-transparent dark:text-white/60"
         aria-disabled="true"
       >
         {label}
@@ -870,7 +870,7 @@ export default function PendingDriversPage() {
               <button
                 type="button"
                 onClick={() => setReviewStatus('pending')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
+                className={`px-2 py-0.5.5 text-xs font-medium rounded-md transition-all ${
                   reviewStatus === 'pending'
                     ? 'bg-white dark:bg-slate-800 shadow-sm text-foreground font-semibold'
                     : 'text-muted-foreground hover:text-foreground'
@@ -881,7 +881,7 @@ export default function PendingDriversPage() {
               <button
                 type="button"
                 onClick={() => setReviewStatus('reviewed')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
+                className={`px-2 py-0.5.5 text-xs font-medium rounded-md transition-all ${
                   reviewStatus === 'reviewed'
                     ? 'bg-white dark:bg-slate-800 shadow-sm text-foreground font-semibold'
                     : 'text-muted-foreground hover:text-foreground'
@@ -1010,7 +1010,7 @@ export default function PendingDriversPage() {
 
               {/* Batch action bar */}
               {canApproveDriverRequests && reviewStatus === 'pending' && selectedDriverIds.size > 0 && (
-                <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-3">
+                <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-2">
                   <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                       {selectedDriverIds.size} driver{selectedDriverIds.size !== 1 ? 's' : ''} selected
@@ -1490,7 +1490,7 @@ export default function PendingDriversPage() {
               )}
 
               {canApproveDocumentRequests && selectedDocumentIds.size > 0 && (
-                <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-3">
+                <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-2">
                   <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                       {selectedDocumentIds.size} document{selectedDocumentIds.size !== 1 ? 's' : ''} selected
@@ -1544,7 +1544,7 @@ export default function PendingDriversPage() {
                   <div className="mb-1">
                     <div className="mb-0">
                       <span
-                        className={`inline-block px-2 py-1 rounded text-xs font-semibold text-white ${
+                        className={`inline-block px-2 py-0.5 rounded text-xs font-semibold text-white ${
                           effectiveDocumentType === 'cof' ? 'bg-blue-500' : 'bg-green-500'
                         }`}
                       >
@@ -1747,7 +1747,7 @@ export default function PendingDriversPage() {
             )}
 
             {canReviewCorporate && reviewStatus === 'pending' && selectedCorporateIds.size > 0 && (
-              <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-3">
+              <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-2">
                 <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                   <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                     {selectedCorporateIds.size} request{selectedCorporateIds.size !== 1 ? 's' : ''} selected
@@ -1799,19 +1799,19 @@ export default function PendingDriversPage() {
                     </div>
                   )}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
+                    <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
                       Corporate driver enrolment request
                     </span>
                     {request.status === 'pending' ? (
-                      <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-1 text-xs font-medium text-yellow-800">
+                      <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800">
                         Pending
                       </span>
                     ) : request.status === 'approved' ? (
-                      <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-800">
+                      <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
                         Approved
                       </span>
                     ) : (
-                      <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-800">
+                      <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
                         Rejected
                       </span>
                     )}
@@ -1956,19 +1956,19 @@ export default function PendingDriversPage() {
                             aria-label={`Select corporate request for ${request.driverName}`}
                           />
                         )}
-                        <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800">
+                        <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
                           Corporate driver enrolment request
                         </span>
                         {request.status === 'pending' ? (
-                          <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-1 text-xs font-medium text-yellow-800">
+                          <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800">
                             Pending
                           </span>
                         ) : request.status === 'approved' ? (
-                          <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-800">
+                          <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
                             Approved
                           </span>
                         ) : (
-                          <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-800">
+                          <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
                             Rejected
                           </span>
                         )}
@@ -2154,7 +2154,7 @@ export default function PendingDriversPage() {
 
               {/* Batch actions bar */}
               {canApproveVehicleRequests && reviewStatus === 'pending' && selectedVehicleRequestIds.size > 0 && (
-                <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-3">
+                <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-2">
                   <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                       {selectedVehicleRequestIds.size} request{selectedVehicleRequestIds.size !== 1 ? 's' : ''} selected

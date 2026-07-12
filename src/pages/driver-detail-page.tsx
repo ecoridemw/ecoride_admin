@@ -575,17 +575,17 @@ export default function DriverDetailPage() {
                       <tbody className="divide-y divide-gray-200">
                         {activityQuery.data.rides.map((ride) => (
                           <tr key={ride.id} className="hover:bg-gray-50">
-                            <td className="px-4 py-3 text-gray-900">{ride.riderName || '—'}</td>
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-2 text-gray-900">{ride.riderName || '—'}</td>
+                            <td className="px-4 py-2">
                               <span className={`badge ${ride.status?.toLowerCase() === 'completed' ? 'badge-green' : ride.status?.toLowerCase() === 'cancelled' ? 'badge-red' : ride.status?.toLowerCase() === 'in_progress' ? 'badge-blue' : 'badge-gray'}`}>
                                 {ride.status?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-gray-700">{ride.requestedAt ? new Date(ride.requestedAt).toLocaleString() : '—'}</td>
-                            <td className="px-4 py-3 text-gray-700">{ride.rideType?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}</td>
-                            <td className="px-4 py-3 text-gray-700 truncate max-w-[200px]">{ride.pickupLabel || '—'}</td>
-                            <td className="px-4 py-3 text-gray-700 truncate max-w-[200px]">{ride.destinationLabel || '—'}</td>
-                            <td className="px-4 py-3 text-right font-semibold text-gray-900">{ride.fare != null ? formatMK(ride.fare) : '—'}</td>
+                            <td className="px-4 py-2 text-gray-700">{ride.requestedAt ? new Date(ride.requestedAt).toLocaleString() : '—'}</td>
+                            <td className="px-4 py-2 text-gray-700">{ride.rideType?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}</td>
+                            <td className="px-4 py-2 text-gray-700 truncate max-w-[200px]">{ride.pickupLabel || '—'}</td>
+                            <td className="px-4 py-2 text-gray-700 truncate max-w-[200px]">{ride.destinationLabel || '—'}</td>
+                            <td className="px-4 py-2 text-right font-semibold text-gray-900">{ride.fare != null ? formatMK(ride.fare) : '—'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -600,7 +600,7 @@ export default function DriverDetailPage() {
                           type="button"
                           disabled={activityPage <= 1}
                           onClick={() => setActivityPage((p) => p - 1)}
-                          className="rounded-full border border-gray-300 px-3 py-1 disabled:opacity-40 hover:bg-gray-50"
+                          className="rounded-full border border-gray-300 px-2 py-0.5 disabled:opacity-40 hover:bg-gray-50"
                         >
                           Prev
                         </button>
@@ -608,7 +608,7 @@ export default function DriverDetailPage() {
                           type="button"
                           disabled={activityPage >= (activityQuery.data.totalPages ?? 1)}
                           onClick={() => setActivityPage((p) => p + 1)}
-                          className="rounded-full border border-gray-300 px-3 py-1 disabled:opacity-40 hover:bg-gray-50"
+                          className="rounded-full border border-gray-300 px-2 py-0.5 disabled:opacity-40 hover:bg-gray-50"
                         >
                           Next
                         </button>
@@ -1139,14 +1139,14 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
             <div className="flex gap-2">
               <button
                 onClick={() => { setRejectingDocId(null); setRejectReason(''); setDocError(''); }}
-                className="flex-1 px-2 py-1 text-xs bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                className="flex-1 px-2 py-0.5 text-xs bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleRejectDoc(doc.id)}
                 disabled={approveDocMutation.isPending || !rejectReason.trim()}
-                className="flex-1 px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
+                className="flex-1 px-2 py-0.5 text-xs bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
               >
                 {approveDocMutation.isPending ? 'Rejecting...' : 'Reject'}
               </button>
@@ -1160,14 +1160,14 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
                 <button
                   onClick={() => handleApproveDoc(doc.id)}
                   disabled={approveDocMutation.isPending}
-                  className="flex-1 px-2 py-1 text-xs font-medium bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
+                  className="flex-1 px-2 py-0.5 text-xs font-medium bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
                 >
                   {approveDocMutation.isPending ? 'Approving...' : '✓ Approve'}
                 </button>
                 <button
                   onClick={() => setRejectingDocId(doc.id)}
                   disabled={approveDocMutation.isPending}
-                  className="flex-1 px-2 py-1 text-xs font-medium bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
+                  className="flex-1 px-2 py-0.5 text-xs font-medium bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
                 >
                   Reject
                 </button>

@@ -406,7 +406,7 @@ export function SchedulingPanel({
         </div>
 
         {/* Driver summary */}
-        <div className="border-b border-gray-100 bg-blue-50 px-4 py-3 dark:border-gray-700 dark:bg-blue-950/30">
+        <div className="border-b border-gray-100 bg-blue-50 px-4 py-2 dark:border-gray-700 dark:bg-blue-950/30">
           <p className="text-xs font-medium text-blue-800 dark:text-blue-300">
             {selectedDriverIds.length} driver{selectedDriverIds.length !== 1 ? 's' : ''} selected
           </p>
@@ -419,7 +419,7 @@ export function SchedulingPanel({
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col gap-3 px-4 py-3">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col gap-3 px-4 py-2">
           {errorMsg && (
             <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
               {errorMsg}
@@ -468,7 +468,7 @@ export function SchedulingPanel({
                     return (
                       <label
                         key={driver.driverId}
-                        className="flex cursor-pointer items-center gap-2 rounded-[18px] border border-transparent bg-white px-2 py-1.5 hover:bg-red-600/20 dark:bg-gray-900/60 dark:hover:bg-gray-600"
+                        className="flex cursor-pointer items-center gap-2 rounded-[18px] border border-transparent bg-white px-2 py-0.5.5 hover:bg-red-600/20 dark:bg-gray-900/60 dark:hover:bg-gray-600"
                       >
                         <input
                           type="checkbox"
@@ -635,7 +635,7 @@ export function SchedulingPanel({
                   key={city.key}
                   type="button"
                   onClick={() => handleCitySelect(city.key)}
-                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+                  className={`px-2 py-0.5 rounded-full text-xs font-medium transition-colors ${
                     selectedCity === city.key
                       ? 'bg-blue-600 text-white shadow-sm'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'

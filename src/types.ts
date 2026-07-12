@@ -990,6 +990,87 @@ export interface CorporateAdminDashboardStats {
   currentBalance: number;
 }
 
+export interface CorporateReportingQuery {
+  from?: string;
+  to?: string;
+  timezone?: string;
+}
+
+export interface CorporateReportingPeriod {
+  fromUtc: string;
+  toUtcExclusive: string;
+  timezone: string;
+  dateBasis: 'requested_at';
+}
+
+export interface CorporatePeriodMetric {
+  value: number;
+  previousValue: number;
+  changePercent: number;
+}
+
+export interface CorporateDailyTrendItem {
+  date: string;
+  rides: number;
+  completedRides: number;
+  cancelledRides: number;
+  spend: number;
+}
+
+export interface CorporateDepartmentAnalyticsItem extends DepartmentSpendingItem {
+  averageFare: number;
+  spendChangePercent: number;
+  spendSharePercent: number;
+}
+
+export interface CorporateAttentionItem {
+  type: string;
+  title: string;
+  detail: string;
+  severity: 'info' | 'warning' | 'critical';
+  route: string;
+  count: number;
+}
+
+export interface CorporateActiveRideItem {
+  rideId: string;
+  status: string;
+  requestedAt: string;
+  employeeName: string;
+  department?: string;
+  driverName?: string;
+  pickupAddress: string;
+  dropoffAddress: string;
+}
+
+export interface CorporateAdminOverviewResponse {
+  companyId: string;
+  companyName: string;
+  companyCode: string;
+  period: CorporateReportingPeriod;
+  activeEmployees: number;
+  linkedAccounts: number;
+  linkedAccountRate: number;
+  activeRides: number;
+  totalSpend: CorporatePeriodMetric;
+  totalRides: CorporatePeriodMetric;
+  completedRides: CorporatePeriodMetric;
+  completionRate: number;
+  cancellationRate: number;
+  averageFare: number;
+  totalDistanceKm: number;
+  billingCycle: string;
+  creditLimit?: number;
+  currentBalance: number;
+  remainingCredit?: number;
+  creditUtilisationPercent?: number;
+  trend: CorporateDailyTrendItem[];
+  departments: CorporateDepartmentAnalyticsItem[];
+  attentionItems: CorporateAttentionItem[];
+  activeRideItems: CorporateActiveRideItem[];
+  generatedAt: string;
+}
+
 export interface CorporateRideHistoryItem {
   rideId: string;
   requestedAt: string;
@@ -1040,6 +1121,7 @@ export interface CorporateRideHistoryQuery {
   to?: string;
   search?: string;
   status?: string;
+  department?: string;
   sortBy?: string;
   sortOrder?: string;
 }
@@ -1060,6 +1142,10 @@ export interface CorporateDriverInfo {
   licenseNumber?: string;
   rating: number;
   tripsForCompany: number;
+  completedTripsForCompany: number;
+  cancelledTripsForCompany: number;
+  completionRate: number;
+  lastCorporateTripAt?: string;
   vehicleMake?: string;
   vehicleModel?: string;
   vehicleLicensePlate?: string;
@@ -1084,6 +1170,7 @@ export interface DepartmentSpendingItem {
 export interface DepartmentSpendingResponse {
   companyId: string;
   companyName: string;
+  period?: CorporateReportingPeriod;
   departments: DepartmentSpendingItem[];
   grandTotalSpend: number;
   grandTotalRides: number;

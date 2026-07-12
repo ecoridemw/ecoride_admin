@@ -590,7 +590,7 @@ export default function PromotionsPage() {
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium text-gray-900">{promo.title}</div>
                       <div className="mt-1 truncate text-xs text-gray-500">{promo.description}</div>
-                      <code className="mt-2 inline-flex rounded bg-gray-700 px-2 py-1 font-mono text-xs text-gray-700">{promo.code}</code>
+                      <code className="mt-2 inline-flex rounded bg-gray-700 px-2 py-0.5 font-mono text-xs text-gray-700">{promo.code}</code>
                     </div>
                   </div>
                   {/* Status */}
@@ -686,7 +686,7 @@ export default function PromotionsPage() {
                         </div>
                       </td>
                       <td className="px-4 py-2 whitespace-nowrap">
-                        <code className="px-2 py-1 bg-muted rounded text-xs font-mono text-foreground">
+                        <code className="px-2 py-0.5 bg-muted rounded text-xs font-mono text-foreground">
                           {promo.code}
                         </code>
                       </td>
@@ -773,7 +773,7 @@ export default function PromotionsPage() {
                     <span className="text-4xl">{selectedPromotion.icon || '🎉'}</span>
                     <div>
                       <h4 className="text-xl font-semibold text-gray-900">{selectedPromotion.title}</h4>
-                      <code className="text-xs bg-gray-700 text-gray-700 px-2.5 py-1 rounded">{selectedPromotion.code}</code>
+                      <code className="text-xs bg-gray-700 text-gray-700 px-2 py-0.5 rounded">{selectedPromotion.code}</code>
                     </div>
                     <span className={`ml-auto px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadge(selectedPromotion).className}`}>
                       {getStatusBadge(selectedPromotion).text}

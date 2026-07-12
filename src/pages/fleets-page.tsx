@@ -368,27 +368,27 @@ export default function FleetsPage() {
                 <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                   {filteredFleets.map((fleet) => (
                     <tr key={fleet.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2">
                         <p className="font-medium text-gray-900">{fleet.fleetName}</p>
                         <p className="text-xs text-gray-500">Code: {fleet.fleetCode}</p>
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-700">{fleet.ownerName || '—'}</td>
-                      <td className="px-4 py-3 text-xs text-gray-900">
+                      <td className="px-4 py-2 text-xs text-gray-700">{fleet.ownerName || '—'}</td>
+                      <td className="px-4 py-2 text-xs text-gray-900">
                         {fleet.totalVehicles} <span className="text-gray-500">({fleet.activeVehicles ?? 0} active)</span>
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-900">
+                      <td className="px-4 py-2 text-xs text-gray-900">
                         {fleet.totalDrivers} <span className="text-gray-500">({fleet.activeDrivers ?? 0} active)</span>
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-900">{formatCurrency(fleet.totalEarnings ?? 0)}</td>
-                      <td className="px-4 py-3 text-xs text-gray-900">{formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}</td>
-                      <td className="px-4 py-3 text-xs text-gray-900">{formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-2 text-xs text-gray-900">{formatCurrency(fleet.totalEarnings ?? 0)}</td>
+                      <td className="px-4 py-2 text-xs text-gray-900">{formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}</td>
+                      <td className="px-4 py-2 text-xs text-gray-900">{formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}</td>
+                      <td className="px-4 py-2">
                         <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${fleet.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                           {fleet.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-500">{formatDate(fleet.createdAt)}</td>
-                      <td className="sticky-actions-cell px-4 py-3 text-right">
+                      <td className="px-4 py-2 text-xs text-gray-500">{formatDate(fleet.createdAt)}</td>
+                      <td className="sticky-actions-cell px-4 py-2 text-right">
                         <RowActionsMenu
                           items={[
                             { label: 'View fleet', onSelect: () => openViewModal(fleet) },
@@ -637,7 +637,7 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
                       </div>
                       <div className="text-right">
                         <span
-                          className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                             vehicle.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
                           }`}
                         >
@@ -697,7 +697,7 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
                       </div>
                       <div className="text-right">
                         <span
-                          className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                             driver.status === 'online'
                               ? 'bg-green-100 text-green-800'
                               : 'bg-gray-100 text-gray-800'

@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { useId, useRef, type KeyboardEvent, type RefObject } from 'react';
 
 export interface SelectorMenuOption {
   value: string;
@@ -16,6 +16,7 @@ export function SelectorMenu({
   menuRef,
   isOpen,
   selectedLabel,
+  selectedValue,
   options,
   onToggle,
   onSelect,
@@ -30,6 +31,7 @@ export function SelectorMenu({
   menuRef: RefObject<HTMLDivElement>;
   isOpen: boolean;
   selectedLabel: string;
+  selectedValue?: string;
   options: Array<SelectorMenuOption>;
   onToggle: () => void;
   onSelect: (value: string) => void;
@@ -41,30 +43,63 @@ export function SelectorMenu({
   menuClassName?: string;
   optionClassName?: string;
 }) {
-  const buttonStyles =
-    variant === 'compact'
-      ? 'inline-flex min-w-0 max-w-full items-center gap-2 border border-border bg-white px-4 py-2 text-xs font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white dark:hover:border-[var(--admin-dark-border)] dark:hover:text-white'
-      : 'inline-flex w-full min-w-0 max-w-full items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-3 h-9 text-xs font-medium text-gray-700 shadow-sm hover:border-gray-300 hover:text-gray-900 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white dark:hover:border-[var(--admin-dark-border)] dark:hover:text-white';
+  const menuId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const isCompact = variant === 'compact';
 
-  const menuStyles =
-    variant === 'compact'
-      ? 'absolute right-0 z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border bg-white shadow-[0_24px_60px_-32px_rgba(15,23,42,0.35)] dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]'
-      : 'absolute right-0 z-20 mt-2 w-full max-w-full rounded-lg border border-gray-300 bg-white p-2 shadow-[0_24px_60px_-32px_rgba(15,23,42,0.35)] dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]';
+  const focusOption = (index: number) => {
+    window.requestAnimationFrame(() => optionRefs.current[index]?.focus());
+  };
 
-  const optionStyles =
-    variant === 'compact'
-      ? 'flex w-full flex-col items-start gap-1 border-b border-gray-100 px-4 py-3 text-left last:border-b-0 hover:bg-gray-50 dark:border-[var(--admin-dark-border)] dark:hover:bg-white/5'
-      : 'flex w-full flex-col items-start gap-2 rounded-lg px-3 py-2 text-left hover:bg-gray-200 dark:hover:bg-white/5';
+  const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (!['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) return;
+    event.preventDefault();
+    if (!isOpen) onToggle();
+    focusOption(event.key === 'ArrowUp' ? options.length - 1 : 0);
+  };
+
+  const handleOptionKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number, value: string) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      onToggle();
+      triggerRef.current?.focus();
+      return;
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      focusOption((index + 1) % options.length);
+      return;
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      focusOption((index - 1 + options.length) % options.length);
+      return;
+    }
+    if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      focusOption(event.key === 'Home' ? 0 : options.length - 1);
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onSelect(value);
+      triggerRef.current?.focus();
+    }
+  };
 
   return (
-    <div ref={menuRef} className={joinClasses('relative', wrapperClassName)}>
+    <div ref={menuRef} className={joinClasses('relative min-w-0', wrapperClassName)}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={onToggle}
+        onKeyDown={handleTriggerKeyDown}
         disabled={disabled}
-        aria-haspopup="menu"
+        aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className={joinClasses(buttonStyles, 'disabled:cursor-not-allowed disabled:opacity-60', buttonClassName)}
+        aria-controls={isOpen ? menuId : undefined}
+        className={joinClasses('selector-trigger', isCompact ? 'selector-trigger-compact' : 'w-full', 'disabled:cursor-not-allowed disabled:opacity-60', buttonClassName)}
       >
         <span className="min-w-0 flex-1 truncate text-left">{selectedLabel}</span>
         <svg className={`h-4 w-4 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -73,14 +108,20 @@ export function SelectorMenu({
       </button>
 
       {isOpen ? (
-        <div className={joinClasses(menuStyles, menuClassName)} role="menu">
-          {options.map((option) => (
+        <div id={menuId} className={joinClasses('selector-menu', isCompact ? 'right-0 w-64 max-w-[calc(100vw-2rem)]' : 'w-full', menuClassName)} role="listbox" aria-label={selectedLabel}>
+          {options.map((option, index) => (
             <button
               key={option.value}
+              ref={(element) => { optionRefs.current[index] = element; }}
               type="button"
-              onClick={() => onSelect(option.value)}
-              className={joinClasses(optionStyles, optionClassName)}
-              role="menuitem"
+              onClick={() => {
+                onSelect(option.value);
+                triggerRef.current?.focus();
+              }}
+              onKeyDown={(event) => handleOptionKeyDown(event, index, option.value)}
+              className={joinClasses('selector-option', optionClassName)}
+              role="option"
+              aria-selected={option.value === selectedValue}
             >
               <span className="text-xs font-semibold text-gray-900 dark:text-white">{option.label}</span>
               {showDescriptions && option.description ? (

@@ -23,6 +23,7 @@ import CorporateAdminDashboardPage from './pages/corporate-admin-dashboard-page'
 import CorporateAdminRidesPage from './pages/corporate-admin-rides-page';
 import CorporateAdminDriversPage from './pages/corporate-admin-drivers-page';
 import CorporateAdminDepartmentSpendingPage from './pages/corporate-admin-department-spending-page';
+import CorporateAdminEmployeesPage from './pages/corporate-admin-employees-page';
 import FleetManagerDashboardPage from './pages/fleet-manager-dashboard-page';
 import FinancesPage from './pages/finances-page';
 import DisbursementsPage from './pages/disbursements-page';
@@ -109,7 +110,7 @@ function AppRoutes() {
         {/* Corporate Admin Routes */}
         <Route path="company-rides" element={<CorporateAdminRidesPage />} />
         <Route path="company-spending" element={<CorporateAdminDepartmentSpendingPage />} />
-        <Route path="company-employees" element={<div className="p-6"><h1 className="ecoride-header">Company Employees</h1><p className="mt-2 text-gray-600">Coming soon...</p></div>} />
+        <Route path="company-employees" element={<CorporateAdminEmployeesPage />} />
         <Route path="company-drivers" element={<CorporateAdminDriversPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

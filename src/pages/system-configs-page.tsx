@@ -597,7 +597,7 @@ export default function SystemConfigsPage() {
         </div>
       </div>
 
-      {/* <div className="mb-4 rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-xs text-slate-600 shadow-sm">
+      {/* <div className="mb-4 rounded-2xl border border-slate-200 bg-white/80 px-4 py-2 text-xs text-slate-600 shadow-sm">
         AdminHub notifications are always sent after a successful confirmation. Email is optional and defaults to off.
       </div> */}
 
@@ -667,7 +667,7 @@ export default function SystemConfigsPage() {
                 />
                 <span>Send confirmation email</span>
               </label> */}
-              <span className="px-3 py-1 text-xs font-bold text-gray-700">Pending Changes: {pendingTotal}</span>
+              <span className="px-2 py-0.5 text-xs font-bold text-gray-700">Pending Changes: {pendingTotal}</span>
               <button
                 type="button"
                 onClick={confirmPendingChanges}
@@ -812,19 +812,19 @@ export default function SystemConfigsPage() {
                         const catalogueEntry = catalogueByKey.get(config.key);
                         return (
                         <tr key={config.id} className="hover:bg-muted/40">
-                          <td className="px-4 py-3 text-xs text-foreground">
+                          <td className="px-4 py-2 text-xs text-foreground">
                             <div className="font-semibold text-sm">{config.label ?? catalogueEntry?.label ?? config.key}</div>
                             <div className="whitespace-nowrap text-xs text-muted-foreground">{config.key}</div>
                           </td>
-                          <td className="px-4 py-3 text-xs text-muted-foreground">
+                          <td className="px-4 py-2 text-xs text-muted-foreground">
                             <div>{config.value}</div>
                             {!config.isActive && config.effectiveValue ? (
                               <div className="mt-1 whitespace-nowrap text-[11px] font-medium text-blue-700">Effective: {config.effectiveValue}</div>
                             ) : null}
                           </td>
-                          <td className="px-4 py-3 whitespace-normal text-xs text-muted-foreground">{config.description}</td>
+                          <td className="px-4 py-2 whitespace-normal text-xs text-muted-foreground">{config.description}</td>
                           {/* Status pill */}
-                          <td className="px-4 py-3 whitespace-nowrap text-xs">
+                          <td className="px-4 py-2 whitespace-nowrap text-xs">
                             <div className="flex items-center gap-2">
                               <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${config.isActive ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
                                 {config.isActive ? 'Database override' : `${config.effectiveSource ?? 'environment'} fallback`}
@@ -836,7 +836,7 @@ export default function SystemConfigsPage() {
                               ) : null}
                             </div>
                           </td>
-                          <td className="sticky-actions-cell whitespace-nowrap px-4 py-3 text-right text-xs font-semibold">
+                          <td className="sticky-actions-cell whitespace-nowrap px-4 py-2 text-right text-xs font-semibold">
                             <RowActionsMenu
                               items={[
                                 {
@@ -892,7 +892,7 @@ export default function SystemConfigsPage() {
             </button>
 
             <div className="flex items-center gap-2">
-              <span className="px-3 py-1 text-xs font-bold text-gray-700">Pending Changes: {pendingTotal}</span>
+              <span className="px-2 py-0.5 text-xs font-bold text-gray-700">Pending Changes: {pendingTotal}</span>
               <button
                 type="button"
                 onClick={confirmPendingChanges}
@@ -1001,7 +1001,7 @@ export default function SystemConfigsPage() {
             ) : (
               <div className="divide-y divide-border bg-white dark:bg-slate-950">
                 {paymentProviders.map((provider) => (
-                  <div key={provider.code} className="flex items-center justify-between gap-4 px-4 py-3">
+                  <div key={provider.code} className="flex items-center justify-between gap-4 px-4 py-2">
                     <div className="min-w-0">
                       <div className="truncate font-semibold text-sm text-gray-900">{provider.name}</div>
                       <div className="text-xs text-gray-500">code: {provider.code} • prefix: {provider.phonePrefix} • operator: {provider.operatorId}</div>

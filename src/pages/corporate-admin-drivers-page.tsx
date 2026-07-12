@@ -14,6 +14,8 @@ import {
   StandardTableHead,
   TableSurface,
 } from '../components';
+import { formatDate } from '../utils/formatters';
+import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 
 export default function CorporateAdminDriversPage() {
   const [page, setPage] = useState(1);
@@ -21,15 +23,16 @@ export default function CorporateAdminDriversPage() {
 
   // Fetch company dashboard stats
   const { data: dashboard } = useQuery({
-    queryKey: ['corporateAdminDashboard'],
+    queryKey: adminQueryKeys.corporateAdmin.profile,
     queryFn: getCorporateAdminDashboard,
+    staleTime: adminPollingTiers.slow,
   });
 
   // Fetch drivers list
   const { data: driversData, isLoading, error } = useQuery({
-    queryKey: ['corporateAdminDrivers', page, pageSize],
+    queryKey: adminQueryKeys.corporateAdmin.drivers({ page, pageSize }),
     queryFn: () => getCorporateAdminDrivers(page, pageSize),
-    refetchInterval: 30000,
+    staleTime: adminPollingTiers.standard,
   });
 
   if (error) {
@@ -77,9 +80,10 @@ export default function CorporateAdminDriversPage() {
               <StandardTableHead>
                 <tr className="border-b border-border">
                   <StandardHeadCell>Driver Name</StandardHeadCell>
-                  <StandardHeadCell>License Number</StandardHeadCell>
                   <StandardHeadCell className="text-center">Rating</StandardHeadCell>
-                  <StandardHeadCell className="text-right">Rides for Company</StandardHeadCell>
+                  <StandardHeadCell className="text-right">Completed</StandardHeadCell>
+                  <StandardHeadCell className="text-right">Completion</StandardHeadCell>
+                  <StandardHeadCell>Last company trip</StandardHeadCell>
                   <StandardHeadCell>Vehicle Details</StandardHeadCell>
                   <StandardHeadCell>License Plate</StandardHeadCell>
                 </tr>
@@ -87,29 +91,28 @@ export default function CorporateAdminDriversPage() {
               <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                 {drivers.map((driver) => (
                   <tr key={driver.driverId} className="hover:bg-muted/40 transition-colors">
-                    <td className="px-4 py-3 text-sm">
+                    <td className="px-4 py-2 text-sm">
                       <div className="font-semibold text-gray-900 dark:text-white">
                         {driver.fullName}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-500 font-mono">
-                      {driver.licenseNumber || '—'}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-center">
+                    <td className="px-4 py-2 text-sm text-center">
                       <div className="inline-flex items-center gap-1 font-medium text-amber-600 dark:text-amber-500">
                         <span>{Number(driver.rating).toFixed(1)}</span>
                         <StarRateRoundedIcon sx={{ fontSize: 16 }} />
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-sm text-right font-bold text-gray-900 dark:text-white">
-                      {driver.tripsForCompany.toLocaleString()}
+                    <td className="px-4 py-2 text-sm text-right font-bold text-gray-900 dark:text-white">
+                      {driver.completedTripsForCompany.toLocaleString()}
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-900 dark:text-white">
+                    <td className="px-4 py-2 text-sm text-right font-medium text-gray-900 dark:text-white">{driver.completionRate.toFixed(1)}%</td>
+                    <td className="px-4 py-2 text-sm text-gray-500">{formatDate(driver.lastCorporateTripAt, { mode: 'date' })}</td>
+                    <td className="px-4 py-2 text-sm text-gray-900 dark:text-white">
                       {driver.vehicleMake && driver.vehicleModel
                         ? `${driver.vehicleMake} ${driver.vehicleModel}`
                         : '—'}
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-500 font-mono">
+                    <td className="px-4 py-2 text-sm text-gray-500 font-mono">
                       {driver.vehicleLicensePlate || '—'}
                     </td>
                   </tr>

@@ -419,7 +419,7 @@ export default function DriversPage() {
                       <td className="px-4 py-2">
                         {(() => {
                           const position = driverFinancialPosition(driver);
-                          return <span className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${position.className}`}>{position.label}</span>;
+                          return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${position.className}`}>{position.label}</span>;
                         })()}
                       </td>
                       {/* Vehicle count */}

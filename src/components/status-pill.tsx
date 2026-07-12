@@ -1,0 +1,51 @@
+import type { ReactNode } from 'react';
+
+export type StatusPillTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'brand';
+
+const statusToneMap: Record<string, StatusPillTone> = {
+  active: 'success',
+  approved: 'success',
+  completed: 'success',
+  eligible: 'success',
+  linked: 'success',
+  paid: 'success',
+  success: 'success',
+  verified: 'success',
+  accepted: 'info',
+  assigned: 'info',
+  driver_arrived: 'info',
+  driver_en_route: 'info',
+  in_progress: 'info',
+  on_trip: 'info',
+  cancelled: 'danger',
+  expired: 'danger',
+  failed: 'danger',
+  inactive: 'danger',
+  rejected: 'danger',
+  suspended: 'danger',
+  expiring_soon: 'warning',
+  pending: 'warning',
+  pending_approval: 'warning',
+  requested: 'warning',
+  unlinked: 'warning',
+};
+
+export function getStatusPillTone(status: string | null | undefined): StatusPillTone {
+  return statusToneMap[status?.trim().toLowerCase() ?? ''] ?? 'neutral';
+}
+
+export function StatusPill({
+  children,
+  status,
+  tone,
+  className,
+}: {
+  children: ReactNode;
+  status?: string | null;
+  tone?: StatusPillTone;
+  className?: string;
+}) {
+  const resolvedTone = tone ?? getStatusPillTone(status);
+
+  return <span className={['inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', 'status-pill', `status-pill-${resolvedTone}`, className].filter(Boolean).join(' ')}>{children}</span>;
+}
