@@ -404,9 +404,9 @@ export default function RidesActivityPage() {
             <StandardTable>
               <StandardTableHead>
                 <tr className="border-b border-border">
-                  <StandardHeadCell className="w-[170px]">Rider</StandardHeadCell>
-                  <StandardHeadCell className="w-[170px]">Driver</StandardHeadCell>
-                  <StandardHeadCell className="w-[120px]">Status</StandardHeadCell>
+                  <StandardHeadCell className="w-[150px]">Rider</StandardHeadCell>
+                  <StandardHeadCell className="w-[150px]">Driver</StandardHeadCell>
+                  <StandardHeadCell className="w-[160px]">Status</StandardHeadCell>
                   <StandardHeadCell className="w-[160px]">Ordered At</StandardHeadCell>
                   <StandardHeadCell className="w-[160px]">Accepted At</StandardHeadCell>
                   <StandardHeadCell className="w-[130px]">Ride Type</StandardHeadCell>

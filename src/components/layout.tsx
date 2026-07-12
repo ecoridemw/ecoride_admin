@@ -111,9 +111,11 @@ export default function Layout() {
 
   // Group expansion states
   const [criticalActionsExpanded, setCriticalActionsExpanded] = useState(true);
-  const [userCentreExpanded, setUserCentreExpanded] = useState(true);
+  const [userCentreExpanded, setUserCentreExpanded] = useState(false);
   const [financesExpanded, setFinancesExpanded] = useState(true);
   const [ridesActivityExpanded, setRidesActivityExpanded] = useState(true);
+  const [servicesExpanded, setServicesExpanded] = useState(false);
+  const [controlCentreExpanded, setControlCentreExpanded] = useState(false);
 
   const { data: pendingApprovalsCountData } = useQuery({
     queryKey: adminQueryKeys.shell.pendingApprovals,
@@ -549,39 +551,66 @@ export default function Layout() {
                 )}
               </div>
 
-              <SidebarNavLink to="/promotions" collapsed={sidebarCollapsed} badge={activePromotions} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(LocalOfferOutlinedIcon)}
-                {!sidebarCollapsed && <span>Promotions</span>}
-              </SidebarNavLink>
+              {/* Accordion: Services */}
+              <div className="space-y-1">
+                <button
+                  onClick={() => setServicesExpanded(!servicesExpanded)}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                >
+                  <span>Services</span>
+                  {servicesExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
+                </button>
+                {servicesExpanded && (
+                  <div className="space-y-1">
+                    <SidebarNavLink to="/promotions" collapsed={sidebarCollapsed} badge={activePromotions} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(LocalOfferOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Promotions</span>}
+                    </SidebarNavLink>
+                    <SidebarNavLink to="/fleets" collapsed={sidebarCollapsed} badge={activeFleets} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(CommuteOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Fleets</span>}
+                    </SidebarNavLink>
+                    <SidebarNavLink to="/corporate" collapsed={sidebarCollapsed} badge={totalCompanies} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(BusinessOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Corporate</span>}
+                    </SidebarNavLink>
+                  </div>
+                )}
+              </div>
 
-              <SidebarNavLink to="/fleets" collapsed={sidebarCollapsed} badge={activeFleets} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(CommuteOutlinedIcon)}
-                {!sidebarCollapsed && <span>Fleets</span>}
-              </SidebarNavLink>
-
-              <SidebarNavLink to="/corporate" collapsed={sidebarCollapsed} badge={totalCompanies} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(BusinessOutlinedIcon)}
-                {!sidebarCollapsed && <span>Corporate</span>}
-              </SidebarNavLink>
-
-              {isSuperAdmin && (
-                <SidebarNavLink to="/super-admin" collapsed={sidebarCollapsed} activeOverride={superAdminNavActive} onClick={() => setMobileMenuOpen(false)}>
-                  {renderNavIcon(ShieldOutlinedIcon)}
-                  {!sidebarCollapsed && <span>Super Admin</span>}
-                </SidebarNavLink>
-              )}
-
-              {isAdminTier && (
-                <>
-                  <SidebarNavLink to="/system-configs" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                    {renderNavIcon(SettingsSuggestOutlinedIcon)}
-                    {!sidebarCollapsed && <span>System Configs</span>}
-                  </SidebarNavLink>
-                  <SidebarNavLink to="/messages" collapsed={sidebarCollapsed} badge={unifiedUnreadCount} onClick={() => setMobileMenuOpen(false)}>
-                    {renderNavIcon(MailOutlineOutlinedIcon)}
-                    {!sidebarCollapsed && <span>Messages</span>}
-                  </SidebarNavLink>
-                </>
+              {/* Accordion: Control Centre */}
+              {(isSuperAdmin || isAdminTier) && (
+                <div className="space-y-1">
+                  <button
+                    onClick={() => setControlCentreExpanded(!controlCentreExpanded)}
+                    className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                  >
+                    <span>Control Centre</span>
+                    {controlCentreExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
+                  </button>
+                  {controlCentreExpanded && (
+                    <div className="space-y-1">
+                      {isSuperAdmin && (
+                        <SidebarNavLink to="/super-admin" collapsed={sidebarCollapsed} activeOverride={superAdminNavActive} onClick={() => setMobileMenuOpen(false)}>
+                          {renderNavIcon(ShieldOutlinedIcon)}
+                          {!sidebarCollapsed && <span>Super Admin</span>}
+                        </SidebarNavLink>
+                      )}
+                      {isAdminTier && (
+                        <>
+                          <SidebarNavLink to="/system-configs" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                            {renderNavIcon(SettingsSuggestOutlinedIcon)}
+                            {!sidebarCollapsed && <span>System Configs</span>}
+                          </SidebarNavLink>
+                          <SidebarNavLink to="/messages" collapsed={sidebarCollapsed} badge={unifiedUnreadCount} onClick={() => setMobileMenuOpen(false)}>
+                            {renderNavIcon(MailOutlineOutlinedIcon)}
+                            {!sidebarCollapsed && <span>Messages</span>}
+                          </SidebarNavLink>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
             </>
           )}
