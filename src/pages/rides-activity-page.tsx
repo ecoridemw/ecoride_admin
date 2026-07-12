@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
 // import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
@@ -241,9 +241,11 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
 }
 
 export default function RidesActivityPage() {
+  const [searchParams] = useSearchParams();
+  const scope = searchParams.get('scope') || 'normal'; // normal or corporate
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [status, setStatus] = useState<RideStatusFilter>('completed');
+  const [pageSize, setPageSize] = useState(100);
+  const [status, setStatus] = useState<RideStatusFilter>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [dateRange, setDateRange] = useState(getInitialDateRange);
   const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
@@ -253,7 +255,7 @@ export default function RidesActivityPage() {
   const toUtc = useMemo(() => toIsoFromDatetimeLocal(dateRange.end), [dateRange.end]);
 
   const query = useQuery({
-    queryKey: ['adminRidesActivity', page, pageSize, status, fromUtc, toUtc],
+    queryKey: ['adminRidesActivity', page, pageSize, status, fromUtc, toUtc, scope],
     queryFn: () =>
       getLiveRides({
         page,
@@ -266,9 +268,17 @@ export default function RidesActivityPage() {
     refetchInterval: adminPollingTiers.standard,
   });
 
-  const rides = query.data?.rides ?? [];
-  const totalCount = query.data?.totalCount ?? 0;
-  const totalPages = query.data?.totalPages ?? 1;
+  const allFetchedRides = query.data?.rides ?? [];
+  const rides = useMemo(() => {
+    if (scope === 'corporate') {
+      return allFetchedRides.filter(r => !!r.corporateUserId);
+    } else {
+      return allFetchedRides.filter(r => !r.corporateUserId);
+    }
+  }, [allFetchedRides, scope]);
+
+  const totalCount = query.data?.totalCount ?? rides.length;
+  const totalPages = query.data?.totalPages ?? (Math.ceil(totalCount / pageSize) || 1);
   const totalSpend = useMemo(() => rides.reduce((sum, ride) => sum + (ride.fare ?? 0), 0), [rides]);
   const inProgressCount = useMemo(() => rides.filter((ride) => ride.status?.toLowerCase() === 'in_progress').length, [rides]);
   const completedCount = useMemo(() => rides.filter((ride) => ride.status?.toLowerCase() === 'completed').length, [rides]);
@@ -297,15 +307,15 @@ export default function RidesActivityPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Rides Activity"
+        title={scope === 'corporate' ? 'Corporate Rides' : 'Normal & Fast Rides'}
         subtitle={`Monitoring window: ${new Date(dateRange.start).toLocaleDateString()} - ${new Date(dateRange.end).toLocaleDateString()}`}
       />
 
       <MetricsGrid>
-        <MetricCard icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />} label="Total Rides" value={totalCount.toLocaleString()} note="matching active filters" />
-        <MetricCard icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />} label="Page Spend" value={formatMK(totalSpend)} note="fare total for visible rows" />
-        <MetricCard icon={<TimeToLeaveOutlinedIcon sx={{ fontSize: 16 }} />} label="In Progress" value={inProgressCount.toLocaleString()} note="currently ongoing rides" />
-        <MetricCard icon={<TaskAltOutlinedIcon sx={{ fontSize: 16 }} />} label="Completed" value={completedCount.toLocaleString()} note="finished rides in page" />
+        <MetricCard icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />} label="Total Rides" value={totalCount.toLocaleString()} note="across all pages matching filters" />
+        <MetricCard icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />} label="Total Spend" value={formatMK(totalSpend)} note="fare total for loaded rides" />
+        <MetricCard icon={<TimeToLeaveOutlinedIcon sx={{ fontSize: 16 }} />} label="In Progress" value={inProgressCount.toLocaleString()} note="ongoing rides in current batch" />
+        <MetricCard icon={<TaskAltOutlinedIcon sx={{ fontSize: 16 }} />} label="Completed" value={completedCount.toLocaleString()} note="completed rides in current batch" />
       </MetricsGrid>
 
       <DataCard>

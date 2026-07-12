@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type ElementType } from 'react';
+import { useState, useMemo, type ReactNode, type ElementType } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
 import { useSignalR, type AdminNotification } from '../context/signal-r-context';
@@ -10,6 +10,17 @@ import {
   getPendingCorporateRequestsCount,
   getPendingDocumentsCount,
   getPendingVehicleRequestsCount,
+  getDrivers,
+  getRiders,
+  getAdminTransactions,
+  getCriticalityCases,
+  getPromotions,
+  getFleets,
+  getCompanies,
+  getLiveRides,
+  getFinanceOverview,
+  getDriverFinancialPositions,
+  getDriverDisbursements,
 } from '../api';
 import { getPrimaryAdminRole, hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
@@ -33,6 +44,8 @@ import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import KeyboardDoubleArrowLeftOutlinedIcon from '@mui/icons-material/KeyboardDoubleArrowLeftOutlined';
 import KeyboardDoubleArrowRightOutlinedIcon from '@mui/icons-material/KeyboardDoubleArrowRightOutlined';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { 
   EcorideMenuIcon,
   EcorideNotificationsActiveIcon, EcorideCloseIcon
@@ -51,18 +64,25 @@ import {
 
 type NavIcon = ElementType<{ className?: string; sx?: { fontSize?: number | string } }>;
 
-interface NavItem {
-  to: string;
-  label: string;
-  icon: NavIcon;
-  end?: boolean;
-  badge?: number;
-  activeOverride?: boolean;
-}
-
 function renderNavIcon(icon: NavIcon) {
   const Icon = icon;
   return <Icon sx={{ fontSize: 16 }} className="flex-shrink-0 justify-center items-center" />;
+}
+
+function formatCompactRevenue(value: number) {
+  const amount = Math.max(0, value);
+
+  if (amount >= 1_000_000) {
+    const millions = amount / 1_000_000;
+    return `${millions >= 100 ? millions.toFixed(0) : millions.toFixed(1).replace(/\.0$/, '')}M`;
+  }
+
+  if (amount >= 1_000) {
+    const thousands = amount / 1_000;
+    return `${thousands >= 100 ? thousands.toFixed(0) : thousands.toFixed(1).replace(/\.0$/, '')}K`;
+  }
+
+  return amount.toLocaleString('en-US', { maximumFractionDigits: 0 });
 }
 
 export default function Layout() {
@@ -88,6 +108,12 @@ export default function Layout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
+
+  // Group expansion states
+  const [criticalActionsExpanded, setCriticalActionsExpanded] = useState(true);
+  const [userCentreExpanded, setUserCentreExpanded] = useState(true);
+  const [financesExpanded, setFinancesExpanded] = useState(true);
+  const [ridesActivityExpanded, setRidesActivityExpanded] = useState(true);
 
   const { data: pendingApprovalsCountData } = useQuery({
     queryKey: adminQueryKeys.shell.pendingApprovals,
@@ -136,6 +162,100 @@ export default function Layout() {
     enabled: showOperationalBadges,
   });
 
+  // Additional Queries for counts requested by the user
+  const { data: driversCountData } = useQuery({
+    queryKey: ['adminCountDrivers'],
+    queryFn: () => getDrivers({ pageSize: 1 }),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  const { data: ridersCountData } = useQuery({
+    queryKey: ['adminCountRiders'],
+    queryFn: () => getRiders({ pageSize: 1 }),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  const { data: transactionsCountData } = useQuery({
+    queryKey: ['adminCountTransactions'],
+    queryFn: () => getAdminTransactions({ pageSize: 1 }),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  const { data: criticalityCountData } = useQuery({
+    queryKey: ['adminCountCriticality'],
+    queryFn: () => getCriticalityCases({ pageSize: 100 }),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  const { data: promotionsCountData } = useQuery({
+    queryKey: ['adminCountPromotions'],
+    queryFn: () => getPromotions(true),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  const { data: fleetsCountData } = useQuery({
+    queryKey: ['adminCountFleets'],
+    queryFn: () => getFleets(),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  const { data: companiesCountData } = useQuery({
+    queryKey: ['adminCountCompanies'],
+    queryFn: () => getCompanies(),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  const { data: ridesCountData } = useQuery({
+    queryKey: ['adminCountRidesTotal'],
+    queryFn: () => getLiveRides({ pageSize: 1, liveOnly: false }),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  // Separate sub-queries for normal and corporate rides totals
+  const { data: normalRidesData } = useQuery({
+    queryKey: ['adminCountNormalRides'],
+    queryFn: () => getLiveRides({ pageSize: 100, liveOnly: false }),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  // Queries for Total Revenue and Owed/Owing/Needs Attention Driver counts
+  const { data: financeOverviewData } = useQuery({
+    queryKey: ['adminFinanceOverviewSummary'],
+    queryFn: () => getFinanceOverview(),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  const { data: driverPositionsOwedData } = useQuery({
+    queryKey: ['driverFinancialPositionsCount', 'owed'],
+    queryFn: () => getDriverFinancialPositions({ position: 'owed', page: 1, pageSize: 1 }),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  const { data: driverPositionsOwingData } = useQuery({
+    queryKey: ['driverFinancialPositionsCount', 'owing'],
+    queryFn: () => getDriverFinancialPositions({ position: 'owing', page: 1, pageSize: 1 }),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  const { data: disbursementsRequiresReviewData } = useQuery({
+    queryKey: ['driverDisbursementsCount', 'requires_review'],
+    queryFn: () => getDriverDisbursements({ status: 'requires_review', pageSize: 1 }),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
   // Derived state
   const pendingVehicleRequestCount = pendingVehicleRequestsCountData?.count ?? 0;
   const pendingApprovalCount =
@@ -146,6 +266,32 @@ export default function Layout() {
   const unreadMessageCount = unreadMessageCountData?.count ?? 0;
   const weeklyCalendarEventCount = upcomingCalendarCountData?.count ?? 0;
   const unifiedUnreadCount = Math.max(unreadMessageCount, unreadCount);
+
+  // Compute normal vs corporate rides counts
+  const normalRidesCount = useMemo(() => {
+    if (!normalRidesData?.rides) return 0;
+    return normalRidesData.rides.filter(r => !r.corporateUserId).length;
+  }, [normalRidesData]);
+
+  const corporateRidesCount = useMemo(() => {
+    if (!normalRidesData?.rides) return 0;
+    return normalRidesData.rides.filter(r => !!r.corporateUserId).length;
+  }, [normalRidesData]);
+
+  // Total Revenue value derived from headline metrics
+  const totalRevenue = useMemo(() => {
+    const grossRev = financeOverviewData?.headlineMetrics?.find(m => m.key === 'gross_revenue' || m.key === 'total_revenue' || m.label.toLowerCase().includes('revenue'));
+    return grossRev ? Math.round(grossRev.currentValue) : 0;
+  }, [financeOverviewData]);
+  const totalRevenueLabel = formatCompactRevenue(totalRevenue);
+
+  // Count of owed / owing / needs attention drivers
+  const owedOrOwingDriversCount = useMemo(() => {
+    const owedVal = driverPositionsOwedData?.totalCount ?? 0;
+    const owingVal = driverPositionsOwingData?.totalCount ?? 0;
+    const reviewVal = disbursementsRequiresReviewData?.totalCount ?? 0;
+    return owedVal + owingVal + reviewVal;
+  }, [driverPositionsOwedData, driverPositionsOwingData, disbursementsRequiresReviewData]);
 
   // Keep "View Drivers" active for /drivers and /drivers/:id etc, but NOT for /drivers/new
   const driversNavActive =
@@ -167,102 +313,7 @@ export default function Layout() {
     location.pathname === '/grant-admin' ||
     location.pathname.startsWith('/grant-admin/');
 
-  // Full admin nav items (super_admin and admin)
-  const fullAdminNavItems: NavItem[] = [
-    { to: '/', label: 'Dashboard', icon: DashboardOutlinedIcon, end: true },
-    { to: '/calendar', label: 'Schedules', icon: CalendarTodayOutlinedIcon, badge: weeklyCalendarEventCount },
-    { to: '/pending-approvals', label: 'Pending Approvals', icon: HowToRegOutlinedIcon, badge: pendingApprovalCount },
-    ...(isAdminTier
-      ? [
-          {
-            to: '/finances',
-            label: 'Finances',
-            icon: MonetizationOnOutlinedIcon,
-            end: true,
-          },
-          {
-            to: '/finances/transactions',
-            label: 'All Transactions',
-            icon: ReceiptLongOutlinedIcon,
-          },
-          {
-            to: '/criticality',
-            label: 'Criticality Centre',
-            icon: WarningAmberOutlinedIcon,
-          },
-          {
-            to: '/finances/disbursements',
-            label: 'Disbursements',
-            icon: AccountBalanceWalletOutlinedIcon,
-          },
-          {
-            to: '/rides-activity',
-            label: 'Rides Activity',
-            icon: LocalTaxiOutlinedIcon,
-          },
-          {
-            to: '/promotions',
-            label: 'Promotions',
-            icon: LocalOfferOutlinedIcon,
-          },
-        ]
-      : []),
-    { to: '/drivers/new', label: 'Register Driver', icon: PersonAddAltOutlinedIcon },
-    { to: '/drivers', label: 'View Drivers', icon: GroupOutlinedIcon, activeOverride: driversNavActive },
-    { to: '/riders', label: 'View Riders', icon: GroupOutlinedIcon, activeOverride: ridersNavActive },
-    { to: '/fleets', label: 'Fleets', icon: CommuteOutlinedIcon },
-    { to: '/corporate', label: 'Corporate', icon: BusinessOutlinedIcon },
-    ...(isSuperAdmin
-      ? [
-          {
-            to: '/super-admin',
-            label: 'Super Admin',
-            icon: ShieldOutlinedIcon,
-            activeOverride: superAdminNavActive,
-          },
-        ]
-      : []),
-    ...(isAdminTier
-      ? [
-          {
-            to: '/system-configs',
-            label: 'System Configs',
-            icon: SettingsSuggestOutlinedIcon,
-          },
-          {
-            to: '/messages',
-            label: 'Messages',
-            icon: MailOutlineOutlinedIcon,
-            badge: unifiedUnreadCount,
-          },
-        ]
-      : []),
-  ];
-
-  // Corporate admin nav items (restricted view)
-  const corporateAdminNavItems: NavItem[] = [
-    { to: '/', label: 'Dashboard', icon: DashboardOutlinedIcon, end: true },
-    { to: '/company-rides', label: 'Ride History', icon: LocalTaxiOutlinedIcon },
-    { to: '/company-spending', label: 'Departmental Spending', icon: MonetizationOnOutlinedIcon },
-    { to: '/company-employees', label: 'Employees', icon: GroupOutlinedIcon },
-    { to: '/company-drivers', label: 'Our Drivers', icon: BadgeOutlinedIcon },
-    { to: '/messages', label: 'Messages', icon: MailOutlineOutlinedIcon, badge: unifiedUnreadCount },
-  ];
-
-  // Fleet manager nav items (restricted view)
-  const fleetManagerNavItems: NavItem[] = [
-    { to: '/', label: 'Dashboard', icon: DashboardOutlinedIcon, end: true },
-    { to: '/drivers', label: 'Fleet Drivers', icon: GroupOutlinedIcon, activeOverride: driversNavActive },
-    { to: '/pending-approvals?tab=vehicles', label: 'Vehicle Requests', icon: BadgeOutlinedIcon, badge: pendingVehicleRequestCount },
-    { to: '/messages', label: 'Messages', icon: MailOutlineOutlinedIcon, badge: unifiedUnreadCount },
-  ];
-
-  // Select nav items based on role
-  const navItems = isCorporateAdmin 
-    ? corporateAdminNavItems 
-    : isFleetManager 
-      ? fleetManagerNavItems 
-      : fullAdminNavItems;
+  // Navigation items are rendered dynamically using custom lists below.
 
   const handleNotificationSelect = (notification: AdminNotification) => {
     markNotificationRead(notification.id);
@@ -273,6 +324,27 @@ export default function Layout() {
       navigate(target);
     }
   };
+
+  // Derive counts for the sidebar bubbles requested
+  const totalDrivers = driversCountData?.totalCount ?? 0;
+  const totalRiders = ridersCountData?.totalCount ?? 0;
+  const totalTransactions = transactionsCountData?.totalCount ?? 0;
+  const totalCriticality = useMemo(() => {
+    if (!criticalityCountData?.items) return 0;
+    return criticalityCountData.items.filter(item => 
+      !item.assignedTo && !['resolved', 'dismissed'].includes(item.status)
+    ).length;
+  }, [criticalityCountData]);
+  const activePromotions = useMemo(() => {
+    if (!promotionsCountData) return 0;
+    return promotionsCountData.filter(p => p.isActive).length;
+  }, [promotionsCountData]);
+  const activeFleets = useMemo(() => {
+    if (!fleetsCountData) return 0;
+    return fleetsCountData.filter(f => f.isActive).length;
+  }, [fleetsCountData]);
+  const totalCompanies = companiesCountData?.length ?? 0;
+  const totalRidesAllStatuses = ridesCountData?.totalCount ?? 0;
 
   return (
     // Overall container with background and padding
@@ -316,48 +388,206 @@ export default function Layout() {
           </button>
         </div>
 
-        {/* Connection Status */}
-        {/* <div className={`px-6 pb-4 border-b border-white/20 ${sidebarCollapsed ? 'px-6' : ''}`}>
-          <div className="flex items-center gap-2" title={isConnected ? 'Real-time updates active' : 'Connecting...'}>
-            <span className={`${sidebarCollapsed ? 'w-3 h-3' : 'w-4 h-4'} rounded-full shadow-[0_0_0_4px_rgba(255,255,255,0.08)] ${isConnected ? 'bg-[#00FF00]' : 'bg-yellow-500 animate-pulse'}`}></span>
-            {!sidebarCollapsed && (
-              <span className="text-sm font-semibold text-[#00FF00]">{isConnected ? 'Live' : 'Connecting...'}</span>
-            )}
-          </div>
-        </div> */}
-
         {/* Navigation Links */}
         <nav className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain pb-4 space-y-1">
-          {navItems.map((item) => (
-            <SidebarNavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              collapsed={sidebarCollapsed}
-              badge={item.badge}
-              activeOverride={item.activeOverride}
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              {renderNavIcon(item.icon)}
-              {!sidebarCollapsed && (
-                <span className="flex-1 flex items-center justify-between text-sm font-medium">
-                  <span>{item.label}</span>
-                  {item.badge !== undefined && (
-                    <span 
-                      className={`
-                        min-w-[20px] h-5 w-5 flex items-center justify-center rounded-md
-                        text-[10px] font-semibold text-white
-                        ${item.badge > 0 ? 'bg-teal-600' : 'bg-teal-600'}
-                      `}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
-                </span>
+          {isCorporateAdmin ? (
+            <>
+              <SidebarNavLink to="/" end collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(DashboardOutlinedIcon)}
+                {!sidebarCollapsed && <span>Dashboard</span>}
+              </SidebarNavLink>
+              <SidebarNavLink to="/company-rides" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(LocalTaxiOutlinedIcon)}
+                {!sidebarCollapsed && <span>Ride History</span>}
+              </SidebarNavLink>
+              <SidebarNavLink to="/company-spending" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(MonetizationOnOutlinedIcon)}
+                {!sidebarCollapsed && <span>Departmental Spending</span>}
+              </SidebarNavLink>
+              <SidebarNavLink to="/company-employees" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(GroupOutlinedIcon)}
+                {!sidebarCollapsed && <span>Employees</span>}
+              </SidebarNavLink>
+              <SidebarNavLink to="/company-drivers" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(BadgeOutlinedIcon)}
+                {!sidebarCollapsed && <span>Our Drivers</span>}
+              </SidebarNavLink>
+              <SidebarNavLink to="/messages" collapsed={sidebarCollapsed} badge={unifiedUnreadCount} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(MailOutlineOutlinedIcon)}
+                {!sidebarCollapsed && <span>Messages</span>}
+              </SidebarNavLink>
+            </>
+          ) : isFleetManager ? (
+            <>
+              <SidebarNavLink to="/" end collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(DashboardOutlinedIcon)}
+                {!sidebarCollapsed && <span>Dashboard</span>}
+              </SidebarNavLink>
+              <SidebarNavLink to="/drivers" collapsed={sidebarCollapsed} activeOverride={driversNavActive} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(GroupOutlinedIcon)}
+                {!sidebarCollapsed && <span>Fleet Drivers</span>}
+              </SidebarNavLink>
+              <SidebarNavLink to="/pending-approvals?tab=vehicles" collapsed={sidebarCollapsed} badge={pendingVehicleRequestCount} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(BadgeOutlinedIcon)}
+                {!sidebarCollapsed && <span>Vehicle Requests</span>}
+              </SidebarNavLink>
+              <SidebarNavLink to="/messages" collapsed={sidebarCollapsed} badge={unifiedUnreadCount} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(MailOutlineOutlinedIcon)}
+                {!sidebarCollapsed && <span>Messages</span>}
+              </SidebarNavLink>
+            </>
+          ) : (
+            <>
+              {/* Standard full admin nav */}
+              <SidebarNavLink to="/" end collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(DashboardOutlinedIcon)}
+                {!sidebarCollapsed && <span>Dashboard</span>}
+              </SidebarNavLink>
+
+              <SidebarNavLink to="/calendar" collapsed={sidebarCollapsed} badge={weeklyCalendarEventCount} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(CalendarTodayOutlinedIcon)}
+                {!sidebarCollapsed && <span>Schedules</span>}
+              </SidebarNavLink>
+
+              {/* Accordion: Critical Actions */}
+              <div className="space-y-1">
+                <button
+                  onClick={() => setCriticalActionsExpanded(!criticalActionsExpanded)}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                >
+                  <span>Critical Actions</span>
+                  {criticalActionsExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
+                </button>
+                {criticalActionsExpanded && (
+                  <div className="space-y-1">
+                    <SidebarNavLink to="/pending-approvals" collapsed={sidebarCollapsed} badge={pendingApprovalCount} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(HowToRegOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Pending Approvals</span>}
+                    </SidebarNavLink>
+                    <SidebarNavLink to="/criticality" collapsed={sidebarCollapsed} badge={totalCriticality} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(WarningAmberOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Criticality Centre</span>}
+                    </SidebarNavLink>
+                  </div>
+                )}
+              </div>
+
+              {/* Accordion: User Centre */}
+              <div className="space-y-1">
+                <button
+                  onClick={() => setUserCentreExpanded(!userCentreExpanded)}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                >
+                  <span>User Centre</span>
+                  {userCentreExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
+                </button>
+                {userCentreExpanded && (
+                  <div className="space-y-1">
+                    <SidebarNavLink to="/drivers" collapsed={sidebarCollapsed} badge={totalDrivers} activeOverride={driversNavActive} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(GroupOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Drivers</span>}
+                    </SidebarNavLink>
+                    <SidebarNavLink to="/riders" collapsed={sidebarCollapsed} badge={totalRiders} activeOverride={ridersNavActive} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(GroupOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Riders</span>}
+                    </SidebarNavLink>
+                    <SidebarNavLink to="/drivers/new" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(PersonAddAltOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Register Driver</span>}
+                    </SidebarNavLink>
+                  </div>
+                )}
+              </div>
+
+              {/* Accordion: Finances */}
+              <div className="space-y-1">
+                <button
+                  onClick={() => setFinancesExpanded(!financesExpanded)}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                >
+                  <span>Finances</span>
+                  {financesExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
+                </button>
+                {financesExpanded && (
+                  <div className="space-y-1">
+                    <SidebarNavLink to="/finances" end collapsed={sidebarCollapsed} badge={totalRevenueLabel} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(MonetizationOnOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Summary</span>}
+                    </SidebarNavLink>
+                    <SidebarNavLink to="/finances/transactions" collapsed={sidebarCollapsed} badge={totalTransactions} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(ReceiptLongOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Transactions</span>}
+                    </SidebarNavLink>
+                    <SidebarNavLink to="/finances/disbursements" collapsed={sidebarCollapsed} badge={owedOrOwingDriversCount} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(AccountBalanceWalletOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Driver Disbursements</span>}
+                    </SidebarNavLink>
+                  </div>
+                )}
+              </div>
+
+              {/* Accordion: Rides Activity right below Critical Actions, User Centre, and Finances */}
+              <div className="space-y-1">
+                <button
+                  onClick={() => setRidesActivityExpanded(!ridesActivityExpanded)}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                >
+                  <span>Rides Activity ({totalRidesAllStatuses})</span>
+                  {ridesActivityExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
+                </button>
+                {ridesActivityExpanded && (
+                  <div className="space-y-1">
+                    <SidebarNavLink to="/rides-activity?scope=normal" collapsed={sidebarCollapsed} badge={normalRidesCount} activeOverride={location.pathname === '/rides-activity' && (location.search.includes('scope=normal') || !location.search.includes('scope=corporate'))} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(LocalTaxiOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Normal & Fast Rides</span>}
+                    </SidebarNavLink>
+                    <SidebarNavLink to="/rides-activity?scope=corporate" collapsed={sidebarCollapsed} badge={corporateRidesCount} activeOverride={location.pathname === '/rides-activity' && location.search.includes('scope=corporate')} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(LocalTaxiOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Corporate Rides</span>}
+                    </SidebarNavLink>
+                  </div>
+                )}
+              </div>
+
+              <SidebarNavLink to="/promotions" collapsed={sidebarCollapsed} badge={activePromotions} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(LocalOfferOutlinedIcon)}
+                {!sidebarCollapsed && <span>Promotions</span>}
+              </SidebarNavLink>
+
+              <SidebarNavLink to="/fleets" collapsed={sidebarCollapsed} badge={activeFleets} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(CommuteOutlinedIcon)}
+                {!sidebarCollapsed && <span>Fleets</span>}
+              </SidebarNavLink>
+
+              <SidebarNavLink to="/corporate" collapsed={sidebarCollapsed} badge={totalCompanies} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(BusinessOutlinedIcon)}
+                {!sidebarCollapsed && <span>Corporate</span>}
+              </SidebarNavLink>
+
+              {isSuperAdmin && (
+                <SidebarNavLink to="/super-admin" collapsed={sidebarCollapsed} activeOverride={superAdminNavActive} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(ShieldOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Super Admin</span>}
+                </SidebarNavLink>
               )}
-            </SidebarNavLink>
-          ))}
+
+              {isAdminTier && (
+                <>
+                  <SidebarNavLink to="/system-configs" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                    {renderNavIcon(SettingsSuggestOutlinedIcon)}
+                    {!sidebarCollapsed && <span>System Configs</span>}
+                  </SidebarNavLink>
+                  <SidebarNavLink to="/messages" collapsed={sidebarCollapsed} badge={unifiedUnreadCount} onClick={() => setMobileMenuOpen(false)}>
+                    {renderNavIcon(MailOutlineOutlinedIcon)}
+                    {!sidebarCollapsed && <span>Messages</span>}
+                  </SidebarNavLink>
+                </>
+              )}
+            </>
+          )}
         </nav>
+
+
 
         {/* User Section at bottom */}
         <div className={`shrink-0 p-3 ${sidebarCollapsed ? 'p-2' : ''}`}>
@@ -572,7 +802,7 @@ function SidebarNavLink({
   end?: boolean;
   children: ReactNode;
   collapsed: boolean;
-  badge?: number;
+  badge?: number | string;
   activeOverride?: boolean;
   onClick?: () => void;
 }) {
@@ -595,10 +825,16 @@ function SidebarNavLink({
       }}
     >
       {children}
-      {collapsed && badge !== undefined && badge > 0 ? (
-        <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1 text-[10px] font-semibold text-white">
-          {badge > 99 ? '99+' : badge}
-        </span>
+      {badge !== undefined && badge !== 0 ? (
+        collapsed ? (
+          <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1 text-[10px] font-semibold text-white">
+            {typeof badge === 'number' && badge > 99 ? '99+' : badge}
+          </span>
+        ) : (
+          <span className="ml-auto inline-flex min-h-5 min-w-[20px] px-1.5 items-center justify-center rounded-md bg-teal-600 text-[10px] font-semibold text-white">
+            {typeof badge === 'number' && badge > 99 ? '99+' : badge}
+          </span>
+        )
       ) : null}
     </NavLink>
   );

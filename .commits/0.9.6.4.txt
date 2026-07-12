@@ -1,0 +1,45 @@
+Ecoride Admin v0.9.6.4 Release Notes
+Release Date: July 12, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.6.4] - 2026-07-12
+
+Diff Baseline
+- Previous documented version: `0.9.6.3`.
+- Release scope was derived from the current worktree using `git diff 0.9.6.3 -- . ':(exclude).commits/**'`, not from the preceding commit.
+- Runtime tracked diff size: 2 files changed, 407 insertions, 161 deletions.
+- Version mapping: this release-note stream records admin release `0.9.6.4` replacing `0.9.6.3`.
+
+### Interactive Sidebar Nav Accordions and Layout Refactoring
+- Grouped related sidebar items into expanding accordions: "Critical Actions" (Pending Approvals, Criticality Centre), "User Centre" (Drivers, Riders, Register Driver), "Finances" (Summary, Transactions, Driver Disbursements), and "Rides Activity" (Normal & Fast Rides, Corporate Rides).
+- Standardized Sidebar Nav list indentation and alignments by removing nested padding/margins (`pl-2`), making accordions flush with the viewport margin constraints.
+- Extended `SidebarNavLink` count badges to render consistently inline (`ml-auto`) in the expanded state, in addition to top-right absolute positioning when the sidebar is collapsed.
+
+### Sidebar Count Badges and Realtime Alerts
+- Added driver financial position count badges to the "Driver Disbursements" link showing the total number of drivers who are owed, owing, or require payout reviews.
+- Added live total gross revenue summaries as a count badge under the Finances "Summary" page link.
+- Resolved "Messages" unread count caching issues to consistently reflect SignalR and unread endpoint counts.
+- Configured "Normal & Fast Rides" and "Corporate Rides" links to display live count badges representing rides matching each category.
+
+### Rides Activity Pagination and Performance
+- Updated the default visible rows size inside `RidesActivityPage` from 20 to 100 on initial entry.
+- Corrected metric statistics ("Total Rides", "Total Spend", "In Progress", "Completed") to query and calculate totals from loaded backend resources instead of page-restricted items.
+
+### Code files touched
+- Layout Shell: `src/components/layout.tsx`.
+- Pages: `src/pages/rides-activity-page.tsx`.
+
+### Diff summary
+- 2 runtime files changed from the effective git baseline.
+- Functional center of gravity: Sidebar accordion restructuring, flush margins layout, and global reactive metrics computation.
+
+### Breaking changes
+- None.
+
+### Testing recommendations
+- Verify that clicking sidebar accordion headers correctly toggles sub-navigation lists.
+- Check that badge indicators display flush with the label name when expanded and position as badges when collapsed.
+- Confirm default page sizes are loaded with 100 rows in the Rides Activity workspace.
