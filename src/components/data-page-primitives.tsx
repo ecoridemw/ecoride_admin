@@ -1,5 +1,5 @@
-import { Children, cloneElement, createContext, isValidElement, useContext, useMemo, useRef, useState } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 
 type SortDirection = 'ascending' | 'descending';
@@ -38,17 +38,29 @@ function compareCellValues(left: string, right: string): number {
   return left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' });
 }
 
+function sortableRowValue(row: ReactNode, column: number): string | null {
+  if (!isValidElement<{ children?: ReactNode }>(row)) return null;
+
+  // Some tables use a row component for touch interactions, while expandable
+  // tables group a primary row and its detail row in a Fragment. Sort the
+  // visible primary row while keeping its wrapper/group intact.
+  const sortableRow = row.type === Fragment
+    ? Children.toArray(row.props.children).find((child) => isValidElement<{ children?: ReactNode }>(child) && child.type === 'tr')
+    : row;
+  if (!isValidElement<{ children?: ReactNode }>(sortableRow)) return null;
+
+  const cells = Children.toArray(sortableRow.props.children);
+  return cells[column] === undefined ? null : textContent(cells[column]);
+}
+
 function sortTableRows(children: ReactNode, column: number, direction: SortDirection): ReactNode {
   const rows = Children.toArray(children);
-  if (!rows.every((row) => isValidElement<{ children?: ReactNode }>(row) && row.type === 'tr')) return children;
+  const sortableRows = rows.map((row, index) => ({ row, index, value: sortableRowValue(row, column) }));
+  if (sortableRows.some(({ value }) => value === null)) return children;
 
-  return rows
-    .map((row, index) => {
-      const cells = Children.toArray((row as ReactElement<{ children?: ReactNode }>).props.children);
-      return { row, index, value: textContent(cells[column]) };
-    })
+  return sortableRows
     .sort((left, right) => {
-      const comparison = compareCellValues(left.value, right.value);
+      const comparison = compareCellValues(left.value!, right.value!);
       return comparison === 0 ? left.index - right.index : direction === 'ascending' ? comparison : -comparison;
     })
     .map(({ row }) => row);
