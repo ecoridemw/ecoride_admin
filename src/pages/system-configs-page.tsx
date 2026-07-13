@@ -811,7 +811,7 @@ export default function SystemConfigsPage() {
                 <TableSurface>
                   <StandardTable>
                     <StandardTableHead>
-                      <tr className="border-b border-border">
+                      <tr>
                         <StandardHeadCell className="w-[300px]">Key</StandardHeadCell>
                         <StandardHeadCell className="w-[120px]">Value</StandardHeadCell>
                         <StandardHeadCell className="w-[360px]">Description</StandardHeadCell>

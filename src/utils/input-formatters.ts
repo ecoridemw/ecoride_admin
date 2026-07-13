@@ -32,7 +32,7 @@ export function toLowerCase(str: string): string {
  * Also handles formatting with spaces
  */
 export function formatPhoneNumber(str: string): string {
-  var raw = str.trim();
+  let raw = str.trim();
 
   // Strip extensions (common in autofill/contact formats).
   const semicolonIndex = raw.indexOf(';');
@@ -45,7 +45,7 @@ export function formatPhoneNumber(str: string): string {
   }
 
   const hasLeadingPlus = raw.startsWith('+');
-  var digits = raw.replace(/[^0-9]/g, '');
+  let digits = raw.replace(/[^0-9]/g, '');
 
   if (digits.length === 0) return '+265';
 

@@ -451,7 +451,7 @@ export default function CorporatePage() {
             <TableSurface>
               <StandardTable>
                 <StandardTableHead>
-                  <tr className="border-b border-border">
+                  <tr>
                     <StandardHeadCell className="w-[270px]">Company</StandardHeadCell>
                     <StandardHeadCell className="w-[100px]">Code</StandardHeadCell>
                     <StandardHeadCell className="w-[140px]">Employees</StandardHeadCell>
@@ -743,7 +743,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                 <TableSurface>
                   <StandardTable>
                     <StandardTableHead>
-                      <tr className="border-b border-border">
+                      <tr>
                         <StandardHeadCell className="w-[240px]">Name</StandardHeadCell>
                         <StandardHeadCell className="w-[240px]">Contact</StandardHeadCell>
                         <StandardHeadCell className="w-[160px]">Department</StandardHeadCell>

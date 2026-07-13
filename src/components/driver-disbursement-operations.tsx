@@ -70,6 +70,15 @@ const operationQueryKeys = {
   payChanguBalance: ['payChanguAccountBalance'] as const,
 };
 
+function statusPill(status: string | null | undefined) {
+  const value = (status ?? '').toLowerCase();
+  if (value === 'completed') return 'badge badge-green';
+  if (value === 'cancelled') return 'badge badge-red';
+  if (value === 'in_progress') return 'badge badge-blue';
+  if (value === 'requested' || value === 'matching' || value === 'accepted') return 'badge badge-yellow';
+  return 'badge badge-gray';
+}
+
 const sourceOptions = [
   { value: 'all', label: 'All sources', description: 'Automated and manually recorded payouts.' },
   { value: 'automated', label: 'Automated', description: 'Provider payouts created by scheduled runs.' },
@@ -666,9 +675,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                             </td>
                             <td className="px-4 py-2 text-sm capitalize text-muted-foreground">{formatStatus(item.methodType)}</td>
                             <td className="px-4 py-2">
-                              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>
-                                {formatStatus(item.status)}
-                              </span>
+                              <span className={statusPill(item.status)}>{formatStatus(item.status)}</span>
                             </td>
                             <td className="truncate px-4 py-2 text-xs text-muted-foreground">{item.reference ?? '—'}</td>
                             <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">{formatMoney(item.amount, item.currency)}</td>

@@ -638,7 +638,7 @@ export default function PromotionsPage() {
             <TableSurface>
               <StandardTable>
                 <StandardTableHead>
-                  <tr className="border-b border-border">
+                  <tr>
                     <StandardHeadCell className="w-[320px]">Promotion</StandardHeadCell>
                     <StandardHeadCell className="w-[150px]">Code</StandardHeadCell>
                   {/* <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">

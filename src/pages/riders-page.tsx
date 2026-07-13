@@ -273,7 +273,7 @@ export default function RidersPage() {
             <TableSurface>
               <StandardTable>
                 <StandardTableHead>
-                  <tr className="border-b border-border">
+                  <tr>
                     <StandardHeadCell className="w-[224px]">Rider</StandardHeadCell>
                     <StandardHeadCell className="w-[100px] text-left">Status</StandardHeadCell>
                     <StandardHeadCell className="w-[100px]">Platform</StandardHeadCell>

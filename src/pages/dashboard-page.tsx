@@ -1051,7 +1051,7 @@ export default function DashboardPage() {
             <TableSurface>
               <StandardTable>
                 <StandardTableHead>
-                  <tr className="border-b border-border">
+                  <tr>
                     <StandardHeadCell className="w-[250px]">Code</StandardHeadCell>
                     <StandardHeadCell className="w-[170px]">Title</StandardHeadCell>
                     <StandardHeadCell className="w-[170px] text-right">Redemptions</StandardHeadCell>

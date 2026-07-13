@@ -1037,7 +1037,7 @@ export default function FinancesPage() {
                   <TableSurface>
                     <StandardTable>
                       <StandardTableHead>
-                        <tr className="border-b border-border">
+                        <tr>
                           <StandardHeadCell className="w-[130px]">Date</StandardHeadCell>
                           <StandardHeadCell className="w-[280px]">Subject</StandardHeadCell>
                           <StandardHeadCell className="w-[150px]">Type</StandardHeadCell>

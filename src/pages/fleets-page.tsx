@@ -352,7 +352,7 @@ export default function FleetsPage() {
             <TableSurface>
               <StandardTable>
                 <StandardTableHead>
-                  <tr className="border-b border-border">
+                  <tr>
                     <StandardHeadCell className="w-[240px]">Fleet</StandardHeadCell>
                     <StandardHeadCell className="w-[180px]">Owner</StandardHeadCell>
                     <StandardHeadCell className="w-[130px]">Vehicles</StandardHeadCell>

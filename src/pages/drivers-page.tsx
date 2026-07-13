@@ -336,7 +336,7 @@ export default function DriversPage() {
             <TableSurface>
               <StandardTable>
                 <StandardTableHead>
-                  <tr className="border-b border-border">
+                  <tr>
                     <StandardHeadCell className="w-[224px]">Driver</StandardHeadCell>
                     <StandardHeadCell className="w-[112px]">License</StandardHeadCell>
                     <StandardHeadCell className="w-[100px] text-left">Status</StandardHeadCell>

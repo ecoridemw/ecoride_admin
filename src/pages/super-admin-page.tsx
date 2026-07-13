@@ -357,7 +357,7 @@ export default function SuperAdminPage() {
               <TableSurface>
                 <StandardTable>
                   <StandardTableHead>
-                    <tr className="border-b border-border">
+                    <tr>
                       <StandardHeadCell className="w-[340px]">Admin User</StandardHeadCell>
                       <StandardHeadCell className="w-[160px]">Tier</StandardHeadCell>
                       <StandardHeadCell className="w-[220px]">Scope</StandardHeadCell>

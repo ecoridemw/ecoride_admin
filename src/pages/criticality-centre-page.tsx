@@ -60,7 +60,7 @@ export default function CriticalityCentrePage() {
       {actionMessage ? <p className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{actionMessage}</p> : null}
       {actionError ? <p className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">{actionErrorMessage || 'The refund could not be submitted.'}</p> : null}
       {!canAct ? <p className="mt-3 text-xs text-blue-700">Financial actions require a super administrator.</p> : null}
-      <h3 className="mt-6 font-semibold">Audit timeline</h3><div className="mt-2 space-y-2">{detail.data.events.map(event => <div key={event.id} className="rounded border border-border p-3 text-sm"><div className="font-medium capitalize">{event.eventType.split('_').join(' ')}</div><div className="text-xs text-muted-foreground">{new Date(event.createdAt).toLocaleString()}</div>{event.note ? <p className="mt-1">{event.note}</p> : null}</div>)}</div>
+      <h3 className="mt-6 font-semibold">Audit timeline</h3><div className="mt-2 space-y-2"><div key="date-recorded" className="rounded border border-border p-3 text-sm"><div className="font-medium capitalize">date recorded</div><div className="text-xs text-muted-foreground">{new Date(detail.data.createdAt).toLocaleString()}</div></div>{detail.data.events.map(event => <div key={event.id} className="rounded border border-border p-3 text-sm"><div className="font-medium capitalize">{event.eventType.split('_').join(' ')}</div><div className="text-xs text-muted-foreground">{new Date(event.createdAt).toLocaleString()}</div>{event.note ? <p className="mt-1">{event.note}</p> : null}</div>)}</div>
     </aside></div> : null}
   </div>;
 }

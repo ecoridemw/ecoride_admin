@@ -403,7 +403,7 @@ export default function RidesActivityPage() {
           <TableSurface>
             <StandardTable>
               <StandardTableHead>
-                <tr className="border-b border-border">
+                <tr>
                   <StandardHeadCell className="w-[150px]">Rider</StandardHeadCell>
                   <StandardHeadCell className="w-[150px]">Driver</StandardHeadCell>
                   <StandardHeadCell className="w-[160px]">Status</StandardHeadCell>
