@@ -51,7 +51,19 @@ const RIDE_TYPE_LABELS: Record<string, string> = {
 
 const pricingRideTypeOptions = Object.entries(RIDE_TYPE_LABELS).map(([value, label]) => ({ value, label }));
 
-function validateConfigValue(dataType: string, value: string): string | null {
+function requiresSuperAdminConfig(key: string, category?: string | null): boolean {
+  return category === 'Disbursements' || key === 'Safety:DistressPhoneNumber';
+}
+
+function validateConfigValue(configKey: string, dataType: string, value: string): string | null {
+  if (configKey === 'Safety:DistressPhoneNumber' && !/^\+[1-9][0-9 ()-]{7,20}$/.test(value)) {
+    return 'Enter the distress number in international format, for example +265 893 236 026.';
+  }
+
+  if (configKey.startsWith('Support:') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    return 'Enter a valid support email address.';
+  }
+
   if (dataType === 'bool' && value !== 'true' && value !== 'false') {
     return 'Boolean values must be either true or false.';
   }
@@ -280,7 +292,7 @@ export default function SystemConfigsPage() {
 
   const configCatalogueOptions = configCatalogue
     .filter((entry) => !configuredKeys.has(entry.key))
-    .filter((entry) => isSuperAdmin || entry.category !== 'Disbursements')
+    .filter((entry) => isSuperAdmin || !requiresSuperAdminConfig(entry.key, entry.category))
     .map((entry) => ({
     value: entry.key,
     label: `${entry.category} · ${entry.label}`,
@@ -352,7 +364,7 @@ export default function SystemConfigsPage() {
       return;
     }
 
-    const validationError = validateConfigValue(configForm.dataType, configForm.value.trim());
+    const validationError = validateConfigValue(configForm.key, configForm.dataType, configForm.value.trim());
     if (validationError) {
       setConfigFormError(validationError);
       return;
@@ -770,7 +782,7 @@ export default function SystemConfigsPage() {
                           label: 'Changelog',
                           onSelect: () => setChangelogTarget({ type: 'config', key: config.key, title: config.key }),
                         },
-                        ...((config.category ?? catalogueEntry?.category) !== 'Disbursements' || isSuperAdmin ? [{
+                        ...(!requiresSuperAdminConfig(config.key, config.category ?? catalogueEntry?.category) || isSuperAdmin ? [{
                           label: 'Edit',
                           onSelect: () => {
                             setEditingConfig(config);
@@ -843,7 +855,7 @@ export default function SystemConfigsPage() {
                                   label: 'Changelog',
                                   onSelect: () => setChangelogTarget({ type: 'config', key: config.key, title: config.key }),
                                 },
-                                ...((config.category ?? catalogueEntry?.category) !== 'Disbursements' || isSuperAdmin ? [{
+                                ...(!requiresSuperAdminConfig(config.key, config.category ?? catalogueEntry?.category) || isSuperAdmin ? [{
                                   label: 'Edit',
                                   onSelect: () => {
                                     setEditingConfig(config);
