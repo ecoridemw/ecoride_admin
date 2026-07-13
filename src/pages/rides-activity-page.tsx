@@ -410,8 +410,8 @@ export default function RidesActivityPage() {
                   <StandardHeadCell className="w-[160px]">Ordered At</StandardHeadCell>
                   <StandardHeadCell className="w-[160px]">Accepted At</StandardHeadCell>
                   <StandardHeadCell className="w-[130px]">Ride Type</StandardHeadCell>
-                  <StandardHeadCell className="w-[120px] text-right">Fare</StandardHeadCell>
-                  <StandardHeadCell className="w-[90px] text-right">ETA</StandardHeadCell>
+                  <StandardHeadCell className="w-[120px]">Fare</StandardHeadCell>
+                  <StandardHeadCell className="w-[90px]">ETA</StandardHeadCell>
                   <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                 </tr>
               </StandardTableHead>
@@ -451,8 +451,8 @@ export default function RidesActivityPage() {
                         <td className="px-4 py-2 text-muted-foreground">{formatDateTime(ride.requestedAt)}</td>
                         <td className="px-4 py-2 text-muted-foreground">{formatDateTime(ride.acceptedAt)}</td>
                         <td className="px-4 py-2 text-muted-foreground">{formatRideType(ride.rideType)}</td>
-                        <td className="px-4 py-2 text-right font-semibold text-foreground">{ride.fare == null ? '—' : formatMK(ride.fare)}</td>
-                        <td className="px-4 py-2 text-right text-muted-foreground">{ride.etaMinutes == null ? '—' : `${ride.etaMinutes}m`}</td>
+                        <td className="px-4 py-2 font-semibold text-foreground">{ride.fare == null ? '—' : formatMK(ride.fare)}</td>
+                        <td className="px-4 py-2 text-muted-foreground">{ride.etaMinutes == null ? '—' : `${ride.etaMinutes}m`}</td>
                         <td className="sticky-actions-cell px-4 py-2 text-right">
                           <RowActionsMenu
                             items={[{

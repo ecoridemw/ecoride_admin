@@ -2,11 +2,25 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { claimCriticalityCase, detectCriticalityCases, getCriticalityCase, getCriticalityCases, refundCriticalityCaseToSource, refundCriticalityCaseToWallet, transitionCriticalityCase, withdrawCriticalityWallet } from '../api';
-import { DataCard, PageHeader, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from '../components';
+import { DataCard, PageHeader, ScrollableTabNav, type ScrollableTabNavItem, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from '../components';
 import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
 import { formatMoney } from '../utils/formatters';
 import type { RefundNotificationMethod, RefundToWalletResult } from '../types';
+
+function formatStatus(value: string | null | undefined): string {
+  if (!value) return '—';
+  return value.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function statusPill(status: string | null | undefined) {
+  const value = (status ?? '').toLowerCase();
+  if (value === 'completed') return 'badge badge-green';
+  if (value === 'cancelled') return 'badge badge-red';
+  if (value === 'in_progress') return 'badge badge-blue';
+  if (value === 'requested' || value === 'matching' || value === 'accepted') return 'badge badge-yellow';
+  return 'badge badge-gray';
+}
 
 export default function CriticalityCentrePage() {
   const [params, setParams] = useSearchParams();
@@ -43,14 +57,55 @@ export default function CriticalityCentrePage() {
     || (notificationMethod === 'email' && !!detail.data.userEmail);
   const counts = useMemo(() => ({ open: list.data?.items.filter(x => !['resolved', 'dismissed'].includes(x.status)).length ?? 0, p1: list.data?.items.filter(x => x.severity === 'p1').length ?? 0 }), [list.data]);
 
+  const tabs: ScrollableTabNavItem<string>[] = [
+    { value: 'all', label: 'All Cases' },
+    { value: 'new', label: 'New' },
+    { value: 'assigned', label: 'Assigned' },
+    { value: 'investigating', label: 'Investigating' },
+    { value: 'action_pending', label: 'Action Pending' },
+    { value: 'waiting_external', label: 'Waiting External' },
+    { value: 'verifying', label: 'Verifying' },
+    { value: 'resolved', label: 'Resolved' },
+  ];
+
   return <div className="space-y-3">
     <PageHeader title="Criticality Centre" subtitle="Triage, remedy, communicate, verify, and close high-impact operational cases." right={<button className="btn btn-secondary" onClick={() => detect.mutate()} disabled={detect.isPending}>{detect.isPending ? 'Scanning…' : 'Run detectors'}</button>} />
     <div className="grid gap-3 sm:grid-cols-2"><DataCard><div className="text-xs text-muted-foreground">Open cases</div><div className="text-2xl font-semibold">{counts.open}</div></DataCard><DataCard><div className="text-xs text-muted-foreground">P1 money at risk</div><div className="text-2xl font-semibold text-red-600">{counts.p1}</div></DataCard></div>
+    <ScrollableTabNav
+      className="mb-1"
+      items={tabs}
+      activeValue={status}
+      onChange={setStatus}
+    />
     <DataCard>
-      <select className="input max-w-xs" value={status} onChange={e => setStatus(e.target.value)}>{['all', 'new', 'assigned', 'investigating', 'action_pending', 'waiting_external', 'verifying', 'resolved'].map(x => <option key={x} value={x}>{x.split('_').join(' ')}</option>)}</select>
-      <TableSurface><StandardTable className="w-full min-w-[960px] text-sm"><StandardTableHead><tr><StandardHeadCell>Case</StandardHeadCell><StandardHeadCell>Severity</StandardHeadCell><StandardHeadCell>Category</StandardHeadCell><StandardHeadCell>Customer</StandardHeadCell><StandardHeadCell>Amount at risk</StandardHeadCell><StandardHeadCell>Status</StandardHeadCell></tr></StandardTableHead><tbody>
-        {list.data?.items.map(item => <tr key={item.id} onClick={() => setParams({ case: item.id })} className="cursor-pointer border-t border-border hover:bg-muted/40"><td className="px-4 py-3 font-medium">CR-{item.caseNumber}</td><td className="px-4 py-3 uppercase text-red-600">{item.severity}</td><td className="px-4 py-3 capitalize">{item.category.split('_').join(' ')}</td><td className="px-4 py-3"><div>{item.userName || item.userEmail}</div><div className="text-xs text-muted-foreground">{item.maskedPhone || 'No phone'} · {item.phoneVerified ? 'verified' : 'unverified'}</div></td><td className="px-4 py-3">{item.amountAtRisk == null ? '—' : formatMoney(item.amountAtRisk, item.currency)}</td><td className="px-4 py-3 capitalize">{item.status.split('_').join(' ')}</td></tr>)}
-      </tbody></StandardTable></TableSurface>
+      <TableSurface>
+        <StandardTable className="w-full min-w-[1080px] text-sm">
+          <StandardTableHead>
+            <tr>
+              <StandardHeadCell>Last Audit</StandardHeadCell>
+              <StandardHeadCell>Case</StandardHeadCell>
+              <StandardHeadCell>Severity</StandardHeadCell>
+              <StandardHeadCell>Category</StandardHeadCell>
+              <StandardHeadCell>Customer</StandardHeadCell>
+              <StandardHeadCell>Amount at risk</StandardHeadCell>
+              <StandardHeadCell>Status</StandardHeadCell>
+            </tr>
+          </StandardTableHead>
+          <tbody>
+            {list.data?.items.map(
+              item => 
+                <tr key={item.id} onClick={() => setParams({ case: item.id })} className="cursor-pointer border-t border-border hover:bg-muted/40">
+                  <td className="px-4 py-2 text-xs">{new Date(item.updatedAt).toLocaleString()}</td>
+                  <td className="px-4 py-2 font-medium">CR-{item.caseNumber}</td><td className="px-4 py-3 uppercase text-red-600">{item.severity}</td>
+                  <td className="px-4 py-2 capitalize">{item.category.split('_').join(' ')}</td>
+                  <td className="px-4 py-2"><div>{item.userName || item.userEmail}</div><div className="text-xs text-muted-foreground">{item.maskedPhone || 'No phone'} · {item.phoneVerified ? 'verified' : 'unverified'}</div></td>
+                  <td className="px-4 py-2 font-semibold text-foreground">{item.amountAtRisk == null ? '—' : formatMoney(item.amountAtRisk, item.currency)}</td>
+                  <td className="px-4 py-2 capitalize"><span className={statusPill(item.status)}>{formatStatus(item.status)}</span></td>
+                </tr>
+              )}
+          </tbody>
+        </StandardTable>
+      </TableSurface>
     </DataCard>
     {selectedId && detail.data ? <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={() => setParams({})}><aside className="h-full w-full max-w-xl overflow-y-auto bg-card p-5 shadow-xl" onClick={e => e.stopPropagation()}>
       <div className="flex justify-between"><div><h2 className="text-lg font-semibold">CR-{detail.data.caseNumber}</h2><p className="text-sm text-muted-foreground">{detail.data.summary}</p></div><button onClick={() => setParams({})}>✕</button></div>
