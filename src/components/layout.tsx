@@ -666,7 +666,7 @@ export default function Layout() {
             <EcorideNotificationsActiveIcon sx={{ fontSize: 22 }} />
             {unifiedUnreadCount > 0 ? (
                 <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1.5 text-[10px] font-semibold text-white">
-                {unifiedUnreadCount > 99 ? '99+' : unifiedUnreadCount}
+                {unifiedUnreadCount}
               </span>
             ) : null}
           </button>
@@ -691,7 +691,7 @@ export default function Layout() {
               <EcorideNotificationsActiveIcon sx={{ fontSize: 24 }} />
               {unifiedUnreadCount > 0 ? (
                 <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1.5 text-[10px] font-semibold text-white">
-                  {unifiedUnreadCount > 99 ? '99+' : unifiedUnreadCount}
+                  {unifiedUnreadCount}
                 </span>
               ) : null}
             </button>
@@ -857,11 +857,11 @@ function SidebarNavLink({
       {badge !== undefined && badge !== 0 ? (
         collapsed ? (
           <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1 text-[10px] font-semibold text-white">
-            {typeof badge === 'number' && badge > 99 ? '99+' : badge}
+            {badge}
           </span>
         ) : (
           <span className="ml-auto inline-flex min-h-5 min-w-[20px] px-1.5 items-center justify-center rounded-md bg-teal-600 text-[10px] font-semibold text-white">
-            {typeof badge === 'number' && badge > 99 ? '99+' : badge}
+            {badge}
           </span>
         )
       ) : null}
