@@ -414,6 +414,10 @@ export default function Layout() {
                 {renderNavIcon(BadgeOutlinedIcon)}
                 {!sidebarCollapsed && <span>Our Drivers</span>}
               </SidebarNavLink>
+              <SidebarNavLink to="/company-workforce" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(CommuteOutlinedIcon)}
+                {!sidebarCollapsed && <span>Workforce & Safety</span>}
+              </SidebarNavLink>
               <SidebarNavLink to="/company-policies" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
                 {renderNavIcon(SettingsSuggestOutlinedIcon)}
                 {!sidebarCollapsed && <span>Policies & Budgets</span>}

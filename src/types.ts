@@ -1272,6 +1272,23 @@ export interface CorporateDriversResponse {
   totalPages: number;
 }
 
+export interface CorporatePreferredDriver {
+  driverId: string;
+  fullName: string;
+  rating: number;
+  totalTrips: number;
+  availability: string;
+  isOnline: boolean;
+  complianceStatus: string;
+  licenseExpiry: string;
+  isPreferred: boolean;
+  complianceExpiresAt?: string;
+  notes?: string;
+}
+export interface CorporateGuestTrip { id: string; guestName: string; guestPhone: string; hostContact: string; pickupAddress: string; destinationAddress: string; pickupInstructions?: string; spendCap: number; expiresAt: string; status: string; rideId?: string }
+export interface CorporateManifest { id: string; name: string; serviceDate: string; recurrenceRule?: string; pickupWindowMinutes: number; cancellationCutoffMinutes: number; driverId?: string; status: string; stops: Array<{ corporateUserId: string; employeeName: string; pickupAddress: string; instructions?: string; attendance: string }>; currentStopIndex: number }
+export interface CorporateDutyOfCare { activeRides: Array<{ id: string; status: string; employee: string; requestTime: string; driver?: string; latitude?: number; longitude?: number; overdue: boolean; unusualStop: boolean }>; incidents: Array<{ id: string; rideId: string; incidentType: string; summary: string; status: string; createdAt: string }> }
+
 export interface DepartmentSpendingItem {
   department: string;
   employeeCount: number;

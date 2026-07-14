@@ -371,7 +371,7 @@ function Set-RepoPrivate {
         [int]$Sleep = 180
     )
 
-    Write-Info "Deployment: Sleeping $Sleep seconds to allow deployment..."
+    Write-Info "Deployment: 60 $Sleep seconds to allow deployment..."
     $sleepEnd = (Get-Date).AddSeconds($Sleep)
 
     while ((Get-Date) -lt $sleepEnd) {

@@ -2110,6 +2110,10 @@ import type {
   CorporateBillingSummary,
   CorporateSustainability,
   CorporateAnomaly,
+  CorporatePreferredDriver,
+  CorporateGuestTrip,
+  CorporateManifest,
+  CorporateDutyOfCare,
 } from './types';
 
 /**
@@ -2173,6 +2177,22 @@ export async function getCorporateAdminDrivers(page = 1, pageSize = 20): Promise
   });
   return response.data;
 }
+
+export async function getCorporatePreferredDrivers(): Promise<CorporatePreferredDriver[]> {
+  return (await api.get<CorporatePreferredDriver[]>('/corporate/admin/preferred-drivers')).data;
+}
+
+export async function updateCorporatePreferredDriver(driverId: string, input: {
+  status: 'approved' | 'suspended'; notes?: string; complianceExpiresAt?: string;
+}): Promise<CorporatePreferredDriver> {
+  return (await api.put<CorporatePreferredDriver>(`/corporate/admin/preferred-drivers/${driverId}`, input)).data;
+}
+export async function getCorporateGuests(): Promise<CorporateGuestTrip[]> { return (await api.get('/corporate/admin/guests')).data; }
+export async function createCorporateGuest(input: { guestName: string; guestPhone: string; hostContact: string; pickupAddress: string; destinationAddress: string; pickupInstructions?: string; spendCap: number; expiresAt: string }): Promise<{ id: string; link: string }> { return (await api.post('/corporate/admin/guests', input)).data; }
+export async function getCorporateManifests(): Promise<CorporateManifest[]> { return (await api.get('/corporate/admin/manifests')).data; }
+export async function saveCorporateManifest(input: { id?: string; name: string; serviceDate: string; recurrenceRule?: string; pickupWindowMinutes: number; cancellationCutoffMinutes: number; driverId?: string; status: string; stops: CorporateManifest['stops'] }): Promise<{ id: string; status: string }> { return (await api.post('/corporate/admin/manifests', input)).data; }
+export async function getCorporateDutyOfCare(): Promise<CorporateDutyOfCare> { return (await api.get('/corporate/admin/duty-of-care')).data; }
+export async function createCorporateIncident(input: { rideId: string; incidentType: string; summary: string }): Promise<void> { await api.post('/corporate/admin/duty-of-care/incidents', input); }
 
 /**
  * Get employees (corporate users) for corporate admin's company

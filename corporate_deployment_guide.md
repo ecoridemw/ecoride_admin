@@ -475,8 +475,27 @@ npm run preview
 
 Admin release `0.9.7.0` and API release `0.97.3-alpha` implement steps 1–4 and 7
 below, including the tenant-derived `/corporate/admin/...` endpoints and API
-migration `122_CorporateEnterpriseControls.sql`. The rider and driver
-presentation and request workflows remain the next intentionally separate phase.
+migration `122_CorporateEnterpriseControls.sql`.
+
+Migration `123_CorporateWorkforceAndPreferredDrivers.sql` and the corresponding
+portal/mobile/API changes now add the Tier 2/3 workforce foundation:
+
+- Rider entitlement and policy presentation, business-purpose capture, protected
+  completion receipts, and missing-purpose review.
+- Expiring SMS guest links with hashed server-side tokens, pickup/host instructions,
+  and spend caps.
+- Company shift manifests with pickup windows, cutoffs, driver assignment,
+  ordered stops, and driver attendance/no-show updates.
+- Employment-period enforcement, approved email domains, allowances, suspension,
+  department transfer, and bulk lifecycle actions.
+- Server-synced rider favourites and company driver pools with live availability,
+  privacy-preserving distance, compliance gating, and soft-priority dispatch fallback.
+- Corporate dispatch context, guaranteed-payment presentation, live duty-of-care
+  data, overdue detection, and audited incident creation.
+
+The corporate portal exposes these under **Workforce & Safety**. The rider
+Corporate Activity page is the employee-facing hub, and approved drivers receive
+corporate offer context plus assigned shift manifests in the driver app.
 
 ## Recommended implementation order
 
@@ -487,7 +506,8 @@ presentation and request workflows remain the next intentionally separate phase.
 5. Create the `corporate` branch and second Vercel project.
 6. Deploy the existing dashboard, rides, spending, employees, drivers, and messages as the first corporate release.
 7. [Done] Add travel policies, cost centres, budgets, approvals, billing/reporting, and human anomaly review.
-8. Transplant corporate identity and policy presentation into rider and driver apps.
-9. Add billing, scheduled transport, guest rides, safety, and integrations in later releases.
+8. [Done] Transplant corporate identity, booking-purpose, preferred-driver, and dispatch presentation into rider and driver apps.
+9. [Done] Add the guest-link, scheduled transport, receipt, lifecycle, and duty-of-care service foundations.
+10. Add production SSO/SCIM, recurring-manifest materialisation, accounting integrations, and configurable unusual-stop geofences in later releases.
 
 This sequence produces a useful dedicated portal early while keeping authorization and tenant isolation ahead of new surface area.
