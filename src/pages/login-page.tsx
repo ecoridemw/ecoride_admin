@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHeader } from '../components';
 import OtpCodeInput, { OTP_LENGTH, formatOtpCountdown } from '../components/otp-code-input';
+import { isCorporatePortal } from '../config/portal-scope';
 import { useAuth } from '../context/auth-context';
 import type { AdminLoginChallenge } from '../types';
 import logo from '@/assets/ecoride.svg';
@@ -36,6 +37,7 @@ const EyeIcon = ({ open }: { open: boolean }) => (
 );
 
 export default function LoginPage() {
+  const portalName = isCorporatePortal ? 'Corporate' : 'Admin';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -201,16 +203,23 @@ export default function LoginPage() {
 
   // the login page is a two-panel layout with branding on the left and the login form on the right
   return (
-      <div className="min-h-screen lg:flex flex">
+      <div className="relative isolate min-h-screen lg:flex flex">
+        {isCorporatePortal && (
+          <div
+            className="pointer-events-none absolute inset-0 z-0 bg-[#2197F3]/45"
+            aria-hidden="true"
+          />
+        )}
+
         {/* Left Panel - Branding */}
-        <div className="hidden lg:flex lg:w-[42%] p-16 xl:p-20 flex-col justify-between relative overflow-hidden">
+        <div className="relative z-10 hidden lg:flex lg:w-[42%] p-16 xl:p-20 flex-col justify-between overflow-hidden">
 
           <div className="relative z-10">
             <div className="flex items-center gap-2 mb-0">
               <EcorideIcon />
               <div>
                 <span className="text-2xl font-medium text-white">Ecoride</span>
-                <span className="text-red-100 text-2xl ml-2">Admin</span>
+                <span className="text-red-100 text-2xl ml-2">{portalName}</span>
               </div>
             </div>
             {/* <p className="max-w-xl text-red-50/90 text-xl leading-relaxed">Manage approvals, live operations, and reporting from one calmer control room</p> */}
@@ -249,19 +258,19 @@ export default function LoginPage() {
           </div>
 
           <div className="relative z-10">
-            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.6. All rights reserved.</p>
+            <p className="text-red-100 text-sm">© 2026 Ecoride - {portalName} Portal v0.9.7. All rights reserved.</p>
           </div>
         </div>
 
         {/* Right Panel - Login Form */}
-        <div className="flex-1 flex items-center justify-center p-6 sm:p-6">
+        <div className="relative z-10 flex-1 flex items-center justify-center p-6 sm:p-6">
           <div className="w-full max-w-md">
             {/* Mobile Logo */}
             <div className="relative z-10 lg:hidden flex flex-row items-center justify-center mb-6 backdrop-blur-md">
               <img src={logo} alt="Ecoride" className="w-16 h-16 object-contain" />
               <div className="text-start ml-4">
                 <span className="text-2xl font-bold text-white block">Ecoride</span>
-                <span className="text-white/80 text-2xl block">Admin</span>
+                <span className="text-white/80 text-2xl block">{portalName}</span>
               </div>
             </div>
 
