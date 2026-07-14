@@ -86,11 +86,12 @@ import type {
   RefundNotificationMethod,
 } from './types';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
+import { storagePrefix } from './config/portal-scope';
 
-const ADMIN_TOKEN_STORAGE_KEY = 'admin_token';
-const ADMIN_REFRESH_TOKEN_STORAGE_KEY = 'admin_refresh_token';
-const ADMIN_EXPIRES_AT_STORAGE_KEY = 'admin_expires_at';
-const ADMIN_USER_STORAGE_KEY = 'admin_user';
+const ADMIN_TOKEN_STORAGE_KEY = `${storagePrefix}_token`;
+const ADMIN_REFRESH_TOKEN_STORAGE_KEY = `${storagePrefix}_refresh_token`;
+const ADMIN_EXPIRES_AT_STORAGE_KEY = `${storagePrefix}_expires_at`;
+const ADMIN_USER_STORAGE_KEY = `${storagePrefix}_user`;
 
 type RetryableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
@@ -1503,7 +1504,7 @@ export async function getPromoStats(days = 30): Promise<AdminPromoStats> {
 // =====================================================
 
 export async function getFleets(): Promise<Fleet[]> {
-  const response = await api.get<any>('/fleets', {
+  const response = await api.get<unknown>('/fleets', {
     params: {
       page: 1,
       pageSize: 200,
@@ -1514,7 +1515,10 @@ export async function getFleets(): Promise<Fleet[]> {
 
   const data = response.data;
   if (Array.isArray(data)) return data as Fleet[];
-  if (data && Array.isArray(data.fleets)) return data.fleets as Fleet[];
+  if (typeof data === 'object' && data !== null && 'fleets' in data
+      && Array.isArray((data as { fleets?: unknown }).fleets)) {
+    return (data as { fleets: Fleet[] }).fleets;
+  }
   return [];
 }
 
@@ -2099,6 +2103,13 @@ import type {
   CorporateDriversResponse,
   CorporateUsersListResponse,
   DepartmentSpendingResponse,
+  CorporatePolicy,
+  CorporateCostCentre,
+  CorporateBudget,
+  CorporateApproval,
+  CorporateBillingSummary,
+  CorporateSustainability,
+  CorporateAnomaly,
 } from './types';
 
 /**
@@ -2234,6 +2245,59 @@ export async function downloadCorporateAdminEmployeesExport(query: {
 export async function getCorporateAdminDepartmentSpending(query: CorporateReportingQuery = {}): Promise<DepartmentSpendingResponse> {
   const response = await api.get<DepartmentSpendingResponse>('/corporate/admin/department-spending', { params: query });
   return response.data;
+}
+
+export async function getCorporatePolicy(): Promise<CorporatePolicy> {
+  return (await api.get<CorporatePolicy>('/corporate/admin/policy')).data;
+}
+
+export async function saveCorporatePolicy(policy: CorporatePolicy): Promise<CorporatePolicy> {
+  return (await api.put<CorporatePolicy>('/corporate/admin/policy', policy)).data;
+}
+
+export async function getCorporateCostCentres(): Promise<CorporateCostCentre[]> {
+  return (await api.get<CorporateCostCentre[]>('/corporate/admin/cost-centres')).data;
+}
+
+export async function saveCorporateCostCentre(input: Partial<CorporateCostCentre> & Pick<CorporateCostCentre, 'code' | 'name'>): Promise<CorporateCostCentre> {
+  return (await api.post<CorporateCostCentre>('/corporate/admin/cost-centres', input)).data;
+}
+
+export async function getCorporateBudgets(): Promise<CorporateBudget[]> {
+  return (await api.get<CorporateBudget[]>('/corporate/admin/budgets')).data;
+}
+
+export async function saveCorporateBudget(input: Partial<CorporateBudget> & Pick<CorporateBudget, 'scopeType' | 'limitAmount' | 'controlMode' | 'periodStart' | 'periodEnd'>): Promise<CorporateBudget> {
+  return (await api.post<CorporateBudget>('/corporate/admin/budgets', input)).data;
+}
+
+export async function getCorporateApprovals(status = 'pending'): Promise<CorporateApproval[]> {
+  return (await api.get<CorporateApproval[]>('/corporate/admin/approvals', { params: { status } })).data;
+}
+
+export async function decideCorporateApproval(id: string, decision: 'approved' | 'rejected', reason?: string): Promise<CorporateApproval> {
+  return (await api.patch<CorporateApproval>(`/corporate/admin/approvals/${id}`, { decision, reason })).data;
+}
+
+export async function getCorporateBilling(): Promise<CorporateBillingSummary> {
+  return (await api.get<CorporateBillingSummary>('/corporate/admin/billing')).data;
+}
+
+export async function downloadCorporateAccountingExport(from?: string, to?: string): Promise<void> {
+  const response = await api.get('/corporate/admin/accounting/export', { params: { from, to }, responseType: 'blob' });
+  triggerBrowserDownload(response.data as Blob, 'corporate-accounting.csv');
+}
+
+export async function getCorporateSustainability(from?: string, to?: string): Promise<CorporateSustainability> {
+  return (await api.get<CorporateSustainability>('/corporate/admin/sustainability', { params: { from, to } })).data;
+}
+
+export async function getCorporateAnomalies(status = 'open'): Promise<CorporateAnomaly[]> {
+  return (await api.get<CorporateAnomaly[]>('/corporate/admin/anomalies', { params: { status } })).data;
+}
+
+export async function reviewCorporateAnomaly(id: string, status: 'reviewed' | 'dismissed' | 'escalated', notes?: string): Promise<CorporateAnomaly> {
+  return (await api.patch<CorporateAnomaly>(`/corporate/admin/anomalies/${id}`, { status, notes })).data;
 }
 
 // =====================================================

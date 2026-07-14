@@ -24,6 +24,8 @@ import CorporateAdminRidesPage from './pages/corporate-admin-rides-page';
 import CorporateAdminDriversPage from './pages/corporate-admin-drivers-page';
 import CorporateAdminDepartmentSpendingPage from './pages/corporate-admin-department-spending-page';
 import CorporateAdminEmployeesPage from './pages/corporate-admin-employees-page';
+import CorporateAdminControlsPage from './pages/corporate-admin-controls-page';
+import CorporateAdminFinancePage from './pages/corporate-admin-finance-page';
 import FleetManagerDashboardPage from './pages/fleet-manager-dashboard-page';
 import FinancesPage from './pages/finances-page';
 import DisbursementsPage from './pages/disbursements-page';
@@ -33,6 +35,32 @@ import RidesActivityPage from './pages/rides-activity-page';
 import AllTransactionsPage from './pages/all-transactions-page';
 import CriticalityCentrePage from './pages/criticality-centre-page';
 import { getPrimaryAdminRole } from './utils/admin-access';
+import { isCorporatePortal, isExpectedCorporateHost, isPortalCompatibleUser } from './config/portal-scope';
+
+function DeploymentConfigurationGate({ children }: { children: React.ReactNode }) {
+  if (isCorporatePortal && !isExpectedCorporateHost()) {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-slate-950 p-6 text-white">
+        <section className="max-w-lg rounded-2xl border border-red-400/30 bg-slate-900 p-8 text-center shadow-2xl">
+          <h1 className="text-xl font-semibold">Corporate portal configuration error</h1>
+          <p className="mt-3 text-sm text-slate-300">
+            This corporate build is not running on its configured hostname. Access has been disabled.
+          </p>
+        </section>
+      </main>
+    );
+  }
+  return children;
+}
+
+function CorporatePortalRoute({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  return isCorporatePortal && isPortalCompatibleUser(user) ? children : <Navigate to="/" replace />;
+}
+
+function OperationsPortalRoute({ children }: { children: React.ReactNode }) {
+  return !isCorporatePortal ? children : <Navigate to="/" replace />;
+}
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -61,7 +89,7 @@ function RoleBasedDashboard() {
   const { user } = useAuth();
   const primaryAdminRole = getPrimaryAdminRole(user);
   
-  if (primaryAdminRole === 'corporate_admin') {
+  if (isCorporatePortal && primaryAdminRole === 'corporate_admin') {
     return <CorporateAdminDashboardPage />;
   }
   
@@ -89,33 +117,37 @@ function AppRoutes() {
         }
       >
         <Route index element={<RoleBasedDashboard />} />
-        <Route path="calendar" element={<CalendarPage />} />
+        <Route path="calendar" element={<OperationsPortalRoute><CalendarPage /></OperationsPortalRoute>} />
         <Route path="account" element={<AccountSettingsPage />} />
-        <Route path="pending-approvals" element={<PendingDriversPage />} />
-        <Route path="drivers" element={<DriversPage />} />
-        <Route path="riders" element={<RidersPage />} />
-        <Route path="drivers/deactivated" element={<DeactivatedDriversPage />} />
-        <Route path="drivers/new" element={<RegisterDriverPage />} />
-        <Route path="drivers/:id" element={<DriverDetailPage />} />
-        <Route path="promotions" element={<PromotionsPage />} />
-        <Route path="finances" element={<FinancesPage />} />
+        <Route path="pending-approvals" element={<OperationsPortalRoute><PendingDriversPage /></OperationsPortalRoute>} />
+        <Route path="drivers" element={<OperationsPortalRoute><DriversPage /></OperationsPortalRoute>} />
+        <Route path="riders" element={<OperationsPortalRoute><RidersPage /></OperationsPortalRoute>} />
+        <Route path="drivers/deactivated" element={<OperationsPortalRoute><DeactivatedDriversPage /></OperationsPortalRoute>} />
+        <Route path="drivers/new" element={<OperationsPortalRoute><RegisterDriverPage /></OperationsPortalRoute>} />
+        <Route path="drivers/:id" element={<OperationsPortalRoute><DriverDetailPage /></OperationsPortalRoute>} />
+        <Route path="promotions" element={<OperationsPortalRoute><PromotionsPage /></OperationsPortalRoute>} />
+        <Route path="finances" element={<OperationsPortalRoute><FinancesPage /></OperationsPortalRoute>} />
         <Route path="messages" element={<AdminMessagesPage />} />
-        <Route path="rides-activity" element={<RidesActivityPage />} />
-        <Route path="finances/payments" element={<Navigate to="/finances/transactions" replace />} />
-        <Route path="finances/transactions" element={<AllTransactionsPage />} />
-        <Route path="finances/disbursements" element={<DisbursementsPage />} />
-        <Route path="criticality" element={<CriticalityCentrePage />} />
-        <Route path="vehicle-requests" element={<Navigate to="/pending-approvals?tab=vehicles" replace />} />
-        <Route path="fleets" element={<FleetsPage />} />
-        <Route path="corporate" element={<CorporatePage />} />
-        <Route path="grant-admin" element={<GrantAdminPage />} />
-        <Route path="super-admin" element={<SuperAdminPage />} />
-        <Route path="system-configs" element={<SystemConfigsPage />} />
+        <Route path="rides-activity" element={<OperationsPortalRoute><RidesActivityPage /></OperationsPortalRoute>} />
+        <Route path="finances/payments" element={<OperationsPortalRoute><Navigate to="/finances/transactions" replace /></OperationsPortalRoute>} />
+        <Route path="finances/transactions" element={<OperationsPortalRoute><AllTransactionsPage /></OperationsPortalRoute>} />
+        <Route path="finances/disbursements" element={<OperationsPortalRoute><DisbursementsPage /></OperationsPortalRoute>} />
+        <Route path="criticality" element={<OperationsPortalRoute><CriticalityCentrePage /></OperationsPortalRoute>} />
+        <Route path="vehicle-requests" element={<OperationsPortalRoute><Navigate to="/pending-approvals?tab=vehicles" replace /></OperationsPortalRoute>} />
+        <Route path="fleets" element={<OperationsPortalRoute><FleetsPage /></OperationsPortalRoute>} />
+        <Route path="corporate" element={<OperationsPortalRoute><CorporatePage /></OperationsPortalRoute>} />
+        <Route path="grant-admin" element={<OperationsPortalRoute><GrantAdminPage /></OperationsPortalRoute>} />
+        <Route path="super-admin" element={<OperationsPortalRoute><SuperAdminPage /></OperationsPortalRoute>} />
+        <Route path="system-configs" element={<OperationsPortalRoute><SystemConfigsPage /></OperationsPortalRoute>} />
         {/* Corporate Admin Routes */}
-        <Route path="company-rides" element={<CorporateAdminRidesPage />} />
-        <Route path="company-spending" element={<CorporateAdminDepartmentSpendingPage />} />
-        <Route path="company-employees" element={<CorporateAdminEmployeesPage />} />
-        <Route path="company-drivers" element={<CorporateAdminDriversPage />} />
+        <Route path="company-rides" element={<CorporatePortalRoute><CorporateAdminRidesPage /></CorporatePortalRoute>} />
+        <Route path="company-spending" element={<CorporatePortalRoute><CorporateAdminDepartmentSpendingPage /></CorporatePortalRoute>} />
+        <Route path="company-employees" element={<CorporatePortalRoute><CorporateAdminEmployeesPage /></CorporatePortalRoute>} />
+        <Route path="company-drivers" element={<CorporatePortalRoute><CorporateAdminDriversPage /></CorporatePortalRoute>} />
+        <Route path="company-policies" element={<CorporatePortalRoute><CorporateAdminControlsPage /></CorporatePortalRoute>} />
+        <Route path="company-budgets" element={<CorporatePortalRoute><Navigate to="/company-policies" replace /></CorporatePortalRoute>} />
+        <Route path="company-approvals" element={<CorporatePortalRoute><Navigate to="/company-policies" replace /></CorporatePortalRoute>} />
+        <Route path="company-billing" element={<CorporatePortalRoute><CorporateAdminFinancePage /></CorporatePortalRoute>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
@@ -124,9 +156,11 @@ function AppRoutes() {
 
 function App() {
   return (
-    <AuthProvider>
-      <AppRoutes />
-    </AuthProvider>
+    <DeploymentConfigurationGate>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </DeploymentConfigurationGate>
   );
 }
 

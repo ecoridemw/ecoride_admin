@@ -1,0 +1,60 @@
+Ecoride Admin v0.9.7.0 Release Notes
+Release Date: July 14, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.7.0] - 2026-07-14
+
+Diff Baseline
+- Previous documented version and release tag: `0.9.6.5`.
+- Release scope was derived from the current worktree using `git diff 0.9.6.5 -- . ':(exclude).commits/**'`, plus untracked runtime files from `git status --short`.
+- Effective runtime scope: 11 files, approximately 960 insertions and 39 deletions, including two new corporate pages not yet tracked when these notes were prepared.
+- Version mapping: this release records admin release `0.9.7.0` replacing `0.9.6.5`.
+
+### Dedicated Corporate Portal Scope
+- Added typed `operations` and `corporate` build scopes through `VITE_PORTAL_SCOPE`.
+- Added `VITE_CORPORATE_PORTAL_HOST` and a fail-closed deployment gate: a corporate build presented on an unexpected hostname renders a configuration error instead of exposing another portal.
+- Added explicit corporate and operations route guards. Direct navigation to operations finance, dispatch, criticality, fleet, configuration, and platform-company pages is blocked in a corporate build.
+- Corporate builds expose the company dashboard, rides, spending, employees, drivers, policies/budgets/approvals, billing/reports, messaging, and account routes.
+- Added portal-compatible login checks before and after OTP/session refresh. A valid account for the wrong portal is rejected and cleared.
+- Namespaced browser sessions as `ecoride_admin_*` and `ecoride_corporate_*`, preventing the two domains from overwriting each other's tokens and cached user records.
+
+### Corporate Policies, Cost Control, and Approvals
+- Added a Policies & Budgets workspace for travel-policy switches and limits, cost-centre/project setup, company/department/employee/project budgets, warning versus hard-stop modes, usage forecasts, and pending approval decisions.
+- Added typed API clients and stable query keys for policies, cost centres, budgets, approvals, billing, sustainability, and anomaly review.
+- Added corporate navigation entries for the new policy and finance workspaces.
+
+### Corporate Finance and Enterprise Reporting
+- Added a Billing & Reports workspace for credit position, invoice history, accounting CSV export, sustainability estimates with displayed methodology, and a human anomaly-review queue.
+- Added shared TypeScript contracts for policies, cost centres, budgets, approvals, invoices, billing summaries, sustainability metrics, and anomaly records.
+
+### Corporate Deployment Guide
+- Added `corporate_deployment_guide.md` covering the two-project Vercel topology, the `corporate` production branch, environment variables, hostname validation, tenant authorization rules, route catalogue, merge strategy, deployment checks, and the rider/driver transplant map.
+- The guide keeps `main` as the shared implementation source and treats the `corporate` branch as a thin deployment branch; branch separation is explicitly not a data-security boundary.
+
+### Code files touched
+- Portal and auth: `src/config/portal-scope.ts`, `src/context/auth-context.tsx`, `src/app.tsx`, `src/vite-env.d.ts`.
+- Corporate UI: `src/pages/corporate-admin-controls-page.tsx`, `src/pages/corporate-admin-finance-page.tsx`, `src/components/layout.tsx`.
+- Contracts and transport: `src/api.ts`, `src/types.ts`, `src/utils/admin-query.ts`.
+- Operations/deployment guide: `corporate_deployment_guide.md`.
+
+### Compatibility and deployment notes
+- Corporate Vercel builds must set `VITE_PORTAL_SCOPE=corporate` and `VITE_CORPORATE_PORTAL_HOST=corporate.ecoridemw.com`.
+- Operations builds should set `VITE_PORTAL_SCOPE=operations`.
+- Existing `admin_*` browser sessions are intentionally not migrated to the new namespaced keys, so administrators will sign in once after deployment.
+- The new pages require the Ecoride API `0.97.3-alpha` enterprise endpoints and migration 122.
+- Host and build variables control presentation only; company isolation remains enforced by the API.
+
+### Validation performed
+- `npm run build` passed with TypeScript and Vite production compilation (the existing large-chunk advisory remains).
+- Targeted ESLint passed for all changed TypeScript/TSX source files; ESLint only reported the repository's existing React-version configuration warning.
+- `git diff --check` passed before release-note creation.
+
+### Recommended launch checks
+- Build locally once with operations variables and once with corporate variables.
+- Verify the corporate build fails closed on an unexpected production hostname but permits localhost during Vite development.
+- Verify wrong-portal accounts are signed out and that the operations and corporate sessions coexist in browser storage.
+- Exercise every corporate route by direct URL, not only through sidebar navigation.
+- Apply API migration 122 and complete tenant-isolation, accounting-export, and SignalR checks against a staging database before production promotion.
