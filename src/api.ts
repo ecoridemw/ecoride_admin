@@ -86,11 +86,12 @@ import type {
   RefundNotificationMethod,
 } from './types';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
+import { storagePrefix } from './config/portal-scope';
 
-const ADMIN_TOKEN_STORAGE_KEY = 'admin_token';
-const ADMIN_REFRESH_TOKEN_STORAGE_KEY = 'admin_refresh_token';
-const ADMIN_EXPIRES_AT_STORAGE_KEY = 'admin_expires_at';
-const ADMIN_USER_STORAGE_KEY = 'admin_user';
+const ADMIN_TOKEN_STORAGE_KEY = `${storagePrefix}_token`;
+const ADMIN_REFRESH_TOKEN_STORAGE_KEY = `${storagePrefix}_refresh_token`;
+const ADMIN_EXPIRES_AT_STORAGE_KEY = `${storagePrefix}_expires_at`;
+const ADMIN_USER_STORAGE_KEY = `${storagePrefix}_user`;
 
 type RetryableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 

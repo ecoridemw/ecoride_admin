@@ -16,6 +16,7 @@ import {
 } from '../api';
 import type { AdminLoginChallenge, AuthResponse, LoginResult, User } from '../types';
 import { isAdminPortalUser } from '../utils/admin-access';
+import { isPortalCompatibleUser } from '../config/portal-scope';
 
 interface AuthContextType {
   user: User | null;
@@ -46,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const storedToken = getStoredAdminToken();
       const storedUser = getStoredAdminUser();
 
-      if (storedToken && isAdminPortalUser(storedUser)) {
+      if (storedToken && isAdminPortalUser(storedUser) && isPortalCompatibleUser(storedUser)) {
         setToken(storedToken);
         setUser(storedUser);
         return;
@@ -69,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const storedExpiresAt = getStoredAdminExpiresAt();
       const storedUser = getStoredAdminUser();
 
-      if (!storedToken || !storedRefreshToken || !storedUser || !isAdminPortalUser(storedUser)) {
+      if (!storedToken || !storedRefreshToken || !storedUser || !isAdminPortalUser(storedUser) || !isPortalCompatibleUser(storedUser)) {
         clearAdminSessionStorage();
         if (isMounted) {
           setToken(null);
@@ -95,12 +96,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const refreshedUser = await getAdminMe();
           if (!isMounted) return;
 
+          if (!isPortalCompatibleUser(refreshedUser)) throw new Error('Account is not permitted in this portal.');
           persistAdminUser(refreshedUser);
           setUser(refreshedUser);
         } else {
           const refreshedUser = await getAdminMe();
           if (!isMounted) return;
 
+          if (!isPortalCompatibleUser(refreshedUser)) throw new Error('Account is not permitted in this portal.');
           persistAdminUser(refreshedUser);
           setUser(refreshedUser);
         }
@@ -130,8 +133,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const applyAuthenticatedSession = (response: AuthResponse) => {
-    if (!response.accessToken || !isAdminPortalUser(response.user)) {
-      throw new Error('Access denied. Admin privileges required.');
+    if (!response.accessToken || !isAdminPortalUser(response.user) || !isPortalCompatibleUser(response.user)) {
+      throw new Error('Access denied. This account is not permitted in this portal.');
     }
 
     persistAdminSession(response);
@@ -193,7 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         token,
-        isAuthenticated: !!token && isAdminPortalUser(user),
+    isAuthenticated: !!token && isAdminPortalUser(user) && isPortalCompatibleUser(user),
         isLoading,
         login,
         verifyLoginOtp,
