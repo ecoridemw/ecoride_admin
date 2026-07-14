@@ -414,6 +414,14 @@ export default function Layout() {
                 {renderNavIcon(BadgeOutlinedIcon)}
                 {!sidebarCollapsed && <span>Our Drivers</span>}
               </SidebarNavLink>
+              <SidebarNavLink to="/company-policies" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(SettingsSuggestOutlinedIcon)}
+                {!sidebarCollapsed && <span>Policies & Budgets</span>}
+              </SidebarNavLink>
+              <SidebarNavLink to="/company-billing" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                {renderNavIcon(ReceiptLongOutlinedIcon)}
+                {!sidebarCollapsed && <span>Billing & Reports</span>}
+              </SidebarNavLink>
               <SidebarNavLink to="/messages" collapsed={sidebarCollapsed} badge={unifiedUnreadCount} onClick={() => setMobileMenuOpen(false)}>
                 {renderNavIcon(MailOutlineOutlinedIcon)}
                 {!sidebarCollapsed && <span>Messages</span>}

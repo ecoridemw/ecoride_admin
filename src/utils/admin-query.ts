@@ -91,5 +91,12 @@ export const adminQueryKeys = {
     employees: (query: unknown) => ['corporateAdmin', 'employees', query] as const,
     spending: (query: unknown) => ['corporateAdmin', 'spending', query] as const,
     drivers: (query: unknown) => ['corporateAdmin', 'drivers', query] as const,
+    policy: ['corporateAdmin', 'policy'] as const,
+    costCentres: ['corporateAdmin', 'costCentres'] as const,
+    budgets: ['corporateAdmin', 'budgets'] as const,
+    approvals: (status: string) => ['corporateAdmin', 'approvals', status] as const,
+    billing: ['corporateAdmin', 'billing'] as const,
+    sustainability: ['corporateAdmin', 'sustainability'] as const,
+    anomalies: (status: string) => ['corporateAdmin', 'anomalies', status] as const,
   },
 } as const;

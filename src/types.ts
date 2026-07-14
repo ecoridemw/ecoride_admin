@@ -1071,6 +1071,119 @@ export interface CorporateAdminOverviewResponse {
   generatedAt: string;
 }
 
+export interface CorporatePolicy {
+  id?: string;
+  allowedRideTypes: string[];
+  pickupZones: string[];
+  destinationZones: string[];
+  allowedDays: number[];
+  earliestPickupTime?: string;
+  latestPickupTime?: string;
+  maximumFare?: number;
+  maximumDistanceKm?: number;
+  maximumSurgeMultiplier?: number;
+  allowAirport: boolean;
+  allowIntercity: boolean;
+  allowAfterHours: boolean;
+  allowWeekends: boolean;
+  requireCostCentre: boolean;
+  requireProjectCode: boolean;
+  requireRidePurpose: boolean;
+  approvalFareThreshold?: number;
+  isActive: boolean;
+}
+
+export interface CorporateCostCentre {
+  id: string;
+  code: string;
+  name: string;
+  department?: string;
+  projectCode?: string;
+  ownerUserId?: string;
+  monthlyBudget?: number;
+  isActive: boolean;
+}
+
+export interface CorporateBudget {
+  id: string;
+  scopeType: 'company' | 'department' | 'employee' | 'project';
+  scopeReference?: string;
+  limitAmount: number;
+  committedAmount: number;
+  spentAmount: number;
+  remainingAmount: number;
+  usagePercent: number;
+  forecastAmount: number;
+  controlMode: 'warn' | 'block';
+  periodStart: string;
+  periodEnd: string;
+  thresholds: number[];
+  isActive: boolean;
+}
+
+export interface CorporateApproval {
+  id: string;
+  corporateUserId: string;
+  rideId?: string;
+  reason: string;
+  triggerType: string;
+  estimatedFare?: number;
+  status: 'pending' | 'approved' | 'rejected' | 'expired';
+  assignedApproverId?: string;
+  decidedBy?: string;
+  decisionReason?: string;
+  expiresAt: string;
+  decidedAt?: string;
+  createdAt: string;
+}
+
+export interface CorporateInvoice {
+  id: string;
+  invoiceNumber: string;
+  periodStart: string;
+  periodEnd: string;
+  subtotal: number;
+  adjustments: number;
+  credits: number;
+  total: number;
+  status: string;
+  issuedAt?: string;
+  dueAt?: string;
+  paidAt?: string;
+}
+
+export interface CorporateBillingSummary {
+  creditLimit?: number;
+  currentBalance: number;
+  availableCredit: number;
+  billingCycle: string;
+  invoices: CorporateInvoice[];
+}
+
+export interface CorporateSustainability {
+  from: string;
+  to: string;
+  completedRides: number;
+  distanceKm: number;
+  estimatedKgCo2: number;
+  estimatedAvoidedKgCo2: number;
+  methodology: string;
+}
+
+export interface CorporateAnomaly {
+  id: string;
+  corporateUserId?: string;
+  rideId?: string;
+  anomalyType: string;
+  summary: string;
+  riskScore: number;
+  status: 'open' | 'reviewed' | 'dismissed' | 'escalated';
+  reviewedBy?: string;
+  reviewNotes?: string;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
 export interface CorporateRideHistoryItem {
   rideId: string;
   requestedAt: string;

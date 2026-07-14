@@ -10,7 +10,7 @@ https://corporate.ecoridemw.com
 
 The recommended result is not a separate rewrite. It is a corporate-scoped build of `ecoride_admin`, backed by the same shared API contracts and reusable components, with corporate policy and identity carried into `ecoride_rider` and `ecoride_driver`.
 
-The repository already contains the main corporate foundation:
+The repository now contains the main corporate foundation:
 
 - Corporate dashboard and reporting periods.
 - Company ride history and exports.
@@ -20,6 +20,9 @@ The repository already contains the main corporate foundation:
 - Corporate ride SignalR invalidation.
 - Corporate-admin role and company-scoped API routes.
 - Corporate messaging and responsive reporting primitives.
+- Fail-closed portal/hostname guards and portal-specific browser sessions.
+- Travel policies, cost centres, budgets, approvals, billing, accounting export,
+  sustainability estimates, and anomaly-review surfaces.
 
 The first deployment should package and secure these features. New features can then be introduced incrementally.
 
@@ -75,9 +78,10 @@ These are public Vite build variables, not secrets. Never put database credentia
 
 Vercel supports environment variables per environment and branch-specific overrides for preview branches. See [Vercel environment variables](https://vercel.com/docs/environment-variables) and [managing variables across environments](https://vercel.com/docs/environment-variables/manage-across-environments).
 
-### Proposed portal-scope utility
+### Implemented portal-scope utility
 
-Implement one utility, for example `src/config/portal-scope.ts`, and make routing, navigation, authentication, and branding consume it:
+`src/config/portal-scope.ts` is the single source consumed by routing, navigation,
+authentication, and storage namespacing:
 
 ```ts
 export type PortalScope = 'operations' | 'corporate';
@@ -467,15 +471,22 @@ npm run preview
 - DNS, TLS, SPA deep links, API calls, and SignalR reconnection work on the custom domain.
 - Rollback to the prior corporate deployment is rehearsed.
 
+## Implemented release scope and next application work
+
+Admin release `0.9.7.0` and API release `0.97.3-alpha` implement steps 1–4 and 7
+below, including the tenant-derived `/corporate/admin/...` endpoints and API
+migration `122_CorporateEnterpriseControls.sql`. The rider and driver
+presentation and request workflows remain the next intentionally separate phase.
+
 ## Recommended implementation order
 
-1. Add typed portal environment variables and the portal-scope utility.
-2. Split corporate, operations, and shared route guards.
-3. Enforce portal-compatible login and separate session-storage prefixes.
-4. Audit every `/corporate/admin/...` API endpoint and SignalR group for server-side company scoping.
+1. [Done] Add typed portal environment variables and the portal-scope utility.
+2. [Done] Split corporate, operations, and shared route guards.
+3. [Done] Enforce portal-compatible login and separate session-storage prefixes.
+4. [Done] Enforce server-derived company scoping and denied-access auditing on the new enterprise endpoints.
 5. Create the `corporate` branch and second Vercel project.
 6. Deploy the existing dashboard, rides, spending, employees, drivers, and messages as the first corporate release.
-7. Add travel policies, cost centres, budgets, and approvals.
+7. [Done] Add travel policies, cost centres, budgets, approvals, billing/reporting, and human anomaly review.
 8. Transplant corporate identity and policy presentation into rider and driver apps.
 9. Add billing, scheduled transport, guest rides, safety, and integrations in later releases.
 

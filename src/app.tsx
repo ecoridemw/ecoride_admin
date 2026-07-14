@@ -24,6 +24,8 @@ import CorporateAdminRidesPage from './pages/corporate-admin-rides-page';
 import CorporateAdminDriversPage from './pages/corporate-admin-drivers-page';
 import CorporateAdminDepartmentSpendingPage from './pages/corporate-admin-department-spending-page';
 import CorporateAdminEmployeesPage from './pages/corporate-admin-employees-page';
+import CorporateAdminControlsPage from './pages/corporate-admin-controls-page';
+import CorporateAdminFinancePage from './pages/corporate-admin-finance-page';
 import FleetManagerDashboardPage from './pages/fleet-manager-dashboard-page';
 import FinancesPage from './pages/finances-page';
 import DisbursementsPage from './pages/disbursements-page';
@@ -127,11 +129,11 @@ function AppRoutes() {
         <Route path="finances" element={<OperationsPortalRoute><FinancesPage /></OperationsPortalRoute>} />
         <Route path="messages" element={<AdminMessagesPage />} />
         <Route path="rides-activity" element={<OperationsPortalRoute><RidesActivityPage /></OperationsPortalRoute>} />
-        <Route path="finances/payments" element={<Navigate to="/finances/transactions" replace />} />
-        <Route path="finances/transactions" element={<AllTransactionsPage />} />
-        <Route path="finances/disbursements" element={<DisbursementsPage />} />
-        <Route path="criticality" element={<CriticalityCentrePage />} />
-        <Route path="vehicle-requests" element={<Navigate to="/pending-approvals?tab=vehicles" replace />} />
+        <Route path="finances/payments" element={<OperationsPortalRoute><Navigate to="/finances/transactions" replace /></OperationsPortalRoute>} />
+        <Route path="finances/transactions" element={<OperationsPortalRoute><AllTransactionsPage /></OperationsPortalRoute>} />
+        <Route path="finances/disbursements" element={<OperationsPortalRoute><DisbursementsPage /></OperationsPortalRoute>} />
+        <Route path="criticality" element={<OperationsPortalRoute><CriticalityCentrePage /></OperationsPortalRoute>} />
+        <Route path="vehicle-requests" element={<OperationsPortalRoute><Navigate to="/pending-approvals?tab=vehicles" replace /></OperationsPortalRoute>} />
         <Route path="fleets" element={<OperationsPortalRoute><FleetsPage /></OperationsPortalRoute>} />
         <Route path="corporate" element={<OperationsPortalRoute><CorporatePage /></OperationsPortalRoute>} />
         <Route path="grant-admin" element={<OperationsPortalRoute><GrantAdminPage /></OperationsPortalRoute>} />
@@ -142,6 +144,10 @@ function AppRoutes() {
         <Route path="company-spending" element={<CorporatePortalRoute><CorporateAdminDepartmentSpendingPage /></CorporatePortalRoute>} />
         <Route path="company-employees" element={<CorporatePortalRoute><CorporateAdminEmployeesPage /></CorporatePortalRoute>} />
         <Route path="company-drivers" element={<CorporatePortalRoute><CorporateAdminDriversPage /></CorporatePortalRoute>} />
+        <Route path="company-policies" element={<CorporatePortalRoute><CorporateAdminControlsPage /></CorporatePortalRoute>} />
+        <Route path="company-budgets" element={<CorporatePortalRoute><Navigate to="/company-policies" replace /></CorporatePortalRoute>} />
+        <Route path="company-approvals" element={<CorporatePortalRoute><Navigate to="/company-policies" replace /></CorporatePortalRoute>} />
+        <Route path="company-billing" element={<CorporatePortalRoute><CorporateAdminFinancePage /></CorporatePortalRoute>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -150,6 +150,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!response.loginChallenge) {
         throw new Error('Login challenge could not be created. Please try again.');
       }
+      if (!isPortalCompatibleUser(response.user)) {
+        throw new Error('Access denied. This account is not permitted in this portal.');
+      }
 
       return {
         status: 'otp_required',
@@ -187,6 +190,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const updateUser = (updatedUser: User) => {
+    if (!isPortalCompatibleUser(updatedUser)) {
+      logout();
+      throw new Error('Access denied. This account is not permitted in this portal.');
+    }
     setUser(updatedUser);
     persistAdminUser(updatedUser);
   };
@@ -196,7 +203,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         token,
-    isAuthenticated: !!token && isAdminPortalUser(user) && isPortalCompatibleUser(user),
+        isAuthenticated: !!token && isAdminPortalUser(user) && isPortalCompatibleUser(user),
         isLoading,
         login,
         verifyLoginOtp,
