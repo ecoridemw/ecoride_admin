@@ -251,7 +251,7 @@ export default function LoginPage() {
         </div>
 
         <div className="relative z-10 space-y-6">
-          <div className="flex items-start gap-4 backdrop-blur-md">
+          <div className="flex items-start gap-4">
             <div className="w-12 h-12 bg-white/0 rounded-[12px] flex items-center justify-center flex-shrink-0">
               <EcorideChargeIcon sx={{ color: "white", fontSize: 24 }} />
             </div>
@@ -265,7 +265,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-4 backdrop-blur-md">
+          <div className="flex items-start gap-4">
             <div className="w-12 h-12 bg-white/0 rounded-[12px] flex items-center justify-center flex-shrink-0">
               <EcorideDashboardIcon sx={{ color: "white", fontSize: 24 }} />
             </div>
@@ -279,7 +279,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-4 backdrop-blur-md">
+          <div className="flex items-start gap-4">
             <div className="w-12 h-12 bg-white/0 rounded-[12px] flex items-center justify-center flex-shrink-0">
               <EcorideNotificationsActiveIcon
                 sx={{ color: "white", fontSize: 24 }}
