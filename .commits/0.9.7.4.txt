@@ -1,0 +1,39 @@
+Ecoride Admin v0.9.7.4 Release Notes
+Release Date: July 17, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.7.4] - 2026-07-17
+
+Diff Baseline
+- Previous documented version and release tag: `0.9.7.3`.
+- Release scope was derived from `git diff 0.9.7.3 -- . ':(exclude).commits/**'` and `git status --short`.
+- Effective runtime scope at note preparation: 1 modified file with 3 insertions and 3 deletions.
+- Version mapping: this release records admin release `0.9.7.4` replacing `0.9.7.3`.
+
+### Transparent Login Feature Rows
+- Removed `backdrop-blur-md` from the Driver Management, Analytics Dashboard, and Real-time Notifications feature rows in `src/pages/login-page.tsx`.
+- The backdrop filter was blurring the corporate background image inside each row's rectangular bounds. Although the rows did not declare a background colour, the filtered backdrop appeared as three translucent blue panels over `background-corporate.png`.
+- Feature icons, headings, and descriptions now render directly over the selected login background with no row surface, colour wash, tint, or blur layer.
+- The correction applies through the shared login page to both portal variants. It is most visible on corporate blue, while also making the normal admin implementation technically transparent rather than relying on the darker red artwork to conceal the blur boundary.
+
+### Preserved Login Presentation
+- Retained the generated corporate-blue image as the corporate portal's direct background asset; this change does not recolour or overlay that image.
+- Retained the white login form card and its intentional card-level `backdrop-blur-xl`, which is separate from the removed informational-row surfaces and maintains input contrast.
+- Retained portal-scoped primary actions: corporate login buttons remain corporate blue and normal admin login buttons remain Ecoride red.
+- Retained the corrected left alignment of the Login title, subtitle, and input column.
+
+### Code files touched
+- Login presentation: `src/pages/login-page.tsx`.
+
+### Compatibility and deployment notes
+- No API, authentication-contract, route, environment-variable, or data migration changes are required.
+- The update is CSS-utility-only at runtime and is compatible with both operations and corporate portal builds.
+
+### Validation performed
+- `npm run build` completed successfully with TypeScript and Vite; 2,759 modules were transformed.
+- The production bundle includes both the original admin background and generated corporate background.
+- `git diff --check` completed without whitespace errors.
+- The release diff against tag `0.9.7.3` confirms that all three and only the three login feature rows lost the backdrop filter.
