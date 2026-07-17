@@ -1,5 +1,5 @@
 import type { User } from '../types';
-import { getPrimaryAdminRole, hasAnyAdminTier } from '../utils/admin-access';
+import { hasAnyAdminTier } from '../utils/admin-access';
 
 export type PortalScope = 'operations' | 'corporate';
 
@@ -22,7 +22,7 @@ export function isExpectedCorporateHost(hostname = window.location.hostname): bo
 export function isPortalCompatibleUser(user?: User | null): boolean {
   if (!user) return false;
   if (isCorporatePortal) {
-    return getPrimaryAdminRole(user) === 'corporate_admin' && Boolean(user.companyId);
+    return hasAnyAdminTier(user, ['corporate_admin']) && Boolean(user.companyId);
   }
-  return hasAnyAdminTier(user, ['admin', 'super_admin', 'fleet_manager']);
+  return hasAnyAdminTier(user, ['admin', 'super_admin']);
 }

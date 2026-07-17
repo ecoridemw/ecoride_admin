@@ -85,6 +85,7 @@ import type {
   RefundToWalletResult,
   RefundNotificationMethod,
 } from './types';
+import { portalScope } from './config/portal-scope';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 import { storagePrefix } from './config/portal-scope';
 
@@ -401,6 +402,7 @@ export async function login(email: string, password: string): Promise<AuthRespon
       email,
       password,
       appSource: 'admin',
+      portalScope,
       deviceInfo: getWebDeviceInfo(),
     });
 
@@ -1402,6 +1404,7 @@ export type GetLiveRidesQuery = {
   toUtc?: string;
   liveOnly?: boolean;
   driverId?: string;
+  scope?: 'all' | 'normal' | 'corporate';
 };
 
 export async function getAdminRideMapPositions(params: { limit?: number; liveOnly?: boolean } = {}): Promise<AdminRideMapPositionsResponse> {
@@ -1423,6 +1426,7 @@ export async function getLiveRides(query: GetLiveRidesQuery = {}): Promise<Admin
     toUtc,
     liveOnly = true,
     driverId,
+    scope = 'all',
   } = query;
 
   const params = new URLSearchParams();
@@ -1430,6 +1434,7 @@ export async function getLiveRides(query: GetLiveRidesQuery = {}): Promise<Admin
   params.set('page', String(page));
   params.set('pageSize', String(pageSize));
   params.set('liveOnly', String(liveOnly));
+  params.set('scope', scope);
   if (status && status.trim().length > 0) {
     params.set('status', status.trim());
   }

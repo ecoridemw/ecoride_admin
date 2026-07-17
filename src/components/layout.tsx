@@ -24,6 +24,7 @@ import {
 } from '../api';
 import { getPrimaryAdminRole, hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
+import { formatDate } from '../utils/formatters';
 import './layout.css';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
@@ -224,7 +225,14 @@ export default function Layout() {
   // Separate sub-queries for normal and corporate rides totals
   const { data: normalRidesData } = useQuery({
     queryKey: ['adminCountNormalRides'],
-    queryFn: () => getLiveRides({ pageSize: 100, liveOnly: false }),
+    queryFn: () => getLiveRides({ pageSize: 1, limit: 1, liveOnly: false, scope: 'normal' }),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  const { data: corporateRidesData } = useQuery({
+    queryKey: ['adminCountCorporateRides'],
+    queryFn: () => getLiveRides({ pageSize: 1, limit: 1, liveOnly: false, scope: 'corporate' }),
     staleTime: adminPollingTiers.standard,
     enabled: isAdminTier,
   });
@@ -271,14 +279,12 @@ export default function Layout() {
 
   // Compute normal vs corporate rides counts
   const normalRidesCount = useMemo(() => {
-    if (!normalRidesData?.rides) return 0;
-    return normalRidesData.rides.filter(r => !r.corporateUserId).length;
+    return normalRidesData?.totalCount ?? 0;
   }, [normalRidesData]);
 
   const corporateRidesCount = useMemo(() => {
-    if (!normalRidesData?.rides) return 0;
-    return normalRidesData.rides.filter(r => !!r.corporateUserId).length;
-  }, [normalRidesData]);
+    return corporateRidesData?.totalCount ?? 0;
+  }, [corporateRidesData]);
 
   // Total Revenue value derived from headline metrics
   const totalRevenue = useMemo(() => {
@@ -826,7 +832,7 @@ function NotificationCenterPanel({
 }
 
 function formatNotificationTimestamp(value: string) {
-  return new Date(value).toLocaleString();
+  return formatDate(value);
 }
 
 // Helper component for navigation links in the sidebar

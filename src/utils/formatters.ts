@@ -8,27 +8,6 @@ type FormatDateOptions = {
 
 const NO_VALUE = '—';
 
-const DATE_FORMATS: Record<DateFormatMode, Intl.DateTimeFormatOptions> = {
-  date: {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  },
-  dateTime: {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  },
-  dateTimeWithYear: {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  },
-};
-
 function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
@@ -65,15 +44,17 @@ export function formatMKDecimal(value: number | null | undefined): string {
 
 export function formatDate(
   dateStr: string | undefined | null,
-  { locale = 'en-US', emptyText = NO_VALUE, mode = 'date' }: FormatDateOptions = {},
+  { emptyText = NO_VALUE }: FormatDateOptions = {},
 ): string {
   if (!dateStr) return emptyText;
 
   const date = new Date(dateStr);
   if (Number.isNaN(date.getTime())) return emptyText;
 
-  return date.toLocaleString(locale, DATE_FORMATS[mode]);
+  return `${pad2(date.getDate())}-${pad2(date.getMonth() + 1)}-${date.getFullYear()}, ${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
 }
+
+export const formatDateTime = formatDate;
 
 export function formatStatus(status: string | null | undefined, fallback = NO_VALUE): string {
   if (!status) return fallback;

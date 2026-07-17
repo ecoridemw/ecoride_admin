@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getFleetManagerDashboard } from '../api';
 import { PageHeader, ResponsiveDataSurface } from '../components';
 import type { FleetManagerDashboardStats } from '../types';
+import { formatDate } from '../utils/formatters';
 
 export default function FleetManagerDashboardPage() {
   const { data: stats, isLoading, error } = useQuery<FleetManagerDashboardStats>({
@@ -191,7 +192,7 @@ export default function FleetManagerDashboardPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-gray-900">{ride.driverName}</p>
-                    <p className="mt-1 text-xs text-gray-500">{new Date(ride.completedAt).toLocaleString()}</p>
+                    <p className="mt-1 text-xs text-gray-500">{formatDate(ride.completedAt)}</p>
                   </div>
                   <p className="text-sm font-semibold text-gray-900">MWK {ride.fare.toLocaleString()}</p>
                 </div>
@@ -208,8 +209,8 @@ export default function FleetManagerDashboardPage() {
               </div>
             ))}
             desktop={
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
+              <div className="admin-table-surface overflow-x-auto">
+                <table className="standard-data-table min-w-full table-fixed divide-y divide-gray-200">
                   <thead className="bg-teal-600/80 text-white">
                     <tr>
                       <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Driver</th>
@@ -226,7 +227,7 @@ export default function FleetManagerDashboardPage() {
                         <td className="px-4 py-4 text-sm text-gray-500 max-w-xs truncate">{ride.pickupAddress}</td>
                         <td className="px-4 py-4 text-sm text-gray-500 max-w-xs truncate">{ride.dropoffAddress}</td>
                         <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">MWK {ride.fare.toLocaleString()}</td>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-500">{new Date(ride.completedAt).toLocaleString()}</td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(ride.completedAt)}</td>
                       </tr>
                     ))}
                   </tbody>

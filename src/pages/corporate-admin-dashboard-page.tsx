@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
+import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
@@ -62,7 +62,7 @@ export default function CorporateAdminDashboardPage() {
       <MetricsGrid>
         <MetricCard icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />} label="Spend" value={formatMK(overview.totalSpend.value)} note={<ChangeNote change={overview.totalSpend.changePercent} />} />
         <MetricCard icon={<LocalTaxiOutlinedIcon sx={{ fontSize: 16 }} />} label="Completed rides" value={overview.completedRides.value.toLocaleString()} note={<ChangeNote change={overview.completedRides.changePercent} />} />
-        <MetricCard icon={<AssessmentOutlinedIcon sx={{ fontSize: 16 }} />} label="Completion rate" value={`${overview.completionRate.toFixed(1)}%`} note={`${overview.cancellationRate.toFixed(1)}% cancellation rate`} />
+        <MetricCard icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />} label="Completed distance" value={`${overview.totalDistanceKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km`} note="actual distance after pickup" />
         <MetricCard icon={<GroupOutlinedIcon sx={{ fontSize: 16 }} />} label="Active employees" value={overview.activeEmployees.toLocaleString()} note={`${overview.linkedAccountRate.toFixed(1)}% account linked`} />
       </MetricsGrid>
 

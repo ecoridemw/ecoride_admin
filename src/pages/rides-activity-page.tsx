@@ -22,7 +22,7 @@ import {
   TableSurface,
 } from '../components';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
-import { formatMK } from '../utils/formatters';
+import { formatDate, formatMK } from '../utils/formatters';
 import { adminPollingTiers } from '../utils/admin-query';
 import { EcorideSearchIcon } from '@/icons-barrel';
 
@@ -63,13 +63,6 @@ function statusPill(status: string | null | undefined) {
   if (value === 'in_progress') return 'badge badge-blue';
   if (value === 'requested' || value === 'matching' || value === 'accepted') return 'badge badge-yellow';
   return 'badge badge-gray';
-}
-
-function formatDateTime(value: string | null | undefined): string {
-  if (!value) return '—';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '—';
-  return parsed.toLocaleString();
 }
 
 function toIsoFromDatetimeLocal(value: string): string | undefined {
@@ -161,14 +154,14 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
       </DetailSection>
 
       <DetailSection title="Timeline">
-        <DetailItem label="Requested" value={formatDateTime(ride.requestedAt)} />
-        <DetailItem label="Scheduled" value={formatDateTime(ride.scheduledAt)} />
-        <DetailItem label="Accepted" value={formatDateTime(ride.acceptedAt)} />
-        <DetailItem label="Driver Arrived" value={formatDateTime(ride.driverArrivedAt)} />
-        <DetailItem label="Pickup Time" value={formatDateTime(ride.pickupTime)} />
-        <DetailItem label="Dropoff Time" value={formatDateTime(ride.dropoffTime)} />
-        <DetailItem label="Created" value={formatDateTime(ride.createdAt)} />
-        <DetailItem label="Updated" value={formatDateTime(ride.updatedAt)} />
+        <DetailItem label="Requested" value={formatDate(ride.requestedAt)} />
+        <DetailItem label="Scheduled" value={formatDate(ride.scheduledAt)} />
+        <DetailItem label="Accepted" value={formatDate(ride.acceptedAt)} />
+        <DetailItem label="Driver Arrived" value={formatDate(ride.driverArrivedAt)} />
+        <DetailItem label="Pickup Time" value={formatDate(ride.pickupTime)} />
+        <DetailItem label="Dropoff Time" value={formatDate(ride.dropoffTime)} />
+        <DetailItem label="Created" value={formatDate(ride.createdAt)} />
+        <DetailItem label="Updated" value={formatDate(ride.updatedAt)} />
       </DetailSection>
 
       <DetailSection title="Route">
@@ -230,7 +223,7 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
         <DetailItem label="Overdrive Original Fare" value={formatMoney(ride.overdrivenOriginalFare)} />
         <DetailItem label="Overdrive Fare" value={formatMoney(ride.overdrivenFare)} />
         <DetailItem label="Overdrive Extra Distance" value={formatDistance(ride.overdrivenExtraDistanceMeters)} />
-        <DetailItem label="Overdrive Detected" value={formatDateTime(ride.overdrivenDetectedAt)} />
+        <DetailItem label="Overdrive Detected" value={formatDate(ride.overdrivenDetectedAt)} />
         <DetailItem label="Pending Additional Fare" value={formatMoney(ride.pendingAdditionalFare)} />
         <DetailItem label="Cancelled By" value={formatRideType(ride.cancelledBy)} />
         <DetailItem label="Cancellation Code" value={formatRideType(ride.cancellationReasonCode)} />
@@ -264,18 +257,13 @@ export default function RidesActivityPage() {
         fromUtc,
         toUtc,
         liveOnly: false,
+        scope: scope === 'corporate' ? 'corporate' : 'normal',
       }),
     refetchInterval: adminPollingTiers.standard,
   });
 
   const allFetchedRides = query.data?.rides ?? [];
-  const rides = useMemo(() => {
-    if (scope === 'corporate') {
-      return allFetchedRides.filter(r => !!r.corporateUserId);
-    } else {
-      return allFetchedRides.filter(r => !r.corporateUserId);
-    }
-  }, [allFetchedRides, scope]);
+  const rides = allFetchedRides;
 
   const totalCount = query.data?.totalCount ?? rides.length;
   const totalPages = query.data?.totalPages ?? (Math.ceil(totalCount / pageSize) || 1);
@@ -308,7 +296,7 @@ export default function RidesActivityPage() {
     <div className="space-y-4">
       <PageHeader
         title={scope === 'corporate' ? 'Corporate Rides' : 'Normal & Fast Rides'}
-        subtitle={`Monitoring window: ${new Date(dateRange.start).toLocaleDateString()} - ${new Date(dateRange.end).toLocaleDateString()}`}
+        subtitle={`Monitoring window: ${formatDate(dateRange.start)} - ${formatDate(dateRange.end)}`}
       />
 
       <MetricsGrid>
@@ -448,8 +436,8 @@ export default function RidesActivityPage() {
                           )}
                         </td>
                         <td className="px-4 py-2"><span className={statusPill(ride.status)}>{formatStatus(ride.status)}</span></td>
-                        <td className="px-4 py-2 text-muted-foreground">{formatDateTime(ride.requestedAt)}</td>
-                        <td className="px-4 py-2 text-muted-foreground">{formatDateTime(ride.acceptedAt)}</td>
+                        <td className="px-4 py-2 text-muted-foreground">{formatDate(ride.requestedAt)}</td>
+                        <td className="px-4 py-2 text-muted-foreground">{formatDate(ride.acceptedAt)}</td>
                         <td className="px-4 py-2 text-muted-foreground">{formatRideType(ride.rideType)}</td>
                         <td className="px-4 py-2 font-semibold text-foreground">{ride.fare == null ? '—' : formatMK(ride.fare)}</td>
                         <td className="px-4 py-2 text-muted-foreground">{ride.etaMinutes == null ? '—' : `${ride.etaMinutes}m`}</td>

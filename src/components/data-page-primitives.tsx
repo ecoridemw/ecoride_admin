@@ -1,4 +1,4 @@
-import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, useMemo, useRef, useState } from 'react';
+import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 
@@ -74,9 +74,10 @@ const AlignmentMap = {
 
 // Page header
 export function PageHeader({ title, subtitle, right, align='left' }: { title: string; subtitle?: string; right?: ReactNode, align?: 'left' | 'center' | 'right'}) {
+  const textAlignment = align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
   return (
     <div className={`flex min-w-0 flex-col gap-3 mb-2 sm:flex-row sm:justify-between ${AlignmentMap[align]}`}>
-      <div className="min-w-0">
+      <div className={`min-w-0 ${textAlignment}`}>
         <h1 className="text-lg font-semibold tracking-tight text-foreground">{title}</h1>
         {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
       </div>
@@ -115,12 +116,35 @@ export function DataCardHeader({ children }: { children: ReactNode }) {
 }
 
 export function TableSurface({ children }: { children: ReactNode }) {
-  return <div className="overflow-x-auto rounded-md border border-border">{children}</div>;
+  return <div className="admin-table-surface overflow-x-auto rounded-md border border-border">{children}</div>;
 }
 
 export function StandardTable({ children, className = 'w-full min-w-[980px] table-fixed text-sm' }: { children: ReactNode; className?: string }) {
-  const [sortColumn, setSortColumn] = useState<number | null>(null);
-  const [sortDirection, setSortDirection] = useState<SortDirection>('ascending');
+  const headerSignature = useMemo(() => {
+    const thead = Children.toArray(children).find((child) => isValidElement<{ children?: ReactNode }>(child) && child.type === StandardTableHead);
+    return textContent(thead).replace(/\s+/g, ' ').trim().toLowerCase() || 'table';
+  }, [children]);
+  const storageKey = `admin-table-sort:${window.location.pathname}:${headerSignature}`;
+  const storedSort = useMemo(() => {
+    try {
+      const parsed = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as { column?: unknown; direction?: unknown } | null;
+      return parsed && typeof parsed.column === 'number' && (parsed.direction === 'ascending' || parsed.direction === 'descending')
+        ? { column: parsed.column, direction: parsed.direction as SortDirection }
+        : null;
+    } catch {
+      return null;
+    }
+  }, [storageKey]);
+  const [sortColumn, setSortColumn] = useState<number | null>(storedSort?.column ?? null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>(storedSort?.direction ?? 'ascending');
+  useEffect(() => {
+    setSortColumn(storedSort?.column ?? null);
+    setSortDirection(storedSort?.direction ?? 'ascending');
+  }, [storageKey, storedSort]);
+  useEffect(() => {
+    if (sortColumn === null) return;
+    sessionStorage.setItem(storageKey, JSON.stringify({ column: sortColumn, direction: sortDirection }));
+  }, [sortColumn, sortDirection, storageKey]);
   const sortedChildren = useMemo(() => Children.map(children, (child) => {
     if (sortColumn === null || !isValidElement<{ children?: ReactNode }>(child) || child.type !== 'tbody') return child;
     return cloneElement(child, undefined, sortTableRows(child.props.children, sortColumn, sortDirection));
@@ -134,7 +158,7 @@ export function StandardTable({ children, className = 'w-full min-w-[980px] tabl
     setSortDirection('ascending');
   };
 
-  return <TableSortContext.Provider value={{ column: sortColumn, direction: sortDirection, toggleColumn }}><table className={className}>{sortedChildren}</table></TableSortContext.Provider>;
+  return <TableSortContext.Provider value={{ column: sortColumn, direction: sortDirection, toggleColumn }}><table className={`standard-data-table w-full table-fixed ${className}`}>{sortedChildren}</table></TableSortContext.Provider>;
 }
 
 export function StandardTableHead({ children }: { children: ReactNode }) {
@@ -148,11 +172,12 @@ export function StandardHeadCell({ children, className = '' }: { children: React
   const isSorted = column !== null && sorting?.column === column;
   const direction = isSorted ? sorting.direction : null;
 
-  return <th ref={headerRef} scope="col" aria-sort={direction ?? 'none'} className={`px-4 py-2 text-left text-xs font-medium uppercase tracking-wider ${className}`}>
+  const justifyClass = className.includes('text-right') ? 'justify-end text-right' : className.includes('text-center') ? 'justify-center text-center' : 'justify-start text-left';
+  return <th ref={headerRef} scope="col" aria-sort={direction ?? 'none'} className={`px-4 py-2 text-xs font-medium uppercase tracking-wider ${className}`}>
     <button type="button" onClick={() => {
       const cellIndex = headerRef.current?.cellIndex;
       if (cellIndex !== undefined) sorting?.toggleColumn(cellIndex);
-    }} className="inline-flex w-full items-center gap-1 text-inherit hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+    }} className={`inline-flex w-full items-center gap-1 text-inherit hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${justifyClass}`}>
       <span>{children}</span><span aria-hidden="true" className={`text-sm normal-case ${isSorted ? 'text-primary' : 'text-muted-foreground/60'}`}>{direction === 'ascending' ? '↑' : direction === 'descending' ? '↓' : '↕'}</span>
     </button>
   </th>;

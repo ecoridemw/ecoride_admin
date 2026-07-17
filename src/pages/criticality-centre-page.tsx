@@ -5,7 +5,7 @@ import { claimCriticalityCase, detectCriticalityCases, getCriticalityCase, getCr
 import { DataCard, PageHeader, ScrollableTabNav, type ScrollableTabNavItem, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from '../components';
 import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
-import { formatMoney } from '../utils/formatters';
+import { formatDate, formatMoney } from '../utils/formatters';
 import type { RefundNotificationMethod, RefundToWalletResult } from '../types';
 
 function formatStatus(value: string | null | undefined): string {
@@ -95,7 +95,7 @@ export default function CriticalityCentrePage() {
             {list.data?.items.map(
               item => 
                 <tr key={item.id} onClick={() => setParams({ case: item.id })} className="cursor-pointer border-t border-border hover:bg-muted/40">
-                  <td className="px-4 py-2 text-xs">{new Date(item.updatedAt).toLocaleString()}</td>
+                  <td className="px-4 py-2 text-xs">{formatDate(item.updatedAt)}</td>
                   <td className="px-4 py-2 font-medium">CR-{item.caseNumber}</td><td className="px-4 py-3 uppercase text-red-600">{item.severity}</td>
                   <td className="px-4 py-2 capitalize">{item.category.split('_').join(' ')}</td>
                   <td className="px-4 py-2"><div>{item.userName || item.userEmail}</div><div className="text-xs text-muted-foreground">{item.maskedPhone || 'No phone'} · {item.phoneVerified ? 'verified' : 'unverified'}</div></td>
@@ -115,7 +115,7 @@ export default function CriticalityCentrePage() {
       {actionMessage ? <p className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{actionMessage}</p> : null}
       {actionError ? <p className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">{actionErrorMessage || 'The refund could not be submitted.'}</p> : null}
       {!canAct ? <p className="mt-3 text-xs text-blue-700">Financial actions require a super administrator.</p> : null}
-      <h3 className="mt-6 font-semibold">Audit timeline</h3><div className="mt-2 space-y-2"><div key="date-recorded" className="rounded border border-border p-3 text-sm"><div className="font-medium capitalize">date recorded</div><div className="text-xs text-muted-foreground">{new Date(detail.data.createdAt).toLocaleString()}</div></div>{detail.data.events.map(event => <div key={event.id} className="rounded border border-border p-3 text-sm"><div className="font-medium capitalize">{event.eventType.split('_').join(' ')}</div><div className="text-xs text-muted-foreground">{new Date(event.createdAt).toLocaleString()}</div>{event.note ? <p className="mt-1">{event.note}</p> : null}</div>)}</div>
+      <h3 className="mt-6 font-semibold">Audit timeline</h3><div className="mt-2 space-y-2"><div key="date-recorded" className="rounded border border-border p-3 text-sm"><div className="font-medium capitalize">date recorded</div><div className="text-xs text-muted-foreground">{formatDate(detail.data.createdAt)}</div></div>{detail.data.events.map(event => <div key={event.id} className="rounded border border-border p-3 text-sm"><div className="font-medium capitalize">{event.eventType.split('_').join(' ')}</div><div className="text-xs text-muted-foreground">{formatDate(event.createdAt)}</div>{event.note ? <p className="mt-1">{event.note}</p> : null}</div>)}</div>
     </aside></div> : null}
   </div>;
 }

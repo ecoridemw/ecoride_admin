@@ -426,8 +426,8 @@ export default function RidersPage() {
                     {riderDetailQuery.data.rides.length === 0 ? (
                       <div className="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">No rides found for this rider.</div>
                     ) : (
-                      <div className="overflow-x-auto rounded-md border border-border">
-                        <table className="min-w-full text-sm">
+                      <div className="admin-table-surface overflow-x-auto rounded-md border border-border">
+                        <table className="standard-data-table min-w-full table-fixed text-sm">
                           <thead className="table-head-standard">
                             <tr>
                               <th>Ride</th>

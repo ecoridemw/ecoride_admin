@@ -56,11 +56,12 @@ function DeploymentConfigurationGate({ children }: { children: React.ReactNode }
 
 function CorporatePortalRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  return isCorporatePortal && isPortalCompatibleUser(user) ? children : <Navigate to="/" replace />;
+  return isCorporatePortal && isExpectedCorporateHost() && isPortalCompatibleUser(user) ? children : <Navigate to="/" replace />;
 }
 
 function OperationsPortalRoute({ children }: { children: React.ReactNode }) {
-  return !isCorporatePortal ? children : <Navigate to="/" replace />;
+  const { user } = useAuth();
+  return !isCorporatePortal && isPortalCompatibleUser(user) ? children : <Navigate to="/" replace />;
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
