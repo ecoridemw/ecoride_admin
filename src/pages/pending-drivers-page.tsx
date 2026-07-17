@@ -1168,7 +1168,7 @@ export default function PendingDriversPage() {
                     </div>
                     <div>
                       <p className="admin-mobile-stat-label">Registered</p>
-                      <p className="admin-mobile-stat-value font-mono">{driver.registeredAtSast || formatDateTime(driver.createdAt)}</p>
+                      <p className="admin-mobile-stat-value font-mono">{formatDateTime(driver.createdAt)}</p>
                     </div>
                     <div>
                       <p className="admin-mobile-stat-label">Registration Fee</p>
@@ -1343,7 +1343,7 @@ export default function PendingDriversPage() {
                             </div>
                             <div className="lg:col-span-2">
                               <span className="text-gray-500">Registered:</span>{' '}
-                              <span className="font-mono text-gray-900">{driver.registeredAtSast || formatDateTime(driver.createdAt)}</span>
+                              <span className="font-mono text-gray-900">{formatDateTime(driver.createdAt)}</span>
                             </div>
                             <div className="lg:col-span-2 flex flex-wrap items-center gap-2">
                               <span className="text-gray-500">Registration Fee:</span>
@@ -1642,14 +1642,14 @@ export default function PendingDriversPage() {
                         <div>
                           <p className="text-gray-500 text-xs uppercase tracking-wide">Submitted</p>
                           <p className="text-gray-900">
-                            {new Date((doc as any).createdAt || new Date()).toLocaleDateString()}
+                            {formatAdminDate((doc as any).createdAt || new Date().toISOString())}
                           </p>
                         </div>
                         {(doc.cofExpiryDate || doc.insuranceExpiryDate) && (
                           <div>
                             <p className="text-gray-500 text-xs uppercase tracking-wide">Expires</p>
                             <p className="text-gray-900">
-                              {new Date((doc.cofExpiryDate || doc.insuranceExpiryDate) as string).toLocaleDateString()}
+                              {formatAdminDate((doc.cofExpiryDate || doc.insuranceExpiryDate) as string)}
                             </p>
                           </div>
                         )}
@@ -2384,7 +2384,7 @@ export default function PendingDriversPage() {
                                           <p>
                                             Expires:{' '}
                                             <span className={`font-medium ${new Date(request.cofExpiryDate) < new Date() ? 'text-red-600' : 'text-gray-700 dark:text-gray-300'}`}>
-                                              {new Date(request.cofExpiryDate).toLocaleDateString()}
+                                              {formatAdminDate(request.cofExpiryDate)}
                                             </span>
                                           </p>
                                         )}
@@ -2410,7 +2410,7 @@ export default function PendingDriversPage() {
                                           <p>
                                             Expires:{' '}
                                             <span className={`font-medium ${new Date(request.insuranceDocumentExpiryDate) < new Date() ? 'text-red-600' : 'text-gray-700 dark:text-gray-300'}`}>
-                                              {new Date(request.insuranceDocumentExpiryDate).toLocaleDateString()}
+                                              {formatAdminDate(request.insuranceDocumentExpiryDate)}
                                             </span>
                                           </p>
                                         )}
@@ -2779,7 +2779,7 @@ export default function PendingDriversPage() {
                           </p>
                           <p className="text-[10px] text-gray-500">
                             Submitted {formatDateTime(req.createdAt)}
-                            {req.reviewedAt && ` • Reviewed {formatDateTime(req.reviewedAt)}`}
+                            {req.reviewedAt && ` • Reviewed ${formatDateTime(req.reviewedAt)}`}
                           </p>
                           {req.rejectionReason && (
                             <p className="mt-1 text-xs text-red-600">Rejection reason: {req.rejectionReason}</p>

@@ -23,6 +23,7 @@ import { useAuth } from '../context/auth-context';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { AdminApprovalPrivileges, AdminUserSummary, ListAdminUsersQuery } from '../types';
 import { hasAdminTier } from '../utils/admin-access';
+import { formatDate } from '../utils/formatters';
 import { EcorideAddIcon, EcorideSearchIcon } from '@/icons-barrel';
 
 const adminRoleFilterOptions = [
@@ -348,7 +349,7 @@ export default function SuperAdminPage() {
                         {adminUser.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </div>
-                    <p className="mt-2 text-xs text-gray-500">Created {adminUser.createdAtSAST}</p>
+                    <p className="mt-2 text-xs text-gray-500">Created {formatDate(adminUser.createdAt)}</p>
                   </div>
                 </div>
               </div>
@@ -406,7 +407,7 @@ export default function SuperAdminPage() {
                             {adminUser.isActive ? 'Active' : 'Inactive'}
                           </span>
                         </td>
-                        <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-500">{adminUser.createdAtSAST}</td>
+                        <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-500">{formatDate(adminUser.createdAt)}</td>
                         <td className="sticky-actions-cell px-4 py-2 text-right">
                           <RowActionsMenu
                             open={openActionsAdminId === adminUser.id}
@@ -491,7 +492,7 @@ export default function SuperAdminPage() {
               <DetailTile label="Tier" value={getAdminRoleLabel(selectedAdminUser.adminRole)} />
               <DetailTile label="Status" value={selectedAdminUser.isActive ? 'Active' : 'Inactive'} />
               <DetailTile label="Scope" value={getScopeLabel(selectedAdminUser)} />
-              <DetailTile label="Created" value={selectedAdminUser.createdAtSAST} />
+              <DetailTile label="Created" value={formatDate(selectedAdminUser.createdAt)} />
             </div>
 
             <div className="mt-4 rounded-lg border border-border bg-gray-50 p-3">

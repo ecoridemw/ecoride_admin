@@ -620,7 +620,7 @@ export default function VehicleApprovalsPage() {
                                     <p>
                                       Expires:{' '}
                                       <span className={`font-medium ${new Date(request.cofExpiryDate) < new Date() ? 'text-red-600' : new Date(request.cofExpiryDate) < new Date(Date.now() + 60 * 86400_000) ? 'text-amber-600' : 'text-gray-700'}`}>
-                                        {new Date(request.cofExpiryDate).toLocaleDateString()}
+                                        {formatAdminDate(request.cofExpiryDate)}
                                       </span>
                                     </p>
                                   )}
@@ -647,7 +647,7 @@ export default function VehicleApprovalsPage() {
                                     <p>
                                       Expires:{' '}
                                       <span className={`font-medium ${new Date(request.insuranceDocumentExpiryDate) < new Date() ? 'text-red-600' : new Date(request.insuranceDocumentExpiryDate) < new Date(Date.now() + 60 * 86400_000) ? 'text-amber-600' : 'text-gray-700'}`}>
-                                        {new Date(request.insuranceDocumentExpiryDate).toLocaleDateString()}
+                                        {formatAdminDate(request.insuranceDocumentExpiryDate)}
                                       </span>
                                     </p>
                                   )}

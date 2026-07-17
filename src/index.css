@@ -51,6 +51,19 @@
   --admin-panel-shadow-strong: 0 6px 24px -16px rgba(15, 23, 42, 0.2);
 }
 
+html[data-portal-scope='corporate'] {
+  --primary: 207 90% 54%;
+  --brand: #2196f3;
+  --brand-hover: #1976d2;
+  --focus-ring: rgba(33, 150, 243, 0.28);
+  --chart-primary: #2196f3;
+  --chart-secondary: #0f6fbd;
+}
+
+html.dark[data-portal-scope='corporate'] {
+  --focus-ring: rgba(100, 181, 246, 0.42);
+}
+
 html.dark {
   --background: 224 71% 4%;
   --foreground: 213 31% 91%;
@@ -157,6 +170,43 @@ body {
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
   background: hsl(var(--background));
+}
+
+button,
+input,
+select,
+textarea,
+.MuiTypography-root,
+.MuiButton-root,
+.MuiInputBase-root,
+.MuiTableCell-root,
+[role='dialog'],
+[role='tooltip'] {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+}
+
+.standard-data-table,
+.admin-table-surface > table,
+.admin-table-shell > table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.standard-data-table th,
+.standard-data-table td,
+.admin-table-surface th,
+.admin-table-surface td,
+.admin-table-shell th,
+.admin-table-shell td {
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.standard-data-table th,
+.admin-table-surface th,
+.admin-table-shell th {
+  height: 2.75rem;
 }
 
 #root {
@@ -359,10 +409,13 @@ input[type='datetime-local'] {
    ============================================ */
 
 .btn-primary {
-  @apply bg-[#FF0000] text-white px-3 h-8 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply text-white px-3 h-8 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  background: var(--brand);
   border-radius: var(--admin-radius);
   box-shadow: 0 18px 40px -28px rgba(220, 38, 38, 0.7);
 }
+
+.btn-primary:hover { background: var(--brand-hover); }
 
 .btn-tertiary {
   @apply border-2 border-gray-300 text-gray-700 bg-gray-100 text-gray-800 px-3 h-9 font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
@@ -401,12 +454,18 @@ input[type='datetime-local'] {
 }
 
 .btn-login {
-  @apply border-2 bg-[#FF0000] border-[#FF0000] text-white px-3 h-8 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm;
+  @apply border-2 text-white px-3 h-8 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm;
+  background: var(--brand);
+  border-color: var(--brand);
   border-radius: var(--admin-radius);
 }
 
+.btn-login:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+
 .btn-login-white {
-  @apply border-2 bg-white border-[#FF0000] text-[#FF0000] px-3 h-8 font-medium hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm;
+  @apply border-2 bg-white px-3 h-8 font-medium hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm;
+  border-color: var(--brand);
+  color: var(--brand);
   border-radius: var(--admin-radius);
 }
 
@@ -621,7 +680,15 @@ input[type='datetime-local'] {
   transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 
-.tab-control-active { background: var(--brand); color: #fff; box-shadow: 0 8px 16px -12px rgba(220, 38, 38, 0.8); }
+.tab-list-standard {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(7.5rem, 1fr);
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.tab-control-active { background: var(--brand); color: #fff; box-shadow: 0 8px 16px -12px color-mix(in srgb, var(--brand) 80%, transparent); }
 .tab-control-inactive { color: hsl(var(--muted-foreground)); }
 .tab-control-inactive:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
 

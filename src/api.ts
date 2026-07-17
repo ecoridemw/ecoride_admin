@@ -85,6 +85,7 @@ import type {
   RefundToWalletResult,
   RefundNotificationMethod,
 } from './types';
+import { portalScope } from './config/portal-scope';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 import { storagePrefix } from './config/portal-scope';
 
@@ -401,6 +402,7 @@ export async function login(email: string, password: string): Promise<AuthRespon
       email,
       password,
       appSource: 'admin',
+      portalScope,
       deviceInfo: getWebDeviceInfo(),
     });
 
@@ -1402,6 +1404,7 @@ export type GetLiveRidesQuery = {
   toUtc?: string;
   liveOnly?: boolean;
   driverId?: string;
+  scope?: 'all' | 'normal' | 'corporate';
 };
 
 export async function getAdminRideMapPositions(params: { limit?: number; liveOnly?: boolean } = {}): Promise<AdminRideMapPositionsResponse> {
@@ -1423,6 +1426,7 @@ export async function getLiveRides(query: GetLiveRidesQuery = {}): Promise<Admin
     toUtc,
     liveOnly = true,
     driverId,
+    scope = 'all',
   } = query;
 
   const params = new URLSearchParams();
@@ -1430,6 +1434,7 @@ export async function getLiveRides(query: GetLiveRidesQuery = {}): Promise<Admin
   params.set('page', String(page));
   params.set('pageSize', String(pageSize));
   params.set('liveOnly', String(liveOnly));
+  params.set('scope', scope);
   if (status && status.trim().length > 0) {
     params.set('status', status.trim());
   }
@@ -2110,6 +2115,10 @@ import type {
   CorporateBillingSummary,
   CorporateSustainability,
   CorporateAnomaly,
+  CorporatePreferredDriver,
+  CorporateGuestTrip,
+  CorporateManifest,
+  CorporateDutyOfCare,
 } from './types';
 
 /**
@@ -2173,6 +2182,22 @@ export async function getCorporateAdminDrivers(page = 1, pageSize = 20): Promise
   });
   return response.data;
 }
+
+export async function getCorporatePreferredDrivers(): Promise<CorporatePreferredDriver[]> {
+  return (await api.get<CorporatePreferredDriver[]>('/corporate/admin/preferred-drivers')).data;
+}
+
+export async function updateCorporatePreferredDriver(driverId: string, input: {
+  status: 'approved' | 'suspended'; notes?: string; complianceExpiresAt?: string;
+}): Promise<CorporatePreferredDriver> {
+  return (await api.put<CorporatePreferredDriver>(`/corporate/admin/preferred-drivers/${driverId}`, input)).data;
+}
+export async function getCorporateGuests(): Promise<CorporateGuestTrip[]> { return (await api.get('/corporate/admin/guests')).data; }
+export async function createCorporateGuest(input: { guestName: string; guestPhone: string; hostContact: string; pickupAddress: string; destinationAddress: string; pickupInstructions?: string; spendCap: number; expiresAt: string }): Promise<{ id: string; link: string }> { return (await api.post('/corporate/admin/guests', input)).data; }
+export async function getCorporateManifests(): Promise<CorporateManifest[]> { return (await api.get('/corporate/admin/manifests')).data; }
+export async function saveCorporateManifest(input: { id?: string; name: string; serviceDate: string; recurrenceRule?: string; pickupWindowMinutes: number; cancellationCutoffMinutes: number; driverId?: string; status: string; stops: CorporateManifest['stops'] }): Promise<{ id: string; status: string }> { return (await api.post('/corporate/admin/manifests', input)).data; }
+export async function getCorporateDutyOfCare(): Promise<CorporateDutyOfCare> { return (await api.get('/corporate/admin/duty-of-care')).data; }
+export async function createCorporateIncident(input: { rideId: string; incidentType: string; summary: string }): Promise<void> { await api.post('/corporate/admin/duty-of-care/incidents', input); }
 
 /**
  * Get employees (corporate users) for corporate admin's company

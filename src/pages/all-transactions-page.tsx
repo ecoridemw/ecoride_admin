@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getAdminTransactions } from '../api';
 import { DataCard, PageHeader, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from '../components';
-import { formatMoney } from '../utils/formatters';
+import { formatDate, formatMoney } from '../utils/formatters';
 
 const intents = ['all', 'ride_fare', 'wallet_topup', 'wallet_refund', 'ride_refund', 'wallet_withdrawal', 'driver_settlement', 'driver_registration_fee'];
 
@@ -34,7 +34,7 @@ export default function AllTransactionsPage() {
           <StandardHeadCell>Provider / reference</StandardHeadCell><StandardHeadCell>Case</StandardHeadCell>
         </tr></StandardTableHead><tbody>
           {query.data?.items.map(item => <tr key={item.id} className="border-t border-border align-top">
-            <td className="px-4 py-3 text-xs">{new Date(item.occurredAt).toLocaleString()}</td>
+            <td className="px-4 py-3 text-xs">{formatDate(item.occurredAt)}</td>
             <td className="px-4 py-3"><div className="font-medium capitalize">{item.intent.split('_').join(' ')}</div><div className="text-xs text-muted-foreground">{item.direction} · {item.sourceType}</div></td>
             <td className="px-4 py-3"><div>{item.userName || item.userEmail || 'Unknown'}</div><div className="text-xs text-muted-foreground">{item.maskedPhone}</div></td>
             <td className="px-4 py-3 font-semibold">{formatMoney(item.amount, item.currency)}{item.feeAmount != null ? <div className="text-xs font-normal text-muted-foreground">Fee {formatMoney(item.feeAmount, item.currency)} · net {formatMoney(item.netAmount ?? 0, item.currency)}</div> : null}</td>

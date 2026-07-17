@@ -40,12 +40,12 @@ export function StatusPill({
   tone,
   className,
 }: {
-  children: ReactNode;
+  children?: ReactNode;
   status?: string | null;
   tone?: StatusPillTone;
   className?: string;
 }) {
   const resolvedTone = tone ?? getStatusPillTone(status);
 
-  return <span className={['inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', 'status-pill', `status-pill-${resolvedTone}`, className].filter(Boolean).join(' ')}>{children}</span>;
+  return <span className={['inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', 'status-pill', `status-pill-${resolvedTone}`, className].filter(Boolean).join(' ')}>{children ?? status}</span>;
 }

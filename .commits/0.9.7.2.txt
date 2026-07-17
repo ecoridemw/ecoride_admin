@@ -1,0 +1,58 @@
+Ecoride Admin v0.9.7.2 Release Notes
+Release Date: July 17, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.7.2] - 2026-07-17
+
+Diff Baseline
+- Previous documented version and release tag: `0.9.7.1`.
+- Release scope was derived from the current worktree using `git diff 0.9.7.1 -- . ':(exclude).commits/**'` and `git status --short`.
+- Effective runtime scope at note preparation: 28 modified files, approximately 998 insertions and 299 deletions.
+- Version mapping: this release records admin release `0.9.7.2` replacing `0.9.7.1`.
+
+### Hard Portal Separation and Pre-Challenge Login Scope
+- Added an explicit portal scope to admin authentication requests so the API can reject an incompatible account before creating or sending a login challenge.
+- Restricted the operations portal to active Ecoride `admin` and `superadmin` users. Corporate administrators and fleet managers can no longer enter operations routes through a shared generic admin role.
+- Restricted the corporate portal to active `corporate_admin` users with an authoritative company assignment.
+- Hardened both route guards and portal-host checks, including protection against moving an authenticated session between operations and corporate builds.
+
+### Corporate Dashboard Metrics and Ride Counts
+- Replaced the corporate headline completion-percentage card with completed ride distance in kilometres.
+- Added server-side ride scope selection for all, normal, and corporate rides instead of filtering an already paginated page in the browser.
+- Replaced the static/page-limited Normal and Fast ride navigation counts with dedicated total-count queries, so counts such as 67 are no longer displayed as 50.
+
+### Corporate Branding and Login Alignment
+- Added portal-scoped design tokens so corporate primary buttons, active tabs, focus treatments, and chart accents use Ecoride corporate blue while the operations portal retains its red identity.
+- Removed reliance on a corporate colour overlay and added a generated `background-corporate.png` rendition of the normal admin fabric-wave image using corporate blue and deep navy tones.
+- Corrected login page header alignment through the shared page-heading primitive.
+- Standardized Inter as the application font across native controls, Material UI surfaces, dialogs, and tooltips.
+
+### Standard Tables and Stable Tabs
+- Introduced a shared full-width, fixed-layout table contract with consistent header heights, vertical alignment, wrapping, and numeric/action alignment.
+- Applied the table contract across dashboard, fleet, finance, rider, driver, corporate finance, controls, transaction, approval, configuration, and disbursement views.
+- Corrected the disbursement financial-position table width and removed the partial-width blank area visible on larger screens.
+- Standardized tab navigation with stable grid alignment to prevent views shifting or breaking when labels and badge counts change.
+
+### Persistent Sorting and Date/Time Standardization
+- Persisted sortable-table state by route and table signature in session storage. Opening and closing a portal, menu, or modal no longer silently resets the selected column and direction.
+- Standardized all displayed application timestamps to `DD-MM-YYYY, HH:MM:SS`, including notifications, rides, drivers, riders, disbursements, transactions, corporate billing, controls, calendar, configuration, approvals, and detail views.
+- Removed browser-locale date rendering from display paths so operating-system locale cannot change the visible format.
+
+### Code files touched
+- Portal and API integration: `src/config/portal-scope.ts`, `src/api.ts`, `src/app.tsx`, `src/main.tsx`.
+- Shared presentation: `src/components/data-page-primitives.tsx`, `src/components/scrollable-tab-nav.tsx`, `src/components/layout.tsx`, `src/index.css`.
+- Corporate views: `src/pages/corporate-admin-dashboard-page.tsx`, `src/pages/corporate-admin-finance-page.tsx`, `src/pages/corporate-admin-controls-page.tsx`, `src/utils/corporate-reporting.ts`.
+- Operations and table views: dashboard, rides activity, finances, disbursements, transactions, drivers, riders, fleet, messages, calendar, approvals, criticality, super-admin, and system configuration pages.
+- Formatting: `src/utils/formatters.ts`.
+
+### Compatibility and deployment notes
+- Portal builds must continue to set the correct `VITE_PORTAL_SCOPE`; corporate deployments also require the configured corporate host.
+- The scoped login request and server-side ride `scope` query require Ecoride API `0.97.5-alpha` or later.
+- Corporate builds select `src/assets/background-corporate.png` directly; normal admin builds continue to select the original red `background.png`. No CSS tint is applied.
+
+### Validation performed
+- `npm run build` completed successfully with Vite and TypeScript across all 28 changed frontend files.
+- Source audit confirmed that raw application tables use the shared standard table class and display paths no longer call browser locale date/time formatters.

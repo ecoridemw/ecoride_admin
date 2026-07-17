@@ -1,0 +1,41 @@
+Ecoride Admin v0.9.7.1 Release Notes
+Release Date: July 14, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.7.1] - 2026-07-14
+
+Diff Baseline
+- Previous documented version and release tag: `0.9.7.0`.
+- Release scope was derived from the current worktree using `git diff 0.9.7.0 -- . ':(exclude).commits/**'`, plus untracked runtime files from `git status --short`.
+- Effective runtime scope: 9 files (8 modified, 1 untracked), approximately 160 insertions and 12 deletions.
+- Version mapping: this release records admin release `0.9.7.1` replacing `0.9.7.0`.
+
+### Driver Positions Search & Pagination
+- Enhanced `driver-disbursement-operations.tsx` to support server-side searching and pagination in the Driver Financial Positions tab.
+- Added state tracking for search input and current page numbers, limiting the default layout view to a page limit of 25 records. This integrates with the optimized database-paged backend API route to load pages quickly.
+
+### Corporate Workforce & Safety Management
+- Added a new `CorporateAdminWorkforcePage` for guest link booking, shift transport manifest scheduling, and live ride tracking.
+- Added "Workforce & Safety" sidebar navigation tab in `layout.tsx` pointing to the new workflows.
+- Registered `/company-workforce` and `/company-safety` portal-scoped routes.
+
+### Preferred Driver Pools
+- Updated `corporate-admin-drivers-page.tsx` to handle priority pool driver matching. Shows a preferred driver list, online availability status, and toggle action buttons to easily approve or remove drivers from the priority matching pool.
+- Added typed preferred driver API clients (`getCorporatePreferredDrivers`, `updateCorporatePreferredDriver`) in `src/api.ts` alongside Guest, Shift Manifest, and Safety Incident endpoints.
+
+### Code files touched
+- Pages: `src/pages/corporate-admin-workforce-page.tsx` (untracked), `src/pages/corporate-admin-drivers-page.tsx`.
+- Components: `src/components/driver-disbursement-operations.tsx`, `src/components/layout.tsx`, `src/components/status-pill.tsx`.
+- Service Clients: `src/api.ts`, `src/app.tsx`, `src/types.ts`.
+- Scripts: `.commits/manage-repo.ps1`.
+
+### Compatibility and deployment notes
+- The new workforce, safety, and preferred driver features require the corresponding corporate tables and indexes defined in API database migration 123.
+- The disbursement operations tab now queries with `page` and `search` parameters, requiring API v0.97.4-alpha for correct paged balance lists.
+
+### Validation performed
+- Verified compilation: `npm run build` compiled successfully for production with Vite and TypeScript (retaining only existing external React-version warnings).
+- Verified routing links and button handlers.

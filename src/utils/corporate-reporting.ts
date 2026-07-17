@@ -1,4 +1,5 @@
 import type { CorporateReportingQuery } from '../types';
+import { formatDate } from './formatters';
 
 export type CorporatePeriodPreset = 'today' | 'last_7_days' | 'last_30_days' | 'this_month' | 'previous_month' | 'custom';
 
@@ -42,10 +43,7 @@ export function getCorporatePeriodQuery(preset: CorporatePeriodPreset, now = new
 
 export function formatCorporatePeriod(query: CorporateReportingQuery) {
   if (!query.from || !query.to) return 'This month';
-  const from = new Date(`${query.from}T12:00:00Z`);
-  const to = new Date(`${query.to}T12:00:00Z`);
-  const formatter = new Intl.DateTimeFormat('en-MW', { month: 'short', day: 'numeric', year: from.getUTCFullYear() === to.getUTCFullYear() ? undefined : 'numeric' });
-  return `${formatter.format(from)} - ${formatter.format(to)}`;
+  return `${formatDate(`${query.from}T00:00:00`)} - ${formatDate(`${query.to}T23:59:59`)}`;
 }
 
 export { BUSINESS_TIMEZONE };

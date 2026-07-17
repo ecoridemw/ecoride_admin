@@ -5,10 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import App from './app'
 import './index.css'
 import 'leaflet/dist/leaflet.css'
+import { portalScope } from './config/portal-scope'
 
 // Apply theme before first paint to avoid flash.
 (() => {
   try {
+    document.documentElement.dataset.portalScope = portalScope;
     const stored = localStorage.getItem('admin_theme');
     const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)')?.matches;
     const shouldUseDark = stored ? stored === 'dark' : Boolean(prefersDark);

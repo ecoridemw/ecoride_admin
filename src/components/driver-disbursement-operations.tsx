@@ -30,7 +30,7 @@ import type {
   DriverDisbursementDetail,
   ManualDisbursementImport,
 } from '../types';
-import { formatMoney } from '../utils/formatters';
+import { formatDate, formatMoney } from '../utils/formatters';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import {
   DataCard,
@@ -51,6 +51,7 @@ import {
   type ScrollableTabNavItem,
 } from '.';
 import { MetricsGridFive } from './data-page-primitives';
+import { EcorideSearchIcon } from '@/icons-barrel';
 
 type WorkspaceTab = 'disbursements' | 'positions' | 'batches' | 'manual';
 type PositionView = 'owed' | 'owing';
@@ -171,6 +172,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
   const [source, setSource] = useState('all');
   const [page, setPage] = useState(1);
   const [positionView, setPositionView] = useState<PositionView>('owed');
+  const [positionPage, setPositionPage] = useState(1);
+  const [positionSearch, setPositionSearch] = useState('');
+  const [positionSearchInput, setPositionSearchInput] = useState('');
   const [selectedDriverIds, setSelectedDriverIds] = useState<Set<string>>(new Set());
   const [targetedDrivers, setTargetedDrivers] = useState<DriverFinancialPositionCandidate[] | null>(null);
   const [selectedImport, setSelectedImport] = useState<ManualDisbursementImport | null>(null);
@@ -213,8 +217,8 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
     refetchInterval: 60_000,
   });
   const positionsQuery = useQuery({
-    queryKey: ['driverFinancialPositions', positionView],
-    queryFn: () => getDriverFinancialPositions({ position: positionView, page: 1, pageSize: 100 }),
+    queryKey: ['driverFinancialPositions', positionView, positionPage, positionSearch],
+    queryFn: () => getDriverFinancialPositions({ position: positionView, search: positionSearch || undefined, page: positionPage, pageSize: PAGE_SIZE }),
     staleTime: 15_000,
   });
 
@@ -226,6 +230,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
       queryClient.invalidateQueries({ queryKey: operationQueryKeys.payChanguBalance }),
       queryClient.invalidateQueries({ queryKey: ['financeOverview'] }),
       queryClient.invalidateQueries({ queryKey: ['adminFinanceLedger'] }),
+      queryClient.invalidateQueries({ queryKey: ['driverFinancialPositions'] }),
     ]);
   };
 
@@ -637,7 +642,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       </div>
                       <div>
                         <div className="admin-mobile-stat-label">Created</div>
-                        <div className="admin-mobile-stat-value">{new Date(item.createdAt).toLocaleDateString()}</div>
+                        <div className="admin-mobile-stat-value">{formatDate(item.createdAt)}</div>
                       </div>
                     </div>
                     <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
@@ -671,7 +676,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                           >
                             <td className="px-4 py-2">
                               {driverNameLink(item.driverId, item.userName)}
-                              <div className="text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleString()}</div>
+                              <div className="text-xs text-muted-foreground">{formatDate(item.createdAt)}</div>
                             </td>
                             <td className="px-4 py-2 text-sm capitalize text-muted-foreground">{formatStatus(item.methodType)}</td>
                             <td className="px-4 py-2">
@@ -714,7 +719,25 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   Owed means Ecoride has a positive liability to the driver. Owing means the driver’s net ledger position is negative.
                 </p>
               </div>
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="flex flex-col gap-2 sm:flex-row w-full lg:w-auto">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setPositionSearch(positionSearchInput);
+                    setPositionPage(1);
+                  }}
+                  className="relative w-full sm:w-[240px]"
+                >
+                  <input
+                    type="text"
+                    value={positionSearchInput}
+                    onChange={(event) => setPositionSearchInput(event.target.value)}
+                    placeholder="Search name, email, phone"
+                    className="input-corporate rounded-full py-1 text-xs"
+                    style={{ paddingLeft: '2.2rem' }}
+                  />
+                  <EcorideSearchIcon sx={{ fontSize: 14 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                </form>
                 <SelectorMenu
                   menuRef={positionMenu.menuRef}
                   isOpen={positionMenu.isOpen}
@@ -724,6 +747,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   onSelect={(value) => {
                     setPositionView(value as PositionView);
                     setSelectedDriverIds(new Set());
+                    setPositionPage(1);
+                    setPositionSearch('');
+                    setPositionSearchInput('');
                     positionMenu.closeMenu();
                   }}
                   variant="compact"
@@ -732,7 +758,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                 {canManage && positionView === 'owed' && selectedPositionDrivers.length > 0 ? (
                   <button
                     type="button"
-                    className="btn-red"
+                    className="btn-red whitespace-nowrap"
                     onClick={() => setTargetedDrivers(selectedPositionDrivers)}
                   >
                     Disburse selected ({selectedPositionDrivers.length})
@@ -812,7 +838,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
               })}
               desktop={
                 <TableSurface>
-                  <StandardTable className="w-max min-w-[1160px] table-fixed text-sm">
+                  <StandardTable className="min-w-[1160px] text-sm">
                     <StandardTableHead>
                       <tr>
                         <StandardHeadCell className="w-[48px]">Select</StandardHeadCell>
@@ -878,6 +904,15 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
               }
             />
           )}
+          <DataPagination
+            page={positionPage}
+            totalPages={Math.max(1, Math.ceil((positionsQuery.data?.totalCount ?? 0) / PAGE_SIZE))}
+            canPrev={positionPage > 1}
+            canNext={positionPage < Math.max(1, Math.ceil((positionsQuery.data?.totalCount ?? 0) / PAGE_SIZE))}
+            onPrev={() => setPositionPage((current) => Math.max(1, current - 1))}
+            onNext={() => setPositionPage((current) => Math.min(Math.max(1, Math.ceil((positionsQuery.data?.totalCount ?? 0) / PAGE_SIZE)), current + 1))}
+            summary={`${(positionsQuery.data?.totalCount ?? 0).toLocaleString()} positions`}
+          />
         </DataCard>
       ) : null}
 
@@ -908,7 +943,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-foreground">{batch.cadence} payout</p>
-                      <p className="text-xs text-muted-foreground">{new Date(batch.windowEndUtc).toLocaleString()}</p>
+                      <p className="text-xs text-muted-foreground">{formatDate(batch.windowEndUtc)}</p>
                     </div>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(batch.status)}`}>
                       {formatStatus(batch.status)}
@@ -939,7 +974,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       {batches.map((batch) => (
                         <tr key={batch.id} className="hover:bg-muted/40">
                           <td className="px-4 py-2">
-                            <div className="text-sm font-semibold text-foreground">{new Date(batch.windowStartUtc).toLocaleDateString()} – {new Date(batch.windowEndUtc).toLocaleDateString()}</div>
+                            <div className="text-sm font-semibold text-foreground">{formatDate(batch.windowStartUtc)} – {formatDate(batch.windowEndUtc)}</div>
                             <div className="text-xs text-muted-foreground">{batch.timeZone} · delay {batch.settlementDelayDaysSnapshot} days</div>
                           </td>
                           <td className="px-4 py-2 text-xs capitalize text-muted-foreground">{batch.cadence}</td>
@@ -1092,7 +1127,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                 mobile={imports.map((item) => (
                   <div key={item.id} className="admin-mobile-data-card">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.fileName}</p><p className="text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleString()}</p></div>
+                      <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.fileName}</p><p className="text-xs text-muted-foreground">{formatDate(item.createdAt)}</p></div>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>{formatStatus(item.status)}</span>
                     </div>
                     <div className="mt-3 flex items-end justify-between gap-3">
@@ -1117,7 +1152,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                         {imports.map((item) => (
                           <tr key={item.id} className="hover:bg-muted/40">
-                            <td className="px-4 py-2"><div className="text-sm font-semibold">{item.fileName}</div><div className="text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleString()}</div></td>
+                            <td className="px-4 py-2"><div className="text-sm font-semibold">{item.fileName}</div><div className="text-xs text-muted-foreground">{formatDate(item.createdAt)}</div></td>
                             <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>{formatStatus(item.status)}</span></td>
                             <td className="px-4 py-2 text-right text-sm">{item.totalRows}</td>
                             <td className="px-4 py-2 text-right text-sm font-semibold">{formatMoney(item.totalAmountMwk)}</td>

@@ -18,7 +18,7 @@ import type { DailyMetricPoint } from '../types';
 import HotspotHeatmap from '../components/hotspot-heatmap';
 import { PageHeader, RowActionsMenu, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from '../components';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
-import { formatMK } from '../utils/formatters';
+import { formatDate, formatMK } from '../utils/formatters';
 import { EcorideArrowRightIcon } from '@/icons-barrel';
 
 const dayOptions = [365, 180, 90, 30, 14, 7, 3] as const;
@@ -39,15 +39,7 @@ const dashboardChartMetrics: Array<{ key: DashboardChartMetric; label: string; c
 
 // Helper functions for formatting chart labels, metric values, and colors
 function formatDashboardChartDate(dateValue: string): string {
-  const date = new Date(dateValue);
-  if (Number.isNaN(date.getTime())) {
-    return dateValue;
-  }
-
-  return new Intl.DateTimeFormat('en-US', {
-    day: 'numeric',
-    month: 'short',
-  }).format(date);
+  return formatDate(dateValue, { emptyText: dateValue });
 }
 
 function formatDashboardPeriodLabel(days: number): string {
@@ -118,18 +110,7 @@ function getDashboardChartAxis(series: DailyMetricPoint[]) {
   };
 }
 
-function formatDateTime(value: string | null | undefined): string {
-  if (!value) {
-    return '—';
-  }
-
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
-    return '—';
-  }
-
-  return parsed.toLocaleString();
-}
+const formatDateTime = formatDate;
 
 // Reusable card component for dashboard pulse metrics
 function DashboardPulseCard({
@@ -1119,8 +1100,8 @@ export default function DashboardPage() {
               </div>
             </div> */}
 
-            <div className="overflow-x-auto">
-              <table className="min-w-full text-xs">
+            <div className="admin-table-surface overflow-x-auto">
+              <table className="standard-data-table min-w-full table-fixed text-xs">
                 <thead>
                   <tr className="text-left text-xs font-semibold text-gray-500 border-b border-border">
                     <th className="py-2 pr-4">Rider</th>

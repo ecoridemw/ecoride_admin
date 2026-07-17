@@ -27,6 +27,7 @@ import { CalendarTaskDrawer } from '../components/calendar-task-drawer';
 import { SchedulingPanel } from '../components/scheduling-panel';
 import { PageHeader, ScrollableTabNav, type ScrollableTabNavItem } from '../components';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
+import { formatDate } from '../utils/formatters';
 import {
   EcorideAddIcon,
   EcorideArrowRightIcon,
@@ -95,11 +96,11 @@ function getInitialRange(): CalendarRangeState {
 }
 
 function formatEventDateLabel(date: Date | string) {
-  return dayjs(date).format('ddd, D MMM YYYY');
+  return formatDate(new Date(date).toISOString());
 }
 
 function formatEventTimeLabel(start: Date | string, end: Date | string) {
-  return `${dayjs(start).format('h:mm A')} - ${dayjs(end).format('h:mm A')}`;
+  return `${formatDate(new Date(start).toISOString())} - ${formatDate(new Date(end).toISOString())}`;
 }
 
 function formatStatusLabel(status: string) {
@@ -283,7 +284,7 @@ export default function CalendarPage() {
   const [visibleRange, setVisibleRange] = useState<CalendarRangeState>(getInitialRange);
   const [hydratedRange, setHydratedRange] = useState<CalendarRangeState>(getInitialRange);
   const [searchQuery, setSearchQuery] = useState('');
-  const [calendarTitle, setCalendarTitle] = useState(dayjs().format('MMMM YYYY'));
+  const [calendarTitle, setCalendarTitle] = useState(formatDate(new Date().toISOString()));
   const [mutationMessage, setMutationMessage] = useState<string | null>(null);
   const [meetingDrawerState, setMeetingDrawerState] = useState<MeetingDrawerState | null>(null);
   const [taskDrawerState, setTaskDrawerState] = useState<TaskDrawerState | null>(null);
@@ -433,7 +434,7 @@ export default function CalendarPage() {
   };
 
   const handleDatesSet = (args: DatesSetArg) => {
-    setCalendarTitle(args.view.title);
+    setCalendarTitle(`${formatDate(args.view.currentStart.toISOString())} - ${formatDate(args.view.currentEnd.toISOString())}`);
     setVisibleRange({
       fromDate: dayjs(args.start).format('YYYY-MM-DD'),
       toDate: dayjs(args.end).subtract(1, 'day').format('YYYY-MM-DD'),
@@ -534,7 +535,7 @@ export default function CalendarPage() {
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-80" />
             <span className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-current/75">
-              {args.timeText || (args.event.start ? dayjs(args.event.start).format('h:mm A') : 'Scheduled')}
+              {args.event.start ? formatDate(args.event.start.toISOString()) : 'Scheduled'}
             </span>
           </div>
           {rawEvent?.canEdit && !isCompleted && !isCancelled && (

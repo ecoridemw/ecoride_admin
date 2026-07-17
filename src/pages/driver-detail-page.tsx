@@ -14,7 +14,7 @@ import { getLocalInsuranceCompanies } from '../utils/insurance-companies-loader'
 import { toUpperCase } from '../utils/input-formatters';
 import { LICENSE_PLATE_COLOR_OPTIONS, PASSENGER_CAPACITY_OPTIONS, VEHICLE_TYPE_OPTIONS } from '../utils/selector-options';
 import { VEHICLE_COLORS } from '../utils/vehicle-colors';
-import { formatMK } from '../utils/formatters';
+import { formatDate, formatMK } from '../utils/formatters';
 
 const DRIVER_POSITION_THRESHOLD_MWK = 100;
 
@@ -559,8 +559,8 @@ export default function DriverDetailPage() {
                 <p className="text-xs text-gray-500">No rides found for this driver.</p>
               ) : (
                 <>
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full table-fixed text-xs">
+                  <div className="admin-table-surface overflow-x-auto">
+                    <table className="standard-data-table min-w-full table-fixed text-xs">
                       <thead className="bg-teal-600/85 text-white">
                         <tr>
                           <th className="w-[160px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Rider</th>
@@ -581,7 +581,7 @@ export default function DriverDetailPage() {
                                 {ride.status?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}
                               </span>
                             </td>
-                            <td className="px-4 py-2 text-gray-700">{ride.requestedAt ? new Date(ride.requestedAt).toLocaleString() : '—'}</td>
+                            <td className="px-4 py-2 text-gray-700">{formatDate(ride.requestedAt)}</td>
                             <td className="px-4 py-2 text-gray-700">{ride.rideType?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}</td>
                             <td className="px-4 py-2 text-gray-700 truncate max-w-[200px]">{ride.pickupLabel || '—'}</td>
                             <td className="px-4 py-2 text-gray-700 truncate max-w-[200px]">{ride.destinationLabel || '—'}</td>
@@ -770,7 +770,7 @@ export default function DriverDetailPage() {
                   )}
                   {driver.registrationFeePaidAt && (
                     <span className="text-xs text-gray-500">
-                      {new Date(driver.registrationFeePaidAt).toLocaleString()}
+                      {formatDate(driver.registrationFeePaidAt)}
                     </span>
                   )}
                   {driver.registrationFeeNotes && (
@@ -826,7 +826,7 @@ export default function DriverDetailPage() {
               <div>
                 <dt className="text-xs text-gray-500">License Expiry</dt>
                 <dd className="text-gray-900">
-                  {new Date(driver.licenseExpiry).toLocaleDateString()}
+                  {formatDate(driver.licenseExpiry)}
                   {new Date(driver.licenseExpiry) < new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) && (
                     <span className="badge badge-yellow ml-2">Expiring Soon</span>
                   )}
@@ -937,23 +937,23 @@ export default function DriverDetailPage() {
           <dl className="space-y-3">
             <div>
               <dt className="text-xs text-gray-500">Registered (SAST)</dt>
-              <dd className="text-gray-900 font-medium">{driver.registeredAtSast || new Date(driver.createdAt).toLocaleString()}</dd>
+              <dd className="text-gray-900 font-medium">{formatDate(driver.createdAt)}</dd>
             </div>
             <div>
               <dt className="text-xs text-gray-500">Last Updated</dt>
-              <dd className="text-gray-900">{new Date(driver.updatedAt).toLocaleString()}</dd>
+              <dd className="text-gray-900">{formatDate(driver.updatedAt)}</dd>
             </div>
             {driver.approvalStatus === 'approved' && driver.approvedAt && (
               <div>
                 <dt className="text-xs text-gray-500">Approved At</dt>
-                <dd className="text-gray-900">{new Date(driver.approvedAt).toLocaleString()}</dd>
+                <dd className="text-gray-900">{formatDate(driver.approvedAt)}</dd>
               </div>
             )}
             {driver.approvalStatus === 'rejected' && driver.rejectedAt && (
               <>
                 <div>
                   <dt className="text-xs text-gray-500">Rejected At</dt>
-                  <dd className="text-gray-900">{new Date(driver.rejectedAt).toLocaleString()}</dd>
+                  <dd className="text-gray-900">{formatDate(driver.rejectedAt)}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-gray-500">Rejection Reason</dt>
@@ -1234,7 +1234,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
                 <div className="min-w-0 flex-1 text-xs text-gray-500 space-y-2">
                   {cofDoc.approvedAt && (
                     <p className="text-green-600 font-bold">
-                      Approved {new Date(cofDoc.approvedAt).toLocaleDateString()}
+                      Approved {formatDate(cofDoc.approvedAt)}
                       {cofDoc.approvedByName && ` by ${cofDoc.approvedByName}`}
                     </p>
                   )}
@@ -1285,7 +1285,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: any; driver
                 <div className="min-w-0 flex-1 text-xs text-gray-500 space-y-2">
                   {insuranceDoc.approvedAt && (
                     <p className="text-green-600 font-bold">
-                      Approved {new Date(insuranceDoc.approvedAt).toLocaleDateString()}
+                      Approved {formatDate(insuranceDoc.approvedAt)}
                       {insuranceDoc.approvedByName && ` by ${insuranceDoc.approvedByName}`}
                     </p>
                   )}

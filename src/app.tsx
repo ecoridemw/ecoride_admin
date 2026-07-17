@@ -26,6 +26,7 @@ import CorporateAdminDepartmentSpendingPage from './pages/corporate-admin-depart
 import CorporateAdminEmployeesPage from './pages/corporate-admin-employees-page';
 import CorporateAdminControlsPage from './pages/corporate-admin-controls-page';
 import CorporateAdminFinancePage from './pages/corporate-admin-finance-page';
+import CorporateAdminWorkforcePage from './pages/corporate-admin-workforce-page';
 import FleetManagerDashboardPage from './pages/fleet-manager-dashboard-page';
 import FinancesPage from './pages/finances-page';
 import DisbursementsPage from './pages/disbursements-page';
@@ -55,11 +56,12 @@ function DeploymentConfigurationGate({ children }: { children: React.ReactNode }
 
 function CorporatePortalRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  return isCorporatePortal && isPortalCompatibleUser(user) ? children : <Navigate to="/" replace />;
+  return isCorporatePortal && isExpectedCorporateHost() && isPortalCompatibleUser(user) ? children : <Navigate to="/" replace />;
 }
 
 function OperationsPortalRoute({ children }: { children: React.ReactNode }) {
-  return !isCorporatePortal ? children : <Navigate to="/" replace />;
+  const { user } = useAuth();
+  return !isCorporatePortal && isPortalCompatibleUser(user) ? children : <Navigate to="/" replace />;
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -148,6 +150,8 @@ function AppRoutes() {
         <Route path="company-budgets" element={<CorporatePortalRoute><Navigate to="/company-policies" replace /></CorporatePortalRoute>} />
         <Route path="company-approvals" element={<CorporatePortalRoute><Navigate to="/company-policies" replace /></CorporatePortalRoute>} />
         <Route path="company-billing" element={<CorporatePortalRoute><CorporateAdminFinancePage /></CorporatePortalRoute>} />
+        <Route path="company-workforce" element={<CorporatePortalRoute><CorporateAdminWorkforcePage /></CorporatePortalRoute>} />
+        <Route path="company-safety" element={<CorporatePortalRoute><CorporateAdminWorkforcePage /></CorporatePortalRoute>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

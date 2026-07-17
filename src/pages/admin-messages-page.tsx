@@ -26,12 +26,9 @@ import { useAuth } from '../context/auth-context';
 import { useSignalR } from '../context/signal-r-context';
 import { getPrimaryAdminRole } from '../utils/admin-access';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
+import { formatDate as formatDateTime } from '../utils/formatters';
 
 const PAGE_LIMIT = 200;
-
-function formatDateTime(value: string) {
-  return new Date(value).toLocaleString();
-}
 
 function resolveInitiator(message: AdminMessageItem) {
   if (message.postedByName && message.postedByName.trim().length > 0) {

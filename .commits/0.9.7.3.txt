@@ -1,0 +1,22 @@
+Ecoride Admin v0.9.7.3 Release Notes
+Release Date: July 17, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.7.3] - 2026-07-17
+
+Diff Baseline
+- Previous documented version and release tag: `0.9.7.2`.
+- Release scope was derived from the current worktree using `git diff 0.9.7.2 -- . ':(exclude).commits/**'` and `git status --short`.
+- Effective runtime scope at note preparation: 28 modified files, approximately 998 insertions and 299 deletions.
+- Version mapping: this release records admin release `0.9.7.3` replacing `0.9.7.2`.
+
+### Corporate Branding and Login Alignment
+- Added portal-scoped design tokens so corporate primary buttons, active tabs, focus treatments, and chart accents use Ecoride corporate blue while the operations portal retains its red identity.
+- Removed reliance on a corporate colour overlay and added a generated `background-corporate.png` rendition of the normal admin fabric-wave image using corporate blue and deep navy tones.
+- Corrected login page header alignment through the shared page-heading primitive.
+
+### Validation performed
+- `npm run build` completed successfully with Vite and TypeScript across all 2 changeed files
