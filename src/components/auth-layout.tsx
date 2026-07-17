@@ -1,10 +1,13 @@
-import { Outlet, useLocation } from 'react-router-dom';
-import background from '@/assets/background.png';
-import './layout.css';
+import { Outlet, useLocation } from "react-router-dom";
+import adminBackground from "@/assets/background.png";
+import corporateBackground from "@/assets/background-corporate.png";
+import { isCorporatePortal } from "@/config/portal-scope";
+import "./layout.css";
 
 export default function AuthLayout() {
   const location = useLocation();
   const pageTransitionKey = `${location.pathname}${location.search}${location.hash}`;
+  const background = isCorporatePortal ? corporateBackground : adminBackground;
 
   return (
     <div className="relative min-h-screen overflow-hidden">
@@ -18,7 +21,10 @@ export default function AuthLayout() {
         />
       </div>
 
-      <div key={pageTransitionKey} className="relative z-10 min-h-screen admin-page-transition">
+      <div
+        key={pageTransitionKey}
+        className="relative z-10 min-h-screen admin-page-transition"
+      >
         <Outlet />
       </div>
     </div>

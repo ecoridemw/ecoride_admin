@@ -26,7 +26,7 @@ Diff Baseline
 
 ### Corporate Branding and Login Alignment
 - Added portal-scoped design tokens so corporate primary buttons, active tabs, focus treatments, and chart accents use Ecoride corporate blue while the operations portal retains its red identity.
-- Removed reliance on a corporate colour overlay; the login experience uses the supplied background asset directly and remains ready for a replacement `background-corporate` image.
+- Removed reliance on a corporate colour overlay and added a generated `background-corporate.png` rendition of the normal admin fabric-wave image using corporate blue and deep navy tones.
 - Corrected login page header alignment through the shared page-heading primitive.
 - Standardized Inter as the application font across native controls, Material UI surfaces, dialogs, and tooltips.
 
@@ -51,9 +51,8 @@ Diff Baseline
 ### Compatibility and deployment notes
 - Portal builds must continue to set the correct `VITE_PORTAL_SCOPE`; corporate deployments also require the configured corporate host.
 - The scoped login request and server-side ride `scope` query require Ecoride API `0.97.5-alpha` or later.
-- Replace the corporate background asset in its existing location when the final `background-corporate` PNG is supplied; no CSS tint is required.
+- Corporate builds select `src/assets/background-corporate.png` directly; normal admin builds continue to select the original red `background.png`. No CSS tint is applied.
 
 ### Validation performed
 - `npm run build` completed successfully with Vite and TypeScript across all 28 changed frontend files.
 - Source audit confirmed that raw application tables use the shared standard table class and display paths no longer call browser locale date/time formatters.
-
