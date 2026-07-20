@@ -1,0 +1,35 @@
+Ecoride Admin v0.9.7.5 Release Notes
+Release Date: July 20, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.7.5] - 2026-07-20
+
+Diff Baseline
+- Previous documented version and release tag: `0.9.7.4`.
+- Release scope was derived from `git diff 0.9.7.4 -- . ':(exclude).commits/**'` and `git status --short`.
+- Effective runtime scope at note preparation: 2 modified files with 4 insertions and 4 deletions.
+- Version mapping: this release records admin release `0.9.7.5` replacing `0.9.7.4`.
+
+### Default Uncollapsed Sidebar Navigation Accordions
+- Changed default expansion state for core navigation groups in the left sidebar under `src/components/layout.tsx`.
+- Updated `userCentreExpanded`, `servicesExpanded`, and `controlCentreExpanded` state hooks to initialize to `true` instead of `false`.
+- This ensures that User Centre, Services, and Control Centre are open by default upon initial render, matching the expansion behaviors of Critical Actions, Finances, and Rides Activity, and preventing the user from needing to manually expand sections on every load.
+
+### Pull Request Documentation Updates
+- Updated the base title version in the automated GitHub PR creation template within `pull-request-commands.md` to reference `v0.9.7.4`.
+
+### Code files touched
+- Layout: `src/components/layout.tsx`.
+- Documentation: `pull-request-commands.md`.
+
+### Compatibility and deployment notes
+- No database migrations, API contract changes, route path modifications, or new environment variables are introduced in this version.
+- The UI adjustment is purely state-initialization logic and is compatible with both operations and corporate portal variants.
+
+### Validation performed
+- Verified bundle build and typecheck with `npm run build`, which compiled successfully (2,759 modules transformed).
+- Confirmed that layout updates do not trigger any ESLint warnings or React compilation errors.
+- Visual inspection of the sidebar matches the requested layout design where User Centre, Services, and Control Centre default to open.
