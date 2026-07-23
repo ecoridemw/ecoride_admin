@@ -1,0 +1,32 @@
+Ecoride Admin v0.9.7.8 Release Notes
+Release Date: July 23, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.7.8] - 2026-07-23
+
+Diff Baseline
+- Previous documented version and release tag: `0.9.7.7`.
+- Release scope was derived from `git diff 0.9.7.7 -- . ':(exclude).commits/**'` and `git status --short`.
+- Effective runtime scope at note preparation: 1 modified file (`src/pages/all-transactions-page.tsx`).
+- Version mapping: this release records admin release `0.9.7.8` replacing `0.9.7.7`.
+
+### All Transactions Page Overhaul & Component Alignment (src/pages/all-transactions-page.tsx)
+- Replaced native HTML `<select>` dropdown controls with design-system primitive `SelectorMenu` and `useDropdownMenu` hook components.
+- Added a real-time search input (`EcorideSearchIcon`) matching customer names, emails, phone numbers, financial intent strings, provider codes, transaction reference IDs, criticality case IDs, and transaction amounts (`style={{ paddingLeft: '2.6rem' }}`, `sx={{ fontSize: 16 }}`).
+- Implemented **Intent Selector** (`All Intents`, `Ride Fare`, `Wallet Topup`, `Wallet Refund`, `Ride Refund`, `Wallet Withdrawal`, `Driver Settlement`, `Driver Registration Fee`).
+- Implemented **Status Selector** (`All Statuses`, `Pending`, `Processing`, `Completed`, `Succeeded`, `Failed`, `Cancelled`, `Unknown`).
+- Implemented **Sort Order Selector** (`Newest (Time)`, `Oldest (Time)`, `Highest Amount`, `Lowest Amount`) defaulting to **Newest (Time)** (`occurredAt` descending) at page hydration.
+- Standardized status pill badge styling (`badge-green` for completed/succeeded, `badge-red` for failed/cancelled, `badge-yellow` for pending/processing, `badge-gray` for unknown/other).
+
+### Code files touched
+- Page Views: `src/pages/all-transactions-page.tsx`.
+
+### Compatibility and deployment notes
+- Reused pre-existing codebase table primitives (`StandardTable`, `StandardHeadCell`, `TableSurface`, `SelectorMenu`, `DataCard`, `PageHeader`, and MUI icons) in strict compliance with repository design guidelines.
+- No breaking API schema changes, database migrations, or new required environment variables introduced.
+
+### Validation performed
+- Verified full production build and typechecking with `npm run build` (`tsc && vite build`), which completed with 0 errors (2,762 modules transformed, built in 1.09s).

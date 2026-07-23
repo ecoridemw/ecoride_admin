@@ -29,6 +29,7 @@ Diff Baseline
 
 ### Criticality Centre Search, Filter, & Default Sort (src/pages/criticality-centre-page.tsx)
 - Implemented real-time search input (`EcorideSearchIcon`) filtering operational cases by case number (`CR-xxx`), customer name, email, phone number, category, or summary text.
+- Aligned search input styling and DOM layering with `drivers-page.tsx` (`style={{ paddingLeft: '2.6rem' }}`, `sx={{ fontSize: 16 }}` absolute icon positioning).
 - Added **Severity** selector filter (`All Severities`, `P1 (Critical)`, `P2 (High)`, `P3 (Medium)`, `P4 (Low)`).
 - Added **Sort Order** selector (`Newest (Last Audit)`, `Oldest (Last Audit)`, `Highest Severity`, `Highest Amount at Risk`).
 - Configured default sort order at page hydration to **Newest (Last Audit)** (`updatedAt` descending), ensuring latest audited operational cases are surfaced immediately upon page load.
@@ -42,4 +43,4 @@ Diff Baseline
 - No breaking API schema changes, database migrations, or new required environment variables introduced.
 
 ### Validation performed
-- Verified full production build and typechecking with `npm run build` (`tsc && vite build`), which completed with 0 errors (2,762 modules transformed, built in 1.09s).
+- Verified full production build and typechecking with `npm run build` (`tsc && vite build`), which completed with 0 errors.

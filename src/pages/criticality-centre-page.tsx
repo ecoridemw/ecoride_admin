@@ -229,14 +229,15 @@ export default function CriticalityCentrePage() {
       {/* Search and Filter Controls */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <form onSubmit={(e) => e.preventDefault()} className="relative flex-1">
-          <EcorideSearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             placeholder="Search by CR#, customer name, email, phone, category, summary..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="input w-full pl-9 text-xs"
+            className="input w-full text-xs"
+            style={{ paddingLeft: '2.6rem' }}
           />
+          <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
         </form>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:w-auto">
