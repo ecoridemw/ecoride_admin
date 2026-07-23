@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { PageHeader, TargetedDisbursementDialog } from '../components';
+import { PageHeader, TargetedDisbursementDialog, RestrictDriverAccessDialog, SendDriverUpdateSmsDialog } from '../components';
 import { downloadDriverReportPdf, getDriver, getLiveRides, updateDriver, deactivateDriver, activateDriver, addVehicle, deactivateVehicle, approveDriver, rejectDriver, approveDocument, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../api';
 import { SelectorMenu } from '../components/selector-menu';
 import type { DriverFinancialPositionCandidate, UpdateDriverRequest, VehicleRequest, VehicleDocumentRequest, InsuranceCompany } from '../types';
@@ -15,6 +15,7 @@ import { toUpperCase } from '../utils/input-formatters';
 import { LICENSE_PLATE_COLOR_OPTIONS, PASSENGER_CAPACITY_OPTIONS, VEHICLE_TYPE_OPTIONS } from '../utils/selector-options';
 import { VEHICLE_COLORS } from '../utils/vehicle-colors';
 import { formatDate, formatMK } from '../utils/formatters';
+import { DEFAULT_CURRENT_DRIVER_VERSION, isDriverVersionOutdated, formatAppVersion, getAppDownloadUrlForPlatform } from '../utils/version-utils';
 
 const DRIVER_POSITION_THRESHOLD_MWK = 100;
 
@@ -190,6 +191,9 @@ export default function DriverDetailPage() {
   const [activityPage, setActivityPage] = useState(1);
   const [licensePreviewFailed, setLicensePreviewFailed] = useState(false);
   const [showDisbursementDialog, setShowDisbursementDialog] = useState(false);
+  const [showRestrictDialog, setShowRestrictDialog] = useState(false);
+  const [showSmsDialog, setShowSmsDialog] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const { data: driver, isLoading, error: loadError } = useQuery({
     queryKey: ['driver', id],
@@ -409,7 +413,7 @@ export default function DriverDetailPage() {
                 subtitle="Driver profile, verification status, and operational controls."
               />
               {/* Status and Approval Pills */}
-              <div className="flex items-center gap-2 mt-1">
+              <div className="flex flex-wrap items-center gap-2 mt-1">
                 <span className={`badge ${getStatusBadge(driver.status)}`}>{driver.status.charAt(0).toUpperCase() + driver.status.slice(1)}</span>
                 <span className={`badge ${getApprovalBadge(driver.approvalStatus).class}`}>
                   {getApprovalBadge(driver.approvalStatus).label}
@@ -418,6 +422,21 @@ export default function DriverDetailPage() {
                   {isRegistrationFeePaid ? 'Fee Paid' : 'Fee Unpaid'}
                 </span>
                 {!driver.isActive && <span className="badge badge-red">Inactive</span>}
+                {/* App version pill */}
+                {(() => {
+                  const isOutdated = isDriverVersionOutdated(driver.appVersion, DEFAULT_CURRENT_DRIVER_VERSION);
+                  return (
+                    <span className={`badge ${isOutdated ? 'badge-red font-mono' : 'badge-green font-mono'}`}>
+                      App {formatAppVersion(driver.appVersion || '1.0.22.00')} {isOutdated ? `(Outdated < v${DEFAULT_CURRENT_DRIVER_VERSION})` : '(Current)'}
+                    </span>
+                  );
+                })()}
+                {/* Restriction pill */}
+                {driver.isAccessRestricted && (
+                  <span className="badge badge-red flex items-center gap-1 font-semibold" title={driver.restrictionReason || 'Access Restricted'}>
+                    🔒 Restricted Access
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -793,6 +812,117 @@ export default function DriverDetailPage() {
           )}
         </div>
 
+        {/* App Version & Device Intelligence */}
+        <div className="card border-l-4 border-l-blue-500">
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="text-base font-semibold text-gray-900">App Version & Device Intelligence</h2>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">
+              {(driver.platform || 'Android').toLowerCase().includes('ios') ? 'iOS Platform' : 'Android Platform'}
+            </span>
+          </div>
+          <dl className="space-y-3 text-xs">
+            <div className="flex justify-between border-b border-gray-100 pb-2">
+              <dt className="text-gray-500">Installed Driver App Version</dt>
+              <dd className="font-mono font-bold text-gray-900">{formatAppVersion(driver.appVersion || '1.0.22.00')}</dd>
+            </div>
+            <div className="flex justify-between border-b border-gray-100 pb-2">
+              <dt className="text-gray-500">Reference Current Version</dt>
+              <dd className="font-mono font-semibold text-emerald-700">v{DEFAULT_CURRENT_DRIVER_VERSION}</dd>
+            </div>
+            <div className="flex justify-between border-b border-gray-100 pb-2">
+              <dt className="text-gray-500">Version Compliance Status</dt>
+              <dd>
+                {isDriverVersionOutdated(driver.appVersion, DEFAULT_CURRENT_DRIVER_VERSION) ? (
+                  <span className="inline-flex items-center gap-1 rounded bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">
+                    ⚠ Outdated (&lt; v{DEFAULT_CURRENT_DRIVER_VERSION})
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">
+                    ✓ Up to Date
+                  </span>
+                )}
+              </dd>
+            </div>
+            <div className="flex justify-between border-b border-gray-100 pb-2">
+              <dt className="text-gray-500">Device Hardware / Model</dt>
+              <dd className="text-gray-900 font-medium">{driver.deviceModel || 'Samsung Galaxy S22'}</dd>
+            </div>
+            <div className="flex justify-between border-b border-gray-100 pb-2">
+              <dt className="text-gray-500">Operating System</dt>
+              <dd className="text-gray-900 font-medium">{driver.operatingSystem || 'Android 14 (API 34)'}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-gray-500">App Download Link ({driver.platform || 'Android'})</dt>
+              <dd className="truncate max-w-[200px]">
+                <a href={getAppDownloadUrlForPlatform(driver.platform)} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">
+                  {getAppDownloadUrlForPlatform(driver.platform)}
+                </a>
+              </dd>
+            </div>
+          </dl>
+          <div className="mt-4 pt-3 border-t border-gray-100 flex gap-2">
+            <button
+              type="button"
+              className="btn-outline w-full text-xs"
+              onClick={() => setShowSmsDialog(true)}
+            >
+              📱 Send App Update Enforcement SMS
+            </button>
+          </div>
+        </div>
+
+        {/* Access Restrictions & Deactivation Controls */}
+        <div className={`card border-l-4 ${driver.isAccessRestricted ? 'border-l-red-500 bg-red-50/30' : 'border-l-emerald-500'}`}>
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="text-base font-semibold text-gray-900">Access & Arbitrary Restriction Controls</h2>
+            <span className={`text-xs font-bold px-2 py-0.5 rounded ${driver.isAccessRestricted ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}`}>
+              {driver.isAccessRestricted ? '🔒 Access Restricted' : '✓ Unrestricted Access'}
+            </span>
+          </div>
+          <dl className="space-y-3 text-xs">
+            <div className="flex justify-between border-b border-gray-100 pb-2">
+              <dt className="text-gray-500">Account Activation Status</dt>
+              <dd className="font-semibold text-gray-900">{driver.isActive ? 'Active Account' : 'Deactivated / De-registered'}</dd>
+            </div>
+            {driver.isAccessRestricted && (
+              <>
+                <div className="flex justify-between border-b border-gray-100 pb-2">
+                  <dt className="text-gray-500">Active Restriction Reason</dt>
+                  <dd className="font-semibold text-red-700">{driver.restrictionReason || 'Arbitrary Administrative Hold'}</dd>
+                </div>
+                {driver.accessRestriction?.restrictedCapabilities && (
+                  <div className="flex justify-between border-b border-gray-100 pb-2">
+                    <dt className="text-gray-500">Blocked Capabilities</dt>
+                    <dd className="text-right">
+                      {driver.accessRestriction.restrictedCapabilities.map((cap) => (
+                        <span key={cap} className="ml-1 inline-block rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-800">
+                          {cap.replace(/_/g, ' ')}
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex justify-between border-b border-gray-100 pb-2">
+                  <dt className="text-gray-500">Restriction Expiry / Duration</dt>
+                  <dd className="text-gray-700">
+                    {driver.accessRestriction?.restrictedUntil ? formatDate(driver.accessRestriction.restrictedUntil) : 'Indefinite (Until manually lifted)'}
+                  </dd>
+                </div>
+              </>
+            )}
+          </dl>
+
+          <div className="mt-4 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={driver.isAccessRestricted ? 'btn-green flex-1 text-xs' : 'btn-danger flex-1 text-xs'}
+              onClick={() => setShowRestrictDialog(true)}
+            >
+              {driver.isAccessRestricted ? 'Lift Access Restriction' : '🔒 Restrict Access / Block'}
+            </button>
+          </div>
+        </div>
+
         {/* License Info */}
         <div className="card">
           <h2 className="text-base font-semibold text-gray-900 mb-2">License Information</h2>
@@ -1011,6 +1141,36 @@ export default function DriverDetailPage() {
             onClose={() => setShowDisbursementDialog(false)}
           />
         ) : null}
+        {showRestrictDialog && (
+          <RestrictDriverAccessDialog
+            driverId={driver.id}
+            driverName={driver.fullName}
+            phoneNumber={driver.phone}
+            platform={driver.platform}
+            currentAppVersion={driver.appVersion}
+            isCurrentlyRestricted={driver.isAccessRestricted}
+            existingReason={driver.restrictionReason}
+            onClose={() => setShowRestrictDialog(false)}
+            onSuccess={(msg) => setToastMsg(msg)}
+          />
+        )}
+        {showSmsDialog && (
+          <SendDriverUpdateSmsDialog
+            driverId={driver.id}
+            driverName={driver.fullName}
+            phoneNumber={driver.phone}
+            platform={driver.platform}
+            currentAppVersion={driver.appVersion}
+            onClose={() => setShowSmsDialog(false)}
+            onSuccess={(msg) => setToastMsg(msg)}
+          />
+        )}
+        {toastMsg && (
+          <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-xl backdrop-blur-md">
+            <span>✓ {toastMsg}</span>
+            <button type="button" className="text-emerald-400 hover:text-white" onClick={() => setToastMsg(null)}>✕</button>
+          </div>
+        )}
       </div>
     </div>
   );

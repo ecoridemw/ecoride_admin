@@ -10,6 +10,8 @@ export type { RowActionItem } from './row-actions-menu';
 export { LongPressTableRow } from './long-press-table-row';
 export { ProfilePicturePortal } from './profile-picture-portal';
 export { TargetedDisbursementDialog } from './targeted-disbursement-dialog';
+export { RestrictDriverAccessDialog } from './restrict-driver-access-dialog';
+export { SendDriverUpdateSmsDialog } from './send-driver-update-sms-dialog';
 export { CorporatePeriodControls } from './corporate-period-controls';
 export { DateRangeTabs } from './date-range-tabs';
 export type { DateRangeTab } from './date-range-tabs';

@@ -22,6 +22,8 @@ import {
   StandardTableHead,
   TableSurface,
   TargetedDisbursementDialog,
+  RestrictDriverAccessDialog,
+  SendDriverUpdateSmsDialog,
   type ScrollableTabNavItem,
 } from '../components';
 import { useAuth } from '../context/auth-context';
@@ -30,6 +32,11 @@ import type { DriverFinancialPositionCandidate, DriverSummary, ListDriversQuery 
 import { hasAdminTier } from '../utils/admin-access';
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { formatMK } from '../utils/formatters';
+import {
+  DEFAULT_CURRENT_DRIVER_VERSION,
+  isDriverVersionOutdated,
+  formatAppVersion,
+} from '../utils/version-utils';
 import { EcorideSearchIcon } from '@/icons-barrel';
 
 const driverStatusFilterOptions = [
@@ -62,6 +69,18 @@ const corporateFilterOptions = [
   { value: '', label: 'All drivers' },
   { value: 'true', label: 'Corporate' },
   { value: 'false', label: 'Individual' },
+];
+
+const versionComplianceFilterOptions = [
+  { value: 'all', label: 'All App Versions' },
+  { value: 'up_to_date', label: `Current (v${DEFAULT_CURRENT_DRIVER_VERSION}+)` },
+  { value: 'outdated', label: 'Outdated Version (< v1.0.25.77)' },
+];
+
+const accessRestrictionFilterOptions = [
+  { value: 'all', label: 'All Access Statuses' },
+  { value: 'unrestricted', label: 'Unrestricted Access' },
+  { value: 'restricted', label: 'Restricted Access' },
 ];
 
 function driverFinancialPosition(driver: {
@@ -97,6 +116,8 @@ export default function DriversPage() {
   const statusMenu = useDropdownMenu();
   const sortMenu = useDropdownMenu();
   const corporateMenu = useDropdownMenu();
+  const versionMenu = useDropdownMenu();
+  const restrictionMenu = useDropdownMenu();
 
   const viewParam = (searchParams.get('view') ?? '').toLowerCase();
   const view: 'active' | 'deactivated' | 'flagged' =
@@ -111,11 +132,15 @@ export default function DriversPage() {
     sortOrder: 'desc',
     isActive: true,
     approvalStatus: 'approved',
+    versionStatus: 'all',
   });
   const [searchInput, setSearchInput] = useState('');
   const [profilePicture, setProfilePicture] = useState<{ url: string; name: string } | null>(null);
   const [openActionsDriverId, setOpenActionsDriverId] = useState<string | null>(null);
   const [disbursementDriver, setDisbursementDriver] = useState<DriverFinancialPositionCandidate | null>(null);
+  const [restrictTarget, setRestrictTarget] = useState<DriverSummary | null>(null);
+  const [smsTarget, setSmsTarget] = useState<DriverSummary | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   useEffect(() => {
     setQuery((prev) => ({
@@ -167,10 +192,27 @@ export default function DriversPage() {
     { value: 'flagged', label: 'Flagged Drivers', count: flaggedAccountsCount },
   ];
 
-  const displayedDrivers = useMemo(
-    () => (data?.drivers ?? []).filter((driver) => (query.isCorporateDriver === undefined ? true : driver.isCorporateDriver === query.isCorporateDriver)),
-    [data?.drivers, query.isCorporateDriver],
-  );
+  const displayedDrivers = useMemo(() => {
+    let list = data?.drivers ?? [];
+
+    if (query.isCorporateDriver !== undefined) {
+      list = list.filter((driver) => driver.isCorporateDriver === query.isCorporateDriver);
+    }
+
+    if (query.versionStatus === 'outdated') {
+      list = list.filter((driver) => isDriverVersionOutdated(driver.appVersion, DEFAULT_CURRENT_DRIVER_VERSION));
+    } else if (query.versionStatus === 'up_to_date') {
+      list = list.filter((driver) => !isDriverVersionOutdated(driver.appVersion, DEFAULT_CURRENT_DRIVER_VERSION));
+    }
+
+    if (query.isRestricted === true) {
+      list = list.filter((driver) => driver.isAccessRestricted);
+    } else if (query.isRestricted === false) {
+      list = list.filter((driver) => !driver.isAccessRestricted);
+    }
+
+    return list;
+  }, [data?.drivers, query.isCorporateDriver, query.versionStatus, query.isRestricted]);
   const statusValue = query.status ?? '';
   const sortValue = query.sortBy ?? 'created_at';
   const corporateValue = query.isCorporateDriver === undefined ? '' : String(query.isCorporateDriver);
@@ -325,6 +367,40 @@ export default function DriversPage() {
             }}
             wrapperClassName="w-full"
           />
+
+          <SelectorMenu
+            menuRef={versionMenu.menuRef}
+            isOpen={versionMenu.isOpen}
+            selectedLabel={versionComplianceFilterOptions.find((option) => option.value === (query.versionStatus || 'all'))?.label ?? 'All App Versions'}
+            options={versionComplianceFilterOptions}
+            onToggle={versionMenu.toggleMenu}
+            onSelect={(value) => {
+              setQuery((prev) => ({
+                ...prev,
+                versionStatus: value as 'all' | 'outdated' | 'up_to_date',
+                page: 1,
+              }));
+              versionMenu.closeMenu();
+            }}
+            wrapperClassName="w-full"
+          />
+
+          <SelectorMenu
+            menuRef={restrictionMenu.menuRef}
+            isOpen={restrictionMenu.isOpen}
+            selectedLabel={accessRestrictionFilterOptions.find((option) => option.value === (query.isRestricted === true ? 'restricted' : query.isRestricted === false ? 'unrestricted' : 'all'))?.label ?? 'All Access Statuses'}
+            options={accessRestrictionFilterOptions}
+            onToggle={restrictionMenu.toggleMenu}
+            onSelect={(value) => {
+              setQuery((prev) => ({
+                ...prev,
+                isRestricted: value === 'restricted' ? true : value === 'unrestricted' ? false : undefined,
+                page: 1,
+              }));
+              restrictionMenu.closeMenu();
+            }}
+            wrapperClassName="w-full"
+          />
         </div>
 
         {isLoading ? (
@@ -337,15 +413,17 @@ export default function DriversPage() {
               <StandardTable>
                 <StandardTableHead>
                   <tr>
-                    <StandardHeadCell className="w-[224px]">Driver</StandardHeadCell>
-                    <StandardHeadCell className="w-[112px]">License</StandardHeadCell>
-                    <StandardHeadCell className="w-[100px] text-left">Status</StandardHeadCell>
+                    <StandardHeadCell className="w-[200px]">Driver</StandardHeadCell>
+                    <StandardHeadCell className="w-[100px]">License</StandardHeadCell>
+                    <StandardHeadCell className="w-[90px] text-left">Status</StandardHeadCell>
+                    <StandardHeadCell className="w-[120px]">App Version</StandardHeadCell>
+                    <StandardHeadCell className="w-[120px]">Access Status</StandardHeadCell>
                     <StandardHeadCell className="w-[84px] text-left">Profile</StandardHeadCell>
-                    <StandardHeadCell className="w-[72px] text-right">Vehicles</StandardHeadCell>
-                    <StandardHeadCell className="w-[64px] text-right">Rating</StandardHeadCell>
+                    <StandardHeadCell className="w-[60px] text-right">Vehicles</StandardHeadCell>
+                    <StandardHeadCell className="w-[60px] text-right">Rating</StandardHeadCell>
                     <StandardHeadCell className="w-[56px] text-right">Trips</StandardHeadCell>
-                    <StandardHeadCell className="w-[110px] text-right">Earnings</StandardHeadCell>
-                    <StandardHeadCell className="w-[150px]">Financial Position</StandardHeadCell>
+                    <StandardHeadCell className="w-[100px] text-right">Earnings</StandardHeadCell>
+                    <StandardHeadCell className="w-[140px]">Financial Position</StandardHeadCell>
                     <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
@@ -401,6 +479,42 @@ export default function DriversPage() {
                           {driver.isActive ? titleCase(driver.status) : 'Inactive'}
                         </span>
                       </td>
+                      {/* App Version Cell */}
+                      <td className="px-4 py-2">
+                        {(() => {
+                          const isOutdated = isDriverVersionOutdated(driver.appVersion, DEFAULT_CURRENT_DRIVER_VERSION);
+                          const platformLabel = (driver.platform || 'Android').toLowerCase().includes('ios') ? 'iOS' : 'Android';
+                          return (
+                            <div className="flex flex-col gap-0.5">
+                              <div className="flex items-center gap-1.5">
+                                <span className={`font-mono text-xs font-semibold ${isOutdated ? 'text-red-600' : 'text-emerald-700'}`}>
+                                  {formatAppVersion(driver.appVersion || '1.0.22.00')}
+                                </span>
+                                <span className="text-[10px] uppercase font-semibold text-muted-foreground">({platformLabel})</span>
+                              </div>
+                              {isOutdated ? (
+                                <span className="inline-flex items-center gap-1 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">
+                                  Outdated (&lt; v{DEFAULT_CURRENT_DRIVER_VERSION})
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-medium text-emerald-600">Current</span>
+                              )}
+                            </div>
+                          );
+                        })()}
+                      </td>
+                      {/* Access Status Cell */}
+                      <td className="px-4 py-2">
+                        {driver.isAccessRestricted ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800" title={driver.restrictionReason || 'Restricted'}>
+                            🔒 Restricted
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+                            ✓ Unrestricted
+                          </span>
+                        )}
+                      </td>
                       <td className="px-4 py-2 justify-items-end">
                         <span className={`badge ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}>
                           {driver.isCorporateDriver ? 'Corporate' : 'Individual'}
@@ -431,6 +545,14 @@ export default function DriversPage() {
                             {
                               label: 'View Details',
                               onSelect: () => navigate(`/drivers/${driver.id}`),
+                            },
+                            {
+                              label: driver.isAccessRestricted ? 'Lift Restriction' : 'Restrict Access / Deactivate',
+                              onSelect: () => setRestrictTarget(driver),
+                            },
+                            {
+                              label: 'Send Update SMS',
+                              onSelect: () => setSmsTarget(driver),
                             },
                             ...(isSuperAdmin ? [{
                               label: 'Trigger Disbursement',
@@ -497,6 +619,36 @@ export default function DriversPage() {
           onClose={() => setDisbursementDriver(null)}
         />
       ) : null}
+      {restrictTarget ? (
+        <RestrictDriverAccessDialog
+          driverId={restrictTarget.id}
+          driverName={restrictTarget.fullName}
+          phoneNumber={restrictTarget.phone}
+          platform={restrictTarget.platform}
+          currentAppVersion={restrictTarget.appVersion}
+          isCurrentlyRestricted={restrictTarget.isAccessRestricted}
+          existingReason={restrictTarget.restrictionReason}
+          onClose={() => setRestrictTarget(null)}
+          onSuccess={(msg) => setToastMsg(msg)}
+        />
+      ) : null}
+      {smsTarget ? (
+        <SendDriverUpdateSmsDialog
+          driverId={smsTarget.id}
+          driverName={smsTarget.fullName}
+          phoneNumber={smsTarget.phone}
+          platform={smsTarget.platform}
+          currentAppVersion={smsTarget.appVersion}
+          onClose={() => setSmsTarget(null)}
+          onSuccess={(msg) => setToastMsg(msg)}
+        />
+      ) : null}
+      {toastMsg && (
+        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-xl backdrop-blur-md">
+          <span>✓ {toastMsg}</span>
+          <button type="button" className="text-emerald-400 hover:text-white" onClick={() => setToastMsg(null)}>✕</button>
+        </div>
+      )}
     </div>
   );
 }
