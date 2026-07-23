@@ -7,6 +7,8 @@ import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import OnlinePredictionOutlinedIcon from '@mui/icons-material/OnlinePredictionOutlined';
+import AndroidIcon from '@mui/icons-material/Android';
+import AppleIcon from '@mui/icons-material/Apple';
 import { activateDriver, deactivateDriver, getDrivers, getStats } from '../api';
 import {
   ContactCell,
@@ -35,7 +37,6 @@ import { formatMK } from '../utils/formatters';
 import {
   DEFAULT_CURRENT_DRIVER_VERSION,
   isDriverVersionOutdated,
-  formatAppVersion,
 } from '../utils/version-utils';
 import { EcorideSearchIcon } from '@/icons-barrel';
 
@@ -140,6 +141,8 @@ export default function DriversPage() {
   const [disbursementDriver, setDisbursementDriver] = useState<DriverFinancialPositionCandidate | null>(null);
   const [restrictTarget, setRestrictTarget] = useState<DriverSummary | null>(null);
   const [smsTarget, setSmsTarget] = useState<DriverSummary | null>(null);
+  const [selectedDriverIds, setSelectedDriverIds] = useState<Set<string>>(new Set());
+  const [bulkSmsDrivers, setBulkSmsDrivers] = useState<DriverSummary[] | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -403,6 +406,33 @@ export default function DriversPage() {
           />
         </div>
 
+        {selectedDriverIds.size > 0 && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/90 p-3 text-xs text-blue-900 shadow-sm backdrop-blur-sm">
+            <div className="flex items-center gap-2 font-semibold">
+              <span>{selectedDriverIds.size} driver{selectedDriverIds.size === 1 ? '' : 's'} selected</span>
+              <button
+                type="button"
+                className="text-xs text-blue-700 hover:underline"
+                onClick={() => setSelectedDriverIds(new Set())}
+              >
+                Clear selection
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="btn-blue text-xs flex items-center gap-1.5"
+                onClick={() => {
+                  const targets = displayedDrivers.filter((d) => selectedDriverIds.has(d.id));
+                  setBulkSmsDrivers(targets);
+                }}
+              >
+                📱 Send Bulk App Update SMS ({selectedDriverIds.size})
+              </button>
+            </div>
+          </div>
+        )}
+
         {isLoading ? (
           <div className="flex h-44 items-center justify-center rounded-md border border-border bg-background">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
@@ -413,8 +443,22 @@ export default function DriversPage() {
               <StandardTable>
                 <StandardTableHead>
                   <tr>
+                    <StandardHeadCell className="w-[40px] px-2 text-center">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all drivers"
+                        checked={displayedDrivers.length > 0 && selectedDriverIds.size === displayedDrivers.length}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedDriverIds(new Set(displayedDrivers.map((d) => d.id)));
+                          } else {
+                            setSelectedDriverIds(new Set());
+                          }
+                        }}
+                        className="h-4 w-4 rounded border-border text-primary"
+                      />
+                    </StandardHeadCell>
                     <StandardHeadCell className="w-[200px]">Driver</StandardHeadCell>
-                    <StandardHeadCell className="w-[100px]">License</StandardHeadCell>
                     <StandardHeadCell className="w-[90px] text-left">Status</StandardHeadCell>
                     <StandardHeadCell className="w-[120px]">App Version</StandardHeadCell>
                     <StandardHeadCell className="w-[120px]">Access Status</StandardHeadCell>
@@ -434,6 +478,23 @@ export default function DriversPage() {
                       className="hover:bg-muted/40"
                       onLongPress={() => setOpenActionsDriverId(driver.id)}
                     >
+                      <td className="w-[40px] px-2 text-center" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${driver.fullName}`}
+                          checked={selectedDriverIds.has(driver.id)}
+                          onChange={(e) => {
+                            const next = new Set(selectedDriverIds);
+                            if (e.target.checked) {
+                              next.add(driver.id);
+                            } else {
+                              next.delete(driver.id);
+                            }
+                            setSelectedDriverIds(next);
+                          }}
+                          className="h-4 w-4 rounded border-border text-primary"
+                        />
+                      </td>
                       <td className="px-4 py-2">
                         <div className="flex items-center gap-3">
                           {driver.profilePictureUrl ? (
@@ -473,7 +534,6 @@ export default function DriversPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-2 font-mono text-xs text-muted-foreground">{driver.licenseNumber || '—'}</td>
                       <td className="px-4 py-2 justify-items-end">
                         <span className={`badge ${driver.isActive ? getStatusBadge(driver.status) : 'badge-red'}`}>
                           {driver.isActive ? titleCase(driver.status) : 'Inactive'}
@@ -481,27 +541,7 @@ export default function DriversPage() {
                       </td>
                       {/* App Version Cell */}
                       <td className="px-4 py-2">
-                        {(() => {
-                          const isOutdated = isDriverVersionOutdated(driver.appVersion, DEFAULT_CURRENT_DRIVER_VERSION);
-                          const platformLabel = (driver.platform || 'Android').toLowerCase().includes('ios') ? 'iOS' : 'Android';
-                          return (
-                            <div className="flex flex-col gap-0.5">
-                              <div className="flex items-center gap-1.5">
-                                <span className={`font-mono text-xs font-semibold ${isOutdated ? 'text-red-600' : 'text-emerald-700'}`}>
-                                  {formatAppVersion(driver.appVersion || '1.0.22.00')}
-                                </span>
-                                <span className="text-[10px] uppercase font-semibold text-muted-foreground">({platformLabel})</span>
-                              </div>
-                              {isOutdated ? (
-                                <span className="inline-flex items-center gap-1 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">
-                                  Outdated (&lt; v{DEFAULT_CURRENT_DRIVER_VERSION})
-                                </span>
-                              ) : (
-                                <span className="text-[10px] font-medium text-emerald-600">Current</span>
-                              )}
-                            </div>
-                          );
-                        })()}
+                        <DriverPlatformValue platform={driver.platform} appVersion={driver.appVersion} />
                       </td>
                       {/* Access Status Cell */}
                       <td className="px-4 py-2">
@@ -643,6 +683,16 @@ export default function DriversPage() {
           onSuccess={(msg) => setToastMsg(msg)}
         />
       ) : null}
+      {bulkSmsDrivers ? (
+        <SendDriverUpdateSmsDialog
+          bulkDrivers={bulkSmsDrivers}
+          onClose={() => setBulkSmsDrivers(null)}
+          onSuccess={(msg) => {
+            setToastMsg(msg);
+            setSelectedDriverIds(new Set());
+          }}
+        />
+      ) : null}
       {toastMsg && (
         <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-xl backdrop-blur-md">
           <span>✓ {toastMsg}</span>
@@ -680,4 +730,35 @@ function getStatusBadge(status: string) {
     on_trip: 'badge-blue',
   };
   return badges[status] ?? 'badge-gray';
+}
+
+function DriverPlatformValue({ platform, appVersion }: { platform?: string; appVersion?: string }) {
+  const normPlatform = (platform || '').toLowerCase();
+  const Icon = normPlatform.includes('ios') || normPlatform.includes('apple') ? AppleIcon : AndroidIcon;
+  const platformLabel = normPlatform.includes('ios') || normPlatform.includes('apple') ? 'iOS' : 'Android';
+  const isOutdated = isDriverVersionOutdated(appVersion, DEFAULT_CURRENT_DRIVER_VERSION);
+
+  return (
+    <div className="flex flex-col gap-0.5">
+      <div className="inline-flex items-center gap-1.5 text-xs font-mono">
+        {appVersion ? (
+          <span className={`font-semibold ${isOutdated ? 'text-red-600' : 'text-emerald-700'}`}>
+            v{appVersion.replace(/^v/i, '')}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
+        <Icon sx={{ fontSize: 16 }} className="text-muted-foreground" aria-label={platformLabel} />
+      </div>
+      {appVersion ? (
+        isOutdated ? (
+          <span className="inline-flex items-center gap-1 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700 w-max">
+            Outdated (&lt; v{DEFAULT_CURRENT_DRIVER_VERSION})
+          </span>
+        ) : (
+          <span className="text-[10px] font-medium text-emerald-600">Current</span>
+        )
+      ) : null}
+    </div>
+  );
 }

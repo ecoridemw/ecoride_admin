@@ -9,53 +9,95 @@ import {
   formatAppVersion,
 } from '../utils/version-utils';
 
+export type DriverSmsTarget = {
+  id: string;
+  fullName: string;
+  phone?: string;
+  platform?: string;
+  appVersion?: string;
+};
+
 export function SendDriverUpdateSmsDialog({
   driverId,
   driverName,
   phoneNumber,
   platform,
   currentAppVersion,
+  bulkDrivers,
   onClose,
   onSuccess,
 }: {
-  driverId: string;
-  driverName: string;
+  driverId?: string;
+  driverName?: string;
   phoneNumber?: string;
   platform?: string;
   currentAppVersion?: string;
+  bulkDrivers?: DriverSmsTarget[];
   onClose: () => void;
   onSuccess?: (msg: string) => void;
 }) {
   const queryClient = useQueryClient();
-  const detectedPlatform = (platform || '').toLowerCase().includes('ios') ? 'iOS' : 'Android';
-  const downloadUrl = getAppDownloadUrlForPlatform(platform);
+  const isBulk = Boolean(bulkDrivers && bulkDrivers.length > 0);
+  const targetDriverId = isBulk ? bulkDrivers![0]?.id || '' : driverId || '';
+  const targetDriverName = isBulk ? `${bulkDrivers!.length} Selected Drivers` : driverName || 'Driver';
+  const primaryPlatform = isBulk ? bulkDrivers![0]?.platform : platform;
+
+  const detectedPlatform = (primaryPlatform || '').toLowerCase().includes('ios') ? 'iOS' : 'Android';
+  const downloadUrl = getAppDownloadUrlForPlatform(primaryPlatform);
   
   const [targetVersion, setTargetVersion] = useState(DEFAULT_CURRENT_DRIVER_VERSION);
   const [customPhone, setCustomPhone] = useState(phoneNumber || '');
   const [smsText, setSmsText] = useState(() =>
     buildVersionUpdateSmsText({
-      driverName,
-      currentVersion: currentAppVersion,
+      driverName: isBulk ? 'Driver' : targetDriverName,
+      currentVersion: isBulk ? undefined : currentAppVersion,
       requiredVersion: DEFAULT_CURRENT_DRIVER_VERSION,
-      platform,
+      platform: primaryPlatform,
     })
   );
   const [errorMsg, setErrorMsg] = useState('');
 
   const sendMutation = useMutation({
-    mutationFn: () =>
-      sendDriverAppUpdateSms({
-        driverId,
+    mutationFn: async () => {
+      if (isBulk && bulkDrivers) {
+        for (const drv of bulkDrivers) {
+          const dlUrl = getAppDownloadUrlForPlatform(drv.platform);
+          const txt = buildVersionUpdateSmsText({
+            driverName: drv.fullName,
+            currentVersion: drv.appVersion,
+            requiredVersion: targetVersion,
+            platform: drv.platform,
+          });
+          await sendDriverAppUpdateSms({
+            driverId: drv.id,
+            phoneNumber: drv.phone,
+            messageText: txt,
+            targetVersion,
+            platform: drv.platform,
+            downloadUrl: dlUrl,
+          });
+        }
+        return { count: bulkDrivers.length };
+      }
+
+      const res = await sendDriverAppUpdateSms({
+        driverId: targetDriverId,
         phoneNumber: customPhone.trim() || undefined,
         messageText: smsText.trim(),
         targetVersion,
         platform,
         downloadUrl,
-      }),
+      });
+      return { count: 1, sentTo: res.sentTo || targetDriverName };
+    },
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ['driver', driverId] });
+      queryClient.invalidateQueries({ queryKey: ['driver'] });
       queryClient.invalidateQueries({ queryKey: ['drivers'] });
-      onSuccess?.(`Update SMS sent to ${res.sentTo || driverName}.`);
+      onSuccess?.(
+        isBulk
+          ? `Update SMS sent successfully to ${res.count} selected drivers.`
+          : `Update SMS sent to ${res.sentTo || targetDriverName}.`
+      );
       onClose();
     },
     onError: (err: Error) => setErrorMsg(err.message || 'Failed to send update SMS.'),
@@ -65,7 +107,7 @@ export function SendDriverUpdateSmsDialog({
     setTargetVersion(newTargetVer);
     setSmsText(
       buildVersionUpdateSmsText({
-        driverName,
+        driverName: targetDriverName,
         currentVersion: currentAppVersion,
         requiredVersion: newTargetVer,
         platform,
@@ -100,7 +142,7 @@ export function SendDriverUpdateSmsDialog({
           <div className="grid grid-cols-3 gap-2 text-xs">
             <div className="admin-panel-muted p-2.5">
               <div className="text-[10px] uppercase text-muted-foreground">Driver</div>
-              <div className="font-semibold text-foreground truncate">{driverName}</div>
+              <div className="font-semibold text-foreground truncate">{targetDriverName}</div>
             </div>
             <div className="admin-panel-muted p-2.5">
               <div className="text-[10px] uppercase text-muted-foreground">Current Installed</div>
@@ -160,7 +202,7 @@ export function SendDriverUpdateSmsDialog({
                 onClick={() =>
                   setSmsText(
                     buildVersionUpdateSmsText({
-                      driverName,
+                      driverName: targetDriverName,
                       currentVersion: currentAppVersion,
                       requiredVersion: targetVersion,
                       platform,

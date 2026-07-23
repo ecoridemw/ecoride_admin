@@ -427,7 +427,7 @@ export default function DriverDetailPage() {
                   const isOutdated = isDriverVersionOutdated(driver.appVersion, DEFAULT_CURRENT_DRIVER_VERSION);
                   return (
                     <span className={`badge ${isOutdated ? 'badge-red font-mono' : 'badge-green font-mono'}`}>
-                      App {formatAppVersion(driver.appVersion || '1.0.22.00')} {isOutdated ? `(Outdated < v${DEFAULT_CURRENT_DRIVER_VERSION})` : '(Current)'}
+                      App {formatAppVersion(driver.appVersion)} {isOutdated ? `(Outdated < v${DEFAULT_CURRENT_DRIVER_VERSION})` : '(Current)'}
                     </span>
                   );
                 })()}
@@ -823,7 +823,7 @@ export default function DriverDetailPage() {
           <dl className="space-y-3 text-xs">
             <div className="flex justify-between border-b border-gray-100 pb-2">
               <dt className="text-gray-500">Installed Driver App Version</dt>
-              <dd className="font-mono font-bold text-gray-900">{formatAppVersion(driver.appVersion || '1.0.22.00')}</dd>
+              <dd className="font-mono font-bold text-gray-900">{formatAppVersion(driver.appVersion)}</dd>
             </div>
             <div className="flex justify-between border-b border-gray-100 pb-2">
               <dt className="text-gray-500">Reference Current Version</dt>

@@ -10,7 +10,7 @@ MAJOR CHANGES
 Diff Baseline
 - Previous documented version and release tag: `0.9.7.5`.
 - Release scope was derived from `git diff 0.9.7.5 -- . ':(exclude).commits/**'` and `git status --short`.
-- Effective runtime scope at note preparation: 8 modified files and 4 newly created files (791 insertions, 31 deletions across code and documentation).
+- Effective runtime scope at note preparation: 8 modified files and 3 newly created files across code and documentation.
 - Version mapping: this release records admin release `0.9.7.6` replacing `0.9.7.5`.
 
 ### Driver App Version Detection & Baseline Reference (1.0.25.77)
@@ -64,5 +64,4 @@ Diff Baseline
 - No breaking API schema changes, database migrations, or new required environment variables introduced.
 
 ### Validation performed
-- Verified full production build and typechecking with `npm run build` (`tsc && vite build`), which completed with 0 errors (2,762 modules transformed, built in 2.00s).
-- Validated semver comparison logic across test cases (`1.0.22.10` < `1.0.25.77`).
+- Verified full production build and typechecking with `npm run build` (`tsc && vite build`), which completed with 0 errors.

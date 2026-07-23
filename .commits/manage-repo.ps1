@@ -368,10 +368,10 @@ function Get-RepositoryWebUrl {
 # Set back to private automatically after public deployment (if needed)
 function Set-RepoPrivate {
     param (
-        [int]$Sleep = 180
-    )
+        [int]$Sleep = 60
+    )now
 
-    Write-Info "Deployment: 60 $Sleep seconds to allow deployment..."
+    Write-Info "Deployment: waiting $Sleep seconds to allow deployment..."
     $sleepEnd = (Get-Date).AddSeconds($Sleep)
 
     while ((Get-Date) -lt $sleepEnd) {

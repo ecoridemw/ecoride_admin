@@ -1,12 +1,33 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { claimCriticalityCase, detectCriticalityCases, getCriticalityCase, getCriticalityCases, refundCriticalityCaseToSource, refundCriticalityCaseToWallet, transitionCriticalityCase, withdrawCriticalityWallet } from '../api';
-import { DataCard, PageHeader, ScrollableTabNav, type ScrollableTabNavItem, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from '../components';
+import {
+  claimCriticalityCase,
+  detectCriticalityCases,
+  getCriticalityCase,
+  getCriticalityCases,
+  refundCriticalityCaseToSource,
+  refundCriticalityCaseToWallet,
+  transitionCriticalityCase,
+  withdrawCriticalityWallet,
+} from '../api';
+import {
+  DataCard,
+  PageHeader,
+  ScrollableTabNav,
+  SelectorMenu,
+  type ScrollableTabNavItem,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+} from '../components';
 import { useAuth } from '../context/auth-context';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { hasAdminTier } from '../utils/admin-access';
 import { formatDate, formatMoney } from '../utils/formatters';
 import type { RefundNotificationMethod, RefundToWalletResult } from '../types';
+import { EcorideSearchIcon } from '@/icons-barrel';
 
 function formatStatus(value: string | null | undefined): string {
   if (!value) return '—';
@@ -22,40 +43,111 @@ function statusPill(status: string | null | undefined) {
   return 'badge badge-gray';
 }
 
+const severityFilterOptions = [
+  { value: 'all', label: 'All Severities' },
+  { value: 'p1', label: 'P1 (Critical)' },
+  { value: 'p2', label: 'P2 (High)' },
+  { value: 'p3', label: 'P3 (Medium)' },
+  { value: 'p4', label: 'P4 (Low)' },
+];
+
+const criticalitySortOptions = [
+  { value: 'newest_audit', label: 'Newest (Last Audit)' },
+  { value: 'oldest_audit', label: 'Oldest (Last Audit)' },
+  { value: 'severity', label: 'Highest Severity' },
+  { value: 'amount_desc', label: 'Highest Amount at Risk' },
+];
+
 export default function CriticalityCentrePage() {
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('case');
   const [status, setStatus] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [severityFilter, setSeverityFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('newest_audit');
   const [notificationMethod, setNotificationMethod] = useState<RefundNotificationMethod>('sms');
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+
+  const severityMenu = useDropdownMenu();
+  const sortMenu = useDropdownMenu();
+
   const client = useQueryClient();
   const { user } = useAuth();
   const canAct = hasAdminTier(user, 'super_admin');
-  const list = useQuery({ queryKey: ['criticality', status], queryFn: () => getCriticalityCases({ status, pageSize: 100 }) });
-  const detail = useQuery({ queryKey: ['criticality', 'case', selectedId], queryFn: () => getCriticalityCase(selectedId!), enabled: !!selectedId });
+
+  const list = useQuery({
+    queryKey: ['criticality', status],
+    queryFn: () => getCriticalityCases({ status, pageSize: 100 }),
+  });
+
+  const detail = useQuery({
+    queryKey: ['criticality', 'case', selectedId],
+    queryFn: () => getCriticalityCase(selectedId!),
+    enabled: !!selectedId,
+  });
+
   const refresh = () => client.invalidateQueries({ queryKey: ['criticality'] });
   const detect = useMutation({ mutationFn: detectCriticalityCases, onSuccess: refresh });
   const claim = useMutation({ mutationFn: (id: string) => claimCriticalityCase(id), onSuccess: refresh });
+
   const showRefundOutcome = (result: RefundToWalletResult) => {
-    const delivery = result.communicationStatus === 'sent'
-      ? `${result.notificationMethod} notification sent.`
-      : result.communicationStatus === 'pending'
+    const delivery =
+      result.communicationStatus === 'sent'
+        ? `${result.notificationMethod} notification sent.`
+        : result.communicationStatus === 'pending'
         ? `${result.notificationMethod} notification will be sent when the provider confirms the refund.`
         : `Notification status: ${result.communicationStatus}.`;
     setActionMessage(`Refund ${result.status}. ${delivery}`);
   };
-  const refund = useMutation({ mutationFn: ({ id, method }: { id: string; method: RefundNotificationMethod }) => refundCriticalityCaseToWallet(id, undefined, 'Service was not honoured', method), onSuccess: result => { refresh(); showRefundOutcome(result); } });
-  const sourceRefund = useMutation({ mutationFn: ({ id, method }: { id: string; method: RefundNotificationMethod }) => refundCriticalityCaseToSource(id, undefined, 'Service was not honoured', method), onSuccess: result => { refresh(); showRefundOutcome(result); } });
-  const withdrawal = useMutation({ mutationFn: ({ id, amount, provider }: { id: string; amount: number; provider: string }) => withdrawCriticalityWallet(id, amount, provider), onSuccess: refresh });
-  const resolve = useMutation({ mutationFn: (id: string) => transitionCriticalityCase(id, 'resolved', 'Financial remedy verified.', 'remedied'), onSuccess: refresh });
+
+  const refund = useMutation({
+    mutationFn: ({ id, method }: { id: string; method: RefundNotificationMethod }) =>
+      refundCriticalityCaseToWallet(id, undefined, 'Service was not honoured', method),
+    onSuccess: (result) => {
+      refresh();
+      showRefundOutcome(result);
+    },
+  });
+
+  const sourceRefund = useMutation({
+    mutationFn: ({ id, method }: { id: string; method: RefundNotificationMethod }) =>
+      refundCriticalityCaseToSource(id, undefined, 'Service was not honoured', method),
+    onSuccess: (result) => {
+      refresh();
+      showRefundOutcome(result);
+    },
+  });
+
+  const withdrawal = useMutation({
+    mutationFn: ({ id, amount, provider }: { id: string; amount: number; provider: string }) =>
+      withdrawCriticalityWallet(id, amount, provider),
+    onSuccess: refresh,
+  });
+
+  const resolve = useMutation({
+    mutationFn: (id: string) =>
+      transitionCriticalityCase(id, 'resolved', 'Financial remedy verified.', 'remedied'),
+    onSuccess: refresh,
+  });
+
   const actionError = refund.error ?? sourceRefund.error;
-  const actionErrorMessage = (actionError as { response?: { data?: { error?: string } }; message?: string } | null)?.response?.data?.error
-    || (actionError as { message?: string } | null)?.message;
-  const notificationMethodAvailable = !detail.data
-    || (notificationMethod === 'sms' && detail.data.phoneVerified)
-    || (notificationMethod === 'push' && !!detail.data.userId)
-    || (notificationMethod === 'email' && !!detail.data.userEmail);
-  const counts = useMemo(() => ({ open: list.data?.items.filter(x => !['resolved', 'dismissed'].includes(x.status)).length ?? 0, p1: list.data?.items.filter(x => x.severity === 'p1').length ?? 0 }), [list.data]);
+  const actionErrorMessage =
+    (actionError as { response?: { data?: { error?: string } }; message?: string } | null)?.response?.data?.error ||
+    (actionError as { message?: string } | null)?.message;
+
+  const notificationMethodAvailable =
+    !detail.data ||
+    (notificationMethod === 'sms' && detail.data.phoneVerified) ||
+    (notificationMethod === 'push' && !!detail.data.userId) ||
+    (notificationMethod === 'email' && !!detail.data.userEmail);
+
+  const counts = useMemo(
+    () => ({
+      open: list.data?.items.filter((x) => !['resolved', 'dismissed'].includes(x.status)).length ?? 0,
+      p1: list.data?.items.filter((x) => x.severity === 'p1').length ?? 0,
+    }),
+    [list.data],
+  );
 
   const tabs: ScrollableTabNavItem<string>[] = [
     { value: 'all', label: 'All Cases' },
@@ -68,54 +160,320 @@ export default function CriticalityCentrePage() {
     { value: 'resolved', label: 'Resolved' },
   ];
 
-  return <div className="space-y-3">
-    <PageHeader title="Criticality Centre" subtitle="Triage, remedy, communicate, verify, and close high-impact operational cases." right={<button className="btn btn-secondary" onClick={() => detect.mutate()} disabled={detect.isPending}>{detect.isPending ? 'Scanning…' : 'Run detectors'}</button>} />
-    <div className="grid gap-3 sm:grid-cols-2"><DataCard><div className="text-xs text-muted-foreground">Open cases</div><div className="text-2xl font-semibold">{counts.open}</div></DataCard><DataCard><div className="text-xs text-muted-foreground">P1 money at risk</div><div className="text-2xl font-semibold text-red-600">{counts.p1}</div></DataCard></div>
-    <ScrollableTabNav
-      className="mb-1"
-      items={tabs}
-      activeValue={status}
-      onChange={setStatus}
-    />
-    <DataCard>
-      <TableSurface>
-        <StandardTable className="w-full min-w-[1080px] text-sm">
-          <StandardTableHead>
-            <tr>
-              <StandardHeadCell>Last Audit</StandardHeadCell>
-              <StandardHeadCell>Case</StandardHeadCell>
-              <StandardHeadCell>Severity</StandardHeadCell>
-              <StandardHeadCell>Category</StandardHeadCell>
-              <StandardHeadCell>Customer</StandardHeadCell>
-              <StandardHeadCell>Amount at risk</StandardHeadCell>
-              <StandardHeadCell>Status</StandardHeadCell>
-            </tr>
-          </StandardTableHead>
-          <tbody>
-            {list.data?.items.map(
-              item => 
-                <tr key={item.id} onClick={() => setParams({ case: item.id })} className="cursor-pointer border-t border-border hover:bg-muted/40">
-                  <td className="px-4 py-2 text-xs">{formatDate(item.updatedAt)}</td>
-                  <td className="px-4 py-2 font-medium">CR-{item.caseNumber}</td><td className="px-4 py-3 uppercase text-red-600">{item.severity}</td>
-                  <td className="px-4 py-2 capitalize">{item.category.split('_').join(' ')}</td>
-                  <td className="px-4 py-2"><div>{item.userName || item.userEmail}</div><div className="text-xs text-muted-foreground">{item.maskedPhone || 'No phone'} · {item.phoneVerified ? 'verified' : 'unverified'}</div></td>
-                  <td className="px-4 py-2 font-semibold text-foreground">{item.amountAtRisk == null ? '—' : formatMoney(item.amountAtRisk, item.currency)}</td>
-                  <td className="px-4 py-2 capitalize"><span className={statusPill(item.status)}>{formatStatus(item.status)}</span></td>
+  const displayedCases = useMemo(() => {
+    let items = list.data?.items ?? [];
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      items = items.filter(
+        (item) =>
+          `cr-${item.caseNumber}`.toLowerCase().includes(q) ||
+          (item.userName && item.userName.toLowerCase().includes(q)) ||
+          (item.userEmail && item.userEmail.toLowerCase().includes(q)) ||
+          (item.maskedPhone && item.maskedPhone.toLowerCase().includes(q)) ||
+          (item.summary && item.summary.toLowerCase().includes(q)) ||
+          (item.category && item.category.toLowerCase().includes(q)),
+      );
+    }
+
+    if (severityFilter !== 'all') {
+      items = items.filter((item) => item.severity.toLowerCase() === severityFilter.toLowerCase());
+    }
+
+    const sorted = [...items].sort((a, b) => {
+      if (sortBy === 'oldest_audit') {
+        return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
+      }
+      if (sortBy === 'severity') {
+        const rank: Record<string, number> = { p1: 1, p2: 2, p3: 3, p4: 4 };
+        return (rank[a.severity.toLowerCase()] ?? 99) - (rank[b.severity.toLowerCase()] ?? 99);
+      }
+      if (sortBy === 'amount_desc') {
+        return (b.amountAtRisk ?? 0) - (a.amountAtRisk ?? 0);
+      }
+      // Default 'newest_audit': latest updatedAt (Last Audit) first
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    });
+
+    return sorted;
+  }, [list.data?.items, searchQuery, severityFilter, sortBy]);
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Criticality Centre"
+        subtitle="Triage, remedy, communicate, verify, and close high-impact operational cases."
+        right={
+          <button
+            className="btn btn-secondary text-xs"
+            onClick={() => detect.mutate()}
+            disabled={detect.isPending}
+          >
+            {detect.isPending ? 'Scanning…' : 'Run detectors'}
+          </button>
+        }
+      />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <DataCard>
+          <div className="text-xs text-muted-foreground">Open cases</div>
+          <div className="text-2xl font-semibold">{counts.open}</div>
+        </DataCard>
+        <DataCard>
+          <div className="text-xs text-muted-foreground">P1 money at risk</div>
+          <div className="text-2xl font-semibold text-red-600">{counts.p1}</div>
+        </DataCard>
+      </div>
+
+      <ScrollableTabNav className="mb-1" items={tabs} activeValue={status} onChange={setStatus} />
+
+      {/* Search and Filter Controls */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <form onSubmit={(e) => e.preventDefault()} className="relative flex-1">
+          <EcorideSearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="text"
+            placeholder="Search by CR#, customer name, email, phone, category, summary..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="input w-full pl-9 text-xs"
+          />
+        </form>
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:w-auto">
+          <SelectorMenu
+            menuRef={severityMenu.menuRef}
+            isOpen={severityMenu.isOpen}
+            selectedLabel={
+              severityFilterOptions.find((o) => o.value === severityFilter)?.label ?? 'All Severities'
+            }
+            options={severityFilterOptions}
+            onToggle={severityMenu.toggleMenu}
+            onSelect={(val) => {
+              setSeverityFilter(val);
+              severityMenu.closeMenu();
+            }}
+            wrapperClassName="w-full sm:w-44"
+          />
+
+          <SelectorMenu
+            menuRef={sortMenu.menuRef}
+            isOpen={sortMenu.isOpen}
+            selectedLabel={
+              criticalitySortOptions.find((o) => o.value === sortBy)?.label ?? 'Newest (Last Audit)'
+            }
+            options={criticalitySortOptions}
+            onToggle={sortMenu.toggleMenu}
+            onSelect={(val) => {
+              setSortBy(val);
+              sortMenu.closeMenu();
+            }}
+            wrapperClassName="w-full sm:w-48"
+          />
+        </div>
+      </div>
+
+      <DataCard>
+        <TableSurface>
+          <StandardTable className="w-full min-w-[1080px] text-sm">
+            <StandardTableHead>
+              <tr>
+                <StandardHeadCell>Last Audit</StandardHeadCell>
+                <StandardHeadCell>Case</StandardHeadCell>
+                <StandardHeadCell>Severity</StandardHeadCell>
+                <StandardHeadCell>Category</StandardHeadCell>
+                <StandardHeadCell>Customer</StandardHeadCell>
+                <StandardHeadCell>Amount at risk</StandardHeadCell>
+                <StandardHeadCell>Status</StandardHeadCell>
+              </tr>
+            </StandardTableHead>
+            <tbody>
+              {list.isLoading ? (
+                <tr>
+                  <td colSpan={7} className="p-8 text-center text-xs text-muted-foreground">
+                    Loading criticality cases…
+                  </td>
                 </tr>
+              ) : displayedCases.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-8 text-center text-xs text-muted-foreground">
+                    No criticality cases found matching filters.
+                  </td>
+                </tr>
+              ) : (
+                displayedCases.map((item) => (
+                  <tr
+                    key={item.id}
+                    onClick={() => setParams({ case: item.id })}
+                    className="cursor-pointer border-t border-border hover:bg-muted/40"
+                  >
+                    <td className="px-4 py-2 text-xs font-mono">{formatDate(item.updatedAt)}</td>
+                    <td className="px-4 py-2 font-medium">CR-{item.caseNumber}</td>
+                    <td className="px-4 py-3 uppercase font-bold text-red-600">{item.severity}</td>
+                    <td className="px-4 py-2 capitalize">{item.category.split('_').join(' ')}</td>
+                    <td className="px-4 py-2">
+                      <div>{item.userName || item.userEmail}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {item.maskedPhone || 'No phone'} · {item.phoneVerified ? 'verified' : 'unverified'}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2 font-semibold text-foreground">
+                      {item.amountAtRisk == null ? '—' : formatMoney(item.amountAtRisk, item.currency)}
+                    </td>
+                    <td className="px-4 py-2 capitalize">
+                      <span className={statusPill(item.status)}>{formatStatus(item.status)}</span>
+                    </td>
+                  </tr>
+                ))
               )}
-          </tbody>
-        </StandardTable>
-      </TableSurface>
-    </DataCard>
-    {selectedId && detail.data ? <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={() => setParams({})}><aside className="h-full w-full max-w-xl overflow-y-auto bg-card p-5 shadow-xl" onClick={e => e.stopPropagation()}>
-      <div className="flex justify-between"><div><h2 className="text-lg font-semibold">CR-{detail.data.caseNumber}</h2><p className="text-sm text-muted-foreground">{detail.data.summary}</p></div><button onClick={() => setParams({})}>✕</button></div>
-      <div className="my-4 grid grid-cols-2 gap-3 text-sm"><div><span className="text-muted-foreground">Status</span><div className="capitalize">{detail.data.status.split('_').join(' ')}</div></div><div><span className="text-muted-foreground">Amount</span><div>{detail.data.amountAtRisk == null ? '—' : formatMoney(detail.data.amountAtRisk, detail.data.currency)}</div></div><div><span className="text-muted-foreground">Payment</span><div className="break-all text-xs">{detail.data.paymentId || '—'}</div></div><div><span className="text-muted-foreground">Ride</span><div className="break-all text-xs">{detail.data.rideId || '—'}</div></div></div>
-      {canAct && detail.data.paymentId && !detail.data.refundId ? <div className="mt-4 rounded border border-border p-3"><label className="block text-sm font-medium" htmlFor="refund-notification-method">Notify rider by</label><select id="refund-notification-method" className="input mt-1 w-full" value={notificationMethod} onChange={event => setNotificationMethod(event.target.value as RefundNotificationMethod)}><option value="sms" disabled={!detail.data.phoneVerified}>SMS{detail.data.phoneVerified ? '' : ' (no verified phone)'}</option><option value="push" disabled={!detail.data.userId}>Push notification</option><option value="email" disabled={!detail.data.userEmail}>Email{detail.data.userEmail ? '' : ' (no email address)'}</option></select><p className="mt-2 text-xs text-muted-foreground">The rider receives a refund confirmation with the amount and a link to their activity.</p></div> : null}
-      <div className="mt-4 flex flex-wrap gap-2"><button className="btn btn-secondary" onClick={() => claim.mutate(detail.data.id)}>Claim</button>{canAct && detail.data.paymentId && !detail.data.refundId ? <><button className="btn btn-primary" onClick={() => sourceRefund.mutate({ id: detail.data.id, method: notificationMethod })} disabled={sourceRefund.isPending || !notificationMethodAvailable}>{sourceRefund.isPending ? 'Submitting…' : 'Refund to source'}</button><button className="btn btn-secondary" onClick={() => refund.mutate({ id: detail.data.id, method: notificationMethod })} disabled={refund.isPending || !notificationMethodAvailable}>{refund.isPending ? 'Refunding…' : 'Refund to wallet'}</button></> : null}{canAct && detail.data.userId ? <button className="btn btn-secondary" onClick={() => { const raw = window.prompt('Gross wallet amount to withdraw (5% fee applies)'); const provider = window.prompt('Provider code: airtel or tnm', 'airtel'); const amount = Number(raw); if (amount > 0 && provider) withdrawal.mutate({ id: detail.data!.id, amount, provider }); }}>Manual wallet withdrawal</button> : null}<button className="btn btn-secondary" onClick={() => resolve.mutate(detail.data.id)}>Resolve</button></div>
-      {actionMessage ? <p className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{actionMessage}</p> : null}
-      {actionError ? <p className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">{actionErrorMessage || 'The refund could not be submitted.'}</p> : null}
-      {!canAct ? <p className="mt-3 text-xs text-blue-700">Financial actions require a super administrator.</p> : null}
-      <h3 className="mt-6 font-semibold">Audit timeline</h3><div className="mt-2 space-y-2"><div key="date-recorded" className="rounded border border-border p-3 text-sm"><div className="font-medium capitalize">date recorded</div><div className="text-xs text-muted-foreground">{formatDate(detail.data.createdAt)}</div></div>{detail.data.events.map(event => <div key={event.id} className="rounded border border-border p-3 text-sm"><div className="font-medium capitalize">{event.eventType.split('_').join(' ')}</div><div className="text-xs text-muted-foreground">{formatDate(event.createdAt)}</div>{event.note ? <p className="mt-1">{event.note}</p> : null}</div>)}</div>
-    </aside></div> : null}
-  </div>;
+            </tbody>
+          </StandardTable>
+        </TableSurface>
+      </DataCard>
+
+      {selectedId && detail.data ? (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/40"
+          onClick={() => setParams({})}
+        >
+          <aside
+            className="h-full w-full max-w-xl overflow-y-auto bg-card p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between">
+              <div>
+                <h2 className="text-lg font-semibold">CR-{detail.data.caseNumber}</h2>
+                <p className="text-sm text-muted-foreground">{detail.data.summary}</p>
+              </div>
+              <button onClick={() => setParams({})}>✕</button>
+            </div>
+            <div className="my-4 grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <span className="text-muted-foreground">Status</span>
+                <div className="capitalize">{detail.data.status.split('_').join(' ')}</div>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Amount</span>
+                <div>
+                  {detail.data.amountAtRisk == null
+                    ? '—'
+                    : formatMoney(detail.data.amountAtRisk, detail.data.currency)}
+                </div>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Payment</span>
+                <div className="break-all text-xs">{detail.data.paymentId || '—'}</div>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Ride</span>
+                <div className="break-all text-xs">{detail.data.rideId || '—'}</div>
+              </div>
+            </div>
+
+            {canAct && detail.data.paymentId && !detail.data.refundId ? (
+              <div className="mt-4 rounded border border-border p-3">
+                <label className="block text-sm font-medium" htmlFor="refund-notification-method">
+                  Notify rider by
+                </label>
+                <select
+                  id="refund-notification-method"
+                  className="input mt-1 w-full"
+                  value={notificationMethod}
+                  onChange={(event) =>
+                    setNotificationMethod(event.target.value as RefundNotificationMethod)
+                  }
+                >
+                  <option value="sms" disabled={!detail.data.phoneVerified}>
+                    SMS{detail.data.phoneVerified ? '' : ' (no verified phone)'}
+                  </option>
+                  <option value="push" disabled={!detail.data.userId}>
+                    Push notification
+                  </option>
+                  <option value="email" disabled={!detail.data.userEmail}>
+                    Email{detail.data.userEmail ? '' : ' (no email address)'}
+                  </option>
+                </select>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  The rider receives a refund confirmation with the amount and a link to their activity.
+                </p>
+              </div>
+            ) : null}
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button className="btn btn-secondary" onClick={() => claim.mutate(detail.data.id)}>
+                Claim
+              </button>
+              {canAct && detail.data.paymentId && !detail.data.refundId ? (
+                <>
+                  <button
+                    className="btn btn-primary"
+                    onClick={() =>
+                      sourceRefund.mutate({ id: detail.data.id, method: notificationMethod })
+                    }
+                    disabled={sourceRefund.isPending || !notificationMethodAvailable}
+                  >
+                    {sourceRefund.isPending ? 'Submitting…' : 'Refund to source'}
+                  </button>
+                  <button
+                    className="btn btn-secondary"
+                    onClick={() => refund.mutate({ id: detail.data.id, method: notificationMethod })}
+                    disabled={refund.isPending || !notificationMethodAvailable}
+                  >
+                    {refund.isPending ? 'Refunding…' : 'Refund to wallet'}
+                  </button>
+                </>
+              ) : null}
+              {canAct && detail.data.userId ? (
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    const raw = window.prompt('Gross wallet amount to withdraw (5% fee applies)');
+                    const provider = window.prompt('Provider code: airtel or tnm', 'airtel');
+                    const amount = Number(raw);
+                    if (amount > 0 && provider)
+                      withdrawal.mutate({ id: detail.data!.id, amount, provider });
+                  }}
+                >
+                  Manual wallet withdrawal
+                </button>
+              ) : null}
+              <button className="btn btn-secondary" onClick={() => resolve.mutate(detail.data.id)}>
+                Resolve
+              </button>
+            </div>
+
+            {actionMessage ? (
+              <p className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+                {actionMessage}
+              </p>
+            ) : null}
+            {actionError ? (
+              <p className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                {actionErrorMessage || 'The refund could not be submitted.'}
+              </p>
+            ) : null}
+            {!canAct ? (
+              <p className="mt-3 text-xs text-blue-700">
+                Financial actions require a super administrator.
+              </p>
+            ) : null}
+
+            <h3 className="mt-6 font-semibold">Audit timeline</h3>
+            <div className="mt-2 space-y-2">
+              <div key="date-recorded" className="rounded border border-border p-3 text-sm">
+                <div className="font-medium capitalize">date recorded</div>
+                <div className="text-xs text-muted-foreground">{formatDate(detail.data.createdAt)}</div>
+              </div>
+              {detail.data.events.map((event) => (
+                <div key={event.id} className="rounded border border-border p-3 text-sm">
+                  <div className="font-medium capitalize">{event.eventType.split('_').join(' ')}</div>
+                  <div className="text-xs text-muted-foreground">{formatDate(event.createdAt)}</div>
+                  {event.note ? <p className="mt-1">{event.note}</p> : null}
+                </div>
+              ))}
+            </div>
+          </aside>
+        </div>
+      ) : null}
+    </div>
+  );
 }

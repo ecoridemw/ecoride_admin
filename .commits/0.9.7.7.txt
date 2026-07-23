@@ -1,0 +1,45 @@
+Ecoride Admin v0.9.7.7 Release Notes
+Release Date: July 23, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.7.7] - 2026-07-23
+
+Diff Baseline
+- Previous documented version and release tag: `0.9.7.6`.
+- Release scope was derived from `git diff 0.9.7.6 -- . ':(exclude).commits/**'` and `git status --short`.
+- Effective runtime scope at note preparation: 4 modified files (`src/pages/drivers-page.tsx`, `src/pages/driver-detail-page.tsx`, `src/pages/criticality-centre-page.tsx`, `src/components/send-driver-update-sms-dialog.tsx`).
+- Version mapping: this release records admin release `0.9.7.7` replacing `0.9.7.6`.
+
+### Drivers Table Layout Streamlining & License Column Optimization (src/pages/drivers-page.tsx)
+- Removed redundant `License` table column to reduce horizontal layout overflow and optimize screen real estate for App Version compliance and Access Control status badges.
+- Full driver license numbers, document image previews, verification flags, and license expiry statuses remain fully accessible via the Driver Profile Detail page (`/drivers/:id`) and compliance verification drawers.
+
+### Unreported Driver App Version Rendering (DriverPlatformValue)
+- Created `DriverPlatformValue` matching `riders-page.tsx` platform display using MUI's `@mui/icons-material/Android` and `@mui/icons-material/Apple`.
+- When a driver app version is communicated by the client: renders `v<version>` alongside the platform icon and compliance pill (`Current` / `Outdated`).
+- When no app version has been communicated yet by a driver: renders **`— <PlatformIcon>`**, enabling administrators to identify unreported driver clients and target them for update enforcement.
+
+### Multi-Driver Bulk Selection & Bulk SMS Dispatching (src/components/send-driver-update-sms-dialog.tsx)
+- Added multi-driver selection (header select-all checkbox + individual row checkboxes) on the Drivers management page.
+- Rendered a floating Bulk Action Banner when drivers are selected (`X drivers selected`).
+- Enhanced `SendDriverUpdateSmsDialog` to support **Bulk Mode** (`bulkDrivers` array), enabling administrators to dispatch platform-aware update enforcement SMS messages to all selected drivers in batch.
+
+### Criticality Centre Search, Filter, & Default Sort (src/pages/criticality-centre-page.tsx)
+- Implemented real-time search input (`EcorideSearchIcon`) filtering operational cases by case number (`CR-xxx`), customer name, email, phone number, category, or summary text.
+- Added **Severity** selector filter (`All Severities`, `P1 (Critical)`, `P2 (High)`, `P3 (Medium)`, `P4 (Low)`).
+- Added **Sort Order** selector (`Newest (Last Audit)`, `Oldest (Last Audit)`, `Highest Severity`, `Highest Amount at Risk`).
+- Configured default sort order at page hydration to **Newest (Last Audit)** (`updatedAt` descending), ensuring latest audited operational cases are surfaced immediately upon page load.
+
+### Code files touched
+- Shared Components: `src/components/send-driver-update-sms-dialog.tsx`.
+- Page Views: `src/pages/drivers-page.tsx`, `src/pages/driver-detail-page.tsx`, `src/pages/criticality-centre-page.tsx`.
+
+### Compatibility and deployment notes
+- Reused pre-existing codebase table primitives (`StandardTable`, `StandardHeadCell`, `TableSurface`, `ScrollableTabNav`, `SelectorMenu`, `RowActionsMenu`, and MUI icons) in compliance with repository design guidelines.
+- No breaking API schema changes, database migrations, or new required environment variables introduced.
+
+### Validation performed
+- Verified full production build and typechecking with `npm run build` (`tsc && vite build`), which completed with 0 errors (2,762 modules transformed, built in 1.09s).
