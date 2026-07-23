@@ -1,12 +1,12 @@
 /**
  * Utility functions for driver app version comparison, compliance, and SMS update notifications.
  */
-
+import { DRIVER_APP_STORE_URL, DRIVER_PLAY_STORE_URL } from '@/hooks/use-driver-download-url';
+// import { useRiderDownloadUrl } from '@/hooks/use-rider-download-url';
 export const DEFAULT_CURRENT_DRIVER_VERSION = '1.0.25.77';
 
-export const ANDROID_DRIVER_APP_DOWNLOAD_URL = 'https://ecoride.co.za/download/driver/android';
-export const IOS_DRIVER_APP_DOWNLOAD_URL = 'https://ecoride.co.za/download/driver/ios';
-
+export const ANDROID_DRIVER_APP_DOWNLOAD_URL = DRIVER_PLAY_STORE_URL;
+export const IOS_DRIVER_APP_DOWNLOAD_URL = DRIVER_APP_STORE_URL;
 /**
  * Compares two semantic version strings (e.g. "1.0.25.77" vs "1.0.25.80").
  * Returns:

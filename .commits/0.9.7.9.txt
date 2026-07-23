@@ -1,0 +1,28 @@
+Ecoride Admin v0.9.7.9 Release Notes
+Release Date: July 23, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.7.9] - 2026-07-23
+
+Diff Baseline
+- Previous documented version and release tag: `0.9.7.8`.
+- Release scope was derived from `git diff 0.9.7.8 -- . ':(exclude).commits/**'` and `git status --short`.
+- Effective runtime scope at note preparation: 1 modified file (`src/pages/drivers-page.tsx`).
+- Version mapping: this release records admin release `0.9.7.9` replacing `0.9.7.8`.
+
+### Drivers Listing Rating & Trips Column Consolidation (src/pages/drivers-page.tsx)
+- Consolidated separate `Rating` and `Trips` table columns into a unified **`Rating (Trips)`** column.
+- Rendered driver rating inside an amber star badge pill (`★ 4.9`) alongside total completed trips formatted as an integer `<pill> <int>` (e.g. `<★ 4.9> (142)`), optimizing horizontal table real estate.
+
+### Code files touched
+- Page Views: `src/pages/drivers-page.tsx`.
+
+### Compatibility and deployment notes
+- Reused pre-existing codebase table primitives (`StandardTable`, `StandardHeadCell`, `TableSurface`) in strict compliance with repository design guidelines.
+- No breaking API schema changes, database migrations, or new required environment variables introduced.
+
+### Validation performed
+- Verified full production build and typechecking with `npm run build` (`tsc && vite build`), which completed with 0 errors (2,763 modules transformed, built in 1.08s).

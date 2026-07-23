@@ -464,8 +464,7 @@ export default function DriversPage() {
                     <StandardHeadCell className="w-[120px]">Access Status</StandardHeadCell>
                     <StandardHeadCell className="w-[84px] text-left">Profile</StandardHeadCell>
                     <StandardHeadCell className="w-[60px] text-right">Vehicles</StandardHeadCell>
-                    <StandardHeadCell className="w-[60px] text-right">Rating</StandardHeadCell>
-                    <StandardHeadCell className="w-[56px] text-right">Trips</StandardHeadCell>
+                    <StandardHeadCell className="w-[110px] text-right">Rating (Trips)</StandardHeadCell>
                     <StandardHeadCell className="w-[100px] text-right">Earnings</StandardHeadCell>
                     <StandardHeadCell className="w-[140px]">Financial Position</StandardHeadCell>
                     <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
@@ -562,10 +561,15 @@ export default function DriversPage() {
                       </td>
                       {/* Vehicle Count */}
                       <td className="px-4 py-2 text-right text-xs text-foreground">{driver.vehicleCount}</td>
-                      {/* Average rating */}
-                      <td className="px-4 py-2 text-right text-xs text-foreground">{driver.rating.toFixed(2)}</td>
-                      {/* Total rides */}
-                      <td className="px-4 py-2 text-right text-xs text-foreground">{driver.totalTrips}</td>
+                      {/* Rating (Trips) */}
+                      <td className="px-4 py-2 text-right text-xs">
+                        <div className="inline-flex items-center justify-end gap-1.5 font-medium">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                            ★ {driver.rating.toFixed(1)}
+                          </span>
+                          <span className="font-mono text-xs text-muted-foreground">{driver.totalTrips}</span>
+                        </div>
+                      </td>
                       {/* Total earnings */}
                       <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
                         {driver.totalEarnings != null ? formatMK(driver.totalEarnings) : '—'}
