@@ -165,7 +165,15 @@ export function StandardTableHead({ children }: { children: ReactNode }) {
   return <thead className="sticky top-0 z-10 bg-gray-100 dark:bg-slate-600/50 text-muted-foreground dark:text-white-900">{children}</thead>;
 }
 
-export function StandardHeadCell({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function StandardHeadCell({
+  children,
+  className = '',
+  onClick,
+}: {
+  children: ReactNode;
+  className?: string;
+  onClick?: () => void;
+}) {
   const headerRef = useRef<HTMLTableCellElement>(null);
   const sorting = useContext(TableSortContext);
   const column = headerRef.current?.cellIndex ?? null;
@@ -175,10 +183,14 @@ export function StandardHeadCell({ children, className = '' }: { children: React
   const justifyClass = className.includes('text-right') ? 'justify-end text-right' : className.includes('text-center') ? 'justify-center text-center' : 'justify-start text-left';
   return <th ref={headerRef} scope="col" aria-sort={direction ?? 'none'} className={`px-4 py-2 text-xs font-medium uppercase tracking-wider ${className}`}>
     <button type="button" onClick={() => {
+      onClick?.();
       const cellIndex = headerRef.current?.cellIndex;
       if (cellIndex !== undefined) sorting?.toggleColumn(cellIndex);
     }} className={`inline-flex w-full items-center gap-1 text-inherit hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${justifyClass}`}>
-      <span>{children}</span><span aria-hidden="true" className={`text-sm normal-case ${isSorted ? 'text-primary' : 'text-muted-foreground/60'}`}>{direction === 'ascending' ? '↑' : direction === 'descending' ? '↓' : '↕'}</span>
+      <span>{children}</span>
+      {!onClick && (
+        <span aria-hidden="true" className={`text-sm normal-case ${isSorted ? 'text-primary' : 'text-muted-foreground/60'}`}>{direction === 'ascending' ? '↑' : direction === 'descending' ? '↓' : '↕'}</span>
+      )}
     </button>
   </th>;
 }

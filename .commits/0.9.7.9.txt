@@ -10,14 +10,20 @@ MAJOR CHANGES
 Diff Baseline
 - Previous documented version and release tag: `0.9.7.8`.
 - Release scope was derived from `git diff 0.9.7.8 -- . ':(exclude).commits/**'` and `git status --short`.
-- Effective runtime scope at note preparation: 1 modified file (`src/pages/drivers-page.tsx`).
+- Effective runtime scope at note preparation: 2 modified files (`src/pages/drivers-page.tsx`, `src/components/data-page-primitives.tsx`).
 - Version mapping: this release records admin release `0.9.7.9` replacing `0.9.7.8`.
 
-### Drivers Listing Rating & Trips Column Consolidation (src/pages/drivers-page.tsx)
+### Drivers Listing Rating & Trips Consolidation & Composite Score Sorting (src/pages/drivers-page.tsx)
 - Consolidated separate `Rating` and `Trips` table columns into a unified **`Rating (Trips)`** column.
 - Rendered driver rating inside an amber star badge pill (`★ 4.9`) alongside total completed trips formatted as an integer `<pill> <int>` (e.g. `<★ 4.9> (142)`), optimizing horizontal table real estate.
+- Implemented **Composite Rating & Trips Score Sorting**: when sorting by `Rating (Trips)` (via `SelectorMenu` or column header click), drivers are sorted by `rating * totalTrips` composite performance score rather than raw rating alone.
+- Added interactive **Click-to-Sort Table Headers**: integrated `onClick` handlers and direction indicators (`▼` / `▲` / `↕`) on `Driver`, `Vehicles`, and `Rating (Trips)` table head cells.
+
+### Table Head Primitive Enhancement (src/components/data-page-primitives.tsx)
+- Extended `StandardHeadCell` to support optional `onClick` callbacks for custom sorting handlers while preserving default accessibility and aria-sort semantics.
 
 ### Code files touched
+- Shared Primitives: `src/components/data-page-primitives.tsx`.
 - Page Views: `src/pages/drivers-page.tsx`.
 
 ### Compatibility and deployment notes
@@ -25,4 +31,4 @@ Diff Baseline
 - No breaking API schema changes, database migrations, or new required environment variables introduced.
 
 ### Validation performed
-- Verified full production build and typechecking with `npm run build` (`tsc && vite build`), which completed with 0 errors (2,763 modules transformed, built in 1.08s).
+- Verified full production build and typechecking with `npm run build` (`tsc && vite build`), which completed with 0 errors (2,763 modules transformed, built in 1.13s).

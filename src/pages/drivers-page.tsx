@@ -51,8 +51,7 @@ const driverStatusFilterOptions = [
 const driverSortOptions = [
   { value: 'created_at', label: 'Newest' },
   { value: 'name', label: 'Name' },
-  { value: 'rating', label: 'Rating' },
-  { value: 'trips', label: 'Trips' },
+  { value: 'rating', label: 'Rating (Trips)' },
   { value: 'vehicles', label: 'Vehicles' },
 ];
 
@@ -214,8 +213,27 @@ export default function DriversPage() {
       list = list.filter((driver) => !driver.isAccessRestricted);
     }
 
-    return list;
-  }, [data?.drivers, query.isCorporateDriver, query.versionStatus, query.isRestricted]);
+    const isAsc = query.sortOrder === 'asc';
+    return [...list].sort((a, b) => {
+      if (query.sortBy === 'rating' || query.sortBy === 'trips') {
+        const scoreA = (a.rating ?? 0) * (a.totalTrips ?? 0);
+        const scoreB = (b.rating ?? 0) * (b.totalTrips ?? 0);
+        return isAsc ? scoreA - scoreB : scoreB - scoreA;
+      }
+      if (query.sortBy === 'name') {
+        return isAsc ? a.fullName.localeCompare(b.fullName) : b.fullName.localeCompare(a.fullName);
+      }
+      if (query.sortBy === 'vehicles') {
+        return isAsc ? (a.vehicleCount ?? 0) - (b.vehicleCount ?? 0) : (b.vehicleCount ?? 0) - (a.vehicleCount ?? 0);
+      }
+      if (query.sortBy === 'created_at') {
+        return isAsc
+          ? new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+          : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
+      return 0;
+    });
+  }, [data?.drivers, query.isCorporateDriver, query.versionStatus, query.isRestricted, query.sortBy, query.sortOrder]);
   const statusValue = query.status ?? '';
   const sortValue = query.sortBy ?? 'created_at';
   const corporateValue = query.isCorporateDriver === undefined ? '' : String(query.isCorporateDriver);
@@ -458,15 +476,66 @@ export default function DriversPage() {
                         className="h-4 w-4 rounded border-border text-primary"
                       />
                     </StandardHeadCell>
-                    <StandardHeadCell className="w-[200px]">Driver</StandardHeadCell>
+                    <StandardHeadCell
+                      className="w-[200px] cursor-pointer select-none hover:text-foreground"
+                      onClick={() => {
+                        setQuery((prev) => ({
+                          ...prev,
+                          sortBy: 'name',
+                          sortOrder: prev.sortBy === 'name' && prev.sortOrder === 'asc' ? 'desc' : 'asc',
+                          page: 1,
+                        }));
+                      }}
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        Driver
+                        <span className="text-[10px]">
+                          {query.sortBy === 'name' ? (query.sortOrder === 'asc' ? '▲' : '▼') : '↕'}
+                        </span>
+                      </span>
+                    </StandardHeadCell>
                     <StandardHeadCell className="w-[90px] text-left">Status</StandardHeadCell>
                     <StandardHeadCell className="w-[120px]">App Version</StandardHeadCell>
                     <StandardHeadCell className="w-[120px]">Access Status</StandardHeadCell>
                     <StandardHeadCell className="w-[84px] text-left">Profile</StandardHeadCell>
-                    <StandardHeadCell className="w-[60px] text-right">Vehicles</StandardHeadCell>
-                    <StandardHeadCell className="w-[110px] text-right">Rating (Trips)</StandardHeadCell>
-                    <StandardHeadCell className="w-[100px] text-right">Earnings</StandardHeadCell>
-                    <StandardHeadCell className="w-[140px]">Financial Position</StandardHeadCell>
+                    <StandardHeadCell
+                      className="w-[60px] text-right cursor-pointer select-none hover:text-foreground"
+                      onClick={() => {
+                        setQuery((prev) => ({
+                          ...prev,
+                          sortBy: 'vehicles',
+                          sortOrder: prev.sortBy === 'vehicles' && prev.sortOrder === 'desc' ? 'asc' : 'desc',
+                          page: 1,
+                        }));
+                      }}
+                    >
+                      <span className="inline-flex items-center justify-end gap-1 w-full">
+                        Vehicles
+                        <span className="text-[10px]">
+                          {query.sortBy === 'vehicles' ? (query.sortOrder === 'desc' ? '▼' : '▲') : '↕'}
+                        </span>
+                      </span>
+                    </StandardHeadCell>
+                    <StandardHeadCell
+                      className="w-[110px] text-right cursor-pointer select-none hover:text-foreground"
+                      onClick={() => {
+                        setQuery((prev) => ({
+                          ...prev,
+                          sortBy: 'rating',
+                          sortOrder: (prev.sortBy === 'rating' || prev.sortBy === 'trips') && prev.sortOrder === 'desc' ? 'asc' : 'desc',
+                          page: 1,
+                        }));
+                      }}
+                    >
+                      <span className="inline-flex items-center justify-end gap-1 w-full">
+                        Rating (Trips)
+                        <span className="text-[10px]">
+                          {query.sortBy === 'rating' || query.sortBy === 'trips' ? (query.sortOrder === 'desc' ? '▼' : '▲') : '↕'}
+                        </span>
+                      </span>
+                    </StandardHeadCell>
+                    <StandardHeadCell className="w-[96px] text-right">Earnings</StandardHeadCell>
+                    <StandardHeadCell className="w-[132px]">Financial Position</StandardHeadCell>
                     <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
