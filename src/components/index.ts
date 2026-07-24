@@ -17,6 +17,9 @@ export { DateRangeTabs } from './date-range-tabs';
 export type { DateRangeTab } from './date-range-tabs';
 export { DataSelector } from './data-selector';
 export type { DataSelectorOption } from './data-selector';
+export { DepartmentSelector } from './department-selector';
+export { CorporateHelpPortal, CorporateHelpButton, CORPORATE_HELP_TOPICS } from './corporate-help-portal';
+export type { CorporateHelpTopic } from './corporate-help-portal';
 export { StatusPill, getStatusPillTone } from './status-pill';
 export type { StatusPillTone } from './status-pill';
 export {

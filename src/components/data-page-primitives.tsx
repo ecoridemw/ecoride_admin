@@ -115,8 +115,8 @@ export function DataCardHeader({ children }: { children: ReactNode }) {
   return <div className="space-y-3">{children}</div>;
 }
 
-export function TableSurface({ children }: { children: ReactNode }) {
-  return <div className="admin-table-surface overflow-x-auto rounded-md border border-border">{children}</div>;
+export function TableSurface({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`admin-table-surface overflow-x-auto rounded-md border border-border ${className}`}>{children}</div>;
 }
 
 export function StandardTable({ children, className = 'w-full min-w-[980px] table-fixed text-sm' }: { children: ReactNode; className?: string }) {
