@@ -1504,6 +1504,37 @@ export async function adminReassignRide(rideId: string): Promise<{ success: bool
   return response.data;
 }
 
+export type AdminRideDeletionOtpResponse = {
+  message: string;
+  emailHint: string;
+};
+
+export type AdminRideDeletionResponse = {
+  rideId: string;
+  deleted: boolean;
+  driverReleasedFromOnTrip: boolean;
+};
+
+export async function requestAdminRideDeletionOtp(
+  rideId: string,
+): Promise<AdminRideDeletionOtpResponse> {
+  const response = await api.post<AdminRideDeletionOtpResponse>(
+    `/admin/rides/${rideId}/delete-otp`,
+    {},
+  );
+  return response.data;
+}
+
+export async function deleteAdminRide(
+  rideId: string,
+  otpCode: string,
+): Promise<AdminRideDeletionResponse> {
+  const response = await api.delete<AdminRideDeletionResponse>(`/admin/rides/${rideId}`, {
+    data: { otpCode },
+  });
+  return response.data;
+}
+
 // =====================================================
 // Promotions API
 // =====================================================

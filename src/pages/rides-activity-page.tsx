@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
@@ -25,6 +25,9 @@ import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { formatDate, formatMK } from '../utils/formatters';
 import { adminPollingTiers } from '../utils/admin-query';
 import { EcorideSearchIcon } from '@/icons-barrel';
+import { useAuth } from '../context/auth-context';
+import { RideDeletionDialog } from '../components/ride-deletion-dialog';
+import { hasAdminTier } from '../utils/admin-access';
 
 type RideStatusFilter =
   | 'all'
@@ -234,6 +237,9 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
 }
 
 export default function RidesActivityPage() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const canDeleteRides = hasAdminTier(user, 'super_admin');
   const [searchParams] = useSearchParams();
   const scope = searchParams.get('scope') || 'normal'; // normal or corporate
   const [page, setPage] = useState(1);
@@ -242,6 +248,8 @@ export default function RidesActivityPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [dateRange, setDateRange] = useState(getInitialDateRange);
   const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
+  const [ridePendingDeletion, setRidePendingDeletion] = useState<AdminLiveRide | null>(null);
+  const [deletionNotice, setDeletionNotice] = useState('');
   const statusMenu = useDropdownMenu();
 
   const fromUtc = useMemo(() => toIsoFromDatetimeLocal(dateRange.start), [dateRange.start]);
@@ -298,6 +306,12 @@ export default function RidesActivityPage() {
         title={scope === 'corporate' ? 'Corporate Rides' : 'Normal & Fast Rides'}
         subtitle={`Monitoring window: ${formatDate(dateRange.start)} - ${formatDate(dateRange.end)}`}
       />
+
+      {deletionNotice ? (
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+          {deletionNotice}
+        </div>
+      ) : null}
 
       <MetricsGrid>
         <MetricCard icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />} label="Total Rides" value={totalCount.toLocaleString()} note="across all pages matching filters" />
@@ -443,10 +457,22 @@ export default function RidesActivityPage() {
                         <td className="px-4 py-2 text-muted-foreground">{ride.etaMinutes == null ? '—' : `${ride.etaMinutes}m`}</td>
                         <td className="sticky-actions-cell px-4 py-2 text-right">
                           <RowActionsMenu
-                            items={[{
-                              label: isExpanded ? 'Hide Details' : 'View Details',
-                              onSelect: () => setExpandedRideId((current) => (current === ride.id ? null : ride.id)),
-                            }]}
+                            items={[
+                              {
+                                label: isExpanded ? 'Hide Details' : 'View Details',
+                                onSelect: () => setExpandedRideId((current) => (current === ride.id ? null : ride.id)),
+                              },
+                              ...(canDeleteRides
+                                ? [{
+                                    label: 'Delete ride',
+                                    tone: 'danger' as const,
+                                    onSelect: () => {
+                                      setDeletionNotice('');
+                                      setRidePendingDeletion(ride);
+                                    },
+                                  }]
+                                : []),
+                            ]}
                           />
                         </td>
                       </tr>
@@ -488,6 +514,25 @@ export default function RidesActivityPage() {
           totalCount={totalCount}
         />
       </DataCard>
+
+      {ridePendingDeletion ? (
+        <RideDeletionDialog
+          ride={ridePendingDeletion}
+          onClose={() => setRidePendingDeletion(null)}
+          onDeleted={(driverReleased) => {
+            setRidePendingDeletion(null);
+            setExpandedRideId(null);
+            setDeletionNotice(
+              driverReleased
+                ? 'Ride deleted. The driver was also returned from On Trip to Online.'
+                : 'Ride and all linked records were permanently deleted.',
+            );
+            void queryClient.invalidateQueries({ queryKey: ['adminRidesActivity'] });
+            void queryClient.invalidateQueries({ queryKey: ['adminDashboard'] });
+            void queryClient.invalidateQueries({ queryKey: ['adminLiveRides'] });
+          }}
+        />
+      ) : null}
     </div>
   );
 }
