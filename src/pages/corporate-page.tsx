@@ -22,6 +22,9 @@ import {
   ResponsiveDataSurface,
   RowActionsMenu,
   SelectorMenu,
+  CorporateHelpButton,
+  CorporateHelpPortal,
+  type CorporateHelpTopic,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
@@ -67,6 +70,7 @@ export default function CorporatePage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<CompanySortBy>('totalSpend');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [helpTopic, setHelpTopic] = useState<CorporateHelpTopic | null>(null);
   const sortMenu = useDropdownMenu();
 
   // Fetch corporate commission rate from system config
@@ -244,6 +248,7 @@ export default function CorporatePage() {
         <PageHeader
           title="Corporate Program"
           subtitle="Manage corporate clients and employee riders."
+          right={<CorporateHelpButton onClick={() => setHelpTopic('travel_policy')} label="Program Guidance" />}
         />
       {/* </div> */}
 
@@ -522,6 +527,12 @@ export default function CorporatePage() {
         />
         </DataCard>
       )}
+
+      <CorporateHelpPortal
+        topic={helpTopic}
+        isOpen={Boolean(helpTopic)}
+        onClose={() => setHelpTopic(null)}
+      />
 
       {/* Create/Edit Modal */}
       {(modalMode === 'create' || modalMode === 'edit') && createPortal(

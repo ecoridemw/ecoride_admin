@@ -27,8 +27,8 @@ const EcorideIcon = () => (
 //   <EcorideEmailIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />
 // );
 
-const ForwardIcon = (props: any) => (
-  <EcorideForwardIcon sx={{ color: "gray", fontSize: 20 }} {...props} />
+const ForwardIcon = () => (
+  <EcorideForwardIcon sx={{ color: "white", fontSize: 20 }} />
 );
 
 // const LockIcon = (props: any) => (
@@ -55,6 +55,8 @@ export default function LoginPage() {
   );
   const [loginChallenge, setLoginChallenge] =
     useState<AdminLoginChallenge | null>(null);
+  const [pendingExistingChallenge, setPendingExistingChallenge] =
+    useState<AdminLoginChallenge | null>(null);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -68,8 +70,10 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, navigate]);
 
+  const activeChallenge = loginChallenge ?? pendingExistingChallenge;
+
   useEffect(() => {
-    if (!loginChallenge) {
+    if (!activeChallenge) {
       return undefined;
     }
 
@@ -79,32 +83,33 @@ export default function LoginPage() {
     }, 1000);
 
     return () => window.clearInterval(timerId);
-  }, [loginChallenge]);
+  }, [activeChallenge]);
 
   if (isAuthenticated) {
     return null;
   }
 
   const otpValue = otpDigits.join("");
-  const resendAvailableInSeconds = loginChallenge
+  const resendAvailableInSeconds = activeChallenge
     ? Math.max(
         0,
         Math.ceil(
-          (new Date(loginChallenge.resendAvailableAt).getTime() - currentTime) /
+          (new Date(activeChallenge.resendAvailableAt).getTime() -
+            currentTime) /
             1000,
         ),
       )
     : 0;
-  const challengeExpiresInSeconds = loginChallenge
+  const challengeExpiresInSeconds = activeChallenge
     ? Math.max(
         0,
         Math.ceil(
-          (new Date(loginChallenge.expiresAt).getTime() - currentTime) / 1000,
+          (new Date(activeChallenge.expiresAt).getTime() - currentTime) / 1000,
         ),
       )
     : 0;
   const challengeDestination =
-    loginChallenge?.deliveryDestination ?? email.trim();
+    activeChallenge?.deliveryDestination ?? email.trim();
 
   const resetOtpDigits = () => {
     setOtpDigits(Array(OTP_LENGTH).fill(""));
@@ -112,6 +117,7 @@ export default function LoginPage() {
 
   const resetLoginChallenge = () => {
     setLoginChallenge(null);
+    setPendingExistingChallenge(null);
     resetOtpDigits();
     setPassword("");
     setShowPassword(false);
@@ -141,7 +147,13 @@ export default function LoginPage() {
         return;
       }
 
-      setLoginChallenge(result.challenge);
+      if (result.challenge.usesExistingOtp) {
+        setPendingExistingChallenge(result.challenge);
+        setLoginChallenge(null);
+      } else {
+        setLoginChallenge(result.challenge);
+        setPendingExistingChallenge(null);
+      }
       resetOtpDigits();
       setPassword("");
       setShowPassword(false);
@@ -187,6 +199,17 @@ export default function LoginPage() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleVerifyExistingOtp = () => {
+    if (!pendingExistingChallenge || challengeExpiresInSeconds <= 0) {
+      return;
+    }
+
+    setLoginChallenge(pendingExistingChallenge);
+    setPendingExistingChallenge(null);
+    setError("");
+    setCurrentTime(Date.now());
   };
 
   const handleResendOtp = async () => {
@@ -342,6 +365,51 @@ export default function LoginPage() {
                 </div>
               )}
             </div>
+
+            {pendingExistingChallenge && (
+              <div
+                className="mb-4 rounded-[12px] border border-red-100 bg-red-50 p-4"
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-red-100">
+                      <svg
+                        className="h-5 w-5 text-red-600"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                    </div>
+                    <p className="text-sm text-red-700">
+                      An OTP has already been sent.{" "}
+                      {resendAvailableInSeconds > 0
+                        ? `You can request a new code in ${resendAvailableInSeconds} ${
+                            resendAvailableInSeconds === 1
+                              ? "second"
+                              : "seconds"
+                          }.`
+                        : "You can request a new code now."}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleVerifyExistingOtp}
+                    disabled={challengeExpiresInSeconds <= 0}
+                    className="btn-login inline-flex flex-shrink-0 items-center justify-center px-5 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Verify
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Error Message */}
             {error && (
@@ -525,7 +593,7 @@ export default function LoginPage() {
                       </>
                     ) : (
                       <>
-                        <ForwardIcon sx={{ color: "white", fontSize: 20 }} />
+                        <ForwardIcon />
                         Sign In
                       </>
                     )}

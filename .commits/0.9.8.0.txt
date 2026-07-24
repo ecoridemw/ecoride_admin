@@ -1,0 +1,128 @@
+Ecoride Admin v0.9.8.0 Release Notes
+Release Date: July 24, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.8.0] - 2026-07-24
+
+Diff Baseline
+- Previous documented version and release tag: `0.9.7.9`.
+- Release scope was derived from `git diff 0.9.7.9 -- . ':(exclude).commits/**'` and `git status --short`.
+- Release head at note preparation: `be663b8` on `main`.
+- Effective runtime scope: 4 modified files, 150 insertions, and 12 deletions.
+- Exact runtime files: `src/api.ts`, `src/pages/drivers-page.tsx`, `src/pages/login-page.tsx`, and `src/types.ts`.
+- Version mapping: Admin `0.9.7.9` -> `0.9.8.0`.
+
+### Recoverable Admin login during OTP delivery cooldown
+- Extended `AdminLoginChallenge` in `src/types.ts` with optional additive field:
+  `usesExistingOtp?: boolean`.
+- Added `pendingExistingChallenge: AdminLoginChallenge | null` state alongside the established `loginChallenge`.
+- Added derived `activeChallenge = loginChallenge ?? pendingExistingChallenge` so one timer source controls both the informational recovery state and the OTP-entry state.
+- The existing `currentTime` ticker now starts for either challenge state and updates with `window.setInterval(..., 1000)`.
+- Interval cleanup remains in the `useEffect` return path, preventing timers from surviving challenge replacement or page unmount.
+- `resendAvailableInSeconds` and `challengeExpiresInSeconds` are recalculated every render from server-provided ISO timestamps:
+  - `resendAvailableAt`.
+  - `expiresAt`.
+  - Current `Date.now()` value.
+- Countdown values are clamped to zero and rounded with `Math.ceil`, so the displayed seconds visibly decrease once per second without becoming negative.
+
+### Informational Verify action and OTP-state transition
+- `handleCredentialSubmit()` now distinguishes:
+  - A newly delivered OTP challenge, which enters OTP input immediately.
+  - `challenge.usesExistingOtp === true`, which enters the informational recovery panel.
+- The recovery panel states that an OTP has already been sent and renders a dynamic singular/plural countdown:
+  - `You can request a new code in 46 seconds.`
+  - `You can request a new code in 1 second.`
+  - `You can request a new code now.`
+- Added an explicit `Verify` button in the panel.
+- `handleVerifyExistingOtp()`:
+  - Refuses an absent or expired pending challenge.
+  - Moves the same server-issued challenge into `loginChallenge`.
+  - Clears `pendingExistingChallenge` and prior errors.
+  - Refreshes `currentTime`.
+- The existing `OtpCodeInput`, six-digit length validation, expiry guard, `verifyLoginOtp(...)`, authenticated-session persistence, and post-login navigation remain unchanged.
+- `resetLoginChallenge()` clears both active and pending challenges, OTP digits, password, visibility state, loading flags, and timer state.
+- Password contents are cleared after the server has accepted the credentials; the pending challenge—not the password—is used to continue verification.
+
+### API deployment dependency for login recovery
+- The companion API `0.97.9-alpha` now returns a valid fresh challenge token for the already delivered OTP instead of returning only `Please wait N seconds before requesting a new code`.
+- It also returns `usesExistingOtp = true` and the original resend deadline.
+- This client does not fabricate or persist challenge tokens in browser storage.
+- The OTP still must be verified through the existing authenticated boundary before access or refresh tokens are issued.
+- Deploy API `0.97.9-alpha` first; an older API cannot provide a valid challenge token to the new Verify panel during the cooldown failure case.
+
+### Stale `On Trip` driver detection in Drivers actions
+- Extended `DriverSummary` with:
+  `inProgressRideId?: string | null`.
+- Added typed API function:
+  `releaseStaleOnTripDriver(id: string): Promise<{ driverId; previousStatus; newStatus; }>`.
+- The function calls:
+  `POST /api/admin/drivers/{id}/release-stale-on-trip`.
+- Added `releaseStaleOnTripMutation` using the existing TanStack Query mutation architecture.
+- The Drivers row action menu renders `Return Online (stale On Trip)` only when:
+  - The signed-in user passes `hasAdminTier(user, 'super_admin')`.
+  - `driver.status.toLowerCase() === 'on_trip'`.
+  - `driver.inProgressRideId` is null or absent.
+- The action asks for explicit confirmation:
+  `This driver has no linked in-progress ride. Return them Online?`
+- Mutation submission is disabled while an existing recovery request is pending.
+- The API independently rechecks role, driver status, and ride linkage; frontend visibility is not treated as authorization or concurrency control.
+
+### Driver recovery feedback and cache consistency
+- Added `statusActionError` state for failure feedback without misclassifying an error as a success toast.
+- `onMutate` clears prior success and failure messages.
+- `onSuccess` reports `Driver returned Online.` and invalidates:
+  - `adminQueryKeys.drivers.all`.
+  - `adminQueryKeys.stats.all`.
+  - `['adminLiveRides']`.
+- The invalidations refresh the driver row, on-trip metric, and live ride state after the server records `on_trip -> online`.
+- `onError` renders the API error message when available and falls back to `Could not return this driver Online.`
+- Added a dismissible red fixed-position failure surface matching the page’s existing success-toast placement and responsive behavior.
+
+### Type-safety cleanup in Login
+- Removed `any` from the local `ForwardIcon` wrapper.
+- `ForwardIcon` no longer accepts unused passthrough props and directly renders `EcorideForwardIcon` with the established white 20px login-button styling.
+- The Sign In button now uses `<ForwardIcon />`, allowing the changed login page to pass targeted strict ESLint checks.
+
+### Code files touched
+- API boundary:
+  - `src/api.ts`.
+- Shared response contracts:
+  - `src/types.ts`.
+- Authentication UI/state:
+  - `src/pages/login-page.tsx`.
+- Driver operations UI/state:
+  - `src/pages/drivers-page.tsx`.
+
+### Compatibility and deployment notes
+- Deploy API `0.97.9-alpha` before Admin `0.9.8.0`.
+- New response fields `usesExistingOtp` and `inProgressRideId` are additive and optional in TypeScript, preserving compatibility while deployments overlap.
+- The login route, OTP verification route, auth context methods, token storage behavior, and Router navigation paths are unchanged.
+- Stale driver recovery is super-admin-only on the server. The menu condition is only a presentation aid.
+- A driver with a linked `in_progress` ride cannot be manually returned Online; the API responds with a business-rule error even if browser data is stale.
+- No Admin environment variable, dependency, route declaration, CSS file, or build configuration changed.
+- No browser persistence was added for OTP challenge tokens.
+- No database migration belongs to the Admin repository; API migration 125 is required only for the separate OTP-gated ride deletion capability carried by the same API release.
+
+### Validation performed
+- Targeted ESLint passed:
+  `npx eslint src/pages/login-page.tsx src/pages/drivers-page.tsx src/api.ts src/types.ts --report-unused-disable-directives --max-warnings 0`.
+- `npm run build` passed, including TypeScript compilation and Vite production bundling.
+- Vite `8.1.4` transformed 2,765 modules and completed the production build in approximately 1.05–1.16 seconds across the validation runs.
+- Generated output retained the existing large-chunk advisory for the approximately 2.32 MB main JavaScript bundle; it is a warning, not a build failure.
+- Changed Admin files passed `git diff --check`.
+- The repository has no configured `test` script or component-test harness, so no automated React component test command was available.
+- Repository-wide `npm run lint` remains blocked because the ESLint configuration scans generated `dist/assets/*.js` plus known pre-existing source violations; the four changed source files pass the targeted lint command.
+- Companion API validation passed 37 of 37 focused corporate, ride-deletion, driver-admin, login-auth, and corporate-history tests, with 0 failures and 0 skips.
+
+### Recommended launch checks
+- Sign in once, reload or retry credentials inside the 60-second OTP cooldown, and confirm the informational seconds value decrements every second.
+- Select `Verify`, enter the original email OTP, and confirm the normal authenticated session is issued.
+- Confirm only one OTP email is delivered across the two password submissions.
+- Let a challenge expire before selecting Verify and confirm the button remains disabled.
+- Open Drivers as a normal admin and confirm stale recovery is not visible.
+- Open Drivers as a super admin and confirm the action appears only for `on_trip` rows where `inProgressRideId` is absent.
+- Attempt recovery after linking an `in_progress` ride and confirm the API rejects the change.
+- Recover a genuinely stale driver and confirm the row becomes Online and the Drivers On Trip metric decreases after query invalidation.

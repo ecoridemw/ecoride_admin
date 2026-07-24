@@ -10,11 +10,16 @@ export type { RowActionItem } from './row-actions-menu';
 export { LongPressTableRow } from './long-press-table-row';
 export { ProfilePicturePortal } from './profile-picture-portal';
 export { TargetedDisbursementDialog } from './targeted-disbursement-dialog';
+export { RestrictDriverAccessDialog } from './restrict-driver-access-dialog';
+export { SendDriverUpdateSmsDialog } from './send-driver-update-sms-dialog';
 export { CorporatePeriodControls } from './corporate-period-controls';
 export { DateRangeTabs } from './date-range-tabs';
 export type { DateRangeTab } from './date-range-tabs';
 export { DataSelector } from './data-selector';
 export type { DataSelectorOption } from './data-selector';
+export { DepartmentSelector } from './department-selector';
+export { CorporateHelpPortal, CorporateHelpButton, CORPORATE_HELP_TOPICS } from './corporate-help-portal';
+export type { CorporateHelpTopic } from './corporate-help-portal';
 export { StatusPill, getStatusPillTone } from './status-pill';
 export type { StatusPillTone } from './status-pill';
 export {

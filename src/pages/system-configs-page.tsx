@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
 import {
@@ -18,6 +18,8 @@ import {
   getSystemConfigurationChangelog,
   getSystemConfigurations,
   setPaymentProviderActive,
+  getDriverAppVersionPolicy,
+  updateDriverAppVersionPolicy,
 } from '../api';
 import {
   DateInputField,
@@ -37,9 +39,11 @@ import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
 import { adminQueryKeys } from '../utils/admin-query';
 import { formatDate } from '../utils/formatters';
+import { DEFAULT_CURRENT_DRIVER_VERSION, isDriverVersionOutdated } from '../utils/version-utils';
+import type { DriverAppVersionPolicy } from '../types';
 import { EcorideAddIcon } from '@/icons-barrel';
 
-type TabType = 'configs' | 'pricing' | 'mobile_money';
+type TabType = 'configs' | 'pricing' | 'mobile_money' | 'app_version';
 type ChangelogTarget = { type: 'config'; key: string; title: string } | { type: 'pricing'; id: string; title: string };
 type ConfigCategory = 'all' | string;
 
@@ -284,6 +288,7 @@ export default function SystemConfigsPage() {
     { value: 'configs', label: 'General Settings', count: configs.length },
     { value: 'pricing', label: 'Pricing Rules', count: pricingRules.length },
     { value: 'mobile_money', label: 'Mobile Money Settings', count: paymentProviders.length },
+    { value: 'app_version', label: 'Driver App Version Policy', count: 1 },
   ];
 
   const configuredKeys = useMemo(
@@ -1036,6 +1041,8 @@ export default function SystemConfigsPage() {
         </div>
       )}
 
+      {activeTab === 'app_version' && <DriverAppVersionPolicySection />}
+
       {isConfigModalOpen && createPortal(
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setIsConfigModalOpen(false)}>
           <div className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white text-left shadow-2xl" onClick={(event) => event.stopPropagation()}>
@@ -1219,6 +1226,212 @@ export default function SystemConfigsPage() {
         </div>,
         document.body
       )}
+    </div>
+  );
+}
+
+function DriverAppVersionPolicySection() {
+  const queryClient = useQueryClient();
+  const { data: policy, isLoading } = useQuery({
+    queryKey: ['driverAppVersionPolicy'],
+    queryFn: getDriverAppVersionPolicy,
+  });
+
+  const [form, setForm] = useState<DriverAppVersionPolicy | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [testVersion, setTestVersion] = useState('1.0.22.10');
+  const [testPlatform, setTestPlatform] = useState('android');
+
+  useEffect(() => {
+    if (policy) {
+      setForm(policy);
+    }
+  }, [policy]);
+
+  const updateMutation = useMutation({
+    mutationFn: (data: DriverAppVersionPolicy) => updateDriverAppVersionPolicy(data),
+    onSuccess: (updated) => {
+      setForm(updated);
+      setSaveSuccess(true);
+      queryClient.invalidateQueries({ queryKey: ['driverAppVersionPolicy'] });
+      queryClient.invalidateQueries({ queryKey: ['system-configurations'] });
+      setTimeout(() => setSaveSuccess(false), 4000);
+    },
+  });
+
+  if (isLoading || !form) {
+    return <div className="p-8 text-center text-xs text-muted-foreground">Loading driver app version policy...</div>;
+  }
+
+  const currentRef = form.currentVersion || DEFAULT_CURRENT_DRIVER_VERSION;
+  const isTestOutdated = isDriverVersionOutdated(testVersion, currentRef);
+
+  return (
+    <div className="space-y-6">
+      {saveSuccess && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 font-semibold">
+          ✓ Driver App Version Policy updated successfully.
+        </div>
+      )}
+
+      {/* Main Policy Card */}
+      <div className="admin-panel p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 gap-2">
+          <div>
+            <h3 className="text-base font-semibold text-foreground">Driver App Version Control & Enforcement</h3>
+            <p className="text-xs text-muted-foreground">
+              Define standard release version reference (<span className="font-mono font-bold text-primary">{DEFAULT_CURRENT_DRIVER_VERSION}</span>), platform minimum required versions, and SMS download links.
+            </p>
+          </div>
+          <span className="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800 self-start sm:self-auto">
+            CURRENT_DRIVER_VERSION: v{currentRef}
+          </span>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            updateMutation.mutate(form);
+          }}
+          className="space-y-4 text-xs"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block font-semibold text-foreground mb-1">Standard Current Driver Version</label>
+              <input
+                type="text"
+                value={form.currentVersion || ''}
+                onChange={(e) => setForm({ ...form, currentVersion: e.target.value })}
+                className="input w-full font-mono font-bold"
+                placeholder="1.0.25.77"
+                required
+              />
+              <span className="text-[11px] text-muted-foreground mt-0.5 block">Baseline reference (e.g. 1.0.25.77)</span>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-foreground mb-1">Min Required Android Version</label>
+              <input
+                type="text"
+                value={form.minVersionAndroid}
+                onChange={(e) => setForm({ ...form, minVersionAndroid: e.target.value })}
+                className="input w-full font-mono"
+                required
+              />
+              <span className="text-[11px] text-muted-foreground mt-0.5 block">Android drivers below this are gated</span>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-foreground mb-1">Min Required iOS Version</label>
+              <input
+                type="text"
+                value={form.minVersionIos}
+                onChange={(e) => setForm({ ...form, minVersionIos: e.target.value })}
+                className="input w-full font-mono"
+                required
+              />
+              <span className="text-[11px] text-muted-foreground mt-0.5 block">iOS drivers below this are gated</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block font-semibold text-foreground mb-1">Android Driver App Download URL</label>
+              <input
+                type="url"
+                value={form.androidDownloadUrl || ''}
+                onChange={(e) => setForm({ ...form, androidDownloadUrl: e.target.value })}
+                className="input w-full font-mono text-xs"
+                placeholder="https://ecoride.co.za/download/driver/android"
+              />
+              <span className="text-[11px] text-muted-foreground mt-0.5 block">Appended to SMS for Android drivers</span>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-foreground mb-1">iOS Driver App Download URL</label>
+              <input
+                type="url"
+                value={form.iosDownloadUrl || ''}
+                onChange={(e) => setForm({ ...form, iosDownloadUrl: e.target.value })}
+                className="input w-full font-mono text-xs"
+                placeholder="https://ecoride.co.za/download/driver/ios"
+              />
+              <span className="text-[11px] text-muted-foreground mt-0.5 block">Appended to SMS for iOS drivers</span>
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold text-foreground mb-1">Mandatory Version Update Message</label>
+            <textarea
+              value={form.mandatoryUpdateMessage || ''}
+              onChange={(e) => setForm({ ...form, mandatoryUpdateMessage: e.target.value })}
+              rows={2}
+              className="input w-full text-xs"
+              placeholder="Please update your Ecoride Driver App to continue accepting rides."
+            />
+          </div>
+
+          <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-gray-50 dark:bg-slate-900">
+            <input
+              type="checkbox"
+              id="enforceMin"
+              checked={form.enforceMinVersion}
+              onChange={(e) => setForm({ ...form, enforceMinVersion: e.target.checked })}
+              className="h-4 w-4 rounded text-primary"
+            />
+            <label htmlFor="enforceMin" className="cursor-pointer">
+              <span className="font-semibold block text-foreground">Strict Version Gate Enforcement</span>
+              <span className="text-muted-foreground text-[11px]">
+                When checked, drivers on outdated versions will be automatically blocked from going online or receiving ride requests.
+              </span>
+            </label>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              disabled={updateMutation.isPending}
+              className="btn-primary"
+            >
+              {updateMutation.isPending ? 'Saving Policy...' : 'Save App Version Policy'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Version Tester Widget */}
+      <div className="admin-panel p-5 space-y-3">
+        <h4 className="text-sm font-semibold text-foreground">Version Compliance Tester</h4>
+        <p className="text-xs text-muted-foreground">Test how any given driver app version string evaluates against the policy.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            type="text"
+            value={testVersion}
+            onChange={(e) => setTestVersion(e.target.value)}
+            placeholder="e.g. 1.0.22.10"
+            className="input w-48 font-mono text-xs"
+          />
+          <select
+            value={testPlatform}
+            onChange={(e) => setTestPlatform(e.target.value)}
+            className="input w-36 text-xs"
+          >
+            <option value="android">Android</option>
+            <option value="ios">iOS</option>
+          </select>
+          <div className="flex items-center gap-2">
+            {isTestOutdated ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-800">
+                ⚠ OUTDATED (&lt; v{currentRef}) — Access Restricted
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+                ✓ COMPLIANT (v{currentRef}+) — Access Allowed
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

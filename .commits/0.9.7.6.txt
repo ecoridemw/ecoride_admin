@@ -1,0 +1,67 @@
+Ecoride Admin v0.9.7.6 Release Notes
+Release Date: July 23, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.7.6] - 2026-07-23
+
+Diff Baseline
+- Previous documented version and release tag: `0.9.7.5`.
+- Release scope was derived from `git diff 0.9.7.5 -- . ':(exclude).commits/**'` and `git status --short`.
+- Effective runtime scope at note preparation: 8 modified files and 3 newly created files across code and documentation.
+- Version mapping: this release records admin release `0.9.7.6` replacing `0.9.7.5`.
+
+### Driver App Version Detection & Baseline Reference (1.0.25.77)
+- Created `src/utils/version-utils.ts` establishing `DEFAULT_CURRENT_DRIVER_VERSION = '1.0.25.77'` as the baseline reference version for driver mobile app compliance.
+- Implemented semver comparison engine (`compareVersions(v1, v2)` and `isDriverVersionOutdated(driverVersion, minRequiredVersion)`) to evaluate driver app versions.
+- Extended `Driver` and `DriverSummary` interfaces in `src/types.ts` to include `appVersion`, `platform`, `deviceModel`, `operatingSystem`, `lastSeenAt`, `isVersionOutdated`, `isAccessRestricted`, `restrictionReason`, and `accessRestriction`.
+
+### Arbitrary Access Restriction & Capability Control Engine
+- Defined `DriverAccessRestriction`, `RestrictDriverAccessRequest`, and `DriverAppVersionPolicy` types in `src/types.ts`.
+- Implemented `restrictDriverAccess(id, payload)` and `liftDriverRestriction(id, notes)` API methods in `src/api.ts`.
+- Created the interactive `RestrictDriverAccessDialog` component (`src/components/restrict-driver-access-dialog.tsx`) enabling administrators to:
+  - Select restriction reason types (`outdated_app_version`, `arbitrary_block`, `compliance_pending`, `safety_flag`, `administrative_hold`, `other`).
+  - Enter custom user-visible restriction reasons and internal audit notes.
+  - Select specific blocked capabilities (`all`, `accept_rides`, `go_online`, `payouts`).
+  - Specify restriction duration (indefinite vs specific expiry datetime).
+  - Optionally auto-send an SMS notice upon applying a version upgrade hold.
+
+### Platform-Aware SMS Update Notification
+- Implemented `sendDriverAppUpdateSms(payload)` API method in `src/api.ts` and `SendDriverUpdateSmsRequest` DTO in `src/types.ts`.
+- Created the `SendDriverUpdateSmsDialog` component (`src/components/send-driver-update-sms-dialog.tsx`).
+- Added automatic device OS detection (`Android` vs `iOS`):
+  - Android drivers receive `https://ecoride.co.za/download/driver/android`
+  - iOS drivers receive `https://ecoride.co.za/download/driver/ios`
+- Pre-fills editable SMS body using `buildVersionUpdateSmsText` template function.
+
+### Drivers Listing Page Enhancements (src/pages/drivers-page.tsx)
+- Added **App Version Compliance** filter (`All App Versions`, `Current (v1.0.25.77+)`, `Outdated Version (< v1.0.25.77)`) and **Access Restriction** filter (`All Access Statuses`, `Unrestricted Access`, `Restricted Access`).
+- Added table columns displaying **App Version** (`v1.0.22.10 • Outdated` vs `v1.0.25.77 • Current`) and **Access Status** (`🔒 Restricted` vs `✓ Unrestricted`).
+- Added row action menu shortcuts for *Restrict Access / Deactivate*, *Lift Restriction*, and *Send Update SMS*.
+
+### Driver Profile Detail Page Enhancements (src/pages/driver-detail-page.tsx)
+- Header displays App Version badge (`v1.0.22.10 (Outdated)`) and Access Restriction pill alongside header action buttons for quick restriction and SMS notification.
+- Rendered two dedicated management cards in driver profile:
+  - **App Version & Device Intelligence**: Installed version, baseline reference `1.0.25.77`, compliance status, platform, device model, OS version, platform download URL, and SMS trigger button.
+  - **Access & Arbitrary Restriction Controls**: Account activation state, active restriction reason, blocked capabilities, expiry date, and direct action buttons to apply or lift access restrictions.
+
+### System Configurations & Version Policy (src/pages/system-configs-page.tsx)
+- Added dedicated **Driver App Version Policy** tab (`type TabType = ... | 'app_version'`).
+- Implemented policy configuration form managing `currentVersion`, minimum required versions for Android & iOS, strict gate enforcement toggle (`enforce_min_driver_version`), mandatory update text, and download URLs.
+- Included an interactive **Version Compliance Tester** widget allowing admins to evaluate any app version string in real time.
+
+### Code files touched
+- Utilities: `src/utils/version-utils.ts`.
+- API Layer & Types: `src/api.ts`, `src/types.ts`.
+- Shared Components: `src/components/restrict-driver-access-dialog.tsx`, `src/components/send-driver-update-sms-dialog.tsx`, `src/components/index.ts`.
+- Page Views: `src/pages/drivers-page.tsx`, `src/pages/driver-detail-page.tsx`, `src/pages/system-configs-page.tsx`.
+- Documentation: `corporate_deployment_guide.md`, `pull-request-commands.md`, `AGENTS.md`.
+
+### Compatibility and deployment notes
+- Built-in fallback handling in `getDriverAppVersionPolicy` and `updateDriverAppVersionPolicy` ensures complete operational support via key-value system configuration entries if dedicated backend API endpoints are pending server-side deployment.
+- No breaking API schema changes, database migrations, or new required environment variables introduced.
+
+### Validation performed
+- Verified full production build and typechecking with `npm run build` (`tsc && vite build`), which completed with 0 errors.

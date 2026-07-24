@@ -31,7 +31,7 @@ The first deployment should package and secure these features. New features can 
 Use two Vercel projects connected to the same GitHub repository.
 
 | Vercel project | Production branch | Domain | Portal scope |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `ecoride-admin` | `main` | Existing operations-admin domain | `operations` |
 | `ecoride-corporate` | `corporate` | `corporate.ecoridemw.com` | `corporate` |
 
@@ -202,26 +202,26 @@ Use different local-storage prefixes for the two portals, such as `ecoride_admin
 
 ### Tier 2: rider and workforce experience
 
-5. **Corporate rider profile and entitlement card**
+1. **Corporate rider profile and entitlement card**
    - Company, department, employee number, policy, and remaining allowance.
    - Personal/corporate payment toggle when both are allowed.
    - Clear explanation when a ride is outside policy.
 
-6. **Ride purpose and receipt workflow**
+2. **Ride purpose and receipt workflow**
    - Required business purpose, project, and optional notes.
    - Receipt/tax document attached automatically after completion.
    - Missing-purpose reminders and manager review queue.
 
-7. **Guest and visitor rides**
+3. **Guest and visitor rides**
    - Book a ride for a visitor without requiring a permanent employee account.
    - Time-limited SMS link, pickup instructions, host contact, and spend cap.
 
-8. **Scheduled commute and shift transport**
+4. **Scheduled commute and shift transport**
    - Repeating staff pickup schedules.
    - Shift manifests and grouped pickup windows.
    - Admin cancellation cutoffs and no-show reporting.
 
-9. **Employee lifecycle automation**
+5. **Employee lifecycle automation**
    - Invitations restricted to approved company email domains.
    - Start/end dates and automatic access revocation.
    - Bulk suspension and department transfer.
@@ -229,23 +229,23 @@ Use different local-storage prefixes for the two portals, such as `ecoride_admin
 
 ### Tier 3: driver, dispatch, and safety
 
-10. **Preferred corporate driver pool**
+ 1. **Preferred corporate driver pool**
     - Company-approved drivers or fleets.
     - Driver compliance requirements and document-expiry alerts.
     - Priority matching without preventing fallback when supply is low.
 
-11. **Corporate dispatch card for drivers**
+ 2. **Corporate dispatch card for drivers**
     - Corporate badge, company display name, pickup contact rules, and payment guarantee.
     - Show only the minimum rider/company information needed for the trip.
     - Display special access, gate, parking, or reception instructions.
 
-12. **Shift/manifest workflow for drivers**
+ 3. **Shift/manifest workflow for drivers**
     - Ordered employee stops.
     - Attendance/no-show confirmation.
     - Manifest changes pushed in real time.
     - Route progress visible to authorised company dispatchers.
 
-13. **Duty-of-care centre**
+ 4. **Duty-of-care centre**
     - Live map of active company rides.
     - Overdue arrival and unusual-stop alerts.
     - Driver/rider contact escalation with audit history.
@@ -253,21 +253,21 @@ Use different local-storage prefixes for the two portals, such as `ecoride_admin
 
 ### Tier 4: finance and enterprise integration
 
-14. **Credit account and invoices**
+ 1. **Credit account and invoices**
     - Credit limit, available balance, billing cycle, and payment terms.
     - Monthly statements, invoice status, adjustments, and credit notes.
     - Reconciliation against completed/cancelled rides.
 
-15. **Accounting exports and webhooks**
+ 2. **Accounting exports and webhooks**
     - CSV/XLSX exports by cost centre and project.
     - Webhooks for ride completion, invoice issuance, and employee changes.
     - Later integrations with common accounting/ERP tools.
 
-16. **Sustainability reporting**
+ 3. **Sustainability reporting**
     - Distance, estimated emissions, vehicle category, and avoided-emission methodology.
     - Monthly company and department reports with clearly documented assumptions.
 
-17. **Anomaly and misuse review**
+ 4. **Anomaly and misuse review**
     - Repeated out-of-policy attempts.
     - Unusual destinations, duplicate bookings, high cancellation/no-show rates, and spend spikes.
     - Human review queue rather than automatic fraud accusations.
@@ -275,7 +275,7 @@ Use different local-storage prefixes for the two portals, such as `ecoride_admin
 ## Cross-application transplant map
 
 | Capability | `ecoride_admin` corporate portal | `ecoride_rider` | `ecoride_driver` |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Corporate identity | Manage employee and entitlement | Show company/department and payment toggle | Show corporate trip badge only |
 | Travel policy | Configure rules and exceptions | Validate before confirmation; explain rejection | Receive only dispatch-relevant constraints |
 | Cost centre/project | Configure and report | Select/enter before requesting | No financial details required |

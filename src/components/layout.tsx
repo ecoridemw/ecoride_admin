@@ -112,11 +112,11 @@ export default function Layout() {
 
   // Group expansion states
   const [criticalActionsExpanded, setCriticalActionsExpanded] = useState(true);
-  const [userCentreExpanded, setUserCentreExpanded] = useState(false);
+  const [userCentreExpanded, setUserCentreExpanded] = useState(true);
   const [financesExpanded, setFinancesExpanded] = useState(true);
   const [ridesActivityExpanded, setRidesActivityExpanded] = useState(true);
-  const [servicesExpanded, setServicesExpanded] = useState(false);
-  const [controlCentreExpanded, setControlCentreExpanded] = useState(false);
+  const [servicesExpanded, setServicesExpanded] = useState(true);
+  const [controlCentreExpanded, setControlCentreExpanded] = useState(true);
 
   const { data: pendingApprovalsCountData } = useQuery({
     queryKey: adminQueryKeys.shell.pendingApprovals,

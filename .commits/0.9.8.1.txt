@@ -1,0 +1,75 @@
+Ecoride Admin v0.9.8.1 Release Notes
+Release Date: July 24, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.8.1] - 2026-07-24
+
+## Diff Baseline
+- Previous documented version and release tag: `0.9.8.0`.
+- Release scope was derived from `git diff 443a590 -- . ':(exclude).commits/**'` and `git status --short`.
+- Release head at note preparation: `443a590` on `main`.
+- Tracked cumulative runtime scope: 8 modified files (`1,383` insertions, `255` deletions) plus 2 newly created component files (`390` lines).
+- Effective total release scope: 10 files, 1,773 insertions, 255 deletions.
+- Version mapping progression: Admin `0.9.8.0` -> `0.9.8.1`.
+
+## Preloaded Scope Department Selector Primitive
+- Created `DepartmentSelector` component in `src/components/department-selector.tsx`.
+- Replaced plain text `<input>` field for Department in *Cost centres & projects* on `CorporateAdminControlsPage` with `DepartmentSelector`.
+- Dynamically preloads and deduplicates active company departments by aggregating unique department strings from:
+  - Employee roster query (`employeesQuery.data?.users`)
+  - Department spending analysis (`spendingQuery.data?.departments`)
+  - Active cost centres list (`centresQuery.data`)
+- Renders preloaded departments via the `SelectorMenu` dashboard primitive for 1-click selection from company scope.
+- Provides a `+ Enter new department...` menu option that seamlessly toggles an inline text input, enabling administrators to set custom new department names on demand.
+
+## React DOM Help Portal & Interactive Feature Guidance
+- Built `CorporateHelpPortal` and `CorporateHelpButton` in `src/components/corporate-help-portal.tsx`.
+- Renders an interactive modal portal directly into `document.body` via React `createPortal` with backdrop blur, click-outside-to-close, ESC key handler, and structured layout.
+- Authored clear, human-centered, professional corporate governance text (no generic AI filler) for 8 core topics:
+  - `travel_policy`: Maximum fare limits, surge caps, time/day pickup restrictions, geographic zone matching, and airport/intercity policy flags.
+  - `cost_centres`: Cost centre allocation, project billing codes, department mapping, and GL/ERP accounting export tracking.
+  - `budget_controls`: Hierarchical spending limits across Company, Department, Employee, or Project scopes; compares Warning Mode vs Hard Stop Mode.
+  - `approvals`: Automated fare threshold triggers, approval request expiry, and audited decision logs.
+  - `duty_of_care`: Real-time vehicle GPS oversight, automated overdue ride flags (15+ min delay past ETA), and incident escalation workflows.
+  - `shift_manifests`: Scheduled group commute transport, stop-by-stop driver attendance tracking (boarded, no-show), and recurring shift rules.
+  - `guest_trips`: Single-use visitor SMS booking links, spend caps, host accountability, and expiry windows.
+  - `anomalies`: Heuristic fraud detection for off-hours travel, surge spikes, and route deviations.
+- Integrated `CorporateHelpButton` triggers next to section headers across all corporate dashboard pages.
+
+## Dashboard Component Overhaul & UX Parity
+- **`corporate-admin-controls-page.tsx`**: Upgraded Budget Scope (`company`, `department`, `employee`, `project`) and Control Mode (`warn`, `block`) dropdowns to use `SelectorMenu` primitives with `useDropdownMenu()`. Integrated `DepartmentSelector` and `CorporateHelpPortal`.
+- **`corporate-admin-employees-page.tsx`**: Upgraded Department, Account linkage, and Eligibility status filter inputs to `DataSelector` primitives. Integrated `DepartmentSelector` in the Employee Editor modal.
+- **`corporate-admin-workforce-page.tsx`**: Overhauled Visitor Vouchers, Shift Manifests, and Duty of Care tabs with `CorporateHelpButton` triggers and unified layout components.
+- **`corporate-admin-rides-page.tsx` & `corporate-admin-department-spending-page.tsx`**: Integrated Help triggers and ensured `DataSelector` consistency.
+- **`corporate-page.tsx`**: Integrated Program Guidance Help button and portal.
+- **`src/components/data-page-primitives.tsx`**: Updated `TableSurface` prop signature to accept optional `className` for flexible styling.
+
+Code Files Touched
+==================
+
+- `src/components/department-selector.tsx`: Created preloaded scope department dropdown primitive with custom input support.
+- `src/components/corporate-help-portal.tsx`: Created React DOM help portal and button components with professional feature documentation.
+- `src/components/index.ts`: Exported `DepartmentSelector`, `CorporateHelpPortal`, `CorporateHelpButton`, and `CORPORATE_HELP_TOPICS`.
+- `src/components/data-page-primitives.tsx`: Updated `TableSurface` signature to accept optional `className`.
+- `src/pages/corporate-admin-controls-page.tsx`: Overhauled controls page with `DepartmentSelector`, `SelectorMenu` primitives, and Help portal.
+- `src/pages/corporate-admin-employees-page.tsx`: Upgraded employee list filters to `DataSelector` and modal to `DepartmentSelector`.
+- `src/pages/corporate-admin-workforce-page.tsx`: Added Help buttons and modernized workforce tab layouts.
+- `src/pages/corporate-admin-rides-page.tsx`: Added Help button and `CorporateHelpPortal` render.
+- `src/pages/corporate-admin-department-spending-page.tsx`: Added Help button and `CorporateHelpPortal` render.
+- `src/pages/corporate-page.tsx`: Added Help button and `CorporateHelpPortal` render.
+
+Compatibility and Deployment Notes
+==================================
+
+- **API Compatibility:** Compatible with Ecoride API `0.98.0-alpha` and earlier backend contracts.
+- **Styling & Design Tokens:** Fully aligned with existing dashboard UI primitives, Tailwind CSS classes, and Material UI icon conventions.
+- **Browser DOM Portals:** `CorporateHelpPortal` targets `document.body` cleanly with zero Z-index collisions.
+
+Validation Performed
+====================
+
+- `npx tsc --noEmit`: Type check completed with 0 errors.
+- `npm run build`: Vite production build completed successfully (`dist/index.html`, 2770 modules transformed).

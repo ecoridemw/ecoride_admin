@@ -20,6 +20,9 @@ import {
   StandardTable,
   StandardTableHead,
   CorporatePeriodControls,
+  CorporateHelpButton,
+  CorporateHelpPortal,
+  type CorporateHelpTopic,
 } from '../components';
 import type { CorporateRideHistoryItem, CorporateRideHistoryQuery } from '../types';
 import { formatDate, formatMK, formatStatus } from '../utils/formatters';
@@ -171,6 +174,7 @@ export default function CorporateAdminRidesPage() {
   });
   const [searchInput, setSearchInput] = useState('');
   const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
+  const [helpTopic, setHelpTopic] = useState<CorporateHelpTopic | null>(null);
 
   // Get company info
   const { data: dashboard } = useQuery({
@@ -215,7 +219,12 @@ export default function CorporateAdminRidesPage() {
         <PageHeader
           title="Ride History"
           subtitle={`${dashboard?.companyName || 'Your company'}'s ride activity`}
-          right={<button type="button" className="btn-secondary" onClick={() => void downloadCorporateAdminRidesExport(query)}>Export CSV</button>}
+          right={
+            <div className="flex items-center gap-2">
+              <CorporateHelpButton onClick={() => setHelpTopic('travel_policy')} label="Policy Guidance" />
+              <button type="button" className="btn-secondary" onClick={() => void downloadCorporateAdminRidesExport(query)}>Export CSV</button>
+            </div>
+          }
         />
       </div>
 
@@ -424,6 +433,12 @@ export default function CorporateAdminRidesPage() {
           totalCount={totalCount}
         />
       </DataCard>
+
+      <CorporateHelpPortal
+        topic={helpTopic}
+        isOpen={Boolean(helpTopic)}
+        onClose={() => setHelpTopic(null)}
+      />
     </div>
   );
 }

@@ -64,6 +64,7 @@ export interface AdminLoginChallenge {
   expiresAt: string;
   resendAvailableAt: string;
   resendAvailableInSeconds: number;
+  usesExistingOtp?: boolean;
 }
 
 // Union type for login result which can be either authenticated or require OTP verification
@@ -223,6 +224,66 @@ export interface AdminPasswordResetRequest {
   newPassword: string;
 }
 
+export type DriverRestrictionReasonType =
+  | 'outdated_app_version'
+  | 'compliance_pending'
+  | 'safety_flag'
+  | 'administrative_hold'
+  | 'arbitrary_block'
+  | 'other';
+
+export type DriverCapability = 'accept_rides' | 'go_online' | 'payouts' | 'all';
+
+export interface DriverAccessRestriction {
+  isRestricted: boolean;
+  reasonType: DriverRestrictionReasonType;
+  customReason?: string;
+  restrictedAt?: string;
+  restrictedUntil?: string | null;
+  restrictedBy?: string;
+  restrictedByEmail?: string;
+  restrictionNotes?: string;
+  restrictedCapabilities?: DriverCapability[];
+}
+
+export interface RestrictDriverAccessRequest {
+  driverId?: string;
+  isRestricted: boolean;
+  reasonType: DriverRestrictionReasonType;
+  customReason?: string;
+  restrictedUntil?: string | null;
+  restrictionNotes?: string;
+  restrictedCapabilities?: DriverCapability[];
+}
+
+export interface SendDriverUpdateSmsRequest {
+  driverId: string;
+  phoneNumber?: string;
+  messageText: string;
+  targetVersion?: string;
+  platform?: string;
+  downloadUrl?: string;
+}
+
+export interface SendDriverUpdateSmsResponse {
+  success: boolean;
+  messageId?: string;
+  sentTo: string;
+  sentAt: string;
+}
+
+export interface DriverAppVersionPolicy {
+  currentVersion: string;
+  minVersionAndroid: string;
+  minVersionIos: string;
+  latestVersionAndroid?: string;
+  latestVersionIos?: string;
+  enforceMinVersion: boolean;
+  mandatoryUpdateMessage?: string;
+  androidDownloadUrl?: string;
+  iosDownloadUrl?: string;
+}
+
 export interface Driver {
   id: string;
   userId: string;
@@ -272,6 +333,17 @@ export interface Driver {
   financialPositionStatus: string;
   disbursementHoldUntil?: string | null;
   disbursementHoldReason?: string | null;
+  // App Version & Device Intelligence
+  platform?: 'ios' | 'android' | 'web' | string;
+  appVersion?: string;
+  deviceModel?: string;
+  operatingSystem?: string;
+  lastSeenAt?: string;
+  isVersionOutdated?: boolean;
+  // Access Restriction
+  isAccessRestricted?: boolean;
+  restrictionReason?: string;
+  accessRestriction?: DriverAccessRestriction | null;
 }
 
 export interface DriverSummary {
@@ -287,6 +359,7 @@ export interface DriverSummary {
   cofPictureUrl?: string | null;
   licenseNumber: string;
   status: string;
+  inProgressRideId?: string | null;
   rating: number;
   totalTrips: number;
   totalEarnings?: number;
@@ -322,6 +395,17 @@ export interface DriverSummary {
   rejectedAt?: string;
   rejectionReason?: string;
   updatedAt?: string;
+  // App Version & Device Intelligence
+  platform?: 'ios' | 'android' | 'web' | string;
+  appVersion?: string;
+  deviceModel?: string;
+  operatingSystem?: string;
+  lastSeenAt?: string;
+  isVersionOutdated?: boolean;
+  // Access Restriction
+  isAccessRestricted?: boolean;
+  restrictionReason?: string;
+  accessRestriction?: DriverAccessRestriction | null;
 }
 
 export interface Vehicle {
@@ -654,6 +738,10 @@ export interface ListDriversQuery {
   isCorporateDriver?: boolean;
   approvalStatus?: 'pending_approval' | 'approved' | 'rejected' | 'suspended';
   isActive?: boolean;
+  isRestricted?: boolean;
+  versionStatus?: 'all' | 'outdated' | 'up_to_date';
+  platform?: string;
+  minVersion?: string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
 }

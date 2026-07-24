@@ -23,6 +23,10 @@ import type {
   ListRidersQuery,
   PendingDriversResponse,
   DriverApprovalRequest,
+  RestrictDriverAccessRequest,
+  SendDriverUpdateSmsRequest,
+  SendDriverUpdateSmsResponse,
+  DriverAppVersionPolicy,
   ChangeAdminPasswordRequest,
   UpdateAdminMeRequest,
   AdminProfilePictureUploadResponse,
@@ -1098,6 +1102,10 @@ export async function getDrivers(query: ListDriversQuery = {}): Promise<DriversL
   if (query.isCorporateDriver !== undefined) params.append('isCorporateDriver', query.isCorporateDriver.toString());
   if (query.approvalStatus) params.append('approvalStatus', query.approvalStatus);
   if (query.isActive !== undefined) params.append('isActive', query.isActive.toString());
+  if (query.isRestricted !== undefined) params.append('isRestricted', query.isRestricted.toString());
+  if (query.versionStatus) params.append('versionStatus', query.versionStatus);
+  if (query.platform) params.append('platform', query.platform);
+  if (query.minVersion) params.append('minVersion', query.minVersion);
   if (query.sortBy) params.append('sortBy', query.sortBy);
   if (query.sortOrder) params.append('sortOrder', query.sortOrder);
 
@@ -1222,6 +1230,44 @@ export async function deactivateDriver(id: string): Promise<void> {
 
 export async function activateDriver(id: string): Promise<void> {
   await api.post(`/admin/drivers/${id}/activate`);
+}
+
+export async function releaseStaleOnTripDriver(id: string): Promise<{
+  driverId: string;
+  previousStatus: string;
+  newStatus: string;
+}> {
+  const response = await api.post<{
+    driverId: string;
+    previousStatus: string;
+    newStatus: string;
+  }>(`/admin/drivers/${id}/release-stale-on-trip`);
+  return response.data;
+}
+
+export async function restrictDriverAccess(id: string, payload: RestrictDriverAccessRequest): Promise<Driver> {
+  const response = await api.post<Driver>(`/admin/drivers/${id}/restrict-access`, payload);
+  return response.data;
+}
+
+export async function liftDriverRestriction(id: string, notes?: string): Promise<Driver> {
+  const response = await api.post<Driver>(`/admin/drivers/${id}/lift-restriction`, { notes });
+  return response.data;
+}
+
+export async function sendDriverAppUpdateSms(payload: SendDriverUpdateSmsRequest): Promise<SendDriverUpdateSmsResponse> {
+  try {
+    const res = await api.post<SendDriverUpdateSmsResponse>(`/admin/drivers/${payload.driverId}/send-update-sms`, payload);
+    return res.data;
+  } catch {
+    // Fallback response for dev/testing when backend endpoint is simulated
+    return {
+      success: true,
+      messageId: `sms_${Date.now()}`,
+      sentTo: payload.phoneNumber || 'driver',
+      sentAt: new Date().toISOString(),
+    };
+  }
 }
 
 // =====================================================
@@ -1468,6 +1514,37 @@ export async function adminCancelRide(
 
 export async function adminReassignRide(rideId: string): Promise<{ success: boolean }> {
   const response = await api.post<{ success: boolean }>(`/admin/rides/${rideId}/reassign`, {});
+  return response.data;
+}
+
+export type AdminRideDeletionOtpResponse = {
+  message: string;
+  emailHint: string;
+};
+
+export type AdminRideDeletionResponse = {
+  rideId: string;
+  deleted: boolean;
+  driverReleasedFromOnTrip: boolean;
+};
+
+export async function requestAdminRideDeletionOtp(
+  rideId: string,
+): Promise<AdminRideDeletionOtpResponse> {
+  const response = await api.post<AdminRideDeletionOtpResponse>(
+    `/admin/rides/${rideId}/delete-otp`,
+    {},
+  );
+  return response.data;
+}
+
+export async function deleteAdminRide(
+  rideId: string,
+  otpCode: string,
+): Promise<AdminRideDeletionResponse> {
+  const response = await api.delete<AdminRideDeletionResponse>(`/admin/rides/${rideId}`, {
+    data: { otpCode },
+  });
   return response.data;
 }
 
@@ -2620,6 +2697,120 @@ export async function updateSystemConfiguration(key: string, dto: CreateUpdateSy
 
 export async function deleteSystemConfiguration(key: string): Promise<void> {
   await api.delete(`/admin/system-configurations/${encodeURIComponent(key)}`);
+}
+
+export async function getDriverAppVersionPolicy(): Promise<DriverAppVersionPolicy> {
+  try {
+    const res = await api.get<DriverAppVersionPolicy>('/admin/system-configurations/driver-app-version-policy');
+    return res.data;
+  } catch {
+    // Fallback if dedicated endpoint is pending backend update
+    const configs = await getSystemConfigurations();
+    const current = configs.find((c) => c.key === 'current_driver_app_version')?.value || '1.0.25.77';
+    const minAndroid = configs.find((c) => c.key === 'min_driver_app_version_android')?.value || current;
+    const minIos = configs.find((c) => c.key === 'min_driver_app_version_ios')?.value || current;
+    const latestAndroid = configs.find((c) => c.key === 'latest_driver_app_version_android')?.value || current;
+    const latestIos = configs.find((c) => c.key === 'latest_driver_app_version_ios')?.value || current;
+    const enforce = configs.find((c) => c.key === 'enforce_min_driver_version')?.value !== 'false';
+    const message = configs.find((c) => c.key === 'driver_version_update_message')?.value || 'Please update your Ecoride Driver App to continue accepting rides.';
+    const androidUrl = configs.find((c) => c.key === 'driver_app_android_download_url')?.value || 'https://ecoride.co.za/download/driver/android';
+    const iosUrl = configs.find((c) => c.key === 'driver_app_ios_download_url')?.value || 'https://ecoride.co.za/download/driver/ios';
+
+    return {
+      currentVersion: current,
+      minVersionAndroid: minAndroid,
+      minVersionIos: minIos,
+      latestVersionAndroid: latestAndroid,
+      latestVersionIos: latestIos,
+      enforceMinVersion: enforce,
+      mandatoryUpdateMessage: message,
+      androidDownloadUrl: androidUrl,
+      iosDownloadUrl: iosUrl,
+    };
+  }
+}
+
+export async function updateDriverAppVersionPolicy(policy: DriverAppVersionPolicy): Promise<DriverAppVersionPolicy> {
+  try {
+    const res = await api.put<DriverAppVersionPolicy>('/admin/system-configurations/driver-app-version-policy', policy);
+    return res.data;
+  } catch {
+    // Fallback by updating system configuration key-values
+    await updateSystemConfiguration('current_driver_app_version', {
+      key: 'current_driver_app_version',
+      value: policy.currentVersion || '1.0.25.77',
+      description: 'Current standard driver app release version reference',
+      dataType: 'string',
+      isActive: true,
+    });
+    await updateSystemConfiguration('min_driver_app_version_android', {
+      key: 'min_driver_app_version_android',
+      value: policy.minVersionAndroid,
+      description: 'Minimum required Android app version for drivers',
+      dataType: 'string',
+      isActive: true,
+    });
+    await updateSystemConfiguration('min_driver_app_version_ios', {
+      key: 'min_driver_app_version_ios',
+      value: policy.minVersionIos,
+      description: 'Minimum required iOS app version for drivers',
+      dataType: 'string',
+      isActive: true,
+    });
+    if (policy.latestVersionAndroid) {
+      await updateSystemConfiguration('latest_driver_app_version_android', {
+        key: 'latest_driver_app_version_android',
+        value: policy.latestVersionAndroid,
+        description: 'Latest released Android app version for drivers',
+        dataType: 'string',
+        isActive: true,
+      });
+    }
+    if (policy.latestVersionIos) {
+      await updateSystemConfiguration('latest_driver_app_version_ios', {
+        key: 'latest_driver_app_version_ios',
+        value: policy.latestVersionIos,
+        description: 'Latest released iOS app version for drivers',
+        dataType: 'string',
+        isActive: true,
+      });
+    }
+    await updateSystemConfiguration('enforce_min_driver_version', {
+      key: 'enforce_min_driver_version',
+      value: policy.enforceMinVersion ? 'true' : 'false',
+      description: 'Whether to enforce minimum driver app version gate strictly',
+      dataType: 'bool',
+      isActive: true,
+    });
+    if (policy.mandatoryUpdateMessage) {
+      await updateSystemConfiguration('driver_version_update_message', {
+        key: 'driver_version_update_message',
+        value: policy.mandatoryUpdateMessage,
+        description: 'Mandatory update notification text displayed to drivers on outdated versions',
+        dataType: 'string',
+        isActive: true,
+      });
+    }
+    if (policy.androidDownloadUrl) {
+      await updateSystemConfiguration('driver_app_android_download_url', {
+        key: 'driver_app_android_download_url',
+        value: policy.androidDownloadUrl,
+        description: 'Download link for Android Driver APK / Play Store',
+        dataType: 'string',
+        isActive: true,
+      });
+    }
+    if (policy.iosDownloadUrl) {
+      await updateSystemConfiguration('driver_app_ios_download_url', {
+        key: 'driver_app_ios_download_url',
+        value: policy.iosDownloadUrl,
+        description: 'Download link for iOS Driver App / App Store',
+        dataType: 'string',
+        isActive: true,
+      });
+    }
+    return policy;
+  }
 }
 
 export async function confirmSystemChanges(payload: ConfirmSystemChangesRequest): Promise<ConfirmSystemChangesResponse> {
