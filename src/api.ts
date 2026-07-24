@@ -1232,6 +1232,19 @@ export async function activateDriver(id: string): Promise<void> {
   await api.post(`/admin/drivers/${id}/activate`);
 }
 
+export async function releaseStaleOnTripDriver(id: string): Promise<{
+  driverId: string;
+  previousStatus: string;
+  newStatus: string;
+}> {
+  const response = await api.post<{
+    driverId: string;
+    previousStatus: string;
+    newStatus: string;
+  }>(`/admin/drivers/${id}/release-stale-on-trip`);
+  return response.data;
+}
+
 export async function restrictDriverAccess(id: string, payload: RestrictDriverAccessRequest): Promise<Driver> {
   const response = await api.post<Driver>(`/admin/drivers/${id}/restrict-access`, payload);
   return response.data;

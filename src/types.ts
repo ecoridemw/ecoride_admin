@@ -64,6 +64,7 @@ export interface AdminLoginChallenge {
   expiresAt: string;
   resendAvailableAt: string;
   resendAvailableInSeconds: number;
+  usesExistingOtp?: boolean;
 }
 
 // Union type for login result which can be either authenticated or require OTP verification
@@ -358,6 +359,7 @@ export interface DriverSummary {
   cofPictureUrl?: string | null;
   licenseNumber: string;
   status: string;
+  inProgressRideId?: string | null;
   rating: number;
   totalTrips: number;
   totalEarnings?: number;

@@ -9,7 +9,13 @@ import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccount
 import OnlinePredictionOutlinedIcon from '@mui/icons-material/OnlinePredictionOutlined';
 import AndroidIcon from '@mui/icons-material/Android';
 import AppleIcon from '@mui/icons-material/Apple';
-import { activateDriver, deactivateDriver, getDrivers, getStats } from '../api';
+import {
+  activateDriver,
+  deactivateDriver,
+  getDrivers,
+  getStats,
+  releaseStaleOnTripDriver,
+} from '../api';
 import {
   ContactCell,
   DataPagination,
@@ -143,6 +149,7 @@ export default function DriversPage() {
   const [selectedDriverIds, setSelectedDriverIds] = useState<Set<string>>(new Set());
   const [bulkSmsDrivers, setBulkSmsDrivers] = useState<DriverSummary[] | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [statusActionError, setStatusActionError] = useState<string | null>(null);
 
   useEffect(() => {
     setQuery((prev) => ({
@@ -178,6 +185,27 @@ export default function DriversPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+    },
+  });
+
+  const releaseStaleOnTripMutation = useMutation({
+    mutationFn: releaseStaleOnTripDriver,
+    onMutate: () => {
+      setToastMsg(null);
+      setStatusActionError(null);
+    },
+    onSuccess: () => {
+      setToastMsg('Driver returned Online.');
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: ['adminLiveRides'] });
+    },
+    onError: (mutationError) => {
+      setStatusActionError(
+        mutationError instanceof Error
+          ? mutationError.message
+          : 'Could not return this driver Online.',
+      );
     },
   });
 
@@ -672,6 +700,21 @@ export default function DriversPage() {
                               disabled: !isDriverOwed(driver.currentNetBalance),
                               onSelect: () => openDisbursement(driver),
                             }] : []),
+                            ...(isSuperAdmin
+                              && driver.status.toLowerCase() === 'on_trip'
+                              && !driver.inProgressRideId
+                              ? [{
+                                  label: 'Return Online (stale On Trip)',
+                                  disabled: releaseStaleOnTripMutation.isPending,
+                                  onSelect: () => {
+                                    if (window.confirm(
+                                      'This driver has no linked in-progress ride. Return them Online?',
+                                    )) {
+                                      releaseStaleOnTripMutation.mutate(driver.id);
+                                    }
+                                  },
+                                }]
+                              : []),
                             driver.isActive
                               ? {
                                   label: 'Deactivate Driver',
@@ -770,6 +813,18 @@ export default function DriversPage() {
         <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-xl backdrop-blur-md">
           <span>✓ {toastMsg}</span>
           <button type="button" className="text-emerald-400 hover:text-white" onClick={() => setToastMsg(null)}>✕</button>
+        </div>
+      )}
+      {statusActionError && (
+        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-3 rounded-xl border border-red-300 bg-red-950/90 px-4 py-3 text-xs font-semibold text-red-200 shadow-xl backdrop-blur-md">
+          <span>{statusActionError}</span>
+          <button
+            type="button"
+            className="text-red-300 hover:text-white"
+            onClick={() => setStatusActionError(null)}
+          >
+            ✕
+          </button>
         </div>
       )}
     </div>
