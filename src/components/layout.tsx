@@ -542,6 +542,10 @@ export default function Layout() {
                       {renderNavIcon(AccountBalanceWalletOutlinedIcon)}
                       {!sidebarCollapsed && <span>Driver Disbursements</span>}
                     </SidebarNavLink>
+                    <SidebarNavLink to="/admin/wallets" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(AccountBalanceWalletOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Wallet Audit</span>}
+                    </SidebarNavLink>
                   </div>
                 )}
               </div>

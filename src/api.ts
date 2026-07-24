@@ -88,6 +88,8 @@ import type {
   CriticalityCase,
   RefundToWalletResult,
   RefundNotificationMethod,
+  AdminWalletSearchResponse,
+  AdminWalletAudit,
 } from './types';
 import { portalScope } from './config/portal-scope';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
@@ -3254,6 +3256,34 @@ export async function getAdminCalendarTask(taskId: string): Promise<AdminCalenda
 export async function updateAdminCalendarTask(taskId: string, request: UpdateAdminCalendarTaskRequest): Promise<AdminCalendarTaskResponse> {
   const res = await api.patch<AdminCalendarTaskResponse>(`/admin/calendar/tasks/${taskId}`, request);
   return res.data;
+}
+
+export async function searchAdminWallets(params: {
+  query?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<AdminWalletSearchResponse> {
+  const response = await api.get<AdminWalletSearchResponse>('/admin/wallets/search', {
+    params,
+  });
+  return response.data;
+}
+
+export async function getAdminWalletAudit(
+  userId: string,
+  params: {
+    transactionType?: string;
+    fromUtc?: string;
+    toUtc?: string;
+    page?: number;
+    pageSize?: number;
+  } = {},
+): Promise<AdminWalletAudit> {
+  const response = await api.get<AdminWalletAudit>(
+    `/admin/wallets/audit/${encodeURIComponent(userId)}`,
+    { params },
+  );
+  return response.data;
 }
 
 export default api;

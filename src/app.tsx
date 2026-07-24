@@ -35,6 +35,7 @@ import AdminMessagesPage from './pages/admin-messages-page';
 import RidesActivityPage from './pages/rides-activity-page';
 import AllTransactionsPage from './pages/all-transactions-page';
 import CriticalityCentrePage from './pages/criticality-centre-page';
+import AdminWalletAuditPage from './pages/admin-wallet-audit-page';
 import { getPrimaryAdminRole } from './utils/admin-access';
 import { isCorporatePortal, isExpectedCorporateHost, isPortalCompatibleUser } from './config/portal-scope';
 
@@ -135,6 +136,7 @@ function AppRoutes() {
         <Route path="finances/transactions" element={<OperationsPortalRoute><AllTransactionsPage /></OperationsPortalRoute>} />
         <Route path="finances/disbursements" element={<OperationsPortalRoute><DisbursementsPage /></OperationsPortalRoute>} />
         <Route path="criticality" element={<OperationsPortalRoute><CriticalityCentrePage /></OperationsPortalRoute>} />
+        <Route path="admin/wallets" element={<OperationsPortalRoute><AdminWalletAuditPage /></OperationsPortalRoute>} />
         <Route path="vehicle-requests" element={<OperationsPortalRoute><Navigate to="/pending-approvals?tab=vehicles" replace /></OperationsPortalRoute>} />
         <Route path="fleets" element={<OperationsPortalRoute><FleetsPage /></OperationsPortalRoute>} />
         <Route path="corporate" element={<OperationsPortalRoute><CorporatePage /></OperationsPortalRoute>} />

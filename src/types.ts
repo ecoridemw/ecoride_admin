@@ -1996,3 +1996,79 @@ export interface RefundToWalletResult {
 }
 
 export type RefundNotificationMethod = 'sms' | 'push' | 'email';
+
+export interface AdminWalletMetrics {
+  totalUserWallets: number;
+  grossCirculatingWalletBalance: number;
+  activeP2pTransfers: number;
+  totalP2pVolume: number;
+  currency: string;
+}
+
+export interface AdminWalletSearchItem {
+  userId: string;
+  walletHandle: string;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  rideHubBalance: number;
+  reservedBalance: number;
+  availableBalance: number;
+  isActive: boolean;
+  lastTransactionAt?: string | null;
+}
+
+export interface AdminWalletSearchResponse {
+  metrics: AdminWalletMetrics;
+  wallets: AdminWalletSearchItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface AdminWalletBreakdown {
+  topUps: number;
+  p2pSent: number;
+  p2pReceived: number;
+  rideSpend: number;
+  refunds: number;
+  withdrawals: number;
+}
+
+export interface AdminWalletTransactionAudit {
+  id: string;
+  type: string;
+  amount: number;
+  balanceAfter: number;
+  currency: string;
+  description: string;
+  rideId?: string | null;
+  paymentId?: string | null;
+  metadata?: string | null;
+  createdAt: string;
+}
+
+export interface AdminWalletAudit {
+  userId: string;
+  walletHandle: string;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  isActive: boolean;
+  rideHubBalance: number;
+  rideHubReservedBalance: number;
+  rideHubAvailableBalance: number;
+  referralBalance: number;
+  referralReservedBalance: number;
+  totalDisplayedBalance: number;
+  breakdown: AdminWalletBreakdown;
+  latestLedgerBalance?: number | null;
+  reconciliationVariance: number;
+  isReconciled: boolean;
+  transactions: AdminWalletTransactionAudit[];
+  totalTransactions: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}

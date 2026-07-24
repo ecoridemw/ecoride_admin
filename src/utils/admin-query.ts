@@ -70,6 +70,12 @@ export const adminQueryKeys = {
     ledger: (category: string, filter: string | undefined, fromUtc: string | undefined, toUtc: string | undefined, page: number) => ['adminFinanceLedger', category, filter, fromUtc, toUtc, page] as const,
     driverDetail: (reference: string | null | undefined, fromUtc: string | undefined, toUtc: string | undefined) => ['driverLedgerDetail', reference, fromUtc, toUtc] as const,
   },
+  wallets: {
+    all: ['adminWallets'] as const,
+    search: (query: unknown) => ['adminWallets', 'search', query] as const,
+    audit: (userId: string | null, filters: unknown) =>
+      ['adminWallets', 'audit', userId, filters] as const,
+  },
   calendar: {
     all: ['adminCalendar'] as const,
     range: (fromDate: string, toDate: string, status: string) => ['adminCalendar', 'range', fromDate, toDate, status] as const,
