@@ -3260,11 +3260,23 @@ export async function updateAdminCalendarTask(taskId: string, request: UpdateAdm
 
 export async function searchAdminWallets(params: {
   query?: string;
+  search?: string;
+  q?: string;
   page?: number;
   pageSize?: number;
 }): Promise<AdminWalletSearchResponse> {
+  const queryVal = params.query ?? params.search ?? params.q;
+  const cleanParams: Record<string, unknown> = {};
+  if (queryVal !== undefined && queryVal !== '') {
+    cleanParams.query = queryVal;
+    cleanParams.search = queryVal;
+    cleanParams.q = queryVal;
+  }
+  if (params.page !== undefined) cleanParams.page = params.page;
+  if (params.pageSize !== undefined) cleanParams.pageSize = params.pageSize;
+
   const response = await api.get<AdminWalletSearchResponse>('/admin/wallets/search', {
-    params,
+    params: cleanParams,
   });
   return response.data;
 }

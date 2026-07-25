@@ -21,6 +21,7 @@ import {
   getFinanceOverview,
   getDriverFinancialPositions,
   getDriverDisbursements,
+  searchAdminWallets,
 } from '../api';
 import { getPrimaryAdminRole, hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
@@ -237,6 +238,13 @@ export default function Layout() {
     enabled: isAdminTier,
   });
 
+  const { data: walletsCountData } = useQuery({
+    queryKey: ['adminCountWallets'],
+    queryFn: () => searchAdminWallets({ pageSize: 1 }),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
   // Queries for Total Revenue and Owed/Owing/Needs Attention Driver counts
   const { data: financeOverviewData } = useQuery({
     queryKey: ['adminFinanceOverviewSummary'],
@@ -337,6 +345,7 @@ export default function Layout() {
   const totalDrivers = driversCountData?.totalCount ?? 0;
   const totalRiders = ridersCountData?.totalCount ?? 0;
   const totalTransactions = transactionsCountData?.totalCount ?? 0;
+  const totalWallets = walletsCountData?.metrics?.totalUserWallets ?? walletsCountData?.totalCount ?? 0;
   const totalCriticality = useMemo(() => {
     if (!criticalityCountData?.items) return 0;
     return criticalityCountData.items.filter(item => 
@@ -542,7 +551,7 @@ export default function Layout() {
                       {renderNavIcon(AccountBalanceWalletOutlinedIcon)}
                       {!sidebarCollapsed && <span>Driver Disbursements</span>}
                     </SidebarNavLink>
-                    <SidebarNavLink to="/admin/wallets" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                    <SidebarNavLink to="/admin/wallets" collapsed={sidebarCollapsed} badge={totalWallets} onClick={() => setMobileMenuOpen(false)}>
                       {renderNavIcon(AccountBalanceWalletOutlinedIcon)}
                       {!sidebarCollapsed && <span>Wallet Audit</span>}
                     </SidebarNavLink>
