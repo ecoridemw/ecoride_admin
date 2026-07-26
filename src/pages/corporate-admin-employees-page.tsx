@@ -517,8 +517,8 @@ export default function CorporateAdminEmployeesPage() {
                 >
                   {item.status}
                 </span>
-                <span className="text-muted-foreground">
-                  {formatDate(item.createdAt, { mode: 'dateTimeWithYear' })}
+                <span className="font-mono text-xs text-muted-foreground">
+                  {formatDate(item.createdAt)}
                 </span>
                 <span className="text-right text-muted-foreground">{item.totalRows} rows</span>
               </div>

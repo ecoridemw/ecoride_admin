@@ -98,7 +98,7 @@ export default function CorporateAdminFinancePage() {
               {data?.invoices.map((invoice) => (
                 <tr key={invoice.id} className="border-b border-border/60">
                   <td className="py-3 font-medium">{invoice.invoiceNumber}</td>
-                  <td>
+                  <td className="text-xs font-mono">
                     {formatDate(invoice.periodStart)} – {formatDate(invoice.periodEnd)}
                   </td>
                   <td>{money.format(invoice.total)}</td>
@@ -115,7 +115,7 @@ export default function CorporateAdminFinancePage() {
                       {invoice.status}
                     </StatusPill>
                   </td>
-                  <td>
+                  <td className="text-xs font-mono">
                     {formatDate(invoice.dueAt)}
                   </td>
                 </tr>
@@ -182,7 +182,7 @@ export default function CorporateAdminFinancePage() {
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {item.anomalyType.replace(/_/g, " ")} ·{" "}
-                  {formatDate(item.createdAt)}
+                  <span className="font-mono">{formatDate(item.createdAt)}</span>
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

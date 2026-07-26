@@ -462,12 +462,12 @@ export default function CriticalityCentrePage() {
             <div className="mt-2 space-y-2">
               <div key="date-recorded" className="rounded border border-border p-3 text-sm">
                 <div className="font-medium capitalize">date recorded</div>
-                <div className="text-xs text-muted-foreground">{formatDate(detail.data.createdAt)}</div>
+                <div className="text-xs font-mono text-muted-foreground">{formatDate(detail.data.createdAt)}</div>
               </div>
               {detail.data.events.map((event) => (
                 <div key={event.id} className="rounded border border-border p-3 text-sm">
                   <div className="font-medium capitalize">{event.eventType.split('_').join(' ')}</div>
-                  <div className="text-xs text-muted-foreground">{formatDate(event.createdAt)}</div>
+                  <div className="text-xs font-mono text-muted-foreground">{formatDate(event.createdAt)}</div>
                   {event.note ? <p className="mt-1">{event.note}</p> : null}
                 </div>
               ))}

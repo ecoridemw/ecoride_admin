@@ -15,6 +15,7 @@ import {
   getAdminTransactions,
   getCriticalityCases,
   getPromotions,
+  getMarketingShowcases,
   getFleets,
   getCompanies,
   getLiveRides,
@@ -203,6 +204,13 @@ export default function Layout() {
     enabled: isAdminTier,
   });
 
+  const { data: marketingShowcasesCountData } = useQuery({
+    queryKey: ['adminCountMarketingShowcases'],
+    queryFn: () => getMarketingShowcases(true),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
   const { data: fleetsCountData } = useQuery({
     queryKey: ['adminCountFleets'],
     queryFn: () => getFleets(),
@@ -357,6 +365,10 @@ export default function Layout() {
     if (!promotionsCountData) return 0;
     return promotionsCountData.filter(p => p.isActive).length;
   }, [promotionsCountData]);
+  const activeMarketingShowcases = useMemo(() => {
+    if (!marketingShowcasesCountData) return 0;
+    return marketingShowcasesCountData.filter(m => m.isActive).length;
+  }, [marketingShowcasesCountData]);
   const activeFleets = useMemo(() => {
     if (!fleetsCountData) return 0;
     return fleetsCountData.filter(f => f.isActive).length;
@@ -598,7 +610,7 @@ export default function Layout() {
                       {renderNavIcon(LocalOfferOutlinedIcon)}
                       {!sidebarCollapsed && <span>Promotions</span>}
                     </SidebarNavLink>
-                    <SidebarNavLink to="/marketing-showcases" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                    <SidebarNavLink to="/marketing-showcases" collapsed={sidebarCollapsed} badge={activeMarketingShowcases} onClick={() => setMobileMenuOpen(false)}>
                       {renderNavIcon(CampaignOutlinedIcon)}
                       {!sidebarCollapsed && <span>Marketing Showcases</span>}
                     </SidebarNavLink>

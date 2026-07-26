@@ -600,7 +600,7 @@ export default function DriverDetailPage() {
                                 {ride.status?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}
                               </span>
                             </td>
-                            <td className="px-4 py-2 text-gray-700">{formatDate(ride.requestedAt)}</td>
+                            <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(ride.requestedAt)}</td>
                             <td className="px-4 py-2 text-gray-700">{ride.rideType?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}</td>
                             <td className="px-4 py-2 text-gray-700 truncate max-w-[200px]">{ride.pickupLabel || '—'}</td>
                             <td className="px-4 py-2 text-gray-700 truncate max-w-[200px]">{ride.destinationLabel || '—'}</td>
@@ -1067,23 +1067,23 @@ export default function DriverDetailPage() {
           <dl className="space-y-3">
             <div>
               <dt className="text-xs text-gray-500">Registered (SAST)</dt>
-              <dd className="text-gray-900 font-medium">{formatDate(driver.createdAt)}</dd>
+              <dd className="text-xs font-mono font-medium text-foreground">{formatDate(driver.createdAt)}</dd>
             </div>
             <div>
               <dt className="text-xs text-gray-500">Last Updated</dt>
-              <dd className="text-gray-900">{formatDate(driver.updatedAt)}</dd>
+              <dd className="text-xs font-mono text-foreground">{formatDate(driver.updatedAt)}</dd>
             </div>
             {driver.approvalStatus === 'approved' && driver.approvedAt && (
               <div>
                 <dt className="text-xs text-gray-500">Approved At</dt>
-                <dd className="text-gray-900">{formatDate(driver.approvedAt)}</dd>
+                <dd className="text-xs font-mono text-foreground">{formatDate(driver.approvedAt)}</dd>
               </div>
             )}
             {driver.approvalStatus === 'rejected' && driver.rejectedAt && (
               <>
                 <div>
                   <dt className="text-xs text-gray-500">Rejected At</dt>
-                  <dd className="text-gray-900">{formatDate(driver.rejectedAt)}</dd>
+                  <dd className="text-xs font-mono text-foreground">{formatDate(driver.rejectedAt)}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-gray-500">Rejection Reason</dt>

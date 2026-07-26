@@ -394,7 +394,7 @@ export default function AdminMessagesPage() {
                           {message.recipientCount > 0 ? ` · ${message.readCount}/${message.recipientCount} total` : ''}
                         </p>
                       </div>
-                      <p className="shrink-0 text-xs text-muted-foreground">{formatDateTime(message.createdAt)}</p>
+                      <p className="shrink-0 text-xs font-mono text-muted-foreground">{formatDateTime(message.createdAt)}</p>
                     </div>
                   </button>
 

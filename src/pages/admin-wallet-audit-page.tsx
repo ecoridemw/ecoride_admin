@@ -388,7 +388,7 @@ export default function AdminWalletAuditPage() {
                     </div>
                     <div>
                       <dt className="text-muted-foreground">Last Activity</dt>
-                      <dd className="font-mono text-muted-foreground">
+                      <dd className="text-xs font-mono text-muted-foreground">
                         {formatDate(wallet.lastTransactionAt)}
                       </dd>
                     </div>

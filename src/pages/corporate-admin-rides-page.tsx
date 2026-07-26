@@ -31,8 +31,7 @@ import { getCorporatePeriodQuery, type CorporatePeriodPreset } from '../utils/co
 import { adminPollingTiers, adminQueryKeys } from '../utils/admin-query';
 import { useSearchParams } from 'react-router-dom';
 
-const formatRideDate = (dateStr: string | undefined | null) =>
-  formatDate(dateStr, { mode: 'dateTimeWithYear', locale: 'en-US' });
+const formatRideDate = (dateStr: string | undefined | null) => formatDate(dateStr);
 
 const rideStatusFilterOptions = [
   { value: 'all', label: 'All Statuses' },
@@ -346,10 +345,10 @@ export default function CorporateAdminRidesPage() {
                         className="cursor-pointer hover:bg-muted/40"
                         onClick={() => setExpandedRideId(isExpanded ? null : ride.rideId)}
                       >
-                        <td className="px-4 py-2 text-sm text-gray-900 whitespace-nowrap">
+                        <td className="px-4 py-2 text-xs font-mono text-foreground whitespace-nowrap">
                           {formatRideDate(ride.requestedAt)}
                         </td>
-                        <td className="px-4 py-2 text-sm text-gray-500 whitespace-nowrap">
+                        <td className="px-4 py-2 text-xs font-mono text-muted-foreground whitespace-nowrap">
                           {formatRideDate(ride.completedAt)}
                         </td>
                         <td className="px-4 py-2 text-sm">

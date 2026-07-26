@@ -597,7 +597,7 @@ export default function CorporateAdminControlsPage() {
                   {item.estimatedFare
                     ? money.format(item.estimatedFare)
                     : "Fare unavailable"}{" "}
-                  · expires {formatDate(item.expiresAt)}
+                  · expires <span className="font-mono">{formatDate(item.expiresAt)}</span>
                 </p>
               </div>
               <div className="flex gap-2">

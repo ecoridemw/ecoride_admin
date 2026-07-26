@@ -96,21 +96,21 @@ function driverFinancialPosition(driver: {
 }) {
   const status = driver.financialPositionStatus;
   if (status === 'payout_pending') {
-    return { label: `Payout pending · ${formatMK(driver.pendingDisbursementAmount)}`, className: 'bg-amber-100 text-amber-700' };
+    return { label: `Payout pending · ${formatMK(driver.pendingDisbursementAmount)}`, className: 'badge-yellow' };
   }
   if (status === 'method_required') {
-    return { label: 'Method required', className: 'bg-orange-100 text-orange-700' };
+    return { label: 'Method required', className: 'badge-yellow' };
   }
   if (status === 'payout_hold') {
-    return { label: 'Payout hold', className: 'bg-red-100 text-red-700' };
+    return { label: 'Payout hold', className: 'badge-red' };
   }
   if (status === 'due') {
-    return { label: `Due ${formatMK(driver.currentNetBalance)}`, className: 'bg-emerald-100 text-emerald-700' };
+    return { label: `Due ${formatMK(driver.currentNetBalance)}`, className: 'badge-green' };
   }
   if (status === 'owing') {
-    return { label: `Owing ${formatMK(Math.abs(driver.currentNetBalance))}`, className: 'bg-red-100 text-red-700' };
+    return { label: `Owing ${formatMK(Math.abs(driver.currentNetBalance))}`, className: 'badge-red' };
   }
-  return { label: 'Settled', className: 'bg-gray-100 text-gray-700' };
+  return { label: 'Settled', className: 'badge-gray' };
 }
 
 export default function DriversPage() {
@@ -642,11 +642,11 @@ export default function DriversPage() {
                       {/* Access Status Cell */}
                       <td className="px-4 py-2">
                         {driver.isAccessRestricted ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800" title={driver.restrictionReason || 'Restricted'}>
+                          <span className="badge badge-red" title={driver.restrictionReason || 'Restricted'}>
                             🔒 Restricted
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+                          <span className="badge badge-green">
                             ✓ Unrestricted
                           </span>
                         )}
@@ -674,7 +674,7 @@ export default function DriversPage() {
                       <td className="px-4 py-2">
                         {(() => {
                           const position = driverFinancialPosition(driver);
-                          return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${position.className}`}>{position.label}</span>;
+                          return <span className={`badge ${position.className}`}>{position.label}</span>;
                         })()}
                       </td>
                       {/* Vehicle count */}

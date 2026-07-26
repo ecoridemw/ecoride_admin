@@ -169,7 +169,7 @@ export default function VehicleApprovalsPage() {
   };
 
   const formatDate = (dateStr: string) => {
-    return formatAdminDate(dateStr, { locale: 'en-US', mode: 'dateTimeWithYear' });
+    return formatAdminDate(dateStr);
   };
 
   const getStatusBadge = (status: VehicleRequestStatus) => {
@@ -497,8 +497,8 @@ export default function VehicleApprovalsPage() {
                       >
                         {request.driverName || 'Unknown Driver'}
                       </button>
-                      <p className="text-xs mt-1 text-gray-600">
-                        Submitted {formatDate(request.createdAt)}
+                      <p className="text-xs mt-1 text-muted-foreground">
+                        Submitted <span className="font-mono">{formatDate(request.createdAt)}</span>
                       </p>
                     </div>
                     {/* <Link
@@ -666,8 +666,8 @@ export default function VehicleApprovalsPage() {
 
                       {/* Reviewed info */}
                       {request.reviewedAt && (
-                        <p className="text-xs text-gray-500">
-                          Reviewed {formatDate(request.reviewedAt)}
+                        <p className="text-xs text-muted-foreground">
+                          Reviewed <span className="font-mono">{formatDate(request.reviewedAt)}</span>
                           {request.reviewedByName && ` by ${request.reviewedByName}`}
                         </p>
                       )}
@@ -917,8 +917,8 @@ export default function VehicleApprovalsPage() {
                     <div className="space-y-2">
                       {driverContextVehicleRequests.slice(0, 8).map((request) => (
                         <div key={request.id} className="rounded-md border border-border bg-gray-50 p-3">
-                          <p className="text-xs font-medium text-gray-900">
-                            {request.requestType.toUpperCase()} • {request.status.toUpperCase()} • {formatDate(request.createdAt)}
+                          <p className="text-xs font-medium text-foreground">
+                            {request.requestType.toUpperCase()} • {request.status.toUpperCase()} • <span className="font-mono">{formatDate(request.createdAt)}</span>
                           </p>
                           <p className="mt-1 text-xs text-gray-600">
                             {request.make || 'Unknown make'} {request.model || ''} {request.licensePlate ? `• ${request.licensePlate}` : ''}

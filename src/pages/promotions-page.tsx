@@ -107,7 +107,7 @@ const discountTypeOptions: Array<{ value: PromotionDiscountType; label: string }
 // Helper function to format promotion expiry dates in a user-friendly way, 
 // showing "No expiry" if there is no expiry date set
 const formatPromotionDate = (dateStr: string | undefined) =>
-  formatDate(dateStr, { locale: 'en-GB', emptyText: 'No expiry' });
+  formatDate(dateStr, { emptyText: 'No expiry' });
 
 function splitLocalDateTime(value: string): { date: string; time: string } {
   if (!value) return { date: '', time: '' };
@@ -160,18 +160,18 @@ function getStatusBadge(promo: Promotion): { text: string; className: string } {
   const expiresAt = promo.expiresAt ? new Date(promo.expiresAt) : null;
 
   if (!promo.isActive) {
-    return { text: 'Inactive', className: 'bg-yellow-100 text-yellow-700' };
+    return { text: 'Inactive', className: 'badge-yellow' };
   }
   if (startsAt > now) {
-    return { text: 'Scheduled', className: 'bg-blue-100 text-blue-700' };
+    return { text: 'Scheduled', className: 'badge-blue' };
   }
   if (expiresAt && expiresAt < now) {
-    return { text: 'Expired', className: 'bg-red-100 text-red-700' };
+    return { text: 'Expired', className: 'badge-red' };
   }
   if (promo.totalMaxUses && promo.usageCount >= promo.totalMaxUses) {
-    return { text: 'Limit Reached', className: 'bg-yellow-100 text-yellow-700' };
+    return { text: 'Limit Reached', className: 'badge-yellow' };
   }
-  return { text: 'Active', className: 'bg-green-100 text-green-700 font-semibold' };
+  return { text: 'Active', className: 'badge-green' };
 }
 
 // Helper function to determine if a click event target is an interactive element
@@ -594,7 +594,7 @@ export default function PromotionsPage() {
                     </div>
                   </div>
                   {/* Status */}
-                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${status.className}`}>
+                  <span className={`badge ${status.className}`}>
                     {status.text}
                   </span>
                 </div>
@@ -606,7 +606,7 @@ export default function PromotionsPage() {
                   </div>
                   <div>
                     <p className="admin-mobile-stat-label">Valid Until</p>
-                    <p className="admin-mobile-stat-value">{formatPromotionDate(promo.expiresAt)}</p>
+                    <p className="admin-mobile-stat-value font-mono">{formatPromotionDate(promo.expiresAt)}</p>
                   </div>
                 </div>
 
@@ -703,13 +703,11 @@ export default function PromotionsPage() {
                       </td> */}
                       {/* Status pill */}
                       <td className="px-4 py-2 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${status.className}`}
-                        >
+                        <span className={`badge ${status.className}`}>
                           {status.text}
                         </span>
                       </td>
-                      <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-500">
+                      <td className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground">
                         {formatPromotionDate(promo.expiresAt)}
                       </td>
                       <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
@@ -775,7 +773,7 @@ export default function PromotionsPage() {
                       <h4 className="text-xl font-semibold text-gray-900">{selectedPromotion.title}</h4>
                       <code className="text-xs bg-gray-700 text-gray-700 px-2 py-0.5 rounded">{selectedPromotion.code}</code>
                     </div>
-                    <span className={`ml-auto px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadge(selectedPromotion).className}`}>
+                    <span className={`badge ${getStatusBadge(selectedPromotion).className} ml-auto`}>
                       {getStatusBadge(selectedPromotion).text}
                     </span>
                   </div>
@@ -1126,7 +1124,7 @@ export default function PromotionsPage() {
                       />
                     </div>
                     <p className="text-xs text-gray-500 mt-1">
-                      "All Normal" excludes corporate rides. Use "Corporate Only" for corporate-exclusive promos.
+                      &quot;All Normal&quot; excludes corporate rides. Use &quot;Corporate Only&quot; for corporate-exclusive promos.
                     </p>
                   </div>
 

@@ -609,7 +609,7 @@ export default function PendingDriversPage() {
   };
 
   const formatDateTime = (value: string) =>
-    formatAdminDate(value, { locale: 'en-US', mode: 'dateTimeWithYear' });
+    formatAdminDate(value);
 
   const fromBoundary = fromDate ? new Date(`${fromDate}T00:00:00`) : null;
   const toBoundary = toDate ? new Date(`${toDate}T23:59:59.999`) : null;
@@ -1182,7 +1182,7 @@ export default function PendingDriversPage() {
                           </span>
                         )}
                         {driver.registrationFeePaidAt && (
-                          <span className="text-xs text-gray-500">{formatDateTime(driver.registrationFeePaidAt)}</span>
+                          <span className="text-xs font-mono text-muted-foreground">{formatDateTime(driver.registrationFeePaidAt)}</span>
                         )}
                         {driver.registrationFeeNotes && (
                           <span className="w-full text-xs text-gray-500">{driver.registrationFeeNotes}</span>
@@ -1200,7 +1200,7 @@ export default function PendingDriversPage() {
                   {driver.approvalStatus !== 'pending_approval' && (
                     <div className="mt-3 rounded-lg border border-border bg-gray-50 p-2 text-xs text-gray-700">
                       <span className="font-medium text-gray-900">Reviewed:</span>{' '}
-                      {formatDateTime(driver.approvedAt || driver.rejectedAt || driver.updatedAt || driver.createdAt)}
+                      <span className="font-mono text-xs">{formatDateTime(driver.approvedAt || driver.rejectedAt || driver.updatedAt || driver.createdAt)}</span>
                       {driver.approvedBy && ` by ${driver.approvedBy}`}
                       {driver.rejectionReason && (
                         <div className="mt-1 text-red-600">
@@ -1415,7 +1415,7 @@ export default function PendingDriversPage() {
                   {driver.approvalStatus !== 'pending_approval' && (
                     <div className="mt-3 rounded-lg border border-border bg-gray-50 p-2 text-xs text-gray-700">
                       <span className="font-medium text-gray-900">Reviewed:</span>{' '}
-                      {formatDateTime(driver.approvedAt || driver.rejectedAt || driver.updatedAt || driver.createdAt)}
+                      <span className="font-mono text-xs">{formatDateTime(driver.approvedAt || driver.rejectedAt || driver.updatedAt || driver.createdAt)}</span>
                       {driver.approvedBy && ` by ${driver.approvedBy}`}
                       {driver.rejectionReason && (
                         <div className="mt-1 text-red-600">

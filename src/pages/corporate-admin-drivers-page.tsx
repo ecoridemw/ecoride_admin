@@ -123,7 +123,7 @@ export default function CorporateAdminDriversPage() {
                       {driver.completedTripsForCompany.toLocaleString()}
                     </td>
                     <td className="px-4 py-2 text-sm text-right font-medium text-gray-900 dark:text-white">{driver.completionRate.toFixed(1)}%</td>
-                    <td className="px-4 py-2 text-sm text-gray-500">{formatDate(driver.lastCorporateTripAt, { mode: 'date' })}</td>
+                    <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(driver.lastCorporateTripAt)}</td>
                     <td className="px-4 py-2 text-sm text-gray-900 dark:text-white">
                       {driver.vehicleMake && driver.vehicleModel
                         ? `${driver.vehicleMake} ${driver.vehicleModel}`

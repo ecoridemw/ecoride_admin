@@ -987,11 +987,11 @@ export default function SystemConfigsPage() {
                     <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Minimum Fare</p><p className="text-sm font-bold text-foreground">MWK {rule.minimumFare.toLocaleString()}</p></div>
                     <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Surge Multiplier</p><p className="text-sm font-bold text-foreground">{rule.surgeMultiplier}x</p></div>
                     <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Luxury Markup</p><p className="text-sm font-bold text-foreground">{rule.luxuryMarkupPercent}%</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Effective From</p><p className="text-sm font-medium text-foreground">{formatDate(rule.effectiveFrom)}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Effective Until</p><p className="text-sm font-medium text-foreground">{formatDate(rule.effectiveUntil, { emptyText: 'No end date' })}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Effective From</p><p className="text-xs font-mono font-medium text-foreground">{formatDate(rule.effectiveFrom)}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Effective Until</p><p className="text-xs font-mono font-medium text-foreground">{formatDate(rule.effectiveUntil, { emptyText: 'No end date' })}</p></div>
                   </div>
 
-                  <p className="mt-3 text-xs text-gray-400">Last updated: {formatDate(rule.updatedAt)}</p>
+                  <p className="mt-3 text-xs font-mono text-muted-foreground">Last updated: {formatDate(rule.updatedAt)}</p>
                 </div>
               ))}
             </div>
@@ -1211,9 +1211,9 @@ export default function SystemConfigsPage() {
                 <div className="space-y-3">
                   {changelogEntries.map((entry) => (
                     <div key={entry.auditId} className="">
-                      <div className="flex items-center justify-between text-xs text-gray-500">
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
                         <span>{entry.actorName || entry.actorEmail || 'system'}</span>
-                        <span>{formatDate(entry.createdAt)}</span>
+                        <span className="font-mono">{formatDate(entry.createdAt)}</span>
                       </div>
                       <p className="mt-2 text-xs font-semibold text-gray-900">{entry.description || formatChangelogLine(entry)}</p>
                       <p className="mt-1 text-xs text-gray-600">{formatChangelogLine(entry)}</p>

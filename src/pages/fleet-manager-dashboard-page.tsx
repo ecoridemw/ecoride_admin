@@ -192,7 +192,7 @@ export default function FleetManagerDashboardPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-gray-900">{ride.driverName}</p>
-                    <p className="mt-1 text-xs text-gray-500">{formatDate(ride.completedAt)}</p>
+                    <p className="mt-1 text-xs font-mono text-muted-foreground">{formatDate(ride.completedAt)}</p>
                   </div>
                   <p className="text-sm font-semibold text-gray-900">MWK {ride.fare.toLocaleString()}</p>
                 </div>
@@ -227,7 +227,7 @@ export default function FleetManagerDashboardPage() {
                         <td className="px-4 py-4 text-sm text-gray-500 max-w-xs truncate">{ride.pickupAddress}</td>
                         <td className="px-4 py-4 text-sm text-gray-500 max-w-xs truncate">{ride.dropoffAddress}</td>
                         <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">MWK {ride.fare.toLocaleString()}</td>
-                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(ride.completedAt)}</td>
+                        <td className="px-4 py-4 whitespace-nowrap text-xs font-mono text-muted-foreground">{formatDate(ride.completedAt)}</td>
                       </tr>
                     ))}
                   </tbody>

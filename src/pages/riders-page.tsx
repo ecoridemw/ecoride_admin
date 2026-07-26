@@ -338,8 +338,8 @@ export default function RidersPage() {
                       </td>
                       <td className="px-4 py-2 text-right text-xs text-foreground">{rider.totalRides.toLocaleString()}</td>
                       <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">{formatMoney(rider.totalAmountSpent)}</td>
-                      <td className="px-4 py-2 text-xs text-muted-foreground">{formatDate(rider.createdAt, { mode: 'dateTimeWithYear' })}</td>
-                      <td className="px-4 py-2 text-xs text-muted-foreground">{formatDate(rider.lastRideAt, { mode: 'dateTimeWithYear' })}</td>
+                      <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(rider.createdAt)}</td>
+                      <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(rider.lastRideAt)}</td>
                       <td className="sticky-actions-cell px-4 py-2 text-right">
                         <RowActionsMenu
                           open={openActionsRiderId === rider.id}
@@ -413,11 +413,11 @@ export default function RidersPage() {
                     </div>
                     <div className="rounded-lg border border-border bg-muted/40 p-4">
                       <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Joined</div>
-                      <div className="mt-2 text-sm font-medium text-foreground">{formatDate(riderDetailQuery.data.createdAt, { mode: 'dateTimeWithYear' })}</div>
+                      <div className="mt-2 text-xs font-mono font-medium text-foreground">{formatDate(riderDetailQuery.data.createdAt)}</div>
                     </div>
                     <div className="rounded-lg border border-border bg-muted/40 p-4">
                       <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Last Ride</div>
-                      <div className="mt-2 text-sm font-medium text-foreground">{formatDate(riderDetailQuery.data.lastRideAt, { mode: 'dateTimeWithYear' })}</div>
+                      <div className="mt-2 text-xs font-mono font-medium text-foreground">{formatDate(riderDetailQuery.data.lastRideAt)}</div>
                     </div>
                   </div>
 
@@ -460,11 +460,11 @@ export default function RidersPage() {
                                     </div>
                                   </div>
                                 </td>
-                                <td className="px-4 py-4 text-xs text-muted-foreground">
-                                  <div>Requested: {formatDate(ride.requestTime, { mode: 'dateTimeWithYear' })}</div>
-                                  <div className="mt-1">Started: {formatDate(ride.startedAt, { mode: 'dateTimeWithYear' })}</div>
-                                  <div className="mt-1">Ended: {formatDate(ride.completedAt, { mode: 'dateTimeWithYear' })}</div>
-                                  <div className="mt-2 font-medium text-foreground">{formatDuration(ride.durationSeconds)} • {formatDistance(ride.distanceMeters)}</div>
+                                <td className="px-4 py-4 text-xs font-mono text-muted-foreground">
+                                  <div>Requested: {formatDate(ride.requestTime)}</div>
+                                  <div className="mt-1">Started: {formatDate(ride.startedAt)}</div>
+                                  <div className="mt-1">Ended: {formatDate(ride.completedAt)}</div>
+                                  <div className="mt-2 font-medium text-foreground font-sans">{formatDuration(ride.durationSeconds)} • {formatDistance(ride.distanceMeters)}</div>
                                 </td>
                                 <td className="px-4 py-4 text-xs text-muted-foreground">
                                   <div className="max-w-[280px] truncate font-medium text-foreground">{ride.pickupLabel}</div>

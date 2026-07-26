@@ -349,7 +349,7 @@ export default function SuperAdminPage() {
                         {adminUser.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </div>
-                    <p className="mt-2 text-xs text-gray-500">Created {formatDate(adminUser.createdAt)}</p>
+                    <p className="mt-2 text-xs font-mono text-muted-foreground">Created {formatDate(adminUser.createdAt)}</p>
                   </div>
                 </div>
               </div>
@@ -407,7 +407,7 @@ export default function SuperAdminPage() {
                             {adminUser.isActive ? 'Active' : 'Inactive'}
                           </span>
                         </td>
-                        <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-500">{formatDate(adminUser.createdAt)}</td>
+                        <td className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground">{formatDate(adminUser.createdAt)}</td>
                         <td className="sticky-actions-cell px-4 py-2 text-right">
                           <RowActionsMenu
                             open={openActionsAdminId === adminUser.id}

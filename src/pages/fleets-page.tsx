@@ -302,7 +302,7 @@ export default function FleetsPage() {
                   <p className="text-xs text-gray-500">Code: {fleet.fleetCode}</p>
                   {fleet.ownerName ? <p className="mt-1 text-xs text-gray-500">Owner: {fleet.ownerName}</p> : null}
                 </div>
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${fleet.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                <span className={`badge ${fleet.isActive ? 'badge-green' : 'badge-red'}`}>
                   {fleet.isActive ? 'Active' : 'Inactive'}
                 </span>
               </div>
@@ -329,7 +329,7 @@ export default function FleetsPage() {
               <div className="mt-2">
                 <p className="admin-mobile-stat-label">Fleet/Drivers</p>
                 <p className="admin-mobile-stat-value font-medium">{formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}</p>
-                <p className="mt-1 text-xs text-gray-400">Created {formatDate(fleet.createdAt)}</p>
+                <p className="mt-1 text-xs font-mono text-muted-foreground">Created {formatDate(fleet.createdAt)}</p>
               </div>
 
               <div className="mt-2 flex items-center justify-end border-t border-gray-100 pt-3">
@@ -383,11 +383,11 @@ export default function FleetsPage() {
                       <td className="px-4 py-2 text-xs text-gray-900">{formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}</td>
                       <td className="px-4 py-2 text-xs text-gray-900">{formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}</td>
                       <td className="px-4 py-2">
-                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${fleet.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                        <span className={`badge ${fleet.isActive ? 'badge-green' : 'badge-red'}`}>
                           {fleet.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td className="px-4 py-2 text-xs text-gray-500">{formatDate(fleet.createdAt)}</td>
+                      <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(fleet.createdAt)}</td>
                       <td className="sticky-actions-cell px-4 py-2 text-right">
                         <RowActionsMenu
                           items={[
@@ -636,11 +636,7 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
                         <p className="text-xs text-gray-400">Code: {vehicle.vehicleCode}</p>
                       </div>
                       <div className="text-right">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                            vehicle.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                          }`}
-                        >
+                        <span className={`badge ${vehicle.isActive ? 'badge-green' : 'badge-gray'}`}>
                           {vehicle.isActive ? 'Active' : 'Inactive'}
                         </span>
                         {vehicle.driverName && (
@@ -696,16 +692,10 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
                         </div>
                       </div>
                       <div className="text-right">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                            driver.status === 'online'
-                              ? 'bg-green-100 text-green-800'
-                              : 'bg-gray-100 text-gray-800'
-                          }`}
-                        >
+                        <span className={`badge ${driver.status === 'online' ? 'badge-green' : 'badge-gray'}`}>
                           {driver.status}
                         </span>
-                        <p className="text-xs text-gray-400 mt-1">
+                        <p className="text-xs font-mono text-muted-foreground mt-1">
                           Joined {formatDate(driver.createdAt)}
                         </p>
                       </div>

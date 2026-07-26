@@ -878,7 +878,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
   };
 
   const formatDate = (dateStr: string) => {
-    return formatAdminDate(dateStr, { locale: 'en-US', mode: 'dateTimeWithYear' });
+    return formatAdminDate(dateStr);
   };
 
   return createPortal(
@@ -992,7 +992,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
                   >
                     <div>
                       <p className="font-medium text-gray-900">{imp.filename}</p>
-                      <p className="text-xs text-gray-500">{formatDate(imp.createdAt)}</p>
+                      <p className="text-xs font-mono text-muted-foreground">{formatDate(imp.createdAt)}</p>
                     </div>
                     <div className="text-right">
                       <span

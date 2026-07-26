@@ -534,7 +534,7 @@ export default function CalendarPage() {
         <div className="flex min-w-0 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-80" />
-            <span className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-current/75">
+            <span className="truncate text-[10px] font-mono font-semibold uppercase tracking-[0.08em] text-current/75">
               {args.event.start ? formatDate(args.event.start.toISOString()) : 'Scheduled'}
             </span>
           </div>

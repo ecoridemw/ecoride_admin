@@ -253,7 +253,7 @@ export default function CorporateAdminWorkforcePage() {
                   <div>
                     <p className="font-medium">{formatMK(x.spendCap)}</p>
                     <p className="text-xs text-muted-foreground">
-                      until {formatDate(x.expiresAt, { mode: 'dateTimeWithYear' })}
+                      until <span className="font-mono">{formatDate(x.expiresAt)}</span>
                     </p>
                   </div>
                   <StatusPill status={x.status} />
@@ -339,7 +339,7 @@ export default function CorporateAdminWorkforcePage() {
                   <div>
                     <p className="text-sm font-medium">{x.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {formatDate(x.serviceDate, { mode: 'dateTimeWithYear' })} · {x.stops.length} stops · progress stop {x.currentStopIndex + 1}
+                      <span className="font-mono">{formatDate(x.serviceDate)}</span> · {x.stops.length} stops · progress stop {x.currentStopIndex + 1}
                     </p>
                   </div>
                   <StatusPill status={x.status} />
