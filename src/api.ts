@@ -41,6 +41,9 @@ import type {
   CreatePromotionRequest,
   UpdatePromotionRequest,
   AdminPromoStats,
+  MarketingShowcaseCard,
+  SaveMarketingShowcaseRequest,
+  MarketingColorOption,
   // Fleet types
   Fleet,
   CreateFleetRequest,
@@ -1582,6 +1585,24 @@ export async function getPromoStats(days = 30): Promise<AdminPromoStats> {
   const response = await api.get<AdminPromoStats>(`/promotions/admin/stats?days=${days}`);
   return response.data;
 }
+
+export async function getMarketingShowcases(includeInactive = true): Promise<MarketingShowcaseCard[]> {
+  const response = await api.get<MarketingShowcaseCard[]>('/marketing-showcase-cards/admin', { params: { includeInactive } });
+  return response.data;
+}
+export async function createMarketingShowcase(data: SaveMarketingShowcaseRequest): Promise<MarketingShowcaseCard> {
+  return (await api.post<MarketingShowcaseCard>('/marketing-showcase-cards/admin', data)).data;
+}
+export async function updateMarketingShowcase(id: string, data: SaveMarketingShowcaseRequest): Promise<MarketingShowcaseCard> {
+  return (await api.put<MarketingShowcaseCard>(`/marketing-showcase-cards/admin/${id}`, data)).data;
+}
+export async function deactivateMarketingShowcase(id: string): Promise<void> { await api.delete(`/marketing-showcase-cards/admin/${id}`); }
+export async function uploadMarketingShowcaseImage(id: string, image: File): Promise<MarketingShowcaseCard> {
+  const form = new FormData(); form.append('image', image);
+  return (await api.post<MarketingShowcaseCard>(`/marketing-showcase-cards/admin/${id}/image`, form)).data;
+}
+export async function removeMarketingShowcaseImage(id: string): Promise<void> { await api.delete(`/marketing-showcase-cards/admin/${id}/image`); }
+export async function getMarketingColorOptions(): Promise<MarketingColorOption[]> { return (await api.get<MarketingColorOption[]>('/marketing-showcase-cards/admin/color-options')).data; }
 
 // =====================================================
 // Fleet API

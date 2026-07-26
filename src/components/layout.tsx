@@ -34,6 +34,7 @@ import MonetizationOnOutlinedIcon from '@mui/icons-material/MonetizationOnOutlin
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
+import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
@@ -596,6 +597,10 @@ export default function Layout() {
                     <SidebarNavLink to="/promotions" collapsed={sidebarCollapsed} badge={activePromotions} onClick={() => setMobileMenuOpen(false)}>
                       {renderNavIcon(LocalOfferOutlinedIcon)}
                       {!sidebarCollapsed && <span>Promotions</span>}
+                    </SidebarNavLink>
+                    <SidebarNavLink to="/marketing-showcases" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(CampaignOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Marketing Showcases</span>}
                     </SidebarNavLink>
                     <SidebarNavLink to="/fleets" collapsed={sidebarCollapsed} badge={activeFleets} onClick={() => setMobileMenuOpen(false)}>
                       {renderNavIcon(CommuteOutlinedIcon)}

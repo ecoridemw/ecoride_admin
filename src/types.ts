@@ -819,6 +819,49 @@ export interface UpdatePromotionRequest {
   sendRiderPushOverride?: boolean;
 }
 
+export type MarketingShowcaseAction =
+  | { type: 'internalRoute'; target: string }
+  | { type: 'externalUrl'; target: string };
+
+export interface MarketingShowcaseCard {
+  id: string;
+  sponsorCompanyId?: string;
+  badgeText?: string;
+  eyebrowText?: string;
+  heroText: string;
+  supportingText: string;
+  imageUrl?: string;
+  backgroundStartColor: string;
+  backgroundStartColorToken?: string;
+  backgroundEndColor?: string;
+  backgroundEndColorToken?: string;
+  textColor: string;
+  textColorToken?: string;
+  action?: MarketingShowcaseAction;
+  displayOrder: number;
+  startsAt?: string;
+  endsAt?: string;
+  isActive: boolean;
+  audienceMode: 'allRiders' | 'selectedCompanies';
+  audienceCompanyIds: string[];
+  targetLatitude?: number;
+  targetLongitude?: number;
+  targetRadiusMeters?: number;
+  minRating?: number;
+  maxRating?: number;
+  minCompletedRides?: number;
+  maxCompletedRides?: number;
+  minTotalSpentMwk?: number;
+  maxTotalSpentMwk?: number;
+  imageWidth?: number;
+  imageHeight?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SaveMarketingShowcaseRequest = Omit<MarketingShowcaseCard, 'id' | 'imageUrl' | 'imageWidth' | 'imageHeight' | 'createdAt' | 'updatedAt' | 'backgroundStartColorToken' | 'backgroundEndColorToken' | 'textColorToken'>;
+export interface MarketingColorOption { name: string; value: string; group: 'ecoride' | 'material'; }
+
 // =====================================================
 // Fleet Types
 // =====================================================

@@ -1,0 +1,102 @@
+Ecoride Admin v0.9.8.4 Release Notes
+Release Date: July 26, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.8.4] - 2026-07-26
+
+## Diff Baseline
+- Previous documented version and release tag: `0.9.8.3`.
+- Release scope was derived from `git diff 0.9.8.3 -- . ':(exclude).commits/**'` and `git status --short`.
+- Release head at note preparation: `23050de` on `main`.
+- Tracked scope: 4 modified files with 77 insertions and 1 deletion.
+- Untracked runtime scope: `src/pages/marketing-showcases-page.tsx` with 140 lines.
+- Effective release scope: 5 files, 217 added lines, and 1 deleted line.
+- Working-tree state at note preparation: 4 modified tracked files and 1 newly created file; the implementation had not yet been committed.
+- Version mapping progression: Admin `0.9.8.3` -> `0.9.8.4`.
+
+## Marketing Showcases Operations Page
+- Added `MarketingShowcasesPage` as the Admin authoring surface for database-driven Rider carousel content.
+- Registered `/marketing-showcases` in `src/app.tsx` and wrapped it with the new `AdminTierRoute`, which requires an operations-portal user with `admin` or `super_admin` tier before rendering the page.
+- Added the Services-navigation entry beside Promotions using `CampaignOutlinedIcon`; existing portal-scope and server-side authorization remain authoritative.
+- Reused `PageHeader`, `MetricsGrid`, `MetricCard`, `DataCard`, and `ResponsiveDataSurface` rather than introducing a parallel page or component system.
+- The page derives Active, Scheduled, Inactive, and Expired counts from `isActive`, `startsAt`, and `endsAt` using current client time for presentation only.
+- Added copy search and publication-status filtering; desktop rows expose content, status, audience scope, display order, edit action, and soft deactivation, while the mobile surface retains the same data in stacked cards.
+- React Query keys `['marketingShowcases']`, `['companies', 'marketingShowcases']`, and `['marketingShowcaseColors']` centralize remote card, company, and colour-option state.
+- Mutation success invalidates only the marketing-showcase query, preserving existing Admin query domains.
+
+## Typed Admin/API Contract
+- Added `MarketingShowcaseAction` as the discriminated union `{ type: 'internalRoute'; target: string } | { type: 'externalUrl'; target: string }`.
+- Added `MarketingShowcaseCard` with content, source/resolved colours, action, schedule, publication state, audience companies, single geofence, inclusive rating/trip/spend thresholds, image URL/dimensions, ordering, and timestamps.
+- Added `SaveMarketingShowcaseRequest` by omitting server-owned ID, image metadata, timestamps, and resolved token metadata from the response type.
+- Added `MarketingColorOption` with `ecoride`/`material` grouping.
+- Added typed API functions:
+  - `getMarketingShowcases(includeInactive = true)`.
+  - `createMarketingShowcase(data)`.
+  - `updateMarketingShowcase(id, data)`.
+  - `deactivateMarketingShowcase(id)`.
+  - `uploadMarketingShowcaseImage(id, image)` using multipart `FormData` field `image`.
+  - `removeMarketingShowcaseImage(id)`.
+  - `getMarketingColorOptions()`.
+- All calls use the existing authenticated Axios client and stable backend routes under `/marketing-showcase-cards/admin`.
+
+## Draft-First Editor and Publication Sequencing
+- The create/edit dialog maintains `editing`, `form`, `image`, `removeImage`, and `error` state without duplicating server data into a global context.
+- New form defaults use `{sessionGreeting}`, existing Rider supporting copy, `infoBlue`/`infoBlueDark`, white text, all-rider audience, and inactive publication.
+- `toRequest(...)` maps an existing response back to editable token names when available, falling back to resolved ARGB values for older/custom records.
+- Create always sends `isActive: false`; the optional image is then uploaded; only after successful media persistence does the page issue the final active update when publication was requested.
+- Replacement updates the card inactive before upload, matching the API’s broken-image prevention contract.
+- Image removal uses the dedicated endpoint and re-evaluates colour-only contrast before allowing publication.
+- Save failures are converted into a stable `role="alert"` surface and keep the editor open with entered values intact.
+
+## Content, Audience, and Action Controls
+- Added fields for sponsor company, badge, eyebrow, hero, supporting text, gradient endpoints, text colour, UTC-backed schedule, active state, and display order.
+- Copy fields enforce the API lengths in the browser: badge 40, eyebrow 60, hero 120, and supporting text 240 characters.
+- The company selector reuses `getCompanies()` results for optional sponsorship and selected-company audience checkboxes.
+- Audience mode supports `allRiders` and `selectedCompanies`; changing modes clears stale selected IDs.
+- Added inclusive minimum/maximum inputs for rating, completed rides, and total spend MWK.
+- Added one optional geofence with latitude, longitude, and radius-metres inputs.
+- Internal action selection is restricted to the Rider allowlist `/`, `/promotions`, `/referrals`, `/activity`, `/account`, and `/corporate`.
+- External action input uses `type="url"` plus `pattern="https://.*"`; the API repeats HTTPS validation server-side.
+- Colour fields attach the server-owned `marketing-colors` datalist while still accepting validated custom hex values.
+
+## Rider App Widget Live Preview
+- Added a sticky `aspect-[2/1]` preview reproducing the wide Rider card geometry, cover cropping, rounded 24px surface, gradient fallback, black 40% image overlay, badge, eyebrow, hero/support hierarchy, and top-right action affordance.
+- Uses `URL.createObjectURL(image)` for immediate local-file preview and revokes the URL during cleanup to prevent browser object-URL leaks.
+- Personalization previews `{firstName}` as `Paul` and `{sessionGreeting}` as `Welcome to Ecoride, Paul!`.
+- Adds a centered dashed safe-area guide and the exact upload guidance: recommended 1600×800, minimum 1200×600, JPEG/PNG/WebP, 5 MB maximum.
+- `displayColor(...)` resolves token selections through the API colour options and strips ARGB alpha for browser CSS display.
+- `contrastRatio(...)` calculates WCAG relative luminance. Publication of colour-only cards is blocked below 4.5:1 against the weaker of the two gradient endpoints.
+- Image-backed cards show contrast as guidance because the API and Rider apply the fixed dark overlay; colour-only cards treat it as a publication gate.
+
+Code Files Touched
+==================
+
+- `src/pages/marketing-showcases-page.tsx`: responsive list, metrics, editor, targeting controls, upload sequencing, validation, and live Rider preview.
+- `src/types.ts`: Marketing Showcase response/request/action/colour contracts.
+- `src/api.ts`: authenticated CRUD, soft-deactivation, multipart image, removal, and colour-option calls.
+- `src/app.tsx`: `MarketingShowcasesPage`, `AdminTierRoute`, and `/marketing-showcases` route registration.
+- `src/components/layout.tsx`: Services sidebar destination with `CampaignOutlinedIcon`.
+
+Compatibility and Deployment Notes
+==================================
+
+- Requires API `0.98.3-alpha` and migration `128_MarketingShowcaseCards.sql`.
+- API deployment must configure the dedicated `ecoride-marketing-showcase` R2 bucket/public domain before Admin image uploads are enabled.
+- Server `AuthorizationPolicies.AdminOnly` remains authoritative; the new `AdminTierRoute` is defense-in-depth and navigation control, not the security boundary.
+- No existing Promotions route, type, API function, query key, or page behavior was replaced.
+- The route and contract are additive and safe during mixed deployment: deploy API first, then Admin.
+- Cards are intentionally created as inactive drafts. Operators should publish remote equivalents of the Rider’s current built-in welcome and corporate cards before distributing the companion Rider build.
+- No package, lockfile, Vite environment variable, or browser-visible storage credential was added.
+
+Validation Performed
+====================
+
+- Focused ESLint over `marketing-showcases-page.tsx`, `app.tsx`, `layout.tsx`, `api.ts`, and `types.ts`: passed with 0 errors and 0 warnings. ESLint emits the repository’s existing “React version not specified” configuration notice.
+- `npm run build` (`tsc && vite build`): passed.
+- Vite transformed 2,780 modules and produced the production bundle successfully in approximately 1.1 seconds.
+- Vite retained its existing large-chunk advisory for the main bundle; no new dependency or chunking architecture was introduced.
+- Repository-wide `npm run lint` remains non-green because it traverses generated `dist` assets and historical source findings outside this release scope. Focused release files are clean.
+- Manual authenticated API/R2 upload, responsive browser inspection, and pixel-parity review against a deployed Rider card remain staging checks.

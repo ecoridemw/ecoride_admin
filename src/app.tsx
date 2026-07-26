@@ -17,6 +17,7 @@ import GrantAdminPage from './pages/grant-admin-page';
 import SuperAdminPage from './pages/super-admin-page';
 import AccountSettingsPage from './pages/account-settings-page';
 import PromotionsPage from './pages/promotions-page';
+import MarketingShowcasesPage from './pages/marketing-showcases-page';
 import FleetsPage from './pages/fleets-page';
 import CorporatePage from './pages/corporate-page';
 import CorporateAdminDashboardPage from './pages/corporate-admin-dashboard-page';
@@ -36,7 +37,7 @@ import RidesActivityPage from './pages/rides-activity-page';
 import AllTransactionsPage from './pages/all-transactions-page';
 import CriticalityCentrePage from './pages/criticality-centre-page';
 import AdminWalletAuditPage from './pages/admin-wallet-audit-page';
-import { getPrimaryAdminRole } from './utils/admin-access';
+import { getPrimaryAdminRole, hasAnyAdminTier } from './utils/admin-access';
 import { isCorporatePortal, isExpectedCorporateHost, isPortalCompatibleUser } from './config/portal-scope';
 
 function DeploymentConfigurationGate({ children }: { children: React.ReactNode }) {
@@ -63,6 +64,11 @@ function CorporatePortalRoute({ children }: { children: React.ReactNode }) {
 function OperationsPortalRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   return !isCorporatePortal && isPortalCompatibleUser(user) ? children : <Navigate to="/" replace />;
+}
+
+function AdminTierRoute({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  return !isCorporatePortal && hasAnyAdminTier(user, ['admin', 'super_admin']) ? children : <Navigate to="/" replace />;
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -129,6 +135,7 @@ function AppRoutes() {
         <Route path="drivers/new" element={<OperationsPortalRoute><RegisterDriverPage /></OperationsPortalRoute>} />
         <Route path="drivers/:id" element={<OperationsPortalRoute><DriverDetailPage /></OperationsPortalRoute>} />
         <Route path="promotions" element={<OperationsPortalRoute><PromotionsPage /></OperationsPortalRoute>} />
+        <Route path="marketing-showcases" element={<AdminTierRoute><MarketingShowcasesPage /></AdminTierRoute>} />
         <Route path="finances" element={<OperationsPortalRoute><FinancesPage /></OperationsPortalRoute>} />
         <Route path="messages" element={<AdminMessagesPage />} />
         <Route path="rides-activity" element={<OperationsPortalRoute><RidesActivityPage /></OperationsPortalRoute>} />
