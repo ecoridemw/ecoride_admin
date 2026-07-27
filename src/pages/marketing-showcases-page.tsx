@@ -150,6 +150,9 @@ export default function MarketingShowcasesPage() {
   const audienceModeMenu = useDropdownMenu();
   const actionTypeMenu = useDropdownMenu();
   const riderRouteMenu = useDropdownMenu();
+  const startColorMenu = useDropdownMenu();
+  const endColorMenu = useDropdownMenu();
+  const textColorMenu = useDropdownMenu();
 
   const [editing, setEditing] = useState<MarketingShowcaseCard | 'new' | null>(null);
   const [form, setForm] = useState<SaveMarketingShowcaseRequest>(defaults);
@@ -648,28 +651,78 @@ export default function MarketingShowcasesPage() {
                         2. Design Tokens & Colors
                       </h3>
                       <div className="grid gap-3 sm:grid-cols-3">
-                        {field('Start Color / Token *', 'backgroundStartColor', {
-                          required: true,
-                          list: 'marketing-colors',
-                          placeholder: 'e.g. infoBlue or #2563EB',
-                        })}
-                        {field('End Color / Token', 'backgroundEndColor', {
-                          list: 'marketing-colors',
-                          placeholder: 'e.g. infoBlueDark or #1E40AF',
-                        })}
-                        {field('Text Color / Token *', 'textColor', {
-                          required: true,
-                          list: 'marketing-colors',
-                          placeholder: 'e.g. white or #FFFFFF',
-                        })}
+                        <label className={labelClass}>
+                          <span>Start Color / Token *</span>
+                          <SelectorMenu
+                            menuRef={startColorMenu.menuRef}
+                            isOpen={startColorMenu.isOpen}
+                            selectedLabel={
+                              colorOptions.find((c) => c.name === form.backgroundStartColor)?.name ??
+                              form.backgroundStartColor ??
+                              'Select start color'
+                            }
+                            options={colorOptions.map((color) => ({
+                              value: color.name,
+                              label: `${color.name} (${color.value})`,
+                            }))}
+                            onToggle={startColorMenu.toggleMenu}
+                            onSelect={(value) => {
+                              setForm({ ...form, backgroundStartColor: value });
+                              startColorMenu.closeMenu();
+                            }}
+                            wrapperClassName="w-full"
+                          />
+                        </label>
+
+                        <label className={labelClass}>
+                          <span>End Color / Token</span>
+                          <SelectorMenu
+                            menuRef={endColorMenu.menuRef}
+                            isOpen={endColorMenu.isOpen}
+                            selectedLabel={
+                              colorOptions.find((c) => c.name === form.backgroundEndColor)?.name ??
+                              form.backgroundEndColor ??
+                              'Select end color (optional)'
+                            }
+                            options={[
+                              { value: '', label: 'None (Solid Color)' },
+                              ...colorOptions.map((color) => ({
+                                value: color.name,
+                                label: `${color.name} (${color.value})`,
+                              })),
+                            ]}
+                            onToggle={endColorMenu.toggleMenu}
+                            onSelect={(value) => {
+                              setForm({ ...form, backgroundEndColor: value || undefined });
+                              endColorMenu.closeMenu();
+                            }}
+                            wrapperClassName="w-full"
+                          />
+                        </label>
+
+                        <label className={labelClass}>
+                          <span>Text Color / Token *</span>
+                          <SelectorMenu
+                            menuRef={textColorMenu.menuRef}
+                            isOpen={textColorMenu.isOpen}
+                            selectedLabel={
+                              colorOptions.find((c) => c.name === form.textColor)?.name ??
+                              form.textColor ??
+                              'Select text color'
+                            }
+                            options={colorOptions.map((color) => ({
+                              value: color.name,
+                              label: `${color.name} (${color.value})`,
+                            }))}
+                            onToggle={textColorMenu.toggleMenu}
+                            onSelect={(value) => {
+                              setForm({ ...form, textColor: value });
+                              textColorMenu.closeMenu();
+                            }}
+                            wrapperClassName="w-full"
+                          />
+                        </label>
                       </div>
-                      <datalist id="marketing-colors">
-                        {colorOptions.map((color) => (
-                          <option key={color.name} value={color.name}>
-                            {color.value}
-                          </option>
-                        ))}
-                      </datalist>
                     </div>
 
                     {/* Section 3: Sponsor & Audience */}

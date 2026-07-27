@@ -10,14 +10,23 @@ MAJOR CHANGES
 ## Diff Baseline
 - Previous documented version and release tag: `0.9.8.5`.
 - Release scope was derived from `git diff 0.9.8.5 -- . ':(exclude).commits/**'` and `git status --short`.
-- Tracked scope: 7 modified files with 151 insertions and 95 deletions.
-- Effective release scope: 7 files, 151 added lines, and 95 deleted lines.
+- Tracked scope: 7 modified files with 225 insertions and 116 deletions.
+- Effective release scope: 7 files, 225 added lines, and 116 deleted lines.
 - Working-tree state at note preparation: 7 modified tracked files.
 - Version mapping progression: Admin `0.9.8.5` -> `0.9.8.6`.
 
 ## Marketing Showcase Portal Primitive Standardization
-- Upgraded the "New Marketing Showcase" creation and editing portal modal in `src/pages/marketing-showcases-page.tsx` to strictly use repository primitives and components.
-- Replaced native HTML `<select>` elements for **Sponsor Company**, **Audience Mode**, **Action Type**, and **Rider Route** with reusable `SelectorMenu` dropdown components powered by `useDropdownMenu()`.
+- Upgraded the "New Marketing Showcase" creation/editing portal modal and listing surface in `src/pages/marketing-showcases-page.tsx` to strictly use repository dropdown primitives (`SelectorMenu` using `useDropdownMenu()`).
+- Fully replaced native HTML `<select>` elements and `<datalist>` inputs across ALL dropdown fields in the workspace with `SelectorMenu`:
+  - **Status Filter**: `statusMenu` dropdown (`All statuses`, `Active`, `Scheduled`, `Inactive`, `Expired`).
+  - **Audience Filter**: `audienceMenu` dropdown (`All audiences`, `All riders`, `Selected companies`).
+  - **Sponsor Company**: `sponsorCompanyMenu` dropdown (`No sponsor` + dynamic company list).
+  - **Audience Mode**: `audienceModeMenu` dropdown (`All riders`, `Selected companies`).
+  - **Start Color / Token**: `startColorMenu` dropdown with color options (`infoBlue`, `infoBlueDark`, etc.).
+  - **End Color / Token**: `endColorMenu` dropdown with `None (Solid Color)` and color options.
+  - **Text Color / Token**: `textColorMenu` dropdown with color options.
+  - **Action Type**: `actionTypeMenu` dropdown (`No action`, `Rider route`, `HTTPS URL`).
+  - **Rider Route**: `riderRouteMenu` dropdown with rider application navigation routes.
 - Divided the modal form into 6 structured sub-cards (`rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm`) with uppercase section titles (`1. Copy & Messaging`, `2. Design Tokens & Colors`, `3. Sponsor & Audience Targeting`, `4. Geofencing & Qualification Rules`, `5. Schedule & Tap Action`, `6. Media Upload & Status`).
 - Standardized modal backdrop overlay to `fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm` and container to `max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-2xl`.
 
@@ -43,7 +52,7 @@ Code Files Touched
 - `private/docs/ideas/design_system.md`: added Section 13 (Portal Modals) and Section 14 (Date Format Specification) to design system doc.
 - `src/pages/corporate-page.tsx`: modal input styling, labels, and backdrop container alignment.
 - `src/pages/fleets-page.tsx`: modal backdrop overlay, container card, and label alignment.
-- `src/pages/marketing-showcases-page.tsx`: SelectorMenu dropdown integration, sub-card section layout, and modal primitive alignment.
+- `src/pages/marketing-showcases-page.tsx`: full SelectorMenu dropdown integration across all 8 dropdown fields, sub-card section layout, and modal primitive alignment.
 - `src/pages/pending-drivers-page.tsx`: standardized 5 rejection modal backdrops, containers, textareas, and buttons.
 - `src/pages/vehicle-approvals-page.tsx`: modal backdrop, container card, textarea input, and button primitive alignment.
 
@@ -60,5 +69,5 @@ Validation Performed
 
 - `npx eslint src/pages/marketing-showcases-page.tsx`: passed with 0 lint errors.
 - `npm run build` (`tsc && vite build`): passed successfully with exit code 0.
-- Vite transformed 2,780 modules and generated the production bundle in 1.14 seconds.
+- Vite transformed 2,780 modules and generated the production bundle in 1.18 seconds.
 - Verified clean build output with no TypeScript compilation errors or broken module references.
