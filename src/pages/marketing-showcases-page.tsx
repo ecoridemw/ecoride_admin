@@ -661,9 +661,11 @@ export default function MarketingShowcasesPage() {
                               form.backgroundStartColor ??
                               'Select start color'
                             }
+                            selectedColorSwatch={displayColor(form.backgroundStartColor, colorOptions, '#2563EB')}
                             options={colorOptions.map((color) => ({
                               value: color.name,
                               label: `${color.name} (${color.value})`,
+                              colorSwatch: displayColor(color.name, colorOptions, color.value),
                             }))}
                             onToggle={startColorMenu.toggleMenu}
                             onSelect={(value) => {
@@ -684,11 +686,17 @@ export default function MarketingShowcasesPage() {
                               form.backgroundEndColor ??
                               'Select end color (optional)'
                             }
+                            selectedColorSwatch={
+                              form.backgroundEndColor
+                                ? displayColor(form.backgroundEndColor, colorOptions, '#1E40AF')
+                                : undefined
+                            }
                             options={[
                               { value: '', label: 'None (Solid Color)' },
                               ...colorOptions.map((color) => ({
                                 value: color.name,
                                 label: `${color.name} (${color.value})`,
+                                colorSwatch: displayColor(color.name, colorOptions, color.value),
                               })),
                             ]}
                             onToggle={endColorMenu.toggleMenu}
@@ -710,9 +718,11 @@ export default function MarketingShowcasesPage() {
                               form.textColor ??
                               'Select text color'
                             }
+                            selectedColorSwatch={displayColor(form.textColor, colorOptions, '#FFFFFF')}
                             options={colorOptions.map((color) => ({
                               value: color.name,
                               label: `${color.name} (${color.value})`,
+                              colorSwatch: displayColor(color.name, colorOptions, color.value),
                             }))}
                             onToggle={textColorMenu.toggleMenu}
                             onSelect={(value) => {

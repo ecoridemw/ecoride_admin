@@ -4,6 +4,7 @@ export interface SelectorMenuOption {
   value: string;
   label: string;
   description?: string;
+  colorSwatch?: string;
 }
 
 type SelectorMenuVariant = 'form' | 'compact';
@@ -17,6 +18,7 @@ export function SelectorMenu({
   isOpen,
   selectedLabel,
   selectedValue,
+  selectedColorSwatch,
   options,
   onToggle,
   onSelect,
@@ -32,6 +34,7 @@ export function SelectorMenu({
   isOpen: boolean;
   selectedLabel: string;
   selectedValue?: string;
+  selectedColorSwatch?: string;
   options: Array<SelectorMenuOption>;
   onToggle: () => void;
   onSelect: (value: string) => void;
@@ -101,7 +104,16 @@ export function SelectorMenu({
         aria-controls={isOpen ? menuId : undefined}
         className={joinClasses('selector-trigger', isCompact ? 'selector-trigger-compact' : 'w-full', 'disabled:cursor-not-allowed disabled:opacity-60', buttonClassName)}
       >
-        <span className="min-w-0 flex-1 truncate text-left">{selectedLabel}</span>
+        <span className="min-w-0 flex-1 truncate text-left flex items-center gap-2">
+          {selectedColorSwatch ? (
+            <span
+              className="h-3.5 w-3.5 rounded-full border border-black/20 shadow-sm flex-shrink-0 dark:border-white/30"
+              style={{ backgroundColor: selectedColorSwatch }}
+              aria-hidden="true"
+            />
+          ) : null}
+          <span className="truncate">{selectedLabel}</span>
+        </span>
         <svg className={`h-4 w-4 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
@@ -119,14 +131,23 @@ export function SelectorMenu({
                 triggerRef.current?.focus();
               }}
               onKeyDown={(event) => handleOptionKeyDown(event, index, option.value)}
-              className={joinClasses('selector-option', optionClassName)}
+              className={joinClasses('selector-option flex items-center gap-2', optionClassName)}
               role="option"
               aria-selected={option.value === selectedValue}
             >
-              <span className="text-xs font-semibold text-gray-900 dark:text-white">{option.label}</span>
-              {showDescriptions && option.description ? (
-                <span className="text-xs text-gray-500 dark:text-white/60">{option.description}</span>
+              {option.colorSwatch ? (
+                <span
+                  className="h-3.5 w-3.5 rounded-full border border-black/20 shadow-sm flex-shrink-0 dark:border-white/30"
+                  style={{ backgroundColor: option.colorSwatch }}
+                  aria-hidden="true"
+                />
               ) : null}
+              <div className="flex flex-col min-w-0 flex-1 text-left">
+                <span className="text-xs font-semibold text-gray-900 dark:text-white truncate">{option.label}</span>
+                {showDescriptions && option.description ? (
+                  <span className="text-xs text-gray-500 dark:text-white/60 truncate">{option.description}</span>
+                ) : null}
+              </div>
             </button>
           ))}
         </div>

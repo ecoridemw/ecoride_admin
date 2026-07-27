@@ -10,10 +10,18 @@ MAJOR CHANGES
 ## Diff Baseline
 - Previous documented version and release tag: `0.9.8.5`.
 - Release scope was derived from `git diff 0.9.8.5 -- . ':(exclude).commits/**'` and `git status --short`.
-- Tracked scope: 7 modified files with 225 insertions and 116 deletions.
-- Effective release scope: 7 files, 225 added lines, and 116 deleted lines.
-- Working-tree state at note preparation: 7 modified tracked files.
+- Tracked scope: 8 modified files with 252 insertions and 122 deletions.
+- Effective release scope: 8 files, 252 added lines, and 122 deleted lines.
+- Working-tree state at note preparation: 8 modified tracked files.
 - Version mapping progression: Admin `0.9.8.5` -> `0.9.8.6`.
+
+## Color Swatch Preview & SelectorMenu Primitive Enhancement
+- Enhanced the shared `SelectorMenu` component (`src/components/selector-menu.tsx`) with visual color swatch rendering capabilities (`selectedColorSwatch` prop and `colorSwatch` option field).
+- Integrated live color swatch indicators into the "New Marketing Showcase" creation and editing portal modal (`src/pages/marketing-showcases-page.tsx`):
+  - **Start Color / Token**: Renders a circular color swatch in the dropdown button trigger and alongside each menu item in the options list.
+  - **End Color / Token**: Renders live color swatches for optional gradient end colors.
+  - **Text Color / Token**: Renders live color swatches for foreground text colors.
+- Color hex codes and tokens are dynamically resolved via `displayColor()` to compute accurate hex values (e.g. `#2563EB`) and render styled circular visual indicators (`h-3.5 w-3.5 rounded-full border border-black/20 dark:border-white/30`).
 
 ## Marketing Showcase Portal Primitive Standardization
 - Upgraded the "New Marketing Showcase" creation/editing portal modal and listing surface in `src/pages/marketing-showcases-page.tsx` to strictly use repository dropdown primitives (`SelectorMenu` using `useDropdownMenu()`).
@@ -22,9 +30,9 @@ MAJOR CHANGES
   - **Audience Filter**: `audienceMenu` dropdown (`All audiences`, `All riders`, `Selected companies`).
   - **Sponsor Company**: `sponsorCompanyMenu` dropdown (`No sponsor` + dynamic company list).
   - **Audience Mode**: `audienceModeMenu` dropdown (`All riders`, `Selected companies`).
-  - **Start Color / Token**: `startColorMenu` dropdown with color options (`infoBlue`, `infoBlueDark`, etc.).
-  - **End Color / Token**: `endColorMenu` dropdown with `None (Solid Color)` and color options.
-  - **Text Color / Token**: `textColorMenu` dropdown with color options.
+  - **Start Color / Token**: `startColorMenu` dropdown with live visual color swatches.
+  - **End Color / Token**: `endColorMenu` dropdown with `None (Solid Color)` and live visual color swatches.
+  - **Text Color / Token**: `textColorMenu` dropdown with live visual color swatches.
   - **Action Type**: `actionTypeMenu` dropdown (`No action`, `Rider route`, `HTTPS URL`).
   - **Rider Route**: `riderRouteMenu` dropdown with rider application navigation routes.
 - Divided the modal form into 6 structured sub-cards (`rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm`) with uppercase section titles (`1. Copy & Messaging`, `2. Design Tokens & Colors`, `3. Sponsor & Audience Targeting`, `4. Geofencing & Qualification Rules`, `5. Schedule & Tap Action`, `6. Media Upload & Status`).
@@ -50,16 +58,17 @@ Code Files Touched
 
 - `AGENTS.md`: persisted portal modal and date formatting rulesets in agent guidelines.
 - `private/docs/ideas/design_system.md`: added Section 13 (Portal Modals) and Section 14 (Date Format Specification) to design system doc.
+- `src/components/selector-menu.tsx`: added visual color swatch rendering capability to dropdown trigger and menu items.
 - `src/pages/corporate-page.tsx`: modal input styling, labels, and backdrop container alignment.
 - `src/pages/fleets-page.tsx`: modal backdrop overlay, container card, and label alignment.
-- `src/pages/marketing-showcases-page.tsx`: full SelectorMenu dropdown integration across all 8 dropdown fields, sub-card section layout, and modal primitive alignment.
+- `src/pages/marketing-showcases-page.tsx`: full SelectorMenu dropdown integration with live color swatches across Start Color, End Color, and Text Color.
 - `src/pages/pending-drivers-page.tsx`: standardized 5 rejection modal backdrops, containers, textareas, and buttons.
 - `src/pages/vehicle-approvals-page.tsx`: modal backdrop, container card, textarea input, and button primitive alignment.
 
 Compatibility and Deployment Notes
 ==================================
 
-- Purely frontend UI component standardization, modal container alignment, and design system documentation persistence.
+- Purely frontend UI component standardization, visual color swatch rendering, and design system documentation persistence.
 - Fully backward-compatible with backend API request/response DTOs and SignalR event handling.
 - CSS classes (`.input`, `.input-corporate`, `.btn-primary`, `.btn-secondary`, `.btn-danger`, `.btn-green`) automatically adapt across light and dark theme modes.
 - No new third-party npm packages, database schema migrations, environment variables, or lockfile modifications were introduced.
@@ -67,7 +76,7 @@ Compatibility and Deployment Notes
 Validation Performed
 ====================
 
-- `npx eslint src/pages/marketing-showcases-page.tsx`: passed with 0 lint errors.
+- `npx eslint src/pages/marketing-showcases-page.tsx src/components/selector-menu.tsx`: passed with 0 lint errors.
 - `npm run build` (`tsc && vite build`): passed successfully with exit code 0.
-- Vite transformed 2,780 modules and generated the production bundle in 1.18 seconds.
+- Vite transformed 2,780 modules and generated the production bundle in 1.14 seconds.
 - Verified clean build output with no TypeScript compilation errors or broken module references.
