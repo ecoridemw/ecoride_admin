@@ -92,6 +92,17 @@ Preserve:
 - Colour contrast, status indicators that do not rely only on colour, reduced motion, and touch targets.
 - Responsive desktop/tablet behaviour and existing responsive data surfaces.
 
+### Portal & Form Input Standardisation
+All detail entry portals and modal dialogs across all platform sections (including Corporate Admin portals) must strictly adhere to the `SchedulingPanel` / `Create Promotion` primitive standard:
+- **Modal Overlay Backdrop**: `fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm`
+- **Modal Container**: `max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4`
+- **Form Inputs, Textareas, Selects**: Use central CSS primitives (`.input`, `.input-promotion`, `.input-corporate`) or `SelectorMenu` with `useDropdownMenu()`. Avoid ad-hoc unstyled elements.
+- **Labels**: `block text-xs font-semibold text-foreground mb-1`
+- **Action Buttons**: Use standard button primitives (`.btn-primary`, `.btn-secondary`, `.btn-green`, `.btn-danger`).
+
+### Date Formatting Standard (`DD-MM-YYYY`)
+Every single page and portal in the application displaying formatted dates must strictly output the date part in `DD-MM-YYYY` format (e.g. `14-07-2026, 15:30:00` or `14-07-2026`). Use `formatDate` from `src/utils/formatters.ts` or `formatAdminDate` consistently across all table cells, metadata panels, audit timelines, and form pickers.
+
 ## APIs and cross-repository coordination
 
 This portal is interconnected with the sibling `ecoride` .NET backend, `ecoride_rider`, `ecoride_driver`, and `ecoride_website`.

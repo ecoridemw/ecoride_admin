@@ -2483,8 +2483,8 @@ export default function PendingDriversPage() {
 
       {/* Batch reject modal */}
       {showBatchRejectModal && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
             <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-100">
               Reject {selectedDriverIds.size} Driver{selectedDriverIds.size !== 1 ? 's' : ''}
             </h3>
@@ -2517,8 +2517,8 @@ export default function PendingDriversPage() {
       )}
 
       {showBatchDocRejectModal && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
             <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-100">
               Reject {selectedDocumentIds.size} Document{selectedDocumentIds.size !== 1 ? 's' : ''}
             </h3>
@@ -2555,8 +2555,8 @@ export default function PendingDriversPage() {
       )}
 
       {showBatchCorporateRejectModal && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
             <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-100">
               Reject {selectedCorporateIds.size} Request{selectedCorporateIds.size !== 1 ? 's' : ''}
             </h3>
@@ -2593,8 +2593,8 @@ export default function PendingDriversPage() {
       )}
 
       {showBatchVehicleRejectModal && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
             <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-100">
               Reject Selected Vehicle Requests
             </h3>
@@ -2633,8 +2633,8 @@ export default function PendingDriversPage() {
       )}
 
       {showVehicleRejectModal && selectedVehicleRequest && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
             <h3 className="mb-2 text-base font-semibold text-gray-900 dark:text-gray-100">
               Reject Vehicle Request
             </h3>

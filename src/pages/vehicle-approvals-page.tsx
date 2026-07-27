@@ -729,9 +729,9 @@ export default function VehicleApprovalsPage() {
             setBatchRejectionReason('');
           }}
         >
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Reject Selected Requests</h3>
-            <p className="text-xs text-gray-600 mb-4">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <h3 className="text-base font-semibold text-foreground mb-2">Reject Selected Requests</h3>
+            <p className="text-xs text-muted-foreground mb-3">
               This reason will be sent by SMS to each selected driver so they can update the request in the driver app.
             </p>
             <textarea
@@ -739,7 +739,7 @@ export default function VehicleApprovalsPage() {
               onChange={(e) => setBatchRejectionReason(e.target.value)}
               placeholder="Enter rejection reason..."
               rows={4}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+              className="input mb-3 h-24 w-full resize-none"
             />
             {batchError && <p className="mt-2 text-xs text-red-600">{batchError}</p>}
             <div className="flex gap-3 mt-4">
@@ -748,14 +748,14 @@ export default function VehicleApprovalsPage() {
                   setShowBatchRejectModal(false);
                   setBatchRejectionReason('');
                 }}
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
+                className="btn-secondary flex-1 text-xs"
               >
                 Cancel
               </button>
               <button
                 onClick={handleBatchReject}
                 disabled={!batchRejectionReason.trim() || batchReviewMutation.isPending}
-                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium text-xs"
+                className="btn-danger flex-1 text-xs"
               >
                 {batchReviewMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
               </button>
@@ -775,18 +775,17 @@ export default function VehicleApprovalsPage() {
             setSelectedRequest(null);
           }}
         >
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Reject Request</h3>
-            <p className="text-xs text-gray-600 mb-4">
-              Please provide a reason for rejecting this {selectedRequest.requestType} request from{' '}
-              {selectedRequest.driverName || 'the driver'}.
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <h3 className="text-base font-semibold text-foreground mb-2">Reject Request</h3>
+            <p className="text-xs text-muted-foreground mb-3">
+              Please provide a reason for rejecting this {selectedRequest.requestType} request.
             </p>
             <textarea
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
               placeholder="Enter rejection reason..."
               rows={4}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-accent-500 focus:border-accent-500"
+              className="input mb-3 h-24 w-full resize-none"
             />
             <div className="flex gap-3 mt-4">
               <button
@@ -795,16 +794,16 @@ export default function VehicleApprovalsPage() {
                   setRejectionReason('');
                   setSelectedRequest(null);
                 }}
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium text-xs"
+                className="btn-secondary flex-1 text-xs"
               >
                 Cancel
               </button>
               <button
                 onClick={handleReject}
                 disabled={!rejectionReason.trim() || rejectMutation.isPending}
-                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 font-medium text-xs"
+                className="btn-danger flex-1 text-xs"
               >
-                {rejectMutation.isPending ? 'Rejecting...' : 'Reject'}
+                {rejectMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
               </button>
             </div>
           </div>

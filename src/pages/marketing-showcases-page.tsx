@@ -146,6 +146,10 @@ export default function MarketingShowcasesPage() {
 
   const statusMenu = useDropdownMenu();
   const audienceMenu = useDropdownMenu();
+  const sponsorCompanyMenu = useDropdownMenu();
+  const audienceModeMenu = useDropdownMenu();
+  const actionTypeMenu = useDropdownMenu();
+  const riderRouteMenu = useDropdownMenu();
 
   const [editing, setEditing] = useState<MarketingShowcaseCard | 'new' | null>(null);
   const [form, setForm] = useState<SaveMarketingShowcaseRequest>(defaults);
@@ -602,7 +606,7 @@ export default function MarketingShowcasesPage() {
                   {/* Form Controls Column */}
                   <div className="space-y-5">
                     {/* Section 1: Copy & Text */}
-                    <div className="space-y-3">
+                    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
                         1. Copy & Messaging
                       </h3>
@@ -639,7 +643,7 @@ export default function MarketingShowcasesPage() {
                     </div>
 
                     {/* Section 2: Colors & Styling Tokens */}
-                    <div className="space-y-3">
+                    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
                         2. Design Tokens & Colors
                       </h3>
@@ -669,45 +673,54 @@ export default function MarketingShowcasesPage() {
                     </div>
 
                     {/* Section 3: Sponsor & Audience */}
-                    <div className="space-y-3">
+                    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
                         3. Sponsor & Audience Targeting
                       </h3>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <label className={labelClass}>
                           <span>Sponsor Company</span>
-                          <select
-                            className={inputClass}
-                            value={form.sponsorCompanyId ?? ''}
-                            onChange={(event) =>
-                              setForm({ ...form, sponsorCompanyId: event.target.value || undefined })
-                            }
-                          >
-                            <option value="">No sponsor</option>
-                            {companies.map((company) => (
-                              <option value={company.id} key={company.id}>
-                                {company.companyName}
-                              </option>
-                            ))}
-                          </select>
+                          <SelectorMenu
+                            menuRef={sponsorCompanyMenu.menuRef}
+                            isOpen={sponsorCompanyMenu.isOpen}
+                            selectedLabel={companies.find((c) => c.id === form.sponsorCompanyId)?.companyName ?? 'No sponsor'}
+                            options={[
+                              { value: '', label: 'No sponsor' },
+                              ...companies.map((company) => ({
+                                value: company.id,
+                                label: company.companyName,
+                              })),
+                            ]}
+                            onToggle={sponsorCompanyMenu.toggleMenu}
+                            onSelect={(value) => {
+                              setForm({ ...form, sponsorCompanyId: value || undefined });
+                              sponsorCompanyMenu.closeMenu();
+                            }}
+                            wrapperClassName="w-full"
+                          />
                         </label>
 
                         <label className={labelClass}>
                           <span>Audience Mode</span>
-                          <select
-                            className={inputClass}
-                            value={form.audienceMode}
-                            onChange={(event) =>
+                          <SelectorMenu
+                            menuRef={audienceModeMenu.menuRef}
+                            isOpen={audienceModeMenu.isOpen}
+                            selectedLabel={form.audienceMode === 'allRiders' ? 'All riders' : 'Selected companies'}
+                            options={[
+                              { value: 'allRiders', label: 'All riders' },
+                              { value: 'selectedCompanies', label: 'Selected companies' },
+                            ]}
+                            onToggle={audienceModeMenu.toggleMenu}
+                            onSelect={(value) => {
                               setForm({
                                 ...form,
-                                audienceMode: event.target.value as SaveMarketingShowcaseRequest['audienceMode'],
+                                audienceMode: value as SaveMarketingShowcaseRequest['audienceMode'],
                                 audienceCompanyIds: [],
-                              })
-                            }
-                          >
-                            <option value="allRiders">All riders</option>
-                            <option value="selectedCompanies">Selected companies</option>
-                          </select>
+                              });
+                              audienceModeMenu.closeMenu();
+                            }}
+                            wrapperClassName="w-full"
+                          />
                         </label>
                       </div>
 
@@ -739,7 +752,7 @@ export default function MarketingShowcasesPage() {
                     </div>
 
                     {/* Section 4: Location & Rating Rules */}
-                    <div className="space-y-3">
+                    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
                         4. Geofencing & Qualification Rules
                       </h3>
@@ -761,7 +774,7 @@ export default function MarketingShowcasesPage() {
                     </div>
 
                     {/* Section 5: Schedule & Navigation Action */}
-                    <div className="space-y-3">
+                    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
                         5. Schedule & Tap Action
                       </h3>
@@ -799,40 +812,52 @@ export default function MarketingShowcasesPage() {
                       <div className="grid gap-3 sm:grid-cols-2">
                         <label className={labelClass}>
                           <span>Action Type</span>
-                          <select
-                            className={inputClass}
-                            value={form.action?.type ?? ''}
-                            onChange={(event) =>
+                          <SelectorMenu
+                            menuRef={actionTypeMenu.menuRef}
+                            isOpen={actionTypeMenu.isOpen}
+                            selectedLabel={
+                              form.action?.type === 'internalRoute'
+                                ? 'Rider route'
+                                : form.action?.type === 'externalUrl'
+                                  ? 'HTTPS URL'
+                                  : 'No action'
+                            }
+                            options={[
+                              { value: '', label: 'No action' },
+                              { value: 'internalRoute', label: 'Rider route' },
+                              { value: 'externalUrl', label: 'HTTPS URL' },
+                            ]}
+                            onToggle={actionTypeMenu.toggleMenu}
+                            onSelect={(value) => {
                               setForm({
                                 ...form,
-                                action: event.target.value
+                                action: value
                                   ? {
-                                      type: event.target.value as 'internalRoute' | 'externalUrl',
-                                      target: event.target.value === 'internalRoute' ? '/' : 'https://',
+                                      type: value as 'internalRoute' | 'externalUrl',
+                                      target: value === 'internalRoute' ? '/' : 'https://',
                                     }
                                   : undefined,
-                              })
-                            }
-                          >
-                            <option value="">No action</option>
-                            <option value="internalRoute">Rider route</option>
-                            <option value="externalUrl">HTTPS URL</option>
-                          </select>
+                              });
+                              actionTypeMenu.closeMenu();
+                            }}
+                            wrapperClassName="w-full"
+                          />
                         </label>
                         {form.action?.type === 'internalRoute' ? (
                           <label className={labelClass}>
                             <span>Rider Route</span>
-                            <select
-                              className={inputClass}
-                              value={form.action.target}
-                              onChange={(event) =>
-                                setForm({ ...form, action: { type: 'internalRoute', target: event.target.value } })
-                              }
-                            >
-                              {routes.map((route) => (
-                                <option key={route}>{route}</option>
-                              ))}
-                            </select>
+                            <SelectorMenu
+                              menuRef={riderRouteMenu.menuRef}
+                              isOpen={riderRouteMenu.isOpen}
+                              selectedLabel={form.action.target || '/'}
+                              options={routes.map((route) => ({ value: route, label: route }))}
+                              onToggle={riderRouteMenu.toggleMenu}
+                              onSelect={(value) => {
+                                setForm({ ...form, action: { type: 'internalRoute', target: value } });
+                                riderRouteMenu.closeMenu();
+                              }}
+                              wrapperClassName="w-full"
+                            />
                           </label>
                         ) : form.action?.type === 'externalUrl' ? (
                           <label className={labelClass}>
@@ -853,7 +878,7 @@ export default function MarketingShowcasesPage() {
                     </div>
 
                     {/* Section 6: Image Upload & Status */}
-                    <div className="space-y-3">
+                    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
                         6. Media Upload & Status
                       </h3>

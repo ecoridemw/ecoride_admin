@@ -415,15 +415,15 @@ export default function FleetsPage() {
 
       {/* Create/Edit Modal */}
       {(modalMode === 'create' || modalMode === 'edit') && createPortal(
-        <div className="fixed inset-0 z-[500] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={closeModal}>
-          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto bg-white px-4 pb-4 pt-3 shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <h3 className="text-sm font-semibold text-gray-900 mb-3">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={closeModal}>
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-2xl space-y-4" onClick={(event) => event.stopPropagation()}>
+            <h3 className="text-base font-semibold text-foreground">
               {modalMode === 'create' ? 'Create New Fleet' : 'Edit Fleet'}
             </h3>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-foreground mb-1">
                   Fleet Name *
                 </label>
                 <input
