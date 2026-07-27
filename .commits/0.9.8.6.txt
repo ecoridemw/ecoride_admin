@@ -10,10 +10,16 @@ MAJOR CHANGES
 ## Diff Baseline
 - Previous documented version and release tag: `0.9.8.5`.
 - Release scope was derived from `git diff 0.9.8.5 -- . ':(exclude).commits/**'` and `git status --short`.
-- Tracked scope: 8 modified files with 252 insertions and 122 deletions.
-- Effective release scope: 8 files, 252 added lines, and 122 deleted lines.
+- Tracked scope: 8 modified files with 268 insertions and 125 deletions.
+- Effective release scope: 8 files, 268 added lines, and 125 deleted lines.
 - Working-tree state at note preparation: 8 modified tracked files.
 - Version mapping progression: Admin `0.9.8.5` -> `0.9.8.6`.
+
+## Showcase Copy Table Cell Layout & Typography Unification
+- Fixed broken layout and word squeezing in the "Showcase Copy" table cell in `src/pages/marketing-showcases-page.tsx`.
+- Separated `card.badgeText` into its own top-level block with `inline-block` and `whitespace-nowrap` to prevent long badge text (e.g., `COMPUTE MORE`) from squishing into vertical letter stacks.
+- Integrated `card.eyebrowText` into the table cell above `heroText`, matching the creation portal rider app widget layout.
+- Expanded column allocation (`min-w-[300px]` header width and `max-w-lg` container width) to allow full hero headlines and 2-line supporting copy to display clearly without truncation.
 
 ## Color Swatch Preview & SelectorMenu Primitive Enhancement
 - Enhanced the shared `SelectorMenu` component (`src/components/selector-menu.tsx`) with visual color swatch rendering capabilities (`selectedColorSwatch` prop and `colorSwatch` option field).
@@ -61,7 +67,7 @@ Code Files Touched
 - `src/components/selector-menu.tsx`: added visual color swatch rendering capability to dropdown trigger and menu items.
 - `src/pages/corporate-page.tsx`: modal input styling, labels, and backdrop container alignment.
 - `src/pages/fleets-page.tsx`: modal backdrop overlay, container card, and label alignment.
-- `src/pages/marketing-showcases-page.tsx`: full SelectorMenu dropdown integration with live color swatches across Start Color, End Color, and Text Color.
+- `src/pages/marketing-showcases-page.tsx`: Showcase Copy layout fix, full SelectorMenu dropdown integration with live color swatches across Start Color, End Color, and Text Color.
 - `src/pages/pending-drivers-page.tsx`: standardized 5 rejection modal backdrops, containers, textareas, and buttons.
 - `src/pages/vehicle-approvals-page.tsx`: modal backdrop, container card, textarea input, and button primitive alignment.
 
@@ -78,5 +84,5 @@ Validation Performed
 
 - `npx eslint src/pages/marketing-showcases-page.tsx src/components/selector-menu.tsx`: passed with 0 lint errors.
 - `npm run build` (`tsc && vite build`): passed successfully with exit code 0.
-- Vite transformed 2,780 modules and generated the production bundle in 1.14 seconds.
+- Vite transformed 2,780 modules and generated the production bundle in 1.22 seconds.
 - Verified clean build output with no TypeScript compilation errors or broken module references.

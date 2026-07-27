@@ -421,23 +421,36 @@ export default function MarketingShowcasesPage() {
                 {filtered.map((card) => {
                   const status = statusOf(card);
                   const tone = statusTone(status);
+                  const sponsor = companies.find((c) => c.id === card.sponsorCompanyId);
                   return (
                     <div
                       key={card.id}
                       className="admin-mobile-data-card cursor-pointer p-4 transition-colors hover:bg-muted/40"
                       onClick={() => openModal(card)}
                     >
-                      <div className="flex items-start justify-between gap-2 mb-2">
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            {card.badgeText && (
-                              <span className="text-[10px] font-semibold tracking-wide uppercase px-2 py-0.5 rounded bg-primary/10 text-primary">
+                      <div className="flex items-start justify-between gap-3 mb-2">
+                        <div className="space-y-1 flex-1 min-w-0">
+                          {card.badgeText && (
+                            <div>
+                              <span className="inline-block text-[10px] font-bold tracking-wide uppercase px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
                                 {card.badgeText}
                               </span>
+                            </div>
+                          )}
+                          <div>
+                            {card.eyebrowText && (
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">
+                                {card.eyebrowText}
+                              </p>
                             )}
-                            <h4 className="font-semibold text-foreground text-sm line-clamp-1">{card.heroText}</h4>
+                            <h4 className="font-bold text-foreground text-sm leading-snug">{card.heroText}</h4>
+                            <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{card.supportingText}</p>
                           </div>
-                          <p className="text-xs text-muted-foreground line-clamp-2">{card.supportingText}</p>
+                          {sponsor && (
+                            <p className="text-[11px] text-muted-foreground pt-1">
+                              Sponsored by <span className="font-semibold text-foreground">{sponsor.companyName}</span>
+                            </p>
+                          )}
                         </div>
                         <StatusPill status={status} tone={tone} />
                       </div>
@@ -475,7 +488,7 @@ export default function MarketingShowcasesPage() {
                 <StandardTable>
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell>Showcase Copy</StandardHeadCell>
+                      <StandardHeadCell className="min-w-[300px]">Showcase Copy</StandardHeadCell>
                       <StandardHeadCell>Status</StandardHeadCell>
                       <StandardHeadCell>Audience</StandardHeadCell>
                       <StandardHeadCell>Order</StandardHeadCell>
@@ -492,19 +505,26 @@ export default function MarketingShowcasesPage() {
                       return (
                         <tr key={card.id} className="hover:bg-muted/40 transition-colors">
                           <td className="p-3">
-                            <div className="space-y-0.5 max-w-md">
-                              <div className="flex items-center gap-2">
-                                {card.badgeText && (
-                                  <span className="text-[10px] font-bold tracking-wide uppercase px-2 py-0.5 rounded bg-primary/10 text-primary">
+                            <div className="space-y-1 max-w-lg">
+                              {card.badgeText && (
+                                <div>
+                                  <span className="inline-block text-[10px] font-bold tracking-wide uppercase px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
                                     {card.badgeText}
                                   </span>
+                                </div>
+                              )}
+                              <div>
+                                {card.eyebrowText && (
+                                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">
+                                    {card.eyebrowText}
+                                  </p>
                                 )}
-                                <strong className="text-sm font-semibold text-foreground">{card.heroText}</strong>
+                                <h4 className="text-sm font-bold text-foreground leading-snug">{card.heroText}</h4>
+                                <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{card.supportingText}</p>
                               </div>
-                              <p className="text-xs text-muted-foreground line-clamp-1">{card.supportingText}</p>
                               {sponsor && (
                                 <p className="text-[11px] text-muted-foreground">
-                                  Sponsored by <span className="font-medium text-foreground">{sponsor.companyName}</span>
+                                  Sponsored by <span className="font-semibold text-foreground">{sponsor.companyName}</span>
                                 </p>
                               )}
                             </div>
