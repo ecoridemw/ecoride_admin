@@ -58,6 +58,8 @@ export const adminQueryKeys = {
     paymentProviders: ['paymentProviders'] as const,
     systemChangelog: (key: string | null) => ['systemConfigChangelog', key] as const,
     pricingChangelog: (id: string | null) => ['pricingRuleChangelog', id] as const,
+    driverAppVersionPolicy: ['driverAppVersionPolicy'] as const,
+    mapsLimits: ['googleMapsLimits'] as const,
     singleSystem: (key: string) => ['systemConfig', key] as const,
   },
   messages: {

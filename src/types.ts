@@ -290,6 +290,34 @@ export interface DriverAppVersionPolicy {
   iosDownloadUrl?: string;
 }
 
+export interface GoogleMapsQuotaLimit {
+  serviceName: string;
+  serviceTitle: string;
+  metricName: string;
+  metricDisplayName: string;
+  limitName: string;
+  limitDisplayName: string;
+  maxLimit: number;
+  unit: string;
+  duration: string;
+  status: string;
+  policyNotes: string;
+}
+
+export interface GoogleMapsPlatformLimitsResponse {
+  projectId: string;
+  isProjectIdConfigured: boolean;
+  isServiceAccountConfigured: boolean;
+  isApiKeyConfigured: boolean;
+  apiKeyStatus: string;
+  serviceAccountEmail: string;
+  requiredEnvironmentVariables: string[];
+  limits: GoogleMapsQuotaLimit[];
+  policyGuidelines: string[];
+  checkedAtUtc: string;
+}
+
+
 export interface Driver {
   id: string;
   userId: string;
@@ -1236,6 +1264,8 @@ export interface CorporatePolicy {
   requireProjectCode: boolean;
   requireRidePurpose: boolean;
   approvalFareThreshold?: number;
+  baseFare?: number;
+  billingBaseFare?: number;
   billingPerKilometreRate?: number;
   vatRate: number;
   isActive: boolean;

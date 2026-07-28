@@ -54,11 +54,22 @@ export function CorporateBillingSettings() {
   return <div className="grid gap-4 xl:grid-cols-2">
     {settingsError ? <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 xl:col-span-2">{settingsError.message || 'Corporate billing settings could not be updated.'}</p> : null}
     <DataCard>
-      <div><h2 className="text-sm font-semibold">Per-company travel and invoice policy</h2><p className="mt-1 text-xs text-muted-foreground">The company rate overrides pricing; leave it blank to use the active Ecoride Luxury per-kilometre rate.</p></div>
+      <div><h2 className="text-sm font-semibold">Per-company travel and invoice policy</h2><p className="mt-1 text-xs text-muted-foreground">The company rates override standard pricing. Leave rates blank to use default Ecoride Luxury rates.</p></div>
       <DataSelector label="Corporate company" value={companyId} onChange={setCompanyId} options={(companies.data ?? []).map((company) => ({ value: company.id, label: `${company.companyName} · ${company.companyCode}` }))} />
-      <div className="grid gap-3 sm:grid-cols-2"><NumberInputField label="Billing rate per km (MWK)" value={policy.billingPerKilometreRate} onChange={(value) => setPolicy((current) => ({ ...current, billingPerKilometreRate: value }))} min={0.01} step="0.01" /><NumberInputField label="VAT rate" value={policy.vatRate} onChange={(value) => setPolicy((current) => ({ ...current, vatRate: value ?? 0.175 }))} min={0} max={1} step="0.001" /><NumberInputField label="Maximum fare (MWK)" value={policy.maximumFare} onChange={(value) => setPolicy((current) => ({ ...current, maximumFare: value }))} /><NumberInputField label="Maximum distance (km)" value={policy.maximumDistanceKm} onChange={(value) => setPolicy((current) => ({ ...current, maximumDistanceKm: value }))} /></div>
-      <CheckboxField label="Policy active" checked={policy.isActive} onChange={(checked) => setPolicy((current) => ({ ...current, isActive: checked }))} />
-      <div><button type="button" className="btn-primary" disabled={!companyId || policyMutation.isPending} onClick={() => policyMutation.mutate()}>Save company policy</button></div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <NumberInputField label="Base fare (MWK)" value={policy.baseFare ?? policy.billingBaseFare} onChange={(value) => setPolicy((current) => ({ ...current, baseFare: value, billingBaseFare: value }))} min={0} step="0.01" placeholder="Default Luxury Base Fare" />
+        <NumberInputField label="Billing rate per km (MWK)" value={policy.billingPerKilometreRate} onChange={(value) => setPolicy((current) => ({ ...current, billingPerKilometreRate: value }))} min={0.01} step="0.01" placeholder="Default Per-KM Rate" />
+        <NumberInputField label="VAT rate" value={policy.vatRate} onChange={(value) => setPolicy((current) => ({ ...current, vatRate: value ?? 0.175 }))} min={0} max={1} step="0.001" />
+        <NumberInputField label="Maximum fare (MWK)" value={policy.maximumFare} onChange={(value) => setPolicy((current) => ({ ...current, maximumFare: value }))} placeholder="No Max Fare Limit" />
+        <NumberInputField label="Maximum distance (km)" value={policy.maximumDistanceKm} onChange={(value) => setPolicy((current) => ({ ...current, maximumDistanceKm: value }))} placeholder="No Distance Limit" />
+      </div>
+      <div className="flex items-center gap-4">
+        <CheckboxField label="Policy active" checked={policy.isActive} onChange={(checked) => setPolicy((current) => ({ ...current, isActive: checked }))} />
+      </div>
+      <div className="flex items-center gap-2">
+        <button type="button" className="btn-primary" disabled={!companyId || policyMutation.isPending} onClick={() => policyMutation.mutate()}>Save company policy</button>
+        <button type="button" className="btn-outline text-xs" disabled={!companyId || policyMutation.isPending} onClick={() => setPolicy((current) => ({ ...current, baseFare: undefined, billingBaseFare: undefined, billingPerKilometreRate: undefined, maximumFare: undefined, maximumDistanceKm: undefined }))}>Clear custom rates</button>
+      </div>
     </DataCard>
 
     <DataCard>

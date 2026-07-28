@@ -21,6 +21,7 @@ import {
   setPaymentProviderActive,
   getDriverAppVersionPolicy,
   updateDriverAppVersionPolicy,
+  getGoogleMapsPlatformLimits,
 } from '../../api';
 import {
   DateInputField,
@@ -43,10 +44,10 @@ import { hasAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate } from '../../utils/formatters';
 import { DEFAULT_CURRENT_DRIVER_VERSION, isDriverVersionOutdated } from '../../utils/version-utils';
-import type { DriverAppVersionPolicy } from '../../types';
+import type { DriverAppVersionPolicy, GoogleMapsQuotaLimit } from '../../types';
 import { EcorideAddIcon } from '@/icons-barrel';
 
-type TabType = 'configs' | 'pricing' | 'corporate_billing' | 'mobile_money' | 'app_version';
+type TabType = 'configs' | 'pricing' | 'corporate_billing' | 'mobile_money' | 'app_version' | 'maps_limits';
 type ChangelogTarget = { type: 'config'; key: string; title: string } | { type: 'pricing'; id: string; title: string };
 type ConfigCategory = 'all' | string;
 
@@ -283,6 +284,7 @@ export default function SystemConfigsPage() {
     { value: 'corporate_billing', label: 'Corporate Billing', count: 1 },
     { value: 'mobile_money', label: 'Mobile Money Settings', count: paymentProviders.length },
     { value: 'app_version', label: 'Driver App Version Policy', count: 1 },
+    { value: 'maps_limits', label: 'Maps Limits + Policy', count: 7 },
   ];
 
   const configuredKeys = useMemo(
@@ -642,6 +644,8 @@ export default function SystemConfigsPage() {
       ) : null}
 
       <ScrollableTabNav className="mb-4" items={tabs} activeValue={activeTab} onChange={setActiveTab} />
+
+      {activeTab === 'maps_limits' && <GoogleMapsLimitsSettings />}
 
       {activeTab === 'corporate_billing' && <CorporateBillingSettings />}
 
@@ -1434,3 +1438,220 @@ function DriverAppVersionPolicySection() {
     </div>
   );
 }
+
+function GoogleMapsLimitsSettings() {
+  const [serviceFilter, setServiceFilter] = useState<string>('all');
+  const serviceFilterMenu = useDropdownMenu();
+
+  const { data: mapsLimits, isLoading, refetch, isRefetching } = useQuery({
+    queryKey: adminQueryKeys.configs.mapsLimits,
+    queryFn: getGoogleMapsPlatformLimits,
+  });
+
+  const filteredLimits = useMemo(() => {
+    if (!mapsLimits?.limits) return [];
+    if (serviceFilter === 'all') return mapsLimits.limits;
+    return mapsLimits.limits.filter((limit: GoogleMapsQuotaLimit) => limit.serviceName === serviceFilter);
+  }, [mapsLimits, serviceFilter]);
+
+  const serviceOptions = useMemo(() => {
+    if (!mapsLimits?.limits) return [{ value: 'all', label: 'All Maps Services' }];
+    const uniqueServices = Array.from(new Set(mapsLimits.limits.map((l: GoogleMapsQuotaLimit) => l.serviceName)));
+    return [
+      { value: 'all', label: 'All Maps Services' },
+      ...uniqueServices.map((s: string) => ({
+        value: s,
+        label: mapsLimits.limits.find((l: GoogleMapsQuotaLimit) => l.serviceName === s)?.serviceTitle || s,
+      })),
+    ];
+  }, [mapsLimits]);
+
+  const selectedServiceLabel = serviceOptions.find((o) => o.value === serviceFilter)?.label || 'All Maps Services';
+
+  if (isLoading) {
+    return (
+      <div className="admin-panel p-8 text-center text-sm text-muted-foreground">
+        Loading Google Maps Platform quotas and environment limits...
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Top Metrics Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="admin-panel p-4 space-y-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Google Cloud Project ID</div>
+          <div className="text-base font-bold font-mono text-foreground truncate">{mapsLimits?.projectId || 'Not Configured'}</div>
+          <div className="mt-1">
+            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${mapsLimits?.isProjectIdConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800'}`}>
+              {mapsLimits?.isProjectIdConfigured ? '✓ GCP Project Linked' : '⚠ Default Project Fallback'}
+            </span>
+          </div>
+        </div>
+
+        <div className="admin-panel p-4 space-y-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Service Usage Credential</div>
+          <div className="text-sm font-bold text-foreground truncate">{mapsLimits?.isServiceAccountConfigured ? 'Service Account Active' : 'Pending ENVs'}</div>
+          <div className="mt-1">
+            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${mapsLimits?.isServiceAccountConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800'}`}>
+              {mapsLimits?.isServiceAccountConfigured ? '✓ Service Usage Consumer' : '⚠ Requires GOOGLE_APPLICATION_CREDENTIALS'}
+            </span>
+          </div>
+        </div>
+
+        <div className="admin-panel p-4 space-y-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Maps Platform API Key</div>
+          <div className="text-sm font-bold text-foreground truncate">{mapsLimits?.apiKeyStatus || 'Configured'}</div>
+          <div className="mt-1">
+            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${mapsLimits?.isApiKeyConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-800'}`}>
+              {mapsLimits?.isApiKeyConfigured ? '✓ API Key Validated' : '❌ GOOGLE_MAPS_API_KEY Missing'}
+            </span>
+          </div>
+        </div>
+
+        <div className="admin-panel p-4 space-y-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Monitored Maps Quotas</div>
+          <div className="text-xl font-bold text-foreground">{mapsLimits?.limits?.length || 0} API Ceilings</div>
+          <div className="text-[11px] text-muted-foreground">Geocoding, Directions, Places, Maps</div>
+        </div>
+      </div>
+
+      {/* Environment Variables Requirement Box */}
+      <div className="admin-panel p-5 space-y-3 border-l-4 border-l-primary">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <span>Google Cloud Service Usage API & Maps ENVs Configuration</span>
+            </h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Configure these environment variables on your backend API host to pull live quota ceilings (`services.consumerQuotaMetrics.limits`) without logging in to Google Cloud Console manually.
+            </p>
+          </div>
+          <button
+            onClick={() => refetch()}
+            disabled={isRefetching}
+            className="btn-outline h-8 px-3 text-xs self-start sm:self-auto"
+          >
+            {isRefetching ? 'Checking...' : 'Refresh Limits'}
+          </button>
+        </div>
+
+        <div className="rounded-lg border border-border bg-gray-950 p-4 font-mono text-xs text-emerald-400 overflow-x-auto space-y-1">
+          <div className="text-gray-400 mb-1"># Required Google Cloud Service Usage API Environment Variables</div>
+          <div>GOOGLE_CLOUD_PROJECT_ID=<span className="text-amber-300">ecoride-malawi-prod</span></div>
+          <div>GOOGLE_APPLICATION_CREDENTIALS=<span className="text-amber-300">/etc/ecoride/gcp-service-account.json</span></div>
+          <div>GOOGLE_CLOUD_SA_KEY_JSON=<span className="text-amber-300">&#123;"type":"service_account","project_id":"ecoride-malawi-prod",...&#125;</span></div>
+          <div>GOOGLE_MAPS_API_KEY=<span className="text-amber-300">AIzaSyB...</span></div>
+        </div>
+
+        <div className="text-xs text-muted-foreground space-y-1">
+          <p><strong className="text-foreground">Required GCP Role:</strong> Ensure the Service Account has <code className="px-1.5 py-0.5 rounded bg-muted font-mono text-[11px]">roles/serviceusage.serviceUsageViewer</code> or <code className="px-1.5 py-0.5 rounded bg-muted font-mono text-[11px]">roles/serviceusage.serviceUsageConsumer</code> on your target GCP project.</p>
+        </div>
+      </div>
+
+      {/* Quotas Table */}
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 className="text-base font-bold text-foreground">Google Maps Platform Quota Ceilings & Limits</h3>
+          <div className="w-full sm:w-72">
+            <SelectorMenu
+              menuRef={serviceFilterMenu.menuRef}
+              isOpen={serviceFilterMenu.isOpen}
+              selectedLabel={selectedServiceLabel}
+              options={serviceOptions}
+              onToggle={serviceFilterMenu.toggleMenu}
+              onSelect={(val) => {
+                setServiceFilter(val);
+                serviceFilterMenu.closeMenu();
+              }}
+              wrapperClassName="w-full"
+            />
+          </div>
+        </div>
+
+        <ResponsiveDataSurface
+          desktop={
+            <TableSurface>
+              <StandardTable>
+                <StandardTableHead>
+                  <StandardHeadCell className="w-[180px]">Maps Service</StandardHeadCell>
+                  <StandardHeadCell className="w-[220px]">Quota Metric / Limit</StandardHeadCell>
+                  <StandardHeadCell className="w-[140px]">Hard Limit Ceiling</StandardHeadCell>
+                  <StandardHeadCell className="w-[110px]">Time Window</StandardHeadCell>
+                  <StandardHeadCell className="w-[140px]">Status</StandardHeadCell>
+                  <StandardHeadCell className="min-w-[240px]">Platform Policy & Optimization</StandardHeadCell>
+                </StandardTableHead>
+                <tbody>
+                  {filteredLimits.map((item: GoogleMapsQuotaLimit, idx: number) => (
+                    <tr key={`${item.serviceName}-${item.metricName}-${idx}`} className="hover:bg-muted/40">
+                      <td className="px-4 py-3 align-top">
+                        <div className="font-semibold text-xs text-foreground">{item.serviceTitle}</div>
+                        <div className="font-mono text-[11px] text-muted-foreground">{item.serviceName}</div>
+                      </td>
+                      <td className="px-4 py-3 align-top">
+                        <div className="font-medium text-xs text-foreground">{item.limitDisplayName}</div>
+                        <div className="font-mono text-[11px] text-muted-foreground">{item.metricName}</div>
+                      </td>
+                      <td className="px-4 py-3 align-top">
+                        <div className="font-bold text-xs font-mono text-primary">
+                          {item.maxLimit.toLocaleString()} {item.unit}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 align-top text-xs text-foreground font-medium">
+                        {item.duration}
+                      </td>
+                      <td className="px-4 py-3 align-top">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                          {item.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 align-top text-xs text-muted-foreground">
+                        {item.policyNotes}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </StandardTable>
+            </TableSurface>
+          }
+          mobile={
+            <div className="space-y-3">
+              {filteredLimits.map((item: GoogleMapsQuotaLimit, idx: number) => (
+                <div key={`mob-${item.serviceName}-${idx}`} className="admin-panel p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-xs text-foreground">{item.serviceTitle}</span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                      {item.status}
+                    </span>
+                  </div>
+                  <div className="text-xs font-medium text-foreground">{item.limitDisplayName}</div>
+                  <div className="flex items-center justify-between text-xs pt-1 border-t border-border">
+                    <span className="text-muted-foreground">Limit Ceiling:</span>
+                    <span className="font-bold font-mono text-primary">{item.maxLimit.toLocaleString()} {item.unit} / {item.duration}</span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground pt-1">{item.policyNotes}</p>
+                </div>
+              ))}
+            </div>
+          }
+        />
+      </div>
+
+      {/* Policy Guidelines Card */}
+      <div className="admin-panel p-5 space-y-3">
+        <h4 className="text-sm font-bold text-foreground">Google Maps Platform Usage Policy & Guidelines</h4>
+        <ul className="space-y-2 text-xs text-muted-foreground">
+          {mapsLimits?.policyGuidelines?.map((guide: string, i: number) => (
+            <li key={i} className="flex items-start gap-2">
+              <span className="text-primary font-bold">•</span>
+              <span>{guide}</span>
+            </li>
+          )) || null}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+

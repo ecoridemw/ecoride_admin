@@ -27,6 +27,7 @@ import type {
   SendDriverUpdateSmsRequest,
   SendDriverUpdateSmsResponse,
   DriverAppVersionPolicy,
+  GoogleMapsPlatformLimitsResponse,
   ChangeAdminPasswordRequest,
   UpdateAdminMeRequest,
   AdminProfilePictureUploadResponse,
@@ -2906,6 +2907,11 @@ export async function updateDriverAppVersionPolicy(policy: DriverAppVersionPolic
     }
     return policy;
   }
+}
+
+export async function getGoogleMapsPlatformLimits(): Promise<GoogleMapsPlatformLimitsResponse> {
+  const res = await api.get<GoogleMapsPlatformLimitsResponse>('/admin/system-configurations/google-maps-limits');
+  return res.data;
 }
 
 export async function confirmSystemChanges(payload: ConfirmSystemChangesRequest): Promise<ConfirmSystemChangesResponse> {
