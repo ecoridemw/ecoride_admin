@@ -3,40 +3,40 @@ import { AuthProvider, useAuth } from './context/auth-context';
 import { SignalRProvider } from './context/signal-r-context';
 import AuthLayout from './components/auth-layout';
 import Layout from './components/layout';
-import LoginPage from './pages/login-page';
-import ForgotPasswordPage from './pages/forgot-password-page';
-import DashboardPage from './pages/dashboard-page';
-import CalendarPage from './pages/calendar-page';
-import DriversPage from './pages/drivers-page';
-import RidersPage from './pages/riders-page';
-import DeactivatedDriversPage from './pages/deactivated-drivers-page';
-import DriverDetailPage from './pages/driver-detail-page';
-import RegisterDriverPage from './pages/register-driver-page';
-import PendingDriversPage from './pages/pending-drivers-page';
-import GrantAdminPage from './pages/grant-admin-page';
-import SuperAdminPage from './pages/super-admin-page';
-import AccountSettingsPage from './pages/account-settings-page';
-import PromotionsPage from './pages/promotions-page';
-import MarketingShowcasesPage from './pages/marketing-showcases-page';
-import FleetsPage from './pages/fleets-page';
-import CorporatePage from './pages/corporate-page';
-import CorporateAdminDashboardPage from './pages/corporate-admin-dashboard-page';
-import CorporateAdminRidesPage from './pages/corporate-admin-rides-page';
-import CorporateAdminDriversPage from './pages/corporate-admin-drivers-page';
-import CorporateAdminDepartmentSpendingPage from './pages/corporate-admin-department-spending-page';
-import CorporateAdminEmployeesPage from './pages/corporate-admin-employees-page';
-import CorporateAdminControlsPage from './pages/corporate-admin-controls-page';
-import CorporateAdminFinancePage from './pages/corporate-admin-finance-page';
-import CorporateAdminWorkforcePage from './pages/corporate-admin-workforce-page';
-import FleetManagerDashboardPage from './pages/fleet-manager-dashboard-page';
-import FinancesPage from './pages/finances-page';
-import DisbursementsPage from './pages/disbursements-page';
-import SystemConfigsPage from './pages/system-configs-page';
-import AdminMessagesPage from './pages/admin-messages-page';
-import RidesActivityPage from './pages/rides-activity-page';
-import AllTransactionsPage from './pages/all-transactions-page';
-import CriticalityCentrePage from './pages/criticality-centre-page';
-import AdminWalletAuditPage from './pages/admin-wallet-audit-page';
+import LoginPage from './pages/root/login-page';
+import ForgotPasswordPage from './pages/root/forgot-password-page';
+import DashboardPage from './pages/root/dashboard-page';
+import CalendarPage from './pages/rides/calendar-page';
+import DriversPage from './pages/user-centre/drivers-page';
+import RidersPage from './pages/user-centre/riders-page';
+import DeactivatedDriversPage from './pages/user-centre/deactivated-drivers-page';
+import DriverDetailPage from './pages/user-centre/driver-detail-page';
+import RegisterDriverPage from './pages/user-centre/register-driver-page';
+import PendingDriversPage from './pages/user-centre/pending-drivers-page';
+import GrantAdminPage from './pages/user-centre/grant-admin-page';
+import SuperAdminPage from './pages/user-centre/super-admin-page';
+import AccountSettingsPage from './pages/settings/account-settings-page';
+import PromotionsPage from './pages/services/promotions-page';
+import MarketingShowcasesPage from './pages/services/marketing-showcases-page';
+import FleetsPage from './pages/services/fleets-page';
+import CorporatePage from './pages/corporate/corporate-page';
+import CorporateAdminDashboardPage from './pages/corporate/corporate-admin-dashboard-page';
+import CorporateAdminRidesPage from './pages/corporate/corporate-admin-rides-page';
+import CorporateAdminDriversPage from './pages/corporate/corporate-admin-drivers-page';
+import CorporateAdminDepartmentSpendingPage from './pages/corporate/corporate-admin-department-spending-page';
+import CorporateAdminEmployeesPage from './pages/corporate/corporate-admin-employees-page';
+import CorporateAdminControlsPage from './pages/corporate/corporate-admin-controls-page';
+import CorporateAdminFinancePage from './pages/corporate/corporate-admin-finance-page';
+import CorporateAdminWorkforcePage from './pages/corporate/corporate-admin-workforce-page';
+import FleetManagerDashboardPage from './pages/services/fleet-manager-dashboard-page';
+import FinancesPage from './pages/finances/finances-page';
+import DisbursementsPage from './pages/finances/disbursements-page';
+import SystemConfigsPage from './pages/settings/system-configs-page';
+import AdminMessagesPage from './pages/services/admin-messages-page';
+import RidesActivityPage from './pages/rides/rides-activity-page';
+import AllTransactionsPage from './pages/finances/all-transactions-page';
+import CriticalityCentrePage from './pages/services/criticality-centre-page';
+import AdminWalletAuditPage from './pages/finances/admin-wallet-audit-page';
 import { getPrimaryAdminRole, hasAnyAdminTier } from './utils/admin-access';
 import { isCorporatePortal, isExpectedCorporateHost, isPortalCompatibleUser } from './config/portal-scope';
 
@@ -69,6 +69,15 @@ function OperationsPortalRoute({ children }: { children: React.ReactNode }) {
 function AdminTierRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   return !isCorporatePortal && hasAnyAdminTier(user, ['admin', 'super_admin']) ? children : <Navigate to="/" replace />;
+}
+
+function GrantAdminRoute({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const role = getPrimaryAdminRole(user);
+  const canGrant = isCorporatePortal
+    ? isExpectedCorporateHost() && role === 'corporate_admin' && Boolean(user?.companyId)
+    : role === 'super_admin';
+  return canGrant ? children : <Navigate to="/" replace />;
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -147,7 +156,7 @@ function AppRoutes() {
         <Route path="vehicle-requests" element={<OperationsPortalRoute><Navigate to="/pending-approvals?tab=vehicles" replace /></OperationsPortalRoute>} />
         <Route path="fleets" element={<OperationsPortalRoute><FleetsPage /></OperationsPortalRoute>} />
         <Route path="corporate" element={<OperationsPortalRoute><CorporatePage /></OperationsPortalRoute>} />
-        <Route path="grant-admin" element={<OperationsPortalRoute><GrantAdminPage /></OperationsPortalRoute>} />
+        <Route path="grant-admin" element={<GrantAdminRoute><GrantAdminPage /></GrantAdminRoute>} />
         <Route path="super-admin" element={<OperationsPortalRoute><SuperAdminPage /></OperationsPortalRoute>} />
         <Route path="system-configs" element={<OperationsPortalRoute><SystemConfigsPage /></OperationsPortalRoute>} />
         {/* Corporate Admin Routes */}

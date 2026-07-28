@@ -62,11 +62,9 @@ export function RestrictDriverAccessDialog({
           platform,
         });
         await sendDriverAppUpdateSms({
-          driverId,
-          phoneNumber,
+          driverIds: [driverId],
           messageText: smsText,
           targetVersion: DEFAULT_CURRENT_DRIVER_VERSION,
-          platform,
         });
       }
 
@@ -299,7 +297,7 @@ export function RestrictDriverAccessDialog({
                   <div>
                     <span className="font-semibold block">Send Enforcement SMS Notification</span>
                     <span className="text-blue-700">
-                      Auto-detects driver's OS ({platform || 'Android'}) and appends correct download link.
+                      Auto-detects driver&apos;s OS ({platform || 'Android'}) and appends correct download link.
                     </span>
                   </div>
                 </label>

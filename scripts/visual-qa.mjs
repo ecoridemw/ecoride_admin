@@ -1,0 +1,239 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer';
+
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
+const projectDirectory = path.resolve(scriptDirectory, '..');
+const outputDirectory = path.resolve(
+  projectDirectory,
+  process.env.ECORIDE_QA_OUTPUT ?? 'artifacts/visual-qa',
+);
+const authenticationTimeoutMs = Number.parseInt(
+  process.env.ECORIDE_QA_LOGIN_TIMEOUT_MS ?? '1200000',
+  10,
+);
+const settleDelayMs = Number.parseInt(
+  process.env.ECORIDE_QA_SETTLE_MS ?? '2500',
+  10,
+);
+const imageFixturePath = process.env.ECORIDE_QA_IMAGE_PATH?.trim();
+
+const portals = [
+  {
+    name: 'operations',
+    baseUrl: process.env.ECORIDE_QA_OPERATIONS_URL ?? 'http://localhost:3030',
+    tokenKey: 'ecoride_admin_token',
+    routes: [
+      { slug: 'dashboard', pathname: '/' },
+      { slug: 'drivers', pathname: '/drivers' },
+      { slug: 'corporate-registry', pathname: '/corporate' },
+      { slug: 'marketing-showcases', pathname: '/marketing-showcases' },
+      { slug: 'grant-admin', pathname: '/grant-admin' },
+    ],
+  },
+  {
+    name: 'corporate',
+    baseUrl: process.env.ECORIDE_QA_CORPORATE_URL ?? 'http://localhost:3031',
+    tokenKey: 'ecoride_corporate_token',
+    routes: [
+      { slug: 'dashboard', pathname: '/' },
+      { slug: 'rides', pathname: '/company-rides' },
+      { slug: 'spending', pathname: '/company-spending' },
+      { slug: 'employees', pathname: '/company-employees' },
+      { slug: 'drivers', pathname: '/company-drivers' },
+      { slug: 'policies', pathname: '/company-policies' },
+      { slug: 'billing', pathname: '/company-billing' },
+      { slug: 'workforce', pathname: '/company-workforce' },
+      { slug: 'grant-admin', pathname: '/grant-admin' },
+    ],
+  },
+];
+
+const viewports = [
+  { name: 'desktop', width: 1440, height: 1000 },
+  { name: 'mobile', width: 390, height: 844, isMobile: true, hasTouch: true },
+];
+
+const audit = {
+  startedAt: new Date().toISOString(),
+  completedAt: null,
+  screenshots: [],
+  browserErrors: [],
+  skippedStates: [],
+};
+
+function sleep(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function log(message) {
+  process.stdout.write(`[visual-qa] ${message}\n`);
+}
+
+async function findButtonByText(page, text) {
+  const buttons = await page.$$('button');
+  for (const button of buttons) {
+    const label = await button.evaluate((element) => element.textContent?.trim() ?? '');
+    if (label.includes(text)) return button;
+  }
+  return null;
+}
+
+async function waitForPortalAuthentication(page, portal) {
+  log(`${portal.name}: waiting for login in the opened browser tab`);
+  await page.waitForFunction(
+    (tokenKey) => Boolean(window.localStorage.getItem(tokenKey)),
+    { timeout: authenticationTimeoutMs, polling: 500 },
+    portal.tokenKey,
+  );
+  await page.waitForFunction(
+    () => window.location.pathname !== '/login',
+    { timeout: 60_000, polling: 250 },
+  );
+  log(`${portal.name}: authenticated`);
+}
+
+async function openRoute(page, portal, pathname) {
+  await page.goto(new URL(pathname, portal.baseUrl).toString(), {
+    waitUntil: 'domcontentloaded',
+    timeout: 60_000,
+  });
+  await sleep(settleDelayMs);
+}
+
+async function capture(page, portalName, state, viewportName) {
+  const filename = `${portalName}-${state}-${viewportName}.png`;
+  const filePath = path.join(outputDirectory, filename);
+  await page.screenshot({ path: filePath, fullPage: true });
+  audit.screenshots.push({ portal: portalName, state, viewport: viewportName, file: filename });
+  log(`captured ${filename}`);
+}
+
+async function capturePortalRoutes(page, portal) {
+  for (const viewport of viewports) {
+    await page.setViewport(viewport);
+    for (const route of portal.routes) {
+      await openRoute(page, portal, route.pathname);
+      await capture(page, portal.name, route.slug, viewport.name);
+    }
+  }
+}
+
+async function captureOperationsInteractions(page, portal) {
+  await page.setViewport(viewports[0]);
+  await openRoute(page, portal, '/drivers');
+
+  const driverLinks = await page.$$('a[href^="/drivers/"]');
+  if (driverLinks.length > 0) {
+    const driverHref = await driverLinks[0].evaluate((element) => element.getAttribute('href'));
+    if (driverHref) {
+      await openRoute(page, portal, driverHref);
+      await capture(page, portal.name, 'driver-details-corporate-favourites', 'desktop');
+      await openRoute(page, portal, '/drivers');
+    }
+  } else {
+    audit.skippedStates.push('operations driver detail: no driver row was available');
+  }
+
+  const driverCheckboxes = await page.$$('tbody input[type="checkbox"]:not(:disabled)');
+  for (const checkbox of driverCheckboxes.slice(0, 2)) await checkbox.click();
+
+  const bulkSmsButton = await findButtonByText(page, 'Send Bulk App Update SMS');
+  if (bulkSmsButton) {
+    await bulkSmsButton.click();
+    await sleep(500);
+    await capture(page, portal.name, 'bulk-sms-dialog', 'desktop');
+
+    const recipientBadge = await findButtonByText(page, 'Phone Number');
+    if (recipientBadge) {
+      await recipientBadge.click();
+      await sleep(300);
+      await capture(page, portal.name, 'bulk-sms-recipient-portal', 'desktop');
+    } else {
+      audit.skippedStates.push('operations bulk SMS recipient portal: recipient badge not found');
+    }
+  } else {
+    audit.skippedStates.push('operations bulk SMS dialog: fewer than one selectable driver was available');
+  }
+
+  await openRoute(page, portal, '/marketing-showcases');
+  const createShowcaseButton = await findButtonByText(page, 'Create Showcase');
+  if (createShowcaseButton) {
+    await createShowcaseButton.click();
+    await sleep(500);
+    await capture(page, portal.name, 'marketing-showcase-editor', 'desktop');
+
+    if (imageFixturePath) {
+      const fileInput = await page.$('input[type="file"]');
+      if (fileInput) {
+        await fileInput.uploadFile(imageFixturePath);
+        await sleep(300);
+        await capture(page, portal.name, 'marketing-image-selected', 'desktop');
+        const clearImageButton = await findButtonByText(page, 'Clear selected image');
+        if (clearImageButton) {
+          await clearImageButton.click();
+          await sleep(200);
+          await capture(page, portal.name, 'marketing-image-cleared', 'desktop');
+        }
+      }
+    }
+  } else {
+    audit.skippedStates.push('operations marketing showcase editor: create button not found');
+  }
+}
+
+await mkdir(outputDirectory, { recursive: true });
+const userDataDirectory = await mkdtemp(path.join(tmpdir(), 'ecoride-visual-qa-'));
+let browser;
+
+try {
+  browser = await puppeteer.launch({
+    headless: false,
+    userDataDir: userDataDirectory,
+    defaultViewport: viewports[0],
+    args: ['--no-first-run', '--no-default-browser-check', '--window-size=1480,1040'],
+  });
+
+  const pages = new Map();
+  for (const portal of portals) {
+    const page = await browser.newPage();
+    page.on('pageerror', (error) => {
+      audit.browserErrors.push({ portal: portal.name, type: 'pageerror', message: error.message.slice(0, 500) });
+    });
+    page.on('console', (message) => {
+      if (message.type() === 'error') {
+        audit.browserErrors.push({ portal: portal.name, type: 'console', message: message.text().slice(0, 500) });
+      }
+    });
+    await page.goto(new URL('/login', portal.baseUrl).toString(), {
+      waitUntil: 'domcontentloaded',
+      timeout: 60_000,
+    });
+    pages.set(portal.name, page);
+  }
+
+  const initialPage = (await browser.pages())[0];
+  if (initialPage && ![...pages.values()].includes(initialPage)) await initialPage.close();
+
+  log('Both login tabs are open. Enter credentials and OTPs directly in the browser; values are not recorded.');
+  await Promise.all(portals.map((portal) => waitForPortalAuthentication(pages.get(portal.name), portal)));
+
+  await capturePortalRoutes(pages.get('operations'), portals[0]);
+  await captureOperationsInteractions(pages.get('operations'), portals[0]);
+  await capturePortalRoutes(pages.get('corporate'), portals[1]);
+
+  audit.completedAt = new Date().toISOString();
+  await writeFile(path.join(outputDirectory, 'manifest.json'), `${JSON.stringify(audit, null, 2)}\n`);
+  log(`visual capture complete: ${outputDirectory}`);
+  await browser.close();
+} catch (error) {
+  audit.completedAt = new Date().toISOString();
+  audit.browserErrors.push({ type: 'runner', message: error instanceof Error ? error.message : String(error) });
+  await writeFile(path.join(outputDirectory, 'manifest.json'), `${JSON.stringify(audit, null, 2)}\n`);
+  if (browser) await browser.close();
+  throw error;
+} finally {
+  await rm(userDataDirectory, { recursive: true, force: true });
+}

@@ -1,0 +1,69 @@
+Ecoride Admin v0.9.8.7 Release Notes
+Release Date: July 28, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.8.7] - 2026-07-28
+
+## Diff Baseline
+- Previous documented version and release tag: `0.9.8.6`.
+- Release scope was derived from `git diff 0.9.8.6 -- . ':(exclude).commits/**'` and `git status --short`.
+- Tracked scope: 48 modified/reorganized files with 648 insertions and 26,582 deletions (due to modular directory structure refactoring into feature subfolders).
+- Effective runtime scope: 48 tracked files, reorganized page hierarchy under `src/pages/`, and direct bug fixes in drivers table and marketing showcases.
+- Working-tree state at note preparation: tracked modified and reorganized files.
+- Version mapping progression: Admin `0.9.8.6` -> `0.9.8.7`.
+
+## Rider App Widget Preview Integration in Marketing Showcases
+- Extracted and unified the Rider App Widget Preview into a dedicated, reusable `RiderAppWidgetCardPreview` component (`src/pages/marketing-showcases-page.tsx`).
+- Renders exact rider app carousel card visuals:
+  - Dynamic HSL/hex color gradients computed via `displayColor()` with `FALLBACK_COLOR_MAP` fallback support.
+  - Background image rendering with dark overlay (`bg-black/40 backdrop-blur-[0.5px]`).
+  - Badge text pills with theme-aware borders (`border-current/25 bg-current/15`).
+  - Eyebrow text, hero text (`h4` with `line-clamp-2 leading-tight`), supporting text (`line-clamp-2 leading-snug`), and top-right action arrow indicator (`→`).
+  - Dynamic placeholder interpolation via `personalized()` for `{firstName}` -> `Paul` and `{sessionGreeting}` -> `Welcome to Ecoride, Paul!`.
+- Upgraded the Desktop Data Table ("Showcase Copy" column) and Mobile Data Surface in `marketing-showcases-page.tsx` to render the live `RiderAppWidgetCardPreview` for each marketing showcase item instead of unstyled generic text blocks.
+- Connected the edit portal modal sidebar to use `RiderAppWidgetCardPreview` with text-safe mobile guidelines enabled (`showGuideLines={true}`).
+
+## Marketing Showcase Card Aspect Ratio & Sizing Fix
+- Resolved card squishing/crushing in table views by setting `min-h-[145px]` on `RiderAppWidgetCardPreview`.
+- Fixed table header cell width allocation to `<StandardHeadCell className="w-[340px] min-w-[340px]">` and cell wrapper to `w-[320px] max-w-full`.
+- Prevented cards from collapsing horizontally or vertically in table layout auto-distribution, ensuring consistent 320px x 160px dimensions.
+
+## Drivers Table Column Sizing & Unrestricted Badge Clean-up
+- Fixed squished column headers and text wrapping on the Drivers page (`src/pages/user-centre/drivers-page.tsx`):
+  - **Vehicles Header**: Expanded column width from `w-[60px]` to `w-[90px] whitespace-nowrap` to prevent "Vehicles" and sort arrows from splitting into vertical line breaks ("Vehi" / "cles").
+  - **Profile Column**: Expanded column width from `w-[84px]` to `w-[100px] text-left whitespace-nowrap` to prevent "Corporate" and "Individual" badges from wrapping ("Corporat" / "e", "Individu" / "al").
+  - **Access Status Column**: Adjusted column width to `w-[130px] whitespace-nowrap`.
+- Removed unnecessary checkmark icon (`✓ `) from the "Unrestricted" access status badge:
+  - **Drivers Page** (`src/pages/user-centre/drivers-page.tsx`): Updated `<span className="badge badge-green">` text from `✓ Unrestricted` to `Unrestricted`.
+  - **Driver Detail Page** (`src/pages/user-centre/driver-detail-page.tsx`): Updated access status badge text from `✓ Unrestricted Access` to `Unrestricted Access`.
+
+## Driver SMS & Access Restriction Modal Parameter Alignment
+- Corrected payload parameter signatures for `sendDriverAppUpdateSms()` across dialog components (`src/components/restrict-driver-access-dialog.tsx` and `src/components/send-driver-update-sms-dialog.tsx`).
+- Updated parameter mapping from single `driverId` property to array payload `driverIds: [driverId]`, matching backend `SendDriverUpdateSmsRequest` contract in `src/types.ts`.
+
+## Code Files Touched
+==================
+
+- `src/pages/marketing-showcases-page.tsx`: created `RiderAppWidgetCardPreview`, added fallback color map, updated Showcase Copy table column and mobile card view, fixed card dimensions.
+- `src/pages/user-centre/drivers-page.tsx`: adjusted column widths for Vehicles (`w-[90px]`), Profile (`w-[100px]`), and Access Status (`w-[130px]`); removed checkmark icon from `Unrestricted` badge.
+- `src/pages/user-centre/driver-detail-page.tsx`: removed checkmark icon from `Unrestricted Access` status pill.
+- `src/components/restrict-driver-access-dialog.tsx`: updated `sendDriverAppUpdateSms` payload parameter to `driverIds` array.
+- `src/components/send-driver-update-sms-dialog.tsx`: aligned bulk driver SMS dispatch payload types.
+- `src/pages/grant-admin-page.tsx`: restored required API function imports and OTP state variables.
+
+Compatibility and Deployment Notes
+==================================
+
+- Purely frontend UI component enhancement, layout stabilization, and parameter alignment.
+- Fully backward-compatible with sibling backend endpoints and SignalR hubs.
+- No database migrations, lockfile regenerations, or new npm dependencies introduced.
+
+Validation Performed
+====================
+
+- `npm run build` (`tsc && vite build`): passed with exit code 0.
+- Vite transformed 2,780 modules and built client bundle in 1.17s without TypeScript compilation errors.
+- Visual verification: verified column widths, text wrapping, and badge icon cleanup on Drivers page and Marketing Showcases portal.

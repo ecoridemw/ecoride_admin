@@ -119,6 +119,12 @@ export interface GrantAdminAccessRequest {
   phone?: string;
   fleetId?: string; // Required for fleet_manager role
   companyId?: string; // Required for corporate_admin role
+  otpCode?: string;
+}
+
+export interface GrantAdminAccessOtpResponse {
+  message: string;
+  emailHint: string;
 }
 
 export interface GrantAdminAccessPreviewResponse {
@@ -257,19 +263,19 @@ export interface RestrictDriverAccessRequest {
 }
 
 export interface SendDriverUpdateSmsRequest {
-  driverId: string;
-  phoneNumber?: string;
+  driverIds: string[];
   messageText: string;
   targetVersion?: string;
-  platform?: string;
-  downloadUrl?: string;
 }
 
 export interface SendDriverUpdateSmsResponse {
-  success: boolean;
-  messageId?: string;
-  sentTo: string;
+  requestedCount: number;
+  sentCount: number;
+  skippedCount: number;
+  failedCount: number;
   sentAt: string;
+  skippedDriverIds: string[];
+  failedDriverIds: string[];
 }
 
 export interface DriverAppVersionPolicy {
@@ -344,6 +350,15 @@ export interface Driver {
   isAccessRestricted?: boolean;
   restrictionReason?: string;
   accessRestriction?: DriverAccessRestriction | null;
+  corporatePreferences?: DriverCorporatePreference[];
+}
+
+export interface DriverCorporatePreference {
+  companyId: string;
+  companyName: string;
+  status: string;
+  addedAt: string;
+  complianceExpiresAt?: string;
 }
 
 export interface DriverSummary {

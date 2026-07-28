@@ -33,6 +33,7 @@ import type {
   EditAdminContactDetailsRequest,
   EditAdminContactDetailsResponse,
   GrantAdminAccessRequest,
+  GrantAdminAccessOtpResponse,
   GrantAdminAccessPreviewResponse,
   GrantAdminAccessResponse,
   ListAdminUsersQuery,
@@ -532,6 +533,11 @@ export async function changeAdminPassword(data: ChangeAdminPasswordRequest): Pro
 
 export async function grantAdminAccess(data: GrantAdminAccessRequest): Promise<GrantAdminAccessResponse> {
   const response = await api.post<GrantAdminAccessResponse>('/admin/grant-access', data);
+  return response.data;
+}
+
+export async function requestGrantAdminOtp(data: GrantAdminAccessRequest): Promise<GrantAdminAccessOtpResponse> {
+  const response = await api.post<GrantAdminAccessOtpResponse>('/admin/grant-access/otp', data);
   return response.data;
 }
 
@@ -1261,18 +1267,8 @@ export async function liftDriverRestriction(id: string, notes?: string): Promise
 }
 
 export async function sendDriverAppUpdateSms(payload: SendDriverUpdateSmsRequest): Promise<SendDriverUpdateSmsResponse> {
-  try {
-    const res = await api.post<SendDriverUpdateSmsResponse>(`/admin/drivers/${payload.driverId}/send-update-sms`, payload);
-    return res.data;
-  } catch {
-    // Fallback response for dev/testing when backend endpoint is simulated
-    return {
-      success: true,
-      messageId: `sms_${Date.now()}`,
-      sentTo: payload.phoneNumber || 'driver',
-      sentAt: new Date().toISOString(),
-    };
-  }
+  const response = await api.post<SendDriverUpdateSmsResponse>('/admin/drivers/send-update-sms', payload);
+  return response.data;
 }
 
 // =====================================================
