@@ -1323,6 +1323,7 @@ export interface CorporateBillingSummary {
   outstandingBalance: number;
   pendingPaymentsAmount: number;
   clearedPaymentsAmount: number;
+  unappliedCredit: number;
   paymentsMade: number;
   paymentsCleared: number;
   invoices: CorporateInvoice[];

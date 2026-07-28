@@ -2283,15 +2283,6 @@ export async function getCorporateAdminDrivers(page = 1, pageSize = 20): Promise
   return response.data;
 }
 
-export async function getCorporatePreferredDrivers(): Promise<CorporatePreferredDriver[]> {
-  return (await api.get<CorporatePreferredDriver[]>('/corporate/admin/preferred-drivers')).data;
-}
-
-export async function updateCorporatePreferredDriver(driverId: string, input: {
-  status: 'approved' | 'suspended'; notes?: string; complianceExpiresAt?: string;
-}): Promise<CorporatePreferredDriver> {
-  return (await api.put<CorporatePreferredDriver>(`/corporate/admin/preferred-drivers/${driverId}`, input)).data;
-}
 export async function getCorporateGuests(): Promise<CorporateGuestTrip[]> { return (await api.get('/corporate/admin/guests')).data; }
 export async function createCorporateGuest(input: { guestName: string; guestPhone: string; hostContact: string; pickupAddress: string; destinationAddress: string; pickupInstructions?: string; spendCap: number; expiresAt: string }): Promise<{ id: string; link: string }> { return (await api.post('/corporate/admin/guests', input)).data; }
 export async function getCorporateManifests(): Promise<CorporateManifest[]> { return (await api.get('/corporate/admin/manifests')).data; }

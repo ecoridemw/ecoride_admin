@@ -123,11 +123,15 @@ export default function CorporateCompanyDetailPage() {
   });
 
   const driverOptions = useMemo(() => candidates.data ?? [], [candidates.data]);
+  const operationError = invoiceMutation.error ?? paymentMutation.error ?? reconcileMutation.error
+    ?? driversMutation.error ?? policyMutation.error ?? summary.error;
   if (!companyId) return <p className="text-sm text-red-700">Company id is missing.</p>;
 
   return (
     <div className="space-y-5">
       <PageHeader title={company?.companyName ?? 'Corporate account'} subtitle={`${company?.companyCode ?? ''} · Billing, policy, driver allocation, invoices, logbooks, and payment reconciliation.`} right={<Link to="/corporate" className="btn-secondary">Back to companies</Link>} />
+
+      {operationError ? <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{operationError.message || 'The corporate operation could not be completed.'}</p> : null}
 
       <DataCard>
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -136,7 +140,7 @@ export default function CorporateCompanyDetailPage() {
         </div>
       </DataCard>
 
-      <MetricsGrid><MetricCard label="Amount owed" value={formatMoney(summary.data?.outstandingBalance ?? 0, 'MWK')} /><MetricCard label="Pending payments" value={formatMoney(summary.data?.pendingPaymentsAmount ?? 0, 'MWK')} /><MetricCard label="Cleared payments" value={formatMoney(summary.data?.clearedPaymentsAmount ?? 0, 'MWK')} /><MetricCard label="Allocated drivers" value={(allocated.data?.length ?? 0).toLocaleString()} /></MetricsGrid>
+      <MetricsGrid><MetricCard label="Amount owed" value={formatMoney(summary.data?.outstandingBalance ?? 0, 'MWK')} /><MetricCard label="Pending payments" value={formatMoney(summary.data?.pendingPaymentsAmount ?? 0, 'MWK')} /><MetricCard label="Cleared payments" value={formatMoney(summary.data?.clearedPaymentsAmount ?? 0, 'MWK')} note={`${formatMoney(summary.data?.unappliedCredit ?? 0, 'MWK')} unapplied credit`} /><MetricCard label="Allocated drivers" value={(allocated.data?.length ?? 0).toLocaleString()} /></MetricsGrid>
 
       {operation && <DataCard>
         <div className="flex items-start justify-between"><div><h2 className="text-sm font-semibold">{operation === 'invoice' ? 'Issue invoice and digital logbook' : 'Record corporate bank payment'}</h2><p className="mt-1 text-xs text-muted-foreground">{operation === 'invoice' ? 'Completed rides in the selected period are snapshotted once and cannot be invoiced twice.' : 'The transfer remains pending until an administrator clears it.'}</p></div><button type="button" className="btn-outline" onClick={() => setOperation(null)}>Close</button></div>

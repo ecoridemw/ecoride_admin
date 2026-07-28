@@ -64,10 +64,12 @@ export default function CorporateAdminFinancePage() {
         right={<CorporatePeriodControls query={period} preset={preset} onPresetChange={setPreset} onQueryChange={setQuery} />}
       />
 
+      {billing.error ? <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">Unable to load the corporate finance ledger. Refresh the page or contact Ecoride operations.</p> : null}
+
       <MetricsGrid>
         <MetricCard label="Amount owed" value={formatMoney(data?.outstandingBalance ?? 0, 'MWK')} note="open invoice balances" />
         <MetricCard label="Pending verification" value={formatMoney(data?.pendingPaymentsAmount ?? 0, 'MWK')} note={`${data?.paymentsMade ?? 0} payments made`} />
-        <MetricCard label="Payments cleared" value={formatMoney(data?.clearedPaymentsAmount ?? 0, 'MWK')} note={`${data?.paymentsCleared ?? 0} verified payments`} />
+        <MetricCard label="Payments cleared" value={formatMoney(data?.clearedPaymentsAmount ?? 0, 'MWK')} note={`${data?.paymentsCleared ?? 0} verified · ${formatMoney(data?.unappliedCredit ?? 0, 'MWK')} unapplied`} />
         <MetricCard label="Available credit" value={data?.creditLimit == null ? 'Unlimited' : formatMoney(data.availableCredit, 'MWK')} note={`Billing cycle: ${data?.billingCycle ?? '—'}`} />
       </MetricsGrid>
 
@@ -109,7 +111,7 @@ export default function CorporateAdminFinancePage() {
         <DataCard>
           <div><h2 className="text-sm font-semibold text-foreground">Payment ledger</h2><p className="mt-1 text-xs text-muted-foreground">Recorded transfers remain pending until Ecoride verifies and clears them.</p></div>
           {(data?.payments.length ?? 0) === 0 ? <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No payments recorded for this period.</p> : (
-            <TableSurface><StandardTable className="w-full min-w-[760px] text-sm"><StandardTableHead><tr><StandardHeadCell>Paid</StandardHeadCell><StandardHeadCell>Reference</StandardHeadCell><StandardHeadCell>Bank</StandardHeadCell><StandardHeadCell className="text-right">Amount</StandardHeadCell><StandardHeadCell>Status</StandardHeadCell><StandardHeadCell>Applied to</StandardHeadCell></tr></StandardTableHead><tbody className="divide-y divide-border">{data?.payments.map((payment) => <tr key={payment.id}><td className="px-4 py-2 text-xs font-mono">{formatDate(payment.paidAt, { mode: 'dateTime' })}</td><td className="px-4 py-2 font-mono text-xs">{payment.transactionReference}</td><td className="px-4 py-2 text-xs">{payment.bankName}<br /><span className="text-muted-foreground">{payment.maskedAccountNumber}</span></td><td className="px-4 py-2 text-right font-semibold">{formatMoney(payment.amount, 'MWK')}</td><td className="px-4 py-2"><StatusPill tone={paymentTone(payment.status)}>{payment.status}</StatusPill></td><td className="px-4 py-2 text-xs">{payment.allocations.length ? payment.allocations.map((allocation) => allocation.invoiceNumber).join(', ') : 'Unapplied credit'}</td></tr>)}</tbody></StandardTable></TableSurface>
+            <TableSurface><StandardTable className="w-full min-w-[760px] text-sm"><StandardTableHead><tr><StandardHeadCell>Paid</StandardHeadCell><StandardHeadCell>Reference</StandardHeadCell><StandardHeadCell>Bank</StandardHeadCell><StandardHeadCell className="text-right">Amount</StandardHeadCell><StandardHeadCell>Status</StandardHeadCell><StandardHeadCell>Applied to</StandardHeadCell></tr></StandardTableHead><tbody className="divide-y divide-border">{data?.payments.map((payment) => { const unapplied = Math.max(0, payment.amount - payment.allocations.reduce((sum, allocation) => sum + allocation.amount, 0)); return <tr key={payment.id}><td className="px-4 py-2 text-xs font-mono">{formatDate(payment.paidAt, { mode: 'dateTime' })}</td><td className="px-4 py-2 font-mono text-xs">{payment.transactionReference}</td><td className="px-4 py-2 text-xs">{payment.bankName}<br /><span className="text-muted-foreground">{payment.maskedAccountNumber}</span></td><td className="px-4 py-2 text-right font-semibold">{formatMoney(payment.amount, 'MWK')}</td><td className="px-4 py-2"><StatusPill tone={paymentTone(payment.status)}>{payment.status}</StatusPill></td><td className="px-4 py-2 text-xs">{payment.allocations.map((allocation) => allocation.invoiceNumber).join(', ') || 'No invoice allocation'}{unapplied > 0 ? ` · ${formatMoney(unapplied, 'MWK')} unapplied` : ''}</td></tr>; })}</tbody></StandardTable></TableSurface>
           )}
         </DataCard>
 

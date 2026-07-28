@@ -1,312 +1,270 @@
 # Ecoride Admin Corporate UX System Recommendations
 
 Date: 28 July 2026  
-Status: implemented recommendations for the audited corporate-page scope.
+Status: all recommendations in this corporate-page scope are implemented.
 
-## 1. Corporate date and time fields
+## 1. Persist one reporting period across the corporate hub
+
+Files:
+
+- `src/context/corporate-reporting-context.tsx`
+- `src/App.tsx`
+- all report-bearing pages under `src/pages/corporate/`
+
+Replace this:
+
+```tsx
+const [preset, setPreset] = useState<CorporatePeriodPreset>('this_month');
+const [period, setPeriod] = useState(() => getCorporatePeriodQuery('this_month'));
+```
+
+With this:
+
+```tsx
+const { preset, query: period, setPreset, setQuery: setPeriod } =
+  useCorporateReportingPeriod();
+```
+
+Insert the provider above the protected application routes:
+
+```tsx
+<CorporateReportingProvider>
+  <AppRoutes />
+</CorporateReportingProvider>
+```
+
+This is implemented for Dashboard, Rides, Department Spending, Policies/Cost Controls, and Finance. Current-state pages such as Workforce, Employees, and Our Drivers intentionally do not invent a historical period.
+
+## 2. Replace the legacy corporate finance response and screen
+
+File: `src/api.ts`
+
+Replace this:
+
+```tsx
+api.get('/corporate/admin/billing')
+```
+
+With this:
+
+```tsx
+api.get('/corporate/admin/finance', { params: { from, to } })
+```
+
+File: `src/pages/corporate/corporate-admin-finance-page.tsx`
+
+Replace the basic balance and invoice table with:
+
+```tsx
+<MetricsGrid>
+  <MetricCard label="Amount owed" value={formatMoney(data.outstandingBalance, 'MWK')} />
+  <MetricCard label="Pending verification" value={formatMoney(data.pendingPaymentsAmount, 'MWK')} />
+  <MetricCard label="Payments cleared" value={formatMoney(data.clearedPaymentsAmount, 'MWK')} />
+</MetricsGrid>
+```
+
+Insert explicit document actions on every invoice:
+
+```tsx
+<button onClick={() => downloadCorporateInvoice(invoice.id, invoice.invoiceNumber)}>Invoice PDF</button>
+<button onClick={() => downloadCorporateDigitalLogbook(invoice.id, invoice.invoiceNumber)}>Logbook</button>
+```
+
+Then insert the payment ledger and bank-instruction cards. This is implemented; the ledger masks historical account snapshots while active payment instructions show the full receiving account.
+
+## 3. Make corporate payment state transitions visible
+
+File: `src/pages/corporate/corporate-company-detail-page.tsx`
+
+Replace any one-step “mark paid” action with this sequence:
+
+```tsx
+recordAdminCorporatePayment(companyId, {
+  bankAccountId,
+  transactionReference,
+  amount,
+  paidAt,
+});
+```
+
+Then, only after verification:
+
+```tsx
+reconcileAdminCorporatePayment(paymentId, 'cleared');
+```
+
+Insert a `pending` status between those operations, plus a separate `rejected` path. This is implemented, and only the cleared path changes the amount owed.
+
+## 4. Centralize company rates and Ecoride bank accounts
+
+Files:
+
+- `src/components/corporate-billing-settings.tsx`
+- `src/pages/settings/system-configs-page.tsx`
+
+Insert a `Corporate Billing` System Configurations tab:
+
+```tsx
+{ value: 'corporate_billing', label: 'Corporate Billing', count: 1 }
+```
+
+Replace a generic key/value rate with a company-scoped policy call:
+
+```tsx
+saveAdminCorporateTravelPolicy(companyId, {
+  ...policy,
+  billingPerKilometreRate,
+  vatRate,
+});
+```
+
+Insert full operations-only bank-account editing fields for bank, branch, account name, account number, active/default state, and display order. This is implemented. Authenticated corporate administrators can read active receiving-account instructions but cannot edit them.
+
+## 5. Replace preferred/fallback drivers with an allocated pool
+
+File: `src/pages/corporate/corporate-admin-drivers-page.tsx`
+
+Replace this:
+
+```tsx
+title="Preferred driver pool"
+subtitle="Fallback remains available when the pool is busy."
+```
+
+With this:
+
+```tsx
+title="Our drivers"
+subtitle="Corporate ride requests are dispatched only to this approved pool."
+```
+
+Delete corporate-side `Approve` and `Remove` actions. Fetch only:
+
+```tsx
+getCorporateAllocatedDrivers()
+```
+
+Insert the editable pool under the operations company page instead:
+
+```tsx
+replaceAdminCorporateAllocatedDrivers(companyId, selectedDriverIds)
+```
+
+This is implemented.
+
+## 6. Add a company Billing & Operations workspace
+
+Files:
+
+- `src/App.tsx`
+- `src/pages/corporate/corporate-page.tsx`
+- `src/pages/corporate/corporate-company-detail-page.tsx`
+
+Replace a profile-only “View details” action with a primary operations route:
+
+```tsx
+navigate(`/corporate/${company.id}`)
+```
+
+Insert route:
+
+```tsx
+<Route path="corporate/:companyId" element={<CorporateCompanyDetailPage />} />
+```
+
+The page must compose existing primitives for invoice dates, bank selection, payment evidence, reconciliation tables, policy rates, and driver multi-selection. This is implemented.
+
+## 7. Replace direct search fields
+
+Files:
+
+- `src/pages/corporate/corporate-page.tsx`
+- `src/pages/corporate/corporate-admin-rides-page.tsx`
+
+Replace this:
+
+```tsx
+<input className="input-corporate" type="text" value={search} onChange={...} />
+```
+
+With this:
+
+```tsx
+<TextInputField label="Search" value={search} onChange={setSearch} />
+```
+
+This is implemented.
+
+## 8. Replace page-local checkboxes and hidden uploads
+
+Files:
+
+- `src/components/form-controls.tsx`
+- `src/pages/corporate/corporate-admin-controls-page.tsx`
+- `src/pages/corporate/corporate-admin-employees-page.tsx`
+- `src/pages/corporate/corporate-page.tsx`
+- `src/pages/corporate/corporate-company-detail-page.tsx`
+
+Replace this:
+
+```tsx
+<label><input type="checkbox" checked={checked} onChange={...} />Active</label>
+```
+
+With this:
+
+```tsx
+<CheckboxField label="Active" checked={checked} onChange={setChecked} />
+```
+
+Replace this:
+
+```tsx
+<input ref={uploadRef} type="file" className="hidden" onChange={...} />
+```
+
+With this:
+
+```tsx
+<HiddenFileInput ref={uploadRef} accept=".csv,.xlsx" onFile={uploadFile} />
+```
+
+Both shared primitives are implemented and exported from `src/components/index.ts`.
+
+## 9. Use one MWK formatter
 
 File: `src/pages/corporate/corporate-admin-controls-page.tsx`
 
 Replace this:
 
 ```tsx
-<TextField label="Period start" type="date" value={budget.periodStart} onChange={...} />
+const money = new Intl.NumberFormat('en-MW', { style: 'currency', currency: 'MWK' });
 ```
 
 With this:
 
 ```tsx
-<DateInputField label="Period start" type="date" value={budget.periodStart} onChange={...} />
+formatMoney(value, 'MWK')
 ```
 
-Apply the same replacement to Period end, Earliest pickup, and Latest pickup. This is implemented.
+Apply the shared formatter throughout corporate finance, invoices, balances, budgets, and payments. This is implemented; no USD or dollar formatting remains in the corporate scope.
 
-File: `src/pages/corporate/corporate-admin-workforce-page.tsx`
-
-Replace this:
-
-```tsx
-<label>
-  Link expires
-  <input className="input-corporate" type="datetime-local" ... />
-</label>
-```
-
-With this:
-
-```tsx
-<DateInputField label="Link expires" type="datetime-local" ... />
-```
-
-Apply the same replacement to Service time. This is implemented.
-
-## 1A. Basic corporate form fields
+## 10. Keep the document pair explicit
 
 Files:
 
-- `src/pages/corporate/corporate-admin-controls-page.tsx`
-- `src/pages/corporate/corporate-admin-employees-page.tsx`
-- `src/pages/corporate/corporate-admin-workforce-page.tsx`
-- `src/pages/corporate/corporate-page.tsx`
+- corporate finance page
+- operations company detail page
 
-Replace this:
+Do not replace the two downloads with one ambiguous “Documents” action. Keep:
 
 ```tsx
-<label>
-  First name
-  <input className="input-corporate" value={value} onChange={...} />
-</label>
+Invoice PDF
+Digital logbook
 ```
 
-With this:
-
-```tsx
-<TextInputField label="First name" value={value} onChange={setValue} />
-```
-
-Use `NumberInputField` for numeric values and `TextAreaField` for multiline values. These shared primitives were added in `src/components/form-controls.tsx`, exported through `src/components/index.ts`, and are implemented across the audited corporate forms.
-
-## 2. Workforce navigation
-
-File: `src/pages/corporate/corporate-admin-workforce-page.tsx`
-
-Replace this:
-
-```tsx
-<div className="flex gap-2">
-  {tabs.map((item) => <button className={activeClasses}>...</button>)}
-</div>
-```
-
-With this:
-
-```tsx
-<ScrollableTabNav
-  items={workforceTabs}
-  activeValue={tab}
-  onChange={setTab}
-  ariaLabel="Workforce travel sections"
-/>
-```
-
-This is implemented and centralizes overflow, active state, and tab accessibility.
-
-## 3. Corporate editor modal
-
-File: `src/pages/corporate/corporate-admin-employees-page.tsx`
-
-Replace this:
-
-```tsx
-return <div className="fixed inset-0 z-[1400] ... backdrop-blur-xs">...</div>;
-```
-
-With this:
-
-```tsx
-return createPortal(
-  <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-    <form className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4">
-      ...
-    </form>
-  </div>,
-  document.body,
-);
-```
-
-This is implemented. Preserve click propagation on the form so backdrop clicks close without swallowing interactions.
-
-## 4. Operations corporate modals
-
-Files:
-
-- `src/pages/corporate/corporate-page.tsx`
-- `src/pages/corporate/corporate-admin-drivers-page.tsx`
-- `src/pages/corporate/corporate-admin-employees-page.tsx`
-
-Replace this:
-
-```tsx
-<div className="... rounded-xl bg-white p-4 shadow-2xl">...</div>
-```
-
-With this:
-
-```tsx
-<div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4">
-  ...
-</div>
-```
-
-Apply it to create/edit company, company detail, and employee XLSX upload portals. This is implemented.
-
-Delete the obsolete commented metric/filter JSX in the same page. The live shared-component implementation is now the only source of truth.
-
-## 5. Shared surface primitives
-
-Files:
-
-- `src/pages/corporate/corporate-admin-controls-page.tsx`
-- `src/pages/corporate/corporate-admin-finance-page.tsx`
-
-Replace this:
-
-```tsx
-<section className="rounded-2xl border border-border bg-card p-5 shadow-sm">...</section>
-```
-
-With this:
-
-```tsx
-<DataCard>...</DataCard>
-```
-
-This is implemented for Travel policy, Cost centres, Budget controls, Pending approvals, Invoices, Sustainability, and Anomaly review.
-
-Replace this:
-
-```tsx
-function Metric({ label, value }) {
-  return <div className="rounded-2xl ...">...</div>;
-}
-```
-
-With this:
-
-```tsx
-<MetricCard label={label} value={value} />
-```
-
-This is implemented throughout Corporate Finance.
-
-## 6. Status presentation
-
-File: `src/pages/corporate/corporate-page.tsx`
-
-Replace this:
-
-```tsx
-<span className={isActive ? 'bg-green-100 ...' : 'bg-red-100 ...'}>
-  {isActive ? 'Active' : 'Inactive'}
-</span>
-```
-
-With this:
-
-```tsx
-<StatusPill status={isActive ? 'active' : 'inactive'} />
-```
-
-Insert this for linked state where the visible copy differs from the status key:
-
-```tsx
-<StatusPill status={isLinked ? 'linked' : 'unlinked'}>
-  {isLinked ? 'Linked' : 'Not Linked'}
-</StatusPill>
-```
-
-Apply the same replacement to driver online/offline, employee linked/eligibility, and CSV import-result states. All mobile, table, and import-history instances are implemented.
-
-## 7. Bulk SMS recipient interaction
-
-File: `src/components/send-driver-update-sms-dialog.tsx`
-
-Replace this:
-
-```tsx
-<input aria-label="Driver Phone Number" value={phoneNumber} ... />
-```
-
-With this when multiple drivers are selected:
-
-```tsx
-<button type="button" aria-haspopup="dialog" onClick={() => setRecipientPickerOpen(true)}>
-  Selected {selectedDriverIds.size} Phone Numbers
-</button>
-```
-
-Insert this at `document.body`:
-
-```tsx
-{recipientPickerOpen
-  ? createPortal(<RecipientPicker drivers={driverOptions} selectedIds={selectedDriverIds} ... />, document.body)
-  : null}
-```
-
-This is implemented. Keep phone resolution and first-name personalization on the server; the browser submits driver IDs, never an authoritative phone list.
-
-Insert this in the Drivers page selection state so recipients selected on previous pages are not discarded:
-
-```tsx
-const [selectedDriversById, setSelectedDriversById] = useState<Map<string, DriverSummary>>(new Map());
-setBulkSmsDrivers([...selectedDriversById.values()]);
-```
-
-This is implemented; the picker receives the retained selected records plus the currently displayed driver options.
-
-## 8. Marketing image reversibility
-
-File: `src/pages/services/marketing-showcases-page.tsx`
-
-Insert this immediately beside the selected local file state:
-
-```tsx
-<button
-  type="button"
-  className="btn-secondary"
-  onClick={() => {
-    setImage(null);
-    if (imageInputRef.current) imageInputRef.current.value = '';
-  }}
->
-  Clear selected image
-</button>
-```
-
-This is implemented. Keep the separate saved-image removal checkbox because it represents persisted server state, while this button only clears the current unsaved file.
-
-## 9. Corporate grant-admin verification
-
-Files:
-
-- `src/pages/user-centre/grant-admin-page.tsx`
-- backend `services/api/Controllers/Admin/AdminAccessController.cs`
-- backend `services/api/Services/Admin/AdminService.cs`
-
-Replace this:
-
-```tsx
-await grantAdminAccess(form);
-```
-
-With this for a corporate grantor:
-
-```tsx
-const challenge = await requestGrantAdminOtp(form);
-setPendingGrant(form);
-setOtpChallenge(challenge);
-```
-
-Then insert OTP confirmation before calling `grantAdminAccess({ ...pendingGrant, otpCode })`. This is implemented. The backend validates the OTP against the authenticated grantor’s email and company scope, and corporate invitations use `https://corporate.ecoridemw.com/login`.
-
-## 10. Page-domain architecture
-
-File: `src/app.tsx`
-
-Replace this:
-
-```tsx
-import CorporateAdminRidesPage from './pages/corporate-admin-rides-page';
-```
-
-With this:
-
-```tsx
-import CorporateAdminRidesPage from './pages/corporate/corporate-admin-rides-page';
-```
-
-Apply the same domain routing to every page import and move the page sources into `corporate/`, `rides/`, `user-centre/`, `settings/`, `finances/`, `services/`, or `root/`. This is implemented, including page-relative imports and the calendar stylesheet.
+The invoice is the financial obligation. The landscape logbook is the ride-level evidence. This is implemented.
 
 ## Forward rule
 
-Before adding a corporate control, search `src/components/index.ts`. Use `TextInputField`, `NumberInputField`, or `TextAreaField` for basic entry; `DataSelector` or `SelectorMenu` for dropdown behavior; `DateInputField` or `SplitDateTimeField` for temporal values; `ScrollableTabNav` for tabs; `DataCard`/`MetricCard` for surfaces; `StatusPill` for state; and the standard body portal shell for dialogs. Use a direct `input-corporate` control only for specialized compositions such as icon searches, checkboxes, or file uploads where no more specific primitive exists.
+Before adding a corporate UX control, search `src/components/index.ts`. Page code must use shared field, date, selector, checkbox, file, surface, table, status, and period primitives. Before adding a corporate report query, use `useCorporateReportingPeriod`. Before exposing a company financial or dispatch operation, scope it by authenticated company on corporate routes and by explicit company id on administrator routes.

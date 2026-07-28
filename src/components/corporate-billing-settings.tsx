@@ -49,8 +49,10 @@ export function CorporateBillingSettings() {
     mutationFn: () => saveEcorideBankAccount(bankForm),
     onSuccess: () => { setBankForm(emptyBank()); void queryClient.invalidateQueries({ queryKey: ['ecorideBankAccounts'] }); },
   });
+  const settingsError = policyMutation.error ?? bankMutation.error ?? policyQuery.error ?? banks.error;
 
   return <div className="grid gap-4 xl:grid-cols-2">
+    {settingsError ? <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 xl:col-span-2">{settingsError.message || 'Corporate billing settings could not be updated.'}</p> : null}
     <DataCard>
       <div><h2 className="text-sm font-semibold">Per-company travel and invoice policy</h2><p className="mt-1 text-xs text-muted-foreground">The company rate overrides pricing; leave it blank to use the active Ecoride Luxury per-kilometre rate.</p></div>
       <DataSelector label="Corporate company" value={companyId} onChange={setCompanyId} options={(companies.data ?? []).map((company) => ({ value: company.id, label: `${company.companyName} · ${company.companyCode}` }))} />
