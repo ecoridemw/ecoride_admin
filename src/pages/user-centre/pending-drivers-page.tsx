@@ -1,3 +1,4 @@
+import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -930,7 +931,7 @@ export default function PendingDriversPage() {
             className="w-full md:flex-1"
           >
             <div className="relative w-full">
-              <input
+              <InputControl
                 type="text"
                 placeholder="Search by name, email, phone, document, or license..."
                 value={searchTerm}
@@ -1023,7 +1024,7 @@ export default function PendingDriversPage() {
               {canApproveDriverRequests && reviewStatus === 'pending' && filteredDrivers.length > 0 && (
                 <div className="mb-3 flex items-center gap-3">
                   <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                    <input
+                    <InputControl
                       type="checkbox"
                       className="h-4 w-4 rounded border-gray-300"
                       checked={filteredDrivers.length > 0 && filteredDrivers.every((driver) => selectedDriverIds.has(driver.id))}
@@ -1104,7 +1105,7 @@ export default function PendingDriversPage() {
                 <div key={driver.id} className={`card ${selectedDriverIds.has(driver.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   <div className="flex items-center gap-3">
                     {canApproveDriverRequests && reviewStatus === 'pending' && (
-                      <input
+                      <InputControl
                         type="checkbox"
                         className="h-4 w-4 shrink-0 rounded border-gray-300"
                         checked={selectedDriverIds.has(driver.id)}
@@ -1255,7 +1256,7 @@ export default function PendingDriversPage() {
                       <p className="mb-3 text-xs text-red-600">
                         Please provide a reason for rejecting this registration. This will be sent to the driver.
                       </p>
-                      <textarea
+                      <TextAreaControl
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
                         className="input mb-3 h-24 w-full resize-none"
@@ -1289,7 +1290,7 @@ export default function PendingDriversPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                         {canApproveDriverRequests && reviewStatus === 'pending' && (
-                          <input
+                          <InputControl
                             type="checkbox"
                             className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300"
                             checked={selectedDriverIds.has(driver.id)}
@@ -1431,7 +1432,7 @@ export default function PendingDriversPage() {
                       <p className="mb-3 text-xs text-red-600">
                         Please provide a reason for rejecting this registration. This will be sent to the driver.
                       </p>
-                      <textarea
+                      <TextAreaControl
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
                         className="input mb-3 h-24 w-full resize-none"
@@ -1504,7 +1505,7 @@ export default function PendingDriversPage() {
               {canApproveDocumentRequests && filteredDocuments.length > 0 && (
                 <div className="mb-3 flex items-center gap-3">
                   <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                    <input
+                    <InputControl
                       type="checkbox"
                       className="h-4 w-4 rounded border-gray-300"
                       checked={filteredDocuments.length > 0 && filteredDocuments.every((doc) => selectedDocumentIds.has(doc.id))}
@@ -1561,7 +1562,7 @@ export default function PendingDriversPage() {
                 <div key={doc.id} className={`card flex flex-col hover:scale-[1.04] transition-transform ${selectedDocumentIds.has(doc.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   {canApproveDocumentRequests && (
                     <div className="mb-2 flex justify-start">
-                      <input
+                      <InputControl
                         type="checkbox"
                         className="h-4 w-4 rounded border-gray-300"
                         checked={selectedDocumentIds.has(doc.id)}
@@ -1681,7 +1682,7 @@ export default function PendingDriversPage() {
                         {rejectingDocId === doc.id && (
                           <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
                             <p className="text-xs text-red-600 mb-2">Provide a reason for rejection:</p>
-                            <textarea
+                            <TextAreaControl
                               value={docRejectReason}
                               onChange={(e) => setDocRejectReason(e.target.value)}
                               className="input w-full h-20 resize-none text-xs mb-2"
@@ -1761,7 +1762,7 @@ export default function PendingDriversPage() {
             {canReviewCorporate && reviewStatus === 'pending' && filteredCorporateRequests.length > 0 && (
               <div className="mb-3 flex items-center gap-3">
                 <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                  <input
+                  <InputControl
                     type="checkbox"
                     className="h-4 w-4 rounded border-gray-300"
                     checked={filteredCorporateRequests.length > 0 && filteredCorporateRequests.every((request) => selectedCorporateIds.has(request.id))}
@@ -1818,7 +1819,7 @@ export default function PendingDriversPage() {
                 <div key={request.id} className={`card ${selectedCorporateIds.has(request.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   {canReviewCorporate && reviewStatus === 'pending' && (
                     <div className="mb-2 flex justify-start">
-                      <input
+                      <InputControl
                         type="checkbox"
                         className="h-4 w-4 rounded border-gray-300"
                         checked={selectedCorporateIds.has(request.id)}
@@ -1943,7 +1944,7 @@ export default function PendingDriversPage() {
                       <p className="mb-3 text-xs text-red-600">
                         Provide a reason. The driver must wait 7 days before resubmitting after rejection.
                       </p>
-                      <textarea
+                      <TextAreaControl
                         value={corporateRejectReason}
                         onChange={(e) => setCorporateRejectReason(e.target.value)}
                         className="input mb-3 h-24 w-full resize-none"
@@ -1977,7 +1978,7 @@ export default function PendingDriversPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         {canReviewCorporate && reviewStatus === 'pending' && (
-                          <input
+                          <InputControl
                             type="checkbox"
                             className="h-4 w-4 rounded border-gray-300"
                             checked={selectedCorporateIds.has(request.id)}
@@ -2096,7 +2097,7 @@ export default function PendingDriversPage() {
                       <p className="mb-3 text-xs text-red-600">
                         Provide a reason. The driver must wait 7 days before resubmitting after rejection.
                       </p>
-                      <textarea
+                      <TextAreaControl
                         value={corporateRejectReason}
                         onChange={(e) => setCorporateRejectReason(e.target.value)}
                         className="input mb-3 h-24 w-full resize-none"
@@ -2167,7 +2168,7 @@ export default function PendingDriversPage() {
               {canApproveVehicleRequests && reviewStatus === 'pending' && filteredVehicleRequests.length > 0 && (
                 <div className="mb-3 flex items-center gap-3">
                   <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                    <input
+                    <InputControl
                       type="checkbox"
                       className="h-4 w-4 rounded border-gray-300"
                       checked={filteredVehicleRequests.length > 0 && filteredVehicleRequests.every((request) => selectedVehicleRequestIds.has(request.id))}
@@ -2226,7 +2227,7 @@ export default function PendingDriversPage() {
                     <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                       <div className="flex flex-1 items-start gap-3">
                         {reviewStatus === 'pending' && canApproveVehicleRequests && (
-                          <input
+                          <InputControl
                             type="checkbox"
                             checked={selectedVehicleRequestIds.has(request.id)}
                             onChange={() => toggleVehicleRequestSelection(request.id)}
@@ -2489,7 +2490,7 @@ export default function PendingDriversPage() {
               Reject {selectedDriverIds.size} Driver{selectedDriverIds.size !== 1 ? 's' : ''}
             </h3>
             <p className="mb-3 text-xs text-gray-500">This rejection reason will be sent to all selected drivers.</p>
-            <textarea
+            <TextAreaControl
               value={batchRejectReason}
               onChange={e => setBatchRejectReason(e.target.value)}
               className="input mb-3 h-24 w-full resize-none"
@@ -2523,7 +2524,7 @@ export default function PendingDriversPage() {
               Reject {selectedDocumentIds.size} Document{selectedDocumentIds.size !== 1 ? 's' : ''}
             </h3>
             <p className="mb-3 text-xs text-gray-500">This rejection reason will be sent to all selected documents.</p>
-            <textarea
+            <TextAreaControl
               value={batchDocRejectReason}
               onChange={(e) => setBatchDocRejectReason(e.target.value)}
               className="input mb-3 h-24 w-full resize-none"
@@ -2561,7 +2562,7 @@ export default function PendingDriversPage() {
               Reject {selectedCorporateIds.size} Request{selectedCorporateIds.size !== 1 ? 's' : ''}
             </h3>
             <p className="mb-3 text-xs text-gray-500">This rejection reason will be sent to all selected corporate requests.</p>
-            <textarea
+            <TextAreaControl
               value={batchCorporateRejectReason}
               onChange={(e) => setBatchCorporateRejectReason(e.target.value)}
               className="input mb-3 h-24 w-full resize-none"
@@ -2601,7 +2602,7 @@ export default function PendingDriversPage() {
             <p className="mb-3 text-xs text-gray-500">
               This reason will be sent by SMS to each selected driver.
             </p>
-            <textarea
+            <TextAreaControl
               value={batchVehicleRejectionReason}
               onChange={(e) => setBatchVehicleRejectionReason(e.target.value)}
               className="input mb-3 h-24 w-full resize-none"
@@ -2641,7 +2642,7 @@ export default function PendingDriversPage() {
             <p className="mb-3 text-xs text-gray-500">
               Please provide a reason for rejecting this {selectedVehicleRequest.requestType} request.
             </p>
-            <textarea
+            <TextAreaControl
               value={vehicleRejectionReason}
               onChange={(e) => setVehicleRejectionReason(e.target.value)}
               className="input mb-3 h-24 w-full resize-none"

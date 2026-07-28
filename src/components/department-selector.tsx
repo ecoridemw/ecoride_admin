@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { SelectorMenu, type SelectorMenuOption } from './selector-menu';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import { InputControl } from './form-controls';
 
 export function DepartmentSelector({
   value,
@@ -80,7 +81,7 @@ export function DepartmentSelector({
 
       {isCustomMode ? (
         <div className="flex items-center gap-1.5">
-          <input
+          <InputControl
             type="text"
             className="input-corporate w-full text-sm"
             placeholder="Type department name..."

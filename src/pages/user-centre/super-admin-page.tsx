@@ -1,3 +1,4 @@
+import { InputControl } from '../../components/form-controls';
 import { useState, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
@@ -269,7 +270,7 @@ export default function SuperAdminPage() {
         <div className="flex flex-col md:flex-row gap-2 w-full">
           <form onSubmit={handleSearch} className="w-full md:w-3/4 lg:w-3/4">
             <div className="relative w-full">
-              <input
+              <InputControl
                 type="text"
                 placeholder="Search by name, email, or phone..."
                 value={searchInput}
@@ -601,7 +602,7 @@ function PrivilegeCheckbox({
 }) {
   return (
     <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 text-sm text-gray-800 hover:bg-gray-50">
-      <input
+      <InputControl
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}

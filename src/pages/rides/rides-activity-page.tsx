@@ -1,3 +1,4 @@
+import { InputControl } from '../../components/form-controls';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -11,6 +12,7 @@ import {
   DataCard,
   DataCardHeader,
   DataPagination,
+  DateInputField,
   MetricCard,
   MetricsGrid,
   PageHeader,
@@ -340,7 +342,7 @@ export default function RidesActivityPage() {
 
             <div className="relative">
               {/* <SearchOutlinedIcon sx={{ fontSize: 16 }} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /> */}
-              <input
+              <InputControl
                 type="text"
                 value={searchTerm}
                 onChange={(event) => {
@@ -355,28 +357,32 @@ export default function RidesActivityPage() {
             <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             </div>
 
-            <input
+            <DateInputField
+              label="From date and time"
               type="datetime-local"
               value={dateRange.start}
-              onChange={(event) => {
-                setDateRange((current) => ({ ...current, start: event.target.value }));
+              onChange={(value) => {
+                setDateRange((current) => ({ ...current, start: value }));
                 setPage(1);
                 setExpandedRideId(null);
               }}
               max={dateRange.end || undefined}
-              className="input-corporate h-9 px-3"
+              labelClassName="sr-only"
+              inputClassName="h-9 px-3"
             />
 
-            <input
+            <DateInputField
+              label="To date and time"
               type="datetime-local"
               value={dateRange.end}
-              onChange={(event) => {
-                setDateRange((current) => ({ ...current, end: event.target.value }));
+              onChange={(value) => {
+                setDateRange((current) => ({ ...current, end: value }));
                 setPage(1);
                 setExpandedRideId(null);
               }}
               min={dateRange.start || undefined}
-              className="input-corporate h-9 px-3"
+              labelClassName="sr-only"
+              inputClassName="h-9 px-3"
             />
 
             <button

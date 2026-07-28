@@ -1,7 +1,8 @@
+import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { PageHeader, TargetedDisbursementDialog, RestrictDriverAccessDialog, SendDriverUpdateSmsDialog } from '../../components';
+import { DateInputField, PageHeader, StandardTable, TargetedDisbursementDialog, RestrictDriverAccessDialog, SendDriverUpdateSmsDialog } from '../../components';
 import { downloadDriverReportPdf, getDriver, getLiveRides, updateDriver, deactivateDriver, activateDriver, addVehicle, deactivateVehicle, approveDriver, rejectDriver, approveDocument, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../../api';
 import { SelectorMenu } from '../../components/selector-menu';
 import type { DriverFinancialPositionCandidate, UpdateDriverRequest, Vehicle, VehicleRequest, VehicleDocument, VehicleDocumentRequest, InsuranceCompany } from '../../types';
@@ -587,7 +588,7 @@ export default function DriverDetailPage() {
               ) : (
                 <>
                   <div className="admin-table-surface overflow-x-auto">
-                    <table className="standard-data-table min-w-full table-fixed text-xs">
+                    <StandardTable className="standard-data-table min-w-full table-fixed text-xs">
                       <thead className="bg-teal-600/85 text-white">
                         <tr>
                           <th className="w-[160px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Rider</th>
@@ -616,7 +617,7 @@ export default function DriverDetailPage() {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </StandardTable>
                   </div>
 
                   {(activityQuery.data.totalPages ?? 1) > 1 && (
@@ -657,7 +658,7 @@ export default function DriverDetailPage() {
             <p className="text-xs text-gray-600 mb-4">
               Please provide a reason for rejecting this driver&apos;s registration. This will be sent to the driver via email.
             </p>
-            <textarea
+            <TextAreaControl
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               className="input w-full h-32 resize-none"
@@ -701,7 +702,7 @@ export default function DriverDetailPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">First Name</label>
-                  <input
+                  <InputControl
                     type="text"
                     value={editForm.firstName || ''}
                     onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })}
@@ -710,7 +711,7 @@ export default function DriverDetailPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">Last Name</label>
-                  <input
+                  <InputControl
                     type="text"
                     value={editForm.lastName || ''}
                     onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })}
@@ -720,7 +721,7 @@ export default function DriverDetailPage() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Email</label>
-                <input
+                <InputControl
                   type="email"
                   value={editForm.email || ''}
                   onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
@@ -729,7 +730,7 @@ export default function DriverDetailPage() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Phone</label>
-                <input
+                <InputControl
                   type="tel"
                   value={editForm.phone || ''}
                   onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
@@ -739,7 +740,7 @@ export default function DriverDetailPage() {
 
               <div>
                 <label className="flex items-center gap-3 p-3 rounded-lg border border-border bg-gray-50">
-                  <input
+                  <InputControl
                     type="checkbox"
                     checked={Boolean(editForm.isCorporateDriver)}
                     onChange={(e) => setEditForm({ ...editForm, isCorporateDriver: e.target.checked })}
@@ -953,22 +954,19 @@ export default function DriverDetailPage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">License Number</label>
-                <input
+                <InputControl
                   type="text"
                   value={editForm.licenseNumber || ''}
                   onChange={(e) => setEditForm({ ...editForm, licenseNumber: e.target.value })}
                   className="input"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">License Expiry</label>
-                <input
-                  type="date"
+              <DateInputField
+                  label="License Expiry"
                   value={editForm.licenseExpiry || ''}
-                  onChange={(e) => setEditForm({ ...editForm, licenseExpiry: e.target.value })}
-                  className="input"
-                />
-              </div>
+                  onChange={(value) => setEditForm({ ...editForm, licenseExpiry: value })}
+                  inputClassName="input"
+              />
             </div>
           ) : (
             <dl className="space-y-3">
@@ -1313,7 +1311,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
           // Inline reject form
           <div className="p-2 bg-red-50 border border-red-200 rounded-lg space-y-2">
             <p className="text-xs text-red-600 font-medium">Rejection reason:</p>
-            <textarea
+            <TextAreaControl
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               className="w-full text-xs border border-red-200 rounded p-2 resize-none h-16 focus:outline-none focus:ring-1 focus:ring-red-400"
@@ -2063,7 +2061,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
 
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Year *</label>
-                <input
+                <InputControl
                   type="number"
                   required
                   value={form.year}
@@ -2092,7 +2090,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
 
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">License Plate *</label>
-                <input
+                <InputControl
                   type="text"
                   required
                   value={form.licensePlate}
@@ -2162,7 +2160,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                 <p className="text-xs text-gray-500">Certificate of Fitness & Insurance Badge</p>
               </div>
               <label className="flex items-center gap-2 cursor-pointer">
-                <input
+                <InputControl
                   type="checkbox"
                   checked={includeComplianceDocs}
                   onChange={(e) => setIncludeComplianceDocs(e.target.checked)}
@@ -2184,7 +2182,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">COF Number</label>
-                      <input
+                      <InputControl
                         type="text"
                         value={cofData.cofNumber || ''}
                         onChange={(e) => setCofData((current) => ({ ...current, cofNumber: toUpperCase(e.target.value) }))}
@@ -2192,19 +2190,16 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                         placeholder="COF-123456"
                       />
                     </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">COF Expiry Date</label>
-                      <input
-                        type="date"
+                    <DateInputField
+                        label="COF Expiry Date"
                         value={cofData.cofExpiryDate || ''}
-                        onChange={(e) => setCofData((current) => ({ ...current, cofExpiryDate: e.target.value }))}
-                        className="input"
+                        onChange={(value) => setCofData((current) => ({ ...current, cofExpiryDate: value }))}
+                        inputClassName="input"
                         min={new Date().toISOString().split('T')[0]}
-                      />
-                    </div>
+                    />
                     <div className="md:col-span-2">
                       <label className="block text-xs font-medium text-gray-700 mb-1">COF File (Image or PDF)</label>
-                      <input
+                      <InputControl
                         ref={cofInputRef}
                         type="file"
                         accept="image/*,application/pdf"
@@ -2234,7 +2229,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">Insurance Number</label>
-                      <input
+                      <InputControl
                         type="text"
                         value={insuranceData.insuranceNumber || ''}
                         onChange={(e) => setInsuranceData((current) => ({ ...current, insuranceNumber: toUpperCase(e.target.value) }))}
@@ -2257,19 +2252,16 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                         wrapperClassName="w-full"
                       />
                     </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Insurance Expiry Date</label>
-                      <input
-                        type="date"
+                    <DateInputField
+                        label="Insurance Expiry Date"
                         value={insuranceData.insuranceExpiryDate || ''}
-                        onChange={(e) => setInsuranceData((current) => ({ ...current, insuranceExpiryDate: e.target.value }))}
-                        className="input"
+                        onChange={(value) => setInsuranceData((current) => ({ ...current, insuranceExpiryDate: value }))}
+                        inputClassName="input"
                         min={new Date().toISOString().split('T')[0]}
-                      />
-                    </div>
+                    />
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">Insurance File (Image or PDF)</label>
-                      <input
+                      <InputControl
                         ref={insuranceInputRef}
                         type="file"
                         accept="image/*,application/pdf"

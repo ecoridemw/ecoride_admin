@@ -8,6 +8,7 @@ import {
   getAppDownloadUrlForPlatform,
   formatAppVersion,
 } from '../utils/version-utils';
+import { InputControl, TextAreaControl } from './form-controls';
 
 export type DriverSmsTarget = {
   id: string;
@@ -167,7 +168,7 @@ export function SendDriverUpdateSmsDialog({
           {/* Target version input */}
           <div>
             <label className="block text-xs font-medium text-foreground mb-1">Target Version Reference</label>
-            <input
+            <InputControl
               type="text"
               value={targetVersion}
               onChange={(e) => handleResetTemplate(e.target.value)}
@@ -201,7 +202,7 @@ export function SendDriverUpdateSmsDialog({
           {/* Message Text */}
           <div>
             <label className="block text-xs font-medium text-foreground mb-1">SMS Message Body</label>
-            <textarea
+            <TextAreaControl
               value={smsText}
               onChange={(e) => setSmsText(e.target.value)}
               rows={4}
@@ -289,7 +290,7 @@ export function SendDriverUpdateSmsDialog({
                     key={driver.id}
                     className={`flex items-center gap-3 rounded-xl border border-border p-3 ${hasPhone ? 'cursor-pointer hover:bg-muted/40' : 'cursor-not-allowed opacity-60'}`}
                   >
-                    <input
+                    <InputControl
                       type="checkbox"
                       className="h-4 w-4 rounded border-border text-primary"
                       checked={selectedDriverIds.has(driver.id)}

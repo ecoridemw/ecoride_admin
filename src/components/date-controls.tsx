@@ -1,4 +1,5 @@
 import type { InputHTMLAttributes } from 'react';
+import { InputControl } from './form-controls';
 
 function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -34,7 +35,7 @@ export function DateInputField({
   return (
     <label htmlFor={id} className={joinClasses('block min-w-0', containerClassName)}>
       <span className={joinClasses('mb-1 block text-xs font-medium text-gray-700', labelClassName)}>{label}</span>
-      <input
+      <InputControl
         {...inputProps}
         id={id}
         type={type}
@@ -84,7 +85,7 @@ export function SplitDateTimeField({
         {label}
       </label>
       <div className="grid !text-xs min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-        <input
+        <InputControl
           {...dateInputProps}
           id={dateId}
           type="date"
@@ -92,7 +93,7 @@ export function SplitDateTimeField({
           onChange={(event) => onDateChange(event.target.value)}
           className={joinClasses('input-corporate !text-xs min-w-0 max-w-full', dateInputClassName)}
         />
-        <input
+        <InputControl
           {...timeInputProps}
           id={timeId}
           type="time"

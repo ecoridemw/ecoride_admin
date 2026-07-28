@@ -1,3 +1,4 @@
+import { InputControl } from '../../components/form-controls';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -117,7 +118,7 @@ export default function AllTransactionsPage() {
         {/* Search, Filter, and Sort Controls */}
         <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <form onSubmit={(e) => e.preventDefault()} className="relative flex-1">
-            <input
+            <InputControl
               type="text"
               placeholder="Search by customer, intent, phone, provider, reference..."
               value={searchQuery}

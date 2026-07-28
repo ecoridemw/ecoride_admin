@@ -1,3 +1,4 @@
+import { InputControl } from '../../components/form-controls';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -676,7 +677,7 @@ export default function CalendarPage() {
               <div className="flex w-full flex-col gap-3 xl:w-auto xl:flex-row xl:items-center justify-end">
                 <div className="relative min-w-0 xl:w-[320px]">
                   <EcorideSearchIcon sx={{ fontSize: 16 }} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-white/40" />
-                  <input
+                  <InputControl
                     type="search"
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}

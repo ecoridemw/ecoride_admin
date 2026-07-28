@@ -1,3 +1,4 @@
+import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import type React from 'react';
 import { createPortal } from 'react-dom';
@@ -15,6 +16,7 @@ import {
 import {
   DataCard,
   DataCardHeader,
+  DateInputField,
   MetricCard,
   MetricsGrid,
   PageHeader,
@@ -380,7 +382,7 @@ export default function MarketingShowcasesPage() {
   ) => (
     <label className={labelClass}>
       <span>{label}</span>
-      <input
+      <InputControl
         className={inputClass}
         {...inputOptions}
         value={(form[key] as string | number | undefined) ?? ''}
@@ -428,7 +430,7 @@ export default function MarketingShowcasesPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_200px_200px] lg:items-end">
               {/* Search Bar */}
               <div className="relative w-full">
-                <input
+                <InputControl
                   type="text"
                   placeholder="Search showcase copy or badges..."
                   value={search}
@@ -733,7 +735,7 @@ export default function MarketingShowcasesPage() {
 
                       <label className={labelClass}>
                         <span>Hero Copy (Max 120) *</span>
-                        <textarea
+                        <TextAreaControl
                           className={inputClass}
                           maxLength={120}
                           required
@@ -746,7 +748,7 @@ export default function MarketingShowcasesPage() {
 
                       <label className={labelClass}>
                         <span>Supporting Copy (Max 240) *</span>
-                        <textarea
+                        <TextAreaControl
                           className={inputClass}
                           maxLength={240}
                           required
@@ -907,7 +909,7 @@ export default function MarketingShowcasesPage() {
                           </legend>
                           {companies.map((company) => (
                             <label key={company.id} className="flex items-center gap-2 text-xs cursor-pointer">
-                              <input
+                              <InputControl
                                 type="checkbox"
                                 className="rounded border-border text-primary focus:ring-primary/30"
                                 checked={form.audienceCompanyIds.includes(company.id)}
@@ -955,34 +957,30 @@ export default function MarketingShowcasesPage() {
                         5. Schedule & Tap Action
                       </h3>
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <label className={labelClass}>
-                          <span>Starts At</span>
-                          <input
-                            className={inputClass}
+                        <DateInputField
+                            label="Starts At"
+                            inputClassName={inputClass}
                             type="datetime-local"
                             value={form.startsAt?.slice(0, 16) ?? ''}
-                            onChange={(event) =>
+                            onChange={(value) =>
                               setForm({
                                 ...form,
-                                startsAt: event.target.value ? new Date(event.target.value).toISOString() : undefined,
+                                startsAt: value ? new Date(value).toISOString() : undefined,
                               })
                             }
-                          />
-                        </label>
-                        <label className={labelClass}>
-                          <span>Ends At</span>
-                          <input
-                            className={inputClass}
+                        />
+                        <DateInputField
+                            label="Ends At"
+                            inputClassName={inputClass}
                             type="datetime-local"
                             value={form.endsAt?.slice(0, 16) ?? ''}
-                            onChange={(event) =>
+                            onChange={(value) =>
                               setForm({
                                 ...form,
-                                endsAt: event.target.value ? new Date(event.target.value).toISOString() : undefined,
+                                endsAt: value ? new Date(value).toISOString() : undefined,
                               })
                             }
-                          />
-                        </label>
+                        />
                       </div>
 
                       <div className="grid gap-3 sm:grid-cols-2">
@@ -1038,7 +1036,7 @@ export default function MarketingShowcasesPage() {
                         ) : form.action?.type === 'externalUrl' ? (
                           <label className={labelClass}>
                             <span>External HTTPS URL</span>
-                            <input
+                            <InputControl
                               className={inputClass}
                               type="url"
                               pattern="https://.*"
@@ -1060,7 +1058,7 @@ export default function MarketingShowcasesPage() {
                       </h3>
                       <label className={labelClass}>
                         <span>Marketing Image</span>
-                        <input
+                        <InputControl
                           ref={imageInputRef}
                           className={inputClass}
                           type="file"
@@ -1093,7 +1091,7 @@ export default function MarketingShowcasesPage() {
 
                       {editing !== 'new' && editing.imageUrl && (
                         <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-foreground">
-                          <input
+                          <InputControl
                             type="checkbox"
                             className="rounded border-border text-primary focus:ring-primary/30"
                             checked={removeImage}
@@ -1104,7 +1102,7 @@ export default function MarketingShowcasesPage() {
                       )}
 
                       <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-foreground pt-1">
-                        <input
+                        <InputControl
                           type="checkbox"
                           className="rounded border-border text-primary focus:ring-primary/30"
                           checked={form.isActive}

@@ -5,6 +5,7 @@ export interface SelectorMenuOption {
   label: string;
   description?: string;
   colorSwatch?: string;
+  disabled?: boolean;
 }
 
 type SelectorMenuVariant = 'form' | 'compact';
@@ -29,6 +30,7 @@ export function SelectorMenu({
   buttonClassName,
   menuClassName,
   optionClassName,
+  ariaLabel,
 }: {
   menuRef: RefObject<HTMLDivElement>;
   isOpen: boolean;
@@ -45,21 +47,30 @@ export function SelectorMenu({
   buttonClassName?: string;
   menuClassName?: string;
   optionClassName?: string;
+  ariaLabel?: string;
 }) {
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const isCompact = variant === 'compact';
 
-  const focusOption = (index: number) => {
-    window.requestAnimationFrame(() => optionRefs.current[index]?.focus());
+  const focusOption = (index: number, direction: 1 | -1 = 1) => {
+    if (options.length === 0) return;
+    let candidate = (index + options.length) % options.length;
+    for (let attempt = 0; attempt < options.length; attempt += 1) {
+      if (!options[candidate]?.disabled) {
+        window.requestAnimationFrame(() => optionRefs.current[candidate]?.focus());
+        return;
+      }
+      candidate = (candidate + direction + options.length) % options.length;
+    }
   };
 
   const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (!['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) return;
     event.preventDefault();
     if (!isOpen) onToggle();
-    focusOption(event.key === 'ArrowUp' ? options.length - 1 : 0);
+    focusOption(event.key === 'ArrowUp' ? options.length - 1 : 0, event.key === 'ArrowUp' ? -1 : 1);
   };
 
   const handleOptionKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number, value: string) => {
@@ -71,17 +82,17 @@ export function SelectorMenu({
     }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      focusOption((index + 1) % options.length);
+      focusOption(index + 1, 1);
       return;
     }
     if (event.key === 'ArrowUp') {
       event.preventDefault();
-      focusOption((index - 1 + options.length) % options.length);
+      focusOption(index - 1, -1);
       return;
     }
     if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
-      focusOption(event.key === 'Home' ? 0 : options.length - 1);
+      focusOption(event.key === 'Home' ? 0 : options.length - 1, event.key === 'Home' ? 1 : -1);
       return;
     }
     if (event.key === 'Enter' || event.key === ' ') {
@@ -100,6 +111,7 @@ export function SelectorMenu({
         onKeyDown={handleTriggerKeyDown}
         disabled={disabled}
         aria-haspopup="listbox"
+        aria-label={ariaLabel}
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
         className={joinClasses('selector-trigger', isCompact ? 'selector-trigger-compact' : 'w-full', 'disabled:cursor-not-allowed disabled:opacity-60', buttonClassName)}
@@ -120,13 +132,14 @@ export function SelectorMenu({
       </button>
 
       {isOpen ? (
-        <div id={menuId} className={joinClasses('selector-menu', isCompact ? 'right-0 w-64 max-w-[calc(100vw-2rem)]' : 'w-full', menuClassName)} role="listbox" aria-label={selectedLabel}>
+        <div id={menuId} className={joinClasses('selector-menu', isCompact ? 'right-0 w-64 max-w-[calc(100vw-2rem)]' : 'w-full', menuClassName)} role="listbox" aria-label={ariaLabel ?? selectedLabel}>
           {options.map((option, index) => (
             <button
               key={option.value}
               ref={(element) => { optionRefs.current[index] = element; }}
               type="button"
               onClick={() => {
+                if (option.disabled) return;
                 onSelect(option.value);
                 triggerRef.current?.focus();
               }}
@@ -134,6 +147,8 @@ export function SelectorMenu({
               className={joinClasses('selector-option flex items-center gap-2', optionClassName)}
               role="option"
               aria-selected={option.value === selectedValue}
+              aria-disabled={option.disabled || undefined}
+              disabled={option.disabled}
             >
               {option.colorSwatch ? (
                 <span

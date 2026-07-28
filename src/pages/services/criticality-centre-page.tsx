@@ -1,3 +1,4 @@
+import { InputControl } from '../../components/form-controls';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -13,6 +14,7 @@ import {
 } from '../../api';
 import {
   DataCard,
+  DataSelector,
   PageHeader,
   ScrollableTabNav,
   SelectorMenu,
@@ -229,7 +231,7 @@ export default function CriticalityCentrePage() {
       {/* Search and Filter Controls */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <form onSubmit={(e) => e.preventDefault()} className="relative flex-1">
-          <input
+          <InputControl
             type="text"
             placeholder="Search by CR#, customer name, email, phone, category, summary..."
             value={searchQuery}
@@ -372,27 +374,20 @@ export default function CriticalityCentrePage() {
 
             {canAct && detail.data.paymentId && !detail.data.refundId ? (
               <div className="mt-4 rounded border border-border p-3">
-                <label className="block text-sm font-medium" htmlFor="refund-notification-method">
+                <div className="block text-sm font-medium">
                   Notify rider by
-                </label>
-                <select
-                  id="refund-notification-method"
-                  className="input mt-1 w-full"
+                </div>
+                <DataSelector
+                  ariaLabel="Notify rider by"
+                  className="mt-1 w-full"
                   value={notificationMethod}
-                  onChange={(event) =>
-                    setNotificationMethod(event.target.value as RefundNotificationMethod)
-                  }
-                >
-                  <option value="sms" disabled={!detail.data.phoneVerified}>
-                    SMS{detail.data.phoneVerified ? '' : ' (no verified phone)'}
-                  </option>
-                  <option value="push" disabled={!detail.data.userId}>
-                    Push notification
-                  </option>
-                  <option value="email" disabled={!detail.data.userEmail}>
-                    Email{detail.data.userEmail ? '' : ' (no email address)'}
-                  </option>
-                </select>
+                  onChange={(value) => setNotificationMethod(value as RefundNotificationMethod)}
+                  options={[
+                    { value: 'sms', label: detail.data.phoneVerified ? 'SMS' : 'SMS (no verified phone)', disabled: !detail.data.phoneVerified },
+                    { value: 'push', label: 'Push notification', disabled: !detail.data.userId },
+                    { value: 'email', label: detail.data.userEmail ? 'Email' : 'Email (no email address)', disabled: !detail.data.userEmail },
+                  ]}
+                />
                 <p className="mt-2 text-xs text-muted-foreground">
                   The rider receives a refund confirmation with the amount and a link to their activity.
                 </p>

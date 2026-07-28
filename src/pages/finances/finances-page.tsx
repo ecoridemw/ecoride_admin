@@ -1,3 +1,4 @@
+import { InputControl } from '../../components/form-controls';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -930,7 +931,7 @@ export default function FinancesPage() {
 
             <div className="flex flex-col gap-4 md:flex-row md:items-end">
               <div className="relative w-full md:flex-1">
-                <input
+                <InputControl
                   type="text"
                   placeholder="Search recent transactions..."
                   value={ledgerSearchTerm}
@@ -1222,7 +1223,7 @@ export default function FinancesPage() {
                     <p className="py-6 text-center text-sm text-gray-400">No rides in this period.</p>
                   ) : (
                     <div className="admin-table-surface overflow-x-auto rounded-xl border border-gray-100">
-                      <table className="standard-data-table min-w-full table-fixed text-sm">
+                      <StandardTable className="standard-data-table min-w-full table-fixed text-sm">
                         <thead className="bg-gray-50 text-gray-600">
                           <tr>
                             <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.14em]">Ride</th>
@@ -1303,7 +1304,7 @@ export default function FinancesPage() {
                             </td>
                           </tr>
                         </tfoot>
-                      </table>
+                      </StandardTable>
                     </div>
                   )}
                 </div>

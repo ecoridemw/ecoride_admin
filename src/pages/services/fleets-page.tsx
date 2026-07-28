@@ -1,3 +1,4 @@
+import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -251,7 +252,7 @@ export default function FleetsPage() {
         </button>
 
         <div className="relative w-full md:flex-1">
-          <input
+          <InputControl
             type="text"
             placeholder="Search by fleet, code, owner, email, or phone..."
             value={searchTerm}
@@ -426,7 +427,7 @@ export default function FleetsPage() {
                 <label className="block text-xs font-semibold text-foreground mb-1">
                   Fleet Name *
                 </label>
-                <input
+                <InputControl
                   type="text"
                   value={formData.fleetName}
                   onChange={(e) => setFormData({ ...formData, fleetName: toTitleCase(e.target.value) })}
@@ -440,7 +441,7 @@ export default function FleetsPage() {
                 <label className="block text-xs font-medium text-gray-700 mb-1">
                   Owner Name
                 </label>
-                <input
+                <InputControl
                   type="text"
                   value={formData.ownerName}
                   onChange={(e) => setFormData({ ...formData, ownerName: toTitleCase(e.target.value) })}
@@ -453,7 +454,7 @@ export default function FleetsPage() {
                 <label className="block text-xs font-medium text-gray-700 mb-1">
                   Contact Email
                 </label>
-                <input
+                <InputControl
                   type="email"
                   value={formData.contactEmail}
                   onChange={(e) => setFormData({ ...formData, contactEmail: toLowerCase(e.target.value) })}
@@ -466,7 +467,7 @@ export default function FleetsPage() {
                 <label className="block text-xs font-medium text-gray-700 mb-1">
                   Contact Phone
                 </label>
-                <input
+                <InputControl
                   type="tel"
                   value={formData.contactPhone}
                   onChange={(e) => setFormData({ ...formData, contactPhone: formatPhoneNumber(e.target.value) })}
@@ -479,7 +480,7 @@ export default function FleetsPage() {
                 <label className="block text-xs font-medium text-gray-700 mb-1">
                   Address
                 </label>
-                <textarea
+                <TextAreaControl
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: toTitleCase(e.target.value) })}
                   rows={2}

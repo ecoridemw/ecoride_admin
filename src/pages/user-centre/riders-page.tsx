@@ -1,3 +1,4 @@
+import { InputControl } from '../../components/form-controls';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -198,7 +199,7 @@ export default function RidersPage() {
           <DataCardHeader>
             <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_180px_180px]">
               <div className="relative">
-                <input
+                <InputControl
                   type="text"
                   value={searchInput}
                   onChange={(event) => {
@@ -427,7 +428,7 @@ export default function RidersPage() {
                       <div className="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">No rides found for this rider.</div>
                     ) : (
                       <div className="admin-table-surface overflow-x-auto rounded-md border border-border">
-                        <table className="standard-data-table min-w-full table-fixed text-sm">
+                        <StandardTable className="standard-data-table min-w-full table-fixed text-sm">
                           <thead className="table-head-standard">
                             <tr>
                               <th>Ride</th>
@@ -477,7 +478,7 @@ export default function RidersPage() {
                               </tr>
                             ))}
                           </tbody>
-                        </table>
+                        </StandardTable>
                       </div>
                     )}
                   </div>

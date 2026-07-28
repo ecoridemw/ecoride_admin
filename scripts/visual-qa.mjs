@@ -19,8 +19,9 @@ const settleDelayMs = Number.parseInt(
   10,
 );
 const imageFixturePath = process.env.ECORIDE_QA_IMAGE_PATH?.trim();
+const persistentUserDataDirectory = process.env.ECORIDE_QA_USER_DATA_DIR?.trim();
 
-const portals = [
+const configuredPortals = [
   {
     name: 'operations',
     baseUrl: process.env.ECORIDE_QA_OPERATIONS_URL ?? 'http://localhost:3030',
@@ -50,17 +51,52 @@ const portals = [
     ],
   },
 ];
+const requestedPortalNames = new Set(
+  (process.env.ECORIDE_QA_PORTALS ?? 'operations,corporate')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean),
+);
+const portals = configuredPortals.filter((portal) => requestedPortalNames.has(portal.name));
+const requestedRouteSlugs = new Set(
+  (process.env.ECORIDE_QA_ROUTES ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean),
+);
 
-const viewports = [
+for (const portal of portals) {
+  if (requestedRouteSlugs.size > 0) {
+    portal.routes = portal.routes.filter((route) => requestedRouteSlugs.has(route.slug));
+  }
+}
+
+if (portals.length === 0) {
+  throw new Error('ECORIDE_QA_PORTALS must include operations, corporate, or both.');
+}
+
+const configuredViewports = [
   { name: 'desktop', width: 1440, height: 1000 },
   { name: 'mobile', width: 390, height: 844, isMobile: true, hasTouch: true },
 ];
+const requestedViewportNames = new Set(
+  (process.env.ECORIDE_QA_VIEWPORTS ?? 'desktop,mobile')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean),
+);
+const viewports = configuredViewports.filter((viewport) => requestedViewportNames.has(viewport.name));
+
+if (viewports.length === 0) {
+  throw new Error('ECORIDE_QA_VIEWPORTS must include desktop, mobile, or both.');
+}
 
 const audit = {
   startedAt: new Date().toISOString(),
   completedAt: null,
   screenshots: [],
   browserErrors: [],
+  networkErrors: [],
   skippedStates: [],
 };
 
@@ -83,16 +119,25 @@ async function findButtonByText(page, text) {
 
 async function waitForPortalAuthentication(page, portal) {
   log(`${portal.name}: waiting for login in the opened browser tab`);
-  await page.waitForFunction(
-    (tokenKey) => Boolean(window.localStorage.getItem(tokenKey)),
-    { timeout: authenticationTimeoutMs, polling: 500 },
-    portal.tokenKey,
-  );
-  await page.waitForFunction(
-    () => window.location.pathname !== '/login',
-    { timeout: 60_000, polling: 250 },
-  );
-  log(`${portal.name}: authenticated`);
+  const deadline = Date.now() + authenticationTimeoutMs;
+  while (Date.now() < deadline) {
+    if (page.isClosed()) throw new Error(`${portal.name}: browser tab was closed before authentication completed`);
+    try {
+      const authenticated = await page.evaluate(
+        (tokenKey) => Boolean(window.localStorage.getItem(tokenKey)) && window.location.pathname !== '/login',
+        portal.tokenKey,
+      );
+      if (authenticated) {
+        log(`${portal.name}: authenticated`);
+        return;
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (!/context was destroyed|frame got detached|execution context/i.test(message)) throw error;
+    }
+    await sleep(500);
+  }
+  throw new Error(`${portal.name}: authentication timed out after ${authenticationTimeoutMs} ms`);
 }
 
 async function openRoute(page, portal, pathname) {
@@ -101,6 +146,7 @@ async function openRoute(page, portal, pathname) {
     timeout: 60_000,
   });
   await sleep(settleDelayMs);
+  return page.url();
 }
 
 async function capture(page, portalName, state, viewportName) {
@@ -115,7 +161,11 @@ async function capturePortalRoutes(page, portal) {
   for (const viewport of viewports) {
     await page.setViewport(viewport);
     for (const route of portal.routes) {
-      await openRoute(page, portal, route.pathname);
+      const finalUrl = await openRoute(page, portal, route.pathname);
+      if (new URL(finalUrl).pathname === '/login') {
+        audit.skippedStates.push(`${portal.name} ${route.slug}: session returned to login`);
+        continue;
+      }
       await capture(page, portal.name, route.slug, viewport.name);
     }
   }
@@ -185,7 +235,10 @@ async function captureOperationsInteractions(page, portal) {
 }
 
 await mkdir(outputDirectory, { recursive: true });
-const userDataDirectory = await mkdtemp(path.join(tmpdir(), 'ecoride-visual-qa-'));
+const userDataDirectory = persistentUserDataDirectory
+  ? path.resolve(projectDirectory, persistentUserDataDirectory)
+  : await mkdtemp(path.join(tmpdir(), 'ecoride-visual-qa-'));
+if (persistentUserDataDirectory) await mkdir(userDataDirectory, { recursive: true });
 let browser;
 
 try {
@@ -207,6 +260,26 @@ try {
         audit.browserErrors.push({ portal: portal.name, type: 'console', message: message.text().slice(0, 500) });
       }
     });
+    page.on('requestfailed', (request) => {
+      audit.networkErrors.push({
+        portal: portal.name,
+        type: 'requestfailed',
+        method: request.method(),
+        url: request.url().split('?')[0],
+        message: request.failure()?.errorText ?? 'Request failed',
+      });
+    });
+    page.on('response', (response) => {
+      if (response.status() >= 400) {
+        audit.networkErrors.push({
+          portal: portal.name,
+          type: 'http',
+          method: response.request().method(),
+          status: response.status(),
+          url: response.url().split('?')[0],
+        });
+      }
+    });
     await page.goto(new URL('/login', portal.baseUrl).toString(), {
       waitUntil: 'domcontentloaded',
       timeout: 60_000,
@@ -217,12 +290,13 @@ try {
   const initialPage = (await browser.pages())[0];
   if (initialPage && ![...pages.values()].includes(initialPage)) await initialPage.close();
 
-  log('Both login tabs are open. Enter credentials and OTPs directly in the browser; values are not recorded.');
+  log(`${portals.map((portal) => portal.name).join(' and ')} login tab${portals.length === 1 ? ' is' : 's are'} open. Enter credentials and OTPs directly in the browser; values are not recorded.`);
   await Promise.all(portals.map((portal) => waitForPortalAuthentication(pages.get(portal.name), portal)));
 
-  await capturePortalRoutes(pages.get('operations'), portals[0]);
-  await captureOperationsInteractions(pages.get('operations'), portals[0]);
-  await capturePortalRoutes(pages.get('corporate'), portals[1]);
+  for (const portal of portals) {
+    await capturePortalRoutes(pages.get(portal.name), portal);
+    if (portal.name === 'operations') await captureOperationsInteractions(pages.get(portal.name), portal);
+  }
 
   audit.completedAt = new Date().toISOString();
   await writeFile(path.join(outputDirectory, 'manifest.json'), `${JSON.stringify(audit, null, 2)}\n`);
@@ -235,5 +309,5 @@ try {
   if (browser) await browser.close();
   throw error;
 } finally {
-  await rm(userDataDirectory, { recursive: true, force: true });
+  if (!persistentUserDataDirectory) await rm(userDataDirectory, { recursive: true, force: true });
 }

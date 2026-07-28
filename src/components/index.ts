@@ -1,5 +1,5 @@
 export { DateInputField, SplitDateTimeField } from './date-controls';
-export { CheckboxField, HiddenFileInput, NumberInputField, TextAreaField, TextInputField } from './form-controls';
+export { CheckboxField, HiddenFileInput, InputControl, NumberInputField, TextAreaControl, TextAreaField, TextInputField } from './form-controls';
 export { ContactCell, formatContactValue } from './contact-cell';
 export { ResponsiveDataSurface } from './responsive-data-surface';
 export { ScrollableTabNav } from './scrollable-tab-nav';

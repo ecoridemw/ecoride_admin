@@ -1101,7 +1101,7 @@ export default function DashboardPage() {
             </div> */}
 
             <div className="admin-table-surface overflow-x-auto">
-              <table className="standard-data-table min-w-full table-fixed text-xs">
+              <StandardTable className="standard-data-table min-w-full table-fixed text-xs">
                 <thead>
                   <tr className="text-left text-xs font-semibold text-gray-500 border-b border-border">
                     <th className="py-2 pr-4">Rider</th>
@@ -1187,7 +1187,7 @@ export default function DashboardPage() {
                     );
                   })}
                 </tbody>
-              </table>
+              </StandardTable>
             </div>
 
           </>

@@ -52,6 +52,7 @@ import {
 } from '.';
 import { MetricsGridFive } from './data-page-primitives';
 import { EcorideSearchIcon } from '@/icons-barrel';
+import { InputControl, TextAreaControl } from './form-controls';
 
 type WorkspaceTab = 'disbursements' | 'positions' | 'batches' | 'manual';
 type PositionView = 'owed' | 'owing';
@@ -728,7 +729,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   }}
                   className="relative w-full sm:w-[240px]"
                 >
-                  <input
+                  <InputControl
                     type="text"
                     value={positionSearchInput}
                     onChange={(event) => setPositionSearchInput(event.target.value)}
@@ -861,7 +862,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                             onLongPress={() => toggleDriverSelection(driver)}
                           >
                             <td className="px-4 py-2">
-                              <input
+                              <InputControl
                                 type="checkbox"
                                 aria-label={`Select ${driver.driverName}`}
                                 checked={selected}
@@ -1014,7 +1015,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       Upload CSV
                     </button>
                   ) : null}
-                  <input
+                  <InputControl
                     ref={fileInputRef}
                     className="hidden"
                     type="file"
@@ -1356,12 +1357,12 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                 <>
                   <div>
                     <label className="mb-2 block text-xs font-semibold text-gray-700">Evidence and reason</label>
-                    <textarea className="input-corporate min-h-28 py-2" value={actionReason} onChange={(event) => setActionReason(event.target.value)} placeholder="Describe the provider evidence, bank record, or correction reason." />
+                    <TextAreaControl className="input-corporate min-h-28 py-2" value={actionReason} onChange={(event) => setActionReason(event.target.value)} placeholder="Describe the provider evidence, bank record, or correction reason." />
                   </div>
                   {actionDialog.kind === 'resolve' ? (
                     <div>
                       <label className="mb-2 block text-xs font-semibold text-gray-700">Provider reference (optional)</label>
-                      <input className="input-corporate" value={actionReference} onChange={(event) => setActionReference(event.target.value)} />
+                      <InputControl className="input-corporate" value={actionReference} onChange={(event) => setActionReference(event.target.value)} />
                     </div>
                   ) : null}
                 </>

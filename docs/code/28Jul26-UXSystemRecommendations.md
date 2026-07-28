@@ -1,270 +1,211 @@
-# Ecoride Admin Corporate UX System Recommendations
+# Ecoride Admin Page Primitive Recommendations
 
 Date: 28 July 2026  
-Status: all recommendations in this corporate-page scope are implemented.
+Status: implemented for every TSX page under `src/pages/`.
 
-## 1. Persist one reporting period across the corporate hub
+## 1. Replace the hidden second selector system
 
-Files:
-
-- `src/context/corporate-reporting-context.tsx`
-- `src/App.tsx`
-- all report-bearing pages under `src/pages/corporate/`
+File: `src/components/data-selector.tsx`
 
 Replace this:
 
 ```tsx
-const [preset, setPreset] = useState<CorporatePeriodPreset>('this_month');
-const [period, setPeriod] = useState(() => getCorporatePeriodQuery('this_month'));
+<Select value={value} onChange={handleChange}>
+  {options.map((option) => <MenuItem value={option.value}>{option.label}</MenuItem>)}
+</Select>
 ```
 
 With this:
 
 ```tsx
-const { preset, query: period, setPreset, setQuery: setPeriod } =
-  useCorporateReportingPeriod();
+const dropdown = useDropdownMenu();
+
+<SelectorMenu
+  menuRef={dropdown.menuRef}
+  isOpen={dropdown.isOpen}
+  selectedLabel={selectedLabel}
+  selectedValue={value}
+  options={options}
+  onToggle={dropdown.toggleMenu}
+  onSelect={(nextValue) => {
+    onChange(nextValue);
+    dropdown.closeMenu();
+  }}
+/>
 ```
 
-Insert the provider above the protected application routes:
+This is the critical corporate correction. Every `DataSelector` consumer now renders the same selector trigger, menu, focus treatment, and keyboard behavior as direct `SelectorMenu` consumers.
+
+## 2. Add one low-level form-control boundary
+
+File: `src/components/form-controls.tsx`
+
+Replace page-owned native controls in composite layouts:
 
 ```tsx
-<CorporateReportingProvider>
-  <AppRoutes />
-</CorporateReportingProvider>
+<input className="input-corporate" {...props} />
+<textarea className="input-corporate" {...props} />
 ```
 
-This is implemented for Dashboard, Rides, Department Spending, Policies/Cost Controls, and Finance. Current-state pages such as Workforce, Employees, and Our Drivers intentionally do not invent a historical period.
+With:
 
-## 2. Replace the legacy corporate finance response and screen
+```tsx
+<InputControl {...props} />
+<TextAreaControl {...props} />
+```
 
-File: `src/api.ts`
+Use `TextInputField`, `NumberInputField`, and `TextAreaField` instead when the component should own its visible label. `InputControl` is for searches, password reveal composites, table selection, file controls, OTP-support fields, and established forms whose label/layout is already external.
+
+This replacement is implemented across Finances, Rides, Root/Auth, Services, Settings, and User Centre pages. The Corporate pages already used the higher-level components. The same rule is now enforced inside composed feature components including scheduling, calendar tasks, bulk SMS, driver restriction, department selection, and disbursement operations.
+
+## 3. Keep dates out of the generic input primitive
+
+Files:
+
+- `src/pages/rides/rides-activity-page.tsx`
+- `src/pages/services/marketing-showcases-page.tsx`
+- `src/pages/settings/system-configs-page.tsx`
+- `src/pages/user-centre/driver-detail-page.tsx`
+- `src/pages/user-centre/register-driver-page.tsx`
 
 Replace this:
 
 ```tsx
-api.get('/corporate/admin/billing')
+<InputControl type="datetime-local" value={value} onChange={(event) => setValue(event.target.value)} />
 ```
 
 With this:
 
 ```tsx
-api.get('/corporate/admin/finance', { params: { from, to } })
+<DateInputField
+  type="datetime-local"
+  label="Starts at"
+  value={value}
+  onChange={setValue}
+/>
 ```
 
-File: `src/pages/corporate/corporate-admin-finance-page.tsx`
+Use `SplitDateTimeField` where separate date and time values are part of the existing data model. All page-level date/time controls now follow this rule.
 
-Replace the basic balance and invoice table with:
-
-```tsx
-<MetricsGrid>
-  <MetricCard label="Amount owed" value={formatMoney(data.outstandingBalance, 'MWK')} />
-  <MetricCard label="Pending verification" value={formatMoney(data.pendingPaymentsAmount, 'MWK')} />
-  <MetricCard label="Payments cleared" value={formatMoney(data.clearedPaymentsAmount, 'MWK')} />
-</MetricsGrid>
-```
-
-Insert explicit document actions on every invoice:
-
-```tsx
-<button onClick={() => downloadCorporateInvoice(invoice.id, invoice.invoiceNumber)}>Invoice PDF</button>
-<button onClick={() => downloadCorporateDigitalLogbook(invoice.id, invoice.invoiceNumber)}>Logbook</button>
-```
-
-Then insert the payment ledger and bank-instruction cards. This is implemented; the ledger masks historical account snapshots while active payment instructions show the full receiving account.
-
-## 3. Make corporate payment state transitions visible
-
-File: `src/pages/corporate/corporate-company-detail-page.tsx`
-
-Replace any one-step “mark paid” action with this sequence:
-
-```tsx
-recordAdminCorporatePayment(companyId, {
-  bankAccountId,
-  transactionReference,
-  amount,
-  paidAt,
-});
-```
-
-Then, only after verification:
-
-```tsx
-reconcileAdminCorporatePayment(paymentId, 'cleared');
-```
-
-Insert a `pending` status between those operations, plus a separate `rejected` path. This is implemented, and only the cleared path changes the amount owed.
-
-## 4. Centralize company rates and Ecoride bank accounts
+## 4. Replace native selects with canonical selectors
 
 Files:
 
-- `src/components/corporate-billing-settings.tsx`
+- `src/pages/services/criticality-centre-page.tsx`
 - `src/pages/settings/system-configs-page.tsx`
 
-Insert a `Corporate Billing` System Configurations tab:
-
-```tsx
-{ value: 'corporate_billing', label: 'Corporate Billing', count: 1 }
-```
-
-Replace a generic key/value rate with a company-scoped policy call:
-
-```tsx
-saveAdminCorporateTravelPolicy(companyId, {
-  ...policy,
-  billingPerKilometreRate,
-  vatRate,
-});
-```
-
-Insert full operations-only bank-account editing fields for bank, branch, account name, account number, active/default state, and display order. This is implemented. Authenticated corporate administrators can read active receiving-account instructions but cannot edit them.
-
-## 5. Replace preferred/fallback drivers with an allocated pool
-
-File: `src/pages/corporate/corporate-admin-drivers-page.tsx`
-
 Replace this:
 
 ```tsx
-title="Preferred driver pool"
-subtitle="Fallback remains available when the pool is busy."
+<select value={value} onChange={(event) => setValue(event.target.value)}>
+  <option value="daily">daily</option>
+</select>
 ```
 
 With this:
 
 ```tsx
-title="Our drivers"
-subtitle="Corporate ride requests are dispatched only to this approved pool."
+<DataSelector
+  ariaLabel="Configuration value"
+  value={value}
+  onChange={setValue}
+  options={[{ value: 'daily', label: 'daily' }]}
+/>
 ```
 
-Delete corporate-side `Approve` and `Remove` actions. Fetch only:
+Use direct `SelectorMenu` only when the page needs its lower-level menu composition. `DataSelector` now supports disabled choices, which preserves unavailable refund delivery methods without falling back to a native select.
 
-```tsx
-getCorporateAllocatedDrivers()
-```
-
-Insert the editable pool under the operations company page instead:
-
-```tsx
-replaceAdminCorporateAllocatedDrivers(companyId, selectedDriverIds)
-```
-
-This is implemented.
-
-## 6. Add a company Billing & Operations workspace
+## 5. Replace direct tables with the shared table primitive
 
 Files:
 
-- `src/App.tsx`
-- `src/pages/corporate/corporate-page.tsx`
-- `src/pages/corporate/corporate-company-detail-page.tsx`
+- `src/pages/services/fleet-manager-dashboard-page.tsx`
+- `src/pages/finances/finances-page.tsx`
+- `src/pages/root/dashboard-page.tsx`
+- `src/pages/user-centre/riders-page.tsx`
+- `src/pages/user-centre/driver-detail-page.tsx`
 
-Replace a profile-only “View details” action with a primary operations route:
-
-```tsx
-navigate(`/corporate/${company.id}`)
-```
-
-Insert route:
+Replace this:
 
 ```tsx
-<Route path="corporate/:companyId" element={<CorporateCompanyDetailPage />} />
+<table className="standard-data-table">...</table>
 ```
 
-The page must compose existing primitives for invoice dates, bank selection, payment evidence, reconciliation tables, policy rates, and driver multi-selection. This is implemented.
+With this:
 
-## 7. Replace direct search fields
+```tsx
+<StandardTable className="min-w-full table-fixed text-sm">...</StandardTable>
+```
+
+Use `StandardTableHead`, `StandardHeadCell`, and `TableSurface`/`ResponsiveDataSurface` where the table needs sorting and responsive presentation. The five remaining direct tables were replaced.
+
+## 6. Keep standard button semantics and variants
+
+For ordinary actions, replace one-off button styling with the existing variants:
+
+```tsx
+<button type="button" className="btn-primary">Save</button>
+<button type="button" className="btn-secondary">Cancel</button>
+<button type="button" className="btn-danger">Delete</button>
+```
+
+Do not force navigation rows, tabs, calendar events, disclosure triggers, image/profile triggers, or full-card targets into the ordinary action-button shape. They are semantically buttons but intentionally use their owning component’s interaction styling. Use `RowActionsMenu` for repeated row-level action sets.
+
+## 7. Preserve purpose-built portals
+
+Replace page-local implementations only when an existing workflow component matches:
+
+```tsx
+<SendDriverUpdateSmsDialog />
+<RestrictDriverAccessDialog />
+<RideDeletionDialog />
+<TargetedDisbursementDialog />
+<WalletAuditDrawer />
+<ProfilePicturePortal />
+```
+
+Do not collapse unrelated multi-step forms into a generic dialog solely to remove JSX. Their content, validation, and state transitions differ. Page-specific portals must retain `role="dialog"`, `aria-modal`, a labelled title, backdrop dismissal rules, and standard `.btn-*` actions.
+
+## 8. Enforce the rule automatically
 
 Files:
 
-- `src/pages/corporate/corporate-page.tsx`
-- `src/pages/corporate/corporate-admin-rides-page.tsx`
+- `scripts/check-page-primitives.mjs`
+- `package.json`
 
-Replace this:
+Insert this validation command:
 
-```tsx
-<input className="input-corporate" type="text" value={search} onChange={...} />
+```json
+"qa:page-primitives": "node scripts/check-page-primitives.mjs"
 ```
 
-With this:
+The script must fail for:
 
-```tsx
-<TextInputField label="Search" value={search} onChange={setSearch} />
+- native `input`, `select`, `textarea`, or `table` in a page module;
+- direct page imports from `@mui/material`;
+- `InputControl` used with `date`, `time`, or `datetime-local`.
+- native controls inside feature components; only `form-controls.tsx`, `otp-code-input.tsx`, and `data-page-primitives.tsx` may own the corresponding native elements.
+
+Run it with lint and build before merging:
+
+```bash
+npm run qa:page-primitives
+npm run lint
+npm run build
 ```
 
-This is implemented.
+## Page-by-page enforcement map
 
-## 8. Replace page-local checkboxes and hidden uploads
-
-Files:
-
-- `src/components/form-controls.tsx`
-- `src/pages/corporate/corporate-admin-controls-page.tsx`
-- `src/pages/corporate/corporate-admin-employees-page.tsx`
-- `src/pages/corporate/corporate-page.tsx`
-- `src/pages/corporate/corporate-company-detail-page.tsx`
-
-Replace this:
-
-```tsx
-<label><input type="checkbox" checked={checked} onChange={...} />Active</label>
-```
-
-With this:
-
-```tsx
-<CheckboxField label="Active" checked={checked} onChange={setChecked} />
-```
-
-Replace this:
-
-```tsx
-<input ref={uploadRef} type="file" className="hidden" onChange={...} />
-```
-
-With this:
-
-```tsx
-<HiddenFileInput ref={uploadRef} accept=".csv,.xlsx" onFile={uploadFile} />
-```
-
-Both shared primitives are implemented and exported from `src/components/index.ts`.
-
-## 9. Use one MWK formatter
-
-File: `src/pages/corporate/corporate-admin-controls-page.tsx`
-
-Replace this:
-
-```tsx
-const money = new Intl.NumberFormat('en-MW', { style: 'currency', currency: 'MWK' });
-```
-
-With this:
-
-```tsx
-formatMoney(value, 'MWK')
-```
-
-Apply the shared formatter throughout corporate finance, invoices, balances, budgets, and payments. This is implemented; no USD or dollar formatting remains in the corporate scope.
-
-## 10. Keep the document pair explicit
-
-Files:
-
-- corporate finance page
-- operations company detail page
-
-Do not replace the two downloads with one ambiguous “Documents” action. Keep:
-
-```tsx
-Invoice PDF
-Digital logbook
-```
-
-The invoice is the financial obligation. The landscape logbook is the ride-level evidence. This is implemented.
+| Group | Pages | Required primitives |
+| --- | --- | --- |
+| Corporate | all 10 corporate pages | `DataSelector`/`SelectorMenu`, labelled fields, date controls, checkbox/file controls, page/table/status primitives |
+| Finances | wallet audit, transactions, disbursements, finances | shared search/input, selectors, `StandardTable`, pagination, finance formatters |
+| Rides | calendar, ride activity | shared search, date controls, selectors, table/status primitives; calendar interaction layer remains specialized |
+| Root | dashboard, forgot password, login | shared table/input/OTP controls; authentication button variants remain specialized |
+| Services | messages, criticality, fleet dashboard, fleets, showcases, promotions | shared fields/textareas, canonical selectors, dates, tables, row actions, status |
+| Settings | account, system configurations | shared password/file/OTP controls, canonical selectors, date/time controls, tables |
+| User Centre | all nine pages | shared fields, dates, checkboxes/files, selectors, tables, pagination, row actions, purpose-built dialogs |
 
 ## Forward rule
 
-Before adding a corporate UX control, search `src/components/index.ts`. Page code must use shared field, date, selector, checkbox, file, surface, table, status, and period primitives. Before adding a corporate report query, use `useCorporateReportingPeriod`. Before exposing a company financial or dispatch operation, scope it by authenticated company on corporate routes and by explicit company id on administrator routes.
+Before adding a page control, search `src/components/index.ts`. Use a labelled field component when it owns the label; use `InputControl`/`TextAreaControl` only inside an existing composite; use date primitives for temporal values; use `DataSelector`/`SelectorMenu` for choices; and use `StandardTable` for tabular data. Extend a shared primitive at its boundary when a capability is missing instead of swapping its internals to another design system.
