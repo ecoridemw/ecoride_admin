@@ -10,12 +10,13 @@ function joinClasses(...classes: Array<string | false | null | undefined>) {
  * forms; use this primitive for search boxes, table selection controls, and
  * existing composite fields that already own their accessible label.
  */
-export const InputControl = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
-  function InputControl({ className, type = 'text', ...inputProps }, ref) {
+export const InputControl = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { onClear?: () => void }>(
+  function InputControl({ className, type = 'text', onClear, ...inputProps }, ref) {
     const isChoice = type === 'checkbox' || type === 'radio';
     const isFile = type === 'file';
+    const showClear = Boolean(onClear) && Boolean(inputProps.value) && !inputProps.disabled && !inputProps.readOnly;
 
-    return (
+    const inputElement = (
       <input
         {...inputProps}
         ref={ref}
@@ -24,9 +25,33 @@ export const InputControl = forwardRef<HTMLInputElement, InputHTMLAttributes<HTM
           isChoice && 'h-4 w-4 rounded border-border text-primary focus:ring-primary/30',
           !isChoice && !isFile && 'input',
           isFile && 'text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-xs file:font-medium file:text-foreground',
+          showClear && 'pr-8',
           className,
         )}
       />
+    );
+
+    if (!showClear) return inputElement;
+
+    return (
+      <div className="relative flex items-center w-full">
+        {inputElement}
+        <button
+          type="button"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onClear?.();
+          }}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          title="Clear field"
+          tabIndex={-1}
+        >
+          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
     );
   },
 );
@@ -53,21 +78,66 @@ export function TextInputField({
   labelClassName,
   inputClassName,
   type = 'text',
+  allowClear = true,
+  onClear,
+  onUnlock,
+  isLocked,
   ...inputProps
 }: SharedInputProps & {
   value: string;
   onChange: (value: string) => void;
+  allowClear?: boolean;
+  onClear?: () => void;
+  onUnlock?: () => void;
+  isLocked?: boolean;
 }) {
+  const effectiveDisabled = isLocked || inputProps.disabled;
+  const showClear = allowClear && Boolean(value) && !effectiveDisabled && !inputProps.readOnly;
+  const showUnlock = isLocked && onUnlock;
+
   return (
     <label className={joinClasses('block min-w-0', containerClassName)}>
-      <span className={joinClasses('mb-1 block text-xs font-medium text-muted-foreground', labelClassName)}>{label}</span>
-      <InputControl
-        {...inputProps}
-        type={type}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={joinClasses('input-corporate w-full', inputClassName)}
-      />
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <span className={joinClasses('block text-xs font-medium text-muted-foreground', labelClassName)}>{label}</span>
+        {showUnlock ? (
+          <button
+            type="button"
+            onClick={onUnlock}
+            className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-0.5"
+            title="Unlock field to edit"
+          >
+            <span>🔓 Unlock & Edit</span>
+          </button>
+        ) : null}
+      </div>
+      <div className="relative flex items-center w-full">
+        <InputControl
+          {...inputProps}
+          disabled={effectiveDisabled}
+          type={type}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={joinClasses('input-corporate w-full', showClear && 'pr-8', inputClassName)}
+        />
+        {showClear ? (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onChange('');
+              onClear?.();
+            }}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            title="Clear text"
+            tabIndex={-1}
+          >
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        ) : null}
+      </div>
     </label>
   );
 }
@@ -80,22 +150,67 @@ export function NumberInputField({
   labelClassName,
   inputClassName,
   min = 0,
+  allowClear = true,
+  onClear,
+  onUnlock,
+  isLocked,
   ...inputProps
 }: Omit<SharedInputProps, 'type'> & {
   value?: number;
   onChange: (value?: number) => void;
+  allowClear?: boolean;
+  onClear?: () => void;
+  onUnlock?: () => void;
+  isLocked?: boolean;
 }) {
+  const effectiveDisabled = isLocked || inputProps.disabled;
+  const showClear = allowClear && value !== undefined && !effectiveDisabled && !inputProps.readOnly;
+  const showUnlock = isLocked && onUnlock;
+
   return (
     <label className={joinClasses('block min-w-0', containerClassName)}>
-      <span className={joinClasses('mb-1 block text-xs font-medium text-muted-foreground', labelClassName)}>{label}</span>
-      <InputControl
-        {...inputProps}
-        type="number"
-        min={min}
-        value={value ?? ''}
-        onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))}
-        className={joinClasses('input-corporate w-full', inputClassName)}
-      />
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <span className={joinClasses('block text-xs font-medium text-muted-foreground', labelClassName)}>{label}</span>
+        {showUnlock ? (
+          <button
+            type="button"
+            onClick={onUnlock}
+            className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-0.5"
+            title="Unlock field to edit"
+          >
+            <span>🔓 Unlock & Edit</span>
+          </button>
+        ) : null}
+      </div>
+      <div className="relative flex items-center w-full">
+        <InputControl
+          {...inputProps}
+          disabled={effectiveDisabled}
+          type="number"
+          min={min}
+          value={value ?? ''}
+          onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))}
+          className={joinClasses('input-corporate w-full', showClear && 'pr-8', inputClassName)}
+        />
+        {showClear ? (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onChange(undefined);
+              onClear?.();
+            }}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            title="Clear value"
+            tabIndex={-1}
+          >
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        ) : null}
+      </div>
     </label>
   );
 }

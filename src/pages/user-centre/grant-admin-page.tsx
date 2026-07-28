@@ -1,4 +1,4 @@
-import { InputControl } from '../../components/form-controls';
+import { InputControl, TextInputField } from '../../components/form-controls';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Navigate } from 'react-router-dom';
@@ -41,7 +41,12 @@ export default function GrantAdminPage() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
+  const [isUnlockedManually, setIsUnlockedManually] = useState(false);
   const [profilePictureFile, setProfilePictureFile] = useState<File | null>(null);
+
+  useEffect(() => {
+    setIsUnlockedManually(false);
+  }, [email]);
 
   useEffect(() => {
     if (isCorporateAdmin) {
@@ -117,10 +122,11 @@ export default function GrantAdminPage() {
   });
 
   const preview = previewQuery.data as GrantAdminAccessPreviewResponse | undefined;
-  const identityFieldsLocked = preview?.lockIdentityFields === true;
+  const isPreviewLocked = preview?.lockIdentityFields === true;
+  const identityFieldsLocked = isPreviewLocked && !isUnlockedManually;
 
   useEffect(() => {
-    if (!identityFieldsLocked || !preview) {
+    if (!isPreviewLocked || isUnlockedManually || !preview) {
       return;
     }
 
@@ -134,7 +140,8 @@ export default function GrantAdminPage() {
       setPhone(formatPhoneNumber(preview.suggestedPhone));
     }
   }, [
-    identityFieldsLocked,
+    isPreviewLocked,
+    isUnlockedManually,
     preview?.suggestedFirstName,
     preview?.suggestedLastName,
     preview?.suggestedPhone,
@@ -299,7 +306,18 @@ export default function GrantAdminPage() {
 
       {preview?.notice ? (
         <div className="my-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
-          <p className="text-xs text-amber-800">{preview.notice}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-medium text-amber-800">{preview.notice}</p>
+            {isPreviewLocked ? (
+              <button
+                type="button"
+                onClick={() => setIsUnlockedManually(!isUnlockedManually)}
+                className="btn-secondary text-xs px-2.5 py-1 flex items-center gap-1.5 font-semibold text-amber-900 border-amber-300 bg-amber-100 hover:bg-amber-200"
+              >
+                {isUnlockedManually ? '🔒 Relock Consumer Identity Fields' : '🔓 Unlock Fields to Edit'}
+              </button>
+            ) : null}
+          </div>
           {preview.linkedConsumerMatchFound ? (
             <p className="mt-2 text-xs text-amber-700">
               Consumer match: {preview.linkedConsumerName || 'Existing consumer account'}
@@ -322,13 +340,12 @@ export default function GrantAdminPage() {
       <form onSubmit={onSubmit} className="card space-y-4 max-w-2xl my-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Email *</label>
-            <InputControl
+            <TextInputField
+              label="Email *"
               type="email"
               required
               value={email}
-              onChange={(e) => setEmail(toLowerCase(e.target.value))}
-              className="input placeholder-xs"
+              onChange={(val) => setEmail(toLowerCase(val))}
               placeholder="admin@example.com"
             />
           </div>
@@ -416,13 +433,12 @@ export default function GrantAdminPage() {
           )}
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">First Name</label>
-            <InputControl
-              type="text"
+            <TextInputField
+              label="First Name"
               value={firstName}
-              onChange={(e) => setFirstName(toTitleCase(e.target.value))}
-              disabled={identityFieldsLocked}
-              className="input placeholder-xs"
+              onChange={(val) => setFirstName(toTitleCase(val))}
+              isLocked={identityFieldsLocked}
+              onUnlock={isPreviewLocked ? () => setIsUnlockedManually(true) : undefined}
               placeholder="Required when creating a new admin user"
             />
             {identityFieldsLocked ? (
@@ -431,28 +447,27 @@ export default function GrantAdminPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Last Name</label>
-            <InputControl
-              type="text"
+            <TextInputField
+              label="Last Name"
               value={lastName}
-              onChange={(e) => setLastName(toTitleCase(e.target.value))}
-              disabled={identityFieldsLocked}
-              className="input placeholder-xs"
+              onChange={(val) => setLastName(toTitleCase(val))}
+              isLocked={identityFieldsLocked}
+              onUnlock={isPreviewLocked ? () => setIsUnlockedManually(true) : undefined}
               placeholder="Required when creating a new admin user"
             />
             {identityFieldsLocked ? (
-              <p className="mt-1 text-xs text-gray-500">Locked to keep the sibling account identity aligned.</p>
+              <p className="mt-1 text-xs text-gray-500">Locked to keep sibling account identity aligned.</p>
             ) : null}
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-gray-700 mb-1">Phone</label>
-            <InputControl
+            <TextInputField
+              label="Phone"
               type="tel"
               value={phone}
-              onChange={(e) => setPhone(formatPhoneNumber(e.target.value))}
-              disabled={identityFieldsLocked}
-              className="input placeholder-xs"
+              onChange={(val) => setPhone(formatPhoneNumber(val))}
+              isLocked={identityFieldsLocked}
+              onUnlock={isPreviewLocked ? () => setIsUnlockedManually(true) : undefined}
               placeholder="+265912345678"
             />
             <p className="mt-1 text-xs text-gray-500">
