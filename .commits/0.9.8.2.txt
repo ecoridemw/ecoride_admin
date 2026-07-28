@@ -1,0 +1,121 @@
+Ecoride Admin v0.9.8.2 Release Notes
+Release Date: July 24, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.8.2] - 2026-07-24
+
+## Diff Baseline
+- Previous documented version and release tag: `0.9.8.1`.
+- Release scope was derived from `git diff 7b0c932 -- . ':(exclude).commits/**'` and `git status --short`.
+- Release head at note preparation: `7b0c932` on the active branch.
+- Tracked runtime scope: 6 modified files with 119 insertions and 0 deletions.
+- New component/page scope: 2 files with 681 lines.
+- Effective release scope: 8 files and 800 added lines.
+- Version mapping progression: Admin `0.9.8.1` -> `0.9.8.2`; companion API `0.98.0-alpha` -> `0.98.1-alpha`.
+
+## Admin Wallet Audit Workspace
+- Added `AdminWalletAuditPage` at `/admin/wallets`.
+- Restricted page queries and content to authenticated users satisfying `hasAnyAdminTier(user, ['admin', 'super_admin'])`.
+- Added an explicit permission-denied state for non-finance portal roles while preserving server-side API authorization as the authoritative boundary.
+- Added deferred, server-backed search across wallet handle, user name, email, and phone.
+- Search state resets pagination when query input changes and uses React Query `keepPreviousData` to avoid unnecessary table teardown between result pages.
+- Added loading, backend-failure, empty-result, responsive mobile, and desktop table states.
+- Wallet rows expose:
+  - wallet handle;
+  - user identity/contact;
+  - live RideHub balance;
+  - reserved balance;
+  - calculated available balance;
+  - active/inactive state; and
+  - latest transaction timestamp.
+- Mobile wallet cards and desktop table rows both support selection. Desktop rows include keyboard Enter/Space activation and an explicit `aria-label`.
+
+## Wallet Metrics
+- Added four server-derived metric cards:
+  - Total User Wallets
+  - Gross Circulating Wallet Balance
+  - Active P2P Transfers
+  - Total P2P Volume
+- Currency values use the existing `formatMoney(...)` utility.
+- Active transfer and total-volume semantics remain defined by the API response rather than recalculated in the browser.
+
+## Detailed Wallet Audit Drawer
+- Added `WalletAuditDrawer`, rendered through `createPortal(document.body)`.
+- Added modal dialog semantics, backdrop close, Escape close, and initial focus on the close control.
+- Header displays wallet handle, active status, user identity, and available contact details.
+- Added live balance cards for:
+  - spendable RideHub balance;
+  - gross RideHub balance;
+  - reserved RideHub balance;
+  - referral balance;
+  - reserved referral balance; and
+  - total displayed balance.
+- Added reconciliation status using API-supplied `latestLedgerBalance`, `reconciliationVariance`, and `isReconciled`.
+- Added financial breakdown cards for top-ups, P2P sent, P2P received, ride spend, refunds, and withdrawals.
+- Added a chronological ledger table with transaction time, type, description, amount, balance after, ride/payment references, and expandable metadata.
+- Credit/debit amounts receive distinct semantic color treatment while retaining signed numeric values.
+- Added server-side filters for transaction type, UTC start date, UTC end-of-day date, page, and page size.
+- Added transaction choices for `topup`, `p2p_transfer_out`, `p2p_transfer_in`, `ride_spend`, `refund`, and `withdrawal`.
+- Date filters reset pagination and constrain From/To selection to valid ranges.
+
+## Typed API and React Query Integration
+- Added `searchAdminWallets(params)` for `GET /api/admin/wallets/search`.
+- Added `getAdminWalletAudit(userId, params)` for `GET /api/admin/wallets/audit/{userId}`.
+- Added query serializers for optional search text, transaction type, UTC range, page, and page size.
+- Added central TypeScript contracts:
+  - `AdminWalletMetrics`
+  - `AdminWalletSearchItem`
+  - `AdminWalletSearchResponse`
+  - `AdminWalletAuditTransaction`
+  - `AdminWalletFinancialBreakdown`
+  - `AdminWalletAudit`
+  - `AdminWalletSearchParams`
+  - `AdminWalletAuditParams`
+- Added `adminQueryKeys.wallets.search(...)` and `adminQueryKeys.wallets.audit(...)` so cache identity follows all server filter inputs.
+- Reused established `DataCard`, `MetricCard`, `MetricsGrid`, `ResponsiveDataSurface`, `StandardTable`, `StatusPill`, `DataPagination`, `SelectorMenu`, and date-control primitives.
+
+## Routing, Navigation, and Component Exports
+- Registered `/admin/wallets` in `src/app.tsx`.
+- Added a Wallet Audit navigation item in `src/components/layout.tsx` limited to `admin` and `super_admin` tiers.
+- Exported `WalletAuditDrawer` from `src/components/index.ts`.
+- Preserved the existing React Router, React Query, Axios, Tailwind, MUI icon, and access-control architecture.
+
+Code Files Touched
+==================
+
+- `src/api.ts`: Added typed wallet search and detailed audit API functions.
+- `src/app.tsx`: Registered the `/admin/wallets` page route.
+- `src/components/index.ts`: Exported the wallet audit drawer.
+- `src/components/layout.tsx`: Added tier-restricted Wallet Audit navigation.
+- `src/components/wallet-audit-drawer.tsx`: Added the portal-based balance, reconciliation, breakdown, and ledger inspection UI.
+- `src/pages/admin-wallet-audit-page.tsx`: Added metrics, live search, responsive results, pagination, and wallet selection.
+- `src/types.ts`: Added wallet search, metrics, audit, breakdown, ledger, and query parameter contracts.
+- `src/utils/admin-query.ts`: Added stable wallet search/audit React Query keys.
+
+Compatibility and Deployment Notes
+==================================
+
+- **Required backend:** Deploy with Ecoride API `0.98.1-alpha` after migration `126_AddWalletHandlesAndP2PTransfers.sql` is applied.
+- **Route:** `/admin/wallets`.
+- **Authorization:** Navigation and page content require `admin` or `super_admin`; API `AdminTier` policy remains authoritative.
+- **Read-only posture:** The workspace searches and audits wallets but does not alter balances, reverse entries, or execute transfers.
+- **API compatibility:** The added methods consume new endpoints without changing existing admin API methods or shared response contracts.
+- **Query behavior:** Search and audit filtering are server-side and included in query keys to prevent cross-filter cache reuse.
+- **Responsive/accessibility:** Mobile and desktop data surfaces, keyboard row activation, focus entry, Escape dismissal, labels, and dialog semantics follow established portal/data-page conventions.
+- **No dependency changes:** No package or lockfile update is required.
+
+Validation Performed
+====================
+
+- The implementation session previously completed targeted ESLint checks for the wallet files.
+- The implementation session previously completed the Admin production build successfully.
+- `git diff --check` previously passed for the Admin implementation.
+- No install, lint, type-check, or build command was rerun while preparing this note, per operator instruction.
+- Operator-owned completion checks remain:
+  - `npm install` (or `npm ci` with an unchanged lockfile)
+  - `npm run lint`
+  - `npm run build`
+  - authenticated admin/super-admin `/admin/wallets` search and drawer smoke testing.

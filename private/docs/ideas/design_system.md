@@ -246,3 +246,24 @@ The following areas should continue converging on this system:
 - Standardize contact field handling (email + phone + fallback) across all list pages.
 - Reuse finance-style metric widgets where operational summary cards are needed.
 - Continue reducing one-off classes when equivalent shared utilities already exist.
+
+---
+
+## 13. Portal Modals & Form Input Standards
+
+All detail entry portals and modal dialogs across all platform areas (including privileged admin modals, scheduling panels, and corporate-scoped pages) follow the `SchedulingPanel` / `Create Promotion` primitive standard:
+
+- **Backdrop Overlay**: `fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm`
+- **Modal Surface Container**: `max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4`
+- **Form Controls**: Use central CSS input classes (`.input`, `.input-promotion`, `.input-corporate`) or `SelectorMenu` (built with `useDropdownMenu()`).
+- **Form Labels**: `block text-xs font-semibold text-foreground mb-1`
+- **Sub-card Sections**: Group form sections in structured sub-cards (`rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm`) with uppercase section headers.
+- **Action Buttons**: Use standard button primitives (`.btn-primary`, `.btn-secondary`, `.btn-green`, `.btn-danger`).
+
+---
+
+## 14. Date Format Specification (`DD-MM-YYYY`)
+
+- **Date Part Standard**: Every single page, table cell, portal, and metadata surface MUST present the date portion using `DD-MM-YYYY` (e.g. `26-07-2026` or `26-07-2026, 22:45:00`).
+- **Typography**: Formatted date strings use `text-xs font-mono` for optimal numerical readability across table rows and audit trails.
+- **Central Utility**: All date formatting delegates to `formatDate` from `src/utils/formatters.ts` or `formatAdminDate`.

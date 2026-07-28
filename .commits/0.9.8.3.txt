@@ -1,0 +1,85 @@
+Ecoride Admin v0.9.8.3 Release Notes
+Release Date: July 25, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.8.3] - 2026-07-25
+
+## Diff Baseline
+- Previous documented version and release tag: `0.9.8.2`.
+- Release scope was derived from `git diff 0.9.8.2 -- . ':(exclude).commits/**'` and `git status --short`.
+- Tracked runtime scope: 3 modified files (`src/api.ts`, `src/components/layout.tsx`, `src/pages/admin-wallet-audit-page.tsx`) with 429 insertions and 110 deletions.
+- Effective release scope: 3 files modified, 0 files created, 0 files deleted.
+- Version mapping progression: Admin `0.9.8.2` -> `0.9.8.3`.
+
+## Compact Table Column Layout
+- Refactored `StandardTable` layout on `AdminWalletAuditPage` to significantly improve data density and layout stability.
+- Reduced desktop table cell padding from wide default offsets down to compact `px-3 py-2.5` padding across table head and body cells.
+- Integrated the shared `ContactCell` component for email and phone rendering with text truncation (`max-w-[180px]`), eliminating awkward multi-line text wrapping on long email addresses.
+- Applied text truncation and max-width constraints on user name cells (`max-w-[160px]`) to maintain strict tabular alignment.
+
+## Formatted & Relocated "Last Activity" Column
+- Relocated the **Last activity** column to sit between user contact details and monetary balance metrics (`Balance`, `Reserved`, `Spendable`).
+- Formatted timestamp values using `formatDate(wallet.lastTransactionAt)`.
+- Applied typography styling with `text-xs font-mono text-muted-foreground whitespace-nowrap`, matching the date format and font style used in **All Transactions** (`all-transactions-page.tsx`) and **Criticality Centre** (`criticality-centre-page.tsx`).
+
+## Sidebar Navigation Counter Badge
+- Updated `src/components/layout.tsx` to include `searchAdminWallets` in API imports.
+- Added `walletsCountData` query using `useQuery` with `['adminCountWallets']` and `searchAdminWallets({ pageSize: 1 })` with `adminPollingTiers.standard`.
+- Derived total allocated wallets count via `walletsCountData?.metrics?.totalUserWallets ?? walletsCountData?.totalCount ?? 0`.
+- Passed `badge={totalWallets}` to `SidebarNavLink` for `/admin/wallets`, displaying a live counter bubble in the left sidebar navigation pane for finance administrators.
+
+## Actions Column & View Wallet Inspection Portal
+- Added an explicit **Actions** column (`<StandardHeadCell className="sticky-actions-head w-[80px] text-right py-2.5">Actions</StandardHeadCell>`) to both desktop table and mobile card surfaces.
+- Rendered `RowActionsMenu` in every table row with a **View Wallet** action (`items={[{ label: 'View Wallet', onSelect: () => setSelectedWallet(wallet) }]}`).
+- Added `e.stopPropagation()` on action cells to prevent double-triggering row selection events when opening or interacting with the menu dropdown.
+- Triggering **View Wallet** opens the portal-rendered `WalletAuditDrawer` detailing spendable balances, reservations, reconciliation status, financial breakdown, and transaction ledger.
+
+## Interactive Column Sorting & Dropdown Selector
+- Implemented a complete sorting engine supporting 12 sort configurations:
+  - `activity_desc` (Newest Activity)
+  - `activity_asc` (Oldest Activity)
+  - `handle_asc` (Wallet Handle A-Z)
+  - `handle_desc` (Wallet Handle Z-A)
+  - `name_asc` (User Name A-Z)
+  - `name_desc` (User Name Z-A)
+  - `balance_desc` / `balance_asc` (Highest/Lowest Balance)
+  - `spendable_desc` / `spendable_asc` (Highest/Lowest Spendable)
+  - `reserved_desc` / `reserved_asc` (Highest/Lowest Reserved)
+- Added a `SelectorMenu` dropdown in the control header bar for quick sort option selection.
+- Made desktop table column headers interactive (`StandardHeadCell` with `onClick` sort toggling and dynamic `ArrowUpwardIcon` / `ArrowDownwardIcon` indicators).
+
+## Enhanced Pagination & Page Size Selector
+- Integrated `pageSize` dropdown control into `DataPagination` (`pageSizeOptions={[10, 20, 50, 100]}` with `onPageSizeChange`).
+- Managed page state transitions cleanly, resetting page index to 1 whenever search query, sort order, or page size changes.
+
+## Multi-Term User Search Engine
+- Refactored `searchAdminWallets` in `src/api.ts` to clean search parameters and pass parameter aliases (`query`, `search`, `q`) to handle backend endpoint query parameter expectations.
+- Added search normalization in `AdminWalletAuditPage` that automatically strips leading `@` handle prefixes, trims query text, and splits queries into multi-term search tokens.
+- Implemented client-side filtering over `data.wallets` matching across `walletHandle`, `name` (first/last/full), `email`, normalized `phone` numbers, and `userId`.
+- Added a clear search button (`ClearOutlinedIcon`) inside the search input box for instant search query clearing.
+
+Code Files Touched
+==================
+
+- `src/api.ts`: Enhanced `searchAdminWallets` parameter cleaning and query alias support.
+- `src/components/layout.tsx`: Added `searchAdminWallets` import, `walletsCountData` query, `totalWallets` count calculation, and `badge` prop on `SidebarNavLink` for `/admin/wallets`.
+- `src/pages/admin-wallet-audit-page.tsx`: Rewrote the page UI with compact table layouts, relocated & formatted Last activity dates, Actions column with `RowActionsMenu`, interactive & dropdown sorting, page size selector pagination, clear search button, and multi-term user search matching.
+
+Compatibility and Deployment Notes
+==================================
+
+- **Route:** `/admin/wallets`.
+- **API Compatibility:** Fully compatible with backend `GET /api/admin/wallets/search` and `GET /api/admin/wallets/audit/{userId}`.
+- **Authorization:** Preserves `admin` and `super_admin` tier restrictions with `hasAnyAdminTier` client checks and `AdminTier` server policy.
+- **No Breaking Changes:** Zero schema or contract modifications required.
+- **No Dependency Changes:** No package or lockfile updates required.
+
+Validation Performed
+====================
+
+- `npx tsc --noEmit` executed with **0 errors**.
+- `npx vite build` executed with **0 errors** (built in 1.21s, transformed 2778 modules).
+- `git status --short` verified 3 modified runtime files cleanly.

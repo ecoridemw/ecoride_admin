@@ -15,12 +15,14 @@ import {
   getAdminTransactions,
   getCriticalityCases,
   getPromotions,
+  getMarketingShowcases,
   getFleets,
   getCompanies,
   getLiveRides,
   getFinanceOverview,
   getDriverFinancialPositions,
   getDriverDisbursements,
+  searchAdminWallets,
 } from '../api';
 import { getPrimaryAdminRole, hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
@@ -33,6 +35,7 @@ import MonetizationOnOutlinedIcon from '@mui/icons-material/MonetizationOnOutlin
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
+import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
@@ -201,6 +204,13 @@ export default function Layout() {
     enabled: isAdminTier,
   });
 
+  const { data: marketingShowcasesCountData } = useQuery({
+    queryKey: ['adminCountMarketingShowcases'],
+    queryFn: () => getMarketingShowcases(true),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
   const { data: fleetsCountData } = useQuery({
     queryKey: ['adminCountFleets'],
     queryFn: () => getFleets(),
@@ -233,6 +243,13 @@ export default function Layout() {
   const { data: corporateRidesData } = useQuery({
     queryKey: ['adminCountCorporateRides'],
     queryFn: () => getLiveRides({ pageSize: 1, limit: 1, liveOnly: false, scope: 'corporate' }),
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
+  const { data: walletsCountData } = useQuery({
+    queryKey: ['adminCountWallets'],
+    queryFn: () => searchAdminWallets({ pageSize: 1 }),
     staleTime: adminPollingTiers.standard,
     enabled: isAdminTier,
   });
@@ -337,6 +354,7 @@ export default function Layout() {
   const totalDrivers = driversCountData?.totalCount ?? 0;
   const totalRiders = ridersCountData?.totalCount ?? 0;
   const totalTransactions = transactionsCountData?.totalCount ?? 0;
+  const totalWallets = walletsCountData?.metrics?.totalUserWallets ?? walletsCountData?.totalCount ?? 0;
   const totalCriticality = useMemo(() => {
     if (!criticalityCountData?.items) return 0;
     return criticalityCountData.items.filter(item => 
@@ -347,6 +365,10 @@ export default function Layout() {
     if (!promotionsCountData) return 0;
     return promotionsCountData.filter(p => p.isActive).length;
   }, [promotionsCountData]);
+  const activeMarketingShowcases = useMemo(() => {
+    if (!marketingShowcasesCountData) return 0;
+    return marketingShowcasesCountData.filter(m => m.isActive).length;
+  }, [marketingShowcasesCountData]);
   const activeFleets = useMemo(() => {
     if (!fleetsCountData) return 0;
     return fleetsCountData.filter(f => f.isActive).length;
@@ -542,6 +564,10 @@ export default function Layout() {
                       {renderNavIcon(AccountBalanceWalletOutlinedIcon)}
                       {!sidebarCollapsed && <span>Driver Disbursements</span>}
                     </SidebarNavLink>
+                    <SidebarNavLink to="/admin/wallets" collapsed={sidebarCollapsed} badge={totalWallets} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(AccountBalanceWalletOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Wallet Audit</span>}
+                    </SidebarNavLink>
                   </div>
                 )}
               </div>
@@ -583,6 +609,10 @@ export default function Layout() {
                     <SidebarNavLink to="/promotions" collapsed={sidebarCollapsed} badge={activePromotions} onClick={() => setMobileMenuOpen(false)}>
                       {renderNavIcon(LocalOfferOutlinedIcon)}
                       {!sidebarCollapsed && <span>Promotions</span>}
+                    </SidebarNavLink>
+                    <SidebarNavLink to="/marketing-showcases" collapsed={sidebarCollapsed} badge={activeMarketingShowcases} onClick={() => setMobileMenuOpen(false)}>
+                      {renderNavIcon(CampaignOutlinedIcon)}
+                      {!sidebarCollapsed && <span>Marketing Showcases</span>}
                     </SidebarNavLink>
                     <SidebarNavLink to="/fleets" collapsed={sidebarCollapsed} badge={activeFleets} onClick={() => setMobileMenuOpen(false)}>
                       {renderNavIcon(CommuteOutlinedIcon)}

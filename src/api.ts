@@ -33,6 +33,7 @@ import type {
   EditAdminContactDetailsRequest,
   EditAdminContactDetailsResponse,
   GrantAdminAccessRequest,
+  GrantAdminAccessOtpResponse,
   GrantAdminAccessPreviewResponse,
   GrantAdminAccessResponse,
   ListAdminUsersQuery,
@@ -41,6 +42,9 @@ import type {
   CreatePromotionRequest,
   UpdatePromotionRequest,
   AdminPromoStats,
+  MarketingShowcaseCard,
+  SaveMarketingShowcaseRequest,
+  MarketingColorOption,
   // Fleet types
   Fleet,
   CreateFleetRequest,
@@ -88,6 +92,8 @@ import type {
   CriticalityCase,
   RefundToWalletResult,
   RefundNotificationMethod,
+  AdminWalletSearchResponse,
+  AdminWalletAudit,
 } from './types';
 import { portalScope } from './config/portal-scope';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
@@ -527,6 +533,11 @@ export async function changeAdminPassword(data: ChangeAdminPasswordRequest): Pro
 
 export async function grantAdminAccess(data: GrantAdminAccessRequest): Promise<GrantAdminAccessResponse> {
   const response = await api.post<GrantAdminAccessResponse>('/admin/grant-access', data);
+  return response.data;
+}
+
+export async function requestGrantAdminOtp(data: GrantAdminAccessRequest): Promise<GrantAdminAccessOtpResponse> {
+  const response = await api.post<GrantAdminAccessOtpResponse>('/admin/grant-access/otp', data);
   return response.data;
 }
 
@@ -1256,18 +1267,8 @@ export async function liftDriverRestriction(id: string, notes?: string): Promise
 }
 
 export async function sendDriverAppUpdateSms(payload: SendDriverUpdateSmsRequest): Promise<SendDriverUpdateSmsResponse> {
-  try {
-    const res = await api.post<SendDriverUpdateSmsResponse>(`/admin/drivers/${payload.driverId}/send-update-sms`, payload);
-    return res.data;
-  } catch {
-    // Fallback response for dev/testing when backend endpoint is simulated
-    return {
-      success: true,
-      messageId: `sms_${Date.now()}`,
-      sentTo: payload.phoneNumber || 'driver',
-      sentAt: new Date().toISOString(),
-    };
-  }
+  const response = await api.post<SendDriverUpdateSmsResponse>('/admin/drivers/send-update-sms', payload);
+  return response.data;
 }
 
 // =====================================================
@@ -1580,6 +1581,24 @@ export async function getPromoStats(days = 30): Promise<AdminPromoStats> {
   const response = await api.get<AdminPromoStats>(`/promotions/admin/stats?days=${days}`);
   return response.data;
 }
+
+export async function getMarketingShowcases(includeInactive = true): Promise<MarketingShowcaseCard[]> {
+  const response = await api.get<MarketingShowcaseCard[]>('/marketing-showcase-cards/admin', { params: { includeInactive } });
+  return response.data;
+}
+export async function createMarketingShowcase(data: SaveMarketingShowcaseRequest): Promise<MarketingShowcaseCard> {
+  return (await api.post<MarketingShowcaseCard>('/marketing-showcase-cards/admin', data)).data;
+}
+export async function updateMarketingShowcase(id: string, data: SaveMarketingShowcaseRequest): Promise<MarketingShowcaseCard> {
+  return (await api.put<MarketingShowcaseCard>(`/marketing-showcase-cards/admin/${id}`, data)).data;
+}
+export async function deactivateMarketingShowcase(id: string): Promise<void> { await api.delete(`/marketing-showcase-cards/admin/${id}`); }
+export async function uploadMarketingShowcaseImage(id: string, image: File): Promise<MarketingShowcaseCard> {
+  const form = new FormData(); form.append('image', image);
+  return (await api.post<MarketingShowcaseCard>(`/marketing-showcase-cards/admin/${id}/image`, form)).data;
+}
+export async function removeMarketingShowcaseImage(id: string): Promise<void> { await api.delete(`/marketing-showcase-cards/admin/${id}/image`); }
+export async function getMarketingColorOptions(): Promise<MarketingColorOption[]> { return (await api.get<MarketingColorOption[]>('/marketing-showcase-cards/admin/color-options')).data; }
 
 // =====================================================
 // Fleet API
@@ -3254,6 +3273,46 @@ export async function getAdminCalendarTask(taskId: string): Promise<AdminCalenda
 export async function updateAdminCalendarTask(taskId: string, request: UpdateAdminCalendarTaskRequest): Promise<AdminCalendarTaskResponse> {
   const res = await api.patch<AdminCalendarTaskResponse>(`/admin/calendar/tasks/${taskId}`, request);
   return res.data;
+}
+
+export async function searchAdminWallets(params: {
+  query?: string;
+  search?: string;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<AdminWalletSearchResponse> {
+  const queryVal = params.query ?? params.search ?? params.q;
+  const cleanParams: Record<string, unknown> = {};
+  if (queryVal !== undefined && queryVal !== '') {
+    cleanParams.query = queryVal;
+    cleanParams.search = queryVal;
+    cleanParams.q = queryVal;
+  }
+  if (params.page !== undefined) cleanParams.page = params.page;
+  if (params.pageSize !== undefined) cleanParams.pageSize = params.pageSize;
+
+  const response = await api.get<AdminWalletSearchResponse>('/admin/wallets/search', {
+    params: cleanParams,
+  });
+  return response.data;
+}
+
+export async function getAdminWalletAudit(
+  userId: string,
+  params: {
+    transactionType?: string;
+    fromUtc?: string;
+    toUtc?: string;
+    page?: number;
+    pageSize?: number;
+  } = {},
+): Promise<AdminWalletAudit> {
+  const response = await api.get<AdminWalletAudit>(
+    `/admin/wallets/audit/${encodeURIComponent(userId)}`,
+    { params },
+  );
+  return response.data;
 }
 
 export default api;

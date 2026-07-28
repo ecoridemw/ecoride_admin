@@ -8,6 +8,7 @@ const statusToneMap: Record<string, StatusPillTone> = {
   completed: 'success',
   eligible: 'success',
   linked: 'success',
+  online: 'success',
   paid: 'success',
   success: 'success',
   verified: 'success',
@@ -28,6 +29,7 @@ const statusToneMap: Record<string, StatusPillTone> = {
   pending_approval: 'warning',
   requested: 'warning',
   unlinked: 'warning',
+  offline: 'neutral',
 };
 
 export function getStatusPillTone(status: string | null | undefined): StatusPillTone {

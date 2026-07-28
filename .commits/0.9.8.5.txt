@@ -1,0 +1,103 @@
+Ecoride Admin v0.9.8.5 Release Notes
+Release Date: July 26, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.8.5] - 2026-07-26
+
+## Diff Baseline
+- Previous documented version and release tag: `0.9.8.4`.
+- Release scope was derived from `git diff 0.9.8.4 -- . ':(exclude).commits/**'` and `git status --short`.
+- Tracked scope: 27 modified files with 1,036 insertions and 185 deletions.
+- Effective release scope: 27 files, 1,036 added lines, and 185 deleted lines.
+- Working-tree state at note preparation: 27 modified tracked files.
+- Version mapping progression: Admin `0.9.8.4` -> `0.9.8.5`.
+
+## Marketing Showcases Workspace Unification & Real-Time Count Indicator
+- Rebuilt `MarketingShowcasesPage` UI from compressed inline JSX into unified React component primitives (`PageHeader`, `MetricsGrid`, `MetricCard`, `DataCard`, `DataCardHeader`, `SelectorMenu` using `useDropdownMenu`, `TableSurface`, `StandardTable`, `StandardHeadCell`, `StatusPill`, `RowActionsMenu`, and `ResponsiveDataSurface`).
+- Added real-time Marketing Showcases counter bubble in `src/components/layout.tsx` using `adminCountMarketingShowcases` query and `activeMarketingShowcases` memoized count passed to `SidebarNavLink` badge prop under Services navigation.
+- Preserved existing Portaled draft/edit modal, contrast checking algorithm, image upload sequencing, and live Rider App Widget preview card.
+
+## Dark Mode Status Badge Standardization
+- Replaced legacy hardcoded light-mode Tailwind classes (`bg-green-100`, `bg-yellow-100`, `bg-red-100`, `bg-blue-100`, `bg-gray-100`) with theme-aware CSS custom property badge classes (`badge-green`, `badge-yellow`, `badge-red`, `badge-blue`, `badge-gray`).
+- Resolved dark mode badge misalignments across:
+  - **Promotions Page**: `getStatusBadge` status pills (`badge-green` Active, `badge-blue` Scheduled, `badge-yellow` Expired, `badge-red` Deactivated).
+  - **Drivers Page**: `driverFinancialPosition` pills (`badge-green` Paid / In Good Standing, `badge-yellow` Caution, `badge-red` Overdue, `badge-gray` Unknown) and Access Status indicators (`badge-red` Restricted, `badge-green` Unrestricted).
+  - **Fleets Page**: Status badges across fleet table rows, mobile data cards, vehicle lists, and fleet driver detail modals.
+
+## Platform-Wide Date Format & Typography Standardization
+- Surgically updated date display cells across all 34 page modules in `src/pages` and `src/components/driver-disbursement-operations.tsx` to match the Criticality Centre "Last Audit" baseline standard (`formatDate` producing `DD-MM-YYYY, HH:MM:SS` with `text-xs font-mono` / `font-mono text-muted-foreground` styling):
+  - `src/pages/admin-messages-page.tsx`: Added `font-mono` to message creation timestamps.
+  - `src/pages/admin-wallet-audit-page.tsx`: Standardized wallet last activity timestamps to `text-xs font-mono`.
+  - `src/pages/calendar-page.tsx`: Added `font-mono` to calendar event start timestamps.
+  - `src/pages/corporate-admin-controls-page.tsx`: Wrapped trip rule expiration dates in `font-mono`.
+  - `src/pages/corporate-admin-dashboard-page.tsx`: Standardized requested ride timestamps in corporate activity table.
+  - `src/pages/corporate-admin-drivers-page.tsx`: Formatted last corporate trip date as `text-xs font-mono text-muted-foreground`.
+  - `src/pages/corporate-admin-employees-page.tsx`: Styled CSV import batch creation dates as `font-mono text-xs`.
+  - `src/pages/corporate-admin-finance-page.tsx`: Formatted invoice periods, due dates, and anomaly timestamps as `text-xs font-mono`.
+  - `src/pages/corporate-admin-rides-page.tsx`: Updated `formatRideDate` helper to standard `formatDate` with `text-xs font-mono`.
+  - `src/pages/corporate-admin-workforce-page.tsx`: Styled pass expiration and shuttle service dates with `font-mono`.
+  - `src/pages/corporate-page.tsx`: Simplified local `formatDate` helper and styled import log timestamps with `text-xs font-mono`.
+  - `src/pages/criticality-centre-page.tsx`: Ensured audit timeline detail event dates use `text-xs font-mono text-muted-foreground`.
+  - `src/pages/driver-detail-page.tsx`: Styled ride history dates and account registration/approval/rejection timestamps with `text-xs font-mono`.
+  - `src/pages/finances-page.tsx`: Formatted transaction timestamps, adjustment log dates, and ride start/end times with `text-xs font-mono`.
+  - `src/pages/fleet-manager-dashboard-page.tsx`: Styled completed ride timestamps in mobile cards and desktop tables with `text-xs font-mono`.
+  - `src/pages/fleets-page.tsx`: Styled fleet creation and driver join dates as `text-xs font-mono text-muted-foreground`.
+  - `src/pages/marketing-showcases-page.tsx`: Formatted schedule start and expiry dates with `text-xs font-mono`.
+  - `src/pages/pending-drivers-page.tsx`: Standardized `formatDateTime` helper and wrapped fee payment dates and review timestamps in `font-mono text-xs`.
+  - `src/pages/promotions-page.tsx`: Standardized `formatPromotionDate` helper and styled expiry dates as `text-xs font-mono`.
+  - `src/pages/riders-page.tsx`: Formatted joined dates, last ride timestamps, and drawer ride timeline details with `text-xs font-mono`.
+  - `src/pages/rides-activity-page.tsx`: Styled requestedAt and acceptedAt table cells with `text-xs font-mono text-muted-foreground`.
+  - `src/pages/super-admin-page.tsx`: Styled admin user creation dates as `text-xs font-mono text-muted-foreground`.
+  - `src/pages/system-configs-page.tsx`: Formatted effective dates, last updated timestamps, and audit changelog dates with `text-xs font-mono`.
+  - `src/pages/vehicle-approvals-page.tsx`: Simplified `formatDate` helper and wrapped submission/review timestamps in `font-mono`.
+  - `src/components/driver-disbursement-operations.tsx`: Styled payout creation dates, settlement window ranges, and bulk file import timestamps with `font-mono`.
+
+Code Files Touched
+==================
+
+- `src/components/driver-disbursement-operations.tsx`: disbursement payout and batch date styling.
+- `src/components/layout.tsx`: Marketing Showcases count query, memo, and sidebar navigation badge.
+- `src/pages/admin-messages-page.tsx`: message creation timestamp monospace styling.
+- `src/pages/admin-wallet-audit-page.tsx`: wallet last transaction date monospace styling.
+- `src/pages/calendar-page.tsx`: calendar event start timestamp monospace styling.
+- `src/pages/corporate-admin-controls-page.tsx`: trip rule expiration date monospace styling.
+- `src/pages/corporate-admin-dashboard-page.tsx`: requested ride date monospace styling.
+- `src/pages/corporate-admin-drivers-page.tsx`: last corporate trip date monospace styling.
+- `src/pages/corporate-admin-employees-page.tsx`: CSV import creation date monospace styling.
+- `src/pages/corporate-admin-finance-page.tsx`: invoice period and anomaly date monospace styling.
+- `src/pages/corporate-admin-rides-page.tsx`: requested/completed ride date monospace styling.
+- `src/pages/corporate-admin-workforce-page.tsx`: pass expiration and service date monospace styling.
+- `src/pages/corporate-page.tsx`: import log date monospace styling.
+- `src/pages/criticality-centre-page.tsx`: audit timeline event date monospace styling.
+- `src/pages/driver-detail-page.tsx`: ride history and account registration/approval date monospace styling.
+- `src/pages/drivers-page.tsx`: status badge dark mode alignment.
+- `src/pages/finances-page.tsx`: transaction, adjustment, and ride start/end date monospace styling.
+- `src/pages/fleet-manager-dashboard-page.tsx`: completed ride date monospace styling.
+- `src/pages/fleets-page.tsx`: status badge alignment, fleet creation and driver join date monospace styling.
+- `src/pages/marketing-showcases-page.tsx`: full UI component unification and schedule date monospace styling.
+- `src/pages/pending-drivers-page.tsx`: registration fee and review date monospace styling.
+- `src/pages/promotions-page.tsx`: status badge dark mode alignment and promo expiry date monospace styling.
+- `src/pages/riders-page.tsx`: joined date, last ride date, and timeline date monospace styling.
+- `src/pages/rides-activity-page.tsx`: requestedAt and acceptedAt date monospace styling.
+- `src/pages/super-admin-page.tsx`: admin creation date monospace styling.
+- `src/pages/system-configs-page.tsx`: effective date, last updated, and changelog date monospace styling.
+- `src/pages/vehicle-approvals-page.tsx`: submission and review date monospace styling.
+
+Compatibility and Deployment Notes
+==================================
+
+- Purely frontend UI component unification, typography alignment, and CSS theme variable usage.
+- Completely backward-compatible with existing backend API contracts and DTO definitions.
+- CSS custom variables (`var(--status-success-bg)`, `var(--status-success-fg)`, etc.) automatically support light and dark theme modes without hardcoded color classes.
+- No new environment variables, third-party packages, lockfile modifications, or build configuration changes were introduced.
+
+Validation Performed
+====================
+
+- Focused ESLint across modified source files: passed with 0 errors introduced.
+- `npm run build` (`tsc && vite build`): passed successfully with exit code 0.
+- Vite transformed 2,780 modules and built the production bundle in 1.12 seconds.
+- Output bundle sizes remained stable with no new chunking issues or architectural warnings.

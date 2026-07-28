@@ -642,7 +642,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       </div>
                       <div>
                         <div className="admin-mobile-stat-label">Created</div>
-                        <div className="admin-mobile-stat-value">{formatDate(item.createdAt)}</div>
+                        <div className="admin-mobile-stat-value font-mono">{formatDate(item.createdAt)}</div>
                       </div>
                     </div>
                     <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
@@ -676,7 +676,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                           >
                             <td className="px-4 py-2">
                               {driverNameLink(item.driverId, item.userName)}
-                              <div className="text-xs text-muted-foreground">{formatDate(item.createdAt)}</div>
+                              <div className="text-xs font-mono text-muted-foreground">{formatDate(item.createdAt)}</div>
                             </td>
                             <td className="px-4 py-2 text-sm capitalize text-muted-foreground">{formatStatus(item.methodType)}</td>
                             <td className="px-4 py-2">
@@ -943,7 +943,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-foreground">{batch.cadence} payout</p>
-                      <p className="text-xs text-muted-foreground">{formatDate(batch.windowEndUtc)}</p>
+                      <p className="text-xs font-mono text-muted-foreground">{formatDate(batch.windowEndUtc)}</p>
                     </div>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(batch.status)}`}>
                       {formatStatus(batch.status)}
@@ -974,7 +974,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       {batches.map((batch) => (
                         <tr key={batch.id} className="hover:bg-muted/40">
                           <td className="px-4 py-2">
-                            <div className="text-sm font-semibold text-foreground">{formatDate(batch.windowStartUtc)} – {formatDate(batch.windowEndUtc)}</div>
+                            <div className="text-xs font-mono font-semibold text-foreground">{formatDate(batch.windowStartUtc)} – {formatDate(batch.windowEndUtc)}</div>
                             <div className="text-xs text-muted-foreground">{batch.timeZone} · delay {batch.settlementDelayDaysSnapshot} days</div>
                           </td>
                           <td className="px-4 py-2 text-xs capitalize text-muted-foreground">{batch.cadence}</td>
@@ -1127,7 +1127,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                 mobile={imports.map((item) => (
                   <div key={item.id} className="admin-mobile-data-card">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.fileName}</p><p className="text-xs text-muted-foreground">{formatDate(item.createdAt)}</p></div>
+                      <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.fileName}</p><p className="text-xs font-mono text-muted-foreground">{formatDate(item.createdAt)}</p></div>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>{formatStatus(item.status)}</span>
                     </div>
                     <div className="mt-3 flex items-end justify-between gap-3">
@@ -1152,7 +1152,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                         {imports.map((item) => (
                           <tr key={item.id} className="hover:bg-muted/40">
-                            <td className="px-4 py-2"><div className="text-sm font-semibold">{item.fileName}</div><div className="text-xs text-muted-foreground">{formatDate(item.createdAt)}</div></td>
+                            <td className="px-4 py-2"><div className="text-sm font-semibold">{item.fileName}</div><div className="text-xs font-mono text-muted-foreground">{formatDate(item.createdAt)}</div></td>
                             <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>{formatStatus(item.status)}</span></td>
                             <td className="px-4 py-2 text-right text-sm">{item.totalRows}</td>
                             <td className="px-4 py-2 text-right text-sm font-semibold">{formatMoney(item.totalAmountMwk)}</td>

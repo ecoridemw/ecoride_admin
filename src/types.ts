@@ -119,6 +119,12 @@ export interface GrantAdminAccessRequest {
   phone?: string;
   fleetId?: string; // Required for fleet_manager role
   companyId?: string; // Required for corporate_admin role
+  otpCode?: string;
+}
+
+export interface GrantAdminAccessOtpResponse {
+  message: string;
+  emailHint: string;
 }
 
 export interface GrantAdminAccessPreviewResponse {
@@ -257,19 +263,19 @@ export interface RestrictDriverAccessRequest {
 }
 
 export interface SendDriverUpdateSmsRequest {
-  driverId: string;
-  phoneNumber?: string;
+  driverIds: string[];
   messageText: string;
   targetVersion?: string;
-  platform?: string;
-  downloadUrl?: string;
 }
 
 export interface SendDriverUpdateSmsResponse {
-  success: boolean;
-  messageId?: string;
-  sentTo: string;
+  requestedCount: number;
+  sentCount: number;
+  skippedCount: number;
+  failedCount: number;
   sentAt: string;
+  skippedDriverIds: string[];
+  failedDriverIds: string[];
 }
 
 export interface DriverAppVersionPolicy {
@@ -344,6 +350,15 @@ export interface Driver {
   isAccessRestricted?: boolean;
   restrictionReason?: string;
   accessRestriction?: DriverAccessRestriction | null;
+  corporatePreferences?: DriverCorporatePreference[];
+}
+
+export interface DriverCorporatePreference {
+  companyId: string;
+  companyName: string;
+  status: string;
+  addedAt: string;
+  complianceExpiresAt?: string;
 }
 
 export interface DriverSummary {
@@ -818,6 +833,49 @@ export interface UpdatePromotionRequest {
   eligibleRideTypes?: string;
   sendRiderPushOverride?: boolean;
 }
+
+export type MarketingShowcaseAction =
+  | { type: 'internalRoute'; target: string }
+  | { type: 'externalUrl'; target: string };
+
+export interface MarketingShowcaseCard {
+  id: string;
+  sponsorCompanyId?: string;
+  badgeText?: string;
+  eyebrowText?: string;
+  heroText: string;
+  supportingText: string;
+  imageUrl?: string;
+  backgroundStartColor: string;
+  backgroundStartColorToken?: string;
+  backgroundEndColor?: string;
+  backgroundEndColorToken?: string;
+  textColor: string;
+  textColorToken?: string;
+  action?: MarketingShowcaseAction;
+  displayOrder: number;
+  startsAt?: string;
+  endsAt?: string;
+  isActive: boolean;
+  audienceMode: 'allRiders' | 'selectedCompanies';
+  audienceCompanyIds: string[];
+  targetLatitude?: number;
+  targetLongitude?: number;
+  targetRadiusMeters?: number;
+  minRating?: number;
+  maxRating?: number;
+  minCompletedRides?: number;
+  maxCompletedRides?: number;
+  minTotalSpentMwk?: number;
+  maxTotalSpentMwk?: number;
+  imageWidth?: number;
+  imageHeight?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SaveMarketingShowcaseRequest = Omit<MarketingShowcaseCard, 'id' | 'imageUrl' | 'imageWidth' | 'imageHeight' | 'createdAt' | 'updatedAt' | 'backgroundStartColorToken' | 'backgroundEndColorToken' | 'textColorToken'>;
+export interface MarketingColorOption { name: string; value: string; group: 'ecoride' | 'material'; }
 
 // =====================================================
 // Fleet Types
@@ -1996,3 +2054,79 @@ export interface RefundToWalletResult {
 }
 
 export type RefundNotificationMethod = 'sms' | 'push' | 'email';
+
+export interface AdminWalletMetrics {
+  totalUserWallets: number;
+  grossCirculatingWalletBalance: number;
+  activeP2pTransfers: number;
+  totalP2pVolume: number;
+  currency: string;
+}
+
+export interface AdminWalletSearchItem {
+  userId: string;
+  walletHandle: string;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  rideHubBalance: number;
+  reservedBalance: number;
+  availableBalance: number;
+  isActive: boolean;
+  lastTransactionAt?: string | null;
+}
+
+export interface AdminWalletSearchResponse {
+  metrics: AdminWalletMetrics;
+  wallets: AdminWalletSearchItem[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface AdminWalletBreakdown {
+  topUps: number;
+  p2pSent: number;
+  p2pReceived: number;
+  rideSpend: number;
+  refunds: number;
+  withdrawals: number;
+}
+
+export interface AdminWalletTransactionAudit {
+  id: string;
+  type: string;
+  amount: number;
+  balanceAfter: number;
+  currency: string;
+  description: string;
+  rideId?: string | null;
+  paymentId?: string | null;
+  metadata?: string | null;
+  createdAt: string;
+}
+
+export interface AdminWalletAudit {
+  userId: string;
+  walletHandle: string;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  isActive: boolean;
+  rideHubBalance: number;
+  rideHubReservedBalance: number;
+  rideHubAvailableBalance: number;
+  referralBalance: number;
+  referralReservedBalance: number;
+  totalDisplayedBalance: number;
+  breakdown: AdminWalletBreakdown;
+  latestLedgerBalance?: number | null;
+  reconciliationVariance: number;
+  isReconciled: boolean;
+  transactions: AdminWalletTransactionAudit[];
+  totalTransactions: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}

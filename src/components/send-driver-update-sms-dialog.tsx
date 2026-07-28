@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { sendDriverAppUpdateSms } from '../api';
@@ -24,6 +24,7 @@ export function SendDriverUpdateSmsDialog({
   platform,
   currentAppVersion,
   bulkDrivers,
+  driverOptions,
   onClose,
   onSuccess,
 }: {
@@ -33,23 +34,45 @@ export function SendDriverUpdateSmsDialog({
   platform?: string;
   currentAppVersion?: string;
   bulkDrivers?: DriverSmsTarget[];
+  driverOptions?: DriverSmsTarget[];
   onClose: () => void;
   onSuccess?: (msg: string) => void;
 }) {
   const queryClient = useQueryClient();
   const isBulk = Boolean(bulkDrivers && bulkDrivers.length > 0);
-  const targetDriverId = isBulk ? bulkDrivers![0]?.id || '' : driverId || '';
-  const targetDriverName = isBulk ? `${bulkDrivers!.length} Selected Drivers` : driverName || 'Driver';
-  const primaryPlatform = isBulk ? bulkDrivers![0]?.platform : platform;
+  const availableDrivers = useMemo(() => {
+    const drivers = new Map<string, DriverSmsTarget>();
+    (driverOptions ?? []).forEach((driver) => drivers.set(driver.id, driver));
+    (bulkDrivers ?? []).forEach((driver) => drivers.set(driver.id, driver));
+    if (driverId) {
+      drivers.set(driverId, {
+        id: driverId,
+        fullName: driverName || 'Driver',
+        phone: phoneNumber,
+        platform,
+        appVersion: currentAppVersion,
+      });
+    }
+    return [...drivers.values()].sort((left, right) => left.fullName.localeCompare(right.fullName));
+  }, [bulkDrivers, currentAppVersion, driverId, driverName, driverOptions, phoneNumber, platform]);
+  const [selectedDriverIds, setSelectedDriverIds] = useState<Set<string>>(
+    () => new Set((bulkDrivers ?? availableDrivers).filter((driver) => driver.phone?.trim()).map((driver) => driver.id)),
+  );
+  const [phonePortalOpen, setPhonePortalOpen] = useState(false);
+  const selectedDrivers = availableDrivers.filter((driver) => selectedDriverIds.has(driver.id));
+  const targetDriverName = isBulk ? `${selectedDrivers.length} Selected Drivers` : driverName || 'Driver';
+  const primaryPlatform = isBulk ? selectedDrivers[0]?.platform : platform;
+  const selectedPlatforms = new Set(selectedDrivers.map((driver) => driver.platform?.toLowerCase()).filter(Boolean));
 
-  const detectedPlatform = (primaryPlatform || '').toLowerCase().includes('ios') ? 'iOS' : 'Android';
+  const detectedPlatform = isBulk && selectedPlatforms.size > 1
+    ? 'Mixed'
+    : (primaryPlatform || '').toLowerCase().includes('ios') ? 'iOS' : 'Android';
   const downloadUrl = getAppDownloadUrlForPlatform(primaryPlatform);
   
   const [targetVersion, setTargetVersion] = useState(DEFAULT_CURRENT_DRIVER_VERSION);
-  const [customPhone, setCustomPhone] = useState(phoneNumber || '');
   const [smsText, setSmsText] = useState(() =>
     buildVersionUpdateSmsText({
-      driverName: isBulk ? 'Driver' : targetDriverName,
+      driverName: '{FirstName}',
       currentVersion: isBulk ? undefined : currentAppVersion,
       requiredVersion: DEFAULT_CURRENT_DRIVER_VERSION,
       platform: primaryPlatform,
@@ -59,44 +82,23 @@ export function SendDriverUpdateSmsDialog({
 
   const sendMutation = useMutation({
     mutationFn: async () => {
-      if (isBulk && bulkDrivers) {
-        for (const drv of bulkDrivers) {
-          const dlUrl = getAppDownloadUrlForPlatform(drv.platform);
-          const txt = buildVersionUpdateSmsText({
-            driverName: drv.fullName,
-            currentVersion: drv.appVersion,
-            requiredVersion: targetVersion,
-            platform: drv.platform,
-          });
-          await sendDriverAppUpdateSms({
-            driverId: drv.id,
-            phoneNumber: drv.phone,
-            messageText: txt,
-            targetVersion,
-            platform: drv.platform,
-            downloadUrl: dlUrl,
-          });
-        }
-        return { count: bulkDrivers.length };
+      if (selectedDrivers.length === 0) {
+        throw new Error('Select at least one driver with a phone number.');
       }
 
-      const res = await sendDriverAppUpdateSms({
-        driverId: targetDriverId,
-        phoneNumber: customPhone.trim() || undefined,
+      return sendDriverAppUpdateSms({
+        driverIds: selectedDrivers.map((driver) => driver.id),
         messageText: smsText.trim(),
         targetVersion,
-        platform,
-        downloadUrl,
       });
-      return { count: 1, sentTo: res.sentTo || targetDriverName };
     },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['driver'] });
       queryClient.invalidateQueries({ queryKey: ['drivers'] });
       onSuccess?.(
-        isBulk
-          ? `Update SMS sent successfully to ${res.count} selected drivers.`
-          : `Update SMS sent to ${res.sentTo || targetDriverName}.`
+        res.failedCount || res.skippedCount
+          ? `Update SMS sent to ${res.sentCount} driver${res.sentCount === 1 ? '' : 's'}; ${res.skippedCount} skipped and ${res.failedCount} failed.`
+          : `Update SMS sent successfully to ${res.sentCount} driver${res.sentCount === 1 ? '' : 's'}.`
       );
       onClose();
     },
@@ -107,7 +109,7 @@ export function SendDriverUpdateSmsDialog({
     setTargetVersion(newTargetVer);
     setSmsText(
       buildVersionUpdateSmsText({
-        driverName: targetDriverName,
+        driverName: '{FirstName}',
         currentVersion: currentAppVersion,
         requiredVersion: newTargetVer,
         platform,
@@ -115,13 +117,13 @@ export function SendDriverUpdateSmsDialog({
     );
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-[1400] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
+  const dialog = createPortal(
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl dark:bg-slate-950"
+        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="border-b border-border p-5">
+        <div className="border-b border-border pb-4">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-semibold text-foreground">Send Driver App Update SMS</h3>
             <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
@@ -133,7 +135,7 @@ export function SendDriverUpdateSmsDialog({
           </p>
         </div>
 
-        <div className="space-y-4 p-5">
+        <div className="space-y-4">
           {errorMsg ? (
             <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">{errorMsg}</div>
           ) : null}
@@ -174,16 +176,26 @@ export function SendDriverUpdateSmsDialog({
             />
           </div>
 
-          {/* Phone number */}
+          {/* Phone number selection */}
           <div>
-            <label className="block text-xs font-medium text-foreground mb-1">Driver Phone Number</label>
-            <input
-              type="tel"
-              value={customPhone}
-              onChange={(e) => setCustomPhone(e.target.value)}
-              className="input w-full text-xs"
-              placeholder="+265..."
-            />
+            <span className="block text-xs font-medium text-foreground mb-1">
+              {isBulk ? 'Driver Phone Numbers' : 'Driver Phone Number'}
+            </span>
+            {isBulk ? (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={phonePortalOpen}
+                className="badge badge-blue min-h-9 cursor-pointer px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"
+                onClick={() => setPhonePortalOpen(true)}
+              >
+                Selected {selectedDrivers.length} Phone Number{selectedDrivers.length === 1 ? '' : 's'}
+              </button>
+            ) : (
+              <div className="input w-full text-xs" aria-label="Driver phone number">
+                {phoneNumber || 'No phone number on file'}
+              </div>
+            )}
           </div>
 
           {/* Message Text */}
@@ -202,7 +214,7 @@ export function SendDriverUpdateSmsDialog({
                 onClick={() =>
                   setSmsText(
                     buildVersionUpdateSmsText({
-                      driverName: targetDriverName,
+                      driverName: '{FirstName}',
                       currentVersion: currentAppVersion,
                       requiredVersion: targetVersion,
                       platform,
@@ -218,11 +230,11 @@ export function SendDriverUpdateSmsDialog({
         </div>
 
         {/* Actions */}
-        <div className="flex flex-row-reverse gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900">
+        <div className="flex flex-row-reverse gap-2 border-t border-border pt-4">
           <button
             type="button"
             onClick={() => sendMutation.mutate()}
-            disabled={sendMutation.isPending || !smsText.trim()}
+            disabled={sendMutation.isPending || !smsText.trim() || selectedDrivers.length === 0}
             className="btn-blue"
           >
             {sendMutation.isPending ? 'Sending SMS...' : 'Send Update SMS'}
@@ -233,6 +245,77 @@ export function SendDriverUpdateSmsDialog({
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
+
+  const phoneSelectionPortal = isBulk && phonePortalOpen
+    ? createPortal(
+        <div
+          className="fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setPhonePortalOpen(false)}
+        >
+          <section
+            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="phone-selection-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 id="phone-selection-title" className="text-base font-semibold text-foreground">Driver phone numbers</h3>
+                <p className="mt-1 text-xs text-muted-foreground">Add or remove recipients before sending the personalized SMS.</p>
+              </div>
+              <button type="button" className="btn-secondary" onClick={() => setPhonePortalOpen(false)}>Done</button>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3 text-xs">
+              <span className="font-semibold text-foreground">{selectedDrivers.length} selected</span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setSelectedDriverIds(new Set(availableDrivers.filter((driver) => driver.phone?.trim()).map((driver) => driver.id)))}
+                >
+                  Select all with phone
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => setSelectedDriverIds(new Set())}>Clear</button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              {availableDrivers.map((driver) => {
+                const hasPhone = Boolean(driver.phone?.trim());
+                return (
+                  <label
+                    key={driver.id}
+                    className={`flex items-center gap-3 rounded-xl border border-border p-3 ${hasPhone ? 'cursor-pointer hover:bg-muted/40' : 'cursor-not-allowed opacity-60'}`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 rounded border-border text-primary"
+                      checked={selectedDriverIds.has(driver.id)}
+                      disabled={!hasPhone}
+                      onChange={(event) => {
+                        setSelectedDriverIds((current) => {
+                          const next = new Set(current);
+                          if (event.target.checked) next.add(driver.id);
+                          else next.delete(driver.id);
+                          return next;
+                        });
+                      }}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-semibold text-foreground">{driver.fullName}</span>
+                      <span className="block truncate font-mono text-xs text-muted-foreground">{driver.phone || 'No phone number on file'}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </section>
+        </div>,
+        document.body,
+      )
+    : null;
+
+  return <>{dialog}{phoneSelectionPortal}</>;
 }
