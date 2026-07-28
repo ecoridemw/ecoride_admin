@@ -32,6 +32,7 @@ import {
   TableSurface,
   TextAreaField,
   TextInputField,
+  HiddenFileInput,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type { Company, CreateCompanyRequest, UpdateCompanyRequest } from '../../types';
@@ -44,10 +45,10 @@ import {
   // EcorideDeleteIcon,
   // EcorideEditIcon,
   EcorideInfoIcon,
-  EcorideSearchIcon,
   // EcorideVisibilityIcon,
 } from '@/icons-barrel';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 
 type ModalMode = 'create' | 'edit' | 'view' | 'upload' | null;
 type CompanySortBy = 'companyName' | 'totalEmployees' | 'totalRides' | 'totalSpend';
@@ -60,6 +61,7 @@ const companySortOptions: Array<{ value: CompanySortBy; label: string }> = [
 ];
 
 export default function CorporatePage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
@@ -309,17 +311,7 @@ export default function CorporatePage() {
               Add Company
             </button>
 
-            <div className="relative w-full md:flex-1">
-              <input
-                type="text"
-                placeholder="Search by company, code, email, or phone..."
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                className="input-corporate rounded-full"
-                style={{ paddingLeft: '2.6rem' }}
-              />
-              <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            </div>
+            <TextInputField containerClassName="w-full md:flex-1" label="Search companies" placeholder="Company, code, email, or phone" value={searchTerm} onChange={setSearchTerm} inputClassName="rounded-full" />
 
             <div className="w-full md:w-56">
               <div className="mb-1 flex items-center justify-between">
@@ -389,7 +381,8 @@ export default function CorporatePage() {
               <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
                 <RowActionsMenu
                   items={[
-                    { label: 'View details', onSelect: () => openViewModal(company) },
+                    { label: 'Billing & operations', onSelect: () => navigate(`/corporate/${company.id}`) },
+                    { label: 'Company profile', onSelect: () => openViewModal(company) },
                     { label: 'Upload CSV', onSelect: () => openUploadModal(company) },
                     { label: 'Edit', onSelect: () => openEditModal(company) },
                     { label: 'Delete', tone: 'danger', onSelect: () => handleDelete(company) },
@@ -451,7 +444,8 @@ export default function CorporatePage() {
                     <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right">
                       <RowActionsMenu
                         items={[
-                          { label: 'View details', onSelect: () => openViewModal(company) },
+                          { label: 'Billing & operations', onSelect: () => navigate(`/corporate/${company.id}`) },
+                          { label: 'Company profile', onSelect: () => openViewModal(company) },
                           { label: 'Upload CSV', onSelect: () => openUploadModal(company) },
                           { label: 'Edit', onSelect: () => openEditModal(company) },
                           { label: 'Delete', tone: 'danger', onSelect: () => handleDelete(company) },
@@ -757,13 +751,6 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
     },
   });
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-    }
-  };
-
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragOver(false);
@@ -839,13 +826,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
                 : 'border-gray-300 hover:border-accent-400 hover:bg-gray-50'
             }`}
           >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx"
-              onChange={handleFileSelect}
-              className="hidden"
-            />
+            <HiddenFileInput ref={fileInputRef} accept=".xlsx" allowSameFile={false} onFile={(file) => setSelectedFile(file)} />
             <EcorideArrowUpIcon sx={{ fontSize: 48 }} className="mx-auto text-gray-400" />
             <p className="mt-2 text-xs text-gray-600">
               {selectedFile ? selectedFile.name : 'Click to select or drag and drop an XLSX file'}

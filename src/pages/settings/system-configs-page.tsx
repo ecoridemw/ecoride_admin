@@ -33,6 +33,7 @@ import {
   StandardTableHead,
   TableSurface,
   type ScrollableTabNavItem,
+  CorporateBillingSettings,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useAuth } from '../../context/auth-context';
@@ -43,7 +44,7 @@ import { DEFAULT_CURRENT_DRIVER_VERSION, isDriverVersionOutdated } from '../../u
 import type { DriverAppVersionPolicy } from '../../types';
 import { EcorideAddIcon } from '@/icons-barrel';
 
-type TabType = 'configs' | 'pricing' | 'mobile_money' | 'app_version';
+type TabType = 'configs' | 'pricing' | 'corporate_billing' | 'mobile_money' | 'app_version';
 type ChangelogTarget = { type: 'config'; key: string; title: string } | { type: 'pricing'; id: string; title: string };
 type ConfigCategory = 'all' | string;
 
@@ -287,6 +288,7 @@ export default function SystemConfigsPage() {
   const tabs: ScrollableTabNavItem<TabType>[] = [
     { value: 'configs', label: 'General Settings', count: configs.length },
     { value: 'pricing', label: 'Pricing Rules', count: pricingRules.length },
+    { value: 'corporate_billing', label: 'Corporate Billing', count: 1 },
     { value: 'mobile_money', label: 'Mobile Money Settings', count: paymentProviders.length },
     { value: 'app_version', label: 'Driver App Version Policy', count: 1 },
   ];
@@ -648,6 +650,8 @@ export default function SystemConfigsPage() {
       ) : null}
 
       <ScrollableTabNav className="mb-4" items={tabs} activeValue={activeTab} onChange={setActiveTab} />
+
+      {activeTab === 'corporate_billing' && <CorporateBillingSettings />}
 
       {activeTab === 'configs' && (
         <div>

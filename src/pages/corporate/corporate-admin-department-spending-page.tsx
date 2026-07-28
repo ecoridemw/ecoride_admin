@@ -17,15 +17,13 @@ import {
   TableSurface,
   type CorporateHelpTopic,
 } from '../../components';
-import type { CorporateReportingQuery } from '../../types';
 import { formatMK } from '../../utils/formatters';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
-import { getCorporatePeriodQuery, type CorporatePeriodPreset } from '../../utils/corporate-reporting';
+import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
 
 export default function CorporateAdminDepartmentSpendingPage() {
   const navigate = useNavigate();
-  const [preset, setPreset] = useState<CorporatePeriodPreset>('this_month');
-  const [period, setPeriod] = useState<CorporateReportingQuery>(() => getCorporatePeriodQuery('this_month'));
+  const { preset, query: period, setPreset, setQuery: setPeriod } = useCorporateReportingPeriod();
   const [helpTopic, setHelpTopic] = useState<CorporateHelpTopic | null>(null);
 
   const overviewQuery = useQuery({

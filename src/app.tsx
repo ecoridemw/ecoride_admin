@@ -20,6 +20,7 @@ import PromotionsPage from './pages/services/promotions-page';
 import MarketingShowcasesPage from './pages/services/marketing-showcases-page';
 import FleetsPage from './pages/services/fleets-page';
 import CorporatePage from './pages/corporate/corporate-page';
+import CorporateCompanyDetailPage from './pages/corporate/corporate-company-detail-page';
 import CorporateAdminDashboardPage from './pages/corporate/corporate-admin-dashboard-page';
 import CorporateAdminRidesPage from './pages/corporate/corporate-admin-rides-page';
 import CorporateAdminDriversPage from './pages/corporate/corporate-admin-drivers-page';
@@ -39,6 +40,7 @@ import CriticalityCentrePage from './pages/services/criticality-centre-page';
 import AdminWalletAuditPage from './pages/finances/admin-wallet-audit-page';
 import { getPrimaryAdminRole, hasAnyAdminTier } from './utils/admin-access';
 import { isCorporatePortal, isExpectedCorporateHost, isPortalCompatibleUser } from './config/portal-scope';
+import { CorporateReportingProvider } from './context/corporate-reporting-context';
 
 function DeploymentConfigurationGate({ children }: { children: React.ReactNode }) {
   if (isCorporatePortal && !isExpectedCorporateHost()) {
@@ -156,6 +158,7 @@ function AppRoutes() {
         <Route path="vehicle-requests" element={<OperationsPortalRoute><Navigate to="/pending-approvals?tab=vehicles" replace /></OperationsPortalRoute>} />
         <Route path="fleets" element={<OperationsPortalRoute><FleetsPage /></OperationsPortalRoute>} />
         <Route path="corporate" element={<OperationsPortalRoute><CorporatePage /></OperationsPortalRoute>} />
+        <Route path="corporate/:companyId" element={<OperationsPortalRoute><CorporateCompanyDetailPage /></OperationsPortalRoute>} />
         <Route path="grant-admin" element={<GrantAdminRoute><GrantAdminPage /></GrantAdminRoute>} />
         <Route path="super-admin" element={<OperationsPortalRoute><SuperAdminPage /></OperationsPortalRoute>} />
         <Route path="system-configs" element={<OperationsPortalRoute><SystemConfigsPage /></OperationsPortalRoute>} />
@@ -180,7 +183,9 @@ function App() {
   return (
     <DeploymentConfigurationGate>
       <AuthProvider>
-        <AppRoutes />
+        <CorporateReportingProvider>
+          <AppRoutes />
+        </CorporateReportingProvider>
       </AuthProvider>
     </DeploymentConfigurationGate>
   );

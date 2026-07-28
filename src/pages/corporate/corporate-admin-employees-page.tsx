@@ -19,6 +19,8 @@ import {
   ContactCell,
   CorporateHelpButton,
   CorporateHelpPortal,
+  CheckboxField,
+  HiddenFileInput,
   DataCard,
   DataPagination,
   DataSelector,
@@ -168,14 +170,7 @@ function EmployeeEditor({
             containerClassName="sm:col-span-2"
           />
 
-          <label className="flex items-center gap-2 text-sm font-medium text-foreground sm:col-span-2 cursor-pointer pt-1">
-            <input
-              type="checkbox"
-              checked={form.isActive}
-              onChange={(event) => update('isActive', event.target.checked)}
-            />
-            Eligible for corporate rides
-          </label>
+          <CheckboxField className="sm:col-span-2 pt-1 text-sm font-medium" label="Eligible for corporate rides" checked={form.isActive} onChange={(checked) => update('isActive', checked)} />
         </div>
 
         {mutation.error ? (
@@ -275,17 +270,7 @@ export default function CorporateAdminEmployeesPage() {
             <button type="button" className="btn-primary" onClick={() => setEditingEmployee(null)}>
               <AddOutlinedIcon sx={{ fontSize: 16 }} /> Add employee
             </button>
-            <input
-              ref={uploadRef}
-              type="file"
-              accept=".csv,.xlsx"
-              className="hidden"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) uploadMutation.mutate(file);
-                event.currentTarget.value = '';
-              }}
-            />
+            <HiddenFileInput ref={uploadRef} accept=".csv,.xlsx" onFile={(file) => uploadMutation.mutate(file)} />
           </div>
         }
       />

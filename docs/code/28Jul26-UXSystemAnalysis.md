@@ -1,84 +1,105 @@
 # Ecoride Admin Corporate UX System Analysis
 
 Date: 28 July 2026  
-Scope: every TSX page now under `src/pages/corporate/`, plus the two supplied reference screenshots where they illuminate the requested workflows.
+Scope: every TSX page under `src/pages/corporate/`, the corporate-only routes in `src/App.tsx`, shared reporting controls, finance/billing components, System Configurations corporate billing controls, and the supplied invoice reference.
 
 ## Executive summary
 
-The corporate dashboard already had a strong shared-component foundation, especially for page headers, metrics, tables, pagination, selectors, periods, help content, and status presentation. The audit found that the remaining inconsistencies were concentrated in four areas: native date/time inputs, a locally invented tab strip, repeated card shells, and modal containers that did not follow the established portal standard.
+The corporate hub now has one coherent operational and financial model. A persisted reporting period is shared across Dashboard, Rides, Department Spending, Policies/Cost Controls, and Finance. Corporate finance exposes MWK invoices, amount owed, pending and cleared payments, bank instructions, invoice PDFs, and landscape digital logbooks. “Our Drivers” is a read-only view of the company’s centrally allocated dispatch pool.
 
-All instances found in the corporate page scope were aligned. The resulting corporate pages use shared primitives in `src/components/` for text, numeric and textarea fields, dates, tabs, cards, metrics, status pills, selectors, period controls, tables, pagination, responsive data surfaces, and help portals. The new centralized form wrappers preserve the repository-defined `input-corporate` styling contract while removing page-local field implementations.
+The operations portal now has a company-specific Billing & Operations workspace. An administrator can issue an invoice/logbook pair, record a bank transfer, clear or reject it, set the company per-kilometre/VAT policy, and replace the allocated driver pool. Ecoride bank accounts and the same per-company rate policy are also managed through a Corporate Billing tab in System Configurations.
 
-## Reference screenshot observations
+The recursive page audit found the remaining invented controls in search fields, checkboxes, file inputs, local money formatting, and local reporting-period state. All were replaced with shared primitives or shared context. A final static sweep reports no raw `input`, `select`, `textarea`, or `table` elements in `src/pages/corporate/`, and no page-local `Intl.NumberFormat`, USD currency, or dollar display.
 
-### Driver update SMS
+## Supplied invoice reference
 
-The first screenshot showed a mismatch between selection state and recipient state: the dialog reported 52 selected drivers while presenting an empty, invalid phone input. That made a valid bulk selection look incomplete and gave no way to inspect or amend recipients. The corrected flow presents a clickable `Selected N Phone Numbers` badge, opens a portal-based recipient picker, and lets the operator select, remove, clear, or re-add drivers with phone numbers.
+The reference invoice establishes the important hierarchy: customer and invoice identity first; billing period and line calculation next; subtotal/VAT/balance as the financial focus; then bank and payment-reference instructions. The implemented document preserves that hierarchy while making the calculation auditable:
 
-### Marketing showcase media
+- distance multiplied by the company’s per-kilometre rate;
+- adjustments and credits;
+- VAT as a configured company rate, defaulting to 17.5%;
+- cleared payments and remaining balance;
+- immutable Ecoride bank-account snapshot and invoice-number payment reference.
 
-The supplied marketing showcase view showed a comprehensive editor and preview but no reversible action for a newly selected local image. The existing saved-image removal option did not solve this before-save case. The editor now exposes `Clear selected image`, resets the file input, and returns the preview to its non-local-image state without requiring a replacement file.
+The paired digital logbook uses landscape A4 because its data is inherently tabular. It includes date, billing distance, rider, driver, pickup and drop-off names, pickup and drop-off times, and promotion code. Its footer explains the exceptional-distance rule.
 
-## Corporate page inventory and audit result
+## Corporate page inventory and result
 
-| Page | Existing shared primitives | Finding | Resolution |
-| --- | --- | --- | --- |
-| `corporate-admin-dashboard-page.tsx` | `PageHeader`, `CorporatePeriodControls`, `MetricsGrid`, `MetricCard`, `DataCard`, standard tables, `StatusPill` | No invented form, date, dropdown, modal, or tab control found. | Retained as the reference implementation. |
-| `corporate-admin-rides-page.tsx` | Period controls, `DataSelector`, cards, metrics, pagination, responsive surfaces, standard tables, `StatusPill`, help portal | Search uses the defined `input-corporate` primitive; all complex controls were already shared. | No structural replacement required. |
-| `corporate-admin-drivers-page.tsx` | Cards, metrics, pagination, standard tables | Online/offline presentation duplicated semantic status colors. | Replaced availability styling with `StatusPill`. |
-| `corporate-admin-department-spending-page.tsx` | Period controls, cards, metrics, standard tables, help portal | No custom dropdown/date/modal implementation found. | No structural replacement required. |
-| `corporate-admin-employees-page.tsx` | `DataSelector`, `DepartmentSelector`, cards, metrics, pagination, standard tables | Employee editor used local text-field wrappers, a nonstandard modal shell, and locally colored status states. | Reused `TextInputField`, moved the editor to `document.body` with the standard modal contract, and replaced all semantic badges with `StatusPill`. |
-| `corporate-admin-controls-page.tsx` | `SelectorMenu`, `DepartmentSelector`, `StatusPill`, help portal | Local `TextField`/`NumberField` implementations, native time/date fields, and four duplicated card shells bypassed shared primitives. | Replaced them with `TextInputField`, `NumberInputField`, `DateInputField`, and `DataCard`. |
-| `corporate-admin-finance-page.tsx` | `PageHeader`, `StatusPill` | Invoice, sustainability, anomaly, and metric shells duplicated the card and metric primitives. | Replaced repeated surfaces with `DataCard` and the local metric implementation with `MetricCard`. |
-| `corporate-admin-workforce-page.tsx` | Cards, metrics, `StatusPill`, help portal | Basic text/number fields, two native `datetime-local` wrappers, and a local tab implementation were invented in-page. | Replaced them with shared form fields, `DateInputField`, and `ScrollableTabNav`. |
-| `corporate-page.tsx` | Cards, metrics, selector, responsive tables, row actions, help portal | Company editor fields, three inconsistent portal containers, and company/link/import states duplicated shared behavior. | Reused shared text/textarea fields, standardized dialog surfaces, and replaced every semantic state badge with `StatusPill`. |
+| Page | Finding | Resolution |
+| --- | --- | --- |
+| `corporate-admin-dashboard-page.tsx` | Reporting period was page-local, so navigation reset the user’s date range. | Replaced local period state with `useCorporateReportingPeriod`; retained shared headers, cards, charts, tables, status, and currency formatting. |
+| `corporate-admin-rides-page.tsx` | Reporting range was local and the search field was implemented directly. | Bound the ride query to the shared persisted range and replaced the native search input with `TextInputField`. |
+| `corporate-admin-department-spending-page.tsx` | Period selection did not persist across pages. | Bound `CorporatePeriodControls` to the shared reporting context. |
+| `corporate-admin-controls-page.tsx` | Department spend ignored the portal reporting range; checkbox groups and local money formatting bypassed primitives. | Added shared period controls, scoped spending queries to it, replaced checkboxes with `CheckboxField`, and replaced local `Intl.NumberFormat` with `formatMoney`. |
+| `corporate-admin-finance-page.tsx` | The page exposed only a basic balance and legacy invoice table; no payment ledger, bank instructions, document downloads, or shared period. | Rebuilt with page primitives around amount owed, pending/cleared payments, invoice/logbook actions, payment allocations, bank instructions, sustainability, and anomaly review. |
+| `corporate-admin-drivers-page.tsx` | “Preferred pool” exposed add/remove controls and implied fallback to unrelated drivers. | Replaced with read-only “Our Drivers”, showing only Ecoride-allocated drivers and explicitly stating that company rides use this pool only. |
+| `corporate-admin-employees-page.tsx` | Eligibility and hidden upload inputs were page-local implementations. | Replaced them with `CheckboxField` and `HiddenFileInput`; retained standard editor, selector, table, and pagination primitives. |
+| `corporate-admin-workforce-page.tsx` | Already aligned during the earlier recursive audit. | Retained shared fields, dates, tabs, cards, status, and help portal. No date-range change was added because this page represents current duty-of-care and scheduled workforce state rather than a report. |
+| `corporate-page.tsx` | Company list had a direct search input and upload input; financial/dispatch configuration was spread across small profile modals. | Replaced the inputs with primitives and added a primary Billing & Operations route per company while preserving profile and roster actions. |
+| `corporate-company-detail-page.tsx` | New workflow required a coherent administrative surface. | Built entirely from shared page, field, date, selector, table, status, and checkbox primitives. It owns company-scoped invoice, payment, policy, and allocation operations. |
 
-The operations corporate page also contained two obsolete commented JSX versions of its metrics and filter toolbar. They were removed so future work cannot accidentally revive a second, divergent control implementation.
+## Shared components and architecture
 
-## Visual and structural findings
+### Reporting period
 
-### Typography and hierarchy
+`CorporateReportingProvider` stores `{ preset, query }` under `ecoride:corporate:reporting-period`. It is mounted above all protected routes, so a date change remains stable while moving between corporate report pages and after a browser refresh. Pages still own non-period filters such as status, department, search, page, and sort.
 
-Corporate pages consistently use `PageHeader` and repository text tokens. No competing heading scale was introduced during the fixes. Modal headings remain compact and subordinate to their page context.
+### Field and selection primitives
 
-### Color and status semantics
+The corporate scope now uses:
 
-Company active/inactive, employee linked/unlinked and eligibility, driver online/offline, and CSV import states previously encoded semantic color locally. They now flow through `StatusPill`, so tone mapping and dark-mode behavior have one source of truth. Existing deliberate chart and informational colors were left intact.
+- `TextInputField`, `NumberInputField`, and `TextAreaField` for ordinary data entry;
+- `DateInputField` and `CorporatePeriodControls` for temporal input;
+- `DataSelector`, `SelectorMenu`, and `DepartmentSelector` for selection;
+- `CheckboxField` for booleans and multi-selection;
+- `HiddenFileInput` for controlled upload triggers;
+- `DataCard`, `MetricCard`, `StandardTable`, `StatusPill`, `ResponsiveDataSurface`, and `RowActionsMenu` for page structure.
 
-### Spacing and surfaces
+The new checkbox and file primitives live in `src/components/form-controls.tsx`, so page code no longer repeats native input semantics and styling.
 
-The Controls and Finance pages used several `rounded-2xl ... shadow-sm` shells that recreated the same semantic card. Those have been replaced by `DataCard`, giving the pages the shared radius, padding, border, background, spacing, and shadow contract. Dashboard, Spending, Drivers, Employees, Rides, and Workforce were already substantially aligned.
+### Corporate finance
 
-### Interactive controls
+The corporate view distinguishes:
 
-No native `<select>` remains in the corporate page scope. Complex selections use `SelectorMenu`, `DataSelector`, or `DepartmentSelector`. Date and date-time entry uses `DateInputField`; ordinary form entry uses `TextInputField`, `NumberInputField`, or `TextAreaField`. Specialized search-with-icon, checkbox, and file-upload controls retain the approved `input-corporate`/native semantics where a more specialized shared primitive does not exist. Workforce navigation now has tab roles, selection state, keyboard focus behavior, and horizontal overflow handling through `ScrollableTabNav`.
+- amount owed: current open invoice balance after unapplied cleared credit;
+- pending verification: transfers recorded but not yet reconciled;
+- payments made: non-rejected payment count in the selected date range;
+- payments cleared: verified payment count and total in the selected date range.
 
-### Modal behavior
+Invoice and logbook downloads are separate explicit actions. Active receiving-account details are visible to authenticated corporate administrators so they can execute payment; payment-ledger snapshots remain masked. All monetary presentation uses MWK through the shared formatter.
 
-All corporate modal overlays now use the shared modal contract: z-index 200, black 50% backdrop, `backdrop-blur-sm`, responsive padding, bounded viewport height, card tokens, border, rounded-xl radius, and shadow-2xl. The employee editor now renders through a body portal, preventing ancestor stacking and overflow rules from clipping it.
+### Operations finance
+
+The company detail page makes the administrative state transition explicit:
+
+1. issue an invoice from completed rides in a bounded period;
+2. record bank, transaction reference, amount, and paid-at timestamp;
+3. retain the transfer as pending;
+4. clear or reject it;
+5. only a cleared transfer reduces invoice and company balances.
+
+This ordering is visible rather than hidden behind a single ambiguous “paid” action.
+
+### Driver allocation
+
+The corporate portal cannot edit allocations. Operations selects from eligible, approved, compliant corporate drivers. The selected count remains visible and a save replaces the complete company pool. The corresponding backend hard-filters discovery, sequential offers, direct assignment, acceptance, and targeted SignalR ride-request delivery by company allocation.
 
 ## Accessibility and responsive behavior
 
-- `ScrollableTabNav` supplies `role="tablist"`, `role="tab"`, `aria-selected`, focus order, disabled state, and horizontal scrolling.
-- `DateInputField` preserves native date/time semantics while centralizing labels, helper text, and focus styling.
-- The SMS recipient badge exposes `aria-haspopup="dialog"`; the recipient portal provides a labelled dialog, explicit close control, individual checkboxes, bulk selection, and selection counts.
-- Corporate modals remain viewport-bounded and vertically scrollable on small screens.
-- Existing responsive tables and mobile cards were retained; no desktop-only replacement was introduced.
+- Every shared field owns its visible label and native semantics.
+- Status is expressed as text inside `StatusPill`, never through color alone.
+- Finance tables have explicit headings and horizontal table surfaces for narrow screens.
+- Buttons use complete action labels such as `Invoice PDF`, `Logbook`, `Record payment`, `Clear`, and `Reject`.
+- Shared date controls preserve native keyboard and browser picker behavior.
+- The allocated-driver selector uses labelled shared checkboxes and retains an explicit selected count.
 
-## Architecture result
+## Validation evidence
 
-The page layer is now grouped by domain:
-
-- `src/pages/corporate/`
-- `src/pages/rides/`
-- `src/pages/user-centre/`
-- `src/pages/settings/`
-- `src/pages/finances/`
-- `src/pages/services/`
-- `src/pages/root/`
-
-All routes import directly from the new domain locations. Page-local imports were adjusted one level deeper, the calendar stylesheet moved with its page, and no compatibility proxy files remain at `src/pages/`.
+- Corporate static primitive sweep: no native page-level `input`, `select`, `textarea`, or `table` remains.
+- Corporate currency sweep: no USD/dollar formatting or page-local number formatter remains.
+- `npm run lint`: passed with zero warnings.
+- `npm run build`: passed; Vite retains the existing large-chunk advisory.
 
 ## Residual observations
 
-The production bundle continues to emit the pre-existing Vite large-chunk warning. This is a performance/code-splitting concern rather than a corporate control consistency defect, and changing route loading strategy was outside this request. Browser-native rendering inside `DateInputField` can still vary slightly by platform, but its layout, label, spacing, and theme contract are now consistent.
+The production JavaScript bundle remains above Vite’s default chunk-size threshold. Route-level lazy loading is a broader performance change and was not introduced into this financial/dispatch work. Browser-native date-picker chrome may vary across platforms, but its field layout, typography, label, and state are centralized.
