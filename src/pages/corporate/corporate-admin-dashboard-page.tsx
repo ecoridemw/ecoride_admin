@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
@@ -10,10 +9,10 @@ import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { Link, useNavigate } from 'react-router-dom';
 import { downloadCorporateAdminOverviewExport, getCorporateAdminOverview, getCorporateAdminRides } from '../../api';
 import { CorporatePeriodControls, DataCard, MetricCard, MetricsGrid, PageHeader, StandardHeadCell, StandardTable, StandardTableHead, StatusPill, TableSurface } from '../../components';
-import type { CorporateReportingQuery } from '../../types';
 import { formatDate, formatMK, formatStatus } from '../../utils/formatters';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
-import { formatCorporatePeriod, getCorporatePeriodQuery, type CorporatePeriodPreset } from '../../utils/corporate-reporting';
+import { formatCorporatePeriod } from '../../utils/corporate-reporting';
+import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
 
 function ChangeNote({ change }: { change: number }) {
   if (change === 0) return <span className="text-muted-foreground">No change vs prior period</span>;
@@ -23,8 +22,7 @@ function ChangeNote({ change }: { change: number }) {
 export default function CorporateAdminDashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [preset, setPreset] = useState<CorporatePeriodPreset>('this_month');
-  const [period, setPeriod] = useState<CorporateReportingQuery>(() => getCorporatePeriodQuery('this_month'));
+  const { preset, query: period, setPreset, setQuery: setPeriod } = useCorporateReportingPeriod();
   const overviewQuery = useQuery({
     queryKey: adminQueryKeys.corporateAdmin.overview(period),
     queryFn: () => getCorporateAdminOverview(period),

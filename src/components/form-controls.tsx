@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import { forwardRef, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 
 function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -94,3 +94,50 @@ export function TextAreaField({
     </label>
   );
 }
+
+export function CheckboxField({
+  label,
+  checked,
+  onChange,
+  className,
+  disabled,
+}: {
+  label: ReactNode;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  className?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <label className={joinClasses('flex cursor-pointer items-center gap-2 text-xs text-foreground', disabled && 'cursor-not-allowed opacity-60', className)}>
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        className="h-4 w-4 rounded border-border text-primary focus:ring-primary/30"
+      />
+      <span className="min-w-0">{label}</span>
+    </label>
+  );
+}
+
+export const HiddenFileInput = forwardRef<HTMLInputElement, {
+  accept: string;
+  onFile: (file: File) => void;
+  allowSameFile?: boolean;
+}>(function HiddenFileInput({ accept, onFile, allowSameFile = true }, ref) {
+  return (
+    <input
+      ref={ref}
+      type="file"
+      accept={accept}
+      className="hidden"
+      onChange={(event) => {
+        const file = event.currentTarget.files?.[0];
+        if (file) onFile(file);
+        if (allowSameFile) event.currentTarget.value = '';
+      }}
+    />
+  );
+});

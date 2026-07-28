@@ -1236,6 +1236,8 @@ export interface CorporatePolicy {
   requireProjectCode: boolean;
   requireRidePurpose: boolean;
   approvalFareThreshold?: number;
+  billingPerKilometreRate?: number;
+  vatRate: number;
   isActive: boolean;
 }
 
@@ -1296,6 +1298,20 @@ export interface CorporateInvoice {
   issuedAt?: string;
   dueAt?: string;
   paidAt?: string;
+  totalDistanceKm: number;
+  perKilometreRate: number;
+  vatRate: number;
+  vatAmount: number;
+  amountPaid: number;
+  balanceDue: number;
+  currency: string;
+  bankAccountId?: string;
+  bankName: string;
+  bankBranch: string;
+  accountName: string;
+  maskedAccountNumber: string;
+  rideCount: number;
+  notes?: string;
 }
 
 export interface CorporateBillingSummary {
@@ -1303,7 +1319,78 @@ export interface CorporateBillingSummary {
   currentBalance: number;
   availableCredit: number;
   billingCycle: string;
+  currency: string;
+  outstandingBalance: number;
+  pendingPaymentsAmount: number;
+  clearedPaymentsAmount: number;
+  paymentsMade: number;
+  paymentsCleared: number;
   invoices: CorporateInvoice[];
+  payments: CorporatePayment[];
+  bankAccounts: EcorideBankAccount[];
+}
+
+export interface EcorideBankAccount {
+  id: string;
+  bankName: string;
+  branchName: string;
+  accountName: string;
+  accountNumber: string;
+  currency: string;
+  isActive: boolean;
+  isDefault: boolean;
+  displayOrder: number;
+  updatedAt: string;
+}
+
+export interface CorporatePaymentAllocation {
+  invoiceId: string;
+  invoiceNumber: string;
+  amount: number;
+}
+
+export interface CorporatePayment {
+  id: string;
+  companyId: string;
+  companyName: string;
+  bankAccountId: string;
+  bankName: string;
+  accountName: string;
+  maskedAccountNumber: string;
+  transactionReference: string;
+  amount: number;
+  currency: string;
+  paidAt: string;
+  status: string;
+  notes?: string;
+  recordedBy: string;
+  createdAt: string;
+  clearedBy?: string;
+  clearedAt?: string;
+  reconciliationNotes?: string;
+  allocations: CorporatePaymentAllocation[];
+}
+
+export interface CorporateInvoiceRide {
+  rideId: string;
+  requestedAt: string;
+  pickupTime?: string;
+  dropoffTime?: string;
+  billingDistanceKm: number;
+  usedRequestedDistance: boolean;
+  actualFare?: number;
+  originalFare?: number;
+  riderName: string;
+  driverName: string;
+  pickupLocation: string;
+  dropoffLocation: string;
+  promotionCode?: string;
+}
+
+export interface CorporateInvoiceDetail {
+  invoice: CorporateInvoice;
+  rides: CorporateInvoiceRide[];
+  clearedAllocations: CorporatePaymentAllocation[];
 }
 
 export interface CorporateSustainability {

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CorporateHelpButton,
+  CheckboxField,
+  CorporatePeriodControls,
   CorporateHelpPortal,
   DataCard,
   DateInputField,
@@ -28,14 +30,9 @@ import {
 } from "../../api";
 import type { CorporatePolicy } from "../../types";
 import { adminQueryKeys } from "../../utils/admin-query";
-import { formatDate } from "../../utils/formatters";
+import { formatDate, formatMoney } from "../../utils/formatters";
 import { useDropdownMenu } from "../../hooks/use-dropdown-menu";
-
-const money = new Intl.NumberFormat("en-MW", {
-  style: "currency",
-  currency: "MWK",
-  maximumFractionDigits: 0,
-});
+import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
 
 const defaultPolicy: CorporatePolicy = {
   allowedRideTypes: ["ecoride_corporate"],
@@ -49,6 +46,7 @@ const defaultPolicy: CorporatePolicy = {
   requireCostCentre: false,
   requireProjectCode: false,
   requireRidePurpose: true,
+  vatRate: 0.175,
   isActive: true,
 };
 
@@ -66,6 +64,7 @@ const controlOptions: SelectorMenuOption[] = [
 
 export default function CorporateAdminControlsPage() {
   const queryClient = useQueryClient();
+  const { preset, query: reportingPeriod, setPreset, setQuery: setReportingPeriod } = useCorporateReportingPeriod();
 
   const policyQuery = useQuery({
     queryKey: adminQueryKeys.corporateAdmin.policy,
@@ -88,8 +87,8 @@ export default function CorporateAdminControlsPage() {
     queryFn: () => getCorporateAdminEmployees({ page: 1, pageSize: 250 }),
   });
   const spendingQuery = useQuery({
-    queryKey: adminQueryKeys.corporateAdmin.spending({}),
-    queryFn: () => getCorporateAdminDepartmentSpending({}),
+    queryKey: adminQueryKeys.corporateAdmin.spending(reportingPeriod),
+    queryFn: () => getCorporateAdminDepartmentSpending(reportingPeriod),
   });
 
   const [helpTopic, setHelpTopic] = useState<CorporateHelpTopic | null>(null);
@@ -195,6 +194,7 @@ export default function CorporateAdminControlsPage() {
       <PageHeader
         title="Policies & cost controls"
         subtitle="Set company travel rules, cost centre coding, budget limits, and approval decision rules."
+        right={<CorporatePeriodControls query={reportingPeriod} preset={preset} onPresetChange={setPreset} onQueryChange={setReportingPeriod} />}
       />
 
       {/* Travel Policy Section */}
@@ -281,24 +281,7 @@ export default function CorporateAdminControlsPage() {
           <div className="mt-2 flex flex-wrap gap-2">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
               (label, day) => (
-                <label
-                  key={label}
-                  className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm"
-                >
-                  <input
-                    type="checkbox"
-                    checked={policy.allowedDays.includes(day)}
-                    onChange={() =>
-                      setPolicy({
-                        ...policy,
-                        allowedDays: policy.allowedDays.includes(day)
-                          ? policy.allowedDays.filter((item) => item !== day)
-                          : [...policy.allowedDays, day].sort(),
-                      })
-                    }
-                  />
-                  {label}
-                </label>
+                <CheckboxField key={label} className="rounded-lg border border-border px-3 py-2 text-sm" label={label} checked={policy.allowedDays.includes(day)} onChange={() => setPolicy({ ...policy, allowedDays: policy.allowedDays.includes(day) ? policy.allowedDays.filter((item) => item !== day) : [...policy.allowedDays, day].sort() })} />
               ),
             )}
           </div>
@@ -322,17 +305,7 @@ export default function CorporateAdminControlsPage() {
               ["isActive", "Policy active"],
             ] as const
           ).map(([key, label]) => (
-            <label
-              key={key}
-              className="flex items-center gap-3 rounded-xl border border-border p-3 text-sm cursor-pointer hover:bg-muted/40 transition-colors"
-            >
-              <input
-                type="checkbox"
-                checked={Boolean(policy[key])}
-                onChange={() => toggle(key)}
-              />
-              {label}
-            </label>
+            <CheckboxField key={key} className="rounded-xl border border-border p-3 text-sm hover:bg-muted/40" label={label} checked={Boolean(policy[key])} onChange={() => toggle(key)} />
           ))}
         </div>
 
@@ -427,7 +400,7 @@ export default function CorporateAdminControlsPage() {
                 </div>
                 <span className="text-sm font-medium">
                   {item.monthlyBudget
-                    ? money.format(item.monthlyBudget)
+                    ? formatMoney(item.monthlyBudget, "MWK")
                     : "No cap"}
                 </span>
               </div>
@@ -561,9 +534,9 @@ export default function CorporateAdminControlsPage() {
                   />
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {money.format(item.spentAmount)} spent ·{" "}
-                  {money.format(item.remainingAmount)} remaining · forecast{" "}
-                  {money.format(item.forecastAmount)}
+                  {formatMoney(item.spentAmount, "MWK")} spent ·{" "}
+                  {formatMoney(item.remainingAmount, "MWK")} remaining · forecast{" "}
+                  {formatMoney(item.forecastAmount, "MWK")}
                 </p>
               </div>
             ))}
@@ -599,7 +572,7 @@ export default function CorporateAdminControlsPage() {
                 <p className="text-xs text-muted-foreground">
                   {item.triggerType.replace(/_/g, " ")} ·{" "}
                   {item.estimatedFare
-                    ? money.format(item.estimatedFare)
+                    ? formatMoney(item.estimatedFare, "MWK")
                     : "Fare unavailable"}{" "}
                   · expires <span className="font-mono">{formatDate(item.expiresAt)}</span>
                 </p>

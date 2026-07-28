@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
@@ -22,12 +22,12 @@ import {
   CorporatePeriodControls,
   CorporateHelpButton,
   CorporateHelpPortal,
+  TextInputField,
   type CorporateHelpTopic,
 } from '../../components';
 import type { CorporateRideHistoryItem, CorporateRideHistoryQuery } from '../../types';
 import { formatDate, formatMK, formatStatus } from '../../utils/formatters';
-import { EcorideSearchIcon } from '@/icons-barrel';
-import { getCorporatePeriodQuery, type CorporatePeriodPreset } from '../../utils/corporate-reporting';
+import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { useSearchParams } from 'react-router-dom';
 
@@ -161,9 +161,9 @@ function CorporateRideDetailsPanel({ ride }: { ride: CorporateRideHistoryItem })
 
 export default function CorporateAdminRidesPage() {
   const [searchParams] = useSearchParams();
-  const [periodPreset, setPeriodPreset] = useState<CorporatePeriodPreset>('this_month');
+  const { preset: periodPreset, query: reportingPeriod, setPreset: setPeriodPreset, setQuery: setReportingPeriod } = useCorporateReportingPeriod();
   const [query, setQuery] = useState<CorporateRideHistoryQuery>({
-    ...getCorporatePeriodQuery('this_month'),
+    ...reportingPeriod,
     page: 1,
     pageSize: 20,
     sortBy: 'requested_at',
@@ -174,6 +174,10 @@ export default function CorporateAdminRidesPage() {
   const [searchInput, setSearchInput] = useState('');
   const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
   const [helpTopic, setHelpTopic] = useState<CorporateHelpTopic | null>(null);
+
+  useEffect(() => {
+    setQuery((current) => ({ ...current, ...reportingPeriod, page: 1 }));
+  }, [reportingPeriod]);
 
   // Get company info
   const { data: dashboard } = useQuery({
@@ -264,32 +268,14 @@ export default function CorporateAdminRidesPage() {
             query={query}
             preset={periodPreset}
             onPresetChange={setPeriodPreset}
-            onQueryChange={(period) => { setQuery((current) => ({ ...current, ...period, page: 1 })); setExpandedRideId(null); }}
+            onQueryChange={(period) => { setReportingPeriod(period); setExpandedRideId(null); }}
           />
           <div className="grid w-full min-w-0 grid-cols-1 gap-2 lg:grid-cols-[180px_180px_minmax(0,1fr)] lg:items-end">
             <DataSelector label="Status" value={query.status || 'all'} options={rideStatusFilterOptions} onChange={(value) => handleStatusFilter(value || null)} />
 
             <DataSelector label="Department" value={query.department || ''} placeholder="All departments" options={[{ value: '', label: 'All departments' }, ...(departmentData?.departments ?? []).map((department) => ({ value: department.department, label: department.department }))]} onChange={(department) => { setQuery((current) => ({ ...current, department: department || undefined, page: 1 })); setExpandedRideId(null); }} />
 
-            <div className="relative w-full">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Search</label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={searchInput}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setSearchInput(val);
-                    setQuery((q) => ({ ...q, page: 1, search: val.trim() || undefined }));
-                    setExpandedRideId(null);
-                  }}
-                  placeholder="Search employee..."
-                  className="input-corporate w-full h-9"
-                  style={{ paddingLeft: '2.6rem' }}
-                />
-                <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              </div>
-            </div>
+            <TextInputField label="Search" value={searchInput} onChange={(value) => { setSearchInput(value); setQuery((current) => ({ ...current, page: 1, search: value.trim() || undefined })); setExpandedRideId(null); }} placeholder="Search employee" inputClassName="h-9" />
 
           </div>
         </DataCardHeader>

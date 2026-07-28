@@ -2209,6 +2209,10 @@ import type {
   CorporateBudget,
   CorporateApproval,
   CorporateBillingSummary,
+  CorporateInvoice,
+  CorporateInvoiceDetail,
+  CorporatePayment,
+  EcorideBankAccount,
   CorporateSustainability,
   CorporateAnomaly,
   CorporatePreferredDriver,
@@ -2400,8 +2404,89 @@ export async function decideCorporateApproval(id: string, decision: 'approved' |
   return (await api.patch<CorporateApproval>(`/corporate/admin/approvals/${id}`, { decision, reason })).data;
 }
 
-export async function getCorporateBilling(): Promise<CorporateBillingSummary> {
-  return (await api.get<CorporateBillingSummary>('/corporate/admin/billing')).data;
+export async function getCorporateBilling(from?: string, to?: string): Promise<CorporateBillingSummary> {
+  return (await api.get<CorporateBillingSummary>('/corporate/admin/finance', { params: { from, to } })).data;
+}
+
+export async function getCorporateInvoice(invoiceId: string): Promise<CorporateInvoiceDetail> {
+  return (await api.get<CorporateInvoiceDetail>(`/corporate/admin/finance/invoices/${invoiceId}`)).data;
+}
+
+export async function downloadCorporateInvoice(invoiceId: string, invoiceNumber: string): Promise<void> {
+  const response = await api.get(`/corporate/admin/finance/invoices/${invoiceId}/pdf`, { responseType: 'blob' });
+  triggerBrowserDownload(response.data as Blob, `${invoiceNumber}-invoice.pdf`);
+}
+
+export async function downloadCorporateDigitalLogbook(invoiceId: string, invoiceNumber: string): Promise<void> {
+  const response = await api.get(`/corporate/admin/finance/invoices/${invoiceId}/logbook.pdf`, { responseType: 'blob' });
+  triggerBrowserDownload(response.data as Blob, `${invoiceNumber}-digital-logbook.pdf`);
+}
+
+export async function getCorporateAllocatedDrivers(): Promise<CorporatePreferredDriver[]> {
+  return (await api.get<CorporatePreferredDriver[]>('/corporate/admin/finance/allocated-drivers')).data;
+}
+
+export async function getAdminCorporateBillingSummary(companyId: string, from?: string, to?: string): Promise<CorporateBillingSummary> {
+  return (await api.get<CorporateBillingSummary>(`/admin/corporate-billing/companies/${companyId}/summary`, { params: { from, to } })).data;
+}
+
+export async function createAdminCorporateInvoice(companyId: string, input: {
+  periodStart: string; periodEnd: string; bankAccountId: string; dueAt?: string;
+  adjustments?: number; credits?: number; notes?: string;
+}): Promise<CorporateInvoice> {
+  return (await api.post<CorporateInvoice>(`/admin/corporate-billing/companies/${companyId}/invoices`, input)).data;
+}
+
+export async function downloadAdminCorporateInvoice(companyId: string, invoiceId: string, invoiceNumber: string): Promise<void> {
+  const response = await api.get(`/admin/corporate-billing/companies/${companyId}/invoices/${invoiceId}/pdf`, { responseType: 'blob' });
+  triggerBrowserDownload(response.data as Blob, `${invoiceNumber}-invoice.pdf`);
+}
+
+export async function downloadAdminCorporateDigitalLogbook(companyId: string, invoiceId: string, invoiceNumber: string): Promise<void> {
+  const response = await api.get(`/admin/corporate-billing/companies/${companyId}/invoices/${invoiceId}/logbook.pdf`, { responseType: 'blob' });
+  triggerBrowserDownload(response.data as Blob, `${invoiceNumber}-digital-logbook.pdf`);
+}
+
+export async function recordAdminCorporatePayment(companyId: string, input: {
+  bankAccountId: string; transactionReference: string; amount: number; paidAt: string;
+  notes?: string; allocations?: Array<{ invoiceId: string; amount: number }>;
+}): Promise<CorporatePayment> {
+  return (await api.post<CorporatePayment>(`/admin/corporate-billing/companies/${companyId}/payments`, input)).data;
+}
+
+export async function reconcileAdminCorporatePayment(paymentId: string, status: 'cleared' | 'rejected', notes?: string): Promise<CorporatePayment> {
+  return (await api.patch<CorporatePayment>(`/admin/corporate-billing/payments/${paymentId}/reconcile`, { status, notes })).data;
+}
+
+export async function getEcorideBankAccounts(includeInactive = true): Promise<EcorideBankAccount[]> {
+  return (await api.get<EcorideBankAccount[]>('/admin/corporate-billing/bank-accounts', { params: { includeInactive } })).data;
+}
+
+export async function saveEcorideBankAccount(input: Omit<EcorideBankAccount, 'id' | 'updatedAt'> & { id?: string }): Promise<EcorideBankAccount> {
+  const { id, ...body } = input;
+  return id
+    ? (await api.put<EcorideBankAccount>(`/admin/corporate-billing/bank-accounts/${id}`, body)).data
+    : (await api.post<EcorideBankAccount>('/admin/corporate-billing/bank-accounts', body)).data;
+}
+
+export async function getAdminCorporateTravelPolicy(companyId: string): Promise<CorporatePolicy> {
+  return (await api.get<CorporatePolicy>(`/admin/corporate-billing/companies/${companyId}/travel-policy`)).data;
+}
+
+export async function saveAdminCorporateTravelPolicy(companyId: string, policy: CorporatePolicy): Promise<CorporatePolicy> {
+  return (await api.put<CorporatePolicy>(`/admin/corporate-billing/companies/${companyId}/travel-policy`, policy)).data;
+}
+
+export async function getAdminCorporateAllocatedDrivers(companyId: string): Promise<CorporatePreferredDriver[]> {
+  return (await api.get<CorporatePreferredDriver[]>(`/admin/corporate-billing/companies/${companyId}/allocated-drivers`)).data;
+}
+
+export async function getAdminCorporateDriverCandidates(companyId: string, search?: string): Promise<CorporatePreferredDriver[]> {
+  return (await api.get<CorporatePreferredDriver[]>(`/admin/corporate-billing/companies/${companyId}/allocated-driver-candidates`, { params: { search } })).data;
+}
+
+export async function replaceAdminCorporateAllocatedDrivers(companyId: string, driverIds: string[], notes?: string): Promise<CorporatePreferredDriver[]> {
+  return (await api.put<CorporatePreferredDriver[]>(`/admin/corporate-billing/companies/${companyId}/allocated-drivers`, { driverIds, notes })).data;
 }
 
 export async function downloadCorporateAccountingExport(from?: string, to?: string): Promise<void> {
