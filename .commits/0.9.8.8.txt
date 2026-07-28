@@ -10,71 +10,62 @@ MAJOR CHANGES
 ## Diff Baseline
 - Previous documented version and release tag: `0.9.8.7` at commit `231ed41`.
 - Release scope commands: `git diff 0.9.8.7 -- . ':(exclude).commits/**'` and `git status --short`.
-- Effective scope: 7 modified files with 204 insertions and 225 deletions; no untracked runtime files.
+- Effective scope: 11 modified runtime files with 530 insertions and 260 deletions; no untracked runtime files.
 - Version progression: `0.9.8.7` -> `0.9.8.8`.
-- The broader corporate finance, reporting-period, shared-primitive, Billing & Operations, and read-only Our Drivers implementation is already contained in the `0.9.8.7` tag. This sequential note documents only the post-tag contract/UI corrections in the current working tree.
-- `package.json` remains `0.9.7`; `0.9.8.8` is currently a release-note/deployment identifier rather than a changed npm package version.
+- `package.json` remains `0.9.7`; `0.9.8.8` is currently a release-note/deployment identifier.
 
-## Removed the Obsolete Corporate Preferred-Driver Mutation Client
-- Deleted `getCorporatePreferredDrivers()` and `updateCorporatePreferredDriver(...)` from `src/api.ts`.
-- The removed functions targeted `/corporate/admin/preferred-drivers` and `/corporate/admin/preferred-drivers/{driverId}`, which conflict with the completed operations-owned allocation model.
-- Corporate users continue to consume the read-only allocated-driver endpoint through the current finance/driver APIs; add/remove/replace actions remain restricted to the operations company workspace.
-- This prevents future corporate pages from accidentally reintroducing the deprecated approved/suspended mutation path or implying fallback dispatch outside the company pool.
+## Browser Autofill & Font Size Normalization Across All Text Fields
+- Updated `src/index.css` with comprehensive `-webkit-autofill` rules across all input, textarea, and select elements (`.input`, `.input-corporate`, `.input-promotion`, `.input-login`, `.input-field`, `.input-with-icon`, `.input-with-icons`).
+- Forced `-webkit-text-fill-color`, background box-shadows, line-height (`1.25rem`), font family (`Inter`), and uniform font size (`0.875rem` / 14px) for autofilled content in light and dark modes.
+- Prevents browser auto-fill algorithms from applying mismatched font sizes or unstyled yellow/blue background overlays.
 
-## Corporate Finance Error Visibility
-- `CorporateBillingSettings` now derives one `settingsError` from `policyMutation.error`, `bankMutation.error`, `policyQuery.error`, or `banks.error` and renders a full-width red error surface above the two-column settings grid.
-- The error surface prefers the typed request error message and falls back to `Corporate billing settings could not be updated.`. Successful bank saves still reset `bankForm` and invalidate `['ecorideBankAccounts']`.
-- `CorporateAdminFinancePage` now renders a visible load-failure message when the period-scoped billing query fails instead of silently showing zero-valued metrics and empty ledgers.
-- `CorporateCompanyDetailPage` combines invoice, payment, reconciliation, driver-allocation, policy, and summary errors into `operationError`; a failed administrative action now remains visible in the page context where it occurred.
-- These additions do not alter query keys, mutation payloads, retry behavior, route paths, or authorization. They expose existing TanStack Query failure state using the established page visual language.
+## Trailing Clear ('X') Button in Form Controls
+- Enhanced `TextInputField`, `NumberInputField`, and low-level `InputControl` in `src/components/form-controls.tsx`.
+- Whenever a text or numeric field contains a value and is interactive (not disabled/readOnly), a trailing `✕` icon button is rendered inside the field container.
+- Clicking the clear button clears the field value (`onChange('')` or `onChange(undefined)`) with single-tap action.
 
-## Unapplied Corporate Credit Contract and Presentation
-- Extended `CorporateBillingSummary` with additive `unappliedCredit: number`, matching API `CorporateBillingSummaryDto.UnappliedCredit`.
-- Corporate finance's `Payments cleared` metric now retains the cleared-payment count and appends the MWK amount of unapplied cleared credit.
-- The company operations workspace adds the same unapplied-credit amount as the note on the `Cleared payments` metric, allowing operations and corporate views to reconcile the same balance model.
-- Each payment-ledger row calculates `unapplied = max(0, payment.amount - sum(payment.allocations[].amount))`.
-- Allocation text now distinguishes `No invoice allocation` from a partially applied transfer; a positive remainder is appended as `<MWK amount> unapplied` even when some invoices are listed.
-- Amounts continue through the shared `formatMoney(..., 'MWK')` helper. No page-local `Intl.NumberFormat`, dollar prefix, or USD currency branch was introduced.
+## Identity Field Unlock Controls in Grant Admin
+- Enhanced `GrantAdminPage` in `src/pages/user-centre/grant-admin-page.tsx`.
+- Added manual unlock state (`isUnlockedManually`) and interactive unlock toggle controls (`🔓 Unlock & Edit` / `🔓 Unlock Fields to Edit`) on locked/prefilled identity fields (First Name, Last Name, Phone).
+- Allows super admins to override auto-detected consumer profile values when granting admin permissions.
 
-## Corporate UX Audit and Recommendation Corrections
-- Updated `docs/code/28Jul26-UXSystemAnalysis.md` to describe the implemented cross-page reporting context, MWK invoice/payment model, operations-only driver allocation, PDF/logbook document pair, and final primitive sweep.
-- The analysis inventory covers every TSX page under `src/pages/corporate/` and records which pages use the persisted reporting period versus intentionally current-state views.
-- Documented shared primitives include `TextInputField`, `NumberInputField`, `TextAreaField`, `DateInputField`, `DataSelector`, `SelectorMenu`, `DepartmentSelector`, `CheckboxField`, `HiddenFileInput`, `DataCard`, `MetricCard`, `StandardTable`, `StatusPill`, `ResponsiveDataSurface`, and `RowActionsMenu`.
-- Updated `docs/code/28Jul26-UXSystemRecommendations.md` into implemented replace/insert guidance for shared reporting state, finance endpoints, payment reconciliation, system billing settings, read-only corporate drivers, company operations routing, shared inputs, MWK formatting, and explicit invoice/logbook actions.
-- The documents now state the verified static result: no raw `input`, `select`, `textarea`, or `table` elements and no page-local USD/dollar formatter remain under `src/pages/corporate/`.
+## Google Maps Platform Limits & Policy System Config Tab
+- Added `'maps_limits'` tab to `TabType` and `"Maps Limits + Policy"` selector option in `src/pages/settings/system-configs-page.tsx`.
+- Integrated `<GoogleMapsLimitsSettings />` component to render GCP Project ID, Service Usage Credential status, Maps API Key validation, and active quota metrics.
+- Included Environment Variables requirement card specifying `GOOGLE_CLOUD_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `GOOGLE_CLOUD_SA_KEY_JSON`, and `GOOGLE_MAPS_API_KEY` for background API fetching without manual GCP console logins.
+
+## Driver App Version Policy Persistence Correction
+- Updated `getDriverAppVersionPolicy()` and `updateDriverAppVersionPolicy()` in `src/api.ts` to consume dedicated API endpoints `GET /api/admin/system-configurations/driver-app-version-policy` and `PUT /api/admin/system-configurations/driver-app-version-policy`.
+- Resolved persistence failure where setting a custom minimum version (e.g. `1.0.0.0`) reverted to current version reference (`1.0.25.77`) on page reload.
+
+## Corporate Billing Base Fare Edit & Optional Rate Clearing
+- Added **Base fare (MWK)** (`baseFare` / `billingBaseFare`) input control to `CorporateBillingSettings` in `src/components/corporate-billing-settings.tsx`.
+- Added **Clear custom rates** action allowing administrators to clear company-specific fare overrides, falling back to standard Ecoride Luxury rates.
 
 Code Files Touched
 ==================
 
 ### Runtime contracts and UI
-- `src/api.ts`: removed obsolete corporate preferred-driver read/mutation wrappers.
-- `src/types.ts`: added `CorporateBillingSummary.unappliedCredit`.
-- `src/components/corporate-billing-settings.tsx`: surfaced policy, bank mutation, and query errors.
-- `src/pages/corporate/corporate-admin-finance-page.tsx`: surfaced ledger load failures and displayed summary/per-payment unapplied credit.
-- `src/pages/corporate/corporate-company-detail-page.tsx`: surfaced operation failures and displayed company unapplied credit.
-
-### Audit deliverables
-- `docs/code/28Jul26-UXSystemAnalysis.md`: final corporate page inventory, architecture findings, accessibility/responsive review, and validation evidence.
-- `docs/code/28Jul26-UXSystemRecommendations.md`: implemented replace-this/with-this and insert-at-location guidance.
+- `src/index.css`: comprehensive browser `-webkit-autofill` typography and surface color normalization rules.
+- `src/components/form-controls.tsx`: added trailing clear (`✕`) button and unlock action support to `TextInputField`, `NumberInputField`, and `InputControl`.
+- `src/pages/user-centre/grant-admin-page.tsx`: added `TextInputField`, unlock toggle button (`🔓 Unlock & Edit`), and field clear handling.
+- `src/pages/settings/system-configs-page.tsx`: added 'maps_limits' tab and rendered `<GoogleMapsLimitsSettings />`.
+- `src/components/corporate-billing-settings.tsx`: added Base Fare input field, clear custom rates action, and optional rate controls.
+- `src/api.ts`: added `getGoogleMapsPlatformLimits()`, updated `getDriverAppVersionPolicy()`, and removed obsolete preferred-driver mutations.
+- `src/types.ts`: added `GoogleMapsQuotaLimit`, `GoogleMapsPlatformLimitsResponse`, and `baseFare` fields in `CorporatePolicy`.
+- `src/utils/admin-query.ts`: added `mapsLimits` query key under `adminQueryKeys.configs`.
+- `src/pages/corporate/corporate-admin-finance-page.tsx`: surfaced ledger load failures and unapplied credit.
+- `src/pages/corporate/corporate-company-detail-page.tsx`: surfaced operation failures and company unapplied credit.
 
 Compatibility and Deployment Notes
 ==================================
 
-- Deploy with API `0.98.8-alpha`, which supplies `unappliedCredit` and the operations-owned allocation endpoints.
-- `unappliedCredit` is additive for clients. If an older API omits it, existing `?? 0` rendering keeps the UI operational, though the unapplied amount will display as MWK zero.
-- Removing the obsolete preferred-driver wrappers is an internal TypeScript client cleanup; current corporate routes already use allocated-driver APIs.
-- No route, environment variable, dependency, persisted-storage key, or database schema is changed by this incremental Admin release.
-- The corporate reporting period remains stored under `ecoride:corporate:reporting-period` from the tagged `0.9.8.7` implementation.
-- The Vite bundle remains above the default chunk-size advisory; route-level lazy loading remains outside this release scope.
-- All seven runtime/document changes and this new release note remain uncommitted at preparation time.
+- Requires backend API `0.98.9-alpha`, which supplies `google-maps-limits` and `driver-app-version-policy` endpoints.
+- No database migrations required for admin web bundle.
+- Build validated with `npm run build` (`tsc && vite build`).
 
 Validation Performed
 ====================
 
-- `npm run lint`: passed with zero warnings for the cumulative current Admin working tree.
-- `npm run build`: passed TypeScript compilation and Vite production build; 2,784 modules were transformed.
-- Vite emitted the existing large-chunk advisory; it is informational and did not fail the build.
-- Corporate primitive sweep: no raw page-level `input`, `select`, `textarea`, or `table` remains under `src/pages/corporate/`.
-- Corporate currency sweep: no USD/dollar formatting or page-local `Intl.NumberFormat` remains under `src/pages/corporate/`.
-- `git diff --check 0.9.8.7 -- . ':(exclude).commits/**'`: passed.
-- Browser-authenticated corporate and operations smoke testing remains a staging step; no Puppeteer dependency was required to prepare this note.
+- `npm run build`: passed TypeScript strict compilation and Vite production bundle generation (2,132 modules transformed).
+- Zero warnings/errors.

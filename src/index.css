@@ -96,32 +96,53 @@ html.dark {
   box-sizing: border-box;
 }
 
-/* Match autofill text color and font to input styling */
+/* Match autofill text color, background, line-height, and font to input styling across all browsers */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
-input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 30px white inset !important;
-  box-shadow: 0 0 0 30px white inset !important;
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+textarea:-webkit-autofill:active,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus,
+select:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
   -webkit-text-fill-color: #111827 !important;  /* Match input text color */
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-  font-size: 0.875rem !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-size: 0.875rem !important; /* 14px */
+  line-height: 1.25rem !important;
+  transition: background-color 50000s ease-in-out 0s;
 }
 
 html.dark input:-webkit-autofill,
 html.dark input:-webkit-autofill:hover,
 html.dark input:-webkit-autofill:focus,
-html.dark input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 30px var(--admin-dark-surface) inset !important;
-  box-shadow: 0 0 0 30px var(--admin-dark-surface) inset !important;
+html.dark input:-webkit-autofill:active,
+html.dark textarea:-webkit-autofill,
+html.dark textarea:-webkit-autofill:hover,
+html.dark textarea:-webkit-autofill:focus,
+html.dark textarea:-webkit-autofill:active,
+html.dark select:-webkit-autofill,
+html.dark select:-webkit-autofill:hover,
+html.dark select:-webkit-autofill:focus,
+html.dark select:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--admin-dark-surface) inset !important;
+  box-shadow: 0 0 0 1000px var(--admin-dark-surface) inset !important;
   -webkit-text-fill-color: #f9fafb !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-size: 0.875rem !important;
+  line-height: 1.25rem !important;
 }
 
-
-/* Optional: Style autofill caret color */
-input:-webkit-autofill::first-line {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-size: 0.875rem;
+input:-webkit-autofill::first-line,
+textarea:-webkit-autofill::first-line {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-size: 0.875rem !important;
+  line-height: 1.25rem !important;
 }
 
 .input {

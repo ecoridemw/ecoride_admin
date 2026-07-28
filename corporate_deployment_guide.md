@@ -473,7 +473,7 @@ npm run preview
 
 ## Implemented release scope and next application work
 
-Admin release `0.9.7.0` and API release `0.97.3-alpha` implement steps 1–4 and 7
+Admin release `0.9.8.0` and API release `0.97.3-alpha` implement steps 1–4 and 7
 below, including the tenant-derived `/corporate/admin/...` endpoints and API
 migration `122_CorporateEnterpriseControls.sql`.
 
