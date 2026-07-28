@@ -77,11 +77,126 @@ function statusTone(status: ShowcaseStatus): 'success' | 'info' | 'warning' | 'd
   }
 }
 
+const FALLBACK_COLOR_MAP: Record<string, string> = {
+  infoBlue: '#2563EB',
+  infoBlueDark: '#1D4ED8',
+  primary: '#16A34A',
+  primaryDark: '#15803D',
+  emerald: '#10B981',
+  violet: '#7C3AED',
+  amber: '#D97706',
+  rose: '#E11D48',
+  slate: '#334155',
+  dark: '#0F172A',
+  white: '#FFFFFF',
+  black: '#000000',
+};
+
 function displayColor(value: string | undefined, options: Array<{ name: string; value: string }>, fallback: string) {
   if (!value) return fallback;
-  const resolved = options.find((option) => option.name === value)?.value ?? value;
+  const resolved = options.find((option) => option.name === value)?.value ?? FALLBACK_COLOR_MAP[value] ?? value;
   if (/^#[0-9a-f]{8}$/i.test(resolved)) return `#${resolved.slice(3)}`;
   return resolved;
+}
+
+function personalized(value: string | undefined) {
+  if (!value) return '';
+  return value
+    .split('{firstName}').join('Paul')
+    .split('{sessionGreeting}').join('Welcome to Ecoride, Paul!');
+}
+
+export interface RiderAppWidgetCardPreviewProps {
+  card: {
+    badgeText?: string;
+    eyebrowText?: string;
+    heroText: string;
+    supportingText: string;
+    backgroundStartColor?: string;
+    backgroundStartColorToken?: string;
+    backgroundEndColor?: string;
+    backgroundEndColorToken?: string;
+    textColor?: string;
+    textColorToken?: string;
+    action?: import('../types').MarketingShowcaseAction;
+    imageUrl?: string;
+  };
+  colorOptions?: Array<{ name: string; value: string }>;
+  previewUrl?: string;
+  showGuideLines?: boolean;
+  className?: string;
+}
+
+export function RiderAppWidgetCardPreview({
+  card,
+  colorOptions = [],
+  previewUrl,
+  showGuideLines = false,
+  className = '',
+}: RiderAppWidgetCardPreviewProps) {
+  const bgStartToken = card.backgroundStartColorToken ?? card.backgroundStartColor;
+  const bgEndToken = card.backgroundEndColorToken ?? card.backgroundEndColor;
+  const textColorToken = card.textColorToken ?? card.textColor;
+
+  const bgStart = displayColor(bgStartToken, colorOptions, '#2563EB');
+  const bgEnd = displayColor(bgEndToken, colorOptions, bgStart);
+  const fgColor = displayColor(textColorToken, colorOptions, '#FFFFFF');
+
+  const imageUrl = previewUrl ?? card.imageUrl;
+  const hasImage = Boolean(imageUrl);
+
+  return (
+    <div
+      className={`relative aspect-[2.1/1] w-full overflow-hidden rounded-[20px] shadow-md border border-white/10 select-none ${className}`}
+      style={
+        {
+          '--preview-start': bgStart,
+          '--preview-end': bgEnd,
+          background: `linear-gradient(135deg, var(--preview-start), var(--preview-end))`,
+        } as React.CSSProperties
+      }
+    >
+      {hasImage && (
+        <img className="absolute inset-0 h-full w-full object-cover" src={imageUrl} alt="Marketing preview" />
+      )}
+      {hasImage && <div className="absolute inset-0 bg-black/40 backdrop-blur-[0.5px]" />}
+
+      {showGuideLines && (
+        <div
+          className="pointer-events-none absolute inset-x-[12.5%] inset-y-[10%] rounded border border-dashed border-white/40 z-10"
+          aria-hidden="true"
+        />
+      )}
+
+      <div className="relative z-10 flex h-full flex-col justify-between p-3.5 sm:p-4 text-left" style={{ color: fgColor }}>
+        <div>
+          {card.badgeText && (
+            <span className="inline-block rounded-full border border-current/25 bg-current/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase backdrop-blur-xs">
+              {card.badgeText}
+            </span>
+          )}
+        </div>
+
+        <div className="mt-auto">
+          {card.eyebrowText && (
+            <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider opacity-90 mb-0.5">
+              {card.eyebrowText}
+            </p>
+          )}
+          <h4 className="line-clamp-2 text-xs sm:text-sm font-bold leading-snug">{personalized(card.heroText)}</h4>
+          <p className="line-clamp-2 text-[11px] font-medium opacity-85 mt-0.5 leading-snug">
+            {personalized(card.supportingText)}
+          </p>
+        </div>
+
+        {card.action && (
+          <span className="absolute right-3.5 top-3.5 grid h-6 w-6 place-items-center rounded-full bg-black/30 backdrop-blur-sm text-xs font-bold text-white shadow-sm border border-white/10">
+            →
+          </span>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function contrastRatio(foreground: string, background: string) {
@@ -247,8 +362,6 @@ export default function MarketingShowcasesPage() {
   );
   const imagePresent = Boolean(previewUrl && !removeImage);
   const canPublish = imagePresent || contrast >= 4.5;
-  const personalized = (value: string) =>
-    value.split('{firstName}').join('Paul').split('{sessionGreeting}').join('Welcome to Ecoride, Paul!');
 
   const field = (
     label: string,
@@ -429,25 +542,10 @@ export default function MarketingShowcasesPage() {
                       onClick={() => openModal(card)}
                     >
                       <div className="flex items-start justify-between gap-3 mb-2">
-                        <div className="space-y-1 flex-1 min-w-0">
-                          {card.badgeText && (
-                            <div>
-                              <span className="inline-block text-[10px] font-bold tracking-wide uppercase px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
-                                {card.badgeText}
-                              </span>
-                            </div>
-                          )}
-                          <div>
-                            {card.eyebrowText && (
-                              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">
-                                {card.eyebrowText}
-                              </p>
-                            )}
-                            <h4 className="font-bold text-foreground text-sm leading-snug">{card.heroText}</h4>
-                            <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{card.supportingText}</p>
-                          </div>
+                        <div className="space-y-1.5 flex-1 min-w-0">
+                          <RiderAppWidgetCardPreview card={card} colorOptions={colorOptions} className="max-w-sm" />
                           {sponsor && (
-                            <p className="text-[11px] text-muted-foreground pt-1">
+                            <p className="text-[11px] text-muted-foreground pt-0.5">
                               Sponsored by <span className="font-semibold text-foreground">{sponsor.companyName}</span>
                             </p>
                           )}
@@ -488,7 +586,7 @@ export default function MarketingShowcasesPage() {
                 <StandardTable>
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell className="min-w-[300px]">Showcase Copy</StandardHeadCell>
+                      <StandardHeadCell className="min-w-[340px]">Showcase Copy</StandardHeadCell>
                       <StandardHeadCell>Status</StandardHeadCell>
                       <StandardHeadCell>Audience</StandardHeadCell>
                       <StandardHeadCell>Order</StandardHeadCell>
@@ -505,25 +603,10 @@ export default function MarketingShowcasesPage() {
                       return (
                         <tr key={card.id} className="hover:bg-muted/40 transition-colors">
                           <td className="p-3">
-                            <div className="space-y-1 max-w-lg">
-                              {card.badgeText && (
-                                <div>
-                                  <span className="inline-block text-[10px] font-bold tracking-wide uppercase px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
-                                    {card.badgeText}
-                                  </span>
-                                </div>
-                              )}
-                              <div>
-                                {card.eyebrowText && (
-                                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">
-                                    {card.eyebrowText}
-                                  </p>
-                                )}
-                                <h4 className="text-sm font-bold text-foreground leading-snug">{card.heroText}</h4>
-                                <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{card.supportingText}</p>
-                              </div>
+                            <div className="space-y-1.5 max-w-[340px]">
+                              <RiderAppWidgetCardPreview card={card} colorOptions={colorOptions} />
                               {sponsor && (
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-[11px] text-muted-foreground pl-0.5">
                                   Sponsored by <span className="font-semibold text-foreground">{sponsor.companyName}</span>
                                 </p>
                               )}
@@ -1030,47 +1113,22 @@ export default function MarketingShowcasesPage() {
                       Rider App Widget Preview
                     </h3>
 
-                    <div
-                      className="relative aspect-[2/1] overflow-hidden rounded-[24px] bg-gradient-to-br from-[var(--preview-start)] to-[var(--preview-end)] shadow-xl border border-white/10"
-                      style={
-                        {
-                          '--preview-start': background,
-                          '--preview-end': displayColor(form.backgroundEndColor, colorOptions, background),
-                        } as React.CSSProperties
-                      }
-                    >
-                      {imagePresent && (
-                        <img className="absolute inset-0 h-full w-full object-cover" src={previewUrl} alt="Marketing preview" />
-                      )}
-                      {imagePresent && <div className="absolute inset-0 bg-black/40" />}
-
-                      <div
-                        className="pointer-events-none absolute inset-x-[12.5%] inset-y-[10%] rounded border border-dashed border-white/40"
-                        aria-hidden="true"
-                      />
-
-                      <div className="relative flex h-full flex-col p-5" style={{ color: foreground }}>
-                        {form.badgeText && (
-                          <span className="w-fit rounded-full border border-white/20 bg-white/10 px-3 py-0.5 text-[11px] font-semibold tracking-wide">
-                            {form.badgeText}
-                          </span>
-                        )}
-                        <div className="mt-auto">
-                          {form.eyebrowText && (
-                            <p className="text-[10px] font-bold uppercase tracking-wider opacity-90 mb-0.5">
-                              {form.eyebrowText}
-                            </p>
-                          )}
-                          <h4 className="line-clamp-2 text-lg font-bold leading-tight">{personalized(form.heroText)}</h4>
-                          <p className="line-clamp-2 text-xs font-medium opacity-90 mt-1">{personalized(form.supportingText)}</p>
-                        </div>
-                        {form.action && (
-                          <span className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-black/30 backdrop-blur-sm text-sm font-bold">
-                            →
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                    <RiderAppWidgetCardPreview
+                      card={{
+                        badgeText: form.badgeText,
+                        eyebrowText: form.eyebrowText,
+                        heroText: form.heroText,
+                        supportingText: form.supportingText,
+                        backgroundStartColor: form.backgroundStartColor,
+                        backgroundEndColor: form.backgroundEndColor,
+                        textColor: form.textColor,
+                        action: form.action,
+                      }}
+                      previewUrl={imagePresent ? previewUrl : undefined}
+                      colorOptions={colorOptions}
+                      showGuideLines={true}
+                      className="shadow-xl"
+                    />
 
                     <div className="space-y-1 bg-muted/40 rounded-lg p-3 border border-border">
                       <div className="flex items-center justify-between text-xs">
