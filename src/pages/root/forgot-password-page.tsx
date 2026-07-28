@@ -1,3 +1,4 @@
+import { InputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import type { SvgIconProps } from '@mui/material/SvgIcon';
 import { Link, useNavigate } from 'react-router-dom';
@@ -307,7 +308,7 @@ export default function ForgotPasswordPage() {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2 pt-2">New password</label>
                     <div className="relative">
-                      <input
+                      <InputControl
                         type={showNewPassword ? 'text' : 'password'}
                         value={newPassword}
                         onChange={(event) => setNewPassword(event.target.value)}
@@ -340,7 +341,7 @@ export default function ForgotPasswordPage() {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Confirm new password</label>
                     <div className="relative">
-                      <input
+                      <InputControl
                         type={showConfirmPassword ? 'text' : 'password'}
                         value={confirmPassword}
                         onChange={(event) => setConfirmPassword(event.target.value)}
@@ -384,7 +385,7 @@ export default function ForgotPasswordPage() {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
                     <div className="relative">
-                      <input
+                      <InputControl
                         type="email"
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}

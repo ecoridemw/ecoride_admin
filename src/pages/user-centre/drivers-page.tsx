@@ -1,3 +1,4 @@
+import { InputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -351,7 +352,7 @@ export default function DriversPage() {
 
         <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_180px_180px_180px]">
           <form onSubmit={onSearch} className="relative">
-            <input
+            <InputControl
               type="text"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
@@ -490,7 +491,7 @@ export default function DriversPage() {
                 <StandardTableHead>
                   <tr>
                     <StandardHeadCell className="w-[40px] px-2 text-center">
-                      <input
+                      <InputControl
                         type="checkbox"
                         aria-label="Select all drivers"
                         checked={displayedDrivers.length > 0 && displayedDrivers.every((driver) => selectedDriverIds.has(driver.id))}
@@ -578,7 +579,7 @@ export default function DriversPage() {
                       onLongPress={() => setOpenActionsDriverId(driver.id)}
                     >
                       <td className="w-[40px] px-2 text-center" onClick={(e) => e.stopPropagation()}>
-                        <input
+                        <InputControl
                           type="checkbox"
                           aria-label={`Select ${driver.fullName}`}
                           checked={selectedDriverIds.has(driver.id)}

@@ -1,3 +1,4 @@
+import { InputControl } from '../../components/form-controls';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useMemo, useState } from 'react';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
@@ -253,7 +254,7 @@ export default function AdminWalletAuditPage() {
                 <label htmlFor="wallet-audit-search" className="sr-only">
                   Search wallets
                 </label>
-                <input
+                <InputControl
                   id="wallet-audit-search"
                   type="text"
                   value={searchInput}

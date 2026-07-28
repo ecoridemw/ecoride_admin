@@ -16,6 +16,8 @@ import type {
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import { EcorideCloseIcon } from '@/icons-barrel';
+import { InputControl, TextAreaControl } from './form-controls';
+import { DateInputField } from './date-controls';
 
 type CityKey = 'blantyre' | 'lilongwe' | 'zomba' | 'mzuzu' | 'mangochi';
 
@@ -470,7 +472,7 @@ export function SchedulingPanel({
                         key={driver.driverId}
                         className="flex cursor-pointer items-center gap-2 rounded-[18px] border border-transparent bg-white px-2 py-0.5.5 hover:bg-red-600/20 dark:bg-gray-900/60 dark:hover:bg-gray-600"
                       >
-                        <input
+                        <InputControl
                           type="checkbox"
                           checked={checked}
                           onChange={() => {
@@ -505,53 +507,40 @@ export function SchedulingPanel({
 
           {/* Date & Time */}
           <div className="grid grid-cols-3 gap-4">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-date">
-                Date <span className="text-red-500">*</span>
-              </label>
-              <input
+            <DateInputField
                 id="sp-date"
-                type="date"
+                label="Date *"
                 required
                 min={isEditMode ? undefined : today}
                 value={meetingDate}
-                onChange={e => setMeetingDate(e.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-time">
-                Start <span className="text-red-500">*</span>
-              </label>
-              <input
+                onChange={setMeetingDate}
+                inputClassName="w-full"
+            />
+            <DateInputField
                 id="sp-time"
                 type="time"
+                label="Start *"
                 required
                 value={meetingTime}
-                onChange={e => setMeetingTime(e.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-end-time">
-                End <span className="text-red-500">*</span>
-              </label>
-              <input
+                onChange={setMeetingTime}
+                inputClassName="w-full"
+            />
+            <DateInputField
                 id="sp-end-time"
                 type="time"
+                label="End *"
                 required
                 value={meetingEndTime}
-                onChange={e => setMeetingEndTime(e.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-              />
-            </div>
+                onChange={setMeetingEndTime}
+                inputClassName="w-full"
+            />
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-reason">
               Inspection Reason <span className="text-red-500">*</span>
             </label>
-            <input
+            <InputControl
               id="sp-reason"
               type="text"
               required
@@ -568,7 +557,7 @@ export function SchedulingPanel({
             <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-location">
               Location Name <span className="text-red-500">*</span>
             </label>
-            <input
+            <InputControl
               id="sp-location"
               type="text"
               required
@@ -584,7 +573,7 @@ export function SchedulingPanel({
             <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-address">
               Address (optional)
             </label>
-            <input
+            <InputControl
               id="sp-address"
               type="text"
               placeholder="Street address or landmark"
@@ -719,7 +708,7 @@ export function SchedulingPanel({
             <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-notes">
               Notes (optional)
             </label>
-            <textarea
+            <TextAreaControl
               id="sp-notes"
               rows={3}
               placeholder="Any additional info sent to the drivers…"

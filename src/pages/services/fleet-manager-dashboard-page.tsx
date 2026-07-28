@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getFleetManagerDashboard } from '../../api';
-import { PageHeader, ResponsiveDataSurface } from '../../components';
+import { PageHeader, ResponsiveDataSurface, StandardTable } from '../../components';
 import type { FleetManagerDashboardStats } from '../../types';
 import { formatDate } from '../../utils/formatters';
 
@@ -210,7 +210,7 @@ export default function FleetManagerDashboardPage() {
             ))}
             desktop={
               <div className="admin-table-surface overflow-x-auto">
-                <table className="standard-data-table min-w-full table-fixed divide-y divide-gray-200">
+                <StandardTable className="standard-data-table min-w-full table-fixed divide-y divide-gray-200">
                   <thead className="bg-teal-600/80 text-white">
                     <tr>
                       <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Driver</th>
@@ -231,7 +231,7 @@ export default function FleetManagerDashboardPage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </StandardTable>
               </div>
             }
           />

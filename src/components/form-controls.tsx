@@ -4,6 +4,40 @@ function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
 }
 
+/**
+ * Low-level page primitive for inputs whose label/layout is supplied by a
+ * surrounding component. Prefer the labelled field components below for new
+ * forms; use this primitive for search boxes, table selection controls, and
+ * existing composite fields that already own their accessible label.
+ */
+export const InputControl = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function InputControl({ className, type = 'text', ...inputProps }, ref) {
+    const isChoice = type === 'checkbox' || type === 'radio';
+    const isFile = type === 'file';
+
+    return (
+      <input
+        {...inputProps}
+        ref={ref}
+        type={type}
+        className={joinClasses(
+          isChoice && 'h-4 w-4 rounded border-border text-primary focus:ring-primary/30',
+          !isChoice && !isFile && 'input',
+          isFile && 'text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-xs file:font-medium file:text-foreground',
+          className,
+        )}
+      />
+    );
+  },
+);
+
+/** Low-level textarea primitive for composite fields with an external label. */
+export const TextAreaControl = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
+  function TextAreaControl({ className, ...textAreaProps }, ref) {
+    return <textarea {...textAreaProps} ref={ref} className={joinClasses('input', className)} />;
+  },
+);
+
 type SharedInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
   label: string;
   containerClassName?: string;
@@ -27,7 +61,7 @@ export function TextInputField({
   return (
     <label className={joinClasses('block min-w-0', containerClassName)}>
       <span className={joinClasses('mb-1 block text-xs font-medium text-muted-foreground', labelClassName)}>{label}</span>
-      <input
+      <InputControl
         {...inputProps}
         type={type}
         value={value}
@@ -54,7 +88,7 @@ export function NumberInputField({
   return (
     <label className={joinClasses('block min-w-0', containerClassName)}>
       <span className={joinClasses('mb-1 block text-xs font-medium text-muted-foreground', labelClassName)}>{label}</span>
-      <input
+      <InputControl
         {...inputProps}
         type="number"
         min={min}
@@ -85,7 +119,7 @@ export function TextAreaField({
   return (
     <label className={joinClasses('block min-w-0', containerClassName)}>
       <span className={joinClasses('mb-1 block text-xs font-medium text-muted-foreground', labelClassName)}>{label}</span>
-      <textarea
+      <TextAreaControl
         {...textAreaProps}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -110,7 +144,7 @@ export function CheckboxField({
 }) {
   return (
     <label className={joinClasses('flex cursor-pointer items-center gap-2 text-xs text-foreground', disabled && 'cursor-not-allowed opacity-60', className)}>
-      <input
+      <InputControl
         type="checkbox"
         checked={checked}
         disabled={disabled}
@@ -128,7 +162,7 @@ export const HiddenFileInput = forwardRef<HTMLInputElement, {
   allowSameFile?: boolean;
 }>(function HiddenFileInput({ accept, onFile, allowSameFile = true }, ref) {
   return (
-    <input
+    <InputControl
       ref={ref}
       type="file"
       accept={accept}

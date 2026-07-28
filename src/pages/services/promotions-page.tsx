@@ -1,3 +1,4 @@
+import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getPromotions, createPromotion, updatePromotion, deletePromotion, getPromoStats } from '../../api';
@@ -470,7 +471,7 @@ export default function PromotionsPage() {
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
               <div className="relative w-full">
-                <input
+                <InputControl
                   type="text"
                   placeholder="Search by code, title, or description..."
                   value={searchTerm}
@@ -855,7 +856,7 @@ export default function PromotionsPage() {
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Promo Code <span className="text-red-500">*</span>
                       </label>
-                      <input
+                      <InputControl
                         type="text"
                         value={formData.code}
                         onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
@@ -871,7 +872,7 @@ export default function PromotionsPage() {
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Icon
                       </label>
-                      <input
+                      <InputControl
                         type="text"
                         value={formData.icon}
                         onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
@@ -887,7 +888,7 @@ export default function PromotionsPage() {
                     <label className="block text-xs font-medium text-gray-700 mb-1">
                       Title <span className="text-red-500">*</span>
                     </label>
-                    <input
+                    <InputControl
                       type="text"
                       value={formData.title}
                       onChange={(e) => setFormData({ ...formData, title: e.target.value })}
@@ -901,7 +902,7 @@ export default function PromotionsPage() {
                     <label className="block text-xs font-medium text-gray-700 mb-1">
                       Description
                     </label>
-                    <textarea
+                    <TextAreaControl
                       value={formData.description}
                       onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                       rows={2}
@@ -935,7 +936,7 @@ export default function PromotionsPage() {
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Discount Value <span className="text-red-500">*</span>
                       </label>
-                      <input
+                      <InputControl
                         type="number"
                         value={formData.discountValue}
                         onChange={(e) => setFormData({ ...formData, discountValue: e.target.value })}
@@ -953,7 +954,7 @@ export default function PromotionsPage() {
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Max Discount (K)
                       </label>
-                      <input
+                      <InputControl
                         type="number"
                         value={formData.maxDiscount}
                         onChange={(e) => setFormData({ ...formData, maxDiscount: e.target.value })}
@@ -968,7 +969,7 @@ export default function PromotionsPage() {
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Min Ride Fare (K)
                       </label>
-                      <input
+                      <InputControl
                         type="number"
                         value={formData.minRideFare}
                         onChange={(e) => setFormData({ ...formData, minRideFare: e.target.value })}
@@ -985,7 +986,7 @@ export default function PromotionsPage() {
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Uses Per User
                       </label>
-                      <input
+                      <InputControl
                         type="number"
                         value={formData.maxUsesPerUser}
                         onChange={(e) => setFormData({ ...formData, maxUsesPerUser: e.target.value })}
@@ -998,7 +999,7 @@ export default function PromotionsPage() {
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Total Max Uses
                       </label>
-                      <input
+                      <InputControl
                         type="number"
                         value={formData.totalMaxUses}
                         onChange={(e) =>
@@ -1017,7 +1018,7 @@ export default function PromotionsPage() {
                       <label className="block text-xs font-medium text-gray-700 mb-1">
                         Minimum Completed Rides to Send Push Notification
                       </label>
-                      <input
+                      <InputControl
                         type="number"
                         value={formData.minCompletedRidesForPush}
                         onChange={(e) =>
@@ -1031,7 +1032,7 @@ export default function PromotionsPage() {
                         min="0"
                       />
                       <div className="flex items-center gap-2 mt-2 ml-2">
-                        <input
+                        <InputControl
                           type="checkbox"
                           id="sendRiderPushOverride"
                           checked={formData.sendRiderPushOverride}
@@ -1131,7 +1132,7 @@ export default function PromotionsPage() {
                   {/* Referral Promo - only on create */}
                   {modalMode === 'create' && (
                     <div className="flex items-center gap-2">
-                      <input
+                      <InputControl
                         type="checkbox"
                         id="isReferralPromo"
                         checked={formData.isReferralPromo}

@@ -4,6 +4,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { restrictDriverAccess, liftDriverRestriction, sendDriverAppUpdateSms } from '../api';
 import type { DriverCapability, DriverRestrictionReasonType, RestrictDriverAccessRequest } from '../types';
 import { DEFAULT_CURRENT_DRIVER_VERSION, buildVersionUpdateSmsText } from '../utils/version-utils';
+import { InputControl, TextAreaControl } from './form-controls';
+import { DataSelector } from './data-selector';
+import { DateInputField } from './date-controls';
 
 export function RestrictDriverAccessDialog({
   driverId,
@@ -163,7 +166,7 @@ export function RestrictDriverAccessDialog({
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Audit / Resolution Notes</label>
-                <textarea
+                <TextAreaControl
                   value={restrictionNotes}
                   onChange={(e) => setRestrictionNotes(e.target.value)}
                   placeholder="Reason for lifting restriction (e.g. Driver updated app version to v1.0.25.77 or compliance verified)..."
@@ -174,26 +177,24 @@ export function RestrictDriverAccessDialog({
           ) : (
             <div className="space-y-4">
               {/* Reason Type */}
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Restriction Reason Category</label>
-                <select
+              <DataSelector
+                  label="Restriction Reason Category"
                   value={reasonType}
-                  onChange={(e) => setReasonType(e.target.value as DriverRestrictionReasonType)}
-                  className="input w-full text-xs"
-                >
-                  <option value="outdated_app_version">Outdated App Version (Enforce Upgrade)</option>
-                  <option value="arbitrary_block">Arbitrary Administrative Block</option>
-                  <option value="compliance_pending">Compliance / Document Verification Pending</option>
-                  <option value="safety_flag">Safety / Incident Investigation</option>
-                  <option value="administrative_hold">Administrative Operations Hold</option>
-                  <option value="other">Other Custom Reason</option>
-                </select>
-              </div>
+                  onChange={(value) => setReasonType(value as DriverRestrictionReasonType)}
+                  options={[
+                    { value: 'outdated_app_version', label: 'Outdated App Version (Enforce Upgrade)' },
+                    { value: 'arbitrary_block', label: 'Arbitrary Administrative Block' },
+                    { value: 'compliance_pending', label: 'Compliance / Document Verification Pending' },
+                    { value: 'safety_flag', label: 'Safety / Incident Investigation' },
+                    { value: 'administrative_hold', label: 'Administrative Operations Hold' },
+                    { value: 'other', label: 'Other Custom Reason' },
+                  ]}
+              />
 
               {/* Custom Reason */}
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Detailed Reason (Visible to Driver)</label>
-                <input
+                <InputControl
                   type="text"
                   value={customReason}
                   onChange={(e) => setCustomReason(e.target.value)}
@@ -211,7 +212,7 @@ export function RestrictDriverAccessDialog({
                 <label className="block text-xs font-medium text-foreground mb-1">Restricted Capabilities</label>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <label className="flex items-center gap-2 rounded border border-border p-2 cursor-pointer hover:bg-muted/40">
-                    <input
+                    <InputControl
                       type="checkbox"
                       checked={capabilities.includes('all')}
                       onChange={() => toggleCapability('all')}
@@ -220,7 +221,7 @@ export function RestrictDriverAccessDialog({
                     <span className="font-medium text-foreground">Block All Access</span>
                   </label>
                   <label className="flex items-center gap-2 rounded border border-border p-2 cursor-pointer hover:bg-muted/40">
-                    <input
+                    <InputControl
                       type="checkbox"
                       checked={capabilities.includes('accept_rides') || capabilities.includes('all')}
                       disabled={capabilities.includes('all')}
@@ -230,7 +231,7 @@ export function RestrictDriverAccessDialog({
                     <span>Accept Rides</span>
                   </label>
                   <label className="flex items-center gap-2 rounded border border-border p-2 cursor-pointer hover:bg-muted/40">
-                    <input
+                    <InputControl
                       type="checkbox"
                       checked={capabilities.includes('go_online') || capabilities.includes('all')}
                       disabled={capabilities.includes('all')}
@@ -240,7 +241,7 @@ export function RestrictDriverAccessDialog({
                     <span>Go Online</span>
                   </label>
                   <label className="flex items-center gap-2 rounded border border-border p-2 cursor-pointer hover:bg-muted/40">
-                    <input
+                    <InputControl
                       type="checkbox"
                       checked={capabilities.includes('payouts') || capabilities.includes('all')}
                       disabled={capabilities.includes('all')}
@@ -257,7 +258,7 @@ export function RestrictDriverAccessDialog({
                 <label className="block text-xs font-medium text-foreground">Restriction Duration</label>
                 <div className="flex items-center gap-4 text-xs">
                   <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
+                    <InputControl
                       type="radio"
                       name="duration"
                       checked={isIndefinite}
@@ -266,7 +267,7 @@ export function RestrictDriverAccessDialog({
                     <span>Indefinite (Until manually lifted or app updated)</span>
                   </label>
                   <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
+                    <InputControl
                       type="radio"
                       name="duration"
                       checked={!isIndefinite}
@@ -276,11 +277,13 @@ export function RestrictDriverAccessDialog({
                   </label>
                 </div>
                 {!isIndefinite && (
-                  <input
+                  <DateInputField
+                    label="Restriction expiry"
                     type="datetime-local"
                     value={restrictedUntil}
-                    onChange={(e) => setRestrictedUntil(e.target.value)}
-                    className="input w-full text-xs mt-1"
+                    onChange={setRestrictedUntil}
+                    containerClassName="mt-1"
+                    inputClassName="w-full"
                   />
                 )}
               </div>
@@ -288,7 +291,7 @@ export function RestrictDriverAccessDialog({
               {/* SMS Notification */}
               {reasonType === 'outdated_app_version' && phoneNumber && (
                 <label className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-900 cursor-pointer">
-                  <input
+                  <InputControl
                     type="checkbox"
                     checked={sendSmsNotice}
                     onChange={(e) => setSendSmsNotice(e.target.checked)}
@@ -306,7 +309,7 @@ export function RestrictDriverAccessDialog({
               {/* Internal Notes */}
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Internal Admin Notes</label>
-                <textarea
+                <TextAreaControl
                   value={restrictionNotes}
                   onChange={(e) => setRestrictionNotes(e.target.value)}
                   placeholder="Internal notes for operations team..."

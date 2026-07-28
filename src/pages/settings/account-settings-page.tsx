@@ -1,3 +1,4 @@
+import { InputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -557,7 +558,7 @@ export default function AccountSettingsPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <input
+                <InputControl
                   ref={profilePictureInputRef}
                   type="file"
                   aria-label="Upload admin profile picture"
@@ -583,7 +584,7 @@ export default function AccountSettingsPage() {
           <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <label htmlFor="account-first-name" className="mb-1 block text-xs font-medium text-gray-700">First name</label>
-              <input
+              <InputControl
                 id="account-first-name"
                 className="input"
                 value={firstName}
@@ -598,7 +599,7 @@ export default function AccountSettingsPage() {
 
             <div>
               <label htmlFor="account-last-name" className="mb-1 block text-xs font-medium text-gray-700">Last name</label>
-              <input
+              <InputControl
                 id="account-last-name"
                 className="input"
                 value={lastName}
@@ -649,7 +650,7 @@ export default function AccountSettingsPage() {
           <div className="space-y-4">
             <div>
               <label htmlFor="account-current-password" className="mb-1 block text-xs font-medium text-gray-700">Current password</label>
-              <input
+              <InputControl
                 id="account-current-password"
                 type="password"
                 autoComplete="current-password"
@@ -661,7 +662,7 @@ export default function AccountSettingsPage() {
 
             <div>
               <label htmlFor="account-new-password" className="mb-1 block text-xs font-medium text-gray-700">New password</label>
-              <input
+              <InputControl
                 id="account-new-password"
                 type="password"
                 autoComplete="new-password"
@@ -673,7 +674,7 @@ export default function AccountSettingsPage() {
 
             <div>
               <label htmlFor="account-confirm-password" className="mb-1 block text-xs font-medium text-gray-700">Confirm new password</label>
-              <input
+              <InputControl
                 id="account-confirm-password"
                 type="password"
                 autoComplete="new-password"
@@ -760,7 +761,7 @@ export default function AccountSettingsPage() {
 
                   <div>
                     <label htmlFor="account-reset-recovery-email" className="mb-1 block text-xs font-medium text-gray-700">Recovery email</label>
-                    <input id="account-reset-recovery-email" type="email" className="input" value={effectiveUser?.email ?? ''} disabled />
+                    <InputControl id="account-reset-recovery-email" type="email" className="input" value={effectiveUser?.email ?? ''} disabled />
                     <p className="mt-1 text-xs text-gray-500">This reset flow always uses the email linked to your admin account.</p>
                   </div>
 
@@ -807,7 +808,7 @@ export default function AccountSettingsPage() {
 
                       <div>
                         <label htmlFor="account-reset-password" className="mb-1 block text-xs font-medium text-gray-700">New password</label>
-                        <input
+                        <InputControl
                           id="account-reset-password"
                           type="password"
                           autoComplete="new-password"
@@ -823,7 +824,7 @@ export default function AccountSettingsPage() {
 
                       <div>
                         <label htmlFor="account-reset-confirm-password" className="mb-1 block text-xs font-medium text-gray-700">Confirm new password</label>
-                        <input
+                        <InputControl
                           id="account-reset-confirm-password"
                           type="password"
                           autoComplete="new-password"
@@ -925,7 +926,7 @@ export default function AccountSettingsPage() {
                   <label htmlFor="account-contact-value" className="mb-1 block text-xs font-medium text-gray-700">
                     {contactField === 'email' ? 'New email address' : 'New phone number'}
                   </label>
-                  <input
+                  <InputControl
                     id="account-contact-value"
                     type={contactField === 'email' ? 'email' : 'tel'}
                     className="input"
@@ -960,7 +961,7 @@ export default function AccountSettingsPage() {
 
                     <div className="mt-4 grid grid-cols-6 gap-2 sm:gap-3">
                       {contactOtpDigits.map((digit, index) => (
-                        <input
+                        <InputControl
                           key={index}
                           ref={(node) => {
                             contactOtpInputRefs.current[index] = node;

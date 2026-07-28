@@ -1,3 +1,4 @@
+import { InputControl } from '../../components/form-controls';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Navigate } from 'react-router-dom';
@@ -322,7 +323,7 @@ export default function GrantAdminPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">Email *</label>
-            <input
+            <InputControl
               type="email"
               required
               value={email}
@@ -335,7 +336,7 @@ export default function GrantAdminPage() {
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">Admin Tier *</label>
             {isCorporateAdmin ? (
-              <input
+              <InputControl
                 type="text"
                 className="input bg-gray-100 cursor-not-allowed"
                 value="Corporate Admin"
@@ -388,7 +389,7 @@ export default function GrantAdminPage() {
             <div className="md:col-span-2">
               <label className="block text-xs font-medium text-gray-700 mb-1">Company *</label>
               {isCorporateAdmin ? (
-                <input
+                <InputControl
                   type="text"
                   className="input bg-gray-100 cursor-not-allowed"
                   value={user?.companyName || 'Your Company'}
@@ -416,7 +417,7 @@ export default function GrantAdminPage() {
 
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">First Name</label>
-            <input
+            <InputControl
               type="text"
               value={firstName}
               onChange={(e) => setFirstName(toTitleCase(e.target.value))}
@@ -431,7 +432,7 @@ export default function GrantAdminPage() {
 
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">Last Name</label>
-            <input
+            <InputControl
               type="text"
               value={lastName}
               onChange={(e) => setLastName(toTitleCase(e.target.value))}
@@ -446,7 +447,7 @@ export default function GrantAdminPage() {
 
           <div className="md:col-span-2">
             <label className="block text-xs font-medium text-gray-700 mb-1">Phone</label>
-            <input
+            <InputControl
               type="tel"
               value={phone}
               onChange={(e) => setPhone(formatPhoneNumber(e.target.value))}
@@ -463,7 +464,7 @@ export default function GrantAdminPage() {
 
           <div className="md:col-span-2">
             <label className="block text-xs font-medium text-gray-700 mb-1">Profile Picture</label>
-            <input
+            <InputControl
               ref={profilePictureInputRef}
               type="file"
               accept="image/png,image/jpeg,.jpg,.jpeg"
@@ -519,7 +520,7 @@ export default function GrantAdminPage() {
 
           <div className="md:col-span-2">
             <label className="block text-xs font-medium text-gray-700 mb-1">Initial Password</label>
-            <input type="text" className="input placeholder-sm" value={passwordPreview ?? ''} readOnly />
+            <InputControl type="text" className="input placeholder-sm" value={passwordPreview ?? ''} readOnly />
             <p className="mt-1 text-xs text-gray-500">
               {passwordPreview
                 ? 'Pattern: initial.surname-last4phonedigits@ecoride'

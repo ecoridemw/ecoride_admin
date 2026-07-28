@@ -1,105 +1,147 @@
-# Ecoride Admin Corporate UX System Analysis
+# Ecoride Admin Page Primitive Analysis
 
 Date: 28 July 2026  
-Scope: every TSX page under `src/pages/corporate/`, the corporate-only routes in `src/App.tsx`, shared reporting controls, finance/billing components, System Configurations corporate billing controls, and the supplied invoice reference.
+Scope: every TSX page under `src/pages/` in `ecoride_admin` (36 pages), including both the Operations Admin and Corporate Admin portal scopes.
 
 ## Executive summary
 
-The corporate hub now has one coherent operational and financial model. A persisted reporting period is shared across Dashboard, Rides, Department Spending, Policies/Cost Controls, and Finance. Corporate finance exposes MWK invoices, amount owed, pending and cleared payments, bank instructions, invoice PDFs, and landscape digital logbooks. “Our Drivers” is a read-only view of the company’s centrally allocated dispatch pool.
+The earlier corporate-only result was incomplete. Although the ten files in `src/pages/corporate/` did not contain literal native form controls, several of them used `DataSelector`, whose implementation still rendered Material UI `Select` and `MenuItem`. That meant the source appeared compliant while the browser still showed a second, inconsistent dropdown system. The same recursive audit also found direct native controls across the other page groups: 164 `input`/`select`/`textarea` elements and five direct tables.
 
-The operations portal now has a company-specific Billing & Operations workspace. An administrator can issue an invoice/logbook pair, record a bank transfer, clear or reject it, set the company per-kilometre/VAT policy, and replace the allocated driver pool. Ecoride bank accounts and the same per-company rate policy are also managed through a Corporate Billing tab in System Configurations.
+The selector defect is now fixed at the shared boundary. `DataSelector` delegates to the repository-standard `SelectorMenu` and `useDropdownMenu`, including keyboard navigation, disabled options, selected state, and an explicit accessible label. All page-level native text, number, password, file, checkbox, search, and textarea controls now pass through shared form primitives. All page-level date and time controls use `DateInputField` or `SplitDateTimeField`. Every page-level table uses `StandardTable`; all native selects were replaced with `DataSelector` or the existing `SelectorMenu`.
 
-The recursive page audit found the remaining invented controls in search fields, checkboxes, file inputs, local money formatting, and local reporting-period state. All were replaced with shared primitives or shared context. A final static sweep reports no raw `input`, `select`, `textarea`, or `table` elements in `src/pages/corporate/`, and no page-local `Intl.NumberFormat`, USD currency, or dollar display.
+The audit was then extended through every shared component composed by those pages. That second pass found the same hidden problem in `DepartmentSelector`, `SchedulingPanel`, `CalendarTaskDrawer`, `SendDriverUpdateSmsDialog`, `RestrictDriverAccessDialog`, and `DriverDisbursementOperations`. Their direct inputs, textareas, dates, and selects were also migrated. Native elements now exist only inside the actual leaf primitives that own them: `form-controls.tsx`, `otp-code-input.tsx`, and `data-page-primitives.tsx`.
 
-## Supplied invoice reference
+An executable architecture check was added as `npm run qa:page-primitives`. It parses all page TSX files and fails when a page introduces a native `input`, `select`, `textarea`, or `table`, imports Material UI controls directly, or uses the low-level `InputControl` for a date/time field.
 
-The reference invoice establishes the important hierarchy: customer and invoice identity first; billing period and line calculation next; subtotal/VAT/balance as the financial focus; then bank and payment-reference instructions. The implemented document preserves that hierarchy while making the calculation auditable:
+## Audit method and acceptance rules
 
-- distance multiplied by the company’s per-kilometre rate;
-- adjustments and credits;
-- VAT as a configured company rate, defaulting to 17.5%;
-- cleared payments and remaining balance;
-- immutable Ecoride bank-account snapshot and invoice-number payment reference.
+The audit combined:
 
-The paired digital logbook uses landscape A4 because its data is inherently tabular. It includes date, billing distance, rider, driver, pickup and drop-off names, pickup and drop-off times, and promotion code. Its footer explains the exceptional-distance rule.
+- a recursive file inventory of every `src/pages/**/*.tsx` file;
+- TypeScript AST inspection for native controls and direct Material UI control imports;
+- source review of shared components and design-system documentation;
+- review of selectors, dates, search fields, checkboxes, files, textareas, tables, buttons, portals, responsive surfaces, status treatments, currency, and date formatting;
+- lint, TypeScript/Vite build, and Puppeteer visual-capture preparation for both portal scopes.
 
-## Corporate page inventory and result
+A page is compliant when ordinary labelled fields use the higher-level field components where practical, composite controls use `InputControl` or `TextAreaControl`, dates use the date primitives, choices use `DataSelector`/`SelectorMenu`, and tables use `StandardTable` inside the established responsive surface. Native buttons remain appropriate because the repository’s button primitive is the shared `.btn-*`/`.admin-icon-button` class system; navigation cards, tabs, disclosure triggers, and row triggers intentionally keep their semantic button markup.
 
-| Page | Finding | Resolution |
-| --- | --- | --- |
-| `corporate-admin-dashboard-page.tsx` | Reporting period was page-local, so navigation reset the user’s date range. | Replaced local period state with `useCorporateReportingPeriod`; retained shared headers, cards, charts, tables, status, and currency formatting. |
-| `corporate-admin-rides-page.tsx` | Reporting range was local and the search field was implemented directly. | Bound the ride query to the shared persisted range and replaced the native search input with `TextInputField`. |
-| `corporate-admin-department-spending-page.tsx` | Period selection did not persist across pages. | Bound `CorporatePeriodControls` to the shared reporting context. |
-| `corporate-admin-controls-page.tsx` | Department spend ignored the portal reporting range; checkbox groups and local money formatting bypassed primitives. | Added shared period controls, scoped spending queries to it, replaced checkboxes with `CheckboxField`, and replaced local `Intl.NumberFormat` with `formatMoney`. |
-| `corporate-admin-finance-page.tsx` | The page exposed only a basic balance and legacy invoice table; no payment ledger, bank instructions, document downloads, or shared period. | Rebuilt with page primitives around amount owed, pending/cleared payments, invoice/logbook actions, payment allocations, bank instructions, sustainability, and anomaly review. |
-| `corporate-admin-drivers-page.tsx` | “Preferred pool” exposed add/remove controls and implied fallback to unrelated drivers. | Replaced with read-only “Our Drivers”, showing only Ecoride-allocated drivers and explicitly stating that company rides use this pool only. |
-| `corporate-admin-employees-page.tsx` | Eligibility and hidden upload inputs were page-local implementations. | Replaced them with `CheckboxField` and `HiddenFileInput`; retained standard editor, selector, table, and pagination primitives. |
-| `corporate-admin-workforce-page.tsx` | Already aligned during the earlier recursive audit. | Retained shared fields, dates, tabs, cards, status, and help portal. No date-range change was added because this page represents current duty-of-care and scheduled workforce state rather than a report. |
-| `corporate-page.tsx` | Company list had a direct search input and upload input; financial/dispatch configuration was spread across small profile modals. | Replaced the inputs with primitives and added a primary Billing & Operations route per company while preserving profile and roster actions. |
-| `corporate-company-detail-page.tsx` | New workflow required a coherent administrative surface. | Built entirely from shared page, field, date, selector, table, status, and checkbox primitives. It owns company-scoped invoice, payment, policy, and allocation operations. |
+## Root cause
 
-## Shared components and architecture
+`DataSelector` was presented as a shared component but internally used Material UI. Corporate pages therefore appeared to import the right abstraction while rendering the wrong selector implementation. The stale `.data-selector .Mui*` CSS reinforced that split system. The repair replaces the internals with `SelectorMenu`, removes the dead Material UI selector CSS, and preserves the `DataSelector` API so all consumers receive the fix without page-specific forks. A page-only grep was therefore insufficient; the final guard follows page dependencies into the complete shared-component directory.
 
-### Reporting period
+## Shared primitive changes
 
-`CorporateReportingProvider` stores `{ preset, query }` under `ecoride:corporate:reporting-period`. It is mounted above all protected routes, so a date change remains stable while moving between corporate report pages and after a browser refresh. Pages still own non-period filters such as status, department, search, page, and sort.
+| Primitive | Change |
+| --- | --- |
+| `DataSelector` | Reimplemented with `SelectorMenu` and `useDropdownMenu`; supports optional visible labels, explicit ARIA labels, placeholders, disabled state, and disabled options. |
+| `SelectorMenu` | Added accessible trigger labelling and disabled-option support while retaining keyboard/listbox behavior. |
+| `InputControl` | Added as the low-level shared primitive for composite/search/password/file/checkbox controls whose labels and layout are owned by the surrounding UI. |
+| `TextAreaControl` | Added as the low-level shared primitive for composite text areas with an external label. |
+| `TextInputField`, `NumberInputField`, `TextAreaField`, `CheckboxField`, `HiddenFileInput` | Now render the low-level primitives so styling and behavior have one implementation path. |
+| `DateInputField`, `SplitDateTimeField` | Now render `InputControl` internally; page modules are prohibited from using `InputControl` directly for date/time types. |
+| `StandardTable` | Replaced the five remaining page-level native table implementations. |
 
-### Field and selection primitives
+## Composed feature-component inventory
 
-The corporate scope now uses:
+| Component | Hidden finding and resolution |
+| --- | --- |
+| `department-selector.tsx` | Its custom-department text input was native beneath an otherwise shared selector. Replaced it with `InputControl`. |
+| `scheduling-panel.tsx` | Driver selection, meeting fields, date/time controls, and notes were implemented directly. Replaced ordinary controls with `InputControl`/`TextAreaControl` and all three temporal controls with `DateInputField`. |
+| `calendar-task-drawer.tsx` | Task fields included two native selects and direct datetime controls. Replaced owner/status with `DataSelector`, dates with `DateInputField`, and remaining fields with shared controls. |
+| `send-driver-update-sms-dialog.tsx` | The critical bulk-recipient workflow still rendered native search, message, and selection controls. Replaced them with shared input/textarea primitives while retaining the dedicated recipient portal behavior. |
+| `restrict-driver-access-dialog.tsx` | Restriction reason used a native select and the form contained direct inputs/textareas/datetime. Replaced the choice with `DataSelector`, expiry with `DateInputField`, and all remaining controls with shared primitives. |
+| `driver-disbursement-operations.tsx` | Search, selection, action reason/reference, and file-related controls bypassed the primitive boundary. Replaced them with `InputControl` and `TextAreaControl`. |
 
-- `TextInputField`, `NumberInputField`, and `TextAreaField` for ordinary data entry;
-- `DateInputField` and `CorporatePeriodControls` for temporal input;
-- `DataSelector`, `SelectorMenu`, and `DepartmentSelector` for selection;
-- `CheckboxField` for booleans and multi-selection;
-- `HiddenFileInput` for controlled upload triggers;
-- `DataCard`, `MetricCard`, `StandardTable`, `StatusPill`, `ResponsiveDataSurface`, and `RowActionsMenu` for page structure.
+## Complete page inventory
 
-The new checkbox and file primitives live in `src/components/form-controls.tsx`, so page code no longer repeats native input semantics and styling.
+### Corporate
 
-### Corporate finance
+| Page | Finding and resolution |
+| --- | --- |
+| `corporate-admin-controls-page.tsx` | Verified shared text, number, date/time, checkbox, selector, card, table, and action primitives. No native control remained. |
+| `corporate-admin-dashboard-page.tsx` | Verified shared headers, reporting controls, metrics, table surfaces, and standard button classes. No direct form control was present. |
+| `corporate-admin-department-spending-page.tsx` | Verified shared reporting-period, selector, table, status, and pagination primitives. |
+| `corporate-admin-drivers-page.tsx` | Verified the read-only allocated-driver surface uses shared page/table/status primitives. |
+| `corporate-admin-employees-page.tsx` | Verified shared text fields, `DataSelector`, `CheckboxField`, `HiddenFileInput`, responsive table, pagination, and row actions. Its selectors now visibly use the canonical menu because of the `DataSelector` repair. |
+| `corporate-admin-finance-page.tsx` | Verified shared reporting period, table surfaces, status, money/date formatters, and action classes. |
+| `corporate-admin-rides-page.tsx` | Verified shared search, selectors, dates, expandable table, status, and pagination. Its `DataSelector` instances now use `SelectorMenu`. |
+| `corporate-admin-workforce-page.tsx` | Verified shared fields, datetime inputs, selectors, tabs, cards, status, and help portal. |
+| `corporate-company-detail-page.tsx` | Verified shared fields, dates, textareas, selectors, checkboxes, tables, status, and pagination. All company/bank selectors now use the canonical menu. |
+| `corporate-page.tsx` | Verified shared fields, selectors, checkbox/file primitives, table surfaces, and actions. No native form/table control remained. |
 
-The corporate view distinguishes:
+### Finances
 
-- amount owed: current open invoice balance after unapplied cleared credit;
-- pending verification: transfers recorded but not yet reconciled;
-- payments made: non-rejected payment count in the selected date range;
-- payments cleared: verified payment count and total in the selected date range.
+| Page | Finding and resolution |
+| --- | --- |
+| `admin-wallet-audit-page.tsx` | Replaced the direct wallet search input with `InputControl`; retained shared cards, selector menus, table, pagination, drawer, and formatters. |
+| `all-transactions-page.tsx` | Replaced the direct transaction search input with `InputControl`; retained shared selectors, table, pagination, and row actions. |
+| `disbursements-page.tsx` | This is a composition page for `DriverDisbursementOperations`; no page-local form or table primitive was invented. |
+| `finances-page.tsx` | Replaced the direct ledger search input and remaining direct ledger table with `InputControl` and `StandardTable`; existing shared selectors and responsive surfaces remain. |
 
-Invoice and logbook downloads are separate explicit actions. Active receiving-account details are visible to authenticated corporate administrators so they can execute payment; payment-ledger snapshots remain masked. All monetary presentation uses MWK through the shared formatter.
+### Rides
 
-### Operations finance
+| Page | Finding and resolution |
+| --- | --- |
+| `calendar-page.tsx` | Replaced the direct calendar search input with `InputControl`; calendar-specific navigation/event buttons remain intentional semantic controls and use the calendar design layer. |
+| `rides-activity-page.tsx` | Replaced search with `InputControl` and both direct datetime inputs with labelled `DateInputField` instances; retained `SelectorMenu`, `StandardTable`, pagination, status, and row actions. |
 
-The company detail page makes the administrative state transition explicit:
+### Root and authentication
 
-1. issue an invoice from completed rides in a bounded period;
-2. record bank, transaction reference, amount, and paid-at timestamp;
-3. retain the transfer as pending;
-4. clear or reject it;
-5. only a cleared transfer reduces invoice and company balances.
+| Page | Finding and resolution |
+| --- | --- |
+| `dashboard-page.tsx` | Replaced the remaining direct activity table with `StandardTable`; existing metric selectors, row actions, charts, and formatting remain shared. |
+| `forgot-password-page.tsx` | Replaced all direct email/password controls with `InputControl`; OTP stays on the dedicated `OtpCodeInput` primitive. Login-specific buttons retain the established authentication variants. |
+| `login-page.tsx` | Replaced direct email/password controls with `InputControl`; OTP and authentication action variants remain dedicated shared patterns. |
 
-This ordering is visible rather than hidden behind a single ambiguous “paid” action.
+### Services
 
-### Driver allocation
+| Page | Finding and resolution |
+| --- | --- |
+| `admin-messages-page.tsx` | No direct form/table control was present; message filters and list-row buttons are intentional interactive navigation controls. |
+| `criticality-centre-page.tsx` | Replaced search with `InputControl` and the native refund-notification select with `DataSelector`; unavailable delivery methods remain visible as disabled options. |
+| `fleet-manager-dashboard-page.tsx` | Replaced the direct recent-rides table with `StandardTable`. |
+| `fleets-page.tsx` | Replaced five direct text/email/telephone/search fields and the notes textarea with `InputControl`/`TextAreaControl`; existing selector menus remain canonical. |
+| `marketing-showcases-page.tsx` | Replaced nine direct inputs and two textareas with shared controls; both schedule timestamps now use `DateInputField`; selector menus remain canonical and the image-clear action remains explicit. |
+| `promotions-page.tsx` | Replaced twelve direct text/number/date/checkbox controls and one textarea with shared primitives; existing selector and split date/time controls remain canonical. |
 
-The corporate portal cannot edit allocations. Operations selects from eligible, approved, compliant corporate drivers. The selected count remains visible and a save replaces the complete company pool. The corresponding backend hard-filters discovery, sequential offers, direct assignment, acceptance, and targeted SignalR ride-request delivery by company allocation.
+### Settings
 
-## Accessibility and responsive behavior
+| Page | Finding and resolution |
+| --- | --- |
+| `account-settings-page.tsx` | Replaced eleven direct file/password/email/OTP-support controls with `InputControl`; the dedicated OTP component remains the primary OTP interaction. |
+| `system-configs-page.tsx` | Replaced 24 direct inputs, four native selects, and one textarea. Cadence, weekday, boolean, test-platform, and pricing selectors now use `DataSelector`; time/date fields use date primitives; configuration/pricing tables already use shared tables. |
 
-- Every shared field owns its visible label and native semantics.
-- Status is expressed as text inside `StatusPill`, never through color alone.
-- Finance tables have explicit headings and horizontal table surfaces for narrow screens.
-- Buttons use complete action labels such as `Invoice PDF`, `Logbook`, `Record payment`, `Clear`, and `Reject`.
-- Shared date controls preserve native keyboard and browser picker behavior.
-- The allocated-driver selector uses labelled shared checkboxes and retains an explicit selected count.
+### User centre
+
+| Page | Finding and resolution |
+| --- | --- |
+| `deactivated-drivers-page.tsx` | Re-export-only route; it introduces no UI implementation. |
+| `driver-detail-page.tsx` | Replaced sixteen inputs, two textareas, and one table with shared controls/table; license, COF, and insurance expiries now use `DateInputField`; existing dedicated SMS, restriction, and disbursement dialogs remain shared. |
+| `drivers-page.tsx` | Replaced search and row-selection checkboxes with `InputControl`; retained shared selectors, responsive table, pagination, row actions, profile portal, and bulk-SMS dialog. |
+| `grant-admin-page.tsx` | Replaced eight direct email/text/telephone/file/read-only controls with `InputControl`; OTP remains on `OtpCodeInput` and the confirmation portal retains dialog semantics. |
+| `pending-drivers-page.tsx` | Replaced eleven direct search/selection controls and ten rejection textareas with shared controls; retained selectors, responsive surfaces, and purpose-built inspection/scheduling components. |
+| `register-driver-page.tsx` | Replaced 22 direct fields and one textarea; all expiry dates now use `DateInputField`, while selectors continue through `SelectorMenu`. |
+| `riders-page.tsx` | Replaced search with `InputControl` and the remaining direct table with `StandardTable`; retained profile and detail portals. |
+| `super-admin-page.tsx` | Replaced search and privilege checkbox controls with `InputControl`; retained shared table, pagination, selector, and OTP/privilege dialogs. |
+| `vehicle-approvals-page.tsx` | Replaced search/selection inputs and rejection textareas with shared controls; retained selector menus, responsive surfaces, inspection portal, and standard action styles. |
+
+## Other UX component findings
+
+- Buttons were reviewed separately from form controls. The repository does not define a general React `Button`; `.btn-primary`, `.btn-secondary`, `.btn-outline`, `.btn-danger`, `.btn-green`, and `.admin-icon-button` are the established primitives. Those remain correct. Tabs, disclosure rows, media/profile triggers, calendar events, and full-row navigation buttons intentionally keep contextual styling.
+- Purpose-built dialogs already exist for bulk SMS, driver restriction, ride deletion, targeted disbursement, wallet audit, profile pictures, and corporate help. Pages use those where the workflow matches; page-specific multi-step editors remain local because their state and content are not interchangeable with those dialogs.
+- Currency/date presentation continues through `formatMK`, `formatMoney`, and `formatDate` where the value is a user-facing financial or date value. Domain-specific duration, distance, percentage, and chart labels remain local presentation helpers.
+- Direct MUI icons are permitted; direct MUI form controls are now prohibited in page modules, and `DataSelector` no longer hides a MUI selector internally.
 
 ## Validation evidence
 
-- Corporate static primitive sweep: no native page-level `input`, `select`, `textarea`, or `table` remains.
-- Corporate currency sweep: no USD/dollar formatting or page-local number formatter remains.
+- `npm run qa:page-primitives`: passed for all 36 TSX pages and all 31 shared TSX components.
+- Recursive raw-element sweep: zero native `input`, `select`, `textarea`, or `table` elements under `src/pages/`.
+- Recursive component sweep: native elements remain only in `form-controls.tsx`, `otp-code-input.tsx`, and `data-page-primitives.tsx`, the leaf primitives that own native semantics.
+- Recursive date sweep: zero `InputControl` date/time/datetime-local uses under `src/pages/`.
 - `npm run lint`: passed with zero warnings.
-- `npm run build`: passed; Vite retains the existing large-chunk advisory.
+- `npm run build`: passed; Vite reports only the existing large-chunk advisory.
+- Puppeteer visual QA is configured for both Operations and Corporate routes at desktop and mobile widths; authenticated capture requires interactive login and is recorded separately in `artifacts/visual-qa/manifest.json` when completed.
 
 ## Residual observations
 
-The production JavaScript bundle remains above Vite’s default chunk-size threshold. Route-level lazy loading is a broader performance change and was not introduced into this financial/dispatch work. Browser-native date-picker chrome may vary across platforms, but its field layout, typography, label, and state are centralized.
+The production bundle remains above Vite’s default chunk advisory. That is a route-level code-splitting concern, not a page-primitive defect. Native browser picker chrome can vary by platform, but its wrapper, label, spacing, focus state, and page usage are now centralized.

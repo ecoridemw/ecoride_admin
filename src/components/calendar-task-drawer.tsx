@@ -11,6 +11,9 @@ import {
 import { useAuth } from '../context/auth-context';
 import type { AdminUserSummary } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
+import { InputControl, TextAreaControl } from './form-controls';
+import { DataSelector } from './data-selector';
+import { DateInputField } from './date-controls';
 
 type CalendarTaskDrawerMode = 'create' | 'edit';
 
@@ -250,7 +253,7 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
             <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="calendar-task-title">
               Title <span className="text-red-500">*</span>
             </label>
-            <input
+            <InputControl
               id="calendar-task-title"
               type="text"
               required
@@ -266,7 +269,7 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
             <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="calendar-task-description">
               Description
             </label>
-            <textarea
+            <TextAreaControl
               id="calendar-task-description"
               rows={4}
               value={description}
@@ -277,74 +280,44 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="calendar-task-start">
-                Start <span className="text-red-500">*</span>
-              </label>
-              <input
+            <DateInputField
                 id="calendar-task-start"
                 type="datetime-local"
+                label="Start *"
                 required
                 value={startAt}
-                onChange={(event) => setStartAt(event.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="calendar-task-end">
-                End <span className="text-red-500">*</span>
-              </label>
-              <input
+                onChange={setStartAt}
+                inputClassName="w-full"
+            />
+            <DateInputField
                 id="calendar-task-end"
                 type="datetime-local"
+                label="End *"
                 required
                 value={endAt}
-                onChange={(event) => setEndAt(event.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-              />
-            </div>
+                onChange={setEndAt}
+                inputClassName="w-full"
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="calendar-task-owner">
-                Owner <span className="text-red-500">*</span>
-              </label>
-              <select
-                id="calendar-task-owner"
+            <DataSelector
+                label="Owner *"
+                placeholder="Select an owner"
                 value={ownerAdminId}
-                onChange={(event) => {
-                  setOwnerAdminId(event.target.value);
-                  setWatcherAdminIds((current) => current.filter((watcherId) => watcherId !== event.target.value));
+                onChange={(value) => {
+                  setOwnerAdminId(value);
+                  setWatcherAdminIds((current) => current.filter((watcherId) => watcherId !== value));
                 }}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-              >
-                <option value="">Select an owner</option>
-                {assignableAdmins.map((admin) => (
-                  <option key={admin.id} value={admin.id}>
-                    {admin.fullName} · {admin.adminRole}
-                  </option>
-                ))}
-              </select>
-            </div>
+                options={assignableAdmins.map((admin) => ({ value: admin.id, label: `${admin.fullName} · ${admin.adminRole}` }))}
+            />
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="calendar-task-status">
-                Status <span className="text-red-500">*</span>
-              </label>
-              <select
-                id="calendar-task-status"
+            <DataSelector
+                label="Status *"
                 value={status}
-                onChange={(event) => setStatus(event.target.value as TaskStatus)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-              >
-                {taskStatusOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+                onChange={(value) => setStatus(value as TaskStatus)}
+                options={taskStatusOptions.map(({ value, label }) => ({ value, label }))}
+            />
           </div>
 
           <div>
@@ -369,7 +342,7 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
                       key={admin.id}
                       className="flex cursor-pointer items-start gap-3 rounded-lg border border-transparent bg-white px-3 py-2 hover:border-gray-200 dark:bg-gray-900/60 dark:hover:border-gray-700"
                     >
-                      <input
+                      <InputControl
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleWatcher(admin.id)}

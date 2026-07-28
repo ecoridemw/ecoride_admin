@@ -1,3 +1,4 @@
+import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
@@ -34,6 +35,7 @@ import {
   TableSurface,
   type ScrollableTabNavItem,
   CorporateBillingSettings,
+  DataSelector,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useAuth } from '../../context/auth-context';
@@ -104,41 +106,34 @@ function ConfigValueInput({
 }) {
   if (configKey === 'Disbursements:Cadence') {
     return (
-      <select
-        aria-label="Configuration value"
-        className="input-corporate"
+      <DataSelector
+        ariaLabel="Configuration value"
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        <option value="daily">daily</option>
-        <option value="weekly">weekly</option>
-      </select>
+        onChange={onChange}
+        options={[{ value: 'daily', label: 'daily' }, { value: 'weekly', label: 'weekly' }]}
+      />
     );
   }
 
   if (configKey === 'Disbursements:WeeklyRunDay') {
     return (
-      <select
-        aria-label="Configuration value"
-        className="input-corporate"
+      <DataSelector
+        ariaLabel="Configuration value"
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => (
-          <option key={day} value={day}>{day}</option>
-        ))}
-      </select>
+        onChange={onChange}
+        options={['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => ({ value: day, label: day }))}
+      />
     );
   }
 
   if (configKey === 'Disbursements:RunLocalTime') {
     return (
-      <input
-        aria-label="Configuration value"
+      <DateInputField
+        label="Configuration value"
+        labelClassName="sr-only"
         type="time"
-        className="input-corporate"
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={onChange}
         required
       />
     );
@@ -146,21 +141,18 @@ function ConfigValueInput({
 
   if (dataType === 'bool') {
     return (
-      <select
-        aria-label="Configuration value"
-        className="input-corporate"
+      <DataSelector
+        ariaLabel="Configuration value"
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        <option value="true">true</option>
-        <option value="false">false</option>
-      </select>
+        onChange={onChange}
+        options={[{ value: 'true', label: 'true' }, { value: 'false', label: 'false' }]}
+      />
     );
   }
 
   if (dataType === 'int') {
     return (
-      <input
+      <InputControl
         aria-label="Configuration value"
         type="number"
         step="1"
@@ -174,7 +166,7 @@ function ConfigValueInput({
 
   if (dataType === 'decimal') {
     return (
-      <input
+      <InputControl
         aria-label="Configuration value"
         type="number"
         step="0.01"
@@ -187,7 +179,7 @@ function ConfigValueInput({
   }
 
   return (
-    <input
+    <InputControl
       aria-label="Configuration value"
       type="text"
       className="input-corporate"
@@ -685,7 +677,7 @@ export default function SystemConfigsPage() {
             {/* Confirmations */}
             <div className="flex justify-end items-center gap-2">
               {/* <label className="flex items-center gap-3 rounded-full border border-teal-200 bg-teal-50/80 px-3 py-2 text-xs font-semibold text-teal-900">
-                <input
+                <InputControl
                   type="checkbox"
                   checked={sendEmailNotification}
                   onChange={(event) => setSendEmailNotification(event.target.checked)}
@@ -1034,7 +1026,7 @@ export default function SystemConfigsPage() {
                     </div>
                     <label className="flex items-center gap-3">
                       <span className={`text-xs font-medium ${provider.isActive ? 'text-green-700' : 'text-gray-500'}`}>{provider.isActive ? 'Active' : 'Inactive'}</span>
-                      <input
+                      <InputControl
                         type="checkbox"
                         checked={provider.isActive}
                         onChange={(event) => toggleProviderMutation.mutate({ code: provider.code, isActive: event.target.checked })}
@@ -1061,7 +1053,7 @@ export default function SystemConfigsPage() {
                 <div className="mb-4">
                   <label className="mb-2 block text-xs font-semibold text-gray-700">Key</label>
                   {editingConfig ? (
-                    <input aria-label="Configuration key" type="text" className="input-corporate" value={configForm.key} required disabled />
+                    <InputControl aria-label="Configuration key" type="text" className="input-corporate" value={configForm.key} required disabled />
                   ) : (
                     <SelectorMenu
                       menuRef={configKeyMenu.menuRef}
@@ -1096,7 +1088,7 @@ export default function SystemConfigsPage() {
                 </div>
                 <div className="mb-4">
                   <label className="mb-2 block text-xs font-semibold text-gray-700">Description</label>
-                  <input
+                  <InputControl
                     aria-label="Configuration description"
                     type="text"
                     className="input-corporate"
@@ -1107,10 +1099,10 @@ export default function SystemConfigsPage() {
                 </div>
                 <div className="mb-4">
                   <label className="mb-2 block text-xs font-semibold text-gray-700">Data Type</label>
-                  <input aria-label="Configuration data type" type="text" className="input-corporate" value={configForm.dataType} disabled />
+                  <InputControl aria-label="Configuration data type" type="text" className="input-corporate" value={configForm.dataType} disabled />
                 </div>
                 <div className="flex items-center">
-                  <input
+                  <InputControl
                     aria-label="Configuration active"
                     type="checkbox"
                     className="mr-2 leading-tight"
@@ -1154,12 +1146,12 @@ export default function SystemConfigsPage() {
                 </div>
 
                 <div className="mb-4 grid grid-cols-2 gap-4">
-                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Base Fare (MWK)</label><input aria-label="Base fare" type="number" className="input-corporate" value={pricingForm.baseFare} onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Per KM Rate (MWK)</label><input aria-label="Per kilometre rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perKmRate} onChange={(e) => setPricingForm({ ...pricingForm, perKmRate: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Per Minute Rate (MWK)</label><input aria-label="Per minute rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perMinuteRate} onChange={(e) => setPricingForm({ ...pricingForm, perMinuteRate: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Minimum Fare (MWK)</label><input aria-label="Minimum fare" type="number" step="0.01" className="input-corporate" value={pricingForm.minimumFare} onChange={(e) => setPricingForm({ ...pricingForm, minimumFare: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Surge Multiplier</label><input aria-label="Surge multiplier" type="number" step="0.01" className="input-corporate" value={pricingForm.surgeMultiplier} onChange={(e) => setPricingForm({ ...pricingForm, surgeMultiplier: parseFloat(e.target.value) || 1 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Luxury Markup %</label><input aria-label="Luxury markup percent" type="number" step="0.01" className="input-corporate" value={pricingForm.luxuryMarkupPercent} onChange={(e) => setPricingForm({ ...pricingForm, luxuryMarkupPercent: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Base Fare (MWK)</label><InputControl aria-label="Base fare" type="number" className="input-corporate" value={pricingForm.baseFare} onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Per KM Rate (MWK)</label><InputControl aria-label="Per kilometre rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perKmRate} onChange={(e) => setPricingForm({ ...pricingForm, perKmRate: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Per Minute Rate (MWK)</label><InputControl aria-label="Per minute rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perMinuteRate} onChange={(e) => setPricingForm({ ...pricingForm, perMinuteRate: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Minimum Fare (MWK)</label><InputControl aria-label="Minimum fare" type="number" step="0.01" className="input-corporate" value={pricingForm.minimumFare} onChange={(e) => setPricingForm({ ...pricingForm, minimumFare: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Surge Multiplier</label><InputControl aria-label="Surge multiplier" type="number" step="0.01" className="input-corporate" value={pricingForm.surgeMultiplier} onChange={(e) => setPricingForm({ ...pricingForm, surgeMultiplier: parseFloat(e.target.value) || 1 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Luxury Markup %</label><InputControl aria-label="Luxury markup percent" type="number" step="0.01" className="input-corporate" value={pricingForm.luxuryMarkupPercent} onChange={(e) => setPricingForm({ ...pricingForm, luxuryMarkupPercent: parseFloat(e.target.value) || 0 })} required /></div>
                 </div>
 
                 <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1182,7 +1174,7 @@ export default function SystemConfigsPage() {
                 </div>
 
                 <div className="mb-4 flex items-center">
-                  <input
+                  <InputControl
                     aria-label="Pricing rule active"
                     type="checkbox"
                     className="mr-2 leading-tight"
@@ -1306,7 +1298,7 @@ function DriverAppVersionPolicySection() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block font-semibold text-foreground mb-1">Standard Current Driver Version</label>
-              <input
+              <InputControl
                 type="text"
                 value={form.currentVersion || ''}
                 onChange={(e) => setForm({ ...form, currentVersion: e.target.value })}
@@ -1319,7 +1311,7 @@ function DriverAppVersionPolicySection() {
 
             <div>
               <label className="block font-semibold text-foreground mb-1">Min Required Android Version</label>
-              <input
+              <InputControl
                 type="text"
                 value={form.minVersionAndroid}
                 onChange={(e) => setForm({ ...form, minVersionAndroid: e.target.value })}
@@ -1331,7 +1323,7 @@ function DriverAppVersionPolicySection() {
 
             <div>
               <label className="block font-semibold text-foreground mb-1">Min Required iOS Version</label>
-              <input
+              <InputControl
                 type="text"
                 value={form.minVersionIos}
                 onChange={(e) => setForm({ ...form, minVersionIos: e.target.value })}
@@ -1345,7 +1337,7 @@ function DriverAppVersionPolicySection() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block font-semibold text-foreground mb-1">Android Driver App Download URL</label>
-              <input
+              <InputControl
                 type="url"
                 value={form.androidDownloadUrl || ''}
                 onChange={(e) => setForm({ ...form, androidDownloadUrl: e.target.value })}
@@ -1357,7 +1349,7 @@ function DriverAppVersionPolicySection() {
 
             <div>
               <label className="block font-semibold text-foreground mb-1">iOS Driver App Download URL</label>
-              <input
+              <InputControl
                 type="url"
                 value={form.iosDownloadUrl || ''}
                 onChange={(e) => setForm({ ...form, iosDownloadUrl: e.target.value })}
@@ -1370,7 +1362,7 @@ function DriverAppVersionPolicySection() {
 
           <div>
             <label className="block font-semibold text-foreground mb-1">Mandatory Version Update Message</label>
-            <textarea
+            <TextAreaControl
               value={form.mandatoryUpdateMessage || ''}
               onChange={(e) => setForm({ ...form, mandatoryUpdateMessage: e.target.value })}
               rows={2}
@@ -1380,7 +1372,7 @@ function DriverAppVersionPolicySection() {
           </div>
 
           <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-gray-50 dark:bg-slate-900">
-            <input
+            <InputControl
               type="checkbox"
               id="enforceMin"
               checked={form.enforceMinVersion}
@@ -1412,21 +1404,20 @@ function DriverAppVersionPolicySection() {
         <h4 className="text-sm font-semibold text-foreground">Version Compliance Tester</h4>
         <p className="text-xs text-muted-foreground">Test how any given driver app version string evaluates against the policy.</p>
         <div className="flex flex-wrap items-center gap-3">
-          <input
+          <InputControl
             type="text"
             value={testVersion}
             onChange={(e) => setTestVersion(e.target.value)}
             placeholder="e.g. 1.0.22.10"
             className="input w-48 font-mono text-xs"
           />
-          <select
+          <DataSelector
+            ariaLabel="Test platform"
             value={testPlatform}
-            onChange={(e) => setTestPlatform(e.target.value)}
+            onChange={setTestPlatform}
             className="input w-36 text-xs"
-          >
-            <option value="android">Android</option>
-            <option value="ios">iOS</option>
-          </select>
+            options={[{ value: 'android', label: 'Android' }, { value: 'ios', label: 'iOS' }]}
+          />
           <div className="flex items-center gap-2">
             {isTestOutdated ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-800">

@@ -1,8 +1,9 @@
+import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { registerDriver, uploadDriverLicense, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../../api';
-import { PageHeader } from '../../components';
+import { DateInputField, PageHeader } from '../../components';
 import { SelectorMenu } from '../../components/selector-menu';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type { RegisterDriverRequest, VehicleRequest, VehicleDocumentRequest, InsuranceCompany } from '../../types';
@@ -424,7 +425,7 @@ export default function RegisterDriverPage() {
               <label className="block text-xs font-medium text-gray-700 mb-1">
                 First Name *
               </label>
-              <input
+              <InputControl
                 type="text"
                 required
                 value={formData.firstName}
@@ -438,7 +439,7 @@ export default function RegisterDriverPage() {
               <label className="block text-xs font-medium text-gray-700 mb-1">
                 Last Name *
               </label>
-              <input
+              <InputControl
                 type="text"
                 required
                 value={formData.lastName}
@@ -452,7 +453,7 @@ export default function RegisterDriverPage() {
               <label className="block text-xs font-medium text-gray-700 mb-1">
                 Email Address *
               </label>
-              <input
+              <InputControl
                 type="email"
                 required
                 value={formData.email}
@@ -466,7 +467,7 @@ export default function RegisterDriverPage() {
               <label className="block text-xs font-medium text-gray-700 mb-1">
                 Phone Number
               </label>
-              <input
+              <InputControl
                 type="tel"
                 value={formData.phone || ''}
                 onChange={(e) => updateField('phone', formatPhoneNumber(e.target.value))}
@@ -478,7 +479,7 @@ export default function RegisterDriverPage() {
 
             <div className="md:col-span-2">
               <label className="flex items-center gap-3 p-3 rounded-lg border border-border bg-gray-50">
-                <input
+                <InputControl
                   type="checkbox"
                   checked={Boolean(formData.isCorporateDriver)}
                   onChange={(e) => updateField('isCorporateDriver', e.target.checked)}
@@ -494,7 +495,7 @@ export default function RegisterDriverPage() {
               <label className="block text-xs font-medium text-gray-700 mb-1">
                 National ID / Passport Number *
               </label>
-              <input
+              <InputControl
                 type="text"
                 required
                 value={formData.nationalId}
@@ -509,7 +510,7 @@ export default function RegisterDriverPage() {
                 Password *
               </label>
               <div className="relative">
-                <input
+                <InputControl
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="new-password"
                   required
@@ -589,7 +590,7 @@ export default function RegisterDriverPage() {
               <label className="block text-xs font-medium text-gray-700 mb-1">
                 Driver License Number *
               </label>
-              <input
+              <InputControl
                 type="text"
                 required
                 value={formData.licenseNumber}
@@ -599,26 +600,21 @@ export default function RegisterDriverPage() {
               />
               <p className="mt-1 text-xs text-gray-400">Auto-formatted to UPPERCASE</p>
             </div>
-            <div>
-              <label htmlFor="licenseExpiry" className="block text-xs font-medium text-gray-700 mb-1">
-                License Expiry Date *
-              </label>
-              <input
+            <DateInputField
                 id="licenseExpiry"
-                type="date"
+                label="License Expiry Date *"
                 required
                 value={formData.licenseExpiry}
-                onChange={(e) => updateField('licenseExpiry', e.target.value)}
-                className="input"
+                onChange={(value) => updateField('licenseExpiry', value)}
+                inputClassName="input"
                 min={new Date().toISOString().split('T')[0]}
-              />
-            </div>
+            />
             <div className="md:col-span-2">
               <label className="block text-xs font-medium text-gray-700 mb-1">
                 License Document Scan (Optional)
               </label>
               <div className="flex items-center gap-4">
-                <input
+                <InputControl
                   ref={licenseInputRef}
                   type="file"
                   accept="image/*,.pdf"
@@ -672,7 +668,7 @@ export default function RegisterDriverPage() {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-gray-900">Registration Fee</h2>
             <label className="flex items-center gap-2 cursor-pointer">
-              <input
+              <InputControl
                 type="checkbox"
                 checked={!!formData.registrationFeePaid}
                 onChange={(e) => {
@@ -693,7 +689,7 @@ export default function RegisterDriverPage() {
               <label className="block text-xs font-medium text-gray-700 mb-1">
                 Amount (MWK)
               </label>
-              <input
+              <InputControl
                 type="number"
                 value={formData.registrationFeeAmountMwk ?? ''}
                 onChange={(e) => {
@@ -714,7 +710,7 @@ export default function RegisterDriverPage() {
               <label className="block text-xs font-medium text-gray-700 mb-1">
                 Notes (optional)
               </label>
-              <textarea
+              <TextAreaControl
                 value={formData.registrationFeeNotes ?? ''}
                 onChange={(e) => updateField('registrationFeeNotes', e.target.value)}
                 className="input w-full h-24 resize-y"
@@ -730,7 +726,7 @@ export default function RegisterDriverPage() {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-gray-900">Vehicle Information</h2>
             <label className="flex items-center gap-2 cursor-pointer">
-              <input
+              <InputControl
                 type="checkbox"
                 checked={includeVehicle}
                 onChange={(e) => setIncludeVehicle(e.target.checked)}
@@ -789,7 +785,7 @@ export default function RegisterDriverPage() {
                 <label htmlFor="vehicleYear" className="block text-xs font-medium text-gray-700 mb-1">
                   Year *
                 </label>
-                <input
+                <InputControl
                   id="vehicleYear"
                   type="number"
                   required={includeVehicle}
@@ -825,7 +821,7 @@ export default function RegisterDriverPage() {
                 <label className="block text-xs font-medium text-gray-700 mb-1">
                   License Plate *
                 </label>
-                <input
+                <InputControl
                   type="text"
                   required={includeVehicle}
                   value={formData.vehicle?.licensePlate || ''}
@@ -921,7 +917,7 @@ export default function RegisterDriverPage() {
                 <p className="text-xs text-gray-500">Certificate of Fitness & Insurance Badge</p>
               </div>
               <label className="flex items-center gap-2 cursor-pointer">
-                <input
+                <InputControl
                   type="checkbox"
                   checked={includeComplianceDocs}
                   onChange={(e) => setIncludeComplianceDocs(e.target.checked)}
@@ -946,7 +942,7 @@ export default function RegisterDriverPage() {
                       <label htmlFor="cofNumber" className="block text-xs font-medium text-gray-700 mb-1">
                         COF Number
                       </label>
-                      <input
+                      <InputControl
                         id="cofNumber"
                         type="text"
                         value={cofData.cofNumber || ''}
@@ -955,24 +951,19 @@ export default function RegisterDriverPage() {
                         placeholder="COF-123456"
                       />
                     </div>
-                    <div>
-                      <label htmlFor="cofExpiryDate" className="block text-xs font-medium text-gray-700 mb-1">
-                        COF Expiry Date
-                      </label>
-                      <input
+                    <DateInputField
                         id="cofExpiryDate"
-                        type="date"
+                        label="COF Expiry Date"
                         value={cofData.cofExpiryDate || ''}
-                        onChange={(e) => setCofData((prev) => ({ ...prev, cofExpiryDate: e.target.value }))}
-                        className="input"
+                        onChange={(value) => setCofData((prev) => ({ ...prev, cofExpiryDate: value }))}
+                        inputClassName="input"
                         min={new Date().toISOString().split('T')[0]}
-                      />
-                    </div>
+                    />
                     <div className="md:col-span-2">
                       <label htmlFor="cofFile" className="block text-xs font-medium text-gray-700 mb-1">
                         COF File (Image or PDF)
                       </label>
-                      <input
+                      <InputControl
                         ref={cofInputRef}
                         id="cofFile"
                         type="file"
@@ -1008,7 +999,7 @@ export default function RegisterDriverPage() {
                       <label htmlFor="insuranceNumber" className="block text-xs font-medium text-gray-700 mb-1">
                         Insurance Number
                       </label>
-                      <input
+                      <InputControl
                         id="insuranceNumber"
                         type="text"
                         value={insuranceData.insuranceNumber || ''}
@@ -1034,24 +1025,19 @@ export default function RegisterDriverPage() {
                         wrapperClassName="w-full"
                       />
                     </div>
-                    <div>
-                      <label htmlFor="insuranceExpiryDate" className="block text-xs font-medium text-gray-700 mb-1">
-                        Insurance Expiry Date
-                      </label>
-                      <input
+                    <DateInputField
                         id="insuranceExpiryDate"
-                        type="date"
+                        label="Insurance Expiry Date"
                         value={insuranceData.insuranceExpiryDate || ''}
-                        onChange={(e) => setInsuranceData((prev) => ({ ...prev, insuranceExpiryDate: e.target.value }))}
-                        className="input"
+                        onChange={(value) => setInsuranceData((prev) => ({ ...prev, insuranceExpiryDate: value }))}
+                        inputClassName="input"
                         min={new Date().toISOString().split('T')[0]}
-                      />
-                    </div>
+                    />
                     <div>
                       <label htmlFor="insuranceFile" className="block text-xs font-medium text-gray-700 mb-1">
                         Insurance File (Image or PDF)
                       </label>
-                      <input
+                      <InputControl
                         ref={insuranceInputRef}
                         id="insuranceFile"
                         type="file"

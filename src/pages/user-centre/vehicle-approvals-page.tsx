@@ -1,3 +1,4 @@
+import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -316,7 +317,7 @@ export default function VehicleApprovalsPage() {
       <div className="mb-1 flex w-full flex-col gap-4">
         <div className="flex flex-col gap-2 md:flex-row md:items-end">
           <div className="relative w-full md:flex-1">
-            <input
+            <InputControl
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Search by driver, make, plate, notes..."
@@ -376,7 +377,7 @@ export default function VehicleApprovalsPage() {
         {activeTab === 'pending' && selectableRequests.length > 0 && (
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
             <label className="flex items-center gap-2 text-xs font-medium text-gray-700">
-              <input
+              <InputControl
                 type="checkbox"
                 checked={allSelectableRequestsSelected}
                 onChange={toggleAllSelectableRequests}
@@ -458,7 +459,7 @@ export default function VehicleApprovalsPage() {
               <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                 {request.status === 'pending' && canApproveVehicleRequests && (
                   <div className="pt-1">
-                    <input
+                    <InputControl
                       type="checkbox"
                       checked={selectedRequestIds.has(request.id)}
                       onChange={() => toggleRequestSelection(request.id)}
@@ -734,7 +735,7 @@ export default function VehicleApprovalsPage() {
             <p className="text-xs text-muted-foreground mb-3">
               This reason will be sent by SMS to each selected driver so they can update the request in the driver app.
             </p>
-            <textarea
+            <TextAreaControl
               value={batchRejectionReason}
               onChange={(e) => setBatchRejectionReason(e.target.value)}
               placeholder="Enter rejection reason..."
@@ -780,7 +781,7 @@ export default function VehicleApprovalsPage() {
             <p className="text-xs text-muted-foreground mb-3">
               Please provide a reason for rejecting this {selectedRequest.requestType} request.
             </p>
-            <textarea
+            <TextAreaControl
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
               placeholder="Enter rejection reason..."

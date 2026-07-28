@@ -1,3 +1,4 @@
+import { InputControl } from '../../components/form-controls';
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PageHeader } from "../../components";
@@ -517,7 +518,7 @@ export default function LoginPage() {
                       Email Address
                     </label>
                     <div className="relative">
-                      <input
+                      <InputControl
                         title="email"
                         type="email"
                         value={email}
@@ -538,7 +539,7 @@ export default function LoginPage() {
                       Password
                     </label>
                     <div className="relative">
-                      <input
+                      <InputControl
                         title="password"
                         type={showPassword ? "text" : "password"}
                         value={password}
