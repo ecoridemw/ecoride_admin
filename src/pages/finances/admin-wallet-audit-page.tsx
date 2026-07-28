@@ -194,7 +194,7 @@ export default function AdminWalletAuditPage() {
           title="Wallet Audit"
           subtitle="This workspace is available to finance administrators."
         />
-        <div className="admin-panel p-8 text-center text-sm text-muted-foreground">
+        <div className="admin-panel p-8 text-center text-xs text-muted-foreground">
           You do not have permission to inspect user wallets.
         </div>
       </div>
@@ -306,20 +306,20 @@ export default function AdminWalletAuditPage() {
 
           {walletsQuery.isLoading && !data ? (
             <div
-              className="rounded-md border border-border p-8 text-center text-sm text-muted-foreground"
+              className="rounded-md border border-border p-8 text-center text-xs text-muted-foreground"
               role="status"
             >
               Loading wallets…
             </div>
           ) : walletsQuery.isError ? (
             <div
-              className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+              className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700"
               role="alert"
             >
               Wallet search is currently unavailable.
             </div>
           ) : filteredAndSortedWallets.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            <div className="rounded-md border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
               No wallets match this search.
             </div>
           ) : (
@@ -334,11 +334,11 @@ export default function AdminWalletAuditPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedWallet(wallet)}
-                        className="font-mono text-sm font-semibold text-primary hover:underline text-left block"
+                        className="font-mono text-xs font-semibold text-primary hover:underline text-left block"
                       >
                         {wallet.walletHandle}
                       </button>
-                      <p className="truncate text-sm font-medium text-foreground">
+                      <p className="truncate text-xs font-medium text-foreground">
                         {wallet.name}
                       </p>
                       <ContactCell
@@ -398,11 +398,11 @@ export default function AdminWalletAuditPage() {
               ))}
               desktop={
                 <TableSurface>
-                  <StandardTable className="w-full min-w-[960px] text-sm">
+                  <StandardTable className="w-full min-w-[960px] text-xs">
                     <StandardTableHead>
                       <tr>
                         <StandardHeadCell
-                          className="cursor-pointer select-none py-2.5"
+                          className="cursor-pointer select-none py-2 w-[120px]"
                           onClick={() =>
                             handleHeaderSortToggle('handle_asc', 'handle_desc')
                           }
@@ -411,7 +411,7 @@ export default function AdminWalletAuditPage() {
                           {renderSortIndicator('handle_asc', 'handle_desc')}
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="cursor-pointer select-none py-2.5"
+                          className="cursor-pointer select-none py-2 min-w-[160px]"
                           onClick={() =>
                             handleHeaderSortToggle('name_asc', 'name_desc')
                           }
@@ -419,11 +419,11 @@ export default function AdminWalletAuditPage() {
                           User
                           {renderSortIndicator('name_asc', 'name_desc')}
                         </StandardHeadCell>
-                        <StandardHeadCell className="py-2.5">
+                        <StandardHeadCell className="py-2 w-[240px]">
                           Contact
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="cursor-pointer select-none py-2.5"
+                          className="cursor-pointer select-none py-2"
                           onClick={() =>
                             handleHeaderSortToggle(
                               'activity_asc',
@@ -435,7 +435,7 @@ export default function AdminWalletAuditPage() {
                           {renderSortIndicator('activity_asc', 'activity_desc')}
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="cursor-pointer select-none text-right py-2.5"
+                          className="cursor-pointer select-none text-right py-2"
                           onClick={() =>
                             handleHeaderSortToggle(
                               'balance_asc',
@@ -447,7 +447,7 @@ export default function AdminWalletAuditPage() {
                           {renderSortIndicator('balance_asc', 'balance_desc')}
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="cursor-pointer select-none text-right py-2.5"
+                          className="cursor-pointer select-none text-right py-2"
                           onClick={() =>
                             handleHeaderSortToggle(
                               'reserved_asc',
@@ -459,7 +459,7 @@ export default function AdminWalletAuditPage() {
                           {renderSortIndicator('reserved_asc', 'reserved_desc')}
                         </StandardHeadCell>
                         <StandardHeadCell
-                          className="cursor-pointer select-none text-right py-2.5"
+                          className="cursor-pointer select-none text-right py-2"
                           onClick={() =>
                             handleHeaderSortToggle(
                               'spendable_asc',
@@ -473,10 +473,10 @@ export default function AdminWalletAuditPage() {
                             'spendable_desc',
                           )}
                         </StandardHeadCell>
-                        <StandardHeadCell className="py-2.5">
+                        <StandardHeadCell className="py-2">
                           Status
                         </StandardHeadCell>
-                        <StandardHeadCell className="sticky-actions-head w-[80px] text-right py-2.5">
+                        <StandardHeadCell className="sticky-actions-head w-[100px] text-right py-2">
                           Actions
                         </StandardHeadCell>
                       </tr>
@@ -496,13 +496,13 @@ export default function AdminWalletAuditPage() {
                           tabIndex={0}
                           aria-label={`Audit wallet ${wallet.walletHandle}`}
                         >
-                          <td className="px-3 py-2.5 font-mono text-sm font-semibold text-primary whitespace-nowrap">
+                          <td className="px-4 py-2 font-mono text-xs font-semibold text-primary whitespace-nowrap">
                             {wallet.walletHandle}
                           </td>
-                          <td className="px-3 py-2.5 text-sm font-medium text-foreground max-w-[160px] truncate">
+                          <td className="px-4 py-2 text-xs font-medium text-foreground max-w-[160px] truncate">
                             {wallet.name}
                           </td>
-                          <td className="px-3 py-2.5 text-xs text-muted-foreground">
+                          <td className="px-4 py-2 text-xs text-muted-foreground">
                             <ContactCell
                               email={wallet.email}
                               phone={wallet.phone}
@@ -510,19 +510,19 @@ export default function AdminWalletAuditPage() {
                               secondaryClassName="truncate text-xs text-muted-foreground max-w-[180px]"
                             />
                           </td>
-                          <td className="px-3 py-2.5 text-xs font-mono text-muted-foreground whitespace-nowrap">
+                          <td className="px-4 py-2 text-xs font-mono text-muted-foreground whitespace-nowrap">
                             {formatDate(wallet.lastTransactionAt)}
                           </td>
-                          <td className="px-3 py-2.5 text-right text-sm font-medium text-foreground whitespace-nowrap">
+                          <td className="px-4 py-2 text-right text-xs font-medium text-foreground whitespace-nowrap">
                             {formatMoney(wallet.rideHubBalance)}
                           </td>
-                          <td className="px-3 py-2.5 text-right text-sm font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                          <td className="px-4 py-2 text-right text-xs font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap">
                             {formatMoney(wallet.reservedBalance)}
                           </td>
-                          <td className="px-3 py-2.5 text-right text-sm font-semibold text-foreground whitespace-nowrap">
+                          <td className="px-4 py-2 text-right text-xs font-semibold text-foreground whitespace-nowrap">
                             {formatMoney(wallet.availableBalance)}
                           </td>
-                          <td className="px-3 py-2.5 whitespace-nowrap">
+                          <td className="px-4 py-2 whitespace-nowrap">
                             <StatusPill
                               status={wallet.isActive ? 'active' : 'inactive'}
                             >
@@ -530,7 +530,7 @@ export default function AdminWalletAuditPage() {
                             </StatusPill>
                           </td>
                           <td
-                            className="sticky-actions-cell px-3 py-2.5 text-right whitespace-nowrap"
+                            className="sticky-actions-cell px-4 py-2 text-right whitespace-nowrap"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <RowActionsMenu

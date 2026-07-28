@@ -90,14 +90,23 @@ export default function GrantAdminPage() {
     const surname = lastName.trim().toLocaleLowerCase().replace(/[^a-z0-9]/g, '');
     const digits = phone.replace(/\D/g, '');
     if (!initial || !surname) return null;
-    if (digits.length < 4) return null;
-    const last4 = digits.slice(-4);
-    return `${initial}.${surname}-${last4}@ecoride`;
+    if (phone.trim() && digits.length < 4) return null;
+    if (digits.length >= 4) {
+      const last4 = digits.slice(-4);
+      return `${initial}.${surname}-${last4}@ecoride`;
+    }
+    return adminRole === 'corporate_admin'
+      ? `${initial}.${surname}-[4 email characters]@ecoride`
+      : null;
   };
 
   const passwordPreview = computePassword();
   const hasAnyNewAdminIdentityField = Boolean(firstName.trim() || lastName.trim() || phone.trim());
-  const hasCompleteNewAdminIdentity = Boolean(firstName.trim() && lastName.trim() && phone.trim());
+  const hasCompleteNewAdminIdentity = Boolean(
+    firstName.trim()
+      && lastName.trim()
+      && (adminRole === 'corporate_admin' || phone.trim()),
+  );
   const adminRoleLabel = adminRoleOptions.find((option) => option.value === adminRole)?.label ?? 'admin';
   const fleetOptions = fleets.map((fleet) => ({ value: fleet.id, label: `${fleet.fleetName} (${fleet.fleetCode})` }));
   const companyOptions = companies.map((company) => ({ value: company.id, label: company.companyName }));
@@ -205,7 +214,9 @@ export default function GrantAdminPage() {
     }
 
     if (hasAnyNewAdminIdentityField && !hasCompleteNewAdminIdentity) {
-      setError('First name, last name, and phone must all be provided when creating a new admin user.');
+      setError(adminRole === 'corporate_admin'
+        ? 'First name and last name must both be provided when creating a new corporate admin user.'
+        : 'First name, last name, and phone must all be provided when creating a new admin user.');
       return;
     }
 
@@ -462,7 +473,7 @@ export default function GrantAdminPage() {
 
           <div className="md:col-span-2">
             <TextInputField
-              label="Phone"
+              label={adminRole === 'corporate_admin' ? 'Phone (Optional)' : 'Phone'}
               type="tel"
               value={phone}
               onChange={(val) => setPhone(formatPhoneNumber(val))}
@@ -473,7 +484,9 @@ export default function GrantAdminPage() {
             <p className="mt-1 text-xs text-gray-500">
               {identityFieldsLocked
                 ? 'This phone number was pulled from the matched consumer account and is locked for sibling-account linking.'
-                : 'Type starting with the first non-zero digit (e.g. 912345678) and it will be auto-formatted'}
+                : adminRole === 'corporate_admin'
+                  ? 'Optional for corporate admins. If omitted, the temporary password uses four securely selected email characters.'
+                  : 'Type starting with the first non-zero digit (e.g. 912345678) and it will be auto-formatted'}
             </p>
           </div>
 
@@ -538,8 +551,12 @@ export default function GrantAdminPage() {
             <InputControl type="text" className="input placeholder-sm" value={passwordPreview ?? ''} readOnly />
             <p className="mt-1 text-xs text-gray-500">
               {passwordPreview
-                ? 'Pattern: initial.surname-last4phonedigits@ecoride'
-                : 'Preview appears when first name, last name, and phone are all filled for a new admin account.'}
+                ? phone.trim()
+                  ? 'Pattern: initial.surname-last4phonedigits@ecoride'
+                  : 'The API replaces the bracketed placeholder with four securely selected characters from the email.'
+                : adminRole === 'corporate_admin'
+                  ? 'Preview appears when first name and last name are filled.'
+                  : 'Preview appears when first name, last name, and phone are all filled for a new admin account.'}
             </p>
           </div>
         </div>

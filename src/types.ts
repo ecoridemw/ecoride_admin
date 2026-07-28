@@ -1060,6 +1060,7 @@ export interface Company {
   companyName: string;
   companyCode: string;
   contactEmail?: string;
+  contactEmails: string[];
   contactPhone?: string;
   billingAddress?: string;
   taxId?: string;
@@ -1075,6 +1076,7 @@ export interface Company {
 export interface CreateCompanyRequest {
   companyName: string;
   contactEmail?: string;
+  contactEmails: string[];
   contactPhone?: string;
   billingAddress?: string;
   taxId?: string;
@@ -1083,6 +1085,7 @@ export interface CreateCompanyRequest {
 export interface UpdateCompanyRequest {
   companyName?: string;
   contactEmail?: string;
+  contactEmails?: string[];
   contactPhone?: string;
   billingAddress?: string;
   taxId?: string;

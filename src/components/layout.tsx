@@ -406,7 +406,7 @@ export default function Layout() {
               <div className="h-8 w-8 flex items-center justify-center flex-shrink-0">
                 <img src="/ecoride.svg" alt="Ecoride" className="h-8 w-8 object-contain" />
               </div>
-              <span className="font-semibold text-sm tracking-wide">ECORIDE ADMIN</span>
+              <span className="font-medium text-sm">ECORIDE ADMIN</span>
             </div>
           )}
           <button
@@ -419,89 +419,95 @@ export default function Layout() {
         </div>
 
         {/* Navigation Links */}
-        <nav className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain pb-4 space-y-1">
+        <nav className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain pb-4 space-y-3">
           {isCorporateAdmin ? (
             <>
-              <SidebarNavLink to="/" end collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(DashboardOutlinedIcon)}
-                {!sidebarCollapsed && <span>Dashboard</span>}
-              </SidebarNavLink>
-              <SidebarNavLink to="/company-rides" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(LocalTaxiOutlinedIcon)}
-                {!sidebarCollapsed && <span>Ride History</span>}
-              </SidebarNavLink>
-              <SidebarNavLink to="/company-spending" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(MonetizationOnOutlinedIcon)}
-                {!sidebarCollapsed && <span>Departmental Spending</span>}
-              </SidebarNavLink>
-              <SidebarNavLink to="/company-employees" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(GroupOutlinedIcon)}
-                {!sidebarCollapsed && <span>Employees</span>}
-              </SidebarNavLink>
-              <SidebarNavLink to="/company-drivers" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(BadgeOutlinedIcon)}
-                {!sidebarCollapsed && <span>Our Drivers</span>}
-              </SidebarNavLink>
-              <SidebarNavLink to="/company-workforce" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(CommuteOutlinedIcon)}
-                {!sidebarCollapsed && <span>Workforce & Safety</span>}
-              </SidebarNavLink>
-              <SidebarNavLink to="/company-policies" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(SettingsSuggestOutlinedIcon)}
-                {!sidebarCollapsed && <span>Policies & Budgets</span>}
-              </SidebarNavLink>
-              <SidebarNavLink to="/company-billing" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(ReceiptLongOutlinedIcon)}
-                {!sidebarCollapsed && <span>Billing & Reports</span>}
-              </SidebarNavLink>
-              <SidebarNavLink to="/messages" collapsed={sidebarCollapsed} badge={unifiedUnreadCount} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(MailOutlineOutlinedIcon)}
-                {!sidebarCollapsed && <span>Messages</span>}
-              </SidebarNavLink>
+              <div className="space-y-0">
+                <SidebarNavLink to="/" end collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(DashboardOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Dashboard</span>}
+                </SidebarNavLink>
+                <SidebarNavLink to="/company-rides" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(LocalTaxiOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Ride History</span>}
+                </SidebarNavLink>
+                <SidebarNavLink to="/company-spending" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(MonetizationOnOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Departmental Spending</span>}
+                </SidebarNavLink>
+                <SidebarNavLink to="/company-employees" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(GroupOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Employees</span>}
+                </SidebarNavLink>
+                <SidebarNavLink to="/company-drivers" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(BadgeOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Our Drivers</span>}
+                </SidebarNavLink>
+                <SidebarNavLink to="/company-workforce" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(CommuteOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Workforce & Safety</span>}
+                </SidebarNavLink>
+                <SidebarNavLink to="/company-policies" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(SettingsSuggestOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Policies & Budgets</span>}
+                </SidebarNavLink>
+                <SidebarNavLink to="/company-billing" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(ReceiptLongOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Billing & Reports</span>}
+                </SidebarNavLink>
+                <SidebarNavLink to="/messages" collapsed={sidebarCollapsed} badge={unifiedUnreadCount} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(MailOutlineOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Messages</span>}
+                </SidebarNavLink>
+              </div>
             </>
           ) : isFleetManager ? (
             <>
-              <SidebarNavLink to="/" end collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(DashboardOutlinedIcon)}
-                {!sidebarCollapsed && <span>Dashboard</span>}
-              </SidebarNavLink>
-              <SidebarNavLink to="/drivers" collapsed={sidebarCollapsed} activeOverride={driversNavActive} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(GroupOutlinedIcon)}
-                {!sidebarCollapsed && <span>Fleet Drivers</span>}
-              </SidebarNavLink>
-              <SidebarNavLink to="/pending-approvals?tab=vehicles" collapsed={sidebarCollapsed} badge={pendingVehicleRequestCount} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(BadgeOutlinedIcon)}
-                {!sidebarCollapsed && <span>Vehicle Requests</span>}
-              </SidebarNavLink>
-              <SidebarNavLink to="/messages" collapsed={sidebarCollapsed} badge={unifiedUnreadCount} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(MailOutlineOutlinedIcon)}
-                {!sidebarCollapsed && <span>Messages</span>}
-              </SidebarNavLink>
+              <div className="space-y-0">
+                <SidebarNavLink to="/" end collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(DashboardOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Dashboard</span>}
+                </SidebarNavLink>
+                <SidebarNavLink to="/drivers" collapsed={sidebarCollapsed} activeOverride={driversNavActive} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(GroupOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Fleet Drivers</span>}
+                </SidebarNavLink>
+                <SidebarNavLink to="/pending-approvals?tab=vehicles" collapsed={sidebarCollapsed} badge={pendingVehicleRequestCount} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(BadgeOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Vehicle Requests</span>}
+                </SidebarNavLink>
+                <SidebarNavLink to="/messages" collapsed={sidebarCollapsed} badge={unifiedUnreadCount} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(MailOutlineOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Messages</span>}
+                </SidebarNavLink>
+              </div>
             </>
           ) : (
             <>
               {/* Standard full admin nav */}
-              <SidebarNavLink to="/" end collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(DashboardOutlinedIcon)}
-                {!sidebarCollapsed && <span>Dashboard</span>}
-              </SidebarNavLink>
+              <div className="space-y-0">
+                <SidebarNavLink to="/" end collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(DashboardOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Dashboard</span>}
+                </SidebarNavLink>
 
-              <SidebarNavLink to="/calendar" collapsed={sidebarCollapsed} badge={weeklyCalendarEventCount} onClick={() => setMobileMenuOpen(false)}>
-                {renderNavIcon(CalendarTodayOutlinedIcon)}
-                {!sidebarCollapsed && <span>Schedules</span>}
-              </SidebarNavLink>
+                <SidebarNavLink to="/calendar" collapsed={sidebarCollapsed} badge={weeklyCalendarEventCount} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(CalendarTodayOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Schedules</span>}
+                </SidebarNavLink>
+              </div>
 
               {/* Accordion: Critical Actions */}
-              <div className="space-y-1">
+              <div className="space-y-0">
                 <button
                   onClick={() => setCriticalActionsExpanded(!criticalActionsExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Critical Actions</span>
                   {criticalActionsExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
                 </button>
                 {criticalActionsExpanded && (
-                  <div className="space-y-1">
+                  <div className="space-y-0">
                     <SidebarNavLink to="/pending-approvals" collapsed={sidebarCollapsed} badge={pendingApprovalCount} onClick={() => setMobileMenuOpen(false)}>
                       {renderNavIcon(HowToRegOutlinedIcon)}
                       {!sidebarCollapsed && <span>Pending Approvals</span>}
@@ -515,16 +521,16 @@ export default function Layout() {
               </div>
 
               {/* Accordion: User Centre */}
-              <div className="space-y-1">
+              <div className="space-y-0">
                 <button
                   onClick={() => setUserCentreExpanded(!userCentreExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
                 >
                   <span>User Centre</span>
                   {userCentreExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
                 </button>
                 {userCentreExpanded && (
-                  <div className="space-y-1">
+                  <div className="space-y-0">
                     <SidebarNavLink to="/drivers" collapsed={sidebarCollapsed} badge={totalDrivers} activeOverride={driversNavActive} onClick={() => setMobileMenuOpen(false)}>
                       {renderNavIcon(GroupOutlinedIcon)}
                       {!sidebarCollapsed && <span>Drivers</span>}
@@ -542,16 +548,16 @@ export default function Layout() {
               </div>
 
               {/* Accordion: Finances */}
-              <div className="space-y-1">
+              <div className="space-y-0">
                 <button
                   onClick={() => setFinancesExpanded(!financesExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Finances</span>
                   {financesExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
                 </button>
                 {financesExpanded && (
-                  <div className="space-y-1">
+                  <div className="space-y-0">
                     <SidebarNavLink to="/finances" end collapsed={sidebarCollapsed} badge={totalRevenueLabel} onClick={() => setMobileMenuOpen(false)}>
                       {renderNavIcon(MonetizationOnOutlinedIcon)}
                       {!sidebarCollapsed && <span>Summary</span>}
@@ -573,16 +579,16 @@ export default function Layout() {
               </div>
 
               {/* Accordion: Rides Activity right below Critical Actions, User Centre, and Finances */}
-              <div className="space-y-1">
+              <div className="space-y-0">
                 <button
                   onClick={() => setRidesActivityExpanded(!ridesActivityExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Rides Activity ({totalRidesAllStatuses})</span>
                   {ridesActivityExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
                 </button>
                 {ridesActivityExpanded && (
-                  <div className="space-y-1">
+                  <div className="space-y-0">
                     <SidebarNavLink to="/rides-activity?scope=normal" collapsed={sidebarCollapsed} badge={normalRidesCount} activeOverride={location.pathname === '/rides-activity' && (location.search.includes('scope=normal') || !location.search.includes('scope=corporate'))} onClick={() => setMobileMenuOpen(false)}>
                       {renderNavIcon(LocalTaxiOutlinedIcon)}
                       {!sidebarCollapsed && <span>Normal & Fast Rides</span>}
@@ -596,16 +602,16 @@ export default function Layout() {
               </div>
 
               {/* Accordion: Services */}
-              <div className="space-y-1">
+              <div className="space-y-0">
                 <button
                   onClick={() => setServicesExpanded(!servicesExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Services</span>
                   {servicesExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
                 </button>
                 {servicesExpanded && (
-                  <div className="space-y-1">
+                  <div className="space-y-0">
                     <SidebarNavLink to="/promotions" collapsed={sidebarCollapsed} badge={activePromotions} onClick={() => setMobileMenuOpen(false)}>
                       {renderNavIcon(LocalOfferOutlinedIcon)}
                       {!sidebarCollapsed && <span>Promotions</span>}
@@ -628,16 +634,16 @@ export default function Layout() {
 
               {/* Accordion: Control Centre */}
               {(isSuperAdmin || isAdminTier) && (
-                <div className="space-y-1">
+                <div className="space-y-0">
                   <button
                     onClick={() => setControlCentreExpanded(!controlCentreExpanded)}
-                    className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                    className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
                   >
                     <span>Control Centre</span>
                     {controlCentreExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
                   </button>
                   {controlCentreExpanded && (
-                    <div className="space-y-1">
+                    <div className="space-y-0">
                       {isSuperAdmin && (
                         <SidebarNavLink to="/super-admin" collapsed={sidebarCollapsed} activeOverride={superAdminNavActive} onClick={() => setMobileMenuOpen(false)}>
                           {renderNavIcon(ShieldOutlinedIcon)}
@@ -685,14 +691,14 @@ export default function Layout() {
               {user?.profilePictureUrl ? (
                 <img src={user.profilePictureUrl} alt="" className="h-full w-full object-cover" />
               ) : (
-                <span className="text-xs font-semibold">
+                <span className="text-xs font-medium">
                   {user?.firstName?.[0]}{user?.lastName?.[0]}
                 </span>
               )}
             </div>
             {!sidebarCollapsed && (
               <div className="text-left min-w-0">
-                <div className="text-xs sm:text-sm lg:text-sm font-medium truncate">
+                <div className="text-xs sm:text-xs lg:text-xs font-medium truncate">
                   {user?.firstName} {user?.lastName}
                 </div>
                 <div className={`text-xs ${accountNavActive ? 'text-muted-foreground' : 'text-muted-foreground'} truncate`}>{user?.email}</div>
@@ -713,7 +719,7 @@ export default function Layout() {
           >
             <EcorideNotificationsActiveIcon sx={{ fontSize: 22 }} />
             {unifiedUnreadCount > 0 ? (
-                <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1.5 text-[10px] font-semibold text-white">
+                <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1.5 text-[10px] font-medium text-white">
                 {unifiedUnreadCount}
               </span>
             ) : null}
@@ -738,7 +744,7 @@ export default function Layout() {
             >
               <EcorideNotificationsActiveIcon sx={{ fontSize: 24 }} />
               {unifiedUnreadCount > 0 ? (
-                <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1.5 text-[10px] font-semibold text-white">
+                <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1.5 text-[10px] font-medium text-white">
                   {unifiedUnreadCount}
                 </span>
               ) : null}
@@ -754,7 +760,7 @@ export default function Layout() {
                 {user?.profilePictureUrl ? (
                   <img src={user.profilePictureUrl} alt="" className="h-auto w-auto object-fill" />
                 ) : (
-                  <span className="p-2 text-sm font-semibold">
+                  <span className="p-2 text-xs font-medium">
                     {user?.firstName?.[0]}{user?.lastName?.[0]}
                   </span>
                 )}
@@ -813,14 +819,14 @@ function NotificationCenterPanel({
     <div className="overflow-hidden rounded-lg bg-card shadow-sm">
       <div className="flex items-center justify-between px-4 py-4">
         <div>
-          <p className="text-sm font-semibold text-slate-900">Admin Notifications</p>
+          <p className="text-xs font-medium text-slate-900">Admin Notifications</p>
           <p className="text-xs text-slate-500">{unreadCount} unread</p>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={onMarkAllRead} className="text-xs font-semibold text-primary hover:opacity-80">
+          <button type="button" onClick={onMarkAllRead} className="text-xs font-medium text-primary hover:opacity-80">
             Mark all read
           </button>
-          <button type="button" onClick={onClear} className="text-xs font-semibold text-muted-foreground hover:text-foreground">
+          <button type="button" onClick={onClear} className="text-xs font-medium text-muted-foreground hover:text-foreground">
             Clear
           </button>
           <button type="button" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Close notification center">
@@ -832,7 +838,7 @@ function NotificationCenterPanel({
       <div className="max-h-[70vh] overflow-y-auto">
         {notifications.length === 0 ? (
           <div className="px-4 py-8 text-center">
-            <p className="text-sm font-medium text-slate-700">No notifications yet.</p>
+            <p className="text-xs font-medium text-slate-700">No notifications yet.</p>
             <p className="mt-1 text-xs text-slate-500">Live admin activity will appear here.</p>
           </div>
         ) : (
@@ -846,12 +852,12 @@ function NotificationCenterPanel({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">{notification.title}</p>
+                    <p className="text-xs font-medium text-slate-900">{notification.title}</p>
                     <p className="mt-1 text-xs text-slate-500">{formatNotificationTimestamp(notification.createdAt)}</p>
                   </div>
                   {!notification.isRead ? <span className="mt-1 h-2.5 w-2.5 rounded-full bg-primary" /> : null}
                 </div>
-                <p className="text-sm leading-5 text-slate-600">{notification.message}</p>
+                <p className="text-xs leading-5 text-slate-600">{notification.message}</p>
               </button>
             ))}
           </div>
@@ -892,7 +898,7 @@ function SidebarNavLink({
       className={({ isActive }) => {
         const computedIsActive = activeOverride ?? isActive;
         return `
-          relative mx-3 flex items-center gap-3 rounded-md border border-transparent px-4 py-2.5 text-sm font-medium transition-colors
+          relative mx-3 flex items-center gap-3 rounded-md border border-transparent px-4 py-2.5 text-xs transition-colors
           ${collapsed ? 'justify-center px-2' : ''}
           ${computedIsActive 
             ? 'bg-teal-300 text-slate-900 border-teal-300' 
@@ -904,11 +910,11 @@ function SidebarNavLink({
       {children}
       {badge !== undefined && badge !== 0 ? (
         collapsed ? (
-          <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1 text-[10px] font-semibold text-white">
+          <span className="absolute -right-1 -top-1 inline-flex min-h-4 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1 text-[9px] font-medium text-white">
             {badge}
           </span>
         ) : (
-          <span className="ml-auto inline-flex min-h-5 min-w-[20px] px-1.5 items-center justify-center rounded-md bg-teal-600 text-[10px] font-semibold text-white">
+          <span className="ml-auto inline-flex min-h-4 min-w-[20px] px-1.5 items-center justify-center rounded-md bg-teal-600 text-[9px] font-medium text-white">
             {badge}
           </span>
         )

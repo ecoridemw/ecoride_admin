@@ -38,6 +38,7 @@ export function DateInputField({
       <InputControl
         {...inputProps}
         id={id}
+        lang="en-GB"
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}

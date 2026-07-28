@@ -106,12 +106,14 @@ function CorporateRideDetailsPanel({ ride }: { ride: CorporateRideHistoryItem })
               href={ride.routeSnapshotUrl}
               target="_blank"
               rel="noreferrer"
+              referrerPolicy="no-referrer"
               className="block max-w-sm overflow-hidden rounded-md border border-border bg-muted"
               aria-label="Open route snapshot"
             >
               <img
                 src={ride.routeSnapshotUrl}
                 alt="Ride route snapshot"
+                referrerPolicy="no-referrer"
                 className="aspect-square w-full object-cover"
                 loading="lazy"
               />

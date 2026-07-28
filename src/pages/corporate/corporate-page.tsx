@@ -11,6 +11,7 @@ import {
   downloadCorporateXlsxTemplate,
   getCsvImportHistory,
   getSystemConfiguration,
+  grantAdminAccess,
 } from '../../api';
 import {
   ContactCell,
@@ -33,6 +34,8 @@ import {
   TextAreaField,
   TextInputField,
   HiddenFileInput,
+  EmailListField,
+  parseEmailEntries,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type { Company, CreateCompanyRequest, UpdateCompanyRequest } from '../../types';
@@ -50,8 +53,24 @@ import {
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 
-type ModalMode = 'create' | 'edit' | 'view' | 'upload' | null;
+type ModalMode = 'create' | 'edit' | 'view' | 'upload' | 'admins' | null;
 type CompanySortBy = 'companyName' | 'totalEmployees' | 'totalRides' | 'totalSpend';
+
+type CorporateAdminDraft = {
+  email: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  status: 'pending' | 'granting' | 'granted' | 'failed';
+  error?: string;
+  temporaryPassword?: string;
+};
+
+function getRequestErrorMessage(error: unknown, fallback: string): string {
+  if (!error || typeof error !== 'object') return fallback;
+  const requestError = error as { message?: string; response?: { data?: { error?: string } } };
+  return requestError.response?.data?.error ?? requestError.message ?? fallback;
+}
 
 const companySortOptions: Array<{ value: CompanySortBy; label: string }> = [
   { value: 'totalSpend', label: 'Earnings' },
@@ -68,10 +87,15 @@ export default function CorporatePage() {
   const [formData, setFormData] = useState<CreateCompanyRequest>({
     companyName: '',
     contactEmail: '',
+    contactEmails: [],
     contactPhone: '',
     billingAddress: '',
     taxId: '',
   });
+  const [contactEmailDraft, setContactEmailDraft] = useState('');
+  const [formError, setFormError] = useState('');
+  const [adminDrafts, setAdminDrafts] = useState<CorporateAdminDraft[]>([]);
+  const [isGrantingAdmins, setIsGrantingAdmins] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<CompanySortBy>('totalSpend');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -106,11 +130,22 @@ export default function CorporatePage() {
   // Create mutation
   const createMutation = useMutation({
     mutationFn: (data: CreateCompanyRequest) => createCompany(data),
-    onSuccess: () => {
+    onSuccess: (company, request) => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companies });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.stats });
-      closeModal();
+      setSelectedCompany(company);
+      setAdminDrafts(request.contactEmails.map((email) => ({
+        email,
+        firstName: '',
+        lastName: '',
+        phone: '',
+        status: 'pending',
+      })));
+      setFormError('');
+      setContactEmailDraft('');
+      setModalMode('admins');
     },
+    onError: (error) => setFormError(getRequestErrorMessage(error, 'Failed to create company')),
   });
 
   // Update mutation
@@ -120,6 +155,7 @@ export default function CorporatePage() {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companies });
       closeModal();
     },
+    onError: (error) => setFormError(getRequestErrorMessage(error, 'Failed to update company')),
   });
 
   // Delete mutation
@@ -135,11 +171,14 @@ export default function CorporatePage() {
     setFormData({
       companyName: '',
       contactEmail: '',
+      contactEmails: [],
       contactPhone: '',
       billingAddress: '',
       taxId: '',
     });
     setSelectedCompany(null);
+    setContactEmailDraft('');
+    setFormError('');
     setModalMode('create');
   };
 
@@ -147,11 +186,18 @@ export default function CorporatePage() {
     setFormData({
       companyName: company.companyName,
       contactEmail: company.contactEmail || '',
+      contactEmails: company.contactEmails?.length
+        ? company.contactEmails
+        : company.contactEmail
+          ? [company.contactEmail]
+          : [],
       contactPhone: company.contactPhone || '',
       billingAddress: company.billingAddress || '',
       taxId: company.taxId || '',
     });
     setSelectedCompany(company);
+    setContactEmailDraft('');
+    setFormError('');
     setModalMode('edit');
   };
 
@@ -171,19 +217,88 @@ export default function CorporatePage() {
     setFormData({
       companyName: '',
       contactEmail: '',
+      contactEmails: [],
       contactPhone: '',
       billingAddress: '',
       taxId: '',
     });
+    setContactEmailDraft('');
+    setFormError('');
+    setAdminDrafts([]);
+    setIsGrantingAdmins(false);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (modalMode === 'create') {
-      createMutation.mutate(formData);
-    } else if (modalMode === 'edit' && selectedCompany) {
-      updateMutation.mutate({ id: selectedCompany.id, data: formData });
+    setFormError('');
+    const parsedEmails = parseEmailEntries([...(formData.contactEmails ?? []), contactEmailDraft]);
+    if (parsedEmails.invalidEmails.length > 0) {
+      setFormError(`Invalid email${parsedEmails.invalidEmails.length === 1 ? '' : 's'}: ${parsedEmails.invalidEmails.join(', ')}`);
+      return;
     }
+    if (parsedEmails.emails.length > 20) {
+      setFormError('A company can have at most 20 contact emails.');
+      return;
+    }
+    if (modalMode === 'create' && parsedEmails.emails.length === 0) {
+      setFormError('Add at least one corporate administrator email.');
+      return;
+    }
+
+    const request = {
+      ...formData,
+      contactEmail: parsedEmails.emails[0],
+      contactEmails: parsedEmails.emails,
+    };
+    setContactEmailDraft('');
+    if (modalMode === 'create') {
+      createMutation.mutate(request);
+    } else if (modalMode === 'edit' && selectedCompany) {
+      updateMutation.mutate({ id: selectedCompany.id, data: request });
+    }
+  };
+
+  const updateAdminDraft = (email: string, changes: Partial<CorporateAdminDraft>) => {
+    setAdminDrafts((current) => current.map((draft) => draft.email === email ? { ...draft, ...changes } : draft));
+  };
+
+  const handleGrantCompanyAdmins = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selectedCompany) return;
+
+    setFormError('');
+    const incomplete = adminDrafts.find((draft) => draft.status !== 'granted'
+      && (!draft.firstName.trim() || !draft.lastName.trim()));
+    if (incomplete) {
+      setFormError(`First and last name are required for ${incomplete.email}.`);
+      return;
+    }
+
+    setIsGrantingAdmins(true);
+    for (const draft of adminDrafts.filter((value) => value.status !== 'granted')) {
+      updateAdminDraft(draft.email, { status: 'granting', error: undefined });
+      try {
+        const result = await grantAdminAccess({
+          email: draft.email,
+          adminRole: 'corporate_admin',
+          companyId: selectedCompany.id,
+          firstName: draft.firstName.trim(),
+          lastName: draft.lastName.trim(),
+          phone: draft.phone.trim() || undefined,
+        });
+        updateAdminDraft(draft.email, {
+          status: 'granted',
+          temporaryPassword: result.temporaryPassword,
+          error: undefined,
+        });
+      } catch (error) {
+        updateAdminDraft(draft.email, {
+          status: 'failed',
+          error: getRequestErrorMessage(error, 'Failed to grant corporate admin access'),
+        });
+      }
+    }
+    setIsGrantingAdmins(false);
   };
 
   const handleDelete = (company: Company) => {
@@ -210,6 +325,7 @@ export default function CorporatePage() {
       const searchableText = [
         company.companyName,
         company.companyCode,
+        ...(company.contactEmails ?? []),
         company.contactEmail,
         company.contactPhone,
       ]
@@ -349,7 +465,11 @@ export default function CorporatePage() {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-gray-900">{company.companyName}</p>
                   <p className="truncate font-mono text-xs text-gray-500">{company.companyCode}</p>
-                  {company.contactEmail ? <p className="truncate text-xs text-gray-500">{company.contactEmail}</p> : null}
+                  {company.contactEmail ? (
+                    <p className="truncate text-xs text-gray-500">
+                      {company.contactEmail}{company.contactEmails.length > 1 ? ` +${company.contactEmails.length - 1}` : ''}
+                    </p>
+                  ) : null}
                 </div>
                 <StatusPill status={company.isActive ? 'active' : 'inactive'} />
               </div>
@@ -414,7 +534,9 @@ export default function CorporatePage() {
                       <div>
                         <p className="font-medium text-gray-900">{company.companyName}</p>
                         {company.contactEmail && (
-                          <p className="text-xs text-gray-500">{company.contactEmail}</p>
+                          <p className="text-xs text-gray-500">
+                            {company.contactEmail}{company.contactEmails.length > 1 ? ` +${company.contactEmails.length - 1}` : ''}
+                          </p>
                         )}
                       </div>
                     </td>
@@ -477,6 +599,12 @@ export default function CorporatePage() {
             </h3>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {formError ? (
+                <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
+                  {formError}
+                </p>
+              ) : null}
+
               <TextInputField
                 label="Company Name *"
                 value={formData.companyName}
@@ -485,12 +613,19 @@ export default function CorporatePage() {
                 placeholder="Enter company name"
               />
 
-              <TextInputField
-                label="Contact Email"
-                type="email"
-                value={formData.contactEmail ?? ''}
-                onChange={(value) => setFormData({ ...formData, contactEmail: value })}
-                placeholder="hr@company.com"
+              <EmailListField
+                label={modalMode === 'create' ? 'Corporate Administrator Emails' : 'Contact Emails'}
+                emails={formData.contactEmails ?? []}
+                draft={contactEmailDraft}
+                required={modalMode === 'create'}
+                disabled={createMutation.isPending || updateMutation.isPending}
+                onDraftChange={setContactEmailDraft}
+                onEmailsChange={(emails) => setFormData({
+                  ...formData,
+                  contactEmail: emails[0],
+                  contactEmails: emails,
+                })}
+                onValidationError={setFormError}
               />
 
               <TextInputField
@@ -543,6 +678,106 @@ export default function CorporatePage() {
         document.body
       )}
 
+      {/* Post-company corporate administrator onboarding */}
+      {modalMode === 'admins' && selectedCompany && createPortal(
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <section
+            className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="company-admin-onboarding-title"
+          >
+            <div>
+              <h2 id="company-admin-onboarding-title" className="text-base font-semibold text-foreground">
+                Add administrators for {selectedCompany.companyName}
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                The company has been created. Complete each administrator profile to create or grant its Corporate Admin account. Phone numbers are optional.
+              </p>
+            </div>
+
+            {formError ? (
+              <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
+                {formError}
+              </p>
+            ) : null}
+
+            <form onSubmit={handleGrantCompanyAdmins} className="space-y-4">
+              <div className="space-y-3">
+                {adminDrafts.map((draft, index) => {
+                  const locked = draft.status === 'granted' || draft.status === 'granting';
+                  return (
+                    <fieldset key={draft.email} className="rounded-lg border border-border p-4" disabled={locked || isGrantingAdmins}>
+                      <legend className="px-1 text-xs font-semibold text-foreground">
+                        Administrator {index + 1}
+                      </legend>
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                          {draft.email}
+                        </span>
+                        <StatusPill tone={draft.status === 'granted' ? 'success' : draft.status === 'failed' ? 'danger' : draft.status === 'granting' ? 'info' : 'warning'}>
+                          {draft.status === 'granting' ? 'Creating account…' : draft.status}
+                        </StatusPill>
+                      </div>
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <TextInputField
+                          label="First Name *"
+                          value={draft.firstName}
+                          disabled={locked || isGrantingAdmins}
+                          onChange={(firstName) => updateAdminDraft(draft.email, { firstName, status: draft.status === 'failed' ? 'pending' : draft.status })}
+                          placeholder="Administrator first name"
+                        />
+                        <TextInputField
+                          label="Last Name *"
+                          value={draft.lastName}
+                          disabled={locked || isGrantingAdmins}
+                          onChange={(lastName) => updateAdminDraft(draft.email, { lastName, status: draft.status === 'failed' ? 'pending' : draft.status })}
+                          placeholder="Administrator last name"
+                        />
+                        <TextInputField
+                          label="Phone (Optional)"
+                          type="tel"
+                          value={draft.phone}
+                          disabled={locked || isGrantingAdmins}
+                          onChange={(phone) => updateAdminDraft(draft.email, { phone, status: draft.status === 'failed' ? 'pending' : draft.status })}
+                          placeholder="+265912345678"
+                          containerClassName="md:col-span-2"
+                        />
+                      </div>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {draft.phone.trim()
+                          ? 'The temporary password uses the final four phone digits.'
+                          : 'Without a phone number, four securely selected characters from the email are used in the temporary password.'}
+                      </p>
+                      {draft.error ? <p className="mt-2 text-xs text-red-700">{draft.error}</p> : null}
+                      {draft.status === 'granted' ? (
+                        <p className="mt-2 text-xs text-emerald-700">Corporate Admin access granted and the corporate portal email was sent.</p>
+                      ) : null}
+                    </fieldset>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+                <button type="button" className="btn-secondary" disabled={isGrantingAdmins} onClick={closeModal}>
+                  {adminDrafts.every((draft) => draft.status === 'granted') ? 'Done' : 'Finish Later'}
+                </button>
+                {adminDrafts.some((draft) => draft.status !== 'granted') ? (
+                  <button type="submit" className="btn-primary" disabled={isGrantingAdmins}>
+                    {isGrantingAdmins
+                      ? 'Granting Corporate Admin access…'
+                      : adminDrafts.some((draft) => draft.status === 'failed')
+                        ? 'Retry Remaining Admins'
+                        : `Grant ${adminDrafts.length} Corporate Admin${adminDrafts.length === 1 ? '' : 's'}`}
+                  </button>
+                ) : null}
+              </div>
+            </form>
+          </section>
+        </div>,
+        document.body,
+      )}
+
       {/* View Modal */}
       {modalMode === 'view' && selectedCompany && (
         <CompanyDetailModal company={selectedCompany} onClose={closeModal} />
@@ -577,6 +812,15 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
             <div>
               <h3 className="text-xl font-semibold text-gray-900">{company.companyName}</h3>
               <p className="text-xs text-gray-500">Company Code: {company.companyCode}</p>
+              {company.contactEmails.length > 0 ? (
+                <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Company contact emails">
+                  {company.contactEmails.map((email) => (
+                    <span key={email} className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                      {email}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
             </div>
             <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
               <EcorideCloseIcon sx={{ fontSize: 18 }} className="text-gray-500" />

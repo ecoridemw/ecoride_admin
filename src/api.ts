@@ -742,7 +742,13 @@ export async function getDriverLedgerDetail(params: {
   if (params.fromUtc) query.set('fromUtc', params.fromUtc);
   if (params.toUtc) query.set('toUtc', params.toUtc);
   const response = await api.get<DriverLedgerDetailResponse>(`/admin/finances/drivers/${encodeURIComponent(params.driverId)}/ledger-detail?${query.toString()}`);
-  return response.data;
+  return {
+    ...response.data,
+    rides: response.data.rides.map((ride) => ({
+      ...ride,
+      routeSnapshotUrl: resolveApiAssetUrl(ride.routeSnapshotUrl) ?? undefined,
+    })),
+  };
 }
 
 export async function getDriverDisbursements(params?: {
@@ -1145,7 +1151,13 @@ export async function getRiders(query: ListRidersQuery = {}): Promise<RidersList
 
 export async function getRider(id: string): Promise<RiderDetails> {
   const response = await api.get<RiderDetails>(`/admin/riders/${id}`);
-  return response.data;
+  return {
+    ...response.data,
+    rides: response.data.rides.map((ride) => ({
+      ...ride,
+      routeSnapshotUrl: resolveApiAssetUrl(ride.routeSnapshotUrl) ?? undefined,
+    })),
+  };
 }
 
 export async function downloadDriverReportPdf(driverId: string, fallbackName?: string): Promise<void> {
@@ -1594,9 +1606,17 @@ export async function updateMarketingShowcase(id: string, data: SaveMarketingSho
   return (await api.put<MarketingShowcaseCard>(`/marketing-showcase-cards/admin/${id}`, data)).data;
 }
 export async function deactivateMarketingShowcase(id: string): Promise<void> { await api.delete(`/marketing-showcase-cards/admin/${id}`); }
+export async function deleteMarketingShowcase(id: string): Promise<void> { await api.delete(`/marketing-showcase-cards/admin/${id}/permanent`); }
 export async function uploadMarketingShowcaseImage(id: string, image: File): Promise<MarketingShowcaseCard> {
-  const form = new FormData(); form.append('image', image);
-  return (await api.post<MarketingShowcaseCard>(`/marketing-showcase-cards/admin/${id}/image`, form)).data;
+  const form = new FormData();
+  form.append('image', image);
+  return (
+    await api.post<MarketingShowcaseCard>(`/marketing-showcase-cards/admin/${id}/image`, form, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    })
+  ).data;
 }
 export async function removeMarketingShowcaseImage(id: string): Promise<void> { await api.delete(`/marketing-showcase-cards/admin/${id}/image`); }
 export async function getMarketingColorOptions(): Promise<MarketingColorOption[]> { return (await api.get<MarketingColorOption[]>('/marketing-showcase-cards/admin/color-options')).data; }
@@ -1810,6 +1830,7 @@ type BackendCompaniesListResponse = {
     companyName: string;
     companyCode: string;
     contactEmail?: string | null;
+    contactEmails?: string[] | null;
     contactPhone?: string | null;
     billingAddress?: string | null;
     totalEmployees: number;
@@ -1924,6 +1945,7 @@ export async function getCompanies(): Promise<Company[]> {
     companyName: company.companyName,
     companyCode: company.companyCode,
     contactEmail: company.contactEmail ?? undefined,
+    contactEmails: company.contactEmails ?? (company.contactEmail ? [company.contactEmail] : []),
     contactPhone: company.contactPhone ?? undefined,
     billingAddress: company.billingAddress ?? undefined,
     totalEmployees: company.totalEmployees,
@@ -2263,7 +2285,13 @@ export async function getCorporateAdminRides(query: CorporateRideHistoryQuery = 
       sortOrder: query.sortOrder ?? 'desc',
     },
   });
-  return response.data;
+  return {
+    ...response.data,
+    rides: response.data.rides.map((ride) => ({
+      ...ride,
+      routeSnapshotUrl: resolveApiAssetUrl(ride.routeSnapshotUrl) ?? undefined,
+    })),
+  };
 }
 
 export async function downloadCorporateAdminRidesExport(query: CorporateRideHistoryQuery = {}): Promise<void> {

@@ -13,7 +13,8 @@ import {
   withdrawCriticalityWallet,
 } from '../../api';
 import {
-  DataCard,
+  MetricCard,
+  // MetricsGrid,
   DataSelector,
   PageHeader,
   ScrollableTabNav,
@@ -216,14 +217,16 @@ export default function CriticalityCentrePage() {
         }
       />
       <div className="grid gap-3 sm:grid-cols-2">
-        <DataCard>
-          <div className="text-xs text-muted-foreground">Open cases</div>
-          <div className="text-2xl font-semibold">{counts.open}</div>
-        </DataCard>
-        <DataCard>
-          <div className="text-xs text-muted-foreground">P1 money at risk</div>
-          <div className="text-2xl font-semibold text-red-600">{counts.p1}</div>
-        </DataCard>
+        <MetricCard
+          label="Open cases" 
+          value={counts.open}
+          note="Crrently unresolved or open cases"
+        />
+        <MetricCard 
+          label="Priority 1: Money at risk" 
+          value={counts.p1}
+          note="Most risky cases for customer loss"
+        />
       </div>
 
       <ScrollableTabNav className="mb-1" items={tabs} activeValue={status} onChange={setStatus} />
@@ -275,9 +278,9 @@ export default function CriticalityCentrePage() {
         </div>
       </div>
 
-      <DataCard>
+      <>
         <TableSurface>
-          <StandardTable className="w-full min-w-[1080px] text-sm">
+          <StandardTable className="w-full min-w-[1080px] text-xs">
             <StandardTableHead>
               <tr>
                 <StandardHeadCell>Last Audit</StandardHeadCell>
@@ -310,11 +313,11 @@ export default function CriticalityCentrePage() {
                     className="cursor-pointer border-t border-border hover:bg-muted/40"
                   >
                     <td className="px-4 py-2 text-xs font-mono">{formatDate(item.updatedAt)}</td>
-                    <td className="px-4 py-2 font-medium">CR-{item.caseNumber}</td>
+                    <td className="px-4 py-2 font-semibold">CR-{item.caseNumber}</td>
                     <td className="px-4 py-3 uppercase font-bold text-red-600">{item.severity}</td>
                     <td className="px-4 py-2 capitalize">{item.category.split('_').join(' ')}</td>
                     <td className="px-4 py-2">
-                      <div>{item.userName || item.userEmail}</div>
+                      <div className="font-semibold text-foreground">{item.userName || item.userEmail}</div>
                       <div className="text-xs text-muted-foreground">
                         {item.maskedPhone || 'No phone'} · {item.phoneVerified ? 'verified' : 'unverified'}
                       </div>
@@ -331,7 +334,7 @@ export default function CriticalityCentrePage() {
             </tbody>
           </StandardTable>
         </TableSurface>
-      </DataCard>
+      </>
 
       {selectedId && detail.data ? (
         <div
@@ -345,11 +348,11 @@ export default function CriticalityCentrePage() {
             <div className="flex justify-between">
               <div>
                 <h2 className="text-lg font-semibold">CR-{detail.data.caseNumber}</h2>
-                <p className="text-sm text-muted-foreground">{detail.data.summary}</p>
+                <p className="text-xs text-muted-foreground">{detail.data.summary}</p>
               </div>
               <button onClick={() => setParams({})}>✕</button>
             </div>
-            <div className="my-4 grid grid-cols-2 gap-3 text-sm">
+            <div className="my-4 grid grid-cols-2 gap-3 text-xs">
               <div>
                 <span className="text-muted-foreground">Status</span>
                 <div className="capitalize">{detail.data.status.split('_').join(' ')}</div>
@@ -374,7 +377,7 @@ export default function CriticalityCentrePage() {
 
             {canAct && detail.data.paymentId && !detail.data.refundId ? (
               <div className="mt-4 rounded border border-border p-3">
-                <div className="block text-sm font-medium">
+                <div className="block text-xs font-medium">
                   Notify rider by
                 </div>
                 <DataSelector
@@ -438,12 +441,12 @@ export default function CriticalityCentrePage() {
             </div>
 
             {actionMessage ? (
-              <p className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+              <p className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
                 {actionMessage}
               </p>
             ) : null}
             {actionError ? (
-              <p className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              <p className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-xs text-red-800">
                 {actionErrorMessage || 'The refund could not be submitted.'}
               </p>
             ) : null}
@@ -455,12 +458,12 @@ export default function CriticalityCentrePage() {
 
             <h3 className="mt-6 font-semibold">Audit timeline</h3>
             <div className="mt-2 space-y-2">
-              <div key="date-recorded" className="rounded border border-border p-3 text-sm">
+              <div key="date-recorded" className="rounded border border-border p-3 text-xs">
                 <div className="font-medium capitalize">date recorded</div>
                 <div className="text-xs font-mono text-muted-foreground">{formatDate(detail.data.createdAt)}</div>
               </div>
               {detail.data.events.map((event) => (
-                <div key={event.id} className="rounded border border-border p-3 text-sm">
+                <div key={event.id} className="rounded border border-border p-3 text-xs">
                   <div className="font-medium capitalize">{event.eventType.split('_').join(' ')}</div>
                   <div className="text-xs font-mono text-muted-foreground">{formatDate(event.createdAt)}</div>
                   {event.note ? <p className="mt-1">{event.note}</p> : null}
