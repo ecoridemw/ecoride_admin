@@ -44,10 +44,10 @@ export default function CorporateAdminDashboardPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader
         title={overview.companyName}
-        subtitle={`${formatCorporatePeriod(period)} · Reporting is based on ride request date · Updated ${formatDate(overview.generatedAt, { mode: 'dateTime', locale: 'en-US' })}`}
+        subtitle={`${formatCorporatePeriod(period)} · Updated ${formatDate(overview.generatedAt, { mode: 'dateTime', locale: 'en-US' })}`}
         right={
           <div className="flex flex-wrap items-end gap-2">
             <CorporatePeriodControls query={period} preset={preset} onPresetChange={setPreset} onQueryChange={setPeriod} />
@@ -87,7 +87,7 @@ export default function CorporateAdminDashboardPage() {
 
         <DataCard>
           <h2 className="text-sm font-semibold text-foreground">Credit control</h2>
-          <dl className="mt-4 space-y-4 text-sm">
+          <dl className="mt-4 space-y-2 text-xs">
             <div className="flex items-center justify-between"><dt className="text-muted-foreground">Billing cycle</dt><dd className="font-medium capitalize">{overview.billingCycle}</dd></div>
             <div className="flex items-center justify-between"><dt className="text-muted-foreground">Outstanding balance</dt><dd className="font-semibold">{formatMK(overview.currentBalance)}</dd></div>
             <div className="flex items-center justify-between"><dt className="text-muted-foreground">Credit limit</dt><dd className="font-medium">{overview.creditLimit == null ? 'Unlimited' : formatMK(overview.creditLimit)}</dd></div>

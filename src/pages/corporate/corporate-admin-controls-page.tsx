@@ -190,11 +190,16 @@ export default function CorporateAdminControlsPage() {
     setPolicy((current) => ({ ...current, [key]: !current[key] }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title="Policies & cost controls"
         subtitle="Set company travel rules, cost centre coding, budget limits, and approval decision rules."
-        right={<CorporatePeriodControls query={reportingPeriod} preset={preset} onPresetChange={setPreset} onQueryChange={setReportingPeriod} />}
+        right={
+          <div className="flex flex-wrap items-center gap-2">
+            {/* <CorporateHelpButton onClick={() => setHelpTopic("budget_controls")} label="Department Help" /> */}
+            <CorporatePeriodControls query={reportingPeriod} preset={preset} onPresetChange={setPreset} onQueryChange={setReportingPeriod} />
+          </div>
+        }
       />
 
       {/* Travel Policy Section */}
@@ -203,18 +208,17 @@ export default function CorporateAdminControlsPage() {
           <div className="flex items-center gap-3">
             <div>
               <h2 className="font-semibold">Travel policy</h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Rules enforced by the API during fare calculation and dispatch.
               </p>
             </div>
-            <CorporateHelpButton onClick={() => setHelpTopic("travel_policy")} />
           </div>
           <StatusPill tone={policy.isActive ? "success" : "warning"}>
             {policy.isActive ? "Active" : "Paused"}
           </StatusPill>
         </div>
 
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
           <NumberInputField
             label="Maximum fare (MWK)"
             value={policy.maximumFare}
@@ -277,40 +281,43 @@ export default function CorporateAdminControlsPage() {
         </div>
 
         <fieldset className="mt-4">
-          <legend className="text-sm font-medium">Allowed pickup days</legend>
+          <legend className="text-xs text-foreground">Allowed pickup days</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
               (label, day) => (
-                <CheckboxField key={label} className="rounded-lg border border-border px-3 py-2 text-sm" label={label} checked={policy.allowedDays.includes(day)} onChange={() => setPolicy({ ...policy, allowedDays: policy.allowedDays.includes(day) ? policy.allowedDays.filter((item) => item !== day) : [...policy.allowedDays, day].sort() })} />
+                <CheckboxField key={label} className="rounded-lg border border-border p-2 text-xs" label={label} checked={policy.allowedDays.includes(day)} onChange={() => setPolicy({ ...policy, allowedDays: policy.allowedDays.includes(day) ? policy.allowedDays.filter((item) => item !== day) : [...policy.allowedDays, day].sort() })} />
               ),
             )}
           </div>
         </fieldset>
 
-        <p className="mt-3 text-xs text-muted-foreground">
-          Ride type is fixed to <code>ecoride_corporate</code>. Zone rules match
+        {/* <p className="mt-4 text-xs text-foreground">
+          Ride type is fixed to <span className="font-semibold">Ecoride Corporate</span>. Zone rules match
           locality labels supplied by the rider app.
-        </p>
+        </p> */}
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {(
-            [
-              ["allowAirport", "Airport rides"],
-              ["allowIntercity", "Intercity rides"],
-              ["allowAfterHours", "After-hours rides"],
-              ["allowWeekends", "Weekend rides"],
-              ["requireCostCentre", "Require cost centre"],
-              ["requireProjectCode", "Require project code"],
-              ["requireRidePurpose", "Require ride purpose"],
-              ["isActive", "Policy active"],
-            ] as const
-          ).map(([key, label]) => (
-            <CheckboxField key={key} className="rounded-xl border border-border p-3 text-sm hover:bg-muted/40" label={label} checked={Boolean(policy[key])} onChange={() => toggle(key)} />
-          ))}
-        </div>
+        <fieldset className="mt-4">
+          <legend className="text-xs text-foreground">Other policy rules</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {(
+              [
+                ["allowAirport", "Airport rides"],
+                ["allowIntercity", "Intercity rides"],
+                ["allowAfterHours", "After-hours rides"],
+                ["allowWeekends", "Weekend rides"],
+                ["requireCostCentre", "Require cost centre"],
+                ["requireProjectCode", "Require project code"],
+                ["requireRidePurpose", "Require ride purpose"],
+                ["isActive", "Policy active"],
+              ] as const
+            ).map(([key, label]) => (
+              <CheckboxField key={key} className="rounded-xl border border-border p-2 text-xs hover:bg-muted/40" label={label} checked={Boolean(policy[key])} onChange={() => toggle(key)} />
+            ))}
+          </div>
+        </fieldset>
 
         <button
-          className="btn-primary mt-5"
+          className="btn-primary mt-4"
           disabled={policyMutation.isPending}
           onClick={() => policyMutation.mutate(policy)}
         >
@@ -319,16 +326,16 @@ export default function CorporateAdminControlsPage() {
       </DataCard>
 
       {/* Cost Centres & Projects and Budget Controls Grid */}
-      <section className="grid gap-6 xl:grid-cols-2">
+      <section className="grid gap-4 xl:grid-cols-2">
         {/* Cost Centres & Projects Card */}
         <DataCard>
           <div>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="font-semibold">Cost centres &amp; projects</h2>
-              <CorporateHelpButton onClick={() => setHelpTopic("cost_centres")} />
+              {/* <CorporateHelpButton onClick={() => setHelpTopic("cost_centres")} /> */}
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <TextInputField
                 label="Code"
                 value={centre.code}
@@ -383,7 +390,7 @@ export default function CorporateAdminControlsPage() {
             </button>
           </div>
 
-          <div className="mt-5 divide-y divide-border">
+          <div className="mt-4 divide-y divide-border">
             {centresQuery.data?.map((item) => (
               <div
                 key={item.id}
@@ -398,7 +405,7 @@ export default function CorporateAdminControlsPage() {
                     {item.projectCode ? ` · ${item.projectCode}` : ""}
                   </p>
                 </div>
-                <span className="text-sm font-medium">
+                <span className="text-xs font-medium">
                   {item.monthlyBudget
                     ? formatMoney(item.monthlyBudget, "MWK")
                     : "No cap"}
@@ -411,15 +418,15 @@ export default function CorporateAdminControlsPage() {
         {/* Budget Controls Card */}
         <DataCard>
           <div>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-4">
               <h2 className="font-semibold">Budget controls</h2>
-              <CorporateHelpButton onClick={() => setHelpTopic("budget_controls")} />
+              {/* <CorporateHelpButton onClick={() => setHelpTopic("budget_controls")} /> */}
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {/* Upgraded Scope SelectorMenu Primitive */}
               <div className="grid gap-1">
-                <span className="text-xs font-medium text-muted-foreground">Scope</span>
+                <span className="text-xs text-foreground">Scope</span>
                 <SelectorMenu
                   menuRef={scopeDropdown.menuRef}
                   isOpen={scopeDropdown.isOpen}
@@ -510,7 +517,7 @@ export default function CorporateAdminControlsPage() {
             </button>
           </div>
 
-          <div className="mt-5 space-y-3">
+          <div className="mt-4 space-y-4">
             {budgetsQuery.data?.map((item) => (
               <div
                 key={item.id}
@@ -550,13 +557,13 @@ export default function CorporateAdminControlsPage() {
           <div className="flex items-center gap-3">
             <div>
               <h2 className="font-semibold">Pending approvals</h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Human decisions for fare thresholds and travel policy exceptions.
               </p>
             </div>
             <CorporateHelpButton onClick={() => setHelpTopic("approvals")} />
           </div>
-          <span className="rounded-full bg-muted px-3 py-1 text-sm font-semibold">
+          <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
             {approvalsQuery.data?.length ?? 0}
           </span>
         </div>
@@ -606,7 +613,7 @@ export default function CorporateAdminControlsPage() {
         </div>
 
         {!approvalsQuery.isLoading && approvalsQuery.data?.length === 0 && (
-          <p className="mt-4 text-sm text-muted-foreground">
+          <p className="mt-4 text-xs text-muted-foreground">
             No pending approval requests.
           </p>
         )}

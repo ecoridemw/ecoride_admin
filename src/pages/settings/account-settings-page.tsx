@@ -542,7 +542,7 @@ export default function AccountSettingsPage() {
           )}
 
           {/* Profile Picture */}
-          <div className="flex flex-col gap-4 bg-gray-50/70 py-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-4 bg-blue-50 p-2 rounded-lg sm:flex-row sm:items-center">
             <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gray-200 text-xl font-semibold text-gray-600">
               {effectiveUser?.profilePictureUrl ? (
                 <img src={effectiveUser.profilePictureUrl} alt="" className="h-full w-full object-cover" />

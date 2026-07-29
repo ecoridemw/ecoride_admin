@@ -114,7 +114,7 @@ export default function CorporateAdminWorkforcePage() {
   const active = duty.data?.activeRides ?? [];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader
         title="Workforce travel & safety"
         subtitle="Guest access vouchers, repeating shift transport, live trip oversight, and audited safety escalation."
@@ -169,7 +169,7 @@ export default function CorporateAdminWorkforcePage() {
       />
 
       {tab === 'guests' ? (
-        <div className="grid gap-5 xl:grid-cols-[380px_minmax(0,1fr)]">
+        <div className="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
           <DataCard>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">Book for a visitor</h2>
@@ -252,7 +252,7 @@ export default function CorporateAdminWorkforcePage() {
       ) : null}
 
       {tab === 'shifts' ? (
-        <div className="grid gap-5 xl:grid-cols-[380px_minmax(0,1fr)]">
+        <div className="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
           <DataCard>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">Publish shift manifest</h2>
@@ -325,7 +325,7 @@ export default function CorporateAdminWorkforcePage() {
       ) : null}
 
       {tab === 'safety' ? (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           <DataCard>
             <div className="flex items-center justify-between gap-2">
               <div>

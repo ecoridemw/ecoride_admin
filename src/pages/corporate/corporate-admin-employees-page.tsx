@@ -34,6 +34,7 @@ import {
   StatusPill,
   TableSurface,
   TextInputField,
+  toTitleCase,
   type CorporateHelpTopic,
 } from '../../components';
 import type { CorporateUser } from '../../types';
@@ -247,7 +248,7 @@ export default function CorporateAdminEmployeesPage() {
     setFilters((current) => ({ ...current, ...values, page: 1 }));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader
         title="Employees"
         subtitle="Manage company eligibility, account linkage, and corporate ride activity."
@@ -259,16 +260,16 @@ export default function CorporateAdminEmployeesPage() {
               className="btn-secondary"
               onClick={() => void downloadCorporateAdminEmployeesExport(filters)}
             >
-              <DownloadOutlinedIcon sx={{ fontSize: 16 }} /> Export CSV
+              <DownloadOutlinedIcon sx={{ fontSize: 12 }} /> Export CSV
             </button>
             <button type="button" className="btn-secondary" onClick={() => void downloadCsvTemplate()}>
-              <DownloadOutlinedIcon sx={{ fontSize: 16 }} /> CSV template
+              <DownloadOutlinedIcon sx={{ fontSize: 12 }} /> CSV template
             </button>
             <button type="button" className="btn-secondary" onClick={() => uploadRef.current?.click()}>
-              <CloudUploadOutlinedIcon sx={{ fontSize: 16 }} /> Import roster
+              <CloudUploadOutlinedIcon sx={{ fontSize: 12 }} /> Import roster
             </button>
             <button type="button" className="btn-primary" onClick={() => setEditingEmployee(null)}>
-              <AddOutlinedIcon sx={{ fontSize: 16 }} /> Add employee
+              <AddOutlinedIcon sx={{ fontSize: 12 }} /> Add employee
             </button>
             <HiddenFileInput ref={uploadRef} accept=".csv,.xlsx" onFile={(file) => uploadMutation.mutate(file)} />
           </div>
@@ -365,7 +366,7 @@ export default function CorporateAdminEmployeesPage() {
                 <tr>
                   <StandardHeadCell>Employee</StandardHeadCell>
                   <StandardHeadCell>Department</StandardHeadCell>
-                  <StandardHeadCell>Contact</StandardHeadCell>
+                  <StandardHeadCell className="w-[260px]">Contact</StandardHeadCell>
                   <StandardHeadCell>Account</StandardHeadCell>
                   <StandardHeadCell className="text-right">Rides</StandardHeadCell>
                   <StandardHeadCell className="text-right">Spend</StandardHeadCell>
@@ -376,30 +377,30 @@ export default function CorporateAdminEmployeesPage() {
               <tbody className="divide-y divide-border">
                 {employees.map((employee) => (
                   <tr key={employee.id} className="hover:bg-muted/40 transition-colors">
-                    <td className="px-4 py-2.5">
-                      <p className="font-medium">{employee.firstName} {employee.lastName}</p>
+                    <td className="px-4 py-2">
+                      <p className="text-xs font-semibold">{employee.firstName} {employee.lastName}</p>
                       <p className="text-xs text-muted-foreground">{employee.employeeId ?? 'No employee ID'}</p>
                     </td>
-                    <td className="px-4 py-2.5 text-xs font-medium">{employee.department ?? 'Unassigned'}</td>
-                    <td className="px-4 py-2.5">
+                    <td className="px-4 py-2 text-xs font-semibold">{employee.department ?? 'Unassigned'}</td>
+                    <td className="px-4 py-2">
                       <ContactCell email={employee.email} phone={employee.phone} />
                     </td>
-                    <td className="px-4 py-2.5">
-                      <StatusPill status={employee.isLinked ? 'linked' : 'unlinked'} />
+                    <td className="px-4 py-2">
+                      <StatusPill status={toTitleCase(employee.isLinked ? 'linked' : 'unlinked')} />
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-xs">{employee.totalRides.toLocaleString()}</td>
-                    <td className="px-4 py-2.5 text-right font-medium">{formatMK(employee.totalSpend)}</td>
-                    <td className="px-4 py-2.5">
+                    <td className="px-4 py-2 text-right font-mono text-xs">{employee.totalRides.toLocaleString()}</td>
+                    <td className="px-4 py-2 text-right font-medium">{formatMK(employee.totalSpend)}</td>
+                    <td className="px-4 py-2">
                       <StatusPill status={employee.isActive ? 'eligible' : 'inactive'} />
                     </td>
-                    <td className="px-4 py-2.5 text-right">
+                    <td className="px-4 py-2 text-right">
                       <button
                         type="button"
                         className="admin-icon-button"
                         aria-label={`Edit ${employee.firstName} ${employee.lastName}`}
                         onClick={() => setEditingEmployee(employee)}
                       >
-                        <EditOutlinedIcon sx={{ fontSize: 16 }} />
+                        <EditOutlinedIcon sx={{ fontSize: 12 }} />
                       </button>
                     </td>
                   </tr>
@@ -440,7 +441,7 @@ export default function CorporateAdminEmployeesPage() {
             {importsQuery.data?.slice(0, 5).map((item) => (
               <div
                 key={item.id}
-                className="grid gap-2 p-3 text-xs sm:grid-cols-[minmax(0,1fr)_120px_160px_100px]"
+                className="grid gap-2 p-3 items-center text-xs sm:grid-cols-[minmax(0,1fr)_120px_160px_100px]"
               >
                 <div>
                   <p className="font-medium text-foreground">{item.filename}</p>

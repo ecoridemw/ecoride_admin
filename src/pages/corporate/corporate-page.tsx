@@ -363,7 +363,7 @@ export default function CorporatePage() {
   const sortFilterLabel = companySortOptions.find((option) => option.value === sortBy)?.label ?? 'Earnings';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-0">
       {/* Header */}
       {/* <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"> */}
         <PageHeader

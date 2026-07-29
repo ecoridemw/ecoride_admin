@@ -28,7 +28,7 @@ import CorporateAdminDepartmentSpendingPage from './pages/corporate/corporate-ad
 import CorporateAdminEmployeesPage from './pages/corporate/corporate-admin-employees-page';
 import CorporateAdminControlsPage from './pages/corporate/corporate-admin-controls-page';
 import CorporateAdminFinancePage from './pages/corporate/corporate-admin-finance-page';
-import CorporateAdminWorkforcePage from './pages/corporate/corporate-admin-workforce-page';
+// import CorporateAdminWorkforcePage from './pages/corporate/corporate-admin-workforce-page';
 import FleetManagerDashboardPage from './pages/services/fleet-manager-dashboard-page';
 import FinancesPage from './pages/finances/finances-page';
 import DisbursementsPage from './pages/finances/disbursements-page';
@@ -171,8 +171,8 @@ function AppRoutes() {
         <Route path="company-budgets" element={<CorporatePortalRoute><Navigate to="/company-policies" replace /></CorporatePortalRoute>} />
         <Route path="company-approvals" element={<CorporatePortalRoute><Navigate to="/company-policies" replace /></CorporatePortalRoute>} />
         <Route path="company-billing" element={<CorporatePortalRoute><CorporateAdminFinancePage /></CorporatePortalRoute>} />
-        <Route path="company-workforce" element={<CorporatePortalRoute><CorporateAdminWorkforcePage /></CorporatePortalRoute>} />
-        <Route path="company-safety" element={<CorporatePortalRoute><CorporateAdminWorkforcePage /></CorporatePortalRoute>} />
+        {/* <Route path="company-workforce" element={<CorporatePortalRoute><CorporateAdminWorkforcePage /></CorporatePortalRoute>} /> */}
+        {/* <Route path="company-safety" element={<CorporatePortalRoute><CorporateAdminWorkforcePage /></CorporatePortalRoute>} /> */}
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

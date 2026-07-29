@@ -33,7 +33,7 @@ export default function CorporateAdminDriversPage() {
   if (drivers.error) return <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">Unable to load allocated drivers. Check your company access and try again.</div>;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader
         title="Our drivers"
         subtitle={`Drivers allocated by Ecoride to ${dashboard.data?.companyName ?? 'your company'}. Corporate ride requests are dispatched only to this approved pool.`}

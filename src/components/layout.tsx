@@ -3,6 +3,8 @@ import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
 import { useSignalR, type AdminNotification } from '../context/signal-r-context';
 import { useQuery } from '@tanstack/react-query';
+import { isCorporatePortal } from "../config/portal-scope";
+import { CorporatePageFooter } from './corporate-page-footer';
 import {
   getAdminUnreadMessageCount,
   getAdminUpcomingCalendarCount,
@@ -90,6 +92,7 @@ function formatCompactRevenue(value: number) {
 }
 
 export default function Layout() {
+  const portalName = isCorporatePortal ? "Corporate" : "Admin";
   const { user } = useAuth();
   const {
     unreadCount,
@@ -406,7 +409,7 @@ export default function Layout() {
               <div className="h-8 w-8 flex items-center justify-center flex-shrink-0">
                 <img src="/ecoride.svg" alt="Ecoride" className="h-8 w-8 object-contain" />
               </div>
-              <span className="font-medium text-sm">ECORIDE ADMIN</span>
+              <span className="font-semibold text-sm">{portalName.toUpperCase()}</span>
             </div>
           )}
           <button
@@ -443,10 +446,10 @@ export default function Layout() {
                   {renderNavIcon(BadgeOutlinedIcon)}
                   {!sidebarCollapsed && <span>Our Drivers</span>}
                 </SidebarNavLink>
-                <SidebarNavLink to="/company-workforce" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                {/* <SidebarNavLink to="/company-workforce" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
                   {renderNavIcon(CommuteOutlinedIcon)}
                   {!sidebarCollapsed && <span>Workforce & Safety</span>}
-                </SidebarNavLink>
+                </SidebarNavLink> */}
                 <SidebarNavLink to="/company-policies" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
                   {renderNavIcon(SettingsSuggestOutlinedIcon)}
                   {!sidebarCollapsed && <span>Policies & Budgets</span>}
@@ -793,6 +796,9 @@ export default function Layout() {
             <div key={pageTransitionKey} className="admin-page-transition">
               <Outlet />
             </div>
+            {(isCorporatePortal || isCorporateAdmin || location.pathname.startsWith('/corporate')) ? (
+              <CorporatePageFooter />
+            ) : null}
           </div>
         </main>
       </div>
@@ -901,8 +907,8 @@ function SidebarNavLink({
           relative mx-3 flex items-center gap-3 rounded-md border border-transparent px-4 py-2.5 text-xs transition-colors
           ${collapsed ? 'justify-center px-2' : ''}
           ${computedIsActive 
-            ? 'bg-teal-300 text-slate-900 border-teal-300' 
-            : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            ? 'bg-teal-400 text-slate-900 border-teal-600' 
+            : 'text-foreground hover:bg-muted hover:text-teal-600'
           }
         `;
       }}

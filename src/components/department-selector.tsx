@@ -76,7 +76,7 @@ export function DepartmentSelector({
   return (
     <div className={`grid gap-1 ${className}`}>
       {label ? (
-        <span className="text-xs font-medium text-muted-foreground">{label}</span>
+        <span className="text-xs text-foreground">{label}</span>
       ) : null}
 
       {isCustomMode ? (

@@ -69,7 +69,7 @@ function DetailItem({ label, value, mono = false }: { label: string; value: Reac
   return (
     <div className="min-w-0">
       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
-      <div className={`mt-1 break-words text-sm text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}>{value || '—'}</div>
+      <div className={`mt-1 break-words text-xs text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}>{value || '—'}</div>
     </div>
   );
 }
@@ -85,7 +85,7 @@ function DetailSection({ title, children }: { title: string; children: ReactNode
 
 function CorporateRideDetailsPanel({ ride }: { ride: CorporateRideHistoryItem }) {
   return (
-    <div className="space-y-5 rounded-md border border-border bg-background/80 p-4">
+    <div className="space-y-4 rounded-md border border-border bg-background/80 p-4">
       <DetailSection title="Identity">
         <DetailItem label="Ride ID" value={ride.rideId} mono />
         <DetailItem label="Rider Name" value={ride.riderName} />
@@ -218,7 +218,7 @@ export default function CorporateAdminRidesPage() {
   const totalPages = ridesData?.totalPages ?? 1;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
       <div>
         <PageHeader
@@ -226,6 +226,12 @@ export default function CorporateAdminRidesPage() {
           subtitle={`${dashboard?.companyName || 'Your company'}'s ride activity`}
           right={
             <div className="flex items-center gap-2">
+              <CorporatePeriodControls
+                query={query}
+                preset={periodPreset}
+                onPresetChange={setPeriodPreset}
+                onQueryChange={(period) => { setReportingPeriod(period); setExpandedRideId(null); }}
+              />
               <CorporateHelpButton onClick={() => setHelpTopic('travel_policy')} label="Policy Guidance" />
               <button type="button" className="btn-secondary" onClick={() => void downloadCorporateAdminRidesExport(query)}>Export CSV</button>
             </div>
@@ -266,12 +272,6 @@ export default function CorporateAdminRidesPage() {
       {/* Filters & Table */}
       <DataCard>
         <DataCardHeader>
-          <CorporatePeriodControls
-            query={query}
-            preset={periodPreset}
-            onPresetChange={setPeriodPreset}
-            onQueryChange={(period) => { setReportingPeriod(period); setExpandedRideId(null); }}
-          />
           <div className="grid w-full min-w-0 grid-cols-1 gap-2 lg:grid-cols-[180px_180px_minmax(0,1fr)] lg:items-end">
             <DataSelector label="Status" value={query.status || 'all'} options={rideStatusFilterOptions} onChange={(value) => handleStatusFilter(value || null)} />
 
@@ -283,9 +283,9 @@ export default function CorporateAdminRidesPage() {
         </DataCardHeader>
 
         {isLoading ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">Loading ride history...</div>
+          <div className="p-8 text-center text-xs text-muted-foreground">Loading ride history...</div>
         ) : rides.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+          <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">
             No ride history found matching your filters.
           </div>
         ) : (
@@ -339,25 +339,25 @@ export default function CorporateAdminRidesPage() {
                         <td className="px-4 py-2 text-xs font-mono text-muted-foreground whitespace-nowrap">
                           {formatRideDate(ride.completedAt)}
                         </td>
-                        <td className="px-4 py-2 text-sm">
+                        <td className="px-4 py-2 text-xs">
                           <div className="font-medium text-gray-900">{ride.riderName}</div>
                           {ride.riderEmployeeId && <div className="text-xs text-gray-500">ID: {ride.riderEmployeeId}</div>}
                           {ride.riderDepartment && <div className="text-xs text-gray-500">{ride.riderDepartment}</div>}
                         </td>
-                        {/* <td className="px-4 py-2 text-sm">
+                        {/* <td className="px-4 py-2 text-xs">
                           <div className="max-w-[150px] truncate text-gray-900" title={ride.pickupAddress}>
                             {ride.pickupAddress}
                           </div>
                         </td>
-                        <td className="px-4 py-2 text-sm">
+                        <td className="px-4 py-2 text-xs">
                           <div className="max-w-[150px] truncate text-gray-900" title={ride.dropoffAddress}>
                             {ride.dropoffAddress}
                           </div>
                         </td> */}
-                        <td className="px-4 py-2 text-sm text-gray-900">
+                        <td className="px-4 py-2 text-xs text-gray-900">
                           {ride.driverName || '—'}
                         </td>
-                        <td className="px-4 py-2 text-sm text-gray-500">
+                        <td className="px-4 py-2 text-xs text-gray-500">
                           {ride.vehicleMake && ride.vehicleModel ? (
                             <>
                               {ride.vehicleMake} {ride.vehicleModel}
@@ -365,13 +365,13 @@ export default function CorporateAdminRidesPage() {
                             </>
                           ) : '—'}
                         </td>
-                        <td className="px-4 py-2 text-sm">
+                        <td className="px-4 py-2 text-xs">
                           <StatusPill status={ride.status}>{formatStatus(ride.status)}</StatusPill>
                         </td>
-                        <td className="px-4 py-2 text-sm text-right text-gray-900">
+                        <td className="px-4 py-2 text-xs text-right text-gray-900">
                           {ride.distanceKm ? `${ride.distanceKm.toFixed(1)} km` : '—'}
                         </td>
-                        <td className="px-4 py-2 text-sm text-right font-medium text-gray-900">
+                        <td className="px-4 py-2 text-xs text-right font-medium text-gray-900">
                           {ride.fare ? formatMK(ride.fare) : '—'}
                         </td>
                         <td className="sticky-actions-cell px-4 py-2 text-right">

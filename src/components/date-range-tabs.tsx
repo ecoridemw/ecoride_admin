@@ -48,24 +48,82 @@ export function DateRangeTabs<Value extends string>({
   };
 
   return (
-    <div className="date-range-tabs min-w-0 max-w-full" aria-label={label}>
-      <div className="date-range-tabs-scroll">
-        <div className="date-range-tabs-list" role="tablist" aria-label={label}>
+    <div
+      className="date-range-tabs flex min-w-0 max-w-full items-center gap-2"
+      aria-label={label}
+    >
+      <div className="date-range-tabs-scroll min-w-0 flex-1">
+        <div
+          className="date-range-tabs-list"
+          role="tablist"
+          aria-label={label}
+        >
           {tabs.map((tab) => {
             const active = activeValue === tab.value;
-            return <button key={tab.value} type="button" role="tab" aria-selected={active} className={`date-range-tab ${active ? 'date-range-tab-active' : ''}`} onClick={() => selectTab(tab.value)}>{tab.label}</button>;
+
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`date-range-tab ${
+                  active ? 'date-range-tab-active' : ''
+                }`}
+                onClick={() => selectTab(tab.value)}
+              >
+                {tab.label}
+              </button>
+            );
           })}
         </div>
       </div>
-      {activeValue === customValue ? (
-        <div ref={calendar.menuRef} className="relative mt-2 w-full max-w-full">
-          <button type="button" className="date-range-summary selector-trigger w-full" onClick={calendar.toggleMenu} aria-expanded={calendar.isOpen} aria-haspopup="dialog">
-            <span className="truncate">{from && to ? `${from} – ${to}` : 'Choose a date range'}</span>
-            <span aria-hidden="true">▾</span>
-          </button>
-          {calendar.isOpen ? <div className="date-range-calendar" role="dialog" aria-label="Choose a custom date range"><DayPicker mode="range" selected={draftRange} onSelect={(range) => { setDraftRange(range); if (range?.from && range.to) { onRangeChange({ from: toIsoDate(range.from), to: toIsoDate(range.to) }); calendar.closeMenu(); } }} numberOfMonths={1} showOutsideDays /></div> : null}
-        </div>
-      ) : null}
+
+      {/* {activeValue === customValue ? ( */}
+      <div
+        ref={calendar.menuRef}
+        className="relative w-[180px] shrink-0"
+      >
+        <button
+          type="button"
+          className="date-range-summary selector-trigger w-full"
+          onClick={calendar.toggleMenu}
+          aria-expanded={calendar.isOpen}
+          aria-haspopup="dialog"
+        >
+          <span className="truncate">
+            {from && to ? `${from} – ${to}` : 'Choose a date range'}
+          </span>
+        </button>
+
+        {calendar.isOpen ? (
+          <div
+            className="date-range-calendar"
+            role="dialog"
+            aria-label="Choose a custom date range"
+          >
+            <DayPicker
+              mode="range"
+              selected={draftRange}
+              onSelect={(range) => {
+                setDraftRange(range);
+
+                if (range?.from && range.to) {
+                  onRangeChange({
+                    from: toIsoDate(range.from),
+                    to: toIsoDate(range.to),
+                  });
+
+                  calendar.closeMenu();
+                }
+              }}
+              numberOfMonths={1}
+              showOutsideDays
+            />
+          </div>
+        ) : null}
+      </div>
+      {/* ) : null} */}
     </div>
   );
 }

@@ -47,6 +47,13 @@ MAJOR CHANGES
 - Added **Base fare (MWK)** (`baseFare` / `billingBaseFare`) input control to `CorporateBillingSettings` in `src/components/corporate-billing-settings.tsx`.
 - Added **Clear custom rates** action allowing administrators to clear company-specific fare overrides, falling back to standard Ecoride Luxury rates.
 
+## Sticky Corporate Page Video Footer & Universal Web Video Modal
+- Created `<CorporatePageFooter />` (`src/components/corporate-page-footer.tsx`) with sticky viewport positioning (`sticky bottom-0 z-30 bg-card/95 backdrop-blur-md rounded-t-xl shadow-lg`) rendered across all Corporate Portal routes (`/corporate-admin/*`).
+- Created `<YouTubeVideoModal />` (`src/components/youtube-video-modal.tsx`) React Portal overlay (`z-[250]`) with `resolveVideoSource(url)` supporting YouTube, Vimeo, Loom, direct HTML5 video files (`.mp4`, `.webm`, `.mov`, R2/S3 blobs), and generic web embeds.
+- Connected route-specific video resolution to Vite environment variables (`VITE_CORPORATE_VIDEO_DASHBOARD`, `VITE_CORPORATE_VIDEO_EMPLOYEES`, `VITE_CORPORATE_VIDEO_RIDES`, `VITE_CORPORATE_VIDEO_CONTROLS`, `VITE_CORPORATE_VIDEO_FINANCE`, `VITE_CORPORATE_VIDEO_DEPARTMENT_SPENDING`, `VITE_CORPORATE_VIDEO_WORKFORCE`, `VITE_CORPORATE_VIDEO_DRIVERS`, `VITE_CORPORATE_VIDEO_COMPANY_DETAIL`, `VITE_CORPORATE_VIDEO_DEFAULT`).
+- Added "Video Not Yet Available" empty state when a page's video tutorial environment variable is unconfigured or empty.
+- Documented all video environment variables in `.env.example`.
+
 Code Files Touched
 ==================
 
@@ -58,6 +65,10 @@ Code Files Touched
 - `src/pages/user-centre/grant-admin-page.tsx`: added `TextInputField`, unlock toggle button (`🔓 Unlock & Edit`), and field clear handling.
 - `src/pages/settings/system-configs-page.tsx`: added 'maps_limits' tab and rendered `<GoogleMapsLimitsSettings />`.
 - `src/components/corporate-billing-settings.tsx`: added Base Fare input field, clear custom rates action, and optional rate controls.
+- `src/components/youtube-video-modal.tsx`: React Portal modal supporting YouTube, Vimeo, Loom, direct HTML5 video (`.mp4`, `.webm`), generic web links, and "Video Not Yet Available" empty state.
+- `src/components/corporate-page-footer.tsx`: sticky corporate video tutorial footer banner (`sticky bottom-0 z-30`) mapped to route video env variables.
+- `src/components/layout.tsx`: rendered `<CorporatePageFooter />` inside main scroll container for corporate portal pages.
+- `.env.example`: added example `VITE_CORPORATE_VIDEO_*` environment variable entries for all corporate pages.
 - `src/utils/marketing-showcase-image.ts`: updated minimum dimensions (`200×100 px`) and enforced minimum export dimensions (`1200×600 px`).
 - `src/api.ts`: added `getGoogleMapsPlatformLimits()`, updated `getDriverAppVersionPolicy()`, added `multipart/form-data` header to `uploadMarketingShowcaseImage`, and removed obsolete preferred-driver mutations.
 - `src/types.ts`: added `GoogleMapsQuotaLimit`, `GoogleMapsPlatformLimitsResponse`, and `baseFare` fields in `CorporatePolicy`.

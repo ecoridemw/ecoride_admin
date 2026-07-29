@@ -5,7 +5,7 @@ import {
   downloadCorporateInvoice,
   getCorporateAnomalies,
   getCorporateBilling,
-  getCorporateSustainability,
+  // getCorporateSustainability,
   reviewCorporateAnomaly,
 } from '../../api';
 import {
@@ -39,11 +39,11 @@ export default function CorporateAdminFinancePage() {
     queryFn: () => getCorporateBilling(period.from, period.to),
     staleTime: adminPollingTiers.standard,
   });
-  const sustainability = useQuery({
-    queryKey: adminQueryKeys.corporateAdmin.sustainabilityRange(period),
-    queryFn: () => getCorporateSustainability(period.from, period.to),
-    staleTime: adminPollingTiers.slow,
-  });
+  // const sustainability = useQuery({
+  //   queryKey: adminQueryKeys.corporateAdmin.sustainabilityRange(period),
+  //   queryFn: () => getCorporateSustainability(period.from, period.to),
+  //   staleTime: adminPollingTiers.slow,
+  // });
   const anomalies = useQuery({
     queryKey: adminQueryKeys.corporateAdmin.anomalies('open'),
     queryFn: () => getCorporateAnomalies('open'),
@@ -57,7 +57,7 @@ export default function CorporateAdminFinancePage() {
   const data = billing.data;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader
         title="Finance & reconciliation"
         subtitle="Issued invoices, digital logbooks, payment evidence, clearing status, and the company balance in Malawi kwacha."
@@ -121,11 +121,11 @@ export default function CorporateAdminFinancePage() {
         </DataCard>
       </div>
 
-      <DataCard>
+      {/* <DataCard>
         <div><h2 className="text-sm font-semibold text-foreground">Sustainability estimate</h2><p className="mt-1 text-xs text-muted-foreground">Reporting follows the same shared date period.</p></div>
         <MetricsGrid><MetricCard label="Completed rides" value={(sustainability.data?.completedRides ?? 0).toLocaleString()} /><MetricCard label="Distance" value={`${(sustainability.data?.distanceKm ?? 0).toFixed(1)} km`} /><MetricCard label="Estimated emissions" value={`${(sustainability.data?.estimatedKgCo2 ?? 0).toFixed(1)} kg CO₂`} /><MetricCard label="Estimated avoided" value={`${(sustainability.data?.estimatedAvoidedKgCo2 ?? 0).toFixed(1)} kg CO₂`} /></MetricsGrid>
         <p className="text-xs text-muted-foreground">{sustainability.data?.methodology}</p>
-      </DataCard>
+      </DataCard> */}
 
       <DataCard>
         <div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold text-foreground">Anomaly review</h2><p className="mt-1 text-xs text-muted-foreground">Signals need a human decision and are not automatic fraud findings.</p></div><StatusPill tone="warning">{anomalies.data?.length ?? 0} open</StatusPill></div>
