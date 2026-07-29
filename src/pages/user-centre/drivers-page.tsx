@@ -24,6 +24,9 @@ import {
   PageHeader,
   ProfilePicturePortal,
   RowActionsMenu,
+  DataCard,
+  // MetricsGrid,
+  MetricCard,
   ScrollableTabNav,
   SelectorMenu,
   StandardHeadCell,
@@ -336,7 +339,7 @@ export default function DriversPage() {
         <MetricCard icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />} label="Flagged Accounts" value={flaggedAccountsCount} note="KYC + expiring license risks" />
       </div>
 
-      <div className="space-y-3 rounded-lg border border-border bg-white dark:bg-slate-950 p-3 shadow-sm">
+      <DataCard>
         <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
           <ScrollableTabNav
             className="flex-1"
@@ -350,7 +353,7 @@ export default function DriversPage() {
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_180px_180px_180px]">
+        <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_135px_135px_135px_240px_180px]">
           <form onSubmit={onSearch} className="relative">
             <InputControl
               type="text"
@@ -766,7 +769,7 @@ export default function DriversPage() {
             ) : null}
           </>
         )}
-      </div>
+      </DataCard>
       <ProfilePicturePortal
         imageUrl={profilePicture?.url ?? null}
         alt={profilePicture?.name ?? 'Driver'}
@@ -835,18 +838,18 @@ export default function DriversPage() {
   );
 }
 
-function MetricCard({ label, value, note }: { icon: React.ReactNode; label: string; value: number; note: string }) {
-  return (
-    <div className="rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
-      <div className="mb-2 flex items-center gap-2 text-muted-foreground">
-        {/* {icon} */}
-        <span className="text-xs font-medium uppercase tracking-wider">{label}</span>
-      </div>
-      <p className="text-lg font-semibold text-foreground">{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{note}</p>
-    </div>
-  );
-}
+// function MetricCard({ label, value, note }: { icon: React.ReactNode; label: string; value: number; note: string }) {
+//   return (
+//     <div className="rounded-lg border border-border bg-white dark:bg-slate-950 p-4 shadow-sm">
+//       <div className="mb-2 flex items-center gap-2 text-muted-foreground">
+//         {/* {icon} */}
+//         <span className="text-xs font-medium uppercase tracking-wider">{label}</span>
+//       </div>
+//       <p className="text-lg font-semibold text-foreground">{value}</p>
+//       <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+//     </div>
+//   );
+// }
 
 function titleCase(value: string) {
   return value

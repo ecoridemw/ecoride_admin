@@ -124,9 +124,10 @@ function DashboardPulseCard({
 }) {
   return (
     <div className="flex min-h-[70px] flex-col justify-between rounded-lg border border-border bg-white p-4 shadow-sm dark:bg-slate-950">
-      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className="mt-2 text-2xl font-semibold leading-tight text-foreground">{value}</div>
-      <div className="mt-2 text-xs text-muted-foreground">{note}</div>
+      <div className="mt-0 text-xl font-semibold leading-tight text-foreground">{value}</div>
+      <span className="text-xs font-semibold">{label}</span>
+      {/* <div className="mt-2 text-xl font-semibold leading-tight text-foreground">{value}</div> */}
+      <div className="mt-0 text-xs text-muted-foreground">{note}</div>
     </div>
   );
 }
@@ -427,7 +428,7 @@ export default function DashboardPage() {
 
       {/* Operational Health */}
       {/* <div className="mb-4">
-        <h2 className="text-sm font-semibold text-gray-900 tracking-wide mb-2">Operational Health</h2>
+        <h2 className="text-xs font-semibold text-gray-900 tracking-wide mb-2">Operational Health</h2>
       </div> */}
 
       {/* Overview KPIs */}
@@ -435,8 +436,8 @@ export default function DashboardPage() {
         {/* Rides Today */}
         <div className="flex flex-col justify-between bg-white border border-border rounded-xl p-4 shadow-sm">
           <div>
-            <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2">Rides Today</h3>
-            <div className="inline-flex items-center border border-border bg-gray-50 rounded-[16px] p-1 mb-2">
+            <h3 className="text-xs font-semibold text-foreground mb-1">Rides Today</h3>
+            <div className="inline-flex items-center border border-border bg-gray-50 rounded-[16px] p-1 mb-1">
               {dayOptions.map((d) => (
                 <button
                   key={`rides_${d}`}
@@ -452,7 +453,7 @@ export default function DashboardPage() {
                 </button>
               ))}
             </div>
-            <div className="text-xs text-gray-400">Trend window: last {ridesSummaryDays} days</div>
+            <div className="text-xs text-muted-foreground">Trend window: last {ridesSummaryDays} days</div>
           </div>
               
           <div className="mt-2 flex items-end justify-between gap-2">
@@ -475,8 +476,8 @@ export default function DashboardPage() {
         {/* Earnings Today */}
         <div className="flex flex-col justify-between bg-white border border-border rounded-xl p-4 shadow-sm">
           <div>
-            <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2">Earnings Today</h3>
-            <div className="inline-flex items-center border border-border bg-gray-50 rounded-[16px] p-1 mb-2">
+            <h3 className="text-xs font-semibold text-foreground mb-1">Earnings Today</h3>
+            <div className="inline-flex items-center border border-border bg-gray-50 rounded-[16px] p-1 mb-1">
               {dayOptions.map((d) => (
                 <button
                   key={`earnings_${d}`}
@@ -492,7 +493,7 @@ export default function DashboardPage() {
                 </button>
               ))}
             </div>
-            <div className="text-xs text-gray-400">Trend window: last {earningsSummaryDays} days</div>
+            <div className="text-xs text-muted-foreground">Trend window: last {earningsSummaryDays} days</div>
           </div>
 
           <div className="mt-2 flex items-end justify-between gap-2">
@@ -517,7 +518,7 @@ export default function DashboardPage() {
         {/* Driver Approvals Pie Chart */}
         <div className="flex-row space-y-2 items-center justify-between bg-white border border-border rounded-xl p-4 shadow-sm">
           <div className="flex flex-col justify-center">
-            <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2">Drivers Approved</h3>
+            <h3 className="text-xs font-semibold text-foreground mb-1">Drivers Approved</h3>
             {/* <div className="text-[11px] text-gray-400 mb-2">Approval rate breakdown</div> */}
             
             <div className="mt-0 space-y-1">
@@ -564,7 +565,7 @@ export default function DashboardPage() {
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-              <div className="text-sm font-bold text-gray-900">{approvedPct}%</div>
+              <div className="text-xs font-bold text-gray-900">{approvedPct}%</div>
             </div>
           </div>
         </div>
@@ -572,7 +573,7 @@ export default function DashboardPage() {
         {/* Registration Fees Pie Chart */}
         <div className="flex-row space-y-2 items-center justify-between bg-white border border-border rounded-xl p-4 shadow-sm">
           <div className="flex flex-col justify-center">
-            <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2">Registrations Paid</h3>
+            <h3 className="text-xs font-semibold text-foreground mb-1">Registrations Paid</h3>
             {/* <div className="text-[11px] text-gray-400 mb-2">Fee payment rate</div> */}
             
             <div className="mt-0 space-y-1">
@@ -619,7 +620,7 @@ export default function DashboardPage() {
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-              <div className="text-sm font-bold text-gray-900">{paidPct}%</div>
+              <div className="text-xs font-bold text-gray-900">{paidPct}%</div>
             </div>
           </div>
         </div>
@@ -829,7 +830,7 @@ export default function DashboardPage() {
 
           <DashboardPulseCard
             label="Average Wait Time (ETA)"
-            value={pulse?.averageWaitTimeMinutesToday === null || pulse?.averageWaitTimeMinutesToday === undefined ? '—' : `${pulse.averageWaitTimeMinutesToday.toFixed(0)}m`}
+            value={pulse?.averageWaitTimeMinutesToday === null || pulse?.averageWaitTimeMinutesToday === undefined ? '—' : `${pulse.averageWaitTimeMinutesToday.toFixed(0)} mins`}
             note={pulse ? `Online drivers: ${pulse.onlineDrivers}` : '—'}
           />
 
@@ -841,7 +842,7 @@ export default function DashboardPage() {
 
           <DashboardPulseCard
             label="Total Hours Logged (Today)"
-            value={pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}
+            value={pulse ? `${pulse.onTripHoursToday.toFixed(1)} hrs` : '—'}
             note={`Online: ${pulse?.onlineHoursToday === null || pulse?.onlineHoursToday === undefined ? '—' : `${pulse.onlineHoursToday.toFixed(1)}h`} · On Trip: ${pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}`}
           />
         </div>
@@ -1082,19 +1083,19 @@ export default function DashboardPage() {
             {/* <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border border-border bg-white dark:bg-slate-950 px-3 py-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Total Rides</p>
-                <p className="mt-1 text-sm font-semibold text-gray-900">{liveRides?.totalCount ?? liveActivityRows.length}</p>
+                <p className="mt-1 text-xs font-semibold text-gray-900">{liveRides?.totalCount ?? liveActivityRows.length}</p>
               </div>
               <div className="rounded-lg border border-border bg-white px-3 py-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Total Spend</p>
-                <p className="mt-1 text-sm font-semibold text-gray-900">{formatMK(liveActivityTotalFare)}</p>
+                <p className="mt-1 text-xs font-semibold text-gray-900">{formatMK(liveActivityTotalFare)}</p>
               </div>
               <div className="rounded-lg border border-border bg-white px-3 py-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Showing</p>
-                <p className="mt-1 text-sm font-semibold text-gray-900">{topTwentyRows.length} rides</p>
+                <p className="mt-1 text-xs font-semibold text-gray-900">{topTwentyRows.length} rides</p>
               </div>
               <div className="rounded-lg border border-border bg-white px-3 py-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Page</p>
-                <p className="mt-1 text-sm font-semibold text-gray-900">
+                <p className="mt-1 text-xs font-semibold text-gray-900">
                   {`1 / ${Math.max(1, Math.ceil((liveRides?.totalCount ?? topTwentyRows.length) / DASHBOARD_LIVE_ACTIVITY_LIMIT))}`}
                 </p>
               </div>
@@ -1157,27 +1158,27 @@ export default function DashboardPage() {
                               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                                 <div>
                                   <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Pickup</p>
-                                  <p className="mt-1 text-sm text-gray-900">{r.pickupLabel || '—'}</p>
+                                  <p className="mt-1 text-xs text-gray-900">{r.pickupLabel || '—'}</p>
                                 </div>
                                 <div>
                                   <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Destination</p>
-                                  <p className="mt-1 text-sm text-gray-900">{r.destinationLabel || '—'}</p>
+                                  <p className="mt-1 text-xs text-gray-900">{r.destinationLabel || '—'}</p>
                                 </div>
                                 <div>
                                   <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Distance</p>
-                                  <p className="mt-1 text-sm text-gray-900">{formatDistance(r.distanceMeters)}</p>
+                                  <p className="mt-1 text-xs text-gray-900">{formatDistance(r.distanceMeters)}</p>
                                 </div>
                                 <div>
                                   <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Fare</p>
-                                  <p className="mt-1 text-sm text-gray-900">{r.fare == null ? '—' : formatMK(r.fare)}</p>
+                                  <p className="mt-1 text-xs text-gray-900">{r.fare == null ? '—' : formatMK(r.fare)}</p>
                                 </div>
                                 <div>
                                   <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">ETA</p>
-                                  <p className="mt-1 text-sm text-gray-900">{r.etaMinutes == null ? '—' : `${r.etaMinutes} min`}</p>
+                                  <p className="mt-1 text-xs text-gray-900">{r.etaMinutes == null ? '—' : `${r.etaMinutes} min`}</p>
                                 </div>
                                 <div>
                                   <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Driver</p>
-                                  <p className="mt-1 text-sm text-gray-900">{r.driverName || 'Unassigned'}</p>
+                                  <p className="mt-1 text-xs text-gray-900">{r.driverName || 'Unassigned'}</p>
                                 </div>
                               </div>
                             </td>

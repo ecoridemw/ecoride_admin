@@ -17,6 +17,7 @@ import {
   MetricsGrid,
   PageHeader,
   RowActionsMenu,
+  RiderDetailsDialog,
   SelectorMenu,
   StandardHeadCell,
   StandardTable,
@@ -132,7 +133,7 @@ function DetailItem({ label, value, mono = false }: { label: string; value: Reac
   return (
     <div className="min-w-0">
       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
-      <div className={`mt-1 break-words text-sm text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}>{value || '—'}</div>
+      <div className={`mt-1 break-words text-xs text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}>{value || '—'}</div>
     </div>
   );
 }
@@ -176,12 +177,14 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
               href={ride.routeSnapshotUrl}
               target="_blank"
               rel="noreferrer"
+              referrerPolicy="no-referrer"
               className="block max-w-sm overflow-hidden rounded-md border border-border bg-muted"
               aria-label="Open route snapshot"
             >
               <img
                 src={ride.routeSnapshotUrl}
                 alt="Ride route snapshot"
+                referrerPolicy="no-referrer"
                 className="aspect-square w-full object-cover"
                 loading="lazy"
               />
@@ -250,6 +253,7 @@ export default function RidesActivityPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [dateRange, setDateRange] = useState(getInitialDateRange);
   const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
+  const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
   const [ridePendingDeletion, setRidePendingDeletion] = useState<AdminLiveRide | null>(null);
   const [deletionNotice, setDeletionNotice] = useState('');
   const statusMenu = useDropdownMenu();
@@ -310,7 +314,7 @@ export default function RidesActivityPage() {
       />
 
       {deletionNotice ? (
-        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800" role="status">
           {deletionNotice}
         </div>
       ) : null}
@@ -402,11 +406,11 @@ export default function RidesActivityPage() {
         </DataCardHeader>
 
         {query.isLoading ? (
-          <div className="p-6 text-sm text-muted-foreground">Loading rides activity...</div>
+          <div className="p-6 text-xs text-muted-foreground">Loading rides activity...</div>
         ) : query.isError ? (
-          <div className="p-6 text-sm text-red-600">Failed to load rides activity.</div>
+          <div className="p-6 text-xs text-red-600">Failed to load rides activity.</div>
         ) : displayedRides.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-10 text-center text-sm text-muted-foreground">No ride activity found for this filter set.</div>
+          <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">No ride activity found for this filter set.</div>
         ) : (
           <TableSurface>
             <StandardTable>
@@ -417,10 +421,11 @@ export default function RidesActivityPage() {
                   <StandardHeadCell className="w-[160px]">Status</StandardHeadCell>
                   <StandardHeadCell className="w-[160px]">Ordered At</StandardHeadCell>
                   <StandardHeadCell className="w-[160px]">Accepted At</StandardHeadCell>
-                  <StandardHeadCell className="w-[130px]">Ride Type</StandardHeadCell>
+                  <StandardHeadCell className="w-[120px]">Ride Type</StandardHeadCell>
                   <StandardHeadCell className="w-[120px]">Fare</StandardHeadCell>
+                  <StandardHeadCell className="w-[100px]">Distance</StandardHeadCell>
                   <StandardHeadCell className="w-[90px]">ETA</StandardHeadCell>
-                  <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
+                  <StandardHeadCell className="sticky-actions-head w-[90px] text-right">Actions</StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
@@ -430,23 +435,26 @@ export default function RidesActivityPage() {
                   return (
                     <Fragment key={ride.id}>
                       <tr
-                        className="cursor-pointer hover:bg-muted/40"
+                        className="cursor-pointer hover:bg-muted/40 text-xs"
                         onClick={() => setExpandedRideId((current) => (current === ride.id ? null : ride.id))}
                       >
                         <td className="px-4 py-2 text-foreground">
-                          <Link
-                            to={`/riders?riderId=${encodeURIComponent(ride.riderId)}`}
-                            className="font-medium text-foreground transition-colors hover:text-primary"
-                            onClick={(event) => event.stopPropagation()}
+                          <button
+                            type="button"
+                            className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setSelectedRiderId(ride.riderId);
+                            }}
                           >
-                            {ride.riderName}
-                          </Link>
+                            {ride.riderName || 'Unknown rider'}
+                          </button>
                         </td>
                         <td className="px-4 py-2 text-muted-foreground">
                           {ride.driverId && ride.driverName ? (
                             <Link
                               to={`/drivers/${ride.driverId}`}
-                              className="font-medium text-foreground transition-colors hover:text-primary"
+                              className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                               onClick={(event) => event.stopPropagation()}
                             >
                               {ride.driverName}
@@ -460,6 +468,7 @@ export default function RidesActivityPage() {
                         <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(ride.acceptedAt)}</td>
                         <td className="px-4 py-2 text-muted-foreground">{formatRideType(ride.rideType)}</td>
                         <td className="px-4 py-2 font-semibold text-foreground">{ride.fare == null ? '—' : formatMK(ride.fare)}</td>
+                        <td className="px-4 py-2 text-foreground">{ride.actualDistanceMeters == null ? formatDistance(ride.estimatedDistanceMeters) : formatDistance(ride.actualDistanceMeters)}</td>
                         <td className="px-4 py-2 text-muted-foreground">{ride.etaMinutes == null ? '—' : `${ride.etaMinutes}m`}</td>
                         <td className="sticky-actions-cell px-4 py-2 text-right">
                           <RowActionsMenu
@@ -538,6 +547,9 @@ export default function RidesActivityPage() {
             void queryClient.invalidateQueries({ queryKey: ['adminLiveRides'] });
           }}
         />
+      ) : null}
+      {selectedRiderId ? (
+        <RiderDetailsDialog riderId={selectedRiderId} onClose={() => setSelectedRiderId(null)} />
       ) : null}
     </div>
   );

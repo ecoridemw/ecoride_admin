@@ -34,10 +34,11 @@ export function DateInputField({
 }: DateInputFieldProps) {
   return (
     <label htmlFor={id} className={joinClasses('block min-w-0', containerClassName)}>
-      <span className={joinClasses('mb-1 block text-xs font-medium text-gray-700', labelClassName)}>{label}</span>
+      <span className={joinClasses('mb-1 block text-xs text-foreground', labelClassName)}>{label}</span>
       <InputControl
         {...inputProps}
         id={id}
+        lang="en-GB"
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}

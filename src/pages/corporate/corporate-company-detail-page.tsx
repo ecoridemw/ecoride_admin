@@ -128,7 +128,7 @@ export default function CorporateCompanyDetailPage() {
   if (!companyId) return <p className="text-sm text-red-700">Company id is missing.</p>;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-0">
       <PageHeader title={company?.companyName ?? 'Corporate account'} subtitle={`${company?.companyCode ?? ''} · Billing, policy, driver allocation, invoices, logbooks, and payment reconciliation.`} right={<Link to="/corporate" className="btn-secondary">Back to companies</Link>} />
 
       {operationError ? <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{operationError.message || 'The corporate operation could not be completed.'}</p> : null}

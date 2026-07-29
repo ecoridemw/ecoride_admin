@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createMarketingShowcase,
   deactivateMarketingShowcase,
+  deleteMarketingShowcase,
   getCompanies,
   getMarketingColorOptions,
   getMarketingShowcases,
@@ -32,6 +33,14 @@ import {
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type { MarketingShowcaseCard, SaveMarketingShowcaseRequest } from '../../types';
 import { formatDate } from '../../utils/formatters';
+import {
+  formatMarketingImageBytes,
+  prepareMarketingImageSource,
+  type MarketingImageSource,
+  type ProcessedMarketingImage,
+} from '../../utils/marketing-showcase-image';
+import { MarketingShowcaseImageCropDialog } from '../../components/marketing-showcase-image-crop-dialog';
+import { MarketingShowcaseDeleteDialog } from '../../components/marketing-showcase-delete-dialog';
 import { EcorideAddIcon, EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
 
 const inputClass =
@@ -278,6 +287,10 @@ export default function MarketingShowcasesPage() {
   const [editing, setEditing] = useState<MarketingShowcaseCard | 'new' | null>(null);
   const [form, setForm] = useState<SaveMarketingShowcaseRequest>(defaults);
   const [image, setImage] = useState<File | null>(null);
+  const [imageDetails, setImageDetails] = useState<ProcessedMarketingImage | null>(null);
+  const [cropSource, setCropSource] = useState<MarketingImageSource | null>(null);
+  const [deleting, setDeleting] = useState<MarketingShowcaseCard | null>(null);
+  const [deleteError, setDeleteError] = useState('');
   const [removeImage, setRemoveImage] = useState(false);
   const [error, setError] = useState('');
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -292,6 +305,12 @@ export default function MarketingShowcasesPage() {
       if (image && previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [image, previewUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (cropSource) URL.revokeObjectURL(cropSource.objectUrl);
+    };
+  }, [cropSource]);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['marketingShowcases'] });
@@ -321,6 +340,8 @@ export default function MarketingShowcasesPage() {
       refresh();
       setEditing(null);
       setImage(null);
+      setImageDetails(null);
+      setCropSource(null);
       setRemoveImage(false);
       if (imageInputRef.current) imageInputRef.current.value = '';
       setError('');
@@ -329,11 +350,29 @@ export default function MarketingShowcasesPage() {
   });
 
   const deactivate = useMutation({ mutationFn: deactivateMarketingShowcase, onSuccess: refresh });
+  const permanentlyDelete = useMutation({
+    mutationFn: deleteMarketingShowcase,
+    onSuccess: () => {
+      refresh();
+      setDeleting(null);
+      setDeleteError('');
+    },
+    onError: (reason) => {
+      setDeleteError(reason instanceof Error ? reason.message : 'Unable to delete this showcase.');
+    },
+  });
+
+  const confirmDelete = (card: MarketingShowcaseCard) => {
+    setDeleting(card);
+    setDeleteError('');
+  };
 
   const openModal = (card?: MarketingShowcaseCard) => {
     setEditing(card ?? 'new');
     setForm(card ? toRequest(card) : defaults);
     setImage(null);
+    setImageDetails(null);
+    setCropSource(null);
     setRemoveImage(false);
     if (imageInputRef.current) imageInputRef.current.value = '';
     setError('');
@@ -342,9 +381,34 @@ export default function MarketingShowcasesPage() {
   const closeModal = () => {
     setEditing(null);
     setImage(null);
+    setImageDetails(null);
+    setCropSource(null);
     setRemoveImage(false);
     if (imageInputRef.current) imageInputRef.current.value = '';
     setError('');
+  };
+
+  const beginImageCrop = async (file: File) => {
+    setError('');
+    try {
+      setCropSource(await prepareMarketingImageSource(file));
+    } catch (selectionError) {
+      setError(selectionError instanceof Error ? selectionError.message : 'Unable to read the selected image.');
+    }
+  };
+
+  const acceptCroppedImage = (processedImage: ProcessedMarketingImage) => {
+    setImage(processedImage.file);
+    setImageDetails(processedImage);
+    setCropSource(null);
+    setRemoveImage(false);
+    setError('');
+  };
+
+  const clearSelectedImage = () => {
+    setImage(null);
+    setImageDetails(null);
+    if (imageInputRef.current) imageInputRef.current.value = '';
   };
 
   const filtered = useMemo(() => {
@@ -584,6 +648,7 @@ export default function MarketingShowcasesPage() {
                               card.isActive
                                 ? { label: 'Deactivate', tone: 'danger', onSelect: () => deactivate.mutate(card.id) }
                                 : { label: 'Activate / Edit', onSelect: () => openModal(card) },
+                              { label: 'Delete permanently', tone: 'danger', onSelect: () => confirmDelete(card) },
                             ]}
                           />
                         </div>
@@ -665,6 +730,7 @@ export default function MarketingShowcasesPage() {
                                 card.isActive
                                   ? { label: 'Deactivate', tone: 'danger', onSelect: () => deactivate.mutate(card.id) }
                                   : { label: 'Activate / Edit', onSelect: () => openModal(card) },
+                                { label: 'Delete permanently', tone: 'danger', onSelect: () => confirmDelete(card) },
                               ]}
                             />
                           </td>
@@ -1064,28 +1130,43 @@ export default function MarketingShowcasesPage() {
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
                           onChange={(event) => {
-                            setImage(event.target.files?.[0] ?? null);
-                            setRemoveImage(false);
+                            const selectedFile = event.target.files?.[0];
+                            event.target.value = '';
+                            if (selectedFile) void beginImageCrop(selectedFile);
                           }}
                         />
                         <span className="block text-[11px] font-normal text-muted-foreground mt-1">
-                          Recommended 1600×800 px · minimum 1200×600 · JPEG, PNG, or WebP · 5 MB max.
+                          Select an image to crop to 2:1 ratio (1200×600 px recommended).
                         </span>
                       </label>
 
-                      {image ? (
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 p-3">
-                          <span className="min-w-0 truncate text-xs text-foreground">Selected: {image.name}</span>
-                          <button
-                            type="button"
-                            className="btn-secondary"
-                            onClick={() => {
-                              setImage(null);
-                              if (imageInputRef.current) imageInputRef.current.value = '';
-                            }}
-                          >
-                            Clear selected image
-                          </button>
+                      {image && imageDetails ? (
+                        <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <span className="min-w-0">
+                              <span className="block truncate text-xs font-semibold text-foreground">{image.name}</span>
+                              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                                {imageDetails.width}×{imageDetails.height} px · {formatMarketingImageBytes(image.size)} · WebP
+                              </span>
+                            </span>
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                onClick={() => imageInputRef.current?.click()}
+                              >
+                                Choose another
+                              </button>
+                              <button type="button" className="btn-secondary" onClick={clearSelectedImage}>
+                                Clear selected image
+                              </button>
+                            </div>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground">
+                            {imageDetails.compressed
+                              ? `Initial crop was ${formatMarketingImageBytes(imageDetails.initialExportBytes)}; compressed below the 5 MB limit.`
+                              : 'Initial crop was below 5 MB; no additional compression was applied.'}
+                          </p>
                         </div>
                       ) : null}
 
@@ -1119,7 +1200,7 @@ export default function MarketingShowcasesPage() {
                     )}
 
                     {/* Submit Actions */}
-                    <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
+                    <div className="flex items-center justify-end gap-3">
                       <button type="button" className="btn-secondary text-sm" onClick={closeModal}>
                         Cancel
                       </button>
@@ -1178,6 +1259,25 @@ export default function MarketingShowcasesPage() {
           </div>,
           document.body,
         )}
+      {cropSource ? (
+        <MarketingShowcaseImageCropDialog
+          source={cropSource}
+          onCancel={() => setCropSource(null)}
+          onConfirm={acceptCroppedImage}
+        />
+      ) : null}
+      {deleting ? (
+        <MarketingShowcaseDeleteDialog
+          card={deleting}
+          isDeleting={permanentlyDelete.isPending}
+          error={deleteError}
+          onCancel={() => {
+            setDeleting(null);
+            setDeleteError('');
+          }}
+          onConfirm={() => permanentlyDelete.mutate(deleting.id)}
+        />
+      ) : null}
     </div>
   );
 }

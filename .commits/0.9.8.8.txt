@@ -10,52 +10,69 @@ MAJOR CHANGES
 ## Diff Baseline
 - Previous documented version and release tag: `0.9.8.7` at commit `231ed41`.
 - Release scope commands: `git diff 0.9.8.7 -- . ':(exclude).commits/**'` and `git status --short`.
-- Effective scope: 11 modified runtime files with 530 insertions and 260 deletions; no untracked runtime files.
+- Effective scope: 13 modified runtime files with 560 insertions and 285 deletions; no untracked runtime files.
 - Version progression: `0.9.8.7` -> `0.9.8.8`.
 - `package.json` remains `0.9.7`; `0.9.8.8` is currently a release-note/deployment identifier.
+
+## Driver Disbursement Portal Modal Widening & MetricCard Standardization
+- Expanded the Driver Ledger Detail portal overlay container in `src/pages/finances/finances-page.tsx` from `max-w-3xl` (768px) to `max-w-6xl` (1152px) with Backdrop blur (`fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm`).
+- Converted all raw stat divs in the summary grid to standard `<MetricCard />` components for Total Rides, Gross Fare, Actual Fare, Net Entitled, Mature Available, Payout Reserved, and Lifetime Disbursed.
+- Converted the Ride Transactions table headers to `<StandardTableHead>` and `<StandardHeadCell>` with explicit column widths, preventing 9-column data truncation and vertical letter wrapping.
 
 ## Browser Autofill & Font Size Normalization Across All Text Fields
 - Updated `src/index.css` with comprehensive `-webkit-autofill` rules across all input, textarea, and select elements (`.input`, `.input-corporate`, `.input-promotion`, `.input-login`, `.input-field`, `.input-with-icon`, `.input-with-icons`).
 - Forced `-webkit-text-fill-color`, background box-shadows, line-height (`1.25rem`), font family (`Inter`), and uniform font size (`0.875rem` / 14px) for autofilled content in light and dark modes.
-- Prevents browser auto-fill algorithms from applying mismatched font sizes or unstyled yellow/blue background overlays.
 
 ## Trailing Clear ('X') Button in Form Controls
 - Enhanced `TextInputField`, `NumberInputField`, and low-level `InputControl` in `src/components/form-controls.tsx`.
 - Whenever a text or numeric field contains a value and is interactive (not disabled/readOnly), a trailing `✕` icon button is rendered inside the field container.
-- Clicking the clear button clears the field value (`onChange('')` or `onChange(undefined)`) with single-tap action.
 
 ## Identity Field Unlock Controls in Grant Admin
 - Enhanced `GrantAdminPage` in `src/pages/user-centre/grant-admin-page.tsx`.
 - Added manual unlock state (`isUnlockedManually`) and interactive unlock toggle controls (`🔓 Unlock & Edit` / `🔓 Unlock Fields to Edit`) on locked/prefilled identity fields (First Name, Last Name, Phone).
-- Allows super admins to override auto-detected consumer profile values when granting admin permissions.
 
 ## Google Maps Platform Limits & Policy System Config Tab
 - Added `'maps_limits'` tab to `TabType` and `"Maps Limits + Policy"` selector option in `src/pages/settings/system-configs-page.tsx`.
 - Integrated `<GoogleMapsLimitsSettings />` component to render GCP Project ID, Service Usage Credential status, Maps API Key validation, and active quota metrics.
-- Included Environment Variables requirement card specifying `GOOGLE_CLOUD_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `GOOGLE_CLOUD_SA_KEY_JSON`, and `GOOGLE_MAPS_API_KEY` for background API fetching without manual GCP console logins.
 
 ## Driver App Version Policy Persistence Correction
 - Updated `getDriverAppVersionPolicy()` and `updateDriverAppVersionPolicy()` in `src/api.ts` to consume dedicated API endpoints `GET /api/admin/system-configurations/driver-app-version-policy` and `PUT /api/admin/system-configurations/driver-app-version-policy`.
-- Resolved persistence failure where setting a custom minimum version (e.g. `1.0.0.0`) reverted to current version reference (`1.0.25.77`) on page reload.
+
+## Marketing Showcase Image Crop & Multipart Upload Alignment
+- Added explicit `{ headers: { 'Content-Type': 'multipart/form-data' } }` to `uploadMarketingShowcaseImage` in `src/api.ts`, overriding global Axios `application/json` default headers and allowing the browser to attach the multipart boundary required by ASP.NET Core `[FromForm] IFormFile image` binding.
+- Updated minimum selection dimension thresholds (`MARKETING_SHOWCASE_MIN_WIDTH = 200`, `MARKETING_SHOWCASE_MIN_HEIGHT = 100`) in `src/utils/marketing-showcase-image.ts`, enabling immediate display of the 2:1 aspect ratio cropping modal upon artwork selection.
+- Enforced minimum export dimensions (`MARKETING_SHOWCASE_EXPORT_MIN_WIDTH = 1200`) in `renderCrop` and `exportMarketingShowcaseCrop`, ensuring exported WebP artwork scales up to at least 1200×600 px (up to 1600×800 px target) with HTML5 canvas smoothing to pass server-side image resolution validation.
 
 ## Corporate Billing Base Fare Edit & Optional Rate Clearing
 - Added **Base fare (MWK)** (`baseFare` / `billingBaseFare`) input control to `CorporateBillingSettings` in `src/components/corporate-billing-settings.tsx`.
 - Added **Clear custom rates** action allowing administrators to clear company-specific fare overrides, falling back to standard Ecoride Luxury rates.
 
+## Sticky Corporate Page Video Footer & Universal Web Video Modal
+- Created `<CorporatePageFooter />` (`src/components/corporate-page-footer.tsx`) with sticky viewport positioning (`sticky bottom-0 z-30 bg-card/95 backdrop-blur-md rounded-t-xl shadow-lg`) rendered across all Corporate Portal routes (`/corporate-admin/*`).
+- Created `<YouTubeVideoModal />` (`src/components/youtube-video-modal.tsx`) React Portal overlay (`z-[250]`) with `resolveVideoSource(url)` supporting YouTube, Vimeo, Loom, direct HTML5 video files (`.mp4`, `.webm`, `.mov`, R2/S3 blobs), and generic web embeds.
+- Connected route-specific video resolution to Vite environment variables (`VITE_CORPORATE_VIDEO_DASHBOARD`, `VITE_CORPORATE_VIDEO_EMPLOYEES`, `VITE_CORPORATE_VIDEO_RIDES`, `VITE_CORPORATE_VIDEO_CONTROLS`, `VITE_CORPORATE_VIDEO_FINANCE`, `VITE_CORPORATE_VIDEO_DEPARTMENT_SPENDING`, `VITE_CORPORATE_VIDEO_WORKFORCE`, `VITE_CORPORATE_VIDEO_DRIVERS`, `VITE_CORPORATE_VIDEO_COMPANY_DETAIL`, `VITE_CORPORATE_VIDEO_DEFAULT`).
+- Added "Video Not Yet Available" empty state when a page's video tutorial environment variable is unconfigured or empty.
+- Documented all video environment variables in `.env.example`.
+
 Code Files Touched
 ==================
 
 ### Runtime contracts and UI
+- `src/pages/finances/finances-page.tsx`: widened Driver Ledger Detail portal to `max-w-6xl`, converted summary grid to `MetricCard`, applied `StandardTable` headers, and preserved `toTitleCase`.
+- `src/components/data-page-primitives.tsx`: updated `MetricCard` primitive to accept `className` and render `icon` cleanly.
 - `src/index.css`: comprehensive browser `-webkit-autofill` typography and surface color normalization rules.
 - `src/components/form-controls.tsx`: added trailing clear (`✕`) button and unlock action support to `TextInputField`, `NumberInputField`, and `InputControl`.
 - `src/pages/user-centre/grant-admin-page.tsx`: added `TextInputField`, unlock toggle button (`🔓 Unlock & Edit`), and field clear handling.
 - `src/pages/settings/system-configs-page.tsx`: added 'maps_limits' tab and rendered `<GoogleMapsLimitsSettings />`.
 - `src/components/corporate-billing-settings.tsx`: added Base Fare input field, clear custom rates action, and optional rate controls.
-- `src/api.ts`: added `getGoogleMapsPlatformLimits()`, updated `getDriverAppVersionPolicy()`, and removed obsolete preferred-driver mutations.
+- `src/components/youtube-video-modal.tsx`: React Portal modal supporting YouTube, Vimeo, Loom, direct HTML5 video (`.mp4`, `.webm`), generic web links, and "Video Not Yet Available" empty state.
+- `src/components/corporate-page-footer.tsx`: sticky corporate video tutorial footer banner (`sticky bottom-0 z-30`) mapped to route video env variables.
+- `src/components/layout.tsx`: rendered `<CorporatePageFooter />` inside main scroll container for corporate portal pages.
+- `.env.example`: added example `VITE_CORPORATE_VIDEO_*` environment variable entries for all corporate pages.
+- `src/utils/marketing-showcase-image.ts`: updated minimum dimensions (`200×100 px`) and enforced minimum export dimensions (`1200×600 px`).
+- `src/api.ts`: added `getGoogleMapsPlatformLimits()`, updated `getDriverAppVersionPolicy()`, added `multipart/form-data` header to `uploadMarketingShowcaseImage`, and removed obsolete preferred-driver mutations.
 - `src/types.ts`: added `GoogleMapsQuotaLimit`, `GoogleMapsPlatformLimitsResponse`, and `baseFare` fields in `CorporatePolicy`.
 - `src/utils/admin-query.ts`: added `mapsLimits` query key under `adminQueryKeys.configs`.
-- `src/pages/corporate/corporate-admin-finance-page.tsx`: surfaced ledger load failures and unapplied credit.
-- `src/pages/corporate/corporate-company-detail-page.tsx`: surfaced operation failures and company unapplied credit.
 
 Compatibility and Deployment Notes
 ==================================

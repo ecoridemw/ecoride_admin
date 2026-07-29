@@ -430,52 +430,54 @@ input[type='datetime-local'] {
    ============================================ */
 
 .btn-primary {
-  @apply text-white px-3 h-8 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap text-white px-3 h-9 font-medium leading-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   background: var(--brand);
   border-radius: var(--admin-radius);
   box-shadow: 0 18px 40px -28px rgba(220, 38, 38, 0.7);
 }
 
-.btn-primary:hover { background: var(--brand-hover); }
+.btn-primary:hover {
+  background: var(--brand-hover);
+}
 
 .btn-tertiary {
-  @apply border-2 border-gray-300 text-gray-700 bg-gray-100 text-gray-800 px-3 h-9 font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-gray-300 bg-gray-100 text-gray-800 px-3 h-9 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-secondary {
-  @apply border-2 border-gray-300 text-gray-700 bg-gray-100 text-gray-800 px-3 h-8 font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-gray-300 bg-gray-100 text-gray-800 px-3 h-9 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-danger {
-  @apply border-2 border-[#FF0000] text-[#FF0000] bg-[#FF0000] text-white px-3 h-8 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-[#FF0000] bg-[#FF0000] text-white px-3 h-9 font-medium leading-none hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
   box-shadow: 0 18px 40px -28px rgba(220, 38, 38, 0.7);
 }
 
 .btn-outline {
-  @apply border-2 border-gray-300 text-gray-700 px-3 h-8 font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:hover:bg-gray-900 text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-gray-300 text-gray-700 px-3 h-9 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:hover:bg-gray-900 text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-green {
-  @apply border-2 bg-green-600 border-green-600 text-white px-3 h-8 font-medium hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-green-600 bg-green-600 text-white px-3 h-9 font-medium leading-none hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-blue {
-  @apply border-2 bg-blue-500 border-blue-500 text-white px-3 h-8 font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-blue-500 bg-blue-500 text-white px-3 h-9 font-medium leading-none hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-red {
-  @apply border-2 bg-[#FF0000] border-[#FF0000] text-white px-3 h-8 font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-[#FF0000] bg-[#FF0000] text-white px-3 h-9 font-medium leading-none hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-login {
-  @apply border-2 text-white px-3 h-8 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 text-white px-3 h-9 font-medium leading-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   background: var(--brand);
   border-color: var(--brand);
   border-radius: var(--admin-radius);
@@ -484,7 +486,7 @@ input[type='datetime-local'] {
 .btn-login:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
 
 .btn-login-white {
-  @apply border-2 bg-white px-3 h-8 font-medium hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm;
+  @apply border-2 bg-white px-3 h-8 font-medium hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-color: var(--brand);
   color: var(--brand);
   border-radius: var(--admin-radius);
@@ -713,19 +715,86 @@ input[type='datetime-local'] {
 .tab-control-inactive { color: hsl(var(--muted-foreground)); }
 .tab-control-inactive:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
 
-.date-range-tabs-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.date-range-tabs-scroll::-webkit-scrollbar { display: none; }
-.date-range-tabs-list { display: flex; width: max-content; min-width: 100%; gap: 0.25rem; padding: 0.25rem; border: 1px solid hsl(var(--border)); border-radius: var(--admin-radius); background: hsl(var(--muted)); }
-.date-range-tab { height: 2rem; flex: 0 0 auto; border-radius: calc(var(--admin-radius) - 2px); padding: 0 0.75rem; color: hsl(var(--muted-foreground)); font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
-.date-range-tab:hover { color: hsl(var(--foreground)); }
-.date-range-tab:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.date-range-tab-active { background: hsl(var(--card)); color: hsl(var(--foreground)); box-shadow: var(--admin-panel-shadow); }
-.date-range-calendar { position: absolute; z-index: 40; right: 0; width: min(100%, 21rem); max-width: calc(100vw - 2rem); border: 1px solid hsl(var(--border)); border-radius: var(--admin-radius); background: hsl(var(--card)); padding: 0.5rem; box-shadow: var(--admin-panel-shadow-strong); }
-.date-range-calendar .rdp { --rdp-accent-color: var(--brand); --rdp-accent-background-color: hsl(var(--muted)); margin: 0; max-width: 100%; }
+.date-range-tabs-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.date-range-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.date-range-tabs-list {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--admin-radius);
+  background: hsl(var(--muted));
+}
+
+.date-range-tab {
+  height: 1.65rem;
+  flex: 0 0 auto;
+  border-radius: calc(var(--admin-radius) - 2px);
+  padding: 0 0.75rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.date-range-tab:hover {
+  color: hsl(var(--foreground));
+}
+
+.date-range-tab:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.date-range-tab-active {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow: var(--admin-panel-shadow);
+}
+
+.date-range-calendar {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 0.5rem);
+  right: 0;
+
+  width: min(21rem, calc(100vw - 2rem));
+
+  border: 1px solid hsl(var(--border));
+  border-radius: 0;
+  background: hsl(var(--card));
+  padding: 1rem;
+  box-shadow: var(--admin-panel-shadow-strong);
+}
+
+.date-range-calendar .rdp {
+  --rdp-accent-color: var(--brand);
+  --rdp-accent-background-color: hsl(var(--muted));
+
+  width: 100%;
+  margin: 0;
+}
 
 @media (max-width: 639px) {
-  .date-range-tabs { width: 100%; }
-  .date-range-calendar { left: 0; right: auto; }
+  .date-range-tabs {
+    width: 100%;
+  }
+
+  .date-range-calendar {
+    right: 0;
+    left: auto;
+    width: min(21rem, calc(100vw - 1rem));
+  }
 }
 
 .input:focus,
@@ -818,11 +887,11 @@ html.dark .sticky-actions-cell {
 
 .admin-icon-button {
   display: inline-flex;
-  height: 2rem;
-  width: 2rem;
+  height: 2.3rem;
+  width: 2.3rem;
   align-items: center;
   justify-content: center;
-  border: 1px solid hsl(var(--border));
+  border: 2px solid hsl(var(--border));
   border-radius: var(--radius) !important;
   background: hsl(var(--background));
   box-shadow: none;

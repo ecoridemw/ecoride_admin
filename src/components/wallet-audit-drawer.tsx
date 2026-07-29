@@ -17,6 +17,8 @@ import {
 import { DateInputField } from './date-controls';
 import {
   DataPagination,
+  MetricCard,
+  MetricsGrid,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
@@ -40,19 +42,6 @@ function utcEndOfDay(value: string): string | undefined {
   const [year, month, day] = value.split('-').map(Number);
   if (!year || !month || !day) return undefined;
   return new Date(Date.UTC(year, month - 1, day, 23, 59, 59, 999)).toISOString();
-}
-
-function BreakdownCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-md border border-border bg-muted/40 p-3">
-      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-1 text-sm font-semibold text-foreground">
-        {formatMoney(value)}
-      </p>
-    </div>
-  );
 }
 
 export function WalletAuditDrawer({
@@ -172,14 +161,14 @@ export function WalletAuditDrawer({
                 >
                   Live balances and reservations
                 </h3>
-                <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
-                  <BreakdownCard label="Spendable" value={audit.rideHubAvailableBalance} />
-                  <BreakdownCard label="RideHub balance" value={audit.rideHubBalance} />
-                  <BreakdownCard label="RideHub reserved" value={audit.rideHubReservedBalance} />
-                  <BreakdownCard label="Referral balance" value={audit.referralBalance} />
-                  <BreakdownCard label="Referral reserved" value={audit.referralReservedBalance} />
-                  <BreakdownCard label="Displayed total" value={audit.totalDisplayedBalance} />
-                </div>
+                <MetricsGrid>
+                  <MetricCard label="Spendable" value={formatMoney(audit.rideHubAvailableBalance)} />
+                  <MetricCard label="RideHub balance" value={formatMoney(audit.rideHubBalance)} />
+                  <MetricCard label="RideHub reserved" value={formatMoney(audit.rideHubReservedBalance)} />
+                  <MetricCard label="Referral balance" value={formatMoney(audit.referralBalance)} />
+                  <MetricCard label="Referral reserved" value={formatMoney(audit.referralReservedBalance)} />
+                  <MetricCard label="Displayed total" value={formatMoney(audit.totalDisplayedBalance)} />
+                </MetricsGrid>
               </section>
 
               <section
@@ -226,14 +215,14 @@ export function WalletAuditDrawer({
                 >
                   Financial breakdown
                 </h3>
-                <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
-                  <BreakdownCard label="Top-ups" value={audit.breakdown.topUps} />
-                  <BreakdownCard label="P2P sent" value={audit.breakdown.p2pSent} />
-                  <BreakdownCard label="P2P received" value={audit.breakdown.p2pReceived} />
-                  <BreakdownCard label="Ride spend" value={audit.breakdown.rideSpend} />
-                  <BreakdownCard label="Refunds" value={audit.breakdown.refunds} />
-                  <BreakdownCard label="Withdrawals" value={audit.breakdown.withdrawals} />
-                </div>
+                <MetricsGrid>
+                  <MetricCard label="Top-ups" value={formatMoney(audit.breakdown.topUps)} />
+                  <MetricCard label="P2P sent" value={formatMoney(audit.breakdown.p2pSent)} />
+                  <MetricCard label="P2P received" value={formatMoney(audit.breakdown.p2pReceived)} />
+                  <MetricCard label="Ride spend" value={formatMoney(audit.breakdown.rideSpend)} />
+                  <MetricCard label="Refunds" value={formatMoney(audit.breakdown.refunds)} />
+                  <MetricCard label="Withdrawals" value={formatMoney(audit.breakdown.withdrawals)} />
+                </MetricsGrid>
               </section>
 
               <section className="space-y-3" aria-labelledby="wallet-trail-heading">

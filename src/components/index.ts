@@ -1,6 +1,10 @@
 export { DateInputField, SplitDateTimeField } from './date-controls';
 export { CheckboxField, HiddenFileInput, InputControl, NumberInputField, TextAreaControl, TextAreaField, TextInputField } from './form-controls';
 export { ContactCell, formatContactValue } from './contact-cell';
+export { EmailListField, parseEmailEntries } from './email-list-field';
+export type { ParsedEmailEntries } from './email-list-field';
+export { FinanceHeadlineCard } from './finance-headline-card';
+export type { FinanceHeadlineCardProps } from './finance-headline-card';
 export { ResponsiveDataSurface } from './responsive-data-surface';
 export { ScrollableTabNav } from './scrollable-tab-nav';
 export type { ScrollableTabNavItem } from './scrollable-tab-nav';
@@ -10,6 +14,7 @@ export { RowActionsMenu } from './row-actions-menu';
 export type { RowActionItem } from './row-actions-menu';
 export { LongPressTableRow } from './long-press-table-row';
 export { ProfilePicturePortal } from './profile-picture-portal';
+export { RiderDetailsDialog } from './rider-details-dialog';
 export { TargetedDisbursementDialog } from './targeted-disbursement-dialog';
 export { WalletAuditDrawer } from './wallet-audit-drawer';
 export { RestrictDriverAccessDialog } from './restrict-driver-access-dialog';
@@ -37,4 +42,5 @@ export {
 	StandardTableHead,
 	StandardHeadCell,
 	DataPagination,
+	toTitleCase,
 } from './data-page-primitives';

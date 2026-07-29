@@ -98,7 +98,7 @@ export function TextInputField({
   return (
     <label className={joinClasses('block min-w-0', containerClassName)}>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className={joinClasses('block text-xs font-medium text-muted-foreground', labelClassName)}>{label}</span>
+        <span className={joinClasses('block text-xs text-foreground', labelClassName)}>{label}</span>
         {showUnlock ? (
           <button
             type="button"
@@ -170,7 +170,7 @@ export function NumberInputField({
   return (
     <label className={joinClasses('block min-w-0', containerClassName)}>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className={joinClasses('block text-xs font-medium text-muted-foreground', labelClassName)}>{label}</span>
+        <span className={joinClasses('block text-xs text-foreground', labelClassName)}>{label}</span>
         {showUnlock ? (
           <button
             type="button"

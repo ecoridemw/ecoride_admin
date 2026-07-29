@@ -4,12 +4,11 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AndroidIcon from '@mui/icons-material/Android';
 import AppleIcon from '@mui/icons-material/Apple';
-import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 // import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
-import { getRider, getRiders } from '../../api';
+import { getRiders } from '../../api';
 import {
   ContactCell,
   DataCard,
@@ -20,18 +19,18 @@ import {
   MetricsGrid,
   PageHeader,
   ProfilePicturePortal,
+  RiderDetailsDialog,
   RowActionsMenu,
   SelectorMenu,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
   TableSurface,
-  formatContactValue,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
-import type { ListRidersQuery, RiderDetails, RidersListResponse } from '../../types';
+import type { ListRidersQuery, RidersListResponse } from '../../types';
 import { adminQueryKeys } from '../../utils/admin-query';
-import { formatDate, formatMoney, formatStatus } from '../../utils/formatters';
+import { formatDate, formatMoney } from '../../utils/formatters';
 import { EcorideSearchIcon } from '@/icons-barrel';
 
 const riderStatusOptions = [
@@ -56,21 +55,6 @@ function getInitials(name: string) {
     .join('');
 }
 
-function formatDistance(meters?: number) {
-  if (!meters || meters <= 0) return '—';
-  if (meters < 1000) return `${meters} m`;
-  return `${(meters / 1000).toFixed(1)} km`;
-}
-
-function formatDuration(seconds?: number) {
-  if (!seconds || seconds <= 0) return '—';
-  const totalMinutes = Math.round(seconds / 60);
-  if (totalMinutes < 60) return `${totalMinutes} min`;
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-}
-
 function getRiderStatusBadge(isActive: boolean) {
   return isActive ? 'badge badge-green' : 'badge badge-red';
 }
@@ -87,15 +71,6 @@ function PlatformValue({ platform, appVersion }: { platform?: string; appVersion
       <Icon sx={{ fontSize: 16 }} className="text-muted-foreground" aria-label={normalizedPlatform} />
     </div>
   );
-}
-
-function getRideStatusBadge(status: string) {
-  const normalized = status.toLowerCase();
-  if (normalized === 'completed') return 'badge badge-green';
-  if (normalized === 'cancelled') return 'badge badge-red';
-  if (normalized === 'scheduled') return 'badge badge-blue';
-  if (normalized.includes('payment')) return 'badge badge-yellow';
-  return 'badge badge-gray';
 }
 
 export default function RidersPage() {
@@ -128,13 +103,6 @@ export default function RidersPage() {
     queryKey: adminQueryKeys.riders.list(query),
     queryFn: () => getRiders(query),
     placeholderData: keepPreviousData,
-    staleTime: 30_000,
-  });
-
-  const riderDetailQuery = useQuery<RiderDetails>({
-    queryKey: adminQueryKeys.riders.byId(selectedRiderId),
-    queryFn: () => getRider(selectedRiderId!),
-    enabled: Boolean(selectedRiderId),
     staleTime: 30_000,
   });
 
@@ -370,124 +338,7 @@ export default function RidersPage() {
         </DataCard>
       </div>
 
-      {selectedRiderId ? (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6">
-          <button type="button" className="absolute inset-0" aria-label="Close rider detail" onClick={() => setSelectedRiderId(null)} />
-
-          <div className="relative z-10 flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-t-xl bg-white dark:bg-slate-950 shadow-2xl sm:rounded-xl">
-            <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
-              <div>
-                <h2 className="text-lg font-semibold text-foreground">{riderDetailQuery.data?.fullName ?? 'Loading rider...'}</h2>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span>{formatContactValue(riderDetailQuery.data?.email, '-')}</span>
-                  <span>{formatContactValue(riderDetailQuery.data?.phone, '-')}</span>
-                  {riderDetailQuery.data ? (
-                    <span className={getRiderStatusBadge(riderDetailQuery.data.isActive)}>{riderDetailQuery.data.isActive ? 'Active' : 'Inactive'}</span>
-                  ) : null}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                onClick={() => setSelectedRiderId(null)}
-                aria-label="Close rider detail"
-              >
-                <CloseOutlinedIcon sx={{ fontSize: 18 }} />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto">
-              {riderDetailQuery.isLoading ? (
-                <div className="p-6 text-sm text-muted-foreground">Loading rider detail...</div>
-              ) : riderDetailQuery.isError ? (
-                <div className="p-6 text-sm text-red-600">Failed to load rider detail.</div>
-              ) : riderDetailQuery.data ? (
-                <>
-                  <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-4">
-                    <div className="rounded-lg border border-border bg-muted/40 p-4">
-                      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Total Rides</div>
-                      <div className="mt-2 text-xl font-semibold text-foreground">{riderDetailQuery.data.totalRides.toLocaleString()}</div>
-                    </div>
-                    <div className="rounded-lg border border-border bg-muted/40 p-4">
-                      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Total Spent</div>
-                      <div className="mt-2 text-xl font-semibold text-foreground">{formatMoney(riderDetailQuery.data.totalAmountSpent)}</div>
-                    </div>
-                    <div className="rounded-lg border border-border bg-muted/40 p-4">
-                      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Joined</div>
-                      <div className="mt-2 text-xs font-mono font-medium text-foreground">{formatDate(riderDetailQuery.data.createdAt)}</div>
-                    </div>
-                    <div className="rounded-lg border border-border bg-muted/40 p-4">
-                      <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Last Ride</div>
-                      <div className="mt-2 text-xs font-mono font-medium text-foreground">{formatDate(riderDetailQuery.data.lastRideAt)}</div>
-                    </div>
-                  </div>
-
-                  <div className="px-5 pb-6">
-                    <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ride History</h3>
-                    {riderDetailQuery.data.rides.length === 0 ? (
-                      <div className="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">No rides found for this rider.</div>
-                    ) : (
-                      <div className="admin-table-surface overflow-x-auto rounded-md border border-border">
-                        <StandardTable className="standard-data-table min-w-full table-fixed text-sm">
-                          <thead className="table-head-standard">
-                            <tr>
-                              <th>Ride</th>
-                              <th>Timeline</th>
-                              <th>Route</th>
-                              <th className="text-right">Fare</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-border">
-                            {riderDetailQuery.data.rides.map((ride) => (
-                              <tr key={ride.rideId} className="align-top">
-                                <td className="px-4 py-4">
-                                  <div className="flex items-start gap-3">
-                                    {ride.routeSnapshotUrl ? (
-                                      <img src={ride.routeSnapshotUrl} alt="Ride route snapshot" className="h-16 w-16 rounded-md border border-border object-cover" loading="lazy" />
-                                    ) : (
-                                      <div className="flex h-16 w-16 items-center justify-center rounded-md border border-dashed border-border bg-muted text-[11px] text-muted-foreground">
-                                        No map
-                                      </div>
-                                    )}
-                                    <div className="min-w-0">
-                                      <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-sm font-semibold text-foreground">{formatStatus(ride.rideType)}</span>
-                                        <span className={getRideStatusBadge(ride.status)}>{formatStatus(ride.status)}</span>
-                                      </div>
-                                      <div className="mt-1 text-xs text-muted-foreground">
-                                        {formatStatus(ride.paymentType)}{ride.isCorporateRide ? ' • Corporate' : ''}
-                                      </div>
-                                      <div className="mt-2 text-xs text-muted-foreground">Driver: {ride.driverName ?? 'Unassigned'}</div>
-                                    </div>
-                                  </div>
-                                </td>
-                                <td className="px-4 py-4 text-xs font-mono text-muted-foreground">
-                                  <div>Requested: {formatDate(ride.requestTime)}</div>
-                                  <div className="mt-1">Started: {formatDate(ride.startedAt)}</div>
-                                  <div className="mt-1">Ended: {formatDate(ride.completedAt)}</div>
-                                  <div className="mt-2 font-medium text-foreground font-sans">{formatDuration(ride.durationSeconds)} • {formatDistance(ride.distanceMeters)}</div>
-                                </td>
-                                <td className="px-4 py-4 text-xs text-muted-foreground">
-                                  <div className="max-w-[280px] truncate font-medium text-foreground">{ride.pickupLabel}</div>
-                                  <div className="mt-1 max-w-[280px] truncate">to {ride.dropoffLabel}</div>
-                                </td>
-                                <td className="px-4 py-4 text-right text-xs">
-                                  <div className="font-semibold text-foreground">{formatMoney(ride.actualFare)}</div>
-                                  <div className="mt-1 text-muted-foreground">Gross {formatMoney(ride.grossFare)}</div>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </StandardTable>
-                      </div>
-                    )}
-                  </div>
-                </>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {selectedRiderId ? <RiderDetailsDialog riderId={selectedRiderId} onClose={() => setSelectedRiderId(null)} /> : null}
       <ProfilePicturePortal
         imageUrl={profilePicture?.url ?? null}
         alt={profilePicture?.name ?? 'Rider'}

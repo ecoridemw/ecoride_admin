@@ -34,12 +34,12 @@ export default function CorporateAdminDepartmentSpendingPage() {
 
   const overview = overviewQuery.data;
   if (overviewQuery.isLoading)
-    return <div className="p-8 text-sm text-muted-foreground">Loading department analysis...</div>;
+    return <div className="p-8 text-xs text-muted-foreground">Loading department analysis...</div>;
   if (overviewQuery.error || !overview)
-    return <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">Unable to load departmental spending.</div>;
+    return <div className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700">Unable to load departmental spending.</div>;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader
         title="Department spending"
         subtitle="Compare cost, utilisation, and period-over-period spend by department."
@@ -72,7 +72,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
             <h2 className="text-sm font-semibold">Spend comparison</h2>
             <p className="mt-1 text-xs text-muted-foreground">Top departments by completed-ride spend.</p>
           </div>
-          <Link to="/company-employees" className="text-xs font-medium text-primary hover:underline">
+          <Link to="/company-employees" className="btn-primary">
             Manage employees
           </Link>
         </div>
@@ -97,12 +97,12 @@ export default function CorporateAdminDepartmentSpendingPage() {
           </div>
         </div>
         {overview.departments.length === 0 ? (
-          <p className="mt-3 rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+          <p className="mt-3 rounded-md border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
             No department activity in this period.
           </p>
         ) : (
           <TableSurface className="mt-3">
-            <StandardTable className="w-full min-w-[900px] text-sm">
+            <StandardTable className="w-full min-w-[900px] text-xs">
               <StandardTableHead>
                 <tr>
                   <StandardHeadCell>Department</StandardHeadCell>

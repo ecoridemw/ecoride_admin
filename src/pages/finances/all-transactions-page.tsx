@@ -11,6 +11,7 @@ import {
   StandardTable,
   StandardTableHead,
   TableSurface,
+  toTitleCase,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { formatDate, formatMoney } from '../../utils/formatters';
@@ -184,7 +185,7 @@ export default function AllTransactionsPage() {
           <p className="p-8 text-center text-xs text-muted-foreground">No transactions found matching filters.</p>
         ) : (
           <TableSurface>
-            <StandardTable className="w-full min-w-[1180px] text-sm">
+            <StandardTable className="w-full min-w-[1180px] text-xs">
               <StandardTableHead>
                 <tr>
                   <StandardHeadCell>Time</StandardHeadCell>
@@ -193,45 +194,46 @@ export default function AllTransactionsPage() {
                   <StandardHeadCell>Amount</StandardHeadCell>
                   <StandardHeadCell>Status</StandardHeadCell>
                   <StandardHeadCell>Fulfilment</StandardHeadCell>
-                  <StandardHeadCell>Provider / Reference</StandardHeadCell>
+                  <StandardHeadCell>Provider & Reference</StandardHeadCell>
                   <StandardHeadCell>Case</StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                 {displayedItems.map((item) => (
                   <tr key={item.id} className="hover:bg-muted/40 align-top">
-                    <td className="px-4 py-3 text-xs font-mono">{formatDate(item.occurredAt)}</td>
-                    <td className="px-4 py-3">
-                      <div className="font-medium capitalize text-foreground">{item.intent.split('_').join(' ')}</div>
+                    <td className="px-4 py-2 text-xs font-mono">{formatDate(item.occurredAt)}</td>
+                    <td className="px-4 py-2">
+                      <div className="capitalize text-foreground">{item.intent.split('_').join(' ')}</div>
                       <div className="text-xs text-muted-foreground">
-                        {item.direction} · {item.sourceType}
+                        {toTitleCase(item.direction)} · {toTitleCase(item.sourceType.split('_').join(' '))}
                       </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="text-foreground">{item.userName || item.userEmail || 'Unknown'}</div>
+                    <td className="px-4 py-2">
+                      <div className="font-semibold text-foreground">{item.userName || item.userEmail || 'Unknown'}</div>
                       <div className="text-xs text-muted-foreground">{item.maskedPhone}</div>
                     </td>
-                    <td className="px-4 py-3 font-semibold text-foreground">
+                    <td className="px-4 py-2 font-semibold text-foreground">
                       {formatMoney(item.amount, item.currency)}
                       {item.feeAmount != null ? (
                         <div className="text-xs font-normal text-muted-foreground">
-                          Fee {formatMoney(item.feeAmount, item.currency)} · net {formatMoney(item.netAmount ?? 0, item.currency)}
+                          Fee {formatMoney(item.feeAmount, item.currency)} 
+                          {/* · net {formatMoney(item.netAmount ?? 0, item.currency)} */}
                         </div>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-2">
                       <span className={getTransactionStatusBadge(item.status)}>
-                        {item.status.split('_').join(' ')}
+                        {toTitleCase(item.status.split('_').join(' '))}
                       </span>
                     </td>
-                    <td className="px-4 py-3 capitalize text-muted-foreground">{item.fulfilmentStatus.split('_').join(' ')}</td>
-                    <td className="px-4 py-3 text-xs">
-                      <div className="font-medium text-foreground">{item.providerCode || '—'}</div>
+                    <td className="px-4 py-2 capitalize text-muted-foreground">{item.fulfilmentStatus.split('_').join(' ')}</td>
+                    <td className="px-4 py-2 text-xs">
+                      <div className="font-semibold text-foreground">{item.providerCode || '—'}</div>
                       <div className="max-w-56 truncate text-muted-foreground" title={item.reference ?? undefined}>
                         {item.reference || '—'}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-xs">
+                    <td className="px-4 py-2 text-xs">
                       {item.criticalityCaseId ? (
                         <Link className="text-primary underline hover:text-primary-700" to={`/criticality?case=${item.criticalityCaseId}`}>
                           Open case

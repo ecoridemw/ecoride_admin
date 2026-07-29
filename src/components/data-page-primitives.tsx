@@ -72,14 +72,36 @@ const AlignmentMap = {
   right: 'items-end justify-end',
 }
 
+export const toTitleCase = (str: string): string => {
+  if (!str) return "";
+
+  // List of standard minor words to keep lowercase
+  const minorWords = new Set([
+    "a", "an", "the", "and", "but", "or", "for", "nor", "on", "in", 
+    "at", "to", "by", "of", "up", "as", "is", "with", "from"
+  ]);
+
+  return str
+    .toLowerCase()
+    .split(/\s+/) // Splits by any spacing or multiple spaces
+    .map((word, index) => {
+      // Always capitalize the first word, otherwise check exceptions
+      if (index > 0 && minorWords.has(word)) {
+        return word;
+      }
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .join(" ");
+};
+
 // Page header
 export function PageHeader({ title, subtitle, right, align='left' }: { title: string; subtitle?: string; right?: ReactNode, align?: 'left' | 'center' | 'right'}) {
   const textAlignment = align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
   return (
-    <div className={`flex min-w-0 flex-col gap-3 mb-2 sm:flex-row sm:justify-between ${AlignmentMap[align]}`}>
+    <div className={`flex min-w-0 flex-col gap-4 mb-2 sm:flex-row sm:justify-between ${AlignmentMap[align]}`}>
       <div className={`min-w-0 ${textAlignment}`}>
-        <h1 className="text-lg font-semibold tracking-tight text-foreground">{title}</h1>
-        {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
+        <h1 className="text-base font-semibold tracking-tight text-foreground">{title}</h1>
+        {subtitle ? <p className="text-xs">{subtitle}</p> : null}
       </div>
       {right ? <div className="min-w-0 max-w-full">{right}</div> : null}
     </div>
@@ -87,28 +109,29 @@ export function PageHeader({ title, subtitle, right, align='left' }: { title: st
 }
 
 export function MetricsGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
+  return <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
 }
 
 export function MetricsGridFive({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">{children}</div>;
+  return <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">{children}</div>;
 }
 
-export function MetricCard({ label, value, note, icon }: { label: string; value: ReactNode; note?: ReactNode; icon?: ReactNode }) {
+export function MetricCard({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
-      <div className="mb-2 flex items-center gap-2 text-muted-foreground">
+    <div className="rounded-lg border border-border bg-card p-4 shadow-sm space-y-1">
+      {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
         {icon ? <span className="text-primary">{icon}</span> : null}
-        <span className="text-xs font-medium uppercase tracking-wider">{label}</span>
-      </div>
-      <p className="text-lg font-semibold text-foreground">{value}</p>
-      {note ? <p className="mt-1 text-xs text-muted-foreground">{note}</p> : null}
+        
+      </div> */}
+      <p className="text-base font-semibold text-foreground">{value}</p>
+      <span className="text-xs">{label}</span>
+      {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
     </div>
   );
 }
 
 export function DataCard({ children }: { children: ReactNode }) {
-  return <section className="min-w-0 space-y-3 rounded-lg border border-border bg-card p-3 shadow-sm">{children}</section>;
+  return <section className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-4 shadow-sm">{children}</section>;
 }
 
 export function DataCardHeader({ children }: { children: ReactNode }) {

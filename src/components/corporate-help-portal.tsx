@@ -294,10 +294,10 @@ export function CorporateHelpButton({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 ${className}`}
+      className={`btn-green ${className}`}
       title="Open detailed feature explanation"
     >
-      <HelpOutlineOutlinedIcon sx={{ fontSize: 15 }} className="text-primary" />
+      <HelpOutlineOutlinedIcon sx={{ fontSize: 16 }} className="text-primary" />
       <span>{label}</span>
     </button>
   );
@@ -345,8 +345,8 @@ export function CorporateHelpPortal({
 
       <div className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border bg-muted/40 px-6 py-4">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between border-b border-border bg-muted/40 p-6">
+          <div className="flex items-center gap-2">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <TopicIcon sx={{ fontSize: 22 }} />
             </div>
@@ -368,21 +368,23 @@ export function CorporateHelpPortal({
         {/* Content body */}
         <div className="space-y-6 overflow-y-auto p-6 text-sm text-foreground">
           {/* Overview */}
-          <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-xs leading-relaxed text-foreground">
-            <p className="font-medium text-primary">Feature Purpose</p>
-            <p className="mt-1 text-muted-foreground">{topicData.overview}</p>
+          <div className="text-xs leading-relaxed text-foreground">
+            <h3 className="text-xs font-semibold text-foreground">
+              Purpose of this Feature
+            </h3>
+            <p className="mt-2 text-xs text-muted-foreground leading-snug">{topicData.overview}</p>
           </div>
 
           {/* Key Points */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold text-foreground">
               Core Capabilities &amp; Governance Rules
             </h3>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               {topicData.keyPoints.map((point) => (
                 <div
                   key={point.label}
-                  className="rounded-xl border border-border bg-background p-3.5 shadow-2xs"
+                  className="rounded-xl border border-border bg-background p-4 shadow-2xs"
                 >
                   <p className="text-xs font-semibold text-foreground">{point.label}</p>
                   <p className="mt-1 text-xs text-muted-foreground leading-snug">
@@ -394,8 +396,8 @@ export function CorporateHelpPortal({
           </div>
 
           {/* Best Practices */}
-          <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold text-foreground">
               Recommended Administrative Practices
             </h3>
             <ul className="space-y-2">
@@ -412,11 +414,11 @@ export function CorporateHelpPortal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-border bg-muted/30 px-6 py-3.5">
-          <span className="text-xs text-muted-foreground">
+        <div className="flex items-center justify-between border-t border-border bg-muted/30 p-6">
+          <span className="text-xs font-semibold text-foreground">
             Ecoride Corporate Governance &amp; Administration System
           </span>
-          <button type="button" className="btn-primary py-1.5 text-xs" onClick={onClose}>
+          <button type="button" className="btn-primary text-xs" onClick={onClose}>
             Got it, thanks
           </button>
         </div>
