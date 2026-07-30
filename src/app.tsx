@@ -163,6 +163,8 @@ function AppRoutes() {
         <Route path="super-admin" element={<OperationsPortalRoute><SuperAdminPage /></OperationsPortalRoute>} />
         <Route path="system-configs" element={<OperationsPortalRoute><SystemConfigsPage /></OperationsPortalRoute>} />
         {/* Corporate Admin Routes */}
+        <Route path="company-detail" element={<CorporatePortalRoute><CorporateCompanyDetailPage /></CorporatePortalRoute>} />
+        <Route path="company-profile" element={<CorporatePortalRoute><CorporateCompanyDetailPage /></CorporatePortalRoute>} />
         <Route path="company-rides" element={<CorporatePortalRoute><CorporateAdminRidesPage /></CorporatePortalRoute>} />
         <Route path="company-spending" element={<CorporatePortalRoute><CorporateAdminDepartmentSpendingPage /></CorporatePortalRoute>} />
         <Route path="company-employees" element={<CorporatePortalRoute><CorporateAdminEmployeesPage /></CorporatePortalRoute>} />

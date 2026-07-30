@@ -60,6 +60,7 @@ import type {
   ReviewCorporateDriverRequestPayload,
   // Corporate types
   Company,
+  CorporateHubArtworkTextTones,
   CreateCompanyRequest,
   UpdateCompanyRequest,
   CorporateUser,
@@ -1975,6 +1976,28 @@ export async function updateCompany(id: string, data: UpdateCompanyRequest): Pro
 
 export async function deleteCompany(id: string): Promise<void> {
   await api.delete(`/corporate/companies/${id}`);
+}
+
+export async function uploadCompanyHubDecoration(
+  id: string,
+  image: Blob | File,
+  tones: CorporateHubArtworkTextTones,
+): Promise<Company> {
+  const form = new FormData();
+  form.append('file', image);
+  form.append('headerTextTone', tones.headerTextTone);
+  form.append('metricTextTone', tones.metricTextTone);
+  return (
+    await api.post<Company>(`/corporate/companies/${id}/decoration-image`, form, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    })
+  ).data;
+}
+
+export async function deleteCompanyHubDecoration(id: string): Promise<Company> {
+  return (await api.delete<Company>(`/corporate/companies/${id}/decoration-image`)).data;
 }
 
 export async function getCompanyUsers(companyId: string): Promise<CorporateUser[]> {

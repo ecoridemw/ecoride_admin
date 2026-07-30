@@ -1,0 +1,70 @@
+Ecoride Admin v0.9.8.9 Release Notes
+Release Date: July 30, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.8.9] - 2026-07-30
+
+## Diff Baseline
+- Previous documented version and release tag: `0.9.8.8` at commit `797bc32`.
+- Release scope command: `git diff 0.9.8.8 -- . ':(exclude).commits/**'` and `git status --short`.
+- Effective scope: 13 modified runtime files with 394 insertions and 122 deletions; 4 untracked source/doc files.
+- Version progression: `0.9.8.8` -> `0.9.8.9`.
+- `package.json` remains `0.9.8`; `0.9.8.9` is the release-note/deployment identifier.
+
+## Google Poppins Brand Typography Integration
+- Updated `src/index.css` to import Google Fonts `Poppins` weights (400, 500, 600, 700, 800, 900) alongside `Inter`.
+- Extended `tailwind.config.js` to define `fontFamily.poppins: ['Poppins', 'sans-serif']`.
+- Applied `font-poppins` class to the primary `"ecoride"` brand span across desktop and mobile branding headers in `src/pages/root/login-page.tsx`.
+
+## Root Page Primitives & ReactNode UI Standardization
+- Created `src/components/root-page-primitives.tsx` defining the `<RootFeatureItem />` primitive component to encapsulate feature icon badges, title typography, description styling, and flex layout.
+- Exported `RootFeatureItem` and `RootFeatureItemProps` from `src/components/index.ts`.
+- Refactored `src/pages/root/login-page.tsx` left branding panel to use standardized `<RootFeatureItem />` components (`Driver Management`, `Analytics Dashboard`, `Real-time Notifications`).
+- Authored architectural reference document `docs/code/30Jul26-RootPagePrimitivesAndReactNodeStandardization.md` detailing slot patterns (`ReactNode`) and component encapsulation versus utility CSS.
+
+## Corporate Company Detail Scope & Permission Resolution
+- Resolved `403 Forbidden` API exceptions in `CorporateCompanyDetailPage` (`src/pages/corporate/corporate-company-detail-page.tsx`) when accessed under Corporate Admin user context.
+- Implemented dynamic scope detection: `isPlatformAdmin = !isCorporatePortal && hasAnyAdminTier(user, ['admin', 'super_admin'])`.
+- Corporate Admin users query self-service corporate routes (`/api/corporate/admin/finance`, `/api/corporate/admin/policy`, `/api/corporate/admin/finance/allocated-drivers`, `downloadCorporateInvoice`, and `downloadCorporateDigitalLogbook`).
+- Platform Admins continue querying `/api/admin/corporate-billing/companies/${companyId}/*` endpoints.
+- Disabled `getCompanies()` (`GET /api/corporate/companies`) for non-platform admin users, leveraging `getCompany(activeCompanyId)` (`GET /api/corporate/companies/${activeCompanyId}`).
+
+## Rider App Hub Artwork Management & Live Preview
+- Added 2:1 aspect ratio decoration image upload, cropping, and management in `CorporateCompanyDetailPage`.
+- Integrated `<MarketingShowcaseImageCropDialog />` for hot-swapping Rider App hub decoration artwork with real-time card preview.
+- Created `src/utils/corporate-hub-artwork.ts` containing image aspect ratio and processing helpers.
+- Added `uploadCompanyHubDecoration` and `deleteCompanyHubDecoration` in `src/api.ts` calling `/api/corporate/companies/${id}/decoration-image`.
+- Added optional `hubDecorationUrl?: string` field to `Company` model in `src/types.ts`.
+
+Code Files Touched
+==================
+
+### Runtime Logic & UI
+- `src/index.css`: imported Google Fonts `Poppins` weights alongside `Inter`.
+- `tailwind.config.js`: added `poppins` font family to Tailwind theme.
+- `src/components/root-page-primitives.tsx`: [NEW] created `<RootFeatureItem />` primitive component with `ReactNode` slots.
+- `src/components/index.ts`: exported `RootFeatureItem` and `RootFeatureItemProps`.
+- `src/pages/root/login-page.tsx`: applied `font-poppins` class to brand logos and refactored branding features to use `<RootFeatureItem />`.
+- `src/pages/corporate/corporate-company-detail-page.tsx`: implemented dual-scope authorization handling (Corporate Admin vs Platform Admin) and decoration image upload/cropping controls.
+- `src/utils/corporate-hub-artwork.ts`: [NEW] added image cropping and aspect ratio utilities for corporate hub decoration artwork.
+- `src/api.ts`: added `uploadCompanyHubDecoration` and `deleteCompanyHubDecoration`.
+- `src/types.ts`: added `hubDecorationUrl` to `Company` interface.
+
+### Documentation
+- `docs/code/30Jul26-RootPagePrimitivesAndReactNodeStandardization.md`: [NEW] technical guide on root page primitive components and `ReactNode` slot architecture.
+- `docs/code/30Jul26-CorporateEntitlementCardUXPlan.md`: [NEW] implementation plan for corporate hub decoration artwork and allowance overlay UX.
+
+Compatibility and Deployment Notes
+==================================
+
+- Fully compatible with Ecoride API `0.99.0-alpha` and Rider App `1.0.38+80`.
+- Requires backend API `0.99.0-alpha` for `/api/corporate/companies/${id}/decoration-image` uploads.
+- Validated via `npm run build` (`tsc && vite build`).
+
+Validation Performed
+====================
+
+- `npm run build`: passed TypeScript strict compilation and Vite bundle generation with 0 errors (2,141 modules transformed).

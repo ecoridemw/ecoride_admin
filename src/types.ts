@@ -1055,6 +1055,13 @@ export interface ReviewCorporateDriverRequestPayload {
 // Corporate Types
 // =====================================================
 
+export type CorporateHubTextTone = 'dark' | 'light';
+
+export interface CorporateHubArtworkTextTones {
+  headerTextTone: CorporateHubTextTone;
+  metricTextTone: CorporateHubTextTone;
+}
+
 export interface Company {
   id: string;
   companyName: string;
@@ -1069,6 +1076,9 @@ export interface Company {
   totalRides: number;
   totalSpend: number;
   isActive: boolean;
+  hubDecorationUrl?: string;
+  hubDecorationHeaderTextTone?: CorporateHubTextTone;
+  hubDecorationMetricTextTone?: CorporateHubTextTone;
   createdAt: string;
   updatedAt: string;
 }
