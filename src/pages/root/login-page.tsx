@@ -1,7 +1,7 @@
 import { InputControl } from '../../components/form-controls';
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { PageHeader } from "../../components";
+import { PageHeader, RootFeatureItem } from "../../components";
 import OtpCodeInput, {
   OTP_LENGTH,
   formatOtpCountdown,
@@ -266,58 +266,32 @@ export default function LoginPage() {
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-0">
             <EcorideIcon />
-            <div>
-              <span className="text-2xl font-medium text-white">Ecoride</span>
-              <span className="text-red-100 text-2xl ml-2">{portalName}</span>
+            <div className='mb-0.5'>
+              <span className="text-3xl font-bold text-white font-poppins">ecoride</span>
+              <span className="text-white text-3xl ml-2">{portalName.toLowerCase()} portal</span>
             </div>
           </div>
           {/* <p className="max-w-xl text-red-50/90 text-xl leading-relaxed">Manage approvals, live operations, and reporting from one calmer control room</p> */}
         </div>
 
         <div className="relative z-10 space-y-6">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 bg-white/0 rounded-[12px] flex items-center justify-center flex-shrink-0">
-              <EcorideChargeIcon sx={{ color: "white", fontSize: 24 }} />
-            </div>
-            <div>
-              <h3 className="text-white font-medium text-lg">
-                Driver Management
-              </h3>
-              <p className="text-red-100 mt-1 text-base">
-                Approve, monitor, and manage drivers
-              </p>
-            </div>
-          </div>
+          <RootFeatureItem
+            icon={<EcorideChargeIcon sx={{ color: "white", fontSize: 24 }} />}
+            title="Driver Management"
+            description="Approve, monitor, and manage drivers"
+          />
 
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 bg-white/0 rounded-[12px] flex items-center justify-center flex-shrink-0">
-              <EcorideDashboardIcon sx={{ color: "white", fontSize: 24 }} />
-            </div>
-            <div>
-              <h3 className="text-white font-medium text-lg">
-                Analytics Dashboard
-              </h3>
-              <p className="text-red-100 mt-1 text-base">
-                Real-time insights and reports on driver behavior
-              </p>
-            </div>
-          </div>
+          <RootFeatureItem
+            icon={<EcorideDashboardIcon sx={{ color: "white", fontSize: 24 }} />}
+            title="Analytics Dashboard"
+            description="Real-time insights and reports on driver behavior"
+          />
 
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 bg-white/0 rounded-[12px] flex items-center justify-center flex-shrink-0">
-              <EcorideNotificationsActiveIcon
-                sx={{ color: "white", fontSize: 24 }}
-              />
-            </div>
-            <div>
-              <h3 className="text-white font-medium text-lg">
-                Real-time Notifications
-              </h3>
-              <p className="text-red-100 mt-1 text-base">
-                Instant alerts for pending approvals of new registrants
-              </p>
-            </div>
-          </div>
+          <RootFeatureItem
+            icon={<EcorideNotificationsActiveIcon sx={{ color: "white", fontSize: 24 }} />}
+            title="Real-time Notifications"
+            description="Instant alerts for pending approvals of new registrants"
+          />
         </div>
 
         <div className="relative z-10">
@@ -338,7 +312,7 @@ export default function LoginPage() {
               className="w-16 h-16 object-contain"
             />
             <div className="text-start ml-4">
-              <span className="text-2xl font-bold text-white block">
+              <span className="text-2xl font-bold text-white block font-poppins">
                 Ecoride
               </span>
               <span className="text-white/80 text-2xl block">{portalName}</span>
@@ -573,7 +547,7 @@ export default function LoginPage() {
                   <div className="flex items-center justify-end">
                     <Link
                       to="/forgot-password"
-                      className="text-sm font-medium text-primary-600 transition hover:text-primary-700"
+                      className="text-xs font-medium text-primary-600 transition hover:text-primary-700"
                     >
                       Forgot password?
                     </Link>

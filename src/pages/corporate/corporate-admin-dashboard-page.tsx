@@ -99,7 +99,21 @@ export default function CorporateAdminDashboardPage() {
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)]">
         <DataCard>
-          <div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold text-foreground">Department spend</h2><p className="mt-1 text-xs text-muted-foreground">Completed rides in the selected period.</p></div><Link to="/company-spending" className="text-xs font-medium text-primary hover:underline">View analysis</Link></div>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">
+                Department spend
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Completed rides in the selected period.
+              </p>
+            </div>
+            <Link 
+              to="/company-spending" 
+              className="btn-primary">
+                View analysis
+            </Link>
+          </div>
           <div className="mt-3 h-[240px]">
             <ResponsiveContainer width="100%" height="100%"><BarChart data={overview.departments.slice(0, 6)} layout="vertical" margin={{ top: 6, right: 8, left: 8, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--admin-chart-grid)" horizontal={false} /><XAxis type="number" hide /><YAxis dataKey="department" type="category" width={100} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} /><Tooltip formatter={(value: number) => formatMK(value)} /><Bar dataKey="totalSpend" name="Spend" fill="var(--chart-primary)" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer>
           </div>

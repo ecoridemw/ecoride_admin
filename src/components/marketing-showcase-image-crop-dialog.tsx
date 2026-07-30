@@ -15,7 +15,7 @@ import {
 interface MarketingShowcaseImageCropDialogProps {
   source: MarketingImageSource;
   onCancel: () => void;
-  onConfirm: (image: ProcessedMarketingImage) => void;
+  onConfirm: (image: ProcessedMarketingImage) => void | Promise<void>;
 }
 
 interface PointerStart {
@@ -139,7 +139,8 @@ export function MarketingShowcaseImageCropDialog({
     setProcessing(true);
     setError('');
     try {
-      onConfirm(await exportMarketingShowcaseCrop(source, imageRef.current, position));
+      const processed = await exportMarketingShowcaseCrop(source, imageRef.current, position);
+      await onConfirm(processed);
     } catch (cropError) {
       setError(cropError instanceof Error ? cropError.message : 'Unable to crop this image.');
       setProcessing(false);

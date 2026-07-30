@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800;900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -450,6 +450,11 @@ input[type='datetime-local'] {
   border-radius: var(--admin-radius);
 }
 
+.btn-secondary-small {
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-gray-300 bg-gray-100 text-gray-800 px-3 h-6 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
+  border-radius: var(--admin-radius);
+}
+
 .btn-danger {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-[#FF0000] bg-[#FF0000] text-white px-3 h-9 font-medium leading-none hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-radius: var(--admin-radius);
@@ -486,7 +491,7 @@ input[type='datetime-local'] {
 .btn-login:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
 
 .btn-login-white {
-  @apply border-2 bg-white px-3 h-8 font-medium hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply border-2 bg-white px-3 h-9 font-medium hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   border-color: var(--brand);
   color: var(--brand);
   border-radius: var(--admin-radius);

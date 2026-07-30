@@ -430,6 +430,10 @@ export default function Layout() {
                   {renderNavIcon(DashboardOutlinedIcon)}
                   {!sidebarCollapsed && <span>Dashboard</span>}
                 </SidebarNavLink>
+                <SidebarNavLink to="/company-detail" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
+                  {renderNavIcon(BusinessOutlinedIcon)}
+                  {!sidebarCollapsed && <span>Company Profile</span>}
+                </SidebarNavLink>
                 <SidebarNavLink to="/company-rides" collapsed={sidebarCollapsed} onClick={() => setMobileMenuOpen(false)}>
                   {renderNavIcon(LocalTaxiOutlinedIcon)}
                   {!sidebarCollapsed && <span>Ride History</span>}

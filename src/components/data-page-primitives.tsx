@@ -1,5 +1,7 @@
 import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 
 type SortDirection = 'ascending' | 'descending';
@@ -118,7 +120,7 @@ export function MetricsGridFive({ children }: { children: ReactNode }) {
 
 export function MetricCard({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-border bg-card p-4 shadow-sm space-y-1">
+    <div className="rounded-0 border-t border-border bg-card py-4 shadow-0 space-y-1">
       {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
         {icon ? <span className="text-primary">{icon}</span> : null}
         
@@ -131,7 +133,7 @@ export function MetricCard({ label, value, note }: { label: string; value: React
 }
 
 export function DataCard({ children }: { children: ReactNode }) {
-  return <section className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-4 shadow-sm">{children}</section>;
+  return <section className="min-w-0 space-y-4 border-t py-4 shadow-0">{children}</section>;
 }
 
 export function DataCardHeader({ children }: { children: ReactNode }) {
@@ -246,7 +248,7 @@ export function DataPagination({
   const menu = useDropdownMenu();
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
       <div>
         {summary ? (
           summary
@@ -271,17 +273,14 @@ export function DataPagination({
             <button
               type="button"
               onClick={menu.toggleMenu}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground hover:bg-muted font-medium transition-colors"
+              className="btn-secondary inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5.5 text-xs text-foreground hover:bg-muted font-medium transition-colors"
             >
               <span>{pageSize}</span>
-              <svg
-                className={`h-3 w-3 text-muted-foreground transition-transform ${menu.isOpen ? 'rotate-180' : ''}`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
+              {menu.isOpen ? (
+                <KeyboardArrowUpIcon aria-hidden="true" className="text-muted-foreground" sx={{ fontSize: 16 }} />
+              ) : (
+                <KeyboardArrowDownIcon aria-hidden="true" className="text-muted-foreground" sx={{ fontSize: 16 }} />
+              )}
             </button>
 
             {menu.isOpen && (
