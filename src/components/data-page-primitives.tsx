@@ -111,16 +111,16 @@ export function PageHeader({ title, subtitle, right, align='left' }: { title: st
 }
 
 export function MetricsGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
+  return <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
 }
 
 export function MetricsGridFive({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">{children}</div>;
+  return <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-5">{children}</div>;
 }
 
 export function MetricCard({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="rounded-0 border-t border-border bg-card py-4 shadow-0 space-y-1">
+    <div className="bg-card shadow-0 space-y-1">
       {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
         {icon ? <span className="text-primary">{icon}</span> : null}
         
@@ -133,7 +133,7 @@ export function MetricCard({ label, value, note }: { label: string; value: React
 }
 
 export function DataCard({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
-  return <section id={id} className={`min-w-0 space-y-4 border-t py-4 shadow-0 ${className}`}>{children}</section>;
+  return <section id={id} className={`min-w-0 space-y-4 py-4 shadow-0 ${className}`}>{children}</section>;
 }
 
 export function DataCardHeader({ children }: { children: ReactNode }) {
@@ -187,7 +187,7 @@ export function StandardTable({ children, className = 'w-full min-w-[980px] tabl
 }
 
 export function StandardTableHead({ children }: { children: ReactNode }) {
-  return <thead className="sticky top-0 z-10 bg-gray-100 dark:bg-slate-600/50 text-muted-foreground dark:text-white-900">{children}</thead>;
+  return <thead className="sticky top-0 z-10 bg-muted-fg-bg-color text-foreground border-b border-border">{children}</thead>;
 }
 
 export function StandardHeadCell({

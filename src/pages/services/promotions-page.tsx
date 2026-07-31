@@ -653,7 +653,7 @@ export default function PromotionsPage() {
                     <StandardHeadCell className="sticky-actions-head w-[170px] text-right">Actions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
-                <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                <tbody className="divide-y divide-border">
                 {filteredPromotions.map((promo) => {
                   const status = getStatusBadge(promo);
                   return (

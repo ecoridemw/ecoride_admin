@@ -432,9 +432,9 @@ export default function DashboardPage() {
       </div> */}
 
       {/* Overview KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1.9fr)_minmax(0,0.75fr)_minmax(0,0.75fr)] gap-3 mb-4 w-full">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)] gap-4 mb-4 w-full">
         {/* Rides Today */}
-        <div className="flex flex-col justify-between bg-white border border-border rounded-xl p-4 shadow-sm">
+        <div className="flex flex-col justify-between bg-white py-4 gap-4">
           <div>
             <h3 className="text-xs font-semibold text-foreground mb-1">Rides Today</h3>
             <div className="inline-flex items-center border border-border bg-gray-50 rounded-[16px] p-1 mb-1">
@@ -474,7 +474,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Earnings Today */}
-        <div className="flex flex-col justify-between bg-white border border-border rounded-xl p-4 shadow-sm">
+        <div className="flex flex-col justify-between bg-white py-4">
           <div>
             <h3 className="text-xs font-semibold text-foreground mb-1">Earnings Today</h3>
             <div className="inline-flex items-center border border-border bg-gray-50 rounded-[16px] p-1 mb-1">
@@ -516,7 +516,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Driver Approvals Pie Chart */}
-        <div className="flex-row space-y-2 items-center justify-between bg-white border border-border rounded-xl p-4 shadow-sm">
+        <div className="flex-row space-y-2 items-center justify-between bg-white py-4">
           <div className="flex flex-col justify-center">
             <h3 className="text-xs font-semibold text-foreground mb-1">Drivers Approved</h3>
             {/* <div className="text-[11px] text-gray-400 mb-2">Approval rate breakdown</div> */}
@@ -571,7 +571,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Registration Fees Pie Chart */}
-        <div className="flex-row space-y-2 items-center justify-between bg-white border border-border rounded-xl p-4 shadow-sm">
+        <div className="flex-row space-y-2 items-center justify-between bg-white py-4">
           <div className="flex flex-col justify-center">
             <h3 className="text-xs font-semibold text-foreground mb-1">Registrations Paid</h3>
             {/* <div className="text-[11px] text-gray-400 mb-2">Fee payment rate</div> */}

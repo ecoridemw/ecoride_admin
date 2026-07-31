@@ -32,10 +32,10 @@ export function FinanceHeadlineCard({
   const deltaLabel = `${deltaPercent >= 0 ? '+' : ''}${deltaPercent.toFixed(1)}%`;
 
   return (
-    <div className="border-t border-border bg-card py-4 shadow-0">
-      <div className="flex items-start justify-between gap-2">
+    <div className="bg-card shadow-0 space-y-1">
+      <div className="pt-4 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-foreground">{label}</div>
+          <div className="text-xs text-foreground">{label}</div>
           <div className="mb-0 text-lg font-semibold text-foreground">{value}</div>
         </div>
       </div>

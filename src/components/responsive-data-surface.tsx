@@ -20,7 +20,7 @@ export function ResponsiveDataSurface({
   id?: string;
 }) {
   return (
-    <div id={id} className={joinClasses('min-w-0 overflow-hidden rounded-[var(--admin-radius)] border border-border bg-card shadow-sm', className)}>
+    <div id={id} className={joinClasses('min-w-0 overflow-hidden rounded-[var(--admin-radius)] bg-card', className)}>
       <div className={joinClasses('sm:hidden divide-y divide-border', mobileClassName)}>{mobile}</div>
       <div className={joinClasses('hidden sm:block', desktopClassName)}>{desktop}</div>
     </div>
