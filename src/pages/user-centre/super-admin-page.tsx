@@ -356,7 +356,7 @@ export default function SuperAdminPage() {
               </div>
             ))}
             desktop={
-              <TableSurface>
+              <TableSurface id="table-super-admin-users">
                 <StandardTable>
                   <StandardTableHead>
                     <tr>

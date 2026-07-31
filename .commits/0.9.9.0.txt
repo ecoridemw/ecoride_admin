@@ -1,0 +1,97 @@
+Ecoride Admin v0.9.9.0 Release Notes
+Release Date: July 31, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.0] - 2026-07-31
+
+## Diff Baseline
+- Previous documented version and release tag: `0.9.8.9`.
+- Release scope command: `git diff 0.9.8.9 -- . ':(exclude).commits/**'` and `git status --short`.
+- Effective scope: 34 modified runtime files and 3 newly created source files; 0 broken assertions.
+- Version progression: `0.9.8.9` -> `0.9.9.0`.
+- `package.json` updated to `0.9.9.0`.
+
+## Unified Top Header Bar & Header Back Button Navigation
+- Implemented a sticky, high-contrast top bar in `src/components/layout.tsx` for both Operations Admin (`isCorporatePortal = false`) and Corporate Admin (`isCorporatePortal = true`) matching requested design mockups.
+- Replaced duplicate sidebar toggle button with a dedicated Back navigation button (`ArrowBackOutlinedIcon`) invoking `navigate(-1)` to allow popping navigation context across admin pages.
+- Header incorporates mobile drawer trigger, Back button, global search input trigger, notification center bell with unread badge counter, vertical divider, page-level Data Refresh button, and quick profile avatar.
+
+## Global Command Palette (⌘K) & Search Registry
+- Created `src/components/global-search-modal.tsx` (`GlobalSearchModal`), keyboard-accessible command palette openable via search bar click, `⌘K` / `Ctrl+K`, or `/`.
+- Created `src/utils/search-registry.ts` defining `SEARCH_REGISTRY` with entries for all admin pages and specific data tables / surfaces across the application.
+- Supports portal scope filtering (`isCorporatePortal`), category badges ("Page" vs "Table"), and keyboard navigation (`↑`/`↓` arrows, `Enter`, `ESC`).
+- Selecting a table navigates to the target route, performs smooth scrolling (`element.scrollIntoView`), and applies a 2.5s CSS pulse highlight animation (`.search-target-highlight` added to `src/index.css`).
+
+## Standardized SearchInputControl Primitive
+- Created `SearchInputControl` in `src/components/form-controls.tsx` and exported via `src/components/index.ts`.
+- Standardized Ecoride pill styling (`input-corporate rounded-full`), leading `EcorideSearchIcon` (`left-3 top-1/2 -translate-y-1/2`), `paddingLeft: 2.6rem`, and dynamic trailing actions.
+- Displays `EcorideCloseIcon` clear button when search text is non-empty, and renders `shortcutBadge` (e.g., `⌘K` or `ESC`) when empty.
+- Integrated into `GlobalSearchModal` and top header search bar.
+
+## Page-Level Data Refresh Context
+- Created `src/context/page-refresh-context.tsx` (`PageRefreshProvider`, `usePageRefresh()`) and wrapped router in `src/app.tsx`.
+- Refetches active TanStack React Query queries for the visible screen only (`queryClient.refetchQueries({ type: 'active' })`), preserving overall application state without browser reloads.
+- Header Refresh button triggers tactile spinning animation (`RefreshIcon`) during refetching.
+
+## Comprehensive Table Search Key Indexing
+- Updated `<StandardTable>`, `<TableSurface>`, `<DataCard>`, and `<ResponsiveDataSurface>` in `src/components/data-page-primitives.tsx` and `src/components/responsive-data-surface.tsx` to support `id` props.
+- Assigned unique `id` attributes to all data tables across 24 page files in `src/pages/` (e.g. `table-finance-overview`, `table-corporate-invoices`, `table-drivers-directory`, `table-pending-driver-approvals`, `table-system-configs-keys`, etc.).
+
+Code Files Touched
+==================
+
+### Newly Created Files
+- `src/components/global-search-modal.tsx`: [NEW] Command Palette modal with category grouping, keyboard navigation, and table auto-scroll highlight.
+- `src/context/page-refresh-context.tsx`: [NEW] React Context and hook for page-level data refetching.
+- `src/utils/search-registry.ts`: [NEW] Central search registry index for pages and tables with auto-scroll and highlight logic.
+
+### Modified Runtime Files
+- `package.json`: bumped version identifier to `0.9.9.0`.
+- `src/index.css`: added `.search-target-highlight` keyframes animation.
+- `src/app.tsx`: wrapped router with `PageRefreshProvider`.
+- `src/components/data-page-primitives.tsx`: added `id` prop support to `DataCard`, `TableSurface`, and `StandardTable`.
+- `src/components/form-controls.tsx`: added `SearchInputControl` primitive component.
+- `src/components/index.ts`: exported `SearchInputControl`.
+- `src/components/layout.tsx`: integrated top header bar, Back button (`navigate(-1)`), `GlobalSearchModal`, and `usePageRefresh()`.
+- `src/components/responsive-data-surface.tsx`: added `id` prop support to `ResponsiveDataSurface`.
+- `src/components/youtube-video-modal.tsx`: fixed regex escape syntax.
+- `src/pages/finances/finances-page.tsx`: attached `table-finance-overview` ID.
+- `src/pages/finances/all-transactions-page.tsx`: attached `table-all-transactions` ID.
+- `src/pages/finances/admin-wallet-audit-page.tsx`: attached `table-wallet-search-results` ID.
+- `src/pages/user-centre/drivers-page.tsx`: attached `table-drivers-directory` ID.
+- `src/pages/user-centre/pending-drivers-page.tsx`: attached `table-pending-driver-approvals` and `table-pending-document-approvals` IDs.
+- `src/pages/user-centre/vehicle-approvals-page.tsx`: attached `table-vehicle-approvals` ID.
+- `src/pages/user-centre/riders-page.tsx`: attached `table-riders-directory` ID.
+- `src/pages/user-centre/grant-admin-page.tsx`: attached `table-granted-admin-accounts` ID.
+- `src/pages/user-centre/super-admin-page.tsx`: attached `table-super-admin-users` ID.
+- `src/pages/rides/rides-activity-page.tsx`: attached `table-rides-activity-log` ID.
+- `src/pages/services/promotions-page.tsx`: attached `table-promotions-list` ID.
+- `src/pages/services/marketing-showcases-page.tsx`: attached `table-marketing-showcases` ID.
+- `src/pages/services/fleets-page.tsx`: attached `table-fleets-directory` ID.
+- `src/pages/services/admin-messages-page.tsx`: attached `table-admin-messages` ID.
+- `src/pages/services/criticality-centre-page.tsx`: attached `table-criticality-cases` ID.
+- `src/pages/corporate/corporate-page.tsx`: attached `table-corporate-companies` ID.
+- `src/pages/corporate/corporate-company-detail-page.tsx`: attached `table-corporate-invoices`, `table-corporate-payment-reconciliation`, and `table-corporate-travel-policy` IDs.
+- `src/pages/corporate/corporate-admin-dashboard-page.tsx`: attached `table-corporate-recent-rides` ID.
+- `src/pages/corporate/corporate-admin-rides-page.tsx`: attached `table-corporate-ride-history` ID.
+- `src/pages/corporate/corporate-admin-finance-page.tsx`: attached `table-corporate-finance-invoices` ID.
+- `src/pages/corporate/corporate-admin-employees-page.tsx`: attached `table-corporate-employees-list` ID.
+- `src/pages/corporate/corporate-admin-drivers-page.tsx`: attached `table-corporate-preferred-drivers` ID.
+- `src/pages/corporate/corporate-admin-department-spending-page.tsx`: attached `table-corporate-department-spending` ID.
+- `src/pages/corporate/corporate-admin-controls-page.tsx`: attached `table-corporate-travel-policy`, `table-corporate-cost-centres`, and `table-corporate-budgets` IDs.
+- `src/pages/settings/system-configs-page.tsx`: attached `table-system-configs-keys` and `table-system-configs-audit` IDs; fixed unescaped JSX quotes.
+
+Compatibility and Deployment Notes
+==================================
+
+- Fully backward-compatible across Operations Admin and Corporate Admin portal mounts.
+- Validated via `npm run lint` and `npm run build`.
+
+Validation Performed
+====================
+
+- `npm run lint`: passed ESLint verification with 0 errors and 0 warnings.
+- `npm run build`: passed TypeScript compilation and Vite build with 0 errors (2,150 modules transformed in 2.64s).

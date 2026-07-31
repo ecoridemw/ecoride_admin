@@ -132,19 +132,19 @@ export function MetricCard({ label, value, note }: { label: string; value: React
   );
 }
 
-export function DataCard({ children }: { children: ReactNode }) {
-  return <section className="min-w-0 space-y-4 border-t py-4 shadow-0">{children}</section>;
+export function DataCard({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
+  return <section id={id} className={`min-w-0 space-y-4 border-t py-4 shadow-0 ${className}`}>{children}</section>;
 }
 
 export function DataCardHeader({ children }: { children: ReactNode }) {
   return <div className="space-y-3">{children}</div>;
 }
 
-export function TableSurface({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`admin-table-surface overflow-x-auto rounded-md border border-border ${className}`}>{children}</div>;
+export function TableSurface({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
+  return <div id={id} className={`admin-table-surface overflow-x-auto rounded-md border border-border ${className}`}>{children}</div>;
 }
 
-export function StandardTable({ children, className = 'w-full min-w-[980px] table-fixed text-sm' }: { children: ReactNode; className?: string }) {
+export function StandardTable({ children, className = 'w-full min-w-[980px] table-fixed text-sm', id }: { children: ReactNode; className?: string; id?: string }) {
   const headerSignature = useMemo(() => {
     const thead = Children.toArray(children).find((child) => isValidElement<{ children?: ReactNode }>(child) && child.type === StandardTableHead);
     return textContent(thead).replace(/\s+/g, ' ').trim().toLowerCase() || 'table';
@@ -183,7 +183,7 @@ export function StandardTable({ children, className = 'w-full min-w-[980px] tabl
     setSortDirection('ascending');
   };
 
-  return <TableSortContext.Provider value={{ column: sortColumn, direction: sortDirection, toggleColumn }}><table className={`standard-data-table w-full table-fixed ${className}`}>{sortedChildren}</table></TableSortContext.Provider>;
+  return <TableSortContext.Provider value={{ column: sortColumn, direction: sortDirection, toggleColumn }}><table id={id} className={`standard-data-table w-full table-fixed ${className}`}>{sortedChildren}</table></TableSortContext.Provider>;
 }
 
 export function StandardTableHead({ children }: { children: ReactNode }) {

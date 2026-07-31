@@ -818,7 +818,7 @@ export default function SystemConfigsPage() {
                 );
               })}
               desktop={
-                <TableSurface>
+                <TableSurface id="table-system-configs-keys">
                   <StandardTable>
                     <StandardTableHead>
                       <tr>
@@ -1541,7 +1541,7 @@ function GoogleMapsLimitsSettings() {
           <div className="text-gray-400 mb-1"># Required Google Cloud Service Usage API Environment Variables</div>
           <div>GOOGLE_CLOUD_PROJECT_ID=<span className="text-amber-300">ecoride-malawi-prod</span></div>
           <div>GOOGLE_APPLICATION_CREDENTIALS=<span className="text-amber-300">/etc/ecoride/gcp-service-account.json</span></div>
-          <div>GOOGLE_CLOUD_SA_KEY_JSON=<span className="text-amber-300">&#123;"type":"service_account","project_id":"ecoride-malawi-prod",...&#125;</span></div>
+          <div>GOOGLE_CLOUD_SA_KEY_JSON=<span className="text-amber-300">&#123;&quot;type&quot;:&quot;service_account&quot;,&quot;project_id&quot;:&quot;ecoride-malawi-prod&quot;,...&#125;</span></div>
           <div>GOOGLE_MAPS_API_KEY=<span className="text-amber-300">AIzaSyB...</span></div>
         </div>
 
@@ -1572,7 +1572,7 @@ function GoogleMapsLimitsSettings() {
 
         <ResponsiveDataSurface
           desktop={
-            <TableSurface>
+            <TableSurface id="table-system-configs-audit">
               <StandardTable>
                 <StandardTableHead>
                   <StandardHeadCell className="w-[180px]">Maps Service</StandardHeadCell>

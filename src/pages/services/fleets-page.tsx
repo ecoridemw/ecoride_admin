@@ -350,7 +350,7 @@ export default function FleetsPage() {
             </div>
           ))}
           desktop={
-            <TableSurface>
+            <TableSurface id="table-fleets-directory">
               <StandardTable>
                 <StandardTableHead>
                   <tr>

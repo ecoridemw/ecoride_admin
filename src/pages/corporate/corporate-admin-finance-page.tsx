@@ -84,7 +84,7 @@ export default function CorporateAdminFinancePage() {
         {(data?.invoices.length ?? 0) === 0 && !billing.isLoading ? (
           <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No invoices were issued for this period.</p>
         ) : (
-          <TableSurface>
+          <TableSurface id="table-corporate-finance-invoices">
             <StandardTable className="w-full min-w-[1080px] text-sm">
               <StandardTableHead><tr><StandardHeadCell>Invoice</StandardHeadCell><StandardHeadCell>Period</StandardHeadCell><StandardHeadCell className="text-right">Distance</StandardHeadCell><StandardHeadCell className="text-right">Rate / km</StandardHeadCell><StandardHeadCell className="text-right">VAT</StandardHeadCell><StandardHeadCell className="text-right">Total</StandardHeadCell><StandardHeadCell className="text-right">Balance due</StandardHeadCell><StandardHeadCell>Status</StandardHeadCell><StandardHeadCell>Documents</StandardHeadCell></tr></StandardTableHead>
               <tbody className="divide-y divide-border">

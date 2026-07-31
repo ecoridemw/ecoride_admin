@@ -18,7 +18,7 @@ export function resolveVideoSource(url: string | undefined): VideoSourceType {
 
   // 1. YouTube
   const youtubeMatch = trimmed.match(
-    /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/
+    /(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?/\s]{11})/
   );
   if (youtubeMatch) {
     return {

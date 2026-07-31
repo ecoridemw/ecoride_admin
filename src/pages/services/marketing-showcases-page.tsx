@@ -659,7 +659,7 @@ export default function MarketingShowcasesPage() {
               </div>
             }
             desktop={
-              <TableSurface>
+              <TableSurface id="table-marketing-showcases">
                 <StandardTable>
                   <StandardTableHead>
                     <tr>

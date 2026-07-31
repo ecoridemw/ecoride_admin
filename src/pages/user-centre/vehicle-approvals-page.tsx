@@ -450,7 +450,7 @@ export default function VehicleApprovalsPage() {
 
       {/* Request cards */}
       {filteredRequests.length > 0 && (
-        <div className="grid gap-4">
+        <div id="table-vehicle-approvals" className="grid gap-4">
           {filteredRequests.map((request) => (
             <div
               key={request.id}

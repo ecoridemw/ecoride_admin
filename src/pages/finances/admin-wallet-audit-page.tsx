@@ -397,7 +397,7 @@ export default function AdminWalletAuditPage() {
                 </div>
               ))}
               desktop={
-                <TableSurface>
+                <TableSurface id="table-wallet-search-results">
                   <StandardTable className="w-full min-w-[960px] text-xs">
                     <StandardTableHead>
                       <tr>

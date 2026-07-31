@@ -489,7 +489,7 @@ export default function DriversPage() {
           </div>
         ) : (
           <>
-            <TableSurface>
+            <TableSurface id="table-drivers-directory">
               <StandardTable>
                 <StandardTableHead>
                   <tr>

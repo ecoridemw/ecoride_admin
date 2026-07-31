@@ -636,7 +636,7 @@ export default function PromotionsPage() {
             );
           })}
           desktop={
-            <TableSurface>
+            <TableSurface id="table-promotions-list">
               <StandardTable>
                 <StandardTableHead>
                   <tr>

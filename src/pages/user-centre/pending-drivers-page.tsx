@@ -1098,6 +1098,7 @@ export default function PendingDriversPage() {
 
 
             <ResponsiveDataSurface
+              id="table-pending-driver-approvals"
               className="border-0 bg-transparent shadow-none"
               mobileClassName="space-y-4"
               desktopClassName="space-y-4"
@@ -1812,6 +1813,7 @@ export default function PendingDriversPage() {
             )}
 
             <ResponsiveDataSurface
+              id="table-pending-document-approvals"
               className="border-0 bg-transparent shadow-none"
               mobileClassName="space-y-4"
               desktopClassName="space-y-4"

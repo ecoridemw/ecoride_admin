@@ -1005,7 +1005,7 @@ export default function FinancesPage() {
                   </div>
                 ))}
                 desktop={
-                  <TableSurface>
+                  <TableSurface id="table-finance-overview">
                     <StandardTable>
                       <StandardTableHead>
                         <tr>

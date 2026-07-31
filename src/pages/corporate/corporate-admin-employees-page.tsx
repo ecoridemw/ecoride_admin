@@ -360,7 +360,7 @@ export default function CorporateAdminEmployeesPage() {
             No employees match these filters.
           </p>
         ) : (
-          <TableSurface className="mt-4">
+          <TableSurface id="table-corporate-employees-list" className="mt-4">
             <StandardTable className="w-full min-w-[980px] text-sm">
               <StandardTableHead>
                 <tr>
