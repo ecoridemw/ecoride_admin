@@ -471,12 +471,9 @@ export default function MarketingShowcasesPage() {
       <PageHeader
         title="Marketing Showcases"
         subtitle="Publish targeted Rider carousel content without an app release."
-        right={
-          <button onClick={() => openModal()} className="btn-green flex items-center gap-2">
-            <EcorideAddIcon sx={{ fontSize: 18 }} />
-            New showcase
-          </button>
-        }
+        // right={
+
+        // }
       />
 
       {/* Metrics Grid */}
@@ -491,7 +488,7 @@ export default function MarketingShowcasesPage() {
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_200px_200px] lg:items-end">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_144px_200px_200px] lg:items-end">
               {/* Search Bar */}
               <div className="relative w-full">
                 <InputControl
@@ -504,6 +501,12 @@ export default function MarketingShowcasesPage() {
                 />
                 <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               </div>
+
+              {/* New */}
+              <button onClick={() => openModal()} className="btn-green flex items-center gap-2">
+                <EcorideAddIcon sx={{ fontSize: 16 }} />
+                New showcase
+              </button>
 
               {/* Status Filter */}
               <div>
@@ -599,7 +602,7 @@ export default function MarketingShowcasesPage() {
                 : 'Create your first marketing showcase card to display in the rider app carousel.'}
             </p>
             <button onClick={() => openModal()} className="btn-green mx-auto flex items-center gap-2">
-              <EcorideAddIcon sx={{ fontSize: 18 }} />
+              <EcorideAddIcon sx={{ fontSize: 16 }} />
               Create Showcase
             </button>
           </div>
@@ -663,12 +666,12 @@ export default function MarketingShowcasesPage() {
                 <StandardTable>
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell className="w-[340px] min-w-[340px]">Showcase Copy</StandardHeadCell>
+                      <StandardHeadCell className="w-[340px] min-w-[340px]">In-App Showcase Preview</StandardHeadCell>
                       <StandardHeadCell>Status</StandardHeadCell>
-                      <StandardHeadCell>Audience</StandardHeadCell>
-                      <StandardHeadCell>Order</StandardHeadCell>
-                      <StandardHeadCell>Schedule</StandardHeadCell>
-                      <StandardHeadCell>Media</StandardHeadCell>
+                      <StandardHeadCell>Target Audience</StandardHeadCell>
+                      <StandardHeadCell>Priority Order</StandardHeadCell>
+                      <StandardHeadCell className='w-[300px]'>Schedule</StandardHeadCell>
+                      <StandardHeadCell className='w-[132px]'>Media</StandardHeadCell>
                       <StandardHeadCell className="text-right">Actions</StandardHeadCell>
                     </tr>
                   </StandardTableHead>

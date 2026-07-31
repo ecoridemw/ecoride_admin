@@ -369,7 +369,7 @@ export default function SuperAdminPage() {
                       <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                     </tr>
                   </StandardTableHead>
-                  <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                  <tbody className="divide-y divide-border">
                     {filteredUsers.map((adminUser) => (
                       <LongPressTableRow
                         key={adminUser.id}

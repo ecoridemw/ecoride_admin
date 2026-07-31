@@ -574,7 +574,7 @@ export default function DriversPage() {
                     <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
-                <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                <tbody className="divide-y divide-border">
                   {displayedDrivers.map((driver) => (
                     <LongPressTableRow
                       key={driver.id}
@@ -736,7 +736,7 @@ export default function DriversPage() {
                                   onSelect: () => activateMutation.mutate(driver.id),
                                 },
                           ]}
-                          triggerClassName="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                          // triggerClassName="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
                         />
                       </td>
                     </LongPressTableRow>

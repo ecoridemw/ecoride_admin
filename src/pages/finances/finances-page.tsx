@@ -617,7 +617,7 @@ export default function FinancesPage() {
 
       <div className="flex flex-col items-start justify-between gap-4 2xl:flex-row 2xl:items-end 2xl:gap-4">
         {/* Headline Metrics */}
-        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+        <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
           {overview.headlineMetrics.map((metric) => (
             <FinanceHeadlineCard
               key={metric.key}
@@ -1019,7 +1019,7 @@ export default function FinancesPage() {
                           ) : null}
                         </tr>
                       </StandardTableHead>
-                      <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                      <tbody className="divide-y divide-border">
                         {filteredLedgerItems.map((item) => (
                           <tr
                             key={item.id}

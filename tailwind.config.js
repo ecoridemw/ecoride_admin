@@ -15,6 +15,7 @@ export default {
         "card-foreground": "hsl(var(--card-foreground))",
         muted: "hsl(var(--muted))",
         "muted-foreground": "hsl(var(--muted-foreground))",
+        "muted-fg-bg-color": "hsl(var(--muted-fg-bg-color))",
         // Ecoride brand: red/coral primary
         primary: {
           50: '#fef2f2',

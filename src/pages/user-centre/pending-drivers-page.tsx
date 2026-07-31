@@ -1212,7 +1212,7 @@ export default function PendingDriversPage() {
                     </div>
                   )}
 
-                  <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
+                  <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-1">
                     {canApproveDriverRequests ? (
                       <RowActionsMenu
                         items={reviewStatus === 'pending' ? [

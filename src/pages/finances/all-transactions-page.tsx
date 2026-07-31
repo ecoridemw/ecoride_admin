@@ -191,14 +191,14 @@ export default function AllTransactionsPage() {
                   <StandardHeadCell>Time</StandardHeadCell>
                   <StandardHeadCell>Intent</StandardHeadCell>
                   <StandardHeadCell>Customer</StandardHeadCell>
-                  <StandardHeadCell>Amount</StandardHeadCell>
-                  <StandardHeadCell>Status</StandardHeadCell>
-                  <StandardHeadCell>Fulfilment</StandardHeadCell>
-                  <StandardHeadCell>Provider & Reference</StandardHeadCell>
-                  <StandardHeadCell>Case</StandardHeadCell>
+                  <StandardHeadCell className='w-[144px]'>Amount</StandardHeadCell>
+                  <StandardHeadCell className='w-[132px]'>Status</StandardHeadCell>
+                  <StandardHeadCell className='w-[144px]'>Fulfilment</StandardHeadCell>
+                  <StandardHeadCell className='w-[332px]'>Provider & Reference</StandardHeadCell>
+                  <StandardHeadCell className='w-[112px]'>Case</StandardHeadCell>
                 </tr>
               </StandardTableHead>
-              <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+              <tbody className="divide-y divide-border">
                 {displayedItems.map((item) => (
                   <tr key={item.id} className="hover:bg-muted/40 align-top">
                     <td className="px-4 py-2 text-xs font-mono">{formatDate(item.occurredAt)}</td>
@@ -229,7 +229,7 @@ export default function AllTransactionsPage() {
                     <td className="px-4 py-2 capitalize text-muted-foreground">{item.fulfilmentStatus.split('_').join(' ')}</td>
                     <td className="px-4 py-2 text-xs">
                       <div className="font-semibold text-foreground">{item.providerCode || '—'}</div>
-                      <div className="max-w-56 truncate text-muted-foreground" title={item.reference ?? undefined}>
+                      <div className="max-w-[332px] truncate text-muted-foreground" title={item.reference ?? undefined}>
                         {item.reference || '—'}
                       </div>
                     </td>

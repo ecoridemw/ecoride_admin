@@ -481,7 +481,7 @@ export default function AdminWalletAuditPage() {
                         </StandardHeadCell>
                       </tr>
                     </StandardTableHead>
-                    <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                    <tbody className="divide-y divide-border">
                       {filteredAndSortedWallets.map((wallet) => (
                         <tr
                           key={wallet.userId}

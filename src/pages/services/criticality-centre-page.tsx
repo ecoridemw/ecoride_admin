@@ -216,7 +216,10 @@ export default function CriticalityCentrePage() {
           </button>
         }
       />
-      <div className="grid gap-3 sm:grid-cols-2">
+
+      <ScrollableTabNav className="mb-1" items={tabs} activeValue={status} onChange={setStatus} />
+
+      <div className="grid gap-3 sm:grid-cols-2 max-w-xl">
         <MetricCard
           label="Open cases" 
           value={counts.open}
@@ -229,10 +232,8 @@ export default function CriticalityCentrePage() {
         />
       </div>
 
-      <ScrollableTabNav className="mb-1" items={tabs} activeValue={status} onChange={setStatus} />
-
       {/* Search and Filter Controls */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <form onSubmit={(e) => e.preventDefault()} className="relative flex-1">
           <InputControl
             type="text"

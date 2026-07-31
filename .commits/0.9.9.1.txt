@@ -1,0 +1,96 @@
+Ecoride Admin v0.9.9.1 Release Notes
+Release Date: July 31, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.1] - 2026-07-31
+
+Diff Baseline
+=============
+
+- Previous documented version and release tag: `0.9.9.0` at commit `de507c5`.
+- Release scope command: `git diff 0.9.9.0 -- . ':(exclude).commits/**'` and `git status --short`.
+- Effective scope: 19 modified runtime files with 119 insertions and 97 deletions; 0 broken assertions.
+- Version progression: `0.9.9.0` -> `0.9.9.1`.
+- `package.json` updated to `0.9.9.1`.
+
+Design System Tokens & Variable Color Coupling
+==============================================
+
+- Standardized `border-border` across input utility classes (`.input`, `.input-promotion`, `.input-login`, `.input-corporate`) in `src/index.css`, eliminating hardcoded `border-gray-300` and ensuring consistent theme border rendering.
+- Registered `"muted-fg-bg-color": "hsl(var(--muted-fg-bg-color))"` in `tailwind.config.js` and defined `--muted-fg-bg-color: hsl(var(--muted-foreground) / 0.2)` in `:root` and `html.dark`.
+- Refactored `.btn-secondary`, `.btn-tertiary`, `.btn-secondary-small`, `.btn-outline`, `.btn-danger`, `.btn-green`, `.btn-blue`, `.btn-red`, and `.btn-login` in `src/index.css` to use `border-[1px] border-border` and `bg-muted-fg-bg-color` for unified light and dark mode palette adaptation.
+
+Form Control Primitives & Icon Standardization
+=============================================
+
+- Updated `src/components/form-controls.tsx`:
+  - Replaced raw inline clear SVG elements in `InputControl`, `TextInputField`, and `NumberInputField` with standard `<EcorideCloseIcon className="h-3.5 w-3.5" />`.
+  - Replaced raw `🔓` emojis in `TextInputField` and `NumberInputField` unlock controls with `<EcorideLockOpenIcon sx={{ fontSize: 13 }} />`.
+  - Added `.btn-secondary-round` circular button utility (`w-9 h-9 p-0 shrink-0 rounded-full overflow-hidden`) and cleaned up `.btn-clear` to prevent padding-induced icon box distortion.
+
+Icons Barrel Expansion
+======================
+
+- Updated `src/icons-barrel.tsx`:
+  - Added exports for `EcorideLockIcon` (`LockOutlined`) and `EcorideLockOpenIcon` (`LockOpenOutlined`) to centralize all security and field lock/unlock icon references across admin interfaces.
+
+Global Command Palette & Layout Header Refactor
+==============================================
+
+- Updated `src/components/layout.tsx` and `src/components/global-search-modal.tsx`:
+  - Header back button styled with `btn-secondary-round` (`w-9 h-9 rounded-full`) with `shrink-0` to prevent flexbox flattening in narrow viewports.
+  - Replaced raw close button SVG in `GlobalSearchModal` with `<EcorideCloseIcon sx={{ fontSize: 16 }} />`.
+
+Table Surface Dark-Mode Consistency & Width Bounding
+====================================================
+
+- Removed hardcoded `bg-white dark:bg-slate-950` from table bodies (`<tbody>`) across 10 core page files (`all-transactions-page`, `finances-page`, `rides-activity-page`, `fleets-page`, `promotions-page`, `drivers-page`, `riders-page`, `super-admin-page`, `admin-wallet-audit-page`, `corporate-admin-rides-page`), enabling table rows to inherit container surfaces cleanly via `divide-y divide-border`.
+- Updated `src/pages/finances/all-transactions-page.tsx`:
+  - Explicitly bounded column header cell widths (`w-[144px]` Amount, `w-[132px]` Status, `w-[144px]` Fulfilment, `w-[332px]` Provider & Reference, `w-[112px]` Case) and truncated reference strings (`max-w-[332px]`) to maintain layout stability on wide desktop monitors.
+
+Code Files Touched
+==================
+
+### Configuration & Styles
+- `package.json`: bumped version identifier from `0.9.9.0` to `0.9.9.1`.
+- `tailwind.config.js`: registered `muted-fg-bg-color` color utility.
+- `src/index.css`: defined `--muted-fg-bg-color`, refactored button classes, added `.btn-secondary-round`.
+
+### Icon Registry & Form Primitives
+- `src/icons-barrel.tsx`: added exports for `EcorideLockIcon` and `EcorideLockOpenIcon`.
+- `src/components/form-controls.tsx`: replaced inline clear SVGs with `EcorideCloseIcon` and unlock emojis with `EcorideLockOpenIcon`.
+
+### Components & Layout
+- `src/components/layout.tsx`: updated header back button styling and action controls.
+- `src/components/global-search-modal.tsx`: updated modal close button to use `EcorideCloseIcon`.
+- `src/components/finance-headline-card.tsx`: updated badge borders and background opacity variables.
+- `src/components/data-page-primitives.tsx`: updated table surface container borders.
+
+### Page Views & Tables
+- `src/pages/finances/all-transactions-page.tsx`: added explicit column width bounds for financial transaction table.
+- `src/pages/finances/finances-page.tsx`: removed hardcoded `bg-white dark:bg-slate-950` from `<tbody>`.
+- `src/pages/finances/admin-wallet-audit-page.tsx`: removed hardcoded table body background.
+- `src/pages/rides/rides-activity-page.tsx`: removed hardcoded table body background.
+- `src/pages/services/fleets-page.tsx`: removed hardcoded table body background.
+- `src/pages/services/promotions-page.tsx`: removed hardcoded table body background.
+- `src/pages/user-centre/drivers-page.tsx`: removed hardcoded table body background.
+- `src/pages/user-centre/riders-page.tsx`: removed hardcoded table body background.
+- `src/pages/user-centre/super-admin-page.tsx`: removed hardcoded table body background.
+- `src/pages/corporate/corporate-admin-rides-page.tsx`: removed hardcoded table body background.
+
+Compatibility and Deployment Notes
+==================================
+
+- All updates are purely UI/UX visual improvements and component refactorings.
+- 100% backward compatible with existing Ecoride API backend contracts and WebSocket SignalR endpoints.
+- No database migrations or environment variable changes required.
+
+Validation Performed
+====================
+
+- `npm run build` (`tsc && vite build`): passed cleanly with 0 errors (2,152 modules transformed in 2.37 seconds).
+- Strict TypeScript type checking passed without warnings.
+- Empirical verification of HMR PostCSS rule compilation for `--muted-fg-bg-color` and `border-border`.

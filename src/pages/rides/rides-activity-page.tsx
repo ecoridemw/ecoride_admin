@@ -428,7 +428,7 @@ export default function RidesActivityPage() {
                   <StandardHeadCell className="sticky-actions-head w-[90px] text-right">Actions</StandardHeadCell>
                 </tr>
               </StandardTableHead>
-              <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+              <tbody className="divide-y divide-border">
                 {displayedRides.map((ride) => {
                   const isExpanded = expandedRideId === ride.id;
 

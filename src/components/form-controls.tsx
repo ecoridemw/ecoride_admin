@@ -1,5 +1,5 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
-import { EcorideSearchIcon, EcorideCloseIcon } from '@/icons-barrel';
+import { EcorideSearchIcon, EcorideCloseIcon, EcorideLockOpenIcon } from '@/icons-barrel';
 
 function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -48,9 +48,7 @@ export const InputControl = forwardRef<HTMLInputElement, InputHTMLAttributes<HTM
           title="Clear field"
           tabIndex={-1}
         >
-          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <EcorideCloseIcon className="h-3.5 w-3.5" />
         </button>
       </div>
     );
@@ -104,10 +102,11 @@ export function TextInputField({
           <button
             type="button"
             onClick={onUnlock}
-            className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-0.5"
+            className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
             title="Unlock field to edit"
           >
-            <span>🔓 Unlock & Edit</span>
+            <EcorideLockOpenIcon sx={{ fontSize: 16 }} />
+            <span>Unlock & Edit</span>
           </button>
         ) : null}
       </div>
@@ -133,9 +132,7 @@ export function TextInputField({
             title="Clear text"
             tabIndex={-1}
           >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <EcorideCloseIcon className="h-3.5 w-3.5" />
           </button>
         ) : null}
       </div>
@@ -176,10 +173,11 @@ export function NumberInputField({
           <button
             type="button"
             onClick={onUnlock}
-            className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-0.5"
+            className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
             title="Unlock field to edit"
           >
-            <span>🔓 Unlock & Edit</span>
+            <EcorideLockOpenIcon sx={{ fontSize: 13 }} />
+            <span>Unlock & Edit</span>
           </button>
         ) : null}
       </div>
@@ -206,9 +204,7 @@ export function NumberInputField({
             title="Clear value"
             tabIndex={-1}
           >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <EcorideCloseIcon className="h-3.5 w-3.5" />
           </button>
         ) : null}
       </div>
@@ -333,7 +329,7 @@ export const SearchInputControl = forwardRef<HTMLInputElement, SearchInputContro
       <div className={joinClasses('relative flex items-center w-full', wrapperClassName)}>
         <EcorideSearchIcon
           sx={{ fontSize: 16 }}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none z-10 flex-shrink-0"
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground pointer-events-none z-10 flex-shrink-0"
         />
         <input
           {...inputProps}
@@ -347,7 +343,7 @@ export const SearchInputControl = forwardRef<HTMLInputElement, SearchInputContro
           placeholder={placeholder}
           className={joinClasses(
             variant === 'pill' ? 'input-corporate rounded-full' : 'input rounded-lg',
-            'w-full text-xs sm:text-sm font-medium pr-10',
+            'w-full text-xs pr-10',
             className,
           )}
           style={{ paddingLeft: '2.6rem', ...style }}

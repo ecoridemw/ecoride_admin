@@ -366,7 +366,7 @@ export default function FleetsPage() {
                     <StandardHeadCell className="sticky-actions-head w-[130px] text-right">Actions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
-                <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                <tbody className="divide-y divide-border">
                   {filteredFleets.map((fleet) => (
                     <tr key={fleet.id} className="hover:bg-gray-50">
                       <td className="px-4 py-2">

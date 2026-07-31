@@ -129,7 +129,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
             placeholder="Search pages and tables... (e.g. Finances Summary Table)"
             variant="pill"
             shortcutBadge={
-              <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-xs font-mono font-semibold text-muted-foreground shadow-sm">
+              <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-border bg-muted-fg-bg-color px-2 py-0.5 text-xs font-mono font-semibold text-muted-foreground shadow-sm">
                 ESC
               </kbd>
             }
@@ -137,7 +137,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
         </div>
 
         {/* Search Results List */}
-        <div ref={listRef} className="max-h-[60vh] overflow-y-auto p-2 divide-y divide-border/40">
+        <div ref={listRef} className="max-h-[60vh] overflow-y-auto p-3">
           {filteredResults.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground space-y-1">
               <p className="font-semibold text-foreground">No pages or tables found</p>
@@ -151,10 +151,14 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                   key={item.id}
                   onClick={() => handleSelectResult(item)}
                   onMouseEnter={() => setSelectedIndex(index)}
-                  className={`group flex items-center justify-between gap-3 rounded-lg px-3.5 py-3 cursor-pointer transition-colors ${
+                  className={`group flex items-center justify-between gap-3 rounded-lg p-3 cursor-pointer transition-colors ${
                     isSelected
-                      ? 'bg-primary/10 text-primary border-l-4 border-primary'
+                      ? 'bg-primary/10 text-primary border'
                       : 'hover:bg-muted/60 text-foreground'
+                  } ${
+                    item.category === 'table'
+                        ? 'border-blue-600 dark:border-blue-400'
+                        : 'border-teal-600 dark:border-teal-400'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -195,11 +199,11 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
         </div>
 
         {/* Modal Footer Controls */}
-        <div className="flex items-center justify-between border-t border-border px-4 py-2 bg-muted/20 text-xs text-muted-foreground">
+        <div className="flex items-center justify-between border-t border-border p-3 bg-muted/20 text-xs text-muted-foreground">
           <div className="flex items-center gap-3">
-            <span><kbd className="rounded border bg-background px-1 py-0.5 font-mono">↑↓</kbd> Navigate</span>
-            <span><kbd className="rounded border bg-background px-1 py-0.5 font-mono">↵</kbd> Select</span>
-            <span><kbd className="rounded border bg-background px-1 py-0.5 font-mono">ESC</kbd> Close</span>
+            <span><kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">↑↓</kbd> Navigate</span>
+            <span><kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">↵</kbd> Select</span>
+            <span><kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">ESC</kbd> Close</span>
           </div>
           <span className="font-semibold text-[11px]">Ecoride Command Search</span>
         </div>
