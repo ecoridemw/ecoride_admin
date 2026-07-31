@@ -279,7 +279,7 @@ export default function CriticalityCentrePage() {
       </div>
 
       <>
-        <TableSurface>
+        <TableSurface id="table-criticality-cases">
           <StandardTable className="w-full min-w-[1080px] text-xs">
             <StandardTableHead>
               <tr>

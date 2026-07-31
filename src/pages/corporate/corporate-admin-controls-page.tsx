@@ -203,7 +203,7 @@ export default function CorporateAdminControlsPage() {
       />
 
       {/* Travel Policy Section */}
-      <DataCard>
+      <DataCard id="table-corporate-travel-policy">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div>
@@ -328,7 +328,7 @@ export default function CorporateAdminControlsPage() {
       {/* Cost Centres & Projects and Budget Controls Grid */}
       <section className="grid gap-4 xl:grid-cols-2">
         {/* Cost Centres & Projects Card */}
-        <DataCard>
+        <DataCard id="table-corporate-cost-centres">
           <div>
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-semibold">Cost centres &amp; projects</h2>
@@ -416,7 +416,7 @@ export default function CorporateAdminControlsPage() {
         </DataCard>
 
         {/* Budget Controls Card */}
-        <DataCard>
+        <DataCard id="table-corporate-budgets">
           <div>
             <div className="flex items-center justify-between gap-4">
               <h2 className="font-semibold">Budget controls</h2>

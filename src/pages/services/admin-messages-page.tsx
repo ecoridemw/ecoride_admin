@@ -371,7 +371,7 @@ export default function AdminMessagesPage() {
             <p className="mt-1 text-xs text-muted-foreground">Messages posted to admins will appear here.</p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-md border border-border">
+          <div id="table-admin-messages" className="overflow-hidden rounded-md border border-border">
             {filteredMessages.map((message) => {
               const isExpanded = expandedMessageId === message.messageId;
               const postedBy = resolveInitiator(message);

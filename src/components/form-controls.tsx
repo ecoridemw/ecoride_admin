@@ -1,4 +1,5 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { EcorideSearchIcon, EcorideCloseIcon } from '@/icons-barrel';
 
 function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -290,3 +291,87 @@ export const HiddenFileInput = forwardRef<HTMLInputElement, {
     />
   );
 });
+
+export interface SearchInputControlProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value'> {
+  value: string;
+  onValueChange?: (value: string) => void;
+  onClear?: () => void;
+  shortcutBadge?: ReactNode;
+  wrapperClassName?: string;
+  variant?: 'pill' | 'default';
+}
+
+/**
+ * Standardized search input control primitive.
+ * Enforces the Ecoride pill style (input-corporate rounded-full), leading search icon,
+ * left padding (paddingLeft: 2.6rem), trailing clear button (EcorideCloseIcon) when non-empty,
+ * or shortcut badge (e.g. ⌘K or ESC) when empty.
+ */
+export const SearchInputControl = forwardRef<HTMLInputElement, SearchInputControlProps>(
+  function SearchInputControl(
+    {
+      value,
+      onChange,
+      onValueChange,
+      onClear,
+      shortcutBadge,
+      wrapperClassName,
+      variant = 'pill',
+      className,
+      placeholder = 'Search...',
+      style,
+      ...inputProps
+    },
+    ref,
+  ) {
+    const handleClear = () => {
+      onValueChange?.('');
+      onClear?.();
+    };
+
+    return (
+      <div className={joinClasses('relative flex items-center w-full', wrapperClassName)}>
+        <EcorideSearchIcon
+          sx={{ fontSize: 16 }}
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none z-10 flex-shrink-0"
+        />
+        <input
+          {...inputProps}
+          ref={ref}
+          type="text"
+          value={value}
+          onChange={(e) => {
+            onChange?.(e);
+            onValueChange?.(e.target.value);
+          }}
+          placeholder={placeholder}
+          className={joinClasses(
+            variant === 'pill' ? 'input-corporate rounded-full' : 'input rounded-lg',
+            'w-full text-xs sm:text-sm font-medium pr-10',
+            className,
+          )}
+          style={{ paddingLeft: '2.6rem', ...style }}
+        />
+        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 z-10">
+          {value ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleClear();
+              }}
+              className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              title="Clear search"
+              tabIndex={-1}
+            >
+              <EcorideCloseIcon sx={{ fontSize: 16 }} />
+            </button>
+          ) : (
+            shortcutBadge ?? null
+          )}
+        </div>
+      </div>
+    );
+  },
+);

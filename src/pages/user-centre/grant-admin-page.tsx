@@ -348,7 +348,7 @@ export default function GrantAdminPage() {
       ) : null}
 
       {/* Form To Grant Admin Access */}
-      <form onSubmit={onSubmit} className="card space-y-4 max-w-2xl my-4">
+      <form id="table-granted-admin-accounts" onSubmit={onSubmit} className="card space-y-4 max-w-2xl my-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <TextInputField

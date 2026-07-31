@@ -184,7 +184,7 @@ export default function AllTransactionsPage() {
         ) : displayedItems.length === 0 ? (
           <p className="p-8 text-center text-xs text-muted-foreground">No transactions found matching filters.</p>
         ) : (
-          <TableSurface>
+          <TableSurface id="table-all-transactions">
             <StandardTable className="w-full min-w-[1180px] text-xs">
               <StandardTableHead>
                 <tr>

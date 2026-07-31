@@ -1,5 +1,5 @@
 export { DateInputField, SplitDateTimeField } from './date-controls';
-export { CheckboxField, HiddenFileInput, InputControl, NumberInputField, TextAreaControl, TextAreaField, TextInputField } from './form-controls';
+export { CheckboxField, HiddenFileInput, InputControl, NumberInputField, SearchInputControl, TextAreaControl, TextAreaField, TextInputField } from './form-controls';
 export { ContactCell, formatContactValue } from './contact-cell';
 export { EmailListField, parseEmailEntries } from './email-list-field';
 export type { ParsedEmailEntries } from './email-list-field';

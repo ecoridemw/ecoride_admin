@@ -1,4 +1,4 @@
-import { useState, useMemo, type ReactNode, type ElementType } from 'react';
+import { useState, useEffect, useMemo, type ReactNode, type ElementType } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
 import { useSignalR, type AdminNotification } from '../context/signal-r-context';
@@ -52,6 +52,11 @@ import KeyboardDoubleArrowLeftOutlinedIcon from '@mui/icons-material/KeyboardDou
 import KeyboardDoubleArrowRightOutlinedIcon from '@mui/icons-material/KeyboardDoubleArrowRightOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
+import { usePageRefresh } from '../context/page-refresh-context';
+import { GlobalSearchModal } from './global-search-modal';
+import { SearchInputControl } from './form-controls';
 import { 
   EcorideMenuIcon,
   EcorideNotificationsActiveIcon, EcorideCloseIcon
@@ -112,9 +117,22 @@ export default function Layout() {
   const showOperationalBadges = isAdminTier && !isCorporateAdmin && !isFleetManager;
   const showVehicleRequestBadge = !isCorporateAdmin;
 
+  const { isRefreshing, refreshPageData } = usePageRefresh();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
+  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e: globalThis.KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchModalOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Group expansion states
   const [criticalActionsExpanded, setCriticalActionsExpanded] = useState(true);
@@ -395,7 +413,7 @@ export default function Layout() {
           className={`
           fixed inset-y-0 left-0 z-[1300] flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden
           w-64 ${sidebarCollapsed ? 'lg:w-16' : 'lg:w-64'}
-          bg-white text-slate-900
+          bg-white text-slate-900 border-r border-border
           lg:static lg:z-auto lg:h-full
           transform transition-all duration-200 ease-in-out
           lg:overflow-hidden
@@ -405,7 +423,7 @@ export default function Layout() {
         {/* Sidebar Header */}
         <div className="flex h-16 shrink-0 items-center justify-between px-4 transition-all">
           {!sidebarCollapsed && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center ml-2 gap-4">
               <div className="h-8 w-8 flex items-center justify-center flex-shrink-0">
                 <img src="/ecoride.svg" alt="Ecoride" className="h-8 w-8 object-contain" />
               </div>
@@ -508,7 +526,7 @@ export default function Layout() {
               <div className="space-y-0">
                 <button
                   onClick={() => setCriticalActionsExpanded(!criticalActionsExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Critical Actions</span>
                   {criticalActionsExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
@@ -531,7 +549,7 @@ export default function Layout() {
               <div className="space-y-0">
                 <button
                   onClick={() => setUserCentreExpanded(!userCentreExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
                 >
                   <span>User Centre</span>
                   {userCentreExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
@@ -558,7 +576,7 @@ export default function Layout() {
               <div className="space-y-0">
                 <button
                   onClick={() => setFinancesExpanded(!financesExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Finances</span>
                   {financesExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
@@ -589,7 +607,7 @@ export default function Layout() {
               <div className="space-y-0">
                 <button
                   onClick={() => setRidesActivityExpanded(!ridesActivityExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Rides Activity ({totalRidesAllStatuses})</span>
                   {ridesActivityExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
@@ -612,7 +630,7 @@ export default function Layout() {
               <div className="space-y-0">
                 <button
                   onClick={() => setServicesExpanded(!servicesExpanded)}
-                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                  className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
                 >
                   <span>Services</span>
                   {servicesExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
@@ -644,7 +662,7 @@ export default function Layout() {
                 <div className="space-y-0">
                   <button
                     onClick={() => setControlCentreExpanded(!controlCentreExpanded)}
-                    className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-muted-foreground hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
+                    className={`mx-3 flex w-[calc(100%-1.5rem)] items-center justify-between px-4 py-2 text-left text-xs text-teal-600 font-semibold hover:text-foreground ${sidebarCollapsed ? 'hidden' : ''}`}
                   >
                     <span>Control Centre</span>
                     {controlCentreExpanded ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
@@ -717,61 +735,102 @@ export default function Layout() {
 
       {/* Main Content Area */}
       <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-        {/* <div className="pointer-events-none absolute right-4 top-4 z-20 hidden lg:block">
-          <button
-            type="button"
-            onClick={() => setIsNotificationCenterOpen((current) => !current)}
-            className="pointer-events-auto relative flex h-10 w-10 items-center justify-center rounded-md border border-border bg-background text-foreground shadow-sm transition hover:bg-muted"
-            aria-label="Open notification center"
-          >
-            <EcorideNotificationsActiveIcon sx={{ fontSize: 22 }} />
-            {unifiedUnreadCount > 0 ? (
-                <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1.5 text-[10px] font-medium text-white">
-                {unifiedUnreadCount}
-              </span>
-            ) : null}
-          </button>
-        </div> */}
+        {/* Top Header Bar (Unified for Desktop & Mobile - Matching Requested Screenshot Design) */}
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur-md">
+          {/* Left: Navigation Toggle & Search Bar Trigger */}
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className="rounded-md p-1.5 hover:bg-muted lg:hidden text-foreground"
+              aria-label="Open menu"
+            >
+              <EcorideMenuIcon sx={{ fontSize: 26 }} />
+            </button>
 
-        {/* Mobile Header */}
-        <header className="flex h-16 shrink-0 items-center justify-between bg-card px-4 lg:hidden">
-          <button
-            onClick={() => setMobileMenuOpen(true)}
-            className="rounded-md p-1 hover:bg-muted"
-            aria-label="Open menu"
-          >
-            <EcorideMenuIcon sx={{ fontSize: 28 }} />
-          </button>
-          <div className="flex items-center gap-2">
+            {/* Navigation Back Button */}
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="flex items-center justify-center rounded-lg border border-border/80 bg-background p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground shadow-sm transition"
+              title="Go back to previous page"
+              aria-label="Go back to previous page"
+            >
+              <ArrowBackOutlinedIcon sx={{ fontSize: 20 }} />
+            </button>
+
+            {/* Global Search Bar Input Trigger using SearchInputControl */}
+            <div
+              onClick={() => setIsSearchModalOpen(true)}
+              className="cursor-pointer w-48 sm:w-72 md:w-96 pointer-events-auto"
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setIsSearchModalOpen(true);
+                }
+              }}
+            >
+              <SearchInputControl
+                value=""
+                readOnly
+                placeholder="Search pages &amp; tables..."
+                variant="pill"
+                shortcutBadge={
+                  <kbd className="hidden sm:inline-flex items-center gap-1 rounded border border-border/80 bg-background px-1.5 py-0.5 text-[11px] font-mono font-semibold text-muted-foreground shadow-sm">
+                    ⌘K
+                  </kbd>
+                }
+              />
+            </div>
+          </div>
+
+          {/* Right: Notifications, Refresh Button, Profile Avatar */}
+          <div className="flex items-center gap-2.5 flex-shrink-0">
+            {/* Notification Bell Trigger */}
             <button
               type="button"
               onClick={() => setIsNotificationCenterOpen((current) => !current)}
-              className="relative rounded-md p-2 hover:bg-muted"
+              className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-border/80 bg-background text-foreground shadow-sm transition hover:bg-muted"
               aria-label="Open notification center"
             >
-              <EcorideNotificationsActiveIcon sx={{ fontSize: 24 }} />
+              <EcorideNotificationsActiveIcon sx={{ fontSize: 20 }} />
               {unifiedUnreadCount > 0 ? (
-                <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-md bg-teal-600 px-1.5 text-[10px] font-medium text-white">
+                <span className="absolute -right-1 -top-1 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-teal-600 px-1 text-[10px] font-bold text-white shadow-sm">
                   {unifiedUnreadCount}
                 </span>
               ) : null}
             </button>
 
+            {/* Vertical Divider */}
+            <div className="h-5 w-px bg-border/80 mx-0.5" aria-hidden="true" />
+
+            {/* Page-Level Data Refresh Button */}
             <button
-              onClick={() => navigate('/account')}
-              className="rounded-full"
-              title="Account"
+              type="button"
+              onClick={refreshPageData}
+              disabled={isRefreshing}
+              className="btn-outline flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground transition shadow-sm disabled:opacity-70"
+              title="Refresh page level data"
             >
-              {/* Picture or initials */}
-              <div className={`${sidebarCollapsed ? 'w-8 h-8' : 'w-8 h-8'} bg-muted rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden`}>
-                {user?.profilePictureUrl ? (
-                  <img src={user.profilePictureUrl} alt="" className="h-auto w-auto object-fill" />
-                ) : (
-                  <span className="p-2 text-xs font-medium">
-                    {user?.firstName?.[0]}{user?.lastName?.[0]}
-                  </span>
-                )}
-              </div>
+              <RefreshIcon sx={{ fontSize: 16 }} className={isRefreshing ? 'animate-spin text-primary' : ''} />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+
+            {/* Account Quick Avatar */}
+            <button
+              type="button"
+              onClick={() => navigate('/account')}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-muted overflow-hidden hover:ring-2 hover:ring-primary/40 transition"
+              title="Account settings"
+            >
+              {user?.profilePictureUrl ? (
+                <img src={user.profilePictureUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <span className="text-xs font-semibold text-foreground">
+                  {user?.firstName?.[0]}{user?.lastName?.[0]}
+                </span>
+              )}
             </button>
           </div>
         </header>
@@ -805,6 +864,9 @@ export default function Layout() {
             ) : null}
           </div>
         </main>
+
+        {/* Global Command Palette / Search Modal */}
+        <GlobalSearchModal isOpen={isSearchModalOpen} onClose={() => setIsSearchModalOpen(false)} />
       </div>
     </div>
   );
@@ -836,7 +898,7 @@ function NotificationCenterPanel({
           <button type="button" onClick={onMarkAllRead} className="text-xs font-medium text-primary hover:opacity-80">
             Mark all read
           </button>
-          <button type="button" onClick={onClear} className="text-xs font-medium text-muted-foreground hover:text-foreground">
+          <button type="button" onClick={onClear} className="text-xs font-medium text-teal-500 font-semibold hover:text-foreground">
             Clear
           </button>
           <button type="button" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Close notification center">
@@ -911,7 +973,7 @@ function SidebarNavLink({
           relative mx-3 flex items-center gap-3 rounded-md border border-transparent px-4 py-2.5 text-xs transition-colors
           ${collapsed ? 'justify-center px-2' : ''}
           ${computedIsActive 
-            ? 'bg-teal-400 text-slate-900 border-teal-600' 
+            ? 'bg-teal-300 text-slate-900 border-teal-600' 
             : 'text-foreground hover:bg-muted hover:text-teal-600'
           }
         `;

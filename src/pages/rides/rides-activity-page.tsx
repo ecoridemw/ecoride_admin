@@ -328,7 +328,7 @@ export default function RidesActivityPage() {
 
       <DataCard>
         <DataCardHeader>
-          <div className="grid grid-cols-1 gap-2 lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-[180px_minmax(0,2fr)_minmax(0,0.5fr)_minmax(0,0.5fr)_auto] lg:items-end">
             <SelectorMenu
               menuRef={statusMenu.menuRef}
               isOpen={statusMenu.isOpen}
@@ -357,8 +357,8 @@ export default function RidesActivityPage() {
                 placeholder="Search rider or driver"
                 className="input-corporate rounded-full"
                 style={{ paddingLeft: '2.6rem' }}
-            />
-            <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              />
+              <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             </div>
 
             <DateInputField
@@ -412,7 +412,7 @@ export default function RidesActivityPage() {
         ) : displayedRides.length === 0 ? (
           <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">No ride activity found for this filter set.</div>
         ) : (
-          <TableSurface>
+          <TableSurface id="table-rides-activity-log">
             <StandardTable>
               <StandardTableHead>
                 <tr>

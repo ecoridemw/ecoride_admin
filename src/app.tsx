@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/auth-context';
 import { SignalRProvider } from './context/signal-r-context';
+import { PageRefreshProvider } from './context/page-refresh-context';
 import AuthLayout from './components/auth-layout';
 import Layout from './components/layout';
 import LoginPage from './pages/root/login-page';
@@ -186,7 +187,9 @@ function App() {
     <DeploymentConfigurationGate>
       <AuthProvider>
         <CorporateReportingProvider>
-          <AppRoutes />
+          <PageRefreshProvider>
+            <AppRoutes />
+          </PageRefreshProvider>
         </CorporateReportingProvider>
       </AuthProvider>
     </DeploymentConfigurationGate>

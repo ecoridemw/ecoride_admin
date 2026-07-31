@@ -101,7 +101,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
             No department activity in this period.
           </p>
         ) : (
-          <TableSurface className="mt-3">
+          <TableSurface id="table-corporate-department-spending" className="mt-3">
             <StandardTable className="w-full min-w-[900px] text-xs">
               <StandardTableHead>
                 <tr>

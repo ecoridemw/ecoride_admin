@@ -239,7 +239,7 @@ export default function RidersPage() {
               No riders found for this filter.
             </div>
           ) : (
-            <TableSurface>
+            <TableSurface id="table-riders-directory">
               <StandardTable>
                 <StandardTableHead>
                   <tr>

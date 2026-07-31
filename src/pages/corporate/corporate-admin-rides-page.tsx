@@ -307,7 +307,7 @@ export default function CorporateAdminRidesPage() {
                 </div>
               );
             })}
-            desktop={<div className="overflow-x-auto"><StandardTable>
+            desktop={<div id="table-corporate-ride-history" className="overflow-x-auto"><StandardTable>
               <StandardTableHead>
                 <tr className="border-b border-border">
                   <StandardHeadCell>Requested</StandardHeadCell>

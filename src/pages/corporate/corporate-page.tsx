@@ -512,7 +512,7 @@ export default function CorporatePage() {
             </div>
           ))}
           desktop={
-            <TableSurface>
+            <TableSurface id="table-corporate-companies">
               <StandardTable>
                 <StandardTableHead>
                   <tr>

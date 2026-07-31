@@ -46,7 +46,7 @@ export default function CorporateAdminDriversPage() {
         {drivers.isLoading ? <p className="p-8 text-center text-sm text-muted-foreground">Loading allocated drivers...</p> : pool.length === 0 ? (
           <div className="rounded-md border border-dashed border-border p-10 text-center"><p className="text-sm font-medium text-foreground">No drivers allocated</p><p className="mt-1 text-xs text-muted-foreground">Contact Ecoride operations before requesting company rides.</p></div>
         ) : (
-          <TableSurface>
+          <TableSurface id="table-corporate-preferred-drivers">
             <StandardTable className="w-full min-w-[860px] text-sm">
               <StandardTableHead><tr><StandardHeadCell>Driver</StandardHeadCell><StandardHeadCell className="text-center">Rating</StandardHeadCell><StandardHeadCell className="text-right">Lifetime trips</StandardHeadCell><StandardHeadCell>Availability</StandardHeadCell><StandardHeadCell>Compliance</StandardHeadCell><StandardHeadCell>Licence expiry</StandardHeadCell><StandardHeadCell>Allocation notes</StandardHeadCell></tr></StandardTableHead>
               <tbody className="divide-y divide-border">
