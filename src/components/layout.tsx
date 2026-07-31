@@ -58,7 +58,7 @@ import { usePageRefresh } from '../context/page-refresh-context';
 import { GlobalSearchModal } from './global-search-modal';
 import { SearchInputControl } from './form-controls';
 import { 
-  EcorideMenuIcon,
+  // EcorideMenuIcon,
   EcorideNotificationsActiveIcon, EcorideCloseIcon
 } from '@/icons-barrel';
 
