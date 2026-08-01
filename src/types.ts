@@ -1273,6 +1273,7 @@ export interface CorporatePolicy {
   allowIntercity: boolean;
   allowAfterHours: boolean;
   allowWeekends: boolean;
+  enablePerRideDetails: boolean;
   requireCostCentre: boolean;
   requireProjectCode: boolean;
   requireRidePurpose: boolean;

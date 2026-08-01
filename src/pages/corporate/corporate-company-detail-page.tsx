@@ -62,6 +62,7 @@ type OperationForm = 'invoice' | 'payment' | null;
 const defaultPolicy: CorporatePolicy = {
   allowedRideTypes: [], pickupZones: [], destinationZones: [], allowedDays: [1, 2, 3, 4, 5],
   allowAirport: true, allowIntercity: true, allowAfterHours: true, allowWeekends: true,
+  enablePerRideDetails: false,
   requireCostCentre: false, requireProjectCode: false, requireRidePurpose: false,
   vatRate: 0.175, isActive: true,
 };
@@ -134,7 +135,13 @@ export default function CorporateCompanyDetailPage() {
   });
 
   useEffect(() => {
-    if (policyQuery.data) setPolicy(policyQuery.data);
+    if (policyQuery.data) {
+      setPolicy({
+        ...policyQuery.data,
+        enablePerRideDetails:
+          policyQuery.data.enablePerRideDetails ?? false,
+      });
+    }
   }, [policyQuery.data]);
   useEffect(() => {
     const defaultAccount = summary.data?.bankAccounts.find((account) => account.isDefault) ?? summary.data?.bankAccounts[0];
@@ -169,7 +176,10 @@ export default function CorporateCompanyDetailPage() {
       ? saveAdminCorporateTravelPolicy(activeCompanyId, policy)
       : saveCorporatePolicy(policy),
     onSuccess: (saved) => {
-      setPolicy(saved);
+      setPolicy({
+        ...saved,
+        enablePerRideDetails: saved.enablePerRideDetails ?? false,
+      });
       void queryClient.invalidateQueries({ queryKey: ['corporatePolicy'] });
       void queryClient.invalidateQueries({ queryKey: ['adminCorporatePolicy', activeCompanyId] });
     },

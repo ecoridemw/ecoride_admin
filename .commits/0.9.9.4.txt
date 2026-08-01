@@ -1,0 +1,119 @@
+Ecoride Admin v0.9.9.4 Release Notes
+Release Date: August 1, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.4] - 2026-08-01
+
+Diff Baseline
+=============
+
+- Previous release tag: `0.9.9.3` at commit `a3c97db4098a33950c737e1e818ab7c7a3c91458`.
+- Existing `0.9.9.4` tag: `b27799191a689c6722c1601685bd553e1488b3eb`; the tag contains the package metadata update and the original placeholder release-note file.
+- Current `HEAD`: `f96483d6e24baf40484ed2e882598d16ec583de7`, plus four Corporate policy working-tree modifications documented by this updated note.
+- Release scope commands: `git diff 0.9.9.3 -- . ':(exclude).commits/**'`, `git diff 0.9.9.4 -- . ':(exclude).commits/**'`, `git ls-files --others --exclude-standard`, and `git status --short`.
+- Effective scope relative to `0.9.9.3`, excluding `.commits/**`: 6 files changed, 53 insertions, and 9 deletions.
+- Tagged `0.9.9.4` scope relative to `0.9.9.3`: `package.json`, `package-lock.json`, and the original commit-note placeholder.
+- Post-tag functional update: 4 TypeScript/TSX files changed, 51 insertions, and 7 deletions.
+- No untracked runtime files are included.
+- Version progression: `0.9.9.3` -> `0.9.9.4`.
+- `package.json` and `package-lock.json` now report version `0.9.9.4`.
+
+Corporate Per-Ride Details Policy
+=================================
+
+- Added `CorporatePolicy.enablePerRideDetails` as the Admin representation of the API's new Corporate travel-policy master switch.
+- The master switch controls whether the rider must review the full Corporate ride-purpose and accounting form before every booking.
+- The default is `false`, preserving the shortest Corporate booking path unless a partner deliberately enables extra data collection.
+- Changed the Corporate Admin policy default for `requireRidePurpose` from `true` to `false`; newly initialized policies no longer require a ride purpose implicitly.
+- Preserved the three existing fine-grained requirement controls:
+  - `requireRidePurpose`;
+  - `requireCostCentre`;
+  - `requireProjectCode`.
+- Fine-grained controls remain independently editable while the master switch is disabled. This supports policies that request only one or two specific fields without enabling the complete details form.
+- The master switch does not overwrite or clear any fine-grained setting. Operators can turn the full-form behavior on or off without losing the configured field requirements.
+
+Corporate Partner Policy UX
+===========================
+
+- Added an `Enable per-ride details` checkbox to `CorporateAdminControlsPage` above the existing policy-rule fieldset.
+- Added concise policy copy explaining that the full ride-purpose/accounting form appears before every Corporate booking when enabled.
+- The copy also explains the low-friction default: leave the master switch off unless the partner needs the complete form or enables an individual required field.
+- Retained the existing responsive grid and `CheckboxField` component conventions for the fine-grained controls.
+- Initialized the page's default policy with both the master switch and all three per-ride field requirements disabled.
+
+System Administrator Policy UX
+==============================
+
+- Added the same master checkbox to `CorporateBillingSettings`, which manages policies from the platform administrator surface.
+- Added the field to `CorporateCompanyDetailPage` so company-level policy editing carries the new value through both system-admin and Corporate-admin save paths.
+- Kept existing mutation, cache invalidation, and policy save boundaries unchanged.
+
+Mixed-Version API Compatibility
+===============================
+
+- Every policy-query success path normalizes a missing `enablePerRideDetails` response to `false` using `?? false`.
+- This protects the Admin app during rolling deployment when a newer browser bundle temporarily communicates with an older API that does not yet return the additive property.
+- Mutation responses are normalized before replacing local state, preventing an omitted field from producing an uncontrolled checkbox or undefined request value.
+- The Admin request remains additive. Existing policy fields, endpoint paths, authorization, and response handling remain unchanged.
+- Once the new API is deployed, saves serialize `enablePerRideDetails` together with the existing Corporate policy contract.
+
+Version Metadata
+================
+
+- Updated `package.json` from `0.9.9.1` to `0.9.9.4`.
+- Updated the matching root package in `package-lock.json` to `0.9.9.4`.
+- No dependency version, npm script, Vite configuration, TypeScript configuration, or runtime environment value changed.
+
+Code Files Touched
+==================
+
+### Version and package metadata
+- `package.json`
+  - Advanced the application package version to `0.9.9.4`.
+- `package-lock.json`
+  - Synchronized the root package version.
+
+### Corporate policy controls
+- `src/types.ts`
+  - Added the required `enablePerRideDetails: boolean` property to `CorporatePolicy`.
+- `src/pages/corporate/corporate-admin-controls-page.tsx`
+  - Added the partner-facing master control, false defaults, mixed-version normalization, and updated default purpose behavior.
+- `src/components/corporate-billing-settings.tsx`
+  - Added the system-admin master control and normalized query/mutation responses.
+- `src/pages/corporate/corporate-company-detail-page.tsx`
+  - Added the master field to company policy state and normalized loaded/saved policies.
+
+API and Rider Coordination
+==========================
+
+- Requires the companion API `0.99.4-alpha` contract for persistence and rider-visible policy delivery.
+- The API adds `enablePerRideDetails` to Corporate policy request and response DTOs with a server default of `false`.
+- The companion rider implementation uses this behavior:
+  - master off and all fine-grained switches off: proceed directly through confirmation;
+  - master on: show the full per-ride details review form;
+  - master off with one or more fine-grained switches on: show only the specifically enabled fields;
+  - completion remains subject to backend validation for required values.
+- This Admin release does not itself change the rider booking flow; coordinated deployment is required for the end-to-end behavior.
+
+Compatibility and Deployment Notes
+==================================
+
+- Recommended deployment order: API migration, API `0.99.4-alpha`, Admin `0.9.9.4`, then the coordinated rider build.
+- Deploying Admin before the API is non-breaking for policy reads because absent master-switch values normalize to `false`; saves should be withheld until the new API is available so operator intent is persisted.
+- No Admin route, permission, SignalR event, query key, role, secret, environment variable, or database schema changed in this repository.
+- The API migration changes the legacy default for ride-purpose collection and may reset legacy purpose-only policies that match the former implicit default. Operations must review and re-enable intentionally configured purpose-only policies after migration.
+- The existing `0.9.9.4` Git tag predates the post-tag Corporate policy update. The release tag must be moved or superseded according to the repository's release policy before publishing a build that claims to contain this complete note.
+
+Validation Performed
+====================
+
+- `npm run lint`: passed with ESLint `--max-warnings 0`.
+- `npm run build`: passed TypeScript compilation and Vite production bundling.
+- Vite transformed 2,153 modules and completed the production build in approximately 1.22 seconds.
+- Vite emitted only the existing chunk-size advisory for output larger than 500 kB; no compilation or bundling error occurred.
+- `git diff --check` for the four Corporate policy files: passed.
+- The repository does not expose an automated component-test script, so no Admin component tests were available for this policy control.
+- Recommended deployed smoke coverage: load a legacy policy without the new field, enable and disable the master switch, save each fine-grained switch independently, reload the policy, and verify the coordinated rider booking path.
