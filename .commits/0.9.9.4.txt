@@ -1,0 +1,13 @@
+Ecoride Admin v0.9.9.3 Release Notes
+Release Date: August 1, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.3] - 2026-08-01
+
+Diff Baseline
+=============
+
+- Dummy
