@@ -2262,6 +2262,9 @@ import type {
   CorporateSustainability,
   CorporateAnomaly,
   CorporatePreferredDriver,
+  CorporateDriverAccessAdmin,
+  UpdateCorporateDriverAccessInput,
+  UpdateCorporateDriverAssignmentInput,
   CorporateGuestTrip,
   CorporateManifest,
   CorporateDutyOfCare,
@@ -2524,12 +2527,37 @@ export async function getAdminCorporateAllocatedDrivers(companyId: string): Prom
   return (await api.get<CorporatePreferredDriver[]>(`/admin/corporate-billing/companies/${companyId}/allocated-drivers`)).data;
 }
 
+export async function getAdminCorporateDriverAssignments(companyId: string): Promise<CorporatePreferredDriver[]> {
+  return (await api.get<CorporatePreferredDriver[]>(`/admin/corporate-billing/companies/${companyId}/driver-assignments`)).data;
+}
+
 export async function getAdminCorporateDriverCandidates(companyId: string, search?: string): Promise<CorporatePreferredDriver[]> {
   return (await api.get<CorporatePreferredDriver[]>(`/admin/corporate-billing/companies/${companyId}/allocated-driver-candidates`, { params: { search } })).data;
 }
 
 export async function replaceAdminCorporateAllocatedDrivers(companyId: string, driverIds: string[], notes?: string): Promise<CorporatePreferredDriver[]> {
   return (await api.put<CorporatePreferredDriver[]>(`/admin/corporate-billing/companies/${companyId}/allocated-drivers`, { driverIds, notes })).data;
+}
+
+export async function updateAdminCorporateDriverAssignment(
+  companyId: string,
+  driverId: string,
+  input: UpdateCorporateDriverAssignmentInput,
+): Promise<CorporatePreferredDriver> {
+  return (await api.patch<CorporatePreferredDriver>(
+    `/admin/corporate-billing/companies/${companyId}/driver-assignments/${driverId}`,
+    input,
+  )).data;
+}
+
+export async function updateAdminCorporateDriverAccess(
+  driverId: string,
+  input: UpdateCorporateDriverAccessInput,
+): Promise<CorporateDriverAccessAdmin> {
+  return (await api.patch<CorporateDriverAccessAdmin>(
+    `/admin/corporate-billing/drivers/${driverId}/corporate-access`,
+    input,
+  )).data;
 }
 
 export async function downloadCorporateAccountingExport(from?: string, to?: string): Promise<void> {

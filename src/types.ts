@@ -1561,6 +1561,44 @@ export interface CorporatePreferredDriver {
   isPreferred: boolean;
   complianceExpiresAt?: string;
   notes?: string;
+  assignmentStatus: 'active' | 'pending' | 'paused' | 'ended';
+  priorityStatus: 'priority' | 'preferred' | 'standard' | 'none';
+  priorityAssignedAt?: string;
+  assignmentStartedAt?: string;
+  assignmentEndedAt?: string;
+  statusReason?: string;
+  nextAction?: string;
+  corporateAccessStatus: 'active' | 'restricted' | 'disabled';
+  corporateAccessRestrictionCode?: string;
+  corporateAccessRestrictionMessage?: string;
+  corporateAccessNextAction?: string;
+}
+
+export interface UpdateCorporateDriverAssignmentInput {
+  assignmentStatus: CorporatePreferredDriver['assignmentStatus'];
+  priorityStatus: CorporatePreferredDriver['priorityStatus'];
+  statusReason?: string;
+  nextAction?: string;
+  complianceExpiresAt?: string;
+}
+
+export interface UpdateCorporateDriverAccessInput {
+  status: CorporatePreferredDriver['corporateAccessStatus'];
+  restrictionCode?: string;
+  restrictionMessage?: string;
+  nextAction?: string;
+}
+
+export interface CorporateDriverAccessAdmin {
+  driverId: string;
+  fullName: string;
+  corporateEnabled: boolean;
+  status: CorporatePreferredDriver['corporateAccessStatus'];
+  enabledAt?: string;
+  restrictionCode?: string;
+  restrictionMessage?: string;
+  nextAction?: string;
+  restrictedAt?: string;
 }
 export interface CorporateGuestTrip { id: string; guestName: string; guestPhone: string; hostContact: string; pickupAddress: string; destinationAddress: string; pickupInstructions?: string; spendCap: number; expiresAt: string; status: string; rideId?: string }
 export interface CorporateManifest { id: string; name: string; serviceDate: string; recurrenceRule?: string; pickupWindowMinutes: number; cancellationCutoffMinutes: number; driverId?: string; status: string; stops: Array<{ corporateUserId: string; employeeName: string; pickupAddress: string; instructions?: string; attendance: string }>; currentStopIndex: number }
