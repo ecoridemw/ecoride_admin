@@ -17,6 +17,8 @@ const statusToneMap: Record<string, StatusPillTone> = {
   verified: 'success',
   accepted: 'info',
   assigned: 'info',
+  preferred: 'info',
+  priority: 'brand',
   driver_arrived: 'info',
   driver_en_route: 'info',
   in_progress: 'info',
@@ -27,12 +29,18 @@ const statusToneMap: Record<string, StatusPillTone> = {
   inactive: 'danger',
   rejected: 'danger',
   suspended: 'danger',
+  disabled: 'danger',
   expiring_soon: 'warning',
   pending: 'warning',
   pending_approval: 'warning',
+  paused: 'warning',
+  restricted: 'warning',
   requested: 'warning',
   unlinked: 'warning',
   offline: 'neutral',
+  ended: 'neutral',
+  none: 'neutral',
+  standard: 'neutral',
 };
 
 export function getStatusPillTone(status: string | null | undefined): StatusPillTone {

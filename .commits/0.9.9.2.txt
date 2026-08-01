@@ -1,0 +1,119 @@
+Ecoride Admin v0.9.9.2 Release Notes
+Release Date: August 1, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.2] - 2026-08-01
+
+Diff Baseline
+=============
+
+- Previous documented version and release tag: `0.9.9.1` at commit `a2c79fce7ff93f7df3e0b6f599fc564251516397`.
+- Release scope commands: `git diff 0.9.9.1 -- . ':(exclude).commits/**'`, `git ls-files --others --exclude-standard`, and `git status --short`.
+- Current `HEAD`: `5876bfcdafc75eb84e35493adff17851a544f2e5`; this release is represented by working-tree changes on `main`.
+- Tracked scope: 5 modified TypeScript/TSX files with 83 insertions and 27 deletions.
+- Additional untracked runtime scope: 1 component with 274 lines.
+- Effective scope: 6 runtime files with 357 inserted/new lines and 27 deletions, excluding `.commits/**`.
+- Version progression: `0.9.9.1` -> requested release-note identifier `0.9.9.2`.
+- `package.json` remains `0.9.9.1`; commit-note creation did not mutate package metadata.
+
+Corporate Driver Assignment Operations
+=======================================
+
+- Added reusable `CorporateDriverAssignmentsCard` to the platform-admin Corporate company detail page.
+- The card loads complete assignment history separately from searchable eligible candidates.
+- Assignment table columns expose driver identity/rating/compliance, lifecycle state, partner-specific priority, global Corporate-only access, assignment start, reason/next action, and explicit edit actions.
+- Loading, empty, mutation-error, and populated states reuse existing `DataCard`, `TableSurface`, `StandardTable`, form-control, selector, status-pill, and React Query primitives.
+- React Query invalidation refreshes assignment history, candidate search, and legacy allocated-driver consumers after every successful mutation.
+
+Company-First Dispatch Pool Management
+======================================
+
+- Replaced the company-detail page's inline allocated-driver checkbox implementation with the shared assignment card for platform administrators.
+- The `Set the active company-first pool` control searches eligible Corporate drivers, tracks selected active assignments, and saves through the existing bulk replacement contract.
+- Removing a driver ends the partner assignment rather than implying deletion of history or disabling ordinary ride eligibility.
+- Explanatory copy documents the actual dispatch policy: active company assignments receive eligible company requests first, then the wider enrolled Corporate pool is available as fallback.
+- Corporate-admin `Our drivers` copy and metrics now use `Assigned drivers` / `company-first dispatch tier` terminology instead of claiming requests are limited exclusively to the allocated pool.
+
+Partner-Specific Assignment and Priority Editing
+================================================
+
+- Added assignment editing for `active`, `pending`, `paused`, and `ended` lifecycle states.
+- Added independent partner priority editing for `priority`, `preferred`, `standard`, and `none`.
+- Assignment updates can include driver-facing status reason, next action, and optional compliance expiry without affecting assignments for other companies.
+- The UI always renders priority next to the selected company assignment; it does not introduce or infer a global priority-driver state.
+- Accessible modal semantics identify the assignment dialog and keep Cancel/Save actions explicit.
+
+Corporate-Only Access Controls
+==============================
+
+- Added driver-level Corporate access editing for `active`, `restricted`, and `disabled`.
+- Restricted access supports an operations restriction code, driver-facing message, and next action.
+- UI copy explicitly states that these controls apply across Corporate partners only and do not change ordinary ride eligibility.
+- Access and assignment mutations are separate API calls and separate dialogs, reducing the risk of a partner-level edit accidentally changing global Corporate access.
+
+Typed API Contracts
+===================
+
+- Extended `CorporatePreferredDriver` with assignment lifecycle, priority, assignment/priority timestamps, reason/next action, and Corporate access fields.
+- Added `UpdateCorporateDriverAssignmentInput`, `UpdateCorporateDriverAccessInput`, and `CorporateDriverAccessAdmin` interfaces.
+- Added API clients:
+  - `getAdminCorporateDriverAssignments(companyId)`
+  - `updateAdminCorporateDriverAssignment(companyId, driverId, input)`
+  - `updateAdminCorporateDriverAccess(driverId, input)`
+- Existing `getAdminCorporateDriverCandidates(...)` and `replaceAdminCorporateAllocatedDrivers(...)` remain the candidate and bulk-pool boundaries.
+- All calls continue through the established authenticated `api` client and `/admin/corporate-billing` route family.
+
+Status Visual Language
+======================
+
+- Extended `StatusPill` tone mapping for Corporate assignment/access states:
+  - `priority` uses brand tone; `preferred` uses info.
+  - `paused` and `restricted` use warning.
+  - `disabled` uses danger.
+  - `ended`, `none`, and `standard` use neutral.
+- Existing status mappings remain unchanged.
+
+Code Files Touched
+==================
+
+### Assignment operations component
+- `src/components/corporate-driver-assignments-card.tsx` [NEW]
+
+### API and type contracts
+- `src/api.ts`
+- `src/types.ts`
+
+### Corporate pages
+- `src/pages/corporate/corporate-company-detail-page.tsx`
+- `src/pages/corporate/corporate-admin-drivers-page.tsx`
+
+### Shared state presentation
+- `src/components/status-pill.tsx`
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy API `0.99.3-alpha` and migration 135 before Admin `0.9.9.2`; the UI depends on additive assignment/access fields and new PATCH routes.
+- Expected API routes are:
+  - `GET /api/admin/corporate-billing/companies/{companyId}/driver-assignments`
+  - `GET /api/admin/corporate-billing/companies/{companyId}/allocated-driver-candidates`
+  - `PUT /api/admin/corporate-billing/companies/{companyId}/allocated-drivers`
+  - `PATCH /api/admin/corporate-billing/companies/{companyId}/driver-assignments/{driverId}`
+  - `PATCH /api/admin/corporate-billing/drivers/{driverId}/corporate-access`
+- The assignment card is rendered only for platform administrators on the company-detail page; the Corporate-admin driver list remains read-only.
+- Existing billing, policy, invoice, payment, and company decoration workflows are not changed.
+- `package.json` still reports `0.9.9.1`; advance it separately only when packaging policy authorizes a metadata edit.
+- No dependency, environment setting, secret, database schema, or generated artifact changed in this repository.
+
+Validation Performed
+====================
+
+- `npm run lint`: passed.
+- `npm run build`: passed TypeScript and Vite production build; 2,153 modules transformed in approximately 1.34 seconds.
+- Vite emitted only the existing post-minification chunk-size advisory; no build error occurred.
+- `git diff --check`: passed.
+- API companion validation: Corporate filter passed 72 tests with 0 failures, including assignment/access and dispatch behavior.
+- Browser/device interaction was not run against a deployed API; rollout smoke testing should verify search, bulk pool save, lifecycle/priority changes, restriction messaging, React Query refresh, and platform-admin visibility.

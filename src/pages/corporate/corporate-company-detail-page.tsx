@@ -11,17 +11,14 @@ import {
   // downloadAdminCorporateInvoice,
   // downloadCorporateDigitalLogbook,
   // downloadCorporateInvoice,
-  getAdminCorporateAllocatedDrivers,
   getAdminCorporateBillingSummary,
   getAdminCorporateTravelPolicy,
   getCompanies,
   getCompany,
-  getCorporateAllocatedDrivers,
   getCorporateBilling,
   getCorporatePolicy,
   recordAdminCorporatePayment,
   reconcileAdminCorporatePayment,
-  replaceAdminCorporateAllocatedDrivers,
   saveAdminCorporateTravelPolicy,
   saveCorporatePolicy,
   uploadCompanyHubDecoration,
@@ -44,6 +41,7 @@ import {
   // TextInputField,
 } from '../../components';
 import { MarketingShowcaseImageCropDialog } from '../../components/marketing-showcase-image-crop-dialog';
+import { CorporateDriverAssignmentsCard } from '../../components/corporate-driver-assignments-card';
 import {
   prepareMarketingImageSource,
   type MarketingImageSource,
@@ -96,7 +94,6 @@ export default function CorporateCompanyDetailPage() {
   const [paymentAmount, setPaymentAmount] = useState<number>();
   const [paymentPaidAt] = useState(new Date().toISOString().slice(0, 16));
   const [paymentNotes, setPaymentNotes] = useState('');
-  const [selectedDriverIds, setSelectedDriverIds] = useState<string[]>([]);
   const [policy, setPolicy] = useState<CorporatePolicy>(defaultPolicy);
 
   // Decoration artwork state & crop dialog
@@ -128,13 +125,6 @@ export default function CorporateCompanyDetailPage() {
       : getCorporateBilling(from, to),
     enabled: Boolean(activeCompanyId && from && to),
   });
-  const allocated = useQuery({
-    queryKey: ['corporateAllocatedDrivers', activeCompanyId, isPlatformAdmin],
-    queryFn: () => isPlatformAdmin
-      ? getAdminCorporateAllocatedDrivers(activeCompanyId)
-      : getCorporateAllocatedDrivers(),
-    enabled: Boolean(activeCompanyId),
-  });
   const policyQuery = useQuery({
     queryKey: ['corporatePolicy', activeCompanyId, isPlatformAdmin],
     queryFn: () => isPlatformAdmin
@@ -143,9 +133,6 @@ export default function CorporateCompanyDetailPage() {
     enabled: Boolean(activeCompanyId),
   });
 
-  useEffect(() => {
-    if (allocated.data) setSelectedDriverIds(allocated.data.map((driver) => driver.driverId));
-  }, [allocated.data]);
   useEffect(() => {
     if (policyQuery.data) setPolicy(policyQuery.data);
   }, [policyQuery.data]);
@@ -176,13 +163,6 @@ export default function CorporateCompanyDetailPage() {
   const reconcileMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: 'cleared' | 'rejected' }) => reconcileAdminCorporatePayment(id, status),
     onSuccess: refreshFinance,
-  });
-  const driversMutation = useMutation({
-    mutationFn: () => replaceAdminCorporateAllocatedDrivers(activeCompanyId, selectedDriverIds),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['corporateAllocatedDrivers'] });
-      void queryClient.invalidateQueries({ queryKey: ['adminCorporateAllocatedDrivers', activeCompanyId] });
-    },
   });
   const policyMutation = useMutation({
     mutationFn: () => isPlatformAdmin
@@ -239,7 +219,7 @@ export default function CorporateCompanyDetailPage() {
   };
 
   const operationError = invoiceMutation.error ?? paymentMutation.error ?? reconcileMutation.error
-    ?? driversMutation.error ?? policyMutation.error ?? summary.error;
+    ?? policyMutation.error ?? summary.error;
 
   if (!activeCompanyId) return <p className="text-sm text-red-700">Company id is missing or unassigned.</p>;
 
@@ -361,6 +341,8 @@ export default function CorporateCompanyDetailPage() {
           </div>
         </div>
       </DataCard>
+
+      {isPlatformAdmin ? <CorporateDriverAssignmentsCard companyId={activeCompanyId} /> : null}
 
       {/* <DataCard>
         <div className="flex flex-wrap items-end justify-between gap-3">
