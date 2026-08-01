@@ -443,7 +443,7 @@ export default function Layout() {
               <div className="h-8 w-8 flex items-center justify-center flex-shrink-0">
                 <img src="/ecoride.svg" alt="Ecoride" className="h-8 w-8 object-contain" />
               </div>
-              <span className="mt-0.5 font-semibold text-base">{portalName}</span>
+              <span className="mt-0.5 font-semibold text-foreground text-base">{portalName}</span>
             </div>
           )}
           <button
