@@ -16,6 +16,7 @@ import { StatusPill } from './status-pill';
 const defaultPolicy: CorporatePolicy = {
   allowedRideTypes: [], pickupZones: [], destinationZones: [], allowedDays: [1, 2, 3, 4, 5],
   allowAirport: true, allowIntercity: true, allowAfterHours: true, allowWeekends: true,
+  enablePerRideDetails: false,
   requireCostCentre: false, requireProjectCode: false, requireRidePurpose: false,
   vatRate: 0.175, isActive: true,
 };
@@ -38,12 +39,17 @@ export function CorporateBillingSettings() {
     if (!companyId && companies.data?.[0]) setCompanyId(companies.data[0].id);
   }, [companies.data, companyId]);
   useEffect(() => {
-    setPolicy(policyQuery.data ?? defaultPolicy);
+    setPolicy(policyQuery.data
+      ? {
+          ...policyQuery.data,
+          enablePerRideDetails: policyQuery.data.enablePerRideDetails ?? false,
+        }
+      : defaultPolicy);
   }, [policyQuery.data, companyId]);
 
   const policyMutation = useMutation({
     mutationFn: () => saveAdminCorporateTravelPolicy(companyId, policy),
-    onSuccess: (saved) => { setPolicy(saved); void queryClient.invalidateQueries({ queryKey: ['adminCorporatePolicy', companyId] }); },
+    onSuccess: (saved) => { setPolicy({ ...saved, enablePerRideDetails: saved.enablePerRideDetails ?? false }); void queryClient.invalidateQueries({ queryKey: ['adminCorporatePolicy', companyId] }); },
   });
   const bankMutation = useMutation({
     mutationFn: () => saveEcorideBankAccount(bankForm),
@@ -65,6 +71,7 @@ export function CorporateBillingSettings() {
       </div>
       <div className="flex items-center gap-4">
         <CheckboxField label="Policy active" checked={policy.isActive} onChange={(checked) => setPolicy((current) => ({ ...current, isActive: checked }))} />
+        <CheckboxField label="Enable per-ride details" checked={policy.enablePerRideDetails} onChange={(checked) => setPolicy((current) => ({ ...current, enablePerRideDetails: checked }))} />
       </div>
       <div className="flex items-center gap-2">
         <button type="button" className="btn-primary" disabled={!companyId || policyMutation.isPending} onClick={() => policyMutation.mutate()}>Save company policy</button>

@@ -43,9 +43,10 @@ const defaultPolicy: CorporatePolicy = {
   allowIntercity: false,
   allowAfterHours: false,
   allowWeekends: false,
+  enablePerRideDetails: false,
   requireCostCentre: false,
   requireProjectCode: false,
-  requireRidePurpose: true,
+  requireRidePurpose: false,
   vatRate: 0.175,
   isActive: true,
 };
@@ -137,13 +138,22 @@ export default function CorporateAdminControlsPage() {
   }, [employeesQuery.data, spendingQuery.data, centresQuery.data]);
 
   useEffect(() => {
-    if (policyQuery.data) setPolicy(policyQuery.data);
+    if (policyQuery.data) {
+      setPolicy({
+        ...policyQuery.data,
+        enablePerRideDetails:
+          policyQuery.data.enablePerRideDetails ?? false,
+      });
+    }
   }, [policyQuery.data]);
 
   const policyMutation = useMutation({
     mutationFn: saveCorporatePolicy,
     onSuccess: (data) => {
-      setPolicy(data);
+      setPolicy({
+        ...data,
+        enablePerRideDetails: data.enablePerRideDetails ?? false,
+      });
       queryClient.setQueryData(adminQueryKeys.corporateAdmin.policy, data);
     },
   });
@@ -295,6 +305,22 @@ export default function CorporateAdminControlsPage() {
           Ride type is fixed to <span className="font-semibold">Ecoride Corporate</span>. Zone rules match
           locality labels supplied by the rider app.
         </p> */}
+
+        <div className="mt-4 rounded-lg border border-border p-3">
+          <CheckboxField
+            label="Enable per-ride details"
+            checked={policy.enablePerRideDetails}
+            onChange={(checked) =>
+              setPolicy((current) => ({
+                ...current,
+                enablePerRideDetails: checked,
+              }))
+            }
+          />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Shows the full ride-purpose and accounting form before every corporate booking. Leave this off to avoid extra booking steps unless a specific required field below is enabled.
+          </p>
+        </div>
 
         <fieldset className="mt-4">
           <legend className="text-xs text-foreground">Other policy rules</legend>
