@@ -226,6 +226,23 @@ export default function DriverDetailPage() {
     onError: (err: Error) => setError(err.message),
   });
 
+  const corporateEnrollmentMutation = useMutation({
+    mutationFn: (isCorporateDriver: boolean) => updateDriver(id!, { isCorporateDriver }),
+    onSuccess: (updatedDriver, isCorporateDriver) => {
+      queryClient.setQueryData(['driver', id], updatedDriver);
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporate.requests });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
+      setError('');
+      setToastMsg(
+        isCorporateDriver
+          ? 'Corporate enrolment enabled. The driver can now receive eligible corporate ride requests.'
+          : 'Corporate enrolment disabled. The driver has been removed from corporate ride eligibility.',
+      );
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
   const deactivateMutation = useMutation({
     mutationFn: () => deactivateDriver(id!),
     onSuccess: () => {
@@ -908,6 +925,19 @@ export default function DriverDetailPage() {
               <dt className="text-gray-500">Account Activation Status</dt>
               <dd className="font-semibold text-gray-900">{driver.isActive ? 'Active Account' : 'Deactivated / De-registered'}</dd>
             </div>
+            <div className="flex items-start justify-between gap-4 border-b border-gray-100 pb-2">
+              <dt>
+                <span className="block text-gray-500">Corporate Enrolment Status</span>
+                <span className="mt-1 block max-w-xl text-[11px] leading-relaxed text-gray-500">
+                  Enrolled drivers can receive eligible corporate requests. Company-specific priority assignments are managed separately.
+                </span>
+              </dt>
+              <dd>
+                <span className={`badge whitespace-nowrap ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}>
+                  {driver.isCorporateDriver ? 'Corporate Enabled' : 'Standard Driver'}
+                </span>
+              </dd>
+            </div>
             {driver.isAccessRestricted && (
               <>
                 <div className="flex justify-between border-b border-gray-100 pb-2">
@@ -936,10 +966,37 @@ export default function DriverDetailPage() {
             )}
           </dl>
 
-          <div className="mt-4 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-col gap-2 border-t border-gray-100 pt-3">
             <button
               type="button"
-              className={driver.isAccessRestricted ? 'btn-green flex-1 text-xs' : 'btn-danger flex-1 text-xs'}
+              className={driver.isCorporateDriver ? 'btn-danger w-full text-xs' : 'btn-green w-full text-xs'}
+              disabled={corporateEnrollmentMutation.isPending || driver.approvalStatus !== 'approved'}
+              onClick={() => {
+                const enableCorporate = !driver.isCorporateDriver;
+                const action = enableCorporate ? 'enable' : 'disable';
+                const effect = enableCorporate
+                  ? 'This driver will become eligible to receive corporate ride requests.'
+                  : 'This driver will stop receiving corporate ride requests. Existing company assignment records will remain available.';
+
+                if (confirm(`Are you sure you want to ${action} corporate enrolment for ${driver.fullName}? ${effect}`)) {
+                  corporateEnrollmentMutation.mutate(enableCorporate);
+                }
+              }}
+            >
+              {corporateEnrollmentMutation.isPending
+                ? 'Updating Corporate Enrolment...'
+                : driver.isCorporateDriver
+                  ? 'Disable Corporate Enrolment'
+                  : 'Enable Corporate Enrolment'}
+            </button>
+            {driver.approvalStatus !== 'approved' ? (
+              <p className="text-center text-[11px] text-gray-500">
+                Corporate enrolment can be changed after the driver profile is approved.
+              </p>
+            ) : null}
+            <button
+              type="button"
+              className={driver.isAccessRestricted ? 'btn-green w-full text-xs' : 'btn-danger w-full text-xs'}
               onClick={() => setShowRestrictDialog(true)}
             >
               {driver.isAccessRestricted ? 'Lift Access Restriction' : '🔒 Restrict Access / Block'}

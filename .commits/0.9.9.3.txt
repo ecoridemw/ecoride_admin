@@ -1,0 +1,111 @@
+Ecoride Admin v0.9.9.3 Release Notes
+Release Date: August 1, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.3] - 2026-08-01
+
+Diff Baseline
+=============
+
+- Previous documented version and release tag: `0.9.9.2` at commit `a56b86c9de86233ca8dd86dcbebbab37ec1ec150`.
+- Release scope commands: `git diff 0.9.9.2 -- . ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- . ':(exclude).commits/**'`, and `git status --short`.
+- Current `HEAD`: `a56b86c9de86233ca8dd86dcbebbab37ec1ec150`; this release is represented by one tracked working-tree modification on `main`.
+- Effective runtime scope: 1 modified TSX file with 59 insertions and 2 deletions, excluding `.commits/**`.
+- No untracked runtime files are included in the release scope.
+- Version progression: `0.9.9.2` -> requested release-note identifier `0.9.9.3`.
+- `package.json` remains `0.9.9.1`; commit-note creation did not mutate package metadata.
+
+Direct Corporate Driver Enrolment Control
+=========================================
+
+- Added a dedicated Corporate enrolment operation to `DriverDetailPage` so an operations administrator can enable or disable a driver's platform-wide Corporate ride eligibility without entering the general profile edit form.
+- Added `corporateEnrollmentMutation` using the established React Query `useMutation(...)` pattern.
+- The mutation accepts a strongly typed `boolean` and calls the existing API boundary exactly as `updateDriver(id!, { isCorporateDriver })`.
+- The request intentionally sends only `isCorporateDriver`; it does not resubmit or overwrite email, phone, identity, licence, account activation, online status, access restriction, vehicle, payout, or company-assignment state.
+- The control derives its next state from `!driver.isCorporateDriver`, preventing a second local source of truth and keeping the server-returned `Driver` record authoritative.
+
+Driver Detail Access-Control Presentation
+=========================================
+
+- Extended the existing `Access & Arbitrary Restriction Controls` card with a `Corporate Enrolment Status` row.
+- The status row renders:
+  - `Corporate Enabled` with the existing `badge badge-blue` visual language when `driver.isCorporateDriver` is true.
+  - `Standard Driver` with `badge badge-gray` when Corporate enrolment is disabled.
+- Added concise operational copy explaining that enrolled drivers can receive eligible Corporate requests while company-specific priority assignments remain independently managed.
+- Added one full-width Corporate enrolment command above the existing general access-restriction command:
+  - `Enable Corporate Enrolment` uses `btn-green` for the inactive-to-active transition.
+  - `Disable Corporate Enrolment` uses `btn-danger` because it removes Corporate ride eligibility.
+  - `Updating Corporate Enrolment...` replaces the action label and the control is disabled while the mutation is pending.
+- Converted the action area from a wrapping horizontal row to a vertical `flex flex-col gap-2` command stack, preserving stable full-width controls at desktop and narrow responsive widths.
+- The existing `Lift Access Restriction` / `Restrict Access / Block` operation remains behaviorally unchanged and now uses `w-full` within the stacked action area.
+
+Confirmation and Approval-State Guardrails
+===========================================
+
+- Every Corporate enrolment transition requires an explicit browser confirmation naming the target driver through `driver.fullName`.
+- Enable confirmation states that the driver will become eligible to receive Corporate ride requests.
+- Disable confirmation states that Corporate requests will stop while existing company assignment records remain available; this distinguishes eligibility from assignment-history deletion.
+- The command is disabled unless `driver.approvalStatus === 'approved'`, matching the existing profile-edit availability rule and preventing pending, rejected, or suspended profiles from bypassing the driver approval workflow.
+- Non-approved profiles receive an inline explanation: `Corporate enrolment can be changed after the driver profile is approved.`
+- This UI guard complements, but does not replace, the backend's authenticated Admin authorization boundary.
+
+React Query Consistency and Operator Feedback
+=============================================
+
+- On a successful update, `queryClient.setQueryData(['driver', id], updatedDriver)` immediately replaces the detail cache with the authoritative API response.
+- The mutation then invalidates these established cache domains:
+  - `adminQueryKeys.drivers.all` so driver lists, Corporate filters, and related summaries re-evaluate the changed enrolment flag.
+  - `adminQueryKeys.corporate.requests` so Corporate enrolment request views refresh against the driver's current state.
+  - `adminQueryKeys.shell.all` so operational shell counts and Corporate request indicators can refresh.
+- Success clears the shared page error state through `setError('')` and uses the existing `setToastMsg(...)` notification surface.
+- Enable success tells the operator that the driver can receive eligible Corporate requests.
+- Disable success confirms removal from Corporate ride eligibility.
+- API failures flow through the existing page-level error treatment via `onError: (err: Error) => setError(err.message)`; no exception is swallowed and no optimistic false-success state is retained.
+
+Existing API and Backend Contract Reuse
+=======================================
+
+- No new browser API function or TypeScript DTO was required.
+- The control reuses `updateDriver(id: string, data: UpdateDriverRequest): Promise<Driver>` in `src/api.ts`.
+- The HTTP contract remains `PUT /api/admin/drivers/{id}` with the existing optional `UpdateDriverRequest.isCorporateDriver?: boolean` property.
+- The current API controller protects the route with the established Admin authorization policy and returns the updated `DriverDetailsResponse` used to refresh the detail cache.
+- The backend persists `Driver.IsCorporateDriver` only when `UpdateDriverRequest.IsCorporateDriver` has a value, so the narrow payload does not alter unrelated optional fields.
+- Existing backend behavior sends the driver a `fleet_corporate_enabled` notification when the value transitions from false to true.
+- Disabling Corporate enrolment does not delete Corporate preferred-driver or company assignment history; dispatch eligibility continues to be determined by the persisted `IsCorporateDriver` state together with the existing approval, compliance, availability, and assignment policies.
+
+Code Files Touched
+==================
+
+### Driver operations
+- `src/pages/user-centre/driver-detail-page.tsx`
+  - Added `corporateEnrollmentMutation`.
+  - Added Corporate enrolment status and explanatory copy.
+  - Added confirmed enable/disable commands and approval-state guardrails.
+  - Added detail-cache replacement, cross-domain query invalidation, toast success feedback, and error propagation.
+  - Stacked the Corporate enrolment and general access-restriction commands as stable full-width actions.
+
+Compatibility and Deployment Notes
+==================================
+
+- This is backward compatible with the existing Admin API contract; no API source change is part of the Admin `0.9.9.3` runtime diff.
+- The deployed API must continue to expose `PUT /api/admin/drivers/{id}` and accept nullable `UpdateDriverRequest.IsCorporateDriver` as already implemented.
+- No database migration is required because `drivers.is_corporate_driver` already exists and is already mapped by EF Core.
+- No route, SignalR event, response field, role name, environment variable, dependency, secret, generated artifact, or deployment configuration changed.
+- The operation changes platform-wide Corporate eligibility only. It does not create a company assignment, grant partner priority, alter Corporate-only access restriction metadata, or change ordinary ride account activation.
+- Existing company-specific assignment management introduced in Admin `0.9.9.2` remains the separate boundary for assignment lifecycle and priority.
+- `package.json` still reports `0.9.9.1`; advance package metadata separately if release packaging requires the displayed application version to match `0.9.9.3`.
+
+Validation Performed
+====================
+
+- `npm run lint`: passed with ESLint `--max-warnings 0`.
+- `npm run build`: passed TypeScript compilation and Vite production bundling.
+- Vite transformed 2,153 modules and completed the final production build in approximately 1.24 seconds.
+- Vite emitted only the existing chunk-size advisory for assets larger than 500 kB; no compilation or bundling error occurred.
+- `git diff --check 0.9.9.2 -- . ':(exclude).commits/**'`: passed.
+- Local Vite runtime verification returned HTTP 200 from `http://127.0.0.1:3030/`.
+- The repository has no configured automated test script; no component-test command was available for the new control.
+- A deployed authenticated API smoke test remains recommended for both enable and disable transitions, driver notification delivery on enablement, Corporate driver-list filtering, pending-request refresh, and preservation of existing company assignment records.
