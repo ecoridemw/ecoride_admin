@@ -14,6 +14,7 @@ export { RowActionsMenu } from './row-actions-menu';
 export type { RowActionItem } from './row-actions-menu';
 export { LongPressTableRow } from './long-press-table-row';
 export { ProfilePicturePortal } from './profile-picture-portal';
+export { DocumentPreviewPortal } from './document-preview-portal';
 export { RiderDetailsDialog } from './rider-details-dialog';
 export { TargetedDisbursementDialog } from './targeted-disbursement-dialog';
 export { WalletAuditDrawer } from './wallet-audit-drawer';

@@ -42,6 +42,7 @@ import AdminWalletAuditPage from './pages/finances/admin-wallet-audit-page';
 import { getPrimaryAdminRole, hasAnyAdminTier } from './utils/admin-access';
 import { isCorporatePortal, isExpectedCorporateHost, isPortalCompatibleUser } from './config/portal-scope';
 import { CorporateReportingProvider } from './context/corporate-reporting-context';
+import { AuthenticatedPageTourProvider } from './tours/page-tour-provider';
 
 function DeploymentConfigurationGate({ children }: { children: React.ReactNode }) {
   if (isCorporatePortal && !isExpectedCorporateHost()) {
@@ -133,7 +134,9 @@ function AppRoutes() {
         path="/"
         element={
           <ProtectedRoute>
-            <Layout />
+            <AuthenticatedPageTourProvider>
+              <Layout />
+            </AuthenticatedPageTourProvider>
           </ProtectedRoute>
         }
       >

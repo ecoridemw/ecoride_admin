@@ -14,8 +14,9 @@ export const storagePrefix = isCorporatePortal ? 'ecoride_corporate' : 'ecoride_
 export function isExpectedCorporateHost(hostname = window.location.hostname): boolean {
   if (!isCorporatePortal) return true;
 
+  if (import.meta.env.DEV) return true;
+
   const expectedHost = import.meta.env.VITE_CORPORATE_PORTAL_HOST?.trim().toLowerCase();
-  if (import.meta.env.DEV && (hostname === 'localhost' || hostname === '127.0.0.1')) return true;
   return Boolean(expectedHost) && hostname.toLowerCase() === expectedHost;
 }
 

@@ -1,0 +1,310 @@
+Ecoride Admin v0.9.9.5 Release Notes
+Release Date: August 2, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.5] - 2026-08-02
+
+Diff Baseline
+=============
+
+- Previous documented version and release tag: `0.9.9.4`.
+- The annotated `0.9.9.4` tag object is `86c02025c54f6d8bf03d38a3f0e8bda84fd7ff3b`; it resolves to commit `e6345d3571a8338435103a8b9a3ce7ea68b24aea`.
+- Current `HEAD`: `e6345d3571a8338435103a8b9a3ce7ea68b24aea`; the complete `0.9.9.5` implementation is therefore represented by the working tree above the `0.9.9.4` tag.
+- Release scope commands: `git diff 0.9.9.4 -- . ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- . ':(exclude).commits/**'`, and `git status --short`.
+- Tracked scope relative to `0.9.9.4`, excluding `.commits/**`: 24 files changed, 813 insertions, and 711 deletions.
+- Untracked runtime/release scope: 5 files with 1,158 lines: `scripts/check-page-tours.mjs`, `src/components/document-preview-portal.tsx`, and the three files under `src/tours/`.
+- Effective scope including tracked and untracked files, excluding `.commits/**`: 29 files, 1,971 insertions, and 711 deletions.
+- Two obsolete Corporate video-guide components account for 319 intentional deletions: 140 lines from `corporate-page-footer.tsx` and 179 lines from `youtube-video-modal.tsx`.
+- Version progression: `0.9.9.4` -> `0.9.9.5`.
+- `package.json`, the root `package-lock.json` package record, README badge/copy, login copy, forgot-password copy, and `PageTourStorageRecord.appVersion` report `0.9.9.5`.
+
+Authenticated Page Tour Architecture
+====================================
+
+- Added `@tour-kit/react` pinned to `1.0.7` and mounted `AuthenticatedPageTourProvider` inside the protected root route around `<Layout />`.
+- Public `/login` and `/forgot-password` routes remain outside both `ProtectedRoute` and the guide provider; no authentication or password-recovery guide is registered or auto-started.
+- `AuthenticatedPageTourProvider` combines `useAuth()`, `useLocation()`, and `resolvePageTour(location.pathname, user)` so only a resolved, authenticated page receives a registered tour.
+- The provider uses `MultiTourKitProvider` with Tour Kit persistence disabled. Ecoride owns the persistence contract so state can be keyed by portal, authenticated user, canonical page, and guide revision instead of Tour Kit's site-wide defaults.
+- `PageTourRuntime` registers declarative `<Tour>` and `<TourStep>` nodes and publishes `{ canReplay, replayCurrentTour }` through `PageTourContext` and `usePageTour()`.
+- Each `TourStep` enables target waiting with `waitForTarget`, a `15_000` ms timeout, and `interactive={false}`. The local `waitForTourTarget()` additionally uses `MutationObserver` so delayed query/render targets can become available without blocking application rendering.
+- `startDefinition()` closes Tour Kit's registration timing gap by retrying `startRef.current(tourId, 0)` every 50 ms for at most two seconds and checking the latest `activeTourIdRef` after each attempt.
+- `autoStartClaims` prevents React Strict Mode or repeated renders from auto-starting the same `<storage-key>:revision:<revision>` more than once in the active JavaScript session.
+- Route transitions remount `PageTourRuntime` with the key `<user-id>:<tour-id>`; the cleanup effect stops the old active tour before the next page definition takes over.
+- Cross-tab storage events stop a currently active guide when another tab writes the same page-level completion record.
+
+Route Registry And Role-Aware Coverage
+======================================
+
+- Added `PAGE_TOUR_ROUTE_MANIFEST`, a literal registry of 30 canonical authenticated page keys covering 36 active authenticated route entries after aliases and redirect-compatible paths are included.
+- Added strongly typed `PageTourPageId`, `PageTourTarget`, `PageTourStepDefinition`, and `PageTourDefinition` contracts.
+- `PageTourTarget` accepts a selector string, `{ current: HTMLElement | null }`, or a target resolver `() => HTMLElement | null`.
+- `firstAvailableTarget(...selectors)` provides ordered target fallback. A page can prefer a precise table or control ID and fall back to shared page primitives when optional UI is absent for a role, data state, or viewport.
+- The registry contains 121 authored `step(...)` calls across the page catalogue and the three dashboard variants. Every canonical page has at least three steps.
+- `dashboardDefinition(user)` selects Corporate, Fleet Manager, or Operations guidance using `isCorporatePortal` and `getPrimaryAdminRole(user)`.
+- Dynamic resolution explicitly supports `/drivers/:id` and `/corporate/:companyId` while excluding nested paths that do not match a single dynamic segment.
+- Canonical aliases preserve one page-level history record for equivalent surfaces:
+  - `/drivers/deactivated` reuses `drivers-directory`;
+  - `/vehicle-requests` reuses `pending-approvals`;
+  - `/finances/payments` reuses `transactions`;
+  - `/company-profile` reuses `company-profile` at `/company-detail`;
+  - `/company-budgets` and `/company-approvals` reuse `company-policies`.
+- Operations definitions cover account, messages, grant administration, calendar, pending approvals, drivers, driver registration/detail, riders, ride activity, finance, transactions, disbursements, wallet audit, promotions, marketing showcases, fleets, Corporate programme/company detail, criticality, super-admin, and system configurations.
+- Corporate definitions cover dashboard, company profile, rides, department spending, employees, preferred drivers, policies/cost controls, billing/reconciliation, messages, account, and permitted grant administration.
+
+Per-User Per-Page Browser Persistence
+=====================================
+
+- Added `buildPageTourStorageKey(userId, pageId)` with the exact key contract `<storagePrefix>:tour:<encodeURIComponent(userId)>:<encodeURIComponent(pageId)>`.
+- `storagePrefix` keeps Operations and Corporate histories isolated as `ecoride_admin:tour:*` and `ecoride_corporate:tour:*` respectively.
+- Added `PageTourStorageRecord` with:
+  - `shown: true`;
+  - integer `revision`;
+  - `firstShownAt` and `lastShownAt` ISO timestamps;
+  - `lastOutcome: 'started' | 'completed' | 'skipped'`;
+  - `appVersion: '0.9.9.5'`.
+- `markPageTourShown()` writes on start as well as completion/skip. A refresh, route transition, or interrupted session therefore does not repeatedly force the same guide onto the same browser user.
+- `hasShownPageTour()` compares the stored revision with the active definition revision. Incrementing a page definition's revision can deliberately expose materially updated guidance without changing the key contract.
+- Malformed JSON, invalid record shapes, unavailable storage, full storage, and privacy-mode storage exceptions are non-fatal. A module-level `memoryFallback` suppresses repeated guides for the current tab when `localStorage` cannot be read or written.
+- Manual **Page guide** replay bypasses the auto-start history check without deleting or weakening the stored record.
+
+Accessible Headless Guide UX
+============================
+
+- Added a custom `EcorideTourCard` using `TourCardHeadless`; Tour Kit manages step state, keyboard behavior, scrolling, spotlight geometry, focus trapping, and focus restoration while Ecoride renders the card.
+- The card exposes step position (`Page guide · n of total`), an accessible heading, progress bar, close button, Skip, Back, Next, and Finish controls.
+- Tour configuration enables keyboard navigation, polite screen-reader announcements, `focusTrap`, `restoreFocus`, reduced-motion respect, smooth centered scrolling with a 16 px offset, and an 8 px padded/rounded spotlight.
+- `EcorideTourOverlay` uses a fixed `z-[2900]` overlay and Ecoride brand ring; `EcorideTourCard` renders above it at `z-[3000]`.
+- The overlay does not allow click-to-exit, avoiding accidental completion while operators interact around destructive or privileged administration surfaces.
+
+Oversized Table And Content Target Positioning
+==============================================
+
+- Added a large-target positioning override for guide targets whose `getBoundingClientRect().height` is at least `0.5 * window.innerHeight`.
+- Large tables and other tall targets keep their full spotlight but pin the guide card to the centre of the visible `[data-tour="page-content"]` portal area instead of allowing Floating UI to place it above the viewport.
+- The visible top, bottom, left, and right bounds are clamped to a 16 px viewport margin.
+- The pinned card uses `position: fixed`, `transform: translate(-50%, -50%)`, `maxHeight: calc(100dvh - 2rem)`, and `overflowY: auto`.
+- A requestAnimationFrame-throttled update listens to window resize, captured scroll events, target resize, and page-content resize. `ResizeObserver` cleanup and event cleanup run whenever the step changes or unmounts.
+- Targets below the 50 percent threshold retain Tour Kit's normal anchored placement behavior.
+
+Shared Guide Anchors And Shell Integration
+==========================================
+
+- Added stable `data-tour` anchors instead of coupling guide definitions to presentation-only class names:
+  - `PageHeader`: `page-header`;
+  - `PageHeader.right`: `page-primary-action`;
+  - `MetricsGrid` and `MetricsGridFive`: `page-metrics`;
+  - `DataCard` and `ResponsiveDataSurface`: `page-data`;
+  - `DataCardHeader`: `page-filters`;
+  - `TableSurface`: `page-table`;
+  - `ScrollableTabNav`: `page-tabs`;
+  - Layout sidebar: `app-navigation`;
+  - Layout header: `app-shell-actions`;
+  - Layout main element: `page-content`.
+- Added the shell-level **Page guide** button with `HelpOutlineOutlinedIcon`; it is disabled when the current authenticated route has no guide definition and calls `replayCurrentTour()` otherwise.
+- The shared anchor model lets page-specific definitions target semantic layout regions without adding tour state to every individual page component.
+
+Corporate Video Guide Retirement
+================================
+
+- Removed `CorporatePageFooter`, its sticky **Watch Video Guide** CTA, route-to-video mapping, and modal state.
+- Removed `YouTubeVideoModal`, including YouTube/Vimeo/Loom/direct-video/generic-iframe source resolution and external embedded-player behavior.
+- Removed all 11 `VITE_CORPORATE_VIDEO_*` example variables and their explanatory comments from `.env.example`.
+- Removed the conditional Corporate footer render from `Layout`; Corporate pages now use the same authenticated, page-specific Tour Kit system as Operations pages.
+- The migration removes placeholder tutorial URLs and eliminates an external-video dependency from the in-product onboarding path.
+
+Page Tour Quality Controls
+==========================
+
+- Added `npm run qa:page-tours` backed by `scripts/check-page-tours.mjs`.
+- The audit parses `src/app.tsx` and `src/tours/page-tour-registry.ts` with the TypeScript compiler API rather than relying on regex-only route discovery.
+- It requires `PAGE_TOUR_ROUTE_MANIFEST` to remain a literal array and `DEFINITIONS` to remain a literal object so static coverage remains auditable.
+- It rejects missing literal `pageId`/`canonicalPath` fields, duplicate page IDs, page-definition key mismatches, definitions with fewer than three steps, authenticated routes absent from the manifest, stale manifest paths, and manifest page IDs without definitions.
+- It asserts exactly 30 canonical page keys while treating `/login` and `/forgot-password` as the only public exclusions.
+- Expanded `scripts/visual-qa.mjs` to 22 Operations and 11 Corporate stable screenshot routes.
+- Added opt-in `ECORIDE_QA_TOURS=1` behavior. Before each route capture it clears keys for the active portal's tour prefix and then verifies the `[aria-label="Close page guide"]` control became visible.
+- Operations and Corporate use separate `tourStoragePrefix` values in visual QA, matching the runtime persistence contract.
+
+Driver Detail Information Architecture
+======================================
+
+- Reworked the primary driver profile surface from a two-column to a three-column responsive card grid with a consistent small-type `dl`/`dt`/`dd` presentation.
+- Split licence data into a dedicated **License Information** card with edit controls, expiry warning, inline document preview, and in-portal document viewing.
+- Consolidated rating, total trips, earnings, net financial position, mature balance, pending payout, lifetime disbursement, payout method, financial status, kilometres, and hours under **Performance**.
+- Replaced the handwritten rating SVG path with `EcorideStarIcon`, exported from the shared icon barrel and backed by MUI `StarRounded`.
+- Reworked **App Version & Device Intelligence** into the same definition-list pattern for installed version, platform/reference context, version compliance, device model, operating system, and platform download URL.
+- Reworked **Access & Arbitrary Restriction Controls** into the same definition-list pattern for access status, account activation, Corporate enrolment, restriction reason, blocked capabilities, and restriction duration.
+- Preserved the existing Corporate enrolment mutation and restriction dialog actions while aligning badges, labels, helper copy, and control typography with the surrounding profile cards.
+- Moved registration, last-update, approval, and rejection timestamps into a compact **Account** definition list.
+- Converted the vehicle presentation to a two-column card grid and reduced heading, label, compliance, and action typography to match the Admin information-density system.
+- Replaced multiple hard-coded `text-gray-*` values with semantic `text-foreground` and `text-muted-foreground` tokens across the profile, activity dialog, rejection dialog, compliance cards, and add-vehicle workflow.
+
+Driver Licence Document Portal
+==============================
+
+- Added reusable `DocumentPreviewPortal` and exported it through `src/components/index.ts`.
+- Replaced the licence link's `target="_blank"` navigation with `showLicensePortal` state and an `aria-haspopup="dialog"` button.
+- The portal renders through `createPortal(..., document.body)` as an accessible modal with `role="dialog"`, `aria-modal`, title/description associations, backdrop close, explicit close control, Escape handling, initial close-button focus, Tab/Shift+Tab containment, and body-scroll locking/restoration.
+- The responsive viewer uses a 92dvh mobile sheet and 90dvh desktop dialog with a `max-w-6xl` image area and a fixed footer.
+- The bottom-right Download action fetches the document, converts the response to a Blob URL, creates a filename from the driver's normalized name and source extension, triggers an `<a download>` transfer, removes the temporary anchor, and revokes the object URL.
+- Download failures remain inside the modal as an accessible `role="alert"` message; they do not navigate the operator away from the Admin portal.
+- Licence preview failure and portal-open state reset when `driver.licenseUrl` changes, preventing state leakage when navigating between driver profiles in the same mounted route.
+
+Insurance Provider And Compliance Display
+=========================================
+
+- Fixed the insurance-provider badge path that incorrectly passed provider text such as `Prime` into `getStatusBadge()`; the compliance mapper treated every non-status value as `Missing`.
+- Compliance status and insurance provider are now rendered independently, so a valid/expired/pending status badge can appear beside `Provider: Prime` without conflating two domains.
+- Added `Prime.json` to the offline `getLocalInsuranceCompanies()` catalogue.
+- Changed `getInsuranceCompanyByCode(code)` to trim/lowercase the requested code and perform case-insensitive comparison, allowing `Prime`, `prime`, and casing variants to resolve consistently.
+- `getInsuranceDisplayName()` supplies the fallback display label when the API omits `insuranceProviderDisplayName` but returns an insurance-provider code.
+
+Corporate Policy Save Contract Hardening
+========================================
+
+- Added `normalizeCorporatePolicyTime(value?: string): string | undefined`; browser `HH:mm` values are serialized as `HH:mm:00`, while already normalized or extended time values pass through unchanged.
+- `saveCorporatePolicy(policy: CorporatePolicy)` now constructs an explicit writable payload instead of PUTing the entire query model back to `/corporate/admin/policy`.
+- The allowlisted payload preserves ride types, zones, days, pickup window, fare/distance/surge limits, airport/intercity/after-hours/weekend switches, required accounting fields, approval threshold, billing rates, VAT, activity state, and `enablePerRideDetails`.
+- API errors are normalized through `toApiError(error, 'The travel policy could not be saved.')` so Corporate administrators receive a stable mutation error message.
+- `CorporateAdminControlsPage` now renders `policyMutation.error.message` with `role="alert"` and a **Travel policy saved.** status after success.
+- Reduced the Corporate employee support query from `pageSize: 250` to the API-supported `pageSize: 100` in both the query key and request.
+
+Role-Scoped Message API Reads
+=============================
+
+- Added `canUseAdminMessageApi = hasAnyAdminTier(user, ['admin', 'super_admin'])` to `AdminMessagesPage`.
+- The `getAdminMessages(PAGE_LIMIT, 0)` query is disabled for Corporate administrators and other non-Admin tiers; those users continue to receive the existing SignalR-derived fallback message list.
+- `apiMessages` is forced to an empty array outside the authorised tiers so stale cache data cannot leak into a Corporate-scoped rendering path.
+- The Layout unread-message-count query is likewise gated by `isAdminTier`, and `unreadMessageCount` resolves to zero outside the authorised Admin tiers.
+- Endpoint paths and server permissions are unchanged; this is a client-side avoidance of known unauthorised requests, not a replacement for backend authorization.
+
+Development Host, Typography, And Version Polish
+================================================
+
+- `isExpectedCorporateHost()` now returns `true` for every Vite development host (`import.meta.env.DEV`), supporting LAN hosts, in-app browser hosts, and non-localhost development aliases without weakening production host validation.
+- `.badge` and `.status-pill` now establish their shared `text-xs` sizing through Tailwind `@apply`; duplicate explicit `font-size: 0.75rem` declarations are disabled.
+- Updated login and forgot-password release copy to `0.9.9.5` and refreshed the README version badge/current-release text.
+- Added a `0.9.9.5` CHANGELOG entry covering authenticated page guides, Corporate migration, large-target positioning, driver licence portal, release metadata, and QA controls.
+
+Dependency And Lockfile Changes
+===============================
+
+- Added direct runtime dependency `@tour-kit/react@1.0.7`.
+- The lockfile records Tour Kit core/media/license packages and required positioning/composition dependencies including `@floating-ui/*`, `@radix-ui/react-slot`, `@radix-ui/react-compose-refs`, `class-variance-authority`, `clsx`, `tailwind-merge`, `tabbable`, and `zod`.
+- Tour Kit peer compatibility includes React 18/19; this repository remains on React 18 and React DOM 18.
+- The package installation also reclassified shared transitive packages from `dev` to `devOptional` where npm's resolved dependency graph now requires them from both build-time and optional runtime paths.
+
+Code Files Touched
+==================
+
+### Release metadata and dependency graph
+- `.env.example`
+  - Removed obsolete Corporate video tutorial variables.
+- `CHANGELOG.md`
+  - Added the `0.9.9.5` release summary.
+- `README.md`
+  - Updated version badge, tag link, release date, and current-version copy.
+- `package.json`
+  - Advanced the version, added `@tour-kit/react`, and registered `qa:page-tours`.
+- `package-lock.json`
+  - Synchronized version metadata and the Tour Kit dependency graph.
+
+### Authenticated tour runtime, registry, and QA
+- `src/tours/page-tour-provider.tsx` (new)
+  - Owns provider integration, custom card/overlay, auto-start, replay, accessibility, target waiting, cross-tab behavior, and oversized-target positioning.
+- `src/tours/page-tour-registry.ts` (new)
+  - Owns canonical route coverage, page/step types, role-aware dashboard variants, target fallback, and route resolution.
+- `src/tours/page-tour-storage.ts` (new)
+  - Owns the per-portal/per-user/per-page localStorage record and memory fallback.
+- `scripts/check-page-tours.mjs` (new)
+  - Implements the TypeScript-AST route/manifest/definition audit.
+- `scripts/visual-qa.mjs`
+  - Expands route coverage and adds opt-in first-visit guide capture assertions.
+- `src/app.tsx`
+  - Mounts authenticated page tours inside the protected application route.
+
+### Shared shell and guide anchors
+- `src/components/layout.tsx`
+  - Adds manual guide replay, semantic shell anchors, role-gated message counts, and removes the Corporate video footer.
+- `src/components/data-page-primitives.tsx`
+  - Adds header, primary-action, metrics, filter, data, and table anchors.
+- `src/components/responsive-data-surface.tsx`
+  - Adds the responsive data anchor.
+- `src/components/scrollable-tab-nav.tsx`
+  - Adds the shared tabs anchor.
+- `src/components/corporate-page-footer.tsx` (deleted)
+  - Removes the sticky external-video tutorial CTA.
+- `src/components/youtube-video-modal.tsx` (deleted)
+  - Removes external embedded video source parsing and playback.
+
+### Driver profile and document UX
+- `src/pages/user-centre/driver-detail-page.tsx`
+  - Reorganizes driver, licence, performance, device, access, account, vehicle, and compliance presentation; integrates the licence portal, Prime display fix, and Ecoride star icon.
+- `src/components/document-preview-portal.tsx` (new)
+  - Adds accessible in-portal image viewing and Blob download behavior.
+- `src/components/index.ts`
+  - Exports `DocumentPreviewPortal`.
+- `src/icons-barrel.tsx`
+  - Exports `EcorideStarIcon` from MUI `StarRounded`.
+- `src/utils/insurance-companies-loader.ts`
+  - Adds Prime to fallback data and case-insensitive provider lookup.
+- `src/index.css`
+  - Consolidates badge/status-pill text sizing under Tailwind utilities.
+
+### Corporate/API and authorization hardening
+- `src/api.ts`
+  - Normalizes policy time values, allowlists policy PUT fields, and wraps save failures.
+- `src/pages/corporate/corporate-admin-controls-page.tsx`
+  - Uses the supported employee page size and renders policy mutation feedback.
+- `src/pages/services/admin-messages-page.tsx`
+  - Gates Admin REST message reads by Admin tier while retaining fallback notifications.
+- `src/config/portal-scope.ts`
+  - Allows all development hostnames while preserving production Corporate host checks.
+
+### Authentication release copy
+- `src/pages/root/login-page.tsx`
+  - Updates the displayed portal version.
+- `src/pages/root/forgot-password-page.tsx`
+  - Updates current and commented fallback version copy.
+
+Compatibility And Deployment Notes
+==================================
+
+- No Admin database migration, new backend route, SignalR contract, secret, or required runtime environment variable is introduced.
+- The existing `/corporate/admin/policy` endpoint must accept `HH:mm:ss` time strings and the listed writable policy fields. The route is unchanged, but the Admin client now omits non-writable query-model fields.
+- The Corporate employee endpoint is requested at `pageSize=100`, reducing the risk of server-side maximum-page-size rejection.
+- The licence document host must allow browser CORS reads for Blob downloads. Inline image preview can work without fetch permission, but the Download action reports a controlled error if the remote host blocks `fetch(documentUrl)`.
+- Tour history is intentionally browser-local. It does not synchronize between devices, browsers, cleared storage, private sessions, or separate Operations/Corporate portal prefixes.
+- Every authenticated user sees each applicable guide once per browser page key/revision. This changes first-visit UX but does not block the underlying page and does not apply to login/password recovery.
+- Existing stored guide records remain forward-compatible through revision comparison; malformed or unavailable records fail open to the application and never block routing.
+- Deployments may remove all `VITE_CORPORATE_VIDEO_*` values. Leaving them configured is harmless because no runtime code reads them after this release.
+- `@tour-kit/react@1.0.7` and its lockfile graph must be installed before build/deployment.
+- Production Corporate hostname enforcement remains active. The new permissive branch is guarded by Vite's compile-time `import.meta.env.DEV` flag.
+- The Admin message REST API remains restricted to Admin/Super Admin tiers. Corporate users depend on the existing SignalR notification fallback on the messages page.
+- No automated migration is required for the Prime provider fix; the existing `src/insurance_companies/Prime.json` asset is now included by the fallback loader.
+
+Validation Performed
+====================
+
+- `npm run build`: passed TypeScript compilation and Vite 8.1.4 production bundling.
+- Vite transformed 2,266 modules and completed the build in approximately 1.16 seconds.
+- Generated production assets included `index-BuKMsTDj.css` at 169.76 kB (29.05 kB gzip) and `index-B3yf_JqZ.js` at 2,322.79 kB (594.02 kB gzip).
+- Vite emitted the existing advisory for chunks larger than 500 kB; no compilation, transformation, or bundling error occurred.
+- `npx tsc --noEmit`: passed.
+- `npm run lint`: passed with `--max-warnings 0`.
+- `npm run qa:page-tours`: passed; 30 canonical page keys cover 36 authenticated route entries.
+- `git diff --check`: passed.
+- `npm run qa:page-primitives`: failed with one pre-existing violation in unchanged file `src/pages/corporate/corporate-company-detail-page.tsx:281:13`, where a native `<input>` remains outside the approved leaf primitives. That file is not part of the `0.9.9.5` diff, so this release neither introduces nor resolves the violation.
+- `npm run qa:visual` was not executed because it requires configured, authenticated Operations and Corporate browser sessions. The script now supports opt-in guide capture with `ECORIDE_QA_TOURS=1` for deployment smoke testing.
+- Recommended release smoke coverage:
+  - authenticate as Operations Admin, Super Admin, Fleet Manager, and Corporate Admin and confirm the appropriate first-visit dashboard variant;
+  - visit the Drivers directory table step at desktop and mobile viewport heights and confirm the card remains inside the visible portal;
+  - replay a completed guide with the shell **Page guide** button;
+  - reload and open the same canonical page in another tab to confirm storage suppression/cross-tab stop behavior;
+  - verify `/login` and `/forgot-password` never mount a guide;
+  - save Corporate policy time windows and confirm success/error feedback;
+  - open a driver's licence in the in-portal viewer and exercise Download against the deployed document host;
+  - confirm an insurance document displays `Provider: Prime` independently of its compliance status;
+  - open Messages as Corporate Admin and verify no unauthorised Admin REST message-count/list request is emitted.

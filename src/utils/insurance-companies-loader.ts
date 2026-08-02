@@ -4,6 +4,7 @@ import type { InsuranceCompany } from '../types';
 import nicoData from '../insurance_companies/NICO.json';
 import oldMutualData from '../insurance_companies/Old-Mututal.json';
 import outsuranceData from '../insurance_companies/Outsurance.json';
+import primeData from '../insurance_companies/Prime.json';
 import reunionData from '../insurance_companies/Reunion.json';
 
 interface InsuranceCompanyJsonEntry {
@@ -58,6 +59,7 @@ export function getLocalInsuranceCompanies(): InsuranceCompany[] {
     nicoData,
     oldMutualData,
     outsuranceData,
+    primeData,
     reunionData,
   ] as InsuranceCompanyJson[];
   
@@ -76,7 +78,8 @@ export function getLocalInsuranceCompanies(): InsuranceCompany[] {
  * Get insurance company by code
  */
 export function getInsuranceCompanyByCode(code: string): InsuranceCompany | undefined {
-  return getLocalInsuranceCompanies().find(c => c.code === code);
+  const normalizedCode = code.trim().toLowerCase();
+  return getLocalInsuranceCompanies().find((company) => company.code.toLowerCase() === normalizedCode);
 }
 
 /**

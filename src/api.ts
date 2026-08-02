@@ -2422,8 +2422,43 @@ export async function getCorporatePolicy(): Promise<CorporatePolicy> {
   return (await api.get<CorporatePolicy>('/corporate/admin/policy')).data;
 }
 
+function normalizeCorporatePolicyTime(value?: string): string | undefined {
+  const normalized = value?.trim();
+  if (!normalized) return undefined;
+  return /^\d{2}:\d{2}$/.test(normalized) ? `${normalized}:00` : normalized;
+}
+
 export async function saveCorporatePolicy(policy: CorporatePolicy): Promise<CorporatePolicy> {
-  return (await api.put<CorporatePolicy>('/corporate/admin/policy', policy)).data;
+  const payload = {
+    allowedRideTypes: policy.allowedRideTypes,
+    pickupZones: policy.pickupZones,
+    destinationZones: policy.destinationZones,
+    allowedDays: policy.allowedDays,
+    earliestPickupTime: normalizeCorporatePolicyTime(policy.earliestPickupTime),
+    latestPickupTime: normalizeCorporatePolicyTime(policy.latestPickupTime),
+    maximumFare: policy.maximumFare,
+    maximumDistanceKm: policy.maximumDistanceKm,
+    maximumSurgeMultiplier: policy.maximumSurgeMultiplier,
+    allowAirport: policy.allowAirport,
+    allowIntercity: policy.allowIntercity,
+    allowAfterHours: policy.allowAfterHours,
+    allowWeekends: policy.allowWeekends,
+    requireCostCentre: policy.requireCostCentre,
+    requireProjectCode: policy.requireProjectCode,
+    requireRidePurpose: policy.requireRidePurpose,
+    approvalFareThreshold: policy.approvalFareThreshold,
+    billingBaseFare: policy.billingBaseFare,
+    billingPerKilometreRate: policy.billingPerKilometreRate,
+    vatRate: policy.vatRate,
+    isActive: policy.isActive,
+    enablePerRideDetails: policy.enablePerRideDetails,
+  };
+
+  try {
+    return (await api.put<CorporatePolicy>('/corporate/admin/policy', payload)).data;
+  } catch (error) {
+    throw toApiError(error, 'The travel policy could not be saved.');
+  }
 }
 
 export async function getCorporateCostCentres(): Promise<CorporateCostCentre[]> {

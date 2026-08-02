@@ -20,34 +20,56 @@ const settleDelayMs = Number.parseInt(
 );
 const imageFixturePath = process.env.ECORIDE_QA_IMAGE_PATH?.trim();
 const persistentUserDataDirectory = process.env.ECORIDE_QA_USER_DATA_DIR?.trim();
+const includePageTours = process.env.ECORIDE_QA_TOURS === '1';
 
 const configuredPortals = [
   {
     name: 'operations',
     baseUrl: process.env.ECORIDE_QA_OPERATIONS_URL ?? 'http://localhost:3030',
     tokenKey: 'ecoride_admin_token',
+    tourStoragePrefix: 'ecoride_admin:tour:',
     routes: [
       { slug: 'dashboard', pathname: '/' },
+      { slug: 'calendar', pathname: '/calendar' },
+      { slug: 'pending-approvals', pathname: '/pending-approvals' },
       { slug: 'drivers', pathname: '/drivers' },
+      { slug: 'riders', pathname: '/riders' },
+      { slug: 'register-driver', pathname: '/drivers/new' },
+      { slug: 'promotions', pathname: '/promotions' },
       { slug: 'corporate-registry', pathname: '/corporate' },
       { slug: 'marketing-showcases', pathname: '/marketing-showcases' },
+      { slug: 'finances', pathname: '/finances' },
+      { slug: 'transactions', pathname: '/finances/transactions' },
+      { slug: 'disbursements', pathname: '/finances/disbursements' },
+      { slug: 'wallet-audit', pathname: '/admin/wallets' },
+      { slug: 'rides-normal', pathname: '/rides-activity?scope=normal' },
+      { slug: 'rides-corporate', pathname: '/rides-activity?scope=corporate' },
+      { slug: 'criticality', pathname: '/criticality' },
+      { slug: 'fleets', pathname: '/fleets' },
       { slug: 'grant-admin', pathname: '/grant-admin' },
+      { slug: 'super-admin', pathname: '/super-admin' },
+      { slug: 'system-configs', pathname: '/system-configs' },
+      { slug: 'messages', pathname: '/messages' },
+      { slug: 'account', pathname: '/account' },
     ],
   },
   {
     name: 'corporate',
     baseUrl: process.env.ECORIDE_QA_CORPORATE_URL ?? 'http://localhost:3031',
     tokenKey: 'ecoride_corporate_token',
+    tourStoragePrefix: 'ecoride_corporate:tour:',
     routes: [
       { slug: 'dashboard', pathname: '/' },
+      { slug: 'company-profile', pathname: '/company-detail' },
       { slug: 'rides', pathname: '/company-rides' },
       { slug: 'spending', pathname: '/company-spending' },
       { slug: 'employees', pathname: '/company-employees' },
       { slug: 'drivers', pathname: '/company-drivers' },
       { slug: 'policies', pathname: '/company-policies' },
       { slug: 'billing', pathname: '/company-billing' },
-      { slug: 'workforce', pathname: '/company-workforce' },
       { slug: 'grant-admin', pathname: '/grant-admin' },
+      { slug: 'messages', pathname: '/messages' },
+      { slug: 'account', pathname: '/account' },
     ],
   },
 ];
@@ -141,6 +163,14 @@ async function waitForPortalAuthentication(page, portal) {
 }
 
 async function openRoute(page, portal, pathname) {
+  if (includePageTours) {
+    await page.evaluate((tourStoragePrefix) => {
+      for (let index = window.localStorage.length - 1; index >= 0; index -= 1) {
+        const key = window.localStorage.key(index);
+        if (key?.startsWith(tourStoragePrefix)) window.localStorage.removeItem(key);
+      }
+    }, portal.tourStoragePrefix);
+  }
   await page.goto(new URL(pathname, portal.baseUrl).toString(), {
     waitUntil: 'domcontentloaded',
     timeout: 60_000,
@@ -165,6 +195,10 @@ async function capturePortalRoutes(page, portal) {
       if (new URL(finalUrl).pathname === '/login') {
         audit.skippedStates.push(`${portal.name} ${route.slug}: session returned to login`);
         continue;
+      }
+      if (includePageTours) {
+        const guideVisible = await page.$('[aria-label="Close page guide"]');
+        if (!guideVisible) audit.skippedStates.push(`${portal.name} ${route.slug}: page guide did not become visible`);
       }
       await capture(page, portal.name, route.slug, viewport.name);
     }

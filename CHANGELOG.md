@@ -6,6 +6,10 @@ All notable changes to the **driver-admin** portal will be documented in this fi
 
 - [Ecoride Admin Portal CHANGELOG](#ecoride-admin-portal-changelog)
   - [Contents](#contents)
+  - [\[0.9.9.5\] - 2026-08-02](#0995---2026-08-02)
+    - [Authenticated Page Guides](#authenticated-page-guides)
+    - [Corporate Guide Migration](#corporate-guide-migration)
+    - [Release And Quality Controls](#release-and-quality-controls)
   - [\[0.9.5.0\] - 2026-06-16](#0950---2026-06-16)
     - [Calendar And Operations Scheduling Refinement](#calendar-and-operations-scheduling-refinement)
     - [Admin Shell And Shared Component Polish](#admin-shell-and-shared-component-polish)
@@ -194,6 +198,30 @@ All notable changes to the **driver-admin** portal will be documented in this fi
   - [\[0.8.5-alpha\] - 2026-01-31](#085-alpha---2026-01-31)
     - [Changes and Additions](#changes-and-additions)
     - [Fixes](#fixes-1)
+
+---
+
+## [0.9.9.5] - 2026-08-02
+
+### Authenticated Page Guides
+
+- Added `@tour-kit/react` as the headless guide engine and implemented an Ecoride-styled, keyboard-accessible tour card, spotlight, focus handling, progress display, skip flow, and manual **Page guide** replay action.
+- Added page-specific guide definitions for all 30 canonical authenticated page keys, covering 36 active authenticated route entries across the operations and corporate portals. Login and password-recovery routes remain outside the guide provider.
+- Added reusable guide anchors to the shared page header, metric, tab, filter, data, table, navigation, shell-action, and page-content primitives so guides remain resilient as page content changes.
+- Guide steps targeting tables or other regions at least half the viewport height now pin the guide card to the centre of the visible portal content, preventing the card from overflowing above the viewport while preserving the full target spotlight.
+- Driver licence documents now open in an in-portal preview dialog instead of a separate browser tab, with a dedicated bottom-right download action.
+- Guide state is stored in browser `localStorage` per portal, authenticated user, and canonical page using the key contract `<portal-prefix>:tour:<encoded-user-id>:<encoded-page-id>`. Records include revision, first/last shown timestamps, outcome, and app version, and are written when a guide starts so refreshes do not repeatedly interrupt the user.
+
+### Corporate Guide Migration
+
+- Removed the corporate sticky video-guide footer, YouTube modal, and obsolete `VITE_CORPORATE_VIDEO_*` configuration.
+- Corporate dashboard, company profile, rides, spending, employees, drivers, policies, billing, account, messages, and permitted grant-administration surfaces now use the same role-aware Tour Kit system as operations pages.
+
+### Release And Quality Controls
+
+- Advanced the admin package and lockfile release version from `0.9.9.4` to `0.9.9.5`.
+- Added `npm run qa:page-tours`, a TypeScript-AST route audit that fails when an authenticated route is missing from the guide manifest, a manifest path is stale, a page definition is absent, or a guide has fewer than three steps.
+- Extended the Puppeteer visual-QA route inventory and added opt-in guide capture checks with `ECORIDE_QA_TOURS=1`.
 
 ---
 

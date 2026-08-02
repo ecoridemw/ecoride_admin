@@ -24,7 +24,7 @@ import {
 } from '../../components';
 import { useAuth } from '../../context/auth-context';
 import { useSignalR } from '../../context/signal-r-context';
-import { getPrimaryAdminRole } from '../../utils/admin-access';
+import { getPrimaryAdminRole, hasAnyAdminTier } from '../../utils/admin-access';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate as formatDateTime } from '../../utils/formatters';
 
@@ -64,6 +64,7 @@ export default function AdminMessagesPage() {
   const { user } = useAuth();
   const primaryAdminRole = getPrimaryAdminRole(user);
   const isCorporateAdmin = primaryAdminRole === 'corporate_admin';
+  const canUseAdminMessageApi = hasAnyAdminTier(user, ['admin', 'super_admin']);
 
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -147,6 +148,7 @@ export default function AdminMessagesPage() {
     queryKey: messageQueryKey,
     queryFn: () => getAdminMessages(PAGE_LIMIT, 0),
     refetchInterval: adminPollingTiers.standard,
+    enabled: canUseAdminMessageApi,
   });
 
   const markReadMutation = useMutation({
@@ -175,7 +177,7 @@ export default function AdminMessagesPage() {
     },
   });
 
-  const apiMessages = messagesQuery.data?.items ?? [];
+  const apiMessages = canUseAdminMessageApi ? messagesQuery.data?.items ?? [] : [];
   const fallbackMessages = useMemo<AdminMessageItem[]>(
     () =>
       notifications.map((notification) => ({
