@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/auth-context';
@@ -25,20 +25,8 @@ import {
 } from '../../api';
 import {
   DataCard,
-  // CheckboxField,
-  // DateInputField,
-  // DataSelector,
-  // MetricCard,
-  // MetricsGrid,
-  // NumberInputField,
+  HiddenFileInput,
   PageHeader,
-  // StandardHeadCell,
-  // StandardTable,
-  // StandardTableHead,
-  // StatusPill,
-  // TableSurface,
-  // TextAreaField,
-  // TextInputField,
 } from '../../components';
 import { MarketingShowcaseImageCropDialog } from '../../components/marketing-showcase-image-crop-dialog';
 import { CorporateDriverAssignmentsCard } from '../../components/corporate-driver-assignments-card';
@@ -210,10 +198,7 @@ export default function CorporateCompanyDetailPage() {
     },
   });
 
-  const handleFileSelect = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  const handleDecorationFile = async (file: File) => {
     try {
       setImageError('');
       const source = await prepareMarketingImageSource(file);
@@ -278,12 +263,10 @@ export default function CorporateCompanyDetailPage() {
             >
               {uploadDecorationMutation.isPending ? 'Uploading…' : 'Upload Decoration Image'}
             </button>
-            <input
+            <HiddenFileInput
               ref={fileInputRef}
-              type="file"
               accept="image/jpeg,image/png,image/webp"
-              className="hidden"
-              onChange={handleFileSelect}
+              onFile={handleDecorationFile}
             />
           </div>
         </div>

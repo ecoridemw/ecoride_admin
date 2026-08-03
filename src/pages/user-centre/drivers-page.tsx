@@ -602,7 +602,7 @@ export default function DriversPage() {
                           {driver.profilePictureUrl ? (
                             <button
                               type="button"
-                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full"
                               onClick={() => setProfilePicture({ url: driver.profilePictureUrl!, name: driver.fullName })}
                               aria-label={`View ${driver.fullName}'s profile picture`}
                             >
@@ -611,7 +611,7 @@ export default function DriversPage() {
                           ) : (
                             <Link
                               to={`/drivers/${driver.id}`}
-                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
                               aria-label={`View ${driver.fullName}`}
                             >
                               <span className="text-xs font-semibold text-muted-foreground">
