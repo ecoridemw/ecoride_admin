@@ -4,7 +4,7 @@ import { useAuth } from '../context/auth-context';
 import { useSignalR, type AdminNotification } from '../context/signal-r-context';
 import { useQuery } from '@tanstack/react-query';
 import { isCorporatePortal } from "../config/portal-scope";
-import { CorporatePageFooter } from './corporate-page-footer';
+import { usePageTour } from '../tours/page-tour-provider';
 import {
   getAdminUnreadMessageCount,
   getAdminUpcomingCalendarCount,
@@ -54,6 +54,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
+import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
 import { usePageRefresh } from '../context/page-refresh-context';
 import { GlobalSearchModal } from './global-search-modal';
 import { SearchInputControl } from './form-controls';
@@ -118,6 +119,7 @@ export default function Layout() {
   const showVehicleRequestBadge = !isCorporateAdmin;
 
   const { isRefreshing, refreshPageData } = usePageRefresh();
+  const { canReplay, replayCurrentTour } = usePageTour();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
@@ -195,6 +197,7 @@ export default function Layout() {
     queryFn: getAdminUnreadMessageCount,
     refetchInterval: adminPollingTiers.standard,
     staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
   });
 
   const { data: upcomingCalendarCountData } = useQuery({
@@ -327,7 +330,7 @@ export default function Layout() {
     (pendingDocumentsCountData?.count ?? 0) +
     (pendingCorporateCountData?.count ?? 0) +
     pendingVehicleRequestCount;
-  const unreadMessageCount = unreadMessageCountData?.count ?? 0;
+  const unreadMessageCount = isAdminTier ? unreadMessageCountData?.count ?? 0 : 0;
   const weeklyCalendarEventCount = upcomingCalendarCountData?.count ?? 0;
   const unifiedUnreadCount = Math.max(unreadMessageCount, unreadCount);
 
@@ -425,7 +428,8 @@ export default function Layout() {
       )}
 
       {/* Left Sidebar - Desktop persistent, Mobile sliding */}
-      <aside 
+      <aside
+          data-tour="app-navigation"
           className={`
           fixed inset-y-0 left-0 z-[1300] flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden
           w-64 ${isCollapsed ? 'lg:w-16' : 'lg:w-64'}
@@ -762,7 +766,7 @@ export default function Layout() {
       {/* Main Content Area */}
       <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
         {/* Top Header Bar (Unified for Desktop & Mobile - Matching Requested Screenshot Design) */}
-        <header className="sticky top-0 z-20 flex py-5 shrink-0 items-center justify-between border-b border-border bg-card px-5 backdrop-blur-md">
+        <header data-tour="app-shell-actions" className="sticky top-0 z-20 flex py-5 shrink-0 items-center justify-between border-b border-border bg-card px-5 backdrop-blur-md">
           {/* Left: Navigation Toggle & Search Bar Trigger */}
           <div className="flex items-center gap-3 min-w-0">
             {/* Menu */}
@@ -832,6 +836,18 @@ export default function Layout() {
 
           {/* Right: Notifications, Refresh Button, Profile Avatar */}
           <div className="flex items-center gap-2.5 flex-shrink-0">
+            <button
+              type="button"
+              onClick={replayCurrentTour}
+              disabled={!canReplay}
+              className="btn-secondary inline-flex items-center gap-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              aria-label="Replay this page guide"
+              title="Replay this page guide"
+            >
+              <HelpOutlineOutlinedIcon sx={{ fontSize: 16 }} />
+              <span className="hidden sm:inline">Page guide</span>
+            </button>
+
             {/* Notification Bell Trigger */}
             <button
               type="button"
@@ -887,14 +903,11 @@ export default function Layout() {
         ) : null}
 
         {/* Page Content */}
-        <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-4 lg:p-6">
+        <main data-tour="page-content" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-4 lg:p-6">
           <div className="min-w-0 max-w-full">
             <div key={pageTransitionKey} className="admin-page-transition">
               <Outlet />
             </div>
-            {(isCorporatePortal || isCorporateAdmin || location.pathname.startsWith('/corporate')) ? (
-              <CorporatePageFooter />
-            ) : null}
           </div>
         </main>
 

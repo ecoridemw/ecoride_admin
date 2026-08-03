@@ -2,7 +2,7 @@ import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { DateInputField, PageHeader, StandardTable, TargetedDisbursementDialog, RestrictDriverAccessDialog, SendDriverUpdateSmsDialog } from '../../components';
+import { DateInputField, DocumentPreviewPortal, PageHeader, StandardTable, TargetedDisbursementDialog, RestrictDriverAccessDialog, SendDriverUpdateSmsDialog } from '../../components';
 import { downloadDriverReportPdf, getDriver, getLiveRides, updateDriver, deactivateDriver, activateDriver, addVehicle, deactivateVehicle, approveDriver, rejectDriver, approveDocument, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../../api';
 import { SelectorMenu } from '../../components/selector-menu';
 import type { DriverFinancialPositionCandidate, UpdateDriverRequest, Vehicle, VehicleRequest, VehicleDocument, VehicleDocumentRequest, InsuranceCompany } from '../../types';
@@ -11,12 +11,13 @@ import { hasAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { getCarMakes, getModelsForMake, findModelSpec } from '../../utils/car-makes-loader';
-import { getLocalInsuranceCompanies } from '../../utils/insurance-companies-loader';
+import { getInsuranceDisplayName, getLocalInsuranceCompanies } from '../../utils/insurance-companies-loader';
 import { toUpperCase } from '../../utils/input-formatters';
 import { LICENSE_PLATE_COLOR_OPTIONS, PASSENGER_CAPACITY_OPTIONS, VEHICLE_TYPE_OPTIONS } from '../../utils/selector-options';
 import { VEHICLE_COLORS } from '../../utils/vehicle-colors';
 import { formatDate, formatMK } from '../../utils/formatters';
 import { DEFAULT_CURRENT_DRIVER_VERSION, isDriverVersionOutdated, formatAppVersion, getAppDownloadUrlForPlatform } from '../../utils/version-utils';
+import { EcorideStarIcon } from '@/icons-barrel';
 
 const DRIVER_POSITION_THRESHOLD_MWK = 100;
 
@@ -191,6 +192,7 @@ export default function DriverDetailPage() {
   const [showActivityModal, setShowActivityModal] = useState(false);
   const [activityPage, setActivityPage] = useState(1);
   const [licensePreviewFailed, setLicensePreviewFailed] = useState(false);
+  const [showLicensePortal, setShowLicensePortal] = useState(false);
   const [showDisbursementDialog, setShowDisbursementDialog] = useState(false);
   const [showRestrictDialog, setShowRestrictDialog] = useState(false);
   const [showSmsDialog, setShowSmsDialog] = useState(false);
@@ -201,6 +203,11 @@ export default function DriverDetailPage() {
     queryFn: () => getDriver(id!),
     enabled: !!id,
   });
+
+  useEffect(() => {
+    setLicensePreviewFailed(false);
+    setShowLicensePortal(false);
+  }, [driver?.licenseUrl]);
 
   useEffect(() => {
     if (!id) return;
@@ -318,7 +325,7 @@ export default function DriverDetailPage() {
   if (loadError || !driver) {
     return (
       <div className="text-center py-12">
-        <h2 className="text-xl font-semibold text-gray-900">Driver not found</h2>
+        <h2 className="text-xl font-semibold text-foreground">Driver not found</h2>
         <Link to="/drivers" className="text-primary-600 hover:text-primary-800 mt-2 inline-block">
           ← Back to drivers
         </Link>
@@ -382,7 +389,7 @@ export default function DriverDetailPage() {
     <div className="mx-auto">
       {/* Multi-driver navigation bar */}
       {driverIds.length > 1 && (
-        <div className="mb-3 flex items-center gap-3 rounded-lg bg-blue-50 px-4 py-2 text-sm dark:bg-blue-950/30">
+        <div className="mb-3 flex items-center gap-3 rounded-lg bg-blue-50 px-4 py-2 text-xs dark:bg-blue-950/30">
           <button
             onClick={() => navigateToIndex(currentIndex - 1)}
             disabled={!hasPrev}
@@ -412,11 +419,11 @@ export default function DriverDetailPage() {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           {/* Back Button */}
-          <Link to="/drivers" className="text-gray-900 hover:text-gray-600">
-            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          {/* <Link to="/drivers" className="text-foreground hover:text-gray-600">
+            <svg className="w-8 h-8" fill="none" stroke="currentC olor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
-          </Link>
+          </Link> */}
           {/* Name, Picture, Pills */}
           <div className="flex items-center gap-2">
             <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center">
@@ -446,7 +453,7 @@ export default function DriverDetailPage() {
                 <span className={`badge ${activeCorporatePreferences.length > 0 ? 'badge-blue' : 'badge-gray'}`}>
                   {activeCorporatePreferences.length > 0
                     ? `Preferred by ${activeCorporatePreferences.length} corporate${activeCorporatePreferences.length === 1 ? '' : 's'}`
-                    : 'Not corporately preferred'}
+                    : 'No Corporate Priority'}
                 </span>
                 {/* App version pill */}
                 {(() => {
@@ -460,7 +467,7 @@ export default function DriverDetailPage() {
                 {/* Restriction pill */}
                 {driver.isAccessRestricted && (
                   <span className="badge badge-red flex items-center gap-1 font-semibold" title={driver.restrictionReason || 'Access Restricted'}>
-                    🔒 Restricted Access
+                    Restricted Access
                   </span>
                 )}
               </div>
@@ -540,7 +547,7 @@ export default function DriverDetailPage() {
                   </button>
                 </>
               ) : (
-                <span className="text-xs text-gray-500">Super admin approval required</span>
+                <span className="text-xs text-muted-foreground">Super admin approval required</span>
               )}
             </>
           )}
@@ -585,10 +592,10 @@ export default function DriverDetailPage() {
           >
             <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
               <div>
-                <h3 className="text-base font-semibold text-gray-900">Driver Activity</h3>
-                <p className="text-xs text-gray-500">{driver?.fullName} — all rides</p>
+                <h3 className="text-sm font-semibold text-foreground">Driver Activity</h3>
+                <p className="text-xs text-muted-foreground">{driver?.fullName} — all rides</p>
               </div>
-              <button type="button" className="text-gray-400 hover:text-gray-700" onClick={() => setShowActivityModal(false)}>
+              <button type="button" className="text-gray-400 hover:text-muted-foreground" onClick={() => setShowActivityModal(false)}>
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -597,11 +604,11 @@ export default function DriverDetailPage() {
 
             <div className="p-6">
               {activityQuery.isLoading ? (
-                <p className="text-xs text-gray-500">Loading rides…</p>
+                <p className="text-xs text-muted-foreground">Loading rides…</p>
               ) : activityQuery.isError ? (
                 <p className="text-xs text-red-600">Failed to load ride activity.</p>
               ) : !activityQuery.data?.rides.length ? (
-                <p className="text-xs text-gray-500">No rides found for this driver.</p>
+                <p className="text-xs text-muted-foreground">No rides found for this driver.</p>
               ) : (
                 <>
                   <div className="admin-table-surface overflow-x-auto">
@@ -620,17 +627,17 @@ export default function DriverDetailPage() {
                       <tbody className="divide-y divide-gray-200">
                         {activityQuery.data.rides.map((ride) => (
                           <tr key={ride.id} className="hover:bg-gray-50">
-                            <td className="px-4 py-2 text-gray-900">{ride.riderName || '—'}</td>
+                            <td className="px-4 py-2 text-foreground">{ride.riderName || '—'}</td>
                             <td className="px-4 py-2">
                               <span className={`badge ${ride.status?.toLowerCase() === 'completed' ? 'badge-green' : ride.status?.toLowerCase() === 'cancelled' ? 'badge-red' : ride.status?.toLowerCase() === 'in_progress' ? 'badge-blue' : 'badge-gray'}`}>
                                 {ride.status?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}
                               </span>
                             </td>
                             <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(ride.requestedAt)}</td>
-                            <td className="px-4 py-2 text-gray-700">{ride.rideType?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}</td>
-                            <td className="px-4 py-2 text-gray-700 truncate max-w-[200px]">{ride.pickupLabel || '—'}</td>
-                            <td className="px-4 py-2 text-gray-700 truncate max-w-[200px]">{ride.destinationLabel || '—'}</td>
-                            <td className="px-4 py-2 text-right font-semibold text-gray-900">{ride.fare != null ? formatMK(ride.fare) : '—'}</td>
+                            <td className="px-4 py-2 text-muted-foreground">{ride.rideType?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}</td>
+                            <td className="px-4 py-2 text-muted-foreground truncate max-w-[200px]">{ride.pickupLabel || '—'}</td>
+                            <td className="px-4 py-2 text-muted-foreground truncate max-w-[200px]">{ride.destinationLabel || '—'}</td>
+                            <td className="px-4 py-2 text-right font-semibold text-foreground">{ride.fare != null ? formatMK(ride.fare) : '—'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -671,7 +678,7 @@ export default function DriverDetailPage() {
       {showRejectModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setShowRejectModal(false)}>
           <div className="mx-4 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-lg bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <h3 className="text-base font-semibold text-gray-900 mb-2">Reject Driver Registration</h3>
+            <h3 className="text-sm font-semibold text-foreground mb-2">Reject Driver Registration</h3>
             <p className="text-xs text-gray-600 mb-4">
               Please provide a reason for rejecting this driver&apos;s registration. This will be sent to the driver via email.
             </p>
@@ -710,15 +717,15 @@ export default function DriverDetailPage() {
       )}
 
       {/* Driver Info */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
         {/* Personal Info */}
         <div className="card">
-          <h2 className="text-base font-semibold text-gray-900 mb-2">Personal Information</h2>
+          <h2 className="text-sm font-semibold text-foreground mb-2">Personal Information</h2>
           {isEditing ? (
             <form onSubmit={handleUpdate} className="space-y-4">
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">First Name</label>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">First Name</label>
                   <InputControl
                     type="text"
                     value={editForm.firstName || ''}
@@ -727,7 +734,7 @@ export default function DriverDetailPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Last Name</label>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">Last Name</label>
                   <InputControl
                     type="text"
                     value={editForm.lastName || ''}
@@ -737,7 +744,7 @@ export default function DriverDetailPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Email</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">Email</label>
                 <InputControl
                   type="email"
                   value={editForm.email || ''}
@@ -746,7 +753,7 @@ export default function DriverDetailPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Phone</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">Phone</label>
                 <InputControl
                   type="tel"
                   value={editForm.phone || ''}
@@ -764,8 +771,8 @@ export default function DriverDetailPage() {
                     className="h-4 w-4"
                   />
                   <div>
-                    <div className="text-xs font-medium text-gray-900">Corporate driver</div>
-                    <div className="text-xs text-gray-500">Receives corporate ride requests</div>
+                    <div className="text-xs font-medium text-foreground">Corporate driver</div>
+                    <div className="text-xs text-muted-foreground">Receives corporate ride requests</div>
                   </div>
                 </label>
               </div>
@@ -780,21 +787,21 @@ export default function DriverDetailPage() {
               </div>
             </form>
           ) : (
-            <dl className="space-y-3">
+            <dl className="space-y-2">
               <div>
-                <dt className="text-xs text-gray-500">Email</dt>
-                <dd className="text-gray-900">{driver.email}</dd>
+                <dt className="text-xs text-muted-foreground">Email</dt>
+                <dd className="text-xs text-foreground">{driver.email}</dd>
               </div>
               <div>
-                <dt className="text-xs text-gray-500">Phone</dt>
-                <dd className="text-gray-900">{driver.phone || '-'}</dd>
+                <dt className="text-xs text-muted-foreground">Phone</dt>
+                <dd className="text-xs text-foreground">{driver.phone || '-'}</dd>
               </div>
               <div>
-                <dt className="text-xs text-gray-500">National ID / Passport</dt>
-                <dd className="text-gray-900 font-mono">{driver.nationalId || '-'}</dd>
+                <dt className="text-xs text-muted-foreground">National ID / Passport</dt>
+                <dd className="text-xs text-foreground font-mono">{driver.nationalId || '-'}</dd>
               </div>
               <div>
-                <dt className="text-xs text-gray-500">KYC Status</dt>
+                <dt className="text-xs text-muted-foreground">KYC Status</dt>
                 <dd>
                   <span className={`badge ${driver.kycStatus === 'verified' ? 'badge-green' : driver.kycStatus === 'rejected' ? 'badge-red' : 'badge-yellow'}`}>
                     {driver.kycStatus.charAt(0).toUpperCase() + driver.kycStatus.slice(1)}
@@ -803,31 +810,31 @@ export default function DriverDetailPage() {
               </div>
 
               <div>
-                <dt className="text-xs text-gray-500">Registration Fee</dt>
+                <dt className="text-xs text-muted-foreground">Registration Fee</dt>
                 <dd className="flex flex-wrap items-center gap-2">
                   <span className={`badge ${isRegistrationFeePaid ? 'badge-green' : 'badge-yellow'}`}>
                     {isRegistrationFeePaid ? 'Paid' : 'Unpaid'}
                   </span>
                   {driver.registrationFeeAmountMwk != null && (
-                    <span className="text-xs font-mono text-gray-900">
+                    <span className="text-xs font-mono text-foreground">
                       MWK {driver.registrationFeeAmountMwk.toLocaleString()}
                     </span>
                   )}
                   {driver.registrationFeePaidAt && (
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-muted-foreground">
                       {formatDate(driver.registrationFeePaidAt)}
                     </span>
                   )}
                   {driver.registrationFeeNotes && (
-                    <span className="w-full text-xs text-gray-500">
-                      {driver.registrationFeeNotes}
+                    <span className="w-full text-xs text-muted-foreground">
+                      *{driver.registrationFeeNotes}
                     </span>
                   )}
                 </dd>
               </div>
 
               <div>
-                <dt className="text-xs text-gray-500">Corporate Driver</dt>
+                <dt className="text-xs text-muted-foreground">Corporate Driver</dt>
                 <dd>
                   <span className={`badge ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}>
                     {driver.isCorporateDriver ? 'Yes' : 'No'}
@@ -835,10 +842,10 @@ export default function DriverDetailPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-gray-500">Corporate favourites</dt>
+                <dt className="text-xs text-muted-foreground">Corporate favourites</dt>
                 <dd className="mt-1 space-y-2">
                   {activeCorporatePreferences.length === 0 ? (
-                    <span className="text-xs text-gray-500">Not currently favourited by a corporate account.</span>
+                    <span className="text-xs text-muted-foreground">Not currently favourited by a corporate account.</span>
                   ) : (
                     activeCorporatePreferences.map((preference) => (
                       <div key={preference.companyId} className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-xs text-blue-900">
@@ -853,48 +860,189 @@ export default function DriverDetailPage() {
           )}
         </div>
 
+        {/* License Info */}
+        <div className="card">
+          <h2 className="text-sm font-semibold text-foreground mb-2">License Information</h2>
+          {isEditing ? (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">License Number</label>
+                <InputControl
+                  type="text"
+                  value={editForm.licenseNumber || ''}
+                  onChange={(e) => setEditForm({ ...editForm, licenseNumber: e.target.value })}
+                  className="input"
+                />
+              </div>
+              <DateInputField
+                  label="License Expiry"
+                  value={editForm.licenseExpiry || ''}
+                  onChange={(value) => setEditForm({ ...editForm, licenseExpiry: value })}
+                  inputClassName="input"
+              />
+            </div>
+          ) : (
+            <dl className="space-y-2">
+              <div>
+                <dt className="text-xs text-muted-foreground">License Number</dt>
+                <dd className="text-xs text-foreground font-mono">{driver.licenseNumber}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">License Expiry</dt>
+                <dd className="text-xs text-foreground">
+                  {formatDate(driver.licenseExpiry)}
+                  {new Date(driver.licenseExpiry) < new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) && (
+                    <span className="badge badge-yellow ml-2">Expiring Soon</span>
+                  )}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-xs text-muted-foreground">License Document</dt>
+                <dd className="text-foreground">
+                  {driver.licenseUrl ? (
+                    <div className="space-y-2 pt-1">
+                      <DocumentPreview
+                        src={driver.licenseUrl}
+                        alt="Driver license"
+                        previewFailed={licensePreviewFailed}
+                        onError={() => setLicensePreviewFailed(true)}
+                        frameClassName="w-full border"
+                        aspectClassName="aspect-[16/10]"
+                        imageClassName="h-full w-full object-cover object-top"
+                      />
+                      <div className="flex justify-end pt-0">
+                        <button
+                          type="button"
+                          onClick={() => setShowLicensePortal(true)}
+                          className="text-xs text-primary-600 hover:text-primary-800 underline"
+                          aria-haspopup="dialog"
+                        >
+                          View Driver&apos;s License
+                        </button>
+                      </div>
+                    </div>
+                  ) : driver.hasLicenseOnFile ? (
+                    <span className="text-muted-foreground">License on file</span>
+                  ) : (
+                    <span className="text-muted-foreground">No license uploaded</span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          )}
+        </div>
+
+        {/* Performance Info */}
+        <div className="card">
+          <h2 className="text-sm font-semibold text-foreground mb-2">Performance</h2>
+          <dl className="space-y-2">
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-muted-foreground">Rating</dt>
+              <dd className="flex items-center gap-1">
+                <EcorideStarIcon className="text-yellow-400" sx={{ fontSize: 16 }} aria-hidden="true" />
+                <span className="text-xs font-semibold">{driver.rating.toFixed(2)}</span>
+              </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-muted-foreground">Total Trips</dt>
+              <dd className="text-xs font-semibold">{driver.totalTrips}</dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-muted-foreground">Total Earnings</dt>
+              <dd className={`text-xs font-semibold ${(driver.totalEarnings ?? 0) > 0 ? 'text-emerald-600' : (driver.totalEarnings ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}>
+                MWK {driver.totalEarnings.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-muted-foreground">Current Net Position</dt>
+              <dd className={`text-xs font-semibold ${(driver.currentNetBalance ?? 0) > 0 ? 'text-emerald-600' : (driver.currentNetBalance ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}>
+                MWK {Math.abs(driver.currentNetBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-muted-foreground">Mature Available</dt>
+              <dd className={`text-xs font-semibold ${(driver.matureAvailableBalance ?? 0) > 0 ? 'text-emerald-600' : (driver.matureAvailableBalance ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}>
+                MWK {(driver.matureAvailableBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-muted-foreground">Pending Payout</dt>
+              <dd className={`text-xs font-semibold ${(driver.pendingDisbursementAmount ?? 0) > 0 ? 'text-emerald-600' : (driver.pendingDisbursementAmount ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}>
+                MWK {(driver.pendingDisbursementAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-muted-foreground">Lifetime Disbursed</dt>
+              <dd className={`text-xs font-semibold ${(driver.lifetimeDisbursedAmount ?? 0) > 0 ? 'text-emerald-600' : (driver.lifetimeDisbursedAmount ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}>
+                MWK {(driver.lifetimeDisbursedAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-muted-foreground">Default Payout Method</dt>
+              <dd className="text-xs font-semibold capitalize">
+                {driver.defaultPayoutMethodMasked
+                  ? `${(driver.defaultPayoutMethodType ?? '').replace(/_/g, ' ')} ${driver.defaultPayoutMethodMasked}`
+                  : 'Method required'}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-muted-foreground">Financial Status</dt>
+              <dd className="text-xs font-semibold capitalize">{(driver.financialPositionStatus ?? 'settled').replace(/_/g, ' ')}</dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-muted-foreground">Kilometres Driven</dt>
+              <dd className="text-xs font-semibold">{(driver.totalKilometres ?? 0).toFixed(1)} km</dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-muted-foreground">Hours Driven</dt>
+              <dd className="text-xs font-semibold">{(driver.totalHours ?? 0).toFixed(1)} hrs</dd>
+            </div>
+          </dl>
+        </div>
+
         {/* App Version & Device Intelligence */}
         <div className="card border-l-4 border-l-blue-500">
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-base font-semibold text-gray-900">App Version & Device Intelligence</h2>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">
-              {(driver.platform || 'Android').toLowerCase().includes('ios') ? 'iOS Platform' : 'Android Platform'}
-            </span>
+            <h2 className="text-sm font-semibold text-foreground">App Version & Device Intelligence</h2>
           </div>
-          <dl className="space-y-3 text-xs">
-            <div className="flex justify-between border-b border-gray-100 pb-2">
-              <dt className="text-gray-500">Installed Driver App Version</dt>
-              <dd className="font-mono font-bold text-gray-900">{formatAppVersion(driver.appVersion)}</dd>
+          <dl className="space-y-2">
+            <div>
+              <dt className="text-xs text-muted-foreground">Installed Driver App Version</dt>
+              <dd className="text-xs font-mono font-bold text-foreground">{formatAppVersion(driver.appVersion)}</dd>
             </div>
-            <div className="flex justify-between border-b border-gray-100 pb-2">
-              <dt className="text-gray-500">Reference Current Version</dt>
-              <dd className="font-mono font-semibold text-emerald-700">v{DEFAULT_CURRENT_DRIVER_VERSION}</dd>
+            <div>
+              <dt className="text-xs text-muted-foreground">Reference Current Version</dt>
+              {/* <dd className="font-mono font-semibold text-emerald-700">v{DEFAULT_CURRENT_DRIVER_VERSION}</dd> */}
+              <span className="badge badge-blue">
+                {(driver.platform || 'Android').toLowerCase().includes('ios') ? 'iOS Platform' : 'Android Platform'}
+              </span>
             </div>
-            <div className="flex justify-between border-b border-gray-100 pb-2">
-              <dt className="text-gray-500">Version Compliance Status</dt>
-              <dd>
+            <div>
+              <dt className="text-xs text-muted-foreground">Version Compliance Status</dt>
+              <dd className="mt-1">
                 {isDriverVersionOutdated(driver.appVersion, DEFAULT_CURRENT_DRIVER_VERSION) ? (
-                  <span className="inline-flex items-center gap-1 rounded bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">
-                    ⚠ Outdated (&lt; v{DEFAULT_CURRENT_DRIVER_VERSION})
+                  <span className="badge badge-red">
+                    Outdated &lt; v{DEFAULT_CURRENT_DRIVER_VERSION}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">
-                    ✓ Up to Date
+                  <span className="badge badge-green">
+                    Up to Date
                   </span>
                 )}
               </dd>
             </div>
-            <div className="flex justify-between border-b border-gray-100 pb-2">
-              <dt className="text-gray-500">Device Hardware / Model</dt>
-              <dd className="text-gray-900 font-medium">{driver.deviceModel || 'Samsung Galaxy S22'}</dd>
+            <div>
+              <dt className="text-xs text-muted-foreground">Device Hardware / Model</dt>
+              <dd className="text-xs text-foreground font-medium">{driver.deviceModel || 'Samsung Galaxy S22'}</dd>
             </div>
-            <div className="flex justify-between border-b border-gray-100 pb-2">
-              <dt className="text-gray-500">Operating System</dt>
-              <dd className="text-gray-900 font-medium">{driver.operatingSystem || 'Android 14 (API 34)'}</dd>
+            <div>
+              <dt className="text-xs text-muted-foreground">Operating System</dt>
+              <dd className="text-xs text-foreground font-medium">{driver.operatingSystem || 'Android 14 (API 34)'}</dd>
             </div>
-            <div className="flex justify-between">
-              <dt className="text-gray-500">App Download Link ({driver.platform || 'Android'})</dt>
-              <dd className="truncate max-w-[200px]">
+            <div>
+              <dt className="text-xs text-muted-foreground">App Download Link ({driver.platform || 'Android'})</dt>
+              <dd className="break-all text-xs underline">
                 <a href={getAppDownloadUrlForPlatform(driver.platform)} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">
                   {getAppDownloadUrlForPlatform(driver.platform)}
                 </a>
@@ -907,7 +1055,7 @@ export default function DriverDetailPage() {
               className="btn-outline w-full text-xs"
               onClick={() => setShowSmsDialog(true)}
             >
-              📱 Send App Update Enforcement SMS
+              Send App Update Enforcement SMS
             </button>
           </div>
         </div>
@@ -915,50 +1063,59 @@ export default function DriverDetailPage() {
         {/* Access Restrictions & Deactivation Controls */}
         <div className={`card border-l-4 ${driver.isAccessRestricted ? 'border-l-red-500 bg-red-50/30' : 'border-l-emerald-500'}`}>
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-base font-semibold text-gray-900">Access & Arbitrary Restriction Controls</h2>
-            <span className={`text-xs font-bold px-2 py-0.5 rounded ${driver.isAccessRestricted ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}`}>
-              {driver.isAccessRestricted ? '🔒 Access Restricted' : 'Unrestricted Access'}
-            </span>
+            <h2 className="text-sm font-semibold text-foreground">Access & Arbitrary Restriction Controls</h2>
           </div>
-          <dl className="space-y-3 text-xs">
-            <div className="flex justify-between border-b border-gray-100 pb-2">
-              <dt className="text-gray-500">Account Activation Status</dt>
-              <dd className="font-semibold text-gray-900">{driver.isActive ? 'Active Account' : 'Deactivated / De-registered'}</dd>
+          <dl className="space-y-2">
+            <div>
+              <dt className="text-xs text-muted-foreground">Access Status</dt>
+              {/* <dd className="font-mono font-semibold text-emerald-700">v{DEFAULT_CURRENT_DRIVER_VERSION}</dd> */}
+              <span className={`badge ${driver.isAccessRestricted ? 'badge-green' : 'badge-red'}`}>
+                {driver.isAccessRestricted ? 'Access Restricted' : 'Unrestricted Access'}
+              </span>
             </div>
-            <div className="flex items-start justify-between gap-4 border-b border-gray-100 pb-2">
-              <dt>
-                <span className="block text-gray-500">Corporate Enrolment Status</span>
-                <span className="mt-1 block max-w-xl text-[11px] leading-relaxed text-gray-500">
-                  Enrolled drivers can receive eligible corporate requests. Company-specific priority assignments are managed separately.
-                </span>
+            <div>
+              <dt className="text-xs text-muted-foreground">Account Activation Status</dt>
+              <span className={`badge ${driver.isActive ? 'badge-green' : 'badge-red'}`}>
+                {driver.isActive ? 'Active Account' : 'Deactivated'}
+              </span>
+              {/* <dd className="font-semibold text-foreground">
+                {driver.isActive ? 'Active Account' : 'Deactivated'}
+              </dd> */}
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">
+                <span className="block">Corporate Enrolment Status</span>
               </dt>
-              <dd>
+              <dd className="mt-0">
                 <span className={`badge whitespace-nowrap ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}>
                   {driver.isCorporateDriver ? 'Corporate Enabled' : 'Standard Driver'}
+                </span>
+                <span className="mt-1 block max-w-xl text-xs leading-relaxed text-muted-foreground">
+                  *Enrolled drivers can receive eligible corporate requests. Company-specific priority assignments are managed separately.
                 </span>
               </dd>
             </div>
             {driver.isAccessRestricted && (
               <>
-                <div className="flex justify-between border-b border-gray-100 pb-2">
-                  <dt className="text-gray-500">Active Restriction Reason</dt>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Active Restriction Reason</dt>
                   <dd className="font-semibold text-red-700">{driver.restrictionReason || 'Arbitrary Administrative Hold'}</dd>
                 </div>
                 {driver.accessRestriction?.restrictedCapabilities && (
-                  <div className="flex justify-between border-b border-gray-100 pb-2">
-                    <dt className="text-gray-500">Blocked Capabilities</dt>
-                    <dd className="text-right">
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Blocked Capabilities</dt>
+                    <dd className="mt-1 flex flex-wrap gap-1">
                       {driver.accessRestriction.restrictedCapabilities.map((cap) => (
-                        <span key={cap} className="ml-1 inline-block rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-800">
+                        <span key={cap} className="inline-block rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-800">
                           {cap.replace(/_/g, ' ')}
                         </span>
                       ))}
                     </dd>
                   </div>
                 )}
-                <div className="flex justify-between border-b border-gray-100 pb-2">
-                  <dt className="text-gray-500">Restriction Expiry / Duration</dt>
-                  <dd className="text-gray-700">
+                <div>
+                  <dt className="text-xs text-muted-foreground">Restriction Expiry / Duration</dt>
+                  <dd className="text-foreground">
                     {driver.accessRestriction?.restrictedUntil ? formatDate(driver.accessRestriction.restrictedUntil) : 'Indefinite (Until manually lifted)'}
                   </dd>
                 </div>
@@ -990,7 +1147,7 @@ export default function DriverDetailPage() {
                   : 'Enable Corporate Enrolment'}
             </button>
             {driver.approvalStatus !== 'approved' ? (
-              <p className="text-center text-[11px] text-gray-500">
+              <p className="text-center text-[11px] text-muted-foreground">
                 Corporate enrolment can be changed after the driver profile is approved.
               </p>
             ) : null}
@@ -999,172 +1156,41 @@ export default function DriverDetailPage() {
               className={driver.isAccessRestricted ? 'btn-green w-full text-xs' : 'btn-danger w-full text-xs'}
               onClick={() => setShowRestrictDialog(true)}
             >
-              {driver.isAccessRestricted ? 'Lift Access Restriction' : '🔒 Restrict Access / Block'}
+              {driver.isAccessRestricted ? 'Lift Access Restriction' : 'Restrict Access / Block'}
             </button>
           </div>
         </div>
 
         {/* License Info */}
-        <div className="card">
-          <h2 className="text-base font-semibold text-gray-900 mb-2">License Information</h2>
-          {isEditing ? (
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">License Number</label>
-                <InputControl
-                  type="text"
-                  value={editForm.licenseNumber || ''}
-                  onChange={(e) => setEditForm({ ...editForm, licenseNumber: e.target.value })}
-                  className="input"
-                />
-              </div>
-              <DateInputField
-                  label="License Expiry"
-                  value={editForm.licenseExpiry || ''}
-                  onChange={(value) => setEditForm({ ...editForm, licenseExpiry: value })}
-                  inputClassName="input"
-              />
-            </div>
-          ) : (
-            <dl className="space-y-3">
-              <div>
-                <dt className="text-xs text-gray-500">License Number</dt>
-                <dd className="text-gray-900 font-mono">{driver.licenseNumber}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-gray-500">License Expiry</dt>
-                <dd className="text-gray-900">
-                  {formatDate(driver.licenseExpiry)}
-                  {new Date(driver.licenseExpiry) < new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) && (
-                    <span className="badge badge-yellow ml-2">Expiring Soon</span>
-                  )}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-xs text-gray-500">License Document</dt>
-                <dd className="text-gray-900">
-                  {driver.licenseUrl ? (
-                    <div className="space-y-2 pt-1">
-                      <DocumentPreview
-                        src={driver.licenseUrl}
-                        alt="Driver license"
-                        previewFailed={licensePreviewFailed}
-                        onError={() => setLicensePreviewFailed(true)}
-                        frameClassName="w-full border"
-                        aspectClassName="aspect-[16/10]"
-                        imageClassName="h-full w-full object-cover object-top"
-                      />
-                      <div className="pt-0 justify-end flex">
-                        <a
-                          href={driver.licenseUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-primary-600 hover:text-primary-800 underline"
-                        >
-                          View Driver&apos;s License
-                        </a>
-                      </div>
-                    </div>
-                  ) : driver.hasLicenseOnFile ? (
-                    <span className="text-gray-700">License on file</span>
-                  ) : (
-                    <span className="text-gray-500">No license uploaded</span>
-                  )}
-                </dd>
-              </div>
-            </dl>
-          )}
-        </div>
 
         {/* Stats */}
-        <div className="card">
-          <h2 className="text-base font-semibold text-gray-900 mb-2">Performance</h2>
-          <dl className="space-y-1">
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-gray-500">Rating</dt>
-              <dd className="flex items-center gap-1">
-                <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                </svg>
-                <span className="font-semibold">{driver.rating.toFixed(2)}</span>
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-gray-500">Total Trips</dt>
-              <dd className="font-semibold">{driver.totalTrips}</dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-gray-500">Total Earnings</dt>
-              <dd className="font-semibold text-green-600">MWK {driver.totalEarnings.toLocaleString('en-US', { minimumFractionDigits: 2 })}</dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-gray-500">Current Net Position</dt>
-              <dd className={`font-semibold ${(driver.currentNetBalance ?? 0) >= 0 ? 'text-emerald-600' : 'text-orange-600'}`}>
-                MWK {Math.abs(driver.currentNetBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-gray-500">Mature Available</dt>
-              <dd className="font-semibold text-emerald-600">MWK {(driver.matureAvailableBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-gray-500">Pending Payout</dt>
-              <dd className="font-semibold text-amber-600">MWK {(driver.pendingDisbursementAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-gray-500">Lifetime Disbursed</dt>
-              <dd className="font-semibold">MWK {(driver.lifetimeDisbursedAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-gray-500">Default Payout Method</dt>
-              <dd className="font-semibold capitalize">
-                {driver.defaultPayoutMethodMasked
-                  ? `${(driver.defaultPayoutMethodType ?? '').replace(/_/g, ' ')} ${driver.defaultPayoutMethodMasked}`
-                  : 'Method required'}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-gray-500">Financial Status</dt>
-              <dd className="font-semibold capitalize">{(driver.financialPositionStatus ?? 'settled').replace(/_/g, ' ')}</dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-gray-500">Kilometres Driven</dt>
-              <dd className="font-semibold">{(driver.totalKilometres ?? 0).toFixed(1)} km</dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-xs text-gray-500">Hours Driven</dt>
-              <dd className="font-semibold">{(driver.totalHours ?? 0).toFixed(1)} hrs</dd>
-            </div>
-          </dl>
-        </div>
 
         {/* Timestamps */}
         <div className="card">
-          <h2 className="text-base font-semibold text-gray-900 mb-2">Account</h2>
-          <dl className="space-y-3">
+          <h2 className="text-sm font-semibold text-foreground mb-2">Account</h2>
+          <dl className="space-y-2">
             <div>
-              <dt className="text-xs text-gray-500">Registered (SAST)</dt>
+              <dt className="text-xs text-muted-foreground">Registered (SAST)</dt>
               <dd className="text-xs font-mono font-medium text-foreground">{formatDate(driver.createdAt)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-gray-500">Last Updated</dt>
+              <dt className="text-xs text-muted-foreground">Last Updated</dt>
               <dd className="text-xs font-mono text-foreground">{formatDate(driver.updatedAt)}</dd>
             </div>
             {driver.approvalStatus === 'approved' && driver.approvedAt && (
               <div>
-                <dt className="text-xs text-gray-500">Approved At</dt>
+                <dt className="text-xs text-muted-foreground">Approved At</dt>
                 <dd className="text-xs font-mono text-foreground">{formatDate(driver.approvedAt)}</dd>
               </div>
             )}
             {driver.approvalStatus === 'rejected' && driver.rejectedAt && (
               <>
                 <div>
-                  <dt className="text-xs text-gray-500">Rejected At</dt>
+                  <dt className="text-xs text-muted-foreground">Rejected At</dt>
                   <dd className="text-xs font-mono text-foreground">{formatDate(driver.rejectedAt)}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-gray-500">Rejection Reason</dt>
+                  <dt className="text-xs text-muted-foreground">Rejection Reason</dt>
                   <dd className="text-red-600">{driver.rejectionReason}</dd>
                 </div>
               </>
@@ -1176,14 +1202,14 @@ export default function DriverDetailPage() {
       {/* Vehicles */}
       <div className="card">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-gray-900">Vehicles</h2>
+          <h2 className="text-sm font-semibold text-foreground">Vehicles</h2>
           <button onClick={() => setShowAddVehicle(true)} className="btn-secondary text-xs">
             {hasVehicleDraft ? 'Continue Vehicle Draft' : '+ Add Vehicle'}
           </button>
         </div>
 
         {driver.vehicles.length > 0 ? (
-          <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4 space-y-4">
             {driver.vehicles.map((vehicle) => (
               <VehicleCard
                 key={vehicle.id}
@@ -1196,9 +1222,10 @@ export default function DriverDetailPage() {
             ))}
           </div>
         ) : (
-          <p className="text-gray-500 text-xs">No vehicles registered</p>
+          <p className="text-muted-foreground text-xs">No vehicles registered</p>
         )}
 
+        {/* Add Vehicle Modal */}
         {showAddVehicle && (
           <AddVehicleModal
             driverId={driver.id}
@@ -1243,6 +1270,16 @@ export default function DriverDetailPage() {
             onSuccess={(msg) => setToastMsg(msg)}
           />
         )}
+        {showLicensePortal && driver.licenseUrl ? (
+          <DocumentPreviewPortal
+            documentUrl={driver.licenseUrl}
+            title="Driver's License"
+            description={`${driver.fullName} · ${driver.licenseNumber}`}
+            alt={`${driver.fullName}'s driver's license`}
+            downloadName={`${driver.fullName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'driver'}-license`}
+            onClose={() => setShowLicensePortal(false)}
+          />
+        ) : null}
         {toastMsg && (
           <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-xl backdrop-blur-md">
             <span>✓ {toastMsg}</span>
@@ -1254,6 +1291,7 @@ export default function DriverDetailPage() {
   );
 }
 
+// Document preview
 function DocumentPreview({
   src,
   alt,
@@ -1276,11 +1314,11 @@ function DocumentPreview({
   }
 
   if (previewFailed) {
-    return <p className="text-xs text-gray-500">Preview not available. Use the link below.</p>;
+    return <p className="text-xs text-muted-foreground">Preview not available. Use the link below.</p>;
   }
 
   return (
-    <div className={`overflow-hidden rounded-lg border-[4px] border-border bg-white ${frameClassName}`}>
+    <div className={`overflow-hidden rounded-lg bg-white ${frameClassName}`}>
       <div className={aspectClassName}>
         <img src={src} alt={alt} className={imageClassName} onError={onError} />
       </div>
@@ -1377,7 +1415,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
             <div className="flex gap-2">
               <button
                 onClick={() => { setRejectingDocId(null); setRejectReason(''); setDocError(''); }}
-                className="flex-1 px-2 py-0.5 text-xs bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                className="flex-1 px-2 py-0.5 text-xs bg-gray-100 text-muted-foreground rounded hover:bg-gray-200"
               >
                 Cancel
               </button>
@@ -1411,7 +1449,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
                 </button>
               </>
             ) : (
-              <span className="text-xs text-gray-500">Super admin approval required</span>
+              <span className="text-xs text-muted-foreground">Super admin approval required</span>
             )}
           </div>
         )}
@@ -1422,17 +1460,19 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
   // Find COF and Insurance documents
   const cofDoc = vehicle.documents?.find((document) => document.documentType === 'cof');
   const insuranceDoc = vehicle.documents?.find((document) => document.documentType === 'insurance');
+  const insuranceProviderName = insuranceDoc?.insuranceProviderDisplayName?.trim()
+    || getInsuranceDisplayName(insuranceDoc?.insuranceProvider);
 
   return (
-    <div className={`p-4 rounded-lg border ${vehicle.isActive ? 'border-gray-200' : 'border-red-200 bg-red-50'}`}>
+    <div className={``}>
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <LicensePlateDisplay licensePlate={vehicle.licensePlate} licensePlateColor={vehicle.licensePlateColor} />
           <div>
-            <p className="text-base font-bold text-gray-900">
+            <p className="text-sm font-bold text-foreground">
               {vehicle.year} {vehicle.make} {vehicle.model}
             </p>
-            <p className="text-sm text-gray-500">
+            <p className="text-xs text-muted-foreground">
               {vehicle.color} • {vehicle.vehicleType.charAt(0).toUpperCase() + vehicle.vehicleType.slice(1) }
             </p>
           </div>
@@ -1446,7 +1486,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
                   deactivateMutation.mutate();
                 }
               }}
-              className="text-xs text-red-600 hover:text-red-800"
+              className="text-xs text-red-600 hover:text-red-800 underline"
               disabled={deactivateMutation.isPending}
             >
               Deactivate
@@ -1462,14 +1502,14 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
           <div className="px-4 pt-3 pb-4 bg-gray-50 rounded-lg">
             {/* Title */}
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-bold text-gray-700">Certificate of Fitness</span>
+              <span className="text-xs font-bold text-muted-foreground">Certificate of Fitness</span>
             </div>
             {/* Status Badge */}
             {getStatusBadge(cofDoc?.status)}
             {/* Document Details */}
             {cofDoc ? (
-              <div className="flex items-start gap-2 pt-2">
-                <div className="min-w-0 flex-1 text-xs text-gray-500 space-y-2">
+              <div className="flex flex-col items-start gap-2 pt-2">
+                <div className="min-w-0 flex-1 text-xs text-muted-foreground space-y-2">
                   {cofDoc.approvedAt && (
                     <p className="text-green-600 font-bold">
                       Approved {formatDate(cofDoc.approvedAt)}
@@ -1499,7 +1539,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
                   />
                   <div className="flex flex-wrap items-center gap-2">
                     {cofDoc.cofPictureUrl && (
-                      <a href={cofDoc.cofPictureUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline hover:underline">
+                      <a href={cofDoc.cofPictureUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 underline hover:underline">
                         View Document
                       </a>
                     )}
@@ -1515,12 +1555,17 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
           {/* Insurance Document */}
           <div className="p-3 bg-gray-50 rounded-lg">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-bold text-gray-700">Insurance Badge</span>
+              <span className="text-xs font-bold text-muted-foreground">Insurance Badge</span>
             </div>
-            {getStatusBadge(insuranceDoc?.status)}
+            <div className="flex flex-row items-center justify-start gap-2">
+              {getStatusBadge(insuranceDoc?.status)}
+              {insuranceDoc ? (
+                <span className="badge badge-gray text-xs">Provider: {insuranceProviderName}</span>
+              ) : null}
+            </div>
             {insuranceDoc ? (
-              <div className="flex items-start gap-2 pt-2">
-                <div className="min-w-0 flex-1 text-xs text-gray-500 space-y-2">
+              <div className="flex flex-col items-start gap-2 pt-2">
+                <div className="min-w-0 flex-1 text-xs text-muted-foreground space-y-2">
                   {insuranceDoc.approvedAt && (
                     <p className="text-green-600 font-bold">
                       Approved {formatDate(insuranceDoc.approvedAt)}
@@ -1531,7 +1576,6 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
                     <p className="text-red-600 font-bold">Rejected: {insuranceDoc.rejectionReason}</p>
                   )}
                   <p>Number: {insuranceDoc.insuranceNumber || 'N/A'}</p>
-                  <p>Provider: {insuranceDoc.insuranceProviderDisplayName || insuranceDoc.insuranceProvider || 'N/A'}</p>
                   <p>Expires: {insuranceDoc.insuranceExpiryDateFormatted || 'N/A'}</p>
                   {insuranceDoc.daysUntilExpiry !== undefined && insuranceDoc.daysUntilExpiry !== null && (
                     <p className={insuranceDoc.daysUntilExpiry <= 14 ? 'text-red-600 font-medium' : insuranceDoc.daysUntilExpiry <= 60 ? 'text-amber-600' : ''}>
@@ -1551,7 +1595,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
                   />
                   <div className="flex flex-wrap items-center gap-2">
                     {insuranceDoc.insurancePictureUrl && (
-                      <a href={insuranceDoc.insurancePictureUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline hover:underline">
+                      <a href={insuranceDoc.insurancePictureUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 underline hover:underline">
                         View Document
                       </a>
                     )}
@@ -1567,7 +1611,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
 
         {/* Compliance Status Banner */}
         {vehicle.complianceStatus && vehicle.complianceStatus !== 'compliant' && (
-          <div className={`mt-3 px-3 py-2 rounded text-sm font-medium ${
+          <div className={`mt-3 px-3 py-2 rounded text-xs font-medium ${
             vehicle.complianceStatus === 'documents_expired' 
               ? 'bg-red-100 text-red-700' 
               : vehicle.complianceStatus === 'documents_expiring'
@@ -2055,11 +2099,11 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
       <div className="mx-4 max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h3 className="text-base font-semibold text-gray-900">Add Vehicle</h3>
+            <h3 className="text-sm font-semibold text-foreground">Add Vehicle</h3>
             <p className="text-xs text-gray-600">Capture vehicle information and optionally upload compliance documents now.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {draftStatus ? <span className="text-xs text-gray-500">{draftStatus}</span> : null}
+            {draftStatus ? <span className="text-xs text-muted-foreground">{draftStatus}</span> : null}
             <button type="button" onClick={persistDraftNow} className="btn-secondary text-xs">
               Save draft
             </button>
@@ -2078,12 +2122,12 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="card">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-gray-900">Vehicle Information</h2>
+              <h2 className="text-sm font-semibold text-foreground">Vehicle Information</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Make *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">Make *</label>
                 <SelectorMenu
                   menuRef={makeMenu.menuRef}
                   isOpen={makeMenu.isOpen}
@@ -2099,7 +2143,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Model *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">Model *</label>
                 <SelectorMenu
                   menuRef={modelMenu.menuRef}
                   isOpen={modelMenu.isOpen}
@@ -2117,7 +2161,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Year *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">Year *</label>
                 <InputControl
                   type="number"
                   required
@@ -2130,7 +2174,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Color *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">Color *</label>
                 <SelectorMenu
                   menuRef={colorMenu.menuRef}
                   isOpen={colorMenu.isOpen}
@@ -2146,7 +2190,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">License Plate *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">License Plate *</label>
                 <InputControl
                   type="text"
                   required
@@ -2159,7 +2203,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">License Plate Color *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">License Plate Color *</label>
                 <SelectorMenu
                   menuRef={licensePlateColorMenu.menuRef}
                   isOpen={licensePlateColorMenu.isOpen}
@@ -2175,7 +2219,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Vehicle Type *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">Vehicle Type *</label>
                 <SelectorMenu
                   menuRef={vehicleTypeMenu.menuRef}
                   isOpen={vehicleTypeMenu.isOpen}
@@ -2192,7 +2236,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Passenger Capacity *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">Passenger Capacity *</label>
                 <SelectorMenu
                   menuRef={capacityMenu.menuRef}
                   isOpen={capacityMenu.isOpen}
@@ -2213,8 +2257,8 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
           <div className="card">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <h2 className="text-base font-semibold text-gray-900">Compliance Documents</h2>
-                <p className="text-xs text-gray-500">Certificate of Fitness & Insurance Badge</p>
+                <h2 className="text-sm font-semibold text-foreground">Compliance Documents</h2>
+                <p className="text-xs text-muted-foreground">Certificate of Fitness & Insurance Badge</p>
               </div>
               <label className="flex items-center gap-2 cursor-pointer">
                 <InputControl
@@ -2230,7 +2274,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
             {includeComplianceDocs ? (
               <div className="space-y-6">
                 <div className="rounded-lg border border-border bg-gray-50 p-4">
-                  <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-gray-900">
+                  <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-foreground">
                     <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
@@ -2238,7 +2282,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">COF Number</label>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">COF Number</label>
                       <InputControl
                         type="text"
                         value={cofData.cofNumber || ''}
@@ -2255,7 +2299,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                         min={new Date().toISOString().split('T')[0]}
                     />
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-medium text-gray-700 mb-1">COF File (Image or PDF)</label>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">COF File (Image or PDF)</label>
                       <InputControl
                         ref={cofInputRef}
                         type="file"
@@ -2271,13 +2315,13 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                         className="input"
                       />
                       {cofUploadError ? <p className="mt-1 text-xs text-red-600">{cofUploadError}</p> : null}
-                      <p className="mt-1 text-xs text-gray-500">This will be uploaded after the vehicle is created.</p>
+                      <p className="mt-1 text-xs text-muted-foreground">This will be uploaded after the vehicle is created.</p>
                     </div>
                   </div>
                 </div>
 
                 <div className="rounded-lg border border-border bg-gray-50 p-4">
-                  <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-gray-900">
+                  <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-foreground">
                     <svg className="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                     </svg>
@@ -2285,7 +2329,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Insurance Number</label>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">Insurance Number</label>
                       <InputControl
                         type="text"
                         value={insuranceData.insuranceNumber || ''}
@@ -2295,7 +2339,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Insurance Provider</label>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">Insurance Provider</label>
                       <SelectorMenu
                         menuRef={insuranceProviderMenu.menuRef}
                         isOpen={insuranceProviderMenu.isOpen}
@@ -2317,7 +2361,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                         min={new Date().toISOString().split('T')[0]}
                     />
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Insurance File (Image or PDF)</label>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">Insurance File (Image or PDF)</label>
                       <InputControl
                         ref={insuranceInputRef}
                         type="file"
@@ -2345,7 +2389,7 @@ function AddVehicleModal({ driverId, onClose, onSuccess }: { driverId: string; o
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-muted-foreground">
                 Compliance documents can be added later. Drivers cannot go online until documents are uploaded and approved.
               </p>
             )}

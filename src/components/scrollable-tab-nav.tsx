@@ -36,7 +36,7 @@ export function ScrollableTabNav<Value extends string>({
   ariaLabel?: string;
 }) {
   return (
-    <div className={joinClasses('min-w-0', className)}>
+    <div data-tour="page-tabs" className={joinClasses('min-w-0', className)}>
       <div className="admin-hide-scrollbar overflow-x-auto overscroll-x-contain">
         <div className={joinClasses('tab-list tab-list-standard min-w-max pb-0', tabsClassName)} role="tablist" aria-label={ariaLabel}>
           {items.map((item) => {

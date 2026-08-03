@@ -43,3 +43,4 @@ export { default as EcorideArrowLeftIcon } from '@mui/icons-material/ArrowBackOu
 export { default as EcorideArrowRightIcon } from '@mui/icons-material/ArrowForwardOutlined';
 export { default as EcorideLockIcon } from '@mui/icons-material/LockOutlined';
 export { default as EcorideLockOpenIcon } from '@mui/icons-material/LockOpenOutlined';
+export { default as EcorideStarIcon } from '@mui/icons-material/StarRounded';

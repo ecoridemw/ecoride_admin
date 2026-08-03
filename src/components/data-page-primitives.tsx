@@ -100,22 +100,22 @@ export const toTitleCase = (str: string): string => {
 export function PageHeader({ title, subtitle, right, align='left' }: { title: string; subtitle?: string; right?: ReactNode, align?: 'left' | 'center' | 'right'}) {
   const textAlignment = align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
   return (
-    <div className={`flex min-w-0 flex-col gap-4 mb-2 sm:flex-row sm:justify-between ${AlignmentMap[align]}`}>
+    <div data-tour="page-header" className={`flex min-w-0 flex-col gap-4 mb-2 sm:flex-row sm:justify-between ${AlignmentMap[align]}`}>
       <div className={`min-w-0 ${textAlignment}`}>
         <h1 className="text-base font-semibold tracking-tight text-foreground">{title}</h1>
         {subtitle ? <p className="text-xs">{subtitle}</p> : null}
       </div>
-      {right ? <div className="min-w-0 max-w-full">{right}</div> : null}
+      {right ? <div data-tour="page-primary-action" className="min-w-0 max-w-full">{right}</div> : null}
     </div>
   );
 }
 
 export function MetricsGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
+  return <div data-tour="page-metrics" className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
 }
 
 export function MetricsGridFive({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-5">{children}</div>;
+  return <div data-tour="page-metrics" className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-5">{children}</div>;
 }
 
 export function MetricCard({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode; icon?: ReactNode }) {
@@ -133,15 +133,15 @@ export function MetricCard({ label, value, note }: { label: string; value: React
 }
 
 export function DataCard({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
-  return <section id={id} className={`min-w-0 space-y-4 py-4 shadow-0 ${className}`}>{children}</section>;
+  return <section id={id} data-tour="page-data" className={`min-w-0 space-y-4 py-4 shadow-0 ${className}`}>{children}</section>;
 }
 
 export function DataCardHeader({ children }: { children: ReactNode }) {
-  return <div className="space-y-3">{children}</div>;
+  return <div data-tour="page-filters" className="space-y-3">{children}</div>;
 }
 
 export function TableSurface({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
-  return <div id={id} className={`admin-table-surface overflow-x-auto rounded-md border border-border ${className}`}>{children}</div>;
+  return <div id={id} data-tour="page-table" className={`admin-table-surface overflow-x-auto rounded-md border border-border ${className}`}>{children}</div>;
 }
 
 export function StandardTable({ children, className = 'w-full min-w-[980px] table-fixed text-sm', id }: { children: ReactNode; className?: string; id?: string }) {

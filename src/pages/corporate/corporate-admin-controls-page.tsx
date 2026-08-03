@@ -84,8 +84,8 @@ export default function CorporateAdminControlsPage() {
     queryFn: () => getCorporateApprovals("pending"),
   });
   const employeesQuery = useQuery({
-    queryKey: adminQueryKeys.corporateAdmin.employees({ page: 1, pageSize: 250 }),
-    queryFn: () => getCorporateAdminEmployees({ page: 1, pageSize: 250 }),
+    queryKey: adminQueryKeys.corporateAdmin.employees({ page: 1, pageSize: 100 }),
+    queryFn: () => getCorporateAdminEmployees({ page: 1, pageSize: 100 }),
   });
   const spendingQuery = useQuery({
     queryKey: adminQueryKeys.corporateAdmin.spending(reportingPeriod),
@@ -349,6 +349,16 @@ export default function CorporateAdminControlsPage() {
         >
           {policyMutation.isPending ? "Saving…" : "Save travel policy"}
         </button>
+        {policyMutation.isError ? (
+          <p className="mt-2 text-xs font-medium text-red-700" role="alert">
+            {policyMutation.error.message}
+          </p>
+        ) : null}
+        {policyMutation.isSuccess ? (
+          <p className="mt-2 text-xs font-medium text-primary" role="status">
+            Travel policy saved.
+          </p>
+        ) : null}
       </DataCard>
 
       {/* Cost Centres & Projects and Budget Controls Grid */}
