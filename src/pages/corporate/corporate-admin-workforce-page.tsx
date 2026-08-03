@@ -175,7 +175,7 @@ export default function CorporateAdminWorkforcePage() {
               <h2 className="text-sm font-semibold">Book for a visitor</h2>
               <CorporateHelpButton onClick={() => setHelpTopic('guest_trips')} label="Help" />
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-0 text-xs text-foreground">
               The guest receives a time-limited SMS link. No permanent rider account is required.
             </p>
             <form
@@ -373,7 +373,7 @@ export default function CorporateAdminWorkforcePage() {
                     <p className="text-sm font-medium">{x.incidentType.replace(/_/g, ' ')}</p>
                     <StatusPill status={x.status} />
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">{x.summary}</p>
+                  <p className="mt-0 text-xs text-foreground">{x.summary}</p>
                 </div>
               ))}
             </div>

@@ -297,7 +297,7 @@ export default function CorporateAdminRidesPage() {
                 <div key={ride.rideId} className="p-4">
                   <button type="button" className="w-full text-left" onClick={() => setExpandedRideId(isExpanded ? null : ride.rideId)} aria-expanded={isExpanded}>
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0"><p className="font-medium text-foreground">{ride.riderName}</p><p className="mt-1 text-xs text-muted-foreground">{ride.riderDepartment ?? 'Unassigned'} · {formatRideDate(ride.requestedAt)}</p></div>
+                      <div className="min-w-0"><p className="font-medium text-foreground">{ride.riderName}</p><p className="mt-0 text-xs text-foreground">{ride.riderDepartment ?? 'Unassigned'} · {formatRideDate(ride.requestedAt)}</p></div>
                       <StatusPill status={ride.status}>{formatStatus(ride.status)}</StatusPill>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-3 text-xs"><div><p className="admin-mobile-stat-label">Driver</p><p className="admin-mobile-stat-value">{ride.driverName || 'Unassigned'}</p></div><div className="text-right"><p className="admin-mobile-stat-label">Fare</p><p className="admin-mobile-stat-value font-medium">{ride.fare == null ? '—' : formatMK(ride.fare)}</p></div></div>

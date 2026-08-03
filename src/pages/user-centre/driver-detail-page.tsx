@@ -1034,11 +1034,11 @@ export default function DriverDetailPage() {
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Device Hardware / Model</dt>
-              <dd className="text-xs text-foreground font-medium">{driver.deviceModel || 'Samsung Galaxy S22'}</dd>
+              <dd className="text-xs text-foreground font-medium">{driver.deviceModel || '—'}</dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Operating System</dt>
-              <dd className="text-xs text-foreground font-medium">{driver.operatingSystem || 'Android 14 (API 34)'}</dd>
+              <dd className="text-xs text-foreground font-medium">{driver.operatingSystem || '—'}</dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">App Download Link ({driver.platform || 'Android'})</dt>

@@ -70,7 +70,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
         <div className="flex items-start justify-between">
           <div>
             <h2 className="text-sm font-semibold">Spend comparison</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Top departments by completed-ride spend.</p>
+            <p className="mt-0 text-xs text-foreground">Top departments by completed-ride spend.</p>
           </div>
           <Link to="/company-employees" className="btn-primary">
             Manage employees
@@ -93,7 +93,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
         <div className="flex items-start justify-between">
           <div>
             <h2 className="text-sm font-semibold">Department detail</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Select a department to inspect its people or rides.</p>
+            <p className="mt-0 text-xs text-foreground">Select a department to inspect its people or rides.</p>
           </div>
         </div>
         {overview.departments.length === 0 ? (

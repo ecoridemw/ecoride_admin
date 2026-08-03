@@ -135,7 +135,7 @@ function EmployeeEditor({
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold">{employee ? 'Edit employee' : 'Add employee'}</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-0 text-xs text-foreground">
               A phone number is used to link the employee account when they register in the rider app.
             </p>
           </div>
@@ -426,7 +426,7 @@ export default function CorporateAdminEmployeesPage() {
       <DataCard>
         <div>
           <h2 className="text-sm font-semibold">Roster import history</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-0 text-xs text-foreground">
             Most recent CSV and XLSX employee roster uploads.
           </p>
         </div>
