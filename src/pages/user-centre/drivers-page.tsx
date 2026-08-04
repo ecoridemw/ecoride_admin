@@ -137,7 +137,7 @@ export default function DriversPage() {
 
   const [query, setQuery] = useState<ListDriversQuery & { approvalStatus?: string }>({
     page: 1,
-    pageSize: 10,
+    pageSize: 100,
     sortBy: 'created_at',
     sortOrder: 'desc',
     isActive: true,
@@ -602,7 +602,7 @@ export default function DriversPage() {
                           {driver.profilePictureUrl ? (
                             <button
                               type="button"
-                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full"
                               onClick={() => setProfilePicture({ url: driver.profilePictureUrl!, name: driver.fullName })}
                               aria-label={`View ${driver.fullName}'s profile picture`}
                             >
@@ -611,7 +611,7 @@ export default function DriversPage() {
                           ) : (
                             <Link
                               to={`/drivers/${driver.id}`}
-                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
                               aria-label={`View ${driver.fullName}`}
                             >
                               <span className="text-xs font-semibold text-muted-foreground">
@@ -667,7 +667,7 @@ export default function DriversPage() {
                       {/* Rating (Trips) */}
                       <td className="px-4 py-2 text-right text-xs">
                         <div className="inline-flex items-center justify-end gap-1.5 font-medium">
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             ★ {driver.rating.toFixed(1)}
                           </span>
                           <span className="font-mono text-xs text-muted-foreground">{driver.totalTrips}</span>

@@ -589,7 +589,7 @@ export default function FinancesPage() {
             subtitle="Track finance health, payouts, and ledger movement across selected windows."
           />
           <div className="-mt-1 sm:col-span-2 text-xs">
-            Window: <span className="font-bold">{formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}</span>
+            Window: <span className="font-semibold">{formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}</span>
           </div>
         </div>
         {/* Date Inputs */}
@@ -852,7 +852,7 @@ export default function FinancesPage() {
               {/* Center Label */}
               <div className="z-[1] pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
                 <div className="text-[10px] uppercase tracking-[0.22em] text-gray-400">{pieCenterLabel}</div>
-                <div className="mt-3 text-2xl font-bold text-gray-900">{pieCenterValue}</div>
+                <div className="mt-3 text-2xl font-semibold text-gray-900">{pieCenterValue}</div>
               </div>
             </div>
             
@@ -864,7 +864,7 @@ export default function FinancesPage() {
                     <span className="mt-0.5 h-9 w-2 flex-none rounded-full" style={{ backgroundColor: getPieSliceColor(slice, index) }} />
                     <div className="min-w-0">
                       <div className="text-xs font-medium text-gray-500">{slice.label}</div>
-                      <div className="text-xl font-bold text-gray-900">{formatSlicePercentage(slice.value, pieTotalValue)}</div>
+                      <div className="text-xl font-semibold text-gray-900">{formatSlicePercentage(slice.value, pieTotalValue)}</div>
                     </div>
                   </div>
                 </div>
@@ -1041,7 +1041,7 @@ export default function FinancesPage() {
                             <td className="px-4 py-2 align-top">
                               <div className="text-xs text-foreground">{item.type}</div>
                             </td>
-                            <td className={`px-4 py-2 align-top text-xs font-bold ${getLedgerAmountClasses(item)}`}>
+                            <td className={`px-4 py-2 align-top text-xs font-semibold ${getLedgerAmountClasses(item)}`}>
                               {formatLedgerAmount(item)}
                             </td>
                             {/* Status pill */}
@@ -1118,7 +1118,7 @@ export default function FinancesPage() {
                 <span className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-full ${getStatusClasses(driverLedgerTarget.status)}`}>
                   {driverLedgerTarget.status}
                 </span>
-                <span className={`text-xs font-bold ${getLedgerAmountClasses(driverLedgerTarget)}`}>
+                <span className={`text-xs font-semibold ${getLedgerAmountClasses(driverLedgerTarget)}`}>
                   {formatLedgerAmount(driverLedgerTarget)} {driverLedgerTarget.currency}
                 </span>
               </div>
@@ -1164,7 +1164,7 @@ export default function FinancesPage() {
                           <div className="text-xs text-gray-500">{payout.maskedAccountNumber} · {payout.reference ?? formatDate(payout.createdAtUtc)}</div>
                         </div>
                         <div className="text-right">
-                          <div className="text-xs font-bold">{formatMoney(payout.amountMwk, payout.currency)}</div>
+                          <div className="text-xs font-semibold">{formatMoney(payout.amountMwk, payout.currency)}</div>
                           <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${getStatusClasses(payout.status)}`}>{payout.status}</span>
                         </div>
                       </div>
@@ -1255,7 +1255,7 @@ export default function FinancesPage() {
                             <td className="px-4 py-2 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.netEntitledTotal)}</td>
                             <td className="px-4 py-2 text-right text-xs font-semibold text-blue-600">{formatMoney(driverDetailQuery.data.estCorporateEarningsTotal)}</td>
                             <td className="px-4 py-2 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.cashCollectedTotal)}</td>
-                            <td className={`px-4 py-2 text-right text-xs font-bold ${driverDetailQuery.data.netBalance > 0 ? 'text-orange-600' : 'text-red-600'}`}>
+                            <td className={`px-4 py-2 text-right text-xs font-semibold ${driverDetailQuery.data.netBalance > 0 ? 'text-orange-600' : 'text-red-600'}`}>
                               {driverDetailQuery.data.netBalance > 0 ? '+' : ''}{formatMoney(driverDetailQuery.data.netBalance)}
                             </td>
                           </tr>

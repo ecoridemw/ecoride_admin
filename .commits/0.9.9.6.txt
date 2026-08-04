@@ -1,0 +1,97 @@
+Ecoride Admin v0.9.9.6 Release Notes
+Release Date: August 3, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.6] - 2026-08-03
+
+Diff Baseline
+=============
+
+- Previous documented version and release tag: `0.9.9.5`.
+- The `0.9.9.5` tag commit object is `ae27f14b199fa572259f033ade9f02d4b1f4699d`.
+- Release scope commands: `git diff 0.9.9.5 -- . ':(exclude).commits/**'` and `git status --short`.
+- Effective runtime scope including all tracked file changes relative to `0.9.9.5`, excluding `.commits/**`: 18 files changed, 51 insertions, and 66 deletions.
+- Version progression: `0.9.9.5` -> `0.9.9.6`.
+- `package.json`, root `package-lock.json` package manifests, `README.md` badge/link, login portal footer, forgot-password footer, and `PageTourStorageRecord.appVersion` / `APP_VERSION` report `0.9.9.6`.
+
+Corporate Portal Typography & Sub-label Normalization
+=====================================================
+
+- Standardized section subheading and sub-label paragraph typography across 9 Corporate Admin portal views (`corporate-admin-controls-page.tsx`, `corporate-admin-dashboard-page.tsx`, `corporate-admin-department-spending-page.tsx`, `corporate-admin-drivers-page.tsx`, `corporate-admin-employees-page.tsx`, `corporate-admin-finance-page.tsx`, `corporate-admin-rides-page.tsx`, `corporate-admin-workforce-page.tsx`, and `corporate-company-detail-page.tsx`).
+- Replaced low-contrast `text-muted-foreground` tokens with `text-foreground` on descriptive section sub-titles under `DataCard` card headers, form sections, empty states, anomaly review cards, and payment instructions.
+- Reduced top margin whitespace on section descriptive paragraphs from `mt-1` to `mt-0`, improving vertical alignment and visual cohesion between section titles (`<h2 className="text-sm font-semibold">`) and their explanatory sub-text across dense administration dashboards.
+- Refined Corporate Travel Policy, Allocated Drivers, Guest Booking, Department Spend Comparison, and Anomaly Review card headers to strictly align with Ecoride Admin density standards.
+
+Driver Profile Telemetry & Fallback Data Cleanup
+================================================
+
+- Cleaned up telemetry fallback values in `src/pages/user-centre/driver-detail-page.tsx` definition lists.
+- Replaced hard-coded mock default strings for device hardware (`driver.deviceModel || 'Samsung Galaxy S22'`) and operating system (`driver.operatingSystem || 'Android 14 (API 34)'`) with standard missing-value fallback dashes (`'—'`).
+- Ensures that driver profile cards accurately reflect uncollected device metadata without emitting misleading hardware or OS details during administrative compliance inspection.
+
+User Directory Profile Avatar Rendering Polish
+==============================================
+
+- Refined profile avatar button container styling in `src/pages/user-centre/drivers-page.tsx` and `src/pages/user-centre/riders-page.tsx`.
+- Removed redundant `bg-muted` background class from `<button>` avatar wrappers when `profilePictureUrl` is present (`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full`).
+- Eliminates grey background edge bleed and background artifacting around transparent or circular avatar images in driver and rider directory tables.
+- Preserved fallback initial avatar styling (`bg-muted text-xs font-semibold text-muted-foreground`) when no profile picture URL exists.
+
+Corporate Hub Decoration Leaf Primitive Refactoring
+===================================================
+
+- Refactored Rider App Corporate Hub decoration upload controls in `src/pages/corporate/corporate-company-detail-page.tsx` to strictly adhere to platform leaf input primitive rules (`check-page-primitives.mjs`).
+- Replaced native unstyled `<input type="file" className="hidden" />` element with the shared `HiddenFileInput` component imported from `src/components`.
+- Replaced `handleFileSelect(e: ChangeEvent<HTMLInputElement>)` with `handleDecorationFile(file: File)`, passing the selected file directly to `prepareMarketingImageSource` and image crop workflow.
+- Removed unused `ChangeEvent` import from React, ensuring zero AST lint or primitive policy violations.
+
+System Versioning & Release Propagation
+========================================
+
+- Propagated release version `0.9.9.6` across the repository:
+  - `package.json`: Updated `"version"` to `"0.9.9.6"`.
+  - `package-lock.json`: Updated root package and workspace declaration version fields to `"0.9.9.6"`.
+  - `README.md`: Updated version badge and GitHub release link tag to `0.9.9.6`.
+  - `src/pages/root/login-page.tsx`: Updated footer copyright version string to `v0.9.9.6`.
+  - `src/pages/root/forgot-password-page.tsx`: Updated footer copyright version string and commented version label to `v0.9.9.6`.
+  - `src/tours/page-tour-storage.ts`: Updated `PageTourStorageRecord.appVersion` interface literal and `APP_VERSION` constant to `'0.9.9.6'`.
+
+Code Files Touched
+==================
+
+- `README.md`: Updated release version badge and tag link to `0.9.9.6`.
+- `package.json`: Bumped version field to `0.9.9.6`.
+- `package-lock.json`: Updated root and package node version declarations to `0.9.9.6`.
+- `src/pages/corporate/corporate-admin-controls-page.tsx`: Sub-heading typography and margin refinement (`mt-0 text-foreground`).
+- `src/pages/corporate/corporate-admin-dashboard-page.tsx`: Section sub-label margin and contrast normalization across dashboard cards.
+- `src/pages/corporate/corporate-admin-department-spending-page.tsx`: Standardized spend comparison and department detail sub-text typography.
+- `src/pages/corporate/corporate-admin-drivers-page.tsx`: Allocated drivers empty state sub-text styling update.
+- `src/pages/corporate/corporate-admin-employees-page.tsx`: Employee directory section header sub-label styling update.
+- `src/pages/corporate/corporate-admin-finance-page.tsx`: Invoices, payment instructions, sustainability, and anomaly review sub-text typography updates.
+- `src/pages/corporate/corporate-admin-rides-page.tsx`: Mobile ride item sub-text margin and contrast refinement.
+- `src/pages/corporate/corporate-admin-workforce-page.tsx`: Visitor booking and workplace safety sub-label typography updates.
+- `src/pages/corporate/corporate-company-detail-page.tsx`: Refactored decoration artwork file upload to use `HiddenFileInput` primitive and normalized section sub-labels.
+- `src/pages/root/forgot-password-page.tsx`: Updated footer copyright and comment version to `v0.9.9.6`.
+- `src/pages/root/login-page.tsx`: Updated login footer copyright version to `v0.9.9.6`.
+- `src/pages/user-centre/driver-detail-page.tsx`: Replaced mock device hardware and OS fallbacks with empty dashes (`'—'`).
+- `src/pages/user-centre/drivers-page.tsx`: Removed redundant `bg-muted` wrapper class from active driver profile picture buttons.
+- `src/pages/user-centre/riders-page.tsx`: Removed redundant `bg-muted` wrapper class from active rider profile picture buttons.
+- `src/tours/page-tour-storage.ts`: Updated `PageTourStorageRecord.appVersion` type and `APP_VERSION` constant to `'0.9.9.6'`.
+
+Compatibility and Deployment Notes
+==================================
+
+- Fully backward-compatible release; no database schema, backend API DTO contract, or route changes required.
+- All leaf input primitives comply with `scripts/check-page-primitives.mjs`.
+- All 30 canonical page tour keys and 36 authenticated route entries pass `scripts/check-page-tours.mjs`.
+
+Validation Performed
+====================
+
+- Executed `npm run qa:page-tours`: Passed (30 canonical page keys cover 36 authenticated route entries).
+- Executed `npm run qa:page-primitives`: Passed (0 violations across 36 TSX pages and 40 shared components).
+- Executed `npm run lint`: Passed with 0 warnings or errors (`eslint . --report-unused-disable-directives --max-warnings 0`).
+- Executed `npm run build`: Passed cleanly (`tsc && vite build` built 2,266 modules into `dist/` with 0 type-check or bundling errors).

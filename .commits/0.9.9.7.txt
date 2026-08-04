@@ -1,0 +1,108 @@
+Ecoride Admin v0.9.9.7 Release Notes
+Release Date: August 4, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.7] - 2026-08-04
+
+Diff Baseline
+=============
+
+- Previous documented version and release tag: `0.9.9.6`.
+- The `0.9.9.6` tag commit object is `2ae75af229e8c073a67b891a8b3ac4101d18074f`.
+- Release scope commands: `git diff 2ae75af -- . ':(exclude).commits/**'` and `git status --short`.
+- Effective runtime scope including all tracked and untracked changes relative to `0.9.9.6`, excluding `.commits/**`: 30 files changed.
+- Version progression: `0.9.9.6` -> `0.9.9.7`.
+- `package.json`, root `package-lock.json` package manifests, `README.md` badge/link, login portal footer, forgot-password footer, and `PageTourStorageRecord.appVersion` / `APP_VERSION` report `0.9.9.7`.
+
+Pending Driver Approvals Control Bar Normalization
+===================================================
+
+- Replaced obsolete dual-button status toggle (`Pending` / `Reviewed`) in the header section of `src/pages/user-centre/pending-drivers-page.tsx`.
+- Integrated `SelectorMenu` primitive dropdown from `src/components` using the custom `useDropdownMenu` state hook.
+- Aligned status selector inline with the search input form in the main page filter toolbar for `Pending` and `Reviewed` approval lists.
+- Dynamically hides the status filter when viewing document compliance tabs (`activeTab === 'documents'`).
+
+Typography Weight & Class Utility Standardization
+==================================================
+
+- Standardized font weight utility tokens across 23 source components and pages by replacing `font-bold` class declarations with `font-semibold`.
+- Created automated Python utility script `scripts/replace_font_bold.py` to recursively audit and replace hard-coded `font-bold` styling occurrences across `.tsx`, `.ts`, `.jsx`, `.js`, `.css`, and `.html` files.
+- Replaced 122 `font-bold` instances in:
+  - `src/index.css`: Form label and utility headers.
+  - `src/components/corporate-help-portal.tsx`, `src/components/driver-disbursement-operations.tsx`, `src/components/finance-headline-card.tsx`, `src/components/global-search-modal.tsx`, `src/components/hotspot-heatmap.tsx`, `src/components/layout.tsx`, `src/components/scheduling-panel.tsx`.
+  - `src/pages/corporate/corporate-company-detail-page.tsx`, `src/pages/corporate/corporate-page.tsx`.
+  - `src/pages/finances/finances-page.tsx`.
+  - `src/pages/rides/calendar-page.tsx`.
+  - `src/pages/root/dashboard-page.tsx`, `src/pages/root/forgot-password-page.tsx`, `src/pages/root/login-page.tsx`.
+  - `src/pages/services/criticality-centre-page.tsx`, `src/pages/services/fleets-page.tsx`, `src/pages/services/marketing-showcases-page.tsx`.
+  - `src/pages/settings/system-configs-page.tsx`.
+  - `src/pages/user-centre/driver-detail-page.tsx`, `src/pages/user-centre/drivers-page.tsx`, `src/pages/user-centre/pending-drivers-page.tsx`, `src/pages/user-centre/vehicle-approvals-page.tsx`.
+
+Rider Directory Default Page Size Adjustment
+============================================
+
+- Updated default query `pageSize` parameter in `src/pages/user-centre/riders-page.tsx` from `12` to `100`.
+- Optimizes initial rider directory surface loading to display up to 100 rider accounts per page view.
+
+System Versioning & Release Propagation
+========================================
+
+- Propagated release version `0.9.9.7` across the repository:
+  - `package.json`: Updated `"version"` to `"0.9.9.7"`.
+  - `package-lock.json`: Updated root package and workspace declaration version fields to `"0.9.9.7"`.
+  - `README.md`: Updated version badge and GitHub release link tag to `0.9.9.7`.
+  - `src/pages/root/login-page.tsx`: Updated footer copyright version string to `v0.9.9.7`.
+  - `src/pages/root/forgot-password-page.tsx`: Updated footer copyright version string and commented version label to `v0.9.9.7`.
+  - `src/tours/page-tour-storage.ts`: Updated `PageTourStorageRecord.appVersion` interface literal and `APP_VERSION` constant to `'0.9.9.7'`.
+
+Code Files Touched
+==================
+
+- `README.md`: Updated release version badge and tag link to `0.9.9.7`.
+- `package.json`: Bumped version field to `0.9.9.7`.
+- `package-lock.json`: Updated root and package node version declarations to `0.9.9.7`.
+- `scripts/replace_font_bold.py`: Created automated Python utility to audit and replace `font-bold` tokens with `font-semibold`.
+- `src/components/corporate-help-portal.tsx`: Typography font-weight normalization (`font-semibold`).
+- `src/components/driver-disbursement-operations.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/components/finance-headline-card.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/components/global-search-modal.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/components/hotspot-heatmap.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/components/layout.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/components/scheduling-panel.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/components/scrollable-tab-nav.tsx`: Typography polish.
+- `src/index.css`: CSS class definition font-weight updates (`font-semibold`).
+- `src/pages/corporate/corporate-company-detail-page.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/pages/corporate/corporate-page.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/pages/finances/finances-page.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/pages/rides/calendar-page.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/pages/root/dashboard-page.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/pages/root/forgot-password-page.tsx`: Updated footer version string to `v0.9.9.7` and replaced `font-bold` with `font-semibold`.
+- `src/pages/root/login-page.tsx`: Updated footer version string to `v0.9.9.7` and replaced `font-bold` with `font-semibold`.
+- `src/pages/services/criticality-centre-page.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/pages/services/fleets-page.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/pages/services/marketing-showcases-page.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/pages/settings/system-configs-page.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/pages/user-centre/driver-detail-page.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/pages/user-centre/drivers-page.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/pages/user-centre/pending-drivers-page.tsx`: Replaced hardcoded status buttons with inline `SelectorMenu` primitive dropdown and standardized font weight.
+- `src/pages/user-centre/riders-page.tsx`: Updated initial `pageSize` default from 12 to 100.
+- `src/pages/user-centre/vehicle-approvals-page.tsx`: Replaced `font-bold` with `font-semibold`.
+- `src/tours/page-tour-storage.ts`: Updated `PageTourStorageRecord.appVersion` type and `APP_VERSION` constant to `'0.9.9.7'`.
+
+Compatibility and Deployment Notes
+==================================
+
+- Fully backward-compatible release; no database schema, backend API DTO contract, or route changes required.
+- Standardized UI typography maintains design consistency across dark and light themes.
+- All leaf input primitives comply with `scripts/check-page-primitives.mjs`.
+- All canonical page tour keys pass `scripts/check-page-tours.mjs`.
+
+Validation Performed
+====================
+
+- Executed `python3 scripts/replace_font_bold.py ./src`: Standardized 122 font-bold occurrences to font-semibold across 23 files.
+- Executed `npm run lint`: Passed with 0 warnings or errors (`eslint . --report-unused-disable-directives --max-warnings 0`).
+- Executed `npm run build`: Passed cleanly (`tsc && vite build` built 2,266 modules into `dist/` with 0 type-check or bundling errors).

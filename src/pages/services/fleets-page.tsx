@@ -271,7 +271,7 @@ export default function FleetsPage() {
             <button
               type="button"
               onClick={() => setSortOrder((current) => (current === 'asc' ? 'desc' : 'asc'))}
-              className="text-green-600 text-xs mb-1 underline font-bold"
+              className="text-green-600 text-xs mb-1 underline font-semibold"
             >
               {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
             </button>
@@ -577,19 +577,19 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
           {/* Fleet info */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-2">
             <div>
-              <p className="text-2xl font-bold text-accent-600">{fleet.totalVehicles}</p>
+              <p className="text-2xl font-semibold text-accent-600">{fleet.totalVehicles}</p>
               <p className="text-xs text-gray-500">Total Vehicles</p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-green-600">{fleet.activeVehicles ?? 0}</p>
+              <p className="text-2xl font-semibold text-green-600">{fleet.activeVehicles ?? 0}</p>
               <p className="text-xs text-gray-500">Active Vehicles</p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-accent-600">{fleet.totalDrivers}</p>
+              <p className="text-2xl font-semibold text-accent-600">{fleet.totalDrivers}</p>
               <p className="text-xs text-gray-500">Total Drivers</p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-green-600">{fleet.activeDrivers ?? 0}</p>
+              <p className="text-2xl font-semibold text-green-600">{fleet.activeDrivers ?? 0}</p>
               <p className="text-xs text-gray-500">Active Drivers</p>
             </div>
           </div>

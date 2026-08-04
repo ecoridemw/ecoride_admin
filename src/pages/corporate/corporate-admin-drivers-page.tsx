@@ -44,7 +44,7 @@ export default function CorporateAdminDriversPage() {
       </MetricsGrid>
       <DataCard>
         {drivers.isLoading ? <p className="p-8 text-center text-sm text-muted-foreground">Loading allocated drivers...</p> : pool.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-10 text-center"><p className="text-sm font-medium text-foreground">No drivers allocated</p><p className="mt-1 text-xs text-muted-foreground">Contact Ecoride operations before requesting company rides.</p></div>
+          <div className="rounded-md border border-dashed border-border p-10 text-center"><p className="text-sm font-medium text-foreground">No drivers allocated</p><p className="mt-0 text-xs text-foreground">Contact Ecoride operations before requesting company rides.</p></div>
         ) : (
           <TableSurface id="table-corporate-preferred-drivers">
             <StandardTable className="w-full min-w-[860px] text-sm">

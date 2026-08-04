@@ -184,7 +184,7 @@ export default function ForgotPasswordPage() {
             <div className="flex items-center gap-4 mb-6">
               <EcorideIcon />
               <div>
-                <span className="text-3xl font-bold text-white">Ecoride</span>
+                <span className="text-3xl font-semibold text-white">Ecoride</span>
                 <span className="text-white/80 text-xl ml-2">Admin</span>
               </div>
             </div>
@@ -214,7 +214,7 @@ export default function ForgotPasswordPage() {
           </div>
 
           <div className="relative z-10">
-            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.9.5. All rights reserved.</p>
+            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.9.7. All rights reserved.</p>
           </div>
         </div>
 
@@ -223,7 +223,7 @@ export default function ForgotPasswordPage() {
             <div className="relative z-10 lg:hidden flex flex-col items-center justify-center mb-6 rounded-[20px] border border-white/15 bg-white/10 px-6 py-5 backdrop-blur-md">
               <img src={logo} alt="Ecoride" className="w-12 h-12 object-contain mb-1" />
               <div className="text-center">
-                <span className="text-2xl font-bold text-white block">Ecoride</span>
+                <span className="text-2xl font-semibold text-white block">Ecoride</span>
                 <span className="text-white/80 text-xl block">Admin</span>
               </div>
             </div>
@@ -420,7 +420,7 @@ export default function ForgotPasswordPage() {
               )}
             </div>
 
-            {/* <p className="mt-5 text-center text-base text-white/80">Ecoride Admin Portal v0.9.9.5</p> */}
+            {/* <p className="mt-5 text-center text-base text-white/80">Ecoride Admin Portal v0.9.9.7</p> */}
           </div>
         </div>
       </div>

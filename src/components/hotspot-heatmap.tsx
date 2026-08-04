@@ -168,7 +168,7 @@ export default function HotspotHeatmap({
       <div className="p-4 border-gray-200">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-xl sm:text-base md:text-lg font-bold text-gray-900">Hotspot Heatmap</h2>
+            <h2 className="text-xl sm:text-base md:text-lg font-semibold text-gray-900">Hotspot Heatmap</h2>
             <p className="text-xs text-gray-600">
               Visualize ride demand and driver activity across zones
             </p>
@@ -303,15 +303,15 @@ export default function HotspotHeatmap({
       {/* Debug strip */}
       {data?.debug && (
         <div className="px-4 py-2 bg-teal-600/80 text-white text-xs flex flex-wrap gap-x-4 gap-y-1">
-          <span>Range: <span className="font-bold">{data.debug.dateRangeUtc}</span></span>
-          <span>H3-<span className="font-bold">{data.debug.resolution}</span></span>
-          <span>Metric: <span className="font-bold">{getMetricLabel(data.debug.metric)}</span></span>
-          {data.city && <span>City: <span className="font-bold">{data.city}</span></span>}
-          <span><span className="font-bold">{data.totalHexagons}</span> cells</span>
-          {data.debug.totalRides > 0 && <span>Rides: <span className="font-bold">{data.debug.totalRides}</span></span>}
-          {data.debug.totalIntents > 0 && <span>Intents: <span className="font-bold">{data.debug.totalIntents}</span></span>}
+          <span>Range: <span className="font-semibold">{data.debug.dateRangeUtc}</span></span>
+          <span>H3-<span className="font-semibold">{data.debug.resolution}</span></span>
+          <span>Metric: <span className="font-semibold">{getMetricLabel(data.debug.metric)}</span></span>
+          {data.city && <span>City: <span className="font-semibold">{data.city}</span></span>}
+          <span><span className="font-semibold">{data.totalHexagons}</span> cells</span>
+          {data.debug.totalRides > 0 && <span>Rides: <span className="font-semibold">{data.debug.totalRides}</span></span>}
+          {data.debug.totalIntents > 0 && <span>Intents: <span className="font-semibold">{data.debug.totalIntents}</span></span>}
           {data.debug.boundaryFailures > 0 && (
-            <span className="text-amber-600 font-bold">⚠ <span className="font-bold">{data.debug.boundaryFailures}</span> missing boundaries</span>
+            <span className="text-amber-600 font-semibold">⚠ <span className="font-semibold">{data.debug.boundaryFailures}</span> missing boundaries</span>
           )}
         </div>
       )}

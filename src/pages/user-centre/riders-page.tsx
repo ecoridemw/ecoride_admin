@@ -77,7 +77,7 @@ export default function RidersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState<ListRidersQuery>({
     page: 1,
-    pageSize: 12,
+    pageSize: 100,
     sortBy: 'created_at',
     sortOrder: 'desc',
   });
@@ -265,7 +265,7 @@ export default function RidersPage() {
                           {rider.profilePictureUrl ? (
                             <button
                               type="button"
-                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full"
                               onClick={() => setProfilePicture({ url: rider.profilePictureUrl!, name: rider.fullName })}
                               aria-label={`View ${rider.fullName}'s profile picture`}
                             >

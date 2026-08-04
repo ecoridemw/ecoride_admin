@@ -551,7 +551,7 @@ export default function VehicleApprovalsPage() {
                       {/* Vehicle Details */}
                       {(request.make || request.vehicleCode || request.licensePlate) && (
                         <div className="bg-gray-50 rounded-lg p-4">
-                          <p className="text-sm font-bold text-gray-700 mb-1">Vehicle Details</p>
+                          <p className="text-sm font-semibold text-gray-700 mb-1">Vehicle Details</p>
                           <div className="grid grid-cols-2 gap-1 text-xs">
                             {request.vehicleCode && (
                               <div>
@@ -613,7 +613,7 @@ export default function VehicleApprovalsPage() {
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {/* COF */}
                             <div className="bg-gray-50 rounded-lg px-4 pt-3 pb-4">
-                              <p className="text-sm font-bold text-gray-700 mb-1">Certificate of Fitness</p>
+                              <p className="text-sm font-semibold text-gray-700 mb-1">Certificate of Fitness</p>
                               {request.cofNumber || request.cofExpiryDate ? (
                                 <div className="text-xs text-gray-500 space-y-1 mb-2">
                                   {request.cofNumber && <p>Number: <span className="font-medium text-gray-700">{request.cofNumber}</span></p>}
@@ -637,7 +637,7 @@ export default function VehicleApprovalsPage() {
 
                             {/* Insurance */}
                             <div className="bg-gray-50 rounded-lg p-3">
-                              <p className="text-sm font-bold text-gray-700 mb-1">Insurance Badge {request.insuranceProvider && <span>Provider: <span className="font-bold text-gray-700">{request.insuranceProvider}</span></span>}</p>
+                              <p className="text-sm font-semibold text-gray-700 mb-1">Insurance Badge {request.insuranceProvider && <span>Provider: <span className="font-semibold text-gray-700">{request.insuranceProvider}</span></span>}</p>
                               {(request.insuranceNumber || request.insuranceDocumentExpiryDate) ? (
                                 <div className="text-xs text-gray-500 space-y-1 mb-2">
                                   {request.insuranceNumber && 

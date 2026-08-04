@@ -67,7 +67,7 @@ export default function CorporateAdminDashboardPage() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)]">
         <DataCard>
           <div className="flex items-start justify-between gap-4">
-            <div><h2 className="text-sm font-semibold text-foreground">Spend and ride activity</h2><p className="mt-1 text-xs text-muted-foreground">Daily corporate activity for the selected period.</p></div>
+            <div><h2 className="text-sm font-semibold text-foreground">Spend and ride activity</h2><p className="mt-0 text-xs text-foreground">Daily corporate activity for the selected period.</p></div>
             <div className="text-right text-xs text-muted-foreground"><p className="font-semibold text-foreground">{overview.totalDistanceKm.toFixed(1)} km</p><p>Total completed distance</p></div>
           </div>
           <div className="mt-3 h-[280px]">
@@ -104,7 +104,7 @@ export default function CorporateAdminDashboardPage() {
               <h2 className="text-sm font-semibold text-foreground">
                 Department spend
               </h2>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-0 text-xs text-foreground">
                 Completed rides in the selected period.
               </p>
             </div>
@@ -121,13 +121,13 @@ export default function CorporateAdminDashboardPage() {
         <DataCard>
           <div className="flex items-center gap-2"><WarningAmberOutlinedIcon sx={{ fontSize: 17 }} className="text-amber-600" /><h2 className="text-sm font-semibold text-foreground">Attention needed</h2></div>
           <div className="mt-3 space-y-3">
-            {overview.attentionItems.length === 0 ? <p className="rounded-md border border-dashed border-border p-5 text-center text-xs text-muted-foreground">No exceptions need attention for this period.</p> : overview.attentionItems.map((item) => <button key={item.type} type="button" onClick={() => navigate(item.route)} className="w-full rounded-md border border-border p-3 text-left hover:bg-muted"><p className="text-xs font-semibold text-foreground">{item.title}</p><p className="mt-1 text-xs text-muted-foreground">{item.detail}</p></button>)}
+            {overview.attentionItems.length === 0 ? <p className="rounded-md border border-dashed border-border p-5 text-center text-xs text-muted-foreground">No exceptions need attention for this period.</p> : overview.attentionItems.map((item) => <button key={item.type} type="button" onClick={() => navigate(item.route)} className="w-full rounded-md border border-border p-3 text-left hover:bg-muted"><p className="text-xs font-semibold text-foreground">{item.title}</p><p className="mt-0 text-xs text-foreground">{item.detail}</p></button>)}
           </div>
         </DataCard>
       </div>
 
       <DataCard>
-        <div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold text-foreground">Recent activity</h2><p className="mt-1 text-xs text-muted-foreground">Latest requested corporate rides in the selected period.</p></div><Link to="/company-rides" className="text-xs font-medium text-primary hover:underline">View all rides</Link></div>
+        <div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold text-foreground">Recent activity</h2><p className="mt-0 text-xs text-foreground">Latest requested corporate rides in the selected period.</p></div><Link to="/company-rides" className="text-xs font-medium text-primary hover:underline">View all rides</Link></div>
         {recentRidesQuery.isLoading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading recent activity...</p> : (recentRidesQuery.data?.rides.length ?? 0) === 0 ? <p className="mt-3 rounded-md border border-dashed border-border p-6 text-center text-xs text-muted-foreground">No rides in the selected period.</p> : <TableSurface id="table-corporate-recent-rides"><StandardTable className="w-full min-w-[760px] text-sm"><StandardTableHead><tr><StandardHeadCell>Requested</StandardHeadCell><StandardHeadCell>Employee</StandardHeadCell><StandardHeadCell>Route</StandardHeadCell><StandardHeadCell>Driver</StandardHeadCell><StandardHeadCell>Status</StandardHeadCell><StandardHeadCell className="text-right">Fare</StandardHeadCell></tr></StandardTableHead><tbody className="divide-y divide-border">{recentRidesQuery.data?.rides.map((ride) => <tr key={ride.rideId} className="hover:bg-muted/40"><td className="px-4 py-2 text-xs font-mono">{formatDate(ride.requestedAt)}</td><td className="px-4 py-2"><p className="text-sm font-medium">{ride.riderName}</p><p className="text-xs text-muted-foreground">{ride.riderDepartment ?? 'Unassigned'}</p></td><td className="max-w-[220px] px-4 py-2 text-xs"><p className="truncate">{ride.pickupAddress}</p><p className="truncate text-muted-foreground">to {ride.dropoffAddress}</p></td><td className="px-4 py-2 text-xs">{ride.driverName ?? 'Unassigned'}</td><td className="px-4 py-2"><StatusPill status={ride.status}>{formatStatus(ride.status)}</StatusPill></td><td className="px-4 py-2 text-right text-sm font-medium">{ride.fare == null ? '—' : formatMK(ride.fare)}</td></tr>)}</tbody></StandardTable></TableSurface>}
       </DataCard>
     </div>

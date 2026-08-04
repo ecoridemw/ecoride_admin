@@ -200,7 +200,7 @@ export default function CorporateAdminControlsPage() {
     setPolicy((current) => ({ ...current, [key]: !current[key] }));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-0">
       <PageHeader
         title="Policies & cost controls"
         subtitle="Set company travel rules, cost centre coding, budget limits, and approval decision rules."
@@ -214,11 +214,12 @@ export default function CorporateAdminControlsPage() {
 
       {/* Travel Policy Section */}
       <DataCard id="table-corporate-travel-policy">
+      {/* <div className="border border-border p-4 rounded-lg"> */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div>
               <h2 className="font-semibold">Travel policy</h2>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-0 text-xs text-foreground">
                 Rules enforced by the API during fare calculation and dispatch.
               </p>
             </div>
@@ -308,7 +309,7 @@ export default function CorporateAdminControlsPage() {
 
         <div className="mt-4 rounded-lg border border-border p-3">
           <CheckboxField
-            label="Enable per-ride details"
+            label="Should riders have to enter ride descriptions for review?"
             checked={policy.enablePerRideDetails}
             onChange={(checked) =>
               setPolicy((current) => ({
@@ -317,8 +318,8 @@ export default function CorporateAdminControlsPage() {
               }))
             }
           />
-          <p className="mt-1 text-xs text-muted-foreground">
-            Shows the full ride-purpose and accounting form before every corporate booking. Leave this off to avoid extra booking steps unless a specific required field below is enabled.
+          <p className="mt-1 text-xs text-teal-600">
+            *Shows the full ride-purpose and accounting form before every corporate booking. Leave this off to avoid extra booking steps unless a specific required field below is enabled.
           </p>
         </div>
 
@@ -359,6 +360,7 @@ export default function CorporateAdminControlsPage() {
             Travel policy saved.
           </p>
         ) : null}
+        {/* </div> */}
       </DataCard>
 
       {/* Cost Centres & Projects and Budget Controls Grid */}

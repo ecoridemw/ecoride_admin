@@ -182,7 +182,7 @@ export function RiderAppWidgetCardPreview({
       <div className="relative z-10 flex h-full flex-col justify-between p-3.5 sm:p-4 text-left" style={{ color: fgColor }}>
         <div className="flex items-start justify-between gap-2 pr-7">
           {card.badgeText ? (
-            <span className="inline-block max-w-[85%] truncate rounded-full border border-current/25 bg-current/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase backdrop-blur-xs">
+            <span className="inline-block max-w-[85%] truncate rounded-full border border-current/25 bg-current/15 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase backdrop-blur-xs">
               {card.badgeText}
             </span>
           ) : (
@@ -192,11 +192,11 @@ export function RiderAppWidgetCardPreview({
 
         <div className="mt-auto space-y-0.5">
           {card.eyebrowText && (
-            <p className="text-[9px] font-bold uppercase tracking-wider opacity-90">
+            <p className="text-[9px] font-semibold uppercase tracking-wider opacity-90">
               {card.eyebrowText}
             </p>
           )}
-          <h4 className="line-clamp-2 text-xs sm:text-sm font-bold leading-snug">{personalized(card.heroText)}</h4>
+          <h4 className="line-clamp-2 text-xs sm:text-sm font-semibold leading-snug">{personalized(card.heroText)}</h4>
           {card.supportingText && (
             <p className="line-clamp-2 text-[10px] sm:text-[11px] font-medium opacity-85 leading-snug pt-0.5">
               {personalized(card.supportingText)}
@@ -205,7 +205,7 @@ export function RiderAppWidgetCardPreview({
         </div>
 
         {card.action && (
-          <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-black/30 backdrop-blur-sm text-xs font-bold text-white shadow-sm border border-white/10">
+          <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-black/30 backdrop-blur-sm text-xs font-semibold text-white shadow-sm border border-white/10">
             →
           </span>
         )}
@@ -794,7 +794,7 @@ export default function MarketingShowcasesPage() {
                   <div className="space-y-5">
                     {/* Section 1: Copy & Text */}
                     <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
                         1. Copy & Messaging
                       </h3>
                       <div className="grid gap-3 sm:grid-cols-2">
@@ -831,7 +831,7 @@ export default function MarketingShowcasesPage() {
 
                     {/* Section 2: Colors & Styling Tokens */}
                     <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
                         2. Design Tokens & Colors
                       </h3>
                       <div className="grid gap-3 sm:grid-cols-3">
@@ -921,7 +921,7 @@ export default function MarketingShowcasesPage() {
 
                     {/* Section 3: Sponsor & Audience */}
                     <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
                         3. Sponsor & Audience Targeting
                       </h3>
                       <div className="grid gap-3 sm:grid-cols-2">
@@ -1000,7 +1000,7 @@ export default function MarketingShowcasesPage() {
 
                     {/* Section 4: Location & Rating Rules */}
                     <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
                         4. Geofencing & Qualification Rules
                       </h3>
                       <div className="grid gap-3 sm:grid-cols-3">
@@ -1022,7 +1022,7 @@ export default function MarketingShowcasesPage() {
 
                     {/* Section 5: Schedule & Navigation Action */}
                     <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
                         5. Schedule & Tap Action
                       </h3>
                       <div className="grid gap-3 sm:grid-cols-2">
@@ -1122,7 +1122,7 @@ export default function MarketingShowcasesPage() {
 
                     {/* Section 6: Image Upload & Status */}
                     <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
                         6. Media Upload & Status
                       </h3>
                       <label className={labelClass}>
@@ -1218,7 +1218,7 @@ export default function MarketingShowcasesPage() {
 
                   {/* Widget Live Preview Column */}
                   <aside className="lg:sticky lg:top-0 lg:self-start space-y-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
                       Rider App Widget Preview
                     </h3>
 
@@ -1242,7 +1242,7 @@ export default function MarketingShowcasesPage() {
                     <div className="space-y-1 bg-muted/40 rounded-lg p-3 border border-border">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-muted-foreground">Color-only Contrast:</span>
-                        <strong className={!imagePresent && contrast < 4.5 ? 'text-destructive font-bold' : 'text-foreground'}>
+                        <strong className={!imagePresent && contrast < 4.5 ? 'text-destructive font-semibold' : 'text-foreground'}>
                           {contrast.toFixed(2)}:1
                         </strong>
                       </div>

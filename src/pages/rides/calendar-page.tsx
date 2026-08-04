@@ -534,7 +534,7 @@ export default function CalendarPage() {
                 e.stopPropagation();
                 handleUpdateStatus(rawEvent, 'completed');
               }}
-              className="shrink-0 px-1 text-[11px] font-bold text-teal-700 opacity-0 transition-opacity hover:text-teal-900 group-hover:opacity-100"
+              className="shrink-0 px-1 text-[11px] font-semibold text-teal-700 opacity-0 transition-opacity hover:text-teal-900 group-hover:opacity-100"
               title="Mark completed"
             >
               <EcorideCheckIcon sx={{ fontSize: 14 }} />

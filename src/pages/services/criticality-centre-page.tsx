@@ -315,7 +315,7 @@ export default function CriticalityCentrePage() {
                   >
                     <td className="px-4 py-2 text-xs font-mono">{formatDate(item.updatedAt)}</td>
                     <td className="px-4 py-2 font-semibold">CR-{item.caseNumber}</td>
-                    <td className="px-4 py-3 uppercase font-bold text-red-600">{item.severity}</td>
+                    <td className="px-4 py-3 uppercase font-semibold text-red-600">{item.severity}</td>
                     <td className="px-4 py-2 capitalize">{item.category.split('_').join(' ')}</td>
                     <td className="px-4 py-2">
                       <div className="font-semibold text-foreground">{item.userName || item.userEmail}</div>
