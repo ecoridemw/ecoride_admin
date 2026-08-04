@@ -137,7 +137,7 @@ export default function DriversPage() {
 
   const [query, setQuery] = useState<ListDriversQuery & { approvalStatus?: string }>({
     page: 1,
-    pageSize: 10,
+    pageSize: 100,
     sortBy: 'created_at',
     sortOrder: 'desc',
     isActive: true,

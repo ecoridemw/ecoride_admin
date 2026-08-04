@@ -94,7 +94,7 @@ function splitLicensePlateLines(licensePlate?: string | null) {
 function getLicensePlateWidth(lines: string[]) {
   const longestLineLength = lines.reduce((longest, line) => Math.max(longest, line.length), 0);
   const relativeWidth = longestLineLength <= 4 ? 1 : longestLineLength / 4;
-  return Math.min(140, 76 * Math.sqrt(relativeWidth));
+  return Math.min(240, 120 * Math.sqrt(relativeWidth));
 }
 
 // Logic to estimate license plate width and split into multiple lines if it contains both letters and numbers,
@@ -136,10 +136,10 @@ function LicensePlateDisplay({
 
   return (
     <div
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-[10px] border-[2.5px] px-1.5 py-1 shadow-sm"
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-[6px] border-[3.5px] p-2 shadow-sm"
       style={{
         width: `${plateWidth}px`,
-        maxWidth: '140px',
+        maxWidth: '240px',
         backgroundColor: palette.backgroundColor,
         borderColor: palette.borderColor,
       }}
@@ -150,7 +150,7 @@ function LicensePlateDisplay({
         {lines.map((line) => (
           <span
             key={`${licensePlate}-${line}`}
-            className="block max-w-full truncate text-center text-[16px] font-black uppercase tracking-[0.16em]"
+            className="block max-w-full truncate text-center text-2xl font-black uppercase tracking-[0.16em]"
             style={{
               color: palette.textColor,
               lineHeight: 1.0,
@@ -1049,10 +1049,10 @@ export default function DriverDetailPage() {
               </dd>
             </div>
           </dl>
-          <div className="mt-4 pt-3 border-t border-gray-100 flex gap-2">
+          <div className="pt-3 flex gap-3">
             <button
               type="button"
-              className="btn-outline w-full text-xs"
+              className="btn-outline w-auto text-xs"
               onClick={() => setShowSmsDialog(true)}
             >
               Send App Update Enforcement SMS
@@ -1123,10 +1123,10 @@ export default function DriverDetailPage() {
             )}
           </dl>
 
-          <div className="mt-4 flex flex-col gap-2 border-t border-gray-100 pt-3">
+          <div className="flex flex-row gap-3 pt-3">
             <button
               type="button"
-              className={driver.isCorporateDriver ? 'btn-danger w-full text-xs' : 'btn-green w-full text-xs'}
+              className={driver.isCorporateDriver ? 'btn-danger w-auto text-xs' : 'btn-green w-auto text-xs'}
               disabled={corporateEnrollmentMutation.isPending || driver.approvalStatus !== 'approved'}
               onClick={() => {
                 const enableCorporate = !driver.isCorporateDriver;
@@ -1153,7 +1153,7 @@ export default function DriverDetailPage() {
             ) : null}
             <button
               type="button"
-              className={driver.isAccessRestricted ? 'btn-green w-full text-xs' : 'btn-danger w-full text-xs'}
+              className={driver.isAccessRestricted ? 'btn-green w-auto text-xs' : 'btn-danger w-auto text-xs'}
               onClick={() => setShowRestrictDialog(true)}
             >
               {driver.isAccessRestricted ? 'Lift Access Restriction' : 'Restrict Access / Block'}
@@ -1466,7 +1466,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
   return (
     <div className={``}>
       <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <LicensePlateDisplay licensePlate={vehicle.licensePlate} licensePlateColor={vehicle.licensePlateColor} />
           <div>
             <p className="text-sm font-bold text-foreground">
@@ -1494,6 +1494,28 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
           )}
         </div>
       </div>
+
+        {/* Compliance Status Banner */}
+        {vehicle.complianceStatus && vehicle.complianceStatus !== 'compliant' && (
+          <div className={`mt-3 px-3 py-2 rounded text-xs font-medium ${
+            vehicle.complianceStatus === 'documents_expired' 
+              ? 'bg-red-100 text-red-700' 
+              : vehicle.complianceStatus === 'documents_expiring'
+              ? 'bg-amber-100 text-amber-700'
+              : 'bg-red-100 text-red-700'
+          }`}>
+            {vehicle.complianceStatus === 'documents_expired' && 'Documents expired - Driver cannot go online'}
+            {vehicle.complianceStatus === 'documents_expiring' && 'Documents expiring soon - Renewal required'}
+            {vehicle.complianceStatus === 'pending_documents' && 'Documents pending review or missing'}
+          </div>
+        )}
+
+        {/* Compliance Status Banner */}
+        {vehicle.complianceStatus && vehicle.complianceStatus == 'compliant' && (
+          <div className={`mt-3 px-3 py-2 rounded text-xs font-medium bg-green-100 text-green-700`}>
+            Documents are compliant and reviewed
+          </div>
+        )}
 
       {/* Compliance Documents Section */}
       <div>
@@ -1527,7 +1549,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
                     </p>
                   )}
                 </div>
-                <div className="flex w-full max-w-[270px] flex-col items-start space-y-2">
+                <div className="flex w-full max-w-[296px] flex-col items-start space-y-2">
                   <DocumentPreview
                     src={cofDoc.cofPictureUrl}
                     alt="Certificate of Fitness preview"
@@ -1583,7 +1605,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
                     </p>
                   )}
                 </div>
-                <div className="flex w-full max-w-[270px] flex-col items-start space-y-2">
+                <div className="flex w-full max-w-[296px] flex-col items-start space-y-2">
                   <DocumentPreview
                     src={insuranceDoc.insurancePictureUrl}
                     alt="Insurance document preview"
@@ -1608,21 +1630,6 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
             )}
           </div>
         </div>
-
-        {/* Compliance Status Banner */}
-        {vehicle.complianceStatus && vehicle.complianceStatus !== 'compliant' && (
-          <div className={`mt-3 px-3 py-2 rounded text-xs font-medium ${
-            vehicle.complianceStatus === 'documents_expired' 
-              ? 'bg-red-100 text-red-700' 
-              : vehicle.complianceStatus === 'documents_expiring'
-              ? 'bg-amber-100 text-amber-700'
-              : 'bg-red-100 text-red-700'
-          }`}>
-            {vehicle.complianceStatus === 'documents_expired' && '⚠️ Documents expired - Driver cannot go online'}
-            {vehicle.complianceStatus === 'documents_expiring' && '⏰ Documents expiring soon - Renewal required'}
-            {vehicle.complianceStatus === 'pending_documents' && '📄 Documents pending review or missing'}
-          </div>
-        )}
       </div>
     </div>
   );

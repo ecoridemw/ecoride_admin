@@ -16,8 +16,12 @@
   --muted-fg-bg-color: var(--muted-foreground) / 0.2;
   --primary: 0 100% 50%;
   --destructive: 0 84% 60%;
-  --brand: #ff0000;
+  --brand: #ef4444;
+  --brand-transparent: #ef44442f;
   --brand-hover: #dc2626;
+  --brand-white: #fffffff6;
+  --corporate-brand: #2196f3;
+  --corporate-brand-hover: #1d7ddc;
   --focus-ring: rgba(255, 0, 0, 0.24);
   --chart-primary: #2c9c8e;
   --chart-secondary: #2563eb;
@@ -38,7 +42,9 @@
   --blue-card-bg: #3b82f6;
   --red-card-bg: #ef4444;
   --green-card-bg: #22c55e;
+  --green-card-bg-hover: #188f43;
   --teal-card-bg: #2c9c8e;
+  --teal-card-bg-hover: #1f6e65;
   --admin-chart-grid: #d1d5db;
   --admin-dark-surface: #080c15;
   --admin-dark-map: #0a0e16;
@@ -505,23 +511,29 @@ input[type='datetime-local'] {
 
 .btn-green {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-green-600 bg-green-600 text-white px-3 h-9 font-medium leading-none hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  background-color: var(--green-card-bg);
+  border-color: var(--green-card-bg-hover);
   border-radius: var(--admin-radius);
 }
 
 .btn-blue {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-blue-500 bg-blue-500 text-white px-3 h-9 font-medium leading-none hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-medium leading-none hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  background-color: var(--corporate-brand);
+  border-color: var(--corporate-brand-hover);
   border-radius: var(--admin-radius);
 }
 
 .btn-red {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-[#FF0000] bg-[#FF0000] text-white px-3 h-9 font-medium leading-none hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-medium leading-none hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  background-color: var(--brand);
+  border-color: var(--brand-hover);
   border-radius: var(--admin-radius);
 }
 
 .btn-login {
   @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-medium leading-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
-  background: var(--brand);
-  border-color: var(--brand);
+  background-color: var(--brand);
+  border-color: var(--brand-hover);
   border-radius: var(--admin-radius);
 }
 
@@ -529,9 +541,93 @@ input[type='datetime-local'] {
 
 .btn-login-white {
   @apply border-2 bg-white px-3 h-9 font-medium hover:bg-muted-fg-bg-color transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
-  border-color: var(--brand);
-  color: var(--brand);
+  border-color: var(--brand-white);
+  color: var(--brand-hover);
   border-radius: var(--admin-radius);
+}
+
+:is(
+  .btn-primary,
+  .btn-clear,
+  .btn-tertiary,
+  .btn-secondary,
+  .btn-secondary-round,
+  .btn-secondary-small,
+  .btn-danger,
+  .btn-outline,
+  .btn-green,
+  .btn-blue,
+  .btn-red,
+  .btn-login,
+  .btn-login-white
+) {
+  background-image: radial-gradient(
+    circle at 72% 72%,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.16) 3%,
+    rgba(255, 255, 255, 0.05) 6%,
+    transparent 0%
+  );
+
+  background-repeat: no-repeat;
+  background-size: 200% 200%;
+  background-position: 0% 0%;
+
+  transition:
+    background-color 150ms ease,
+    background-position 200ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+:is(
+  .btn-primary,
+  .btn-clear,
+  .btn-tertiary,
+  .btn-secondary,
+  .btn-secondary-round,
+  .btn-secondary-small,
+  .btn-danger,
+  .btn-outline,
+  .btn-green,
+  .btn-blue,
+  .btn-red,
+  .btn-login,
+  .btn-login-white
+):hover {
+  background-position: 8% 8%;
+}
+
+:is(
+  .btn-primary,
+  .btn-clear,
+  .btn-tertiary,
+  .btn-secondary,
+  .btn-secondary-round,
+  .btn-secondary-small,
+  .btn-danger,
+  .btn-outline,
+  .btn-green,
+  .btn-blue,
+  .btn-red,
+  .btn-login,
+  .btn-login-white
+):hover {
+  background-position: 8% 8%;
+}
+
+:is(
+  .btn-clear,
+  .btn-outline,
+  .btn-login-white
+) {
+  background-image: radial-gradient(
+    circle at 24% 8%,
+    rgba(15, 23, 42, 0.08) 0%,
+    rgba(15, 23, 42, 0.035) 32%,
+    transparent 68%
+  );
 }
 
 .input {
@@ -709,7 +805,7 @@ input[type='datetime-local'] {
 }
 
 .selector-trigger:hover { background: hsl(var(--muted)); }
-.selector-trigger:focus-visible, .tab-control:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.selector-trigger:focus-visible, .tab-control:focus-visible { outline: 1px solid var(--brand); outline-offset: 1px; }
 .selector-trigger-compact { width: auto; }
 
 .selector-menu {
@@ -754,7 +850,12 @@ input[type='datetime-local'] {
   gap: 0.25rem;
 }
 
-.tab-control-active { background: var(--brand); color: #fff; box-shadow: 0 8px 16px -12px color-mix(in srgb, var(--brand) 80%, transparent); }
+.tab-control-active { 
+  background: var(--brand-transparent); 
+  color: var(--brand); 
+  box-shadow: 0 8px 16px -12px color-mix(in srgb, var(--brand) 80%, transparent); 
+  outline: 1px solid var(--brand); outline-offset: -1px;
+}
 .tab-control-inactive { color: hsl(var(--muted-foreground)); }
 .tab-control-inactive:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
 

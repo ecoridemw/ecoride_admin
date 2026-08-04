@@ -77,7 +77,7 @@ export default function RidersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState<ListRidersQuery>({
     page: 1,
-    pageSize: 12,
+    pageSize: 100,
     sortBy: 'created_at',
     sortOrder: 'desc',
   });

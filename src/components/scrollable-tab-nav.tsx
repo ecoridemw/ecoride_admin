@@ -53,7 +53,7 @@ export function ScrollableTabNav<Value extends string>({
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => onChange(item.value)}
                 className={joinClasses(
-                  'tab-control inline-flex h-8 min-w-0 items-center justify-center whitespace-nowrap text-center',
+                  'tab-control inline-flex h-9 min-w-0 items-center justify-center whitespace-nowrap text-center transition-all',
                   isActive
                     ? activeButtonClassName ?? 'tab-control-active'
                     : inactiveButtonClassName ?? 'tab-control-inactive',
@@ -66,8 +66,8 @@ export function ScrollableTabNav<Value extends string>({
                 {showCount ? (
                   <span
                     className={joinClasses(
-                      'ml-2 inline-flex items-center justify-center rounded-full bg-emerald-600 text-[10px] font-medium leading-none text-white',
-                      (item.count ?? 0) > 9 ? 'h-5 px-2' : 'h-5 w-5',
+                      'ml-2 inline-flex items-center justify-center rounded-full bg-teal-600 text-[10px] font-medium leading-none text-white',
+                      (item.count ?? 0) > 9 ? 'h-4 px-1.5' : 'h-4 px-1.5',
                     )}
                   >
                     {item.count}
