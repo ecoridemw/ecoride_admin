@@ -667,7 +667,7 @@ export default function DriversPage() {
                       {/* Rating (Trips) */}
                       <td className="px-4 py-2 text-right text-xs">
                         <div className="inline-flex items-center justify-end gap-1.5 font-medium">
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             ★ {driver.rating.toFixed(1)}
                           </span>
                           <span className="font-mono text-xs text-muted-foreground">{driver.totalTrips}</span>

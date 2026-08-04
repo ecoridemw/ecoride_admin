@@ -50,7 +50,7 @@ export function FinanceHeadlineCard({
         <div className="mt-1 text-xs text-muted-foreground">
           {previousValue !== undefined ? (
             <>
-              {previousLabel}: <strong className="font-bold text-foreground">{previousValue}</strong>
+              {previousLabel}: <strong className="font-semibold text-foreground">{previousValue}</strong>
             </>
           ) : null}
         </div>

@@ -689,7 +689,7 @@ export default function SystemConfigsPage() {
                 />
                 <span>Send confirmation email</span>
               </label> */}
-              <span className="px-2 py-0.5 text-xs font-bold text-gray-700">Pending Changes: {pendingTotal}</span>
+              <span className="px-2 py-0.5 text-xs font-semibold text-gray-700">Pending Changes: {pendingTotal}</span>
               <button
                 type="button"
                 onClick={confirmPendingChanges}
@@ -738,7 +738,7 @@ export default function SystemConfigsPage() {
                         <span className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300">
                           {config.label ?? catalogueEntry?.label ?? config.key}
                         </span>
-                        <span className={`mt-1 block text-xs font-bold ${enabled ? 'text-green-700' : 'text-red-700'}`}>
+                        <span className={`mt-1 block text-xs font-semibold ${enabled ? 'text-green-700' : 'text-red-700'}`}>
                           {config.isActive ? config.value.toUpperCase() : 'INACTIVE · ENV FALLBACK'}
                         </span>
                       </button>
@@ -766,7 +766,7 @@ export default function SystemConfigsPage() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-gray-900">{config.label ?? catalogueEntry?.label ?? config.key}</p>
                       <p className="mt-0.5 truncate text-[11px] text-gray-400">{config.key}</p>
-                      <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-bold text-gray-500">{config.value}</p>
+                      <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-semibold text-gray-500">{config.value}</p>
                       {!config.isActive && config.effectiveValue ? (
                         <p className="mt-1 text-[11px] font-medium text-blue-700">Effective fallback: {config.effectiveValue}</p>
                       ) : null}
@@ -914,7 +914,7 @@ export default function SystemConfigsPage() {
             </button>
 
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 text-xs font-bold text-gray-700">Pending Changes: {pendingTotal}</span>
+              <span className="px-2 py-0.5 text-xs font-semibold text-gray-700">Pending Changes: {pendingTotal}</span>
               <button
                 type="button"
                 onClick={confirmPendingChanges}
@@ -985,12 +985,12 @@ export default function SystemConfigsPage() {
                   </div>
 
                   <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Base Fare</p><p className="text-sm font-bold text-foreground">MWK {rule.baseFare.toLocaleString()}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Per Km Rate</p><p className="text-sm font-bold text-foreground">MWK {rule.perKmRate.toLocaleString()}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Per Minute Rate</p><p className="text-sm font-bold text-foreground">MWK {rule.perMinuteRate.toLocaleString()}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Minimum Fare</p><p className="text-sm font-bold text-foreground">MWK {rule.minimumFare.toLocaleString()}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Surge Multiplier</p><p className="text-sm font-bold text-foreground">{rule.surgeMultiplier}x</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Luxury Markup</p><p className="text-sm font-bold text-foreground">{rule.luxuryMarkupPercent}%</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Base Fare</p><p className="text-sm font-semibold text-foreground">MWK {rule.baseFare.toLocaleString()}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Per Km Rate</p><p className="text-sm font-semibold text-foreground">MWK {rule.perKmRate.toLocaleString()}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Per Minute Rate</p><p className="text-sm font-semibold text-foreground">MWK {rule.perMinuteRate.toLocaleString()}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Minimum Fare</p><p className="text-sm font-semibold text-foreground">MWK {rule.minimumFare.toLocaleString()}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Surge Multiplier</p><p className="text-sm font-semibold text-foreground">{rule.surgeMultiplier}x</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Luxury Markup</p><p className="text-sm font-semibold text-foreground">{rule.luxuryMarkupPercent}%</p></div>
                     <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Effective From</p><p className="text-xs font-mono font-medium text-foreground">{formatDate(rule.effectiveFrom)}</p></div>
                     <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Effective Until</p><p className="text-xs font-mono font-medium text-foreground">{formatDate(rule.effectiveUntil, { emptyText: 'No end date' })}</p></div>
                   </div>
@@ -1113,7 +1113,7 @@ export default function SystemConfigsPage() {
                     checked={configForm.isActive}
                     onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })}
                   />
-                  <label className="text-xs font-bold text-gray-700">Active</label>
+                  <label className="text-xs font-semibold text-gray-700">Active</label>
                 </div>
               </div>
               <div className="flex gap-3 bg-gray-50 px-4 py-4 sm:flex-row-reverse sm:px-5">
@@ -1134,7 +1134,7 @@ export default function SystemConfigsPage() {
                 <h3 className="mb-4 text-base font-semibold text-gray-900">{editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}</h3>
 
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-bold text-gray-700">Ride Type</label>
+                  <label className="mb-2 block text-xs font-semibold text-gray-700">Ride Type</label>
                   <SelectorMenu
                     menuRef={pricingRideTypeMenu.menuRef}
                     isOpen={pricingRideTypeMenu.isOpen}
@@ -1150,12 +1150,12 @@ export default function SystemConfigsPage() {
                 </div>
 
                 <div className="mb-4 grid grid-cols-2 gap-4">
-                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Base Fare (MWK)</label><InputControl aria-label="Base fare" type="number" className="input-corporate" value={pricingForm.baseFare} onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Per KM Rate (MWK)</label><InputControl aria-label="Per kilometre rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perKmRate} onChange={(e) => setPricingForm({ ...pricingForm, perKmRate: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Per Minute Rate (MWK)</label><InputControl aria-label="Per minute rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perMinuteRate} onChange={(e) => setPricingForm({ ...pricingForm, perMinuteRate: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Minimum Fare (MWK)</label><InputControl aria-label="Minimum fare" type="number" step="0.01" className="input-corporate" value={pricingForm.minimumFare} onChange={(e) => setPricingForm({ ...pricingForm, minimumFare: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Surge Multiplier</label><InputControl aria-label="Surge multiplier" type="number" step="0.01" className="input-corporate" value={pricingForm.surgeMultiplier} onChange={(e) => setPricingForm({ ...pricingForm, surgeMultiplier: parseFloat(e.target.value) || 1 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-bold text-gray-700">Luxury Markup %</label><InputControl aria-label="Luxury markup percent" type="number" step="0.01" className="input-corporate" value={pricingForm.luxuryMarkupPercent} onChange={(e) => setPricingForm({ ...pricingForm, luxuryMarkupPercent: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-semibold text-gray-700">Base Fare (MWK)</label><InputControl aria-label="Base fare" type="number" className="input-corporate" value={pricingForm.baseFare} onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-semibold text-gray-700">Per KM Rate (MWK)</label><InputControl aria-label="Per kilometre rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perKmRate} onChange={(e) => setPricingForm({ ...pricingForm, perKmRate: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-semibold text-gray-700">Per Minute Rate (MWK)</label><InputControl aria-label="Per minute rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perMinuteRate} onChange={(e) => setPricingForm({ ...pricingForm, perMinuteRate: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-semibold text-gray-700">Minimum Fare (MWK)</label><InputControl aria-label="Minimum fare" type="number" step="0.01" className="input-corporate" value={pricingForm.minimumFare} onChange={(e) => setPricingForm({ ...pricingForm, minimumFare: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-semibold text-gray-700">Surge Multiplier</label><InputControl aria-label="Surge multiplier" type="number" step="0.01" className="input-corporate" value={pricingForm.surgeMultiplier} onChange={(e) => setPricingForm({ ...pricingForm, surgeMultiplier: parseFloat(e.target.value) || 1 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-semibold text-gray-700">Luxury Markup %</label><InputControl aria-label="Luxury markup percent" type="number" step="0.01" className="input-corporate" value={pricingForm.luxuryMarkupPercent} onChange={(e) => setPricingForm({ ...pricingForm, luxuryMarkupPercent: parseFloat(e.target.value) || 0 })} required /></div>
                 </div>
 
                 <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1164,7 +1164,7 @@ export default function SystemConfigsPage() {
                     value={pricingForm.effectiveFrom || ''}
                     onChange={(value) => setPricingForm({ ...pricingForm, effectiveFrom: value || null })}
                     helperText="Leave blank for immediate effect"
-                    labelClassName="mb-2 text-xs font-bold text-gray-700"
+                    labelClassName="mb-2 text-xs font-semibold text-gray-700"
                     inputClassName="input-corporate"
                   />
                   <DateInputField
@@ -1172,7 +1172,7 @@ export default function SystemConfigsPage() {
                     value={pricingForm.effectiveUntil || ''}
                     onChange={(value) => setPricingForm({ ...pricingForm, effectiveUntil: value || null })}
                     helperText="Leave blank for no end date"
-                    labelClassName="mb-2 text-xs font-bold text-gray-700"
+                    labelClassName="mb-2 text-xs font-semibold text-gray-700"
                     inputClassName="input-corporate"
                   />
                 </div>
@@ -1185,7 +1185,7 @@ export default function SystemConfigsPage() {
                     checked={pricingForm.isActive}
                     onChange={(e) => setPricingForm({ ...pricingForm, isActive: e.target.checked })}
                   />
-                  <label className="text-xs font-bold text-gray-700">Active</label>
+                  <label className="text-xs font-semibold text-gray-700">Active</label>
                 </div>
               </div>
 
@@ -1284,10 +1284,10 @@ function DriverAppVersionPolicySection() {
           <div>
             <h3 className="text-base font-semibold text-foreground">Driver App Version Control & Enforcement</h3>
             <p className="text-xs text-muted-foreground">
-              Define standard release version reference (<span className="font-mono font-bold text-primary">{DEFAULT_CURRENT_DRIVER_VERSION}</span>), platform minimum required versions, and SMS download links.
+              Define standard release version reference (<span className="font-mono font-semibold text-primary">{DEFAULT_CURRENT_DRIVER_VERSION}</span>), platform minimum required versions, and SMS download links.
             </p>
           </div>
-          <span className="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800 self-start sm:self-auto">
+          <span className="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800 self-start sm:self-auto">
             CURRENT_DRIVER_VERSION: v{currentRef}
           </span>
         </div>
@@ -1306,7 +1306,7 @@ function DriverAppVersionPolicySection() {
                 type="text"
                 value={form.currentVersion || ''}
                 onChange={(e) => setForm({ ...form, currentVersion: e.target.value })}
-                className="input w-full font-mono font-bold"
+                className="input w-full font-mono font-semibold"
                 placeholder="1.0.25.77"
                 required
               />
@@ -1424,11 +1424,11 @@ function DriverAppVersionPolicySection() {
           />
           <div className="flex items-center gap-2">
             {isTestOutdated ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-800">
+              <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-800">
                 ⚠ OUTDATED (&lt; v{currentRef}) — Access Restricted
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
                 ✓ COMPLIANT (v{currentRef}+) — Access Allowed
               </span>
             )}
@@ -1482,7 +1482,7 @@ function GoogleMapsLimitsSettings() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="admin-panel p-4 space-y-1">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Google Cloud Project ID</div>
-          <div className="text-base font-bold font-mono text-foreground truncate">{mapsLimits?.projectId || 'Not Configured'}</div>
+          <div className="text-base font-semibold font-mono text-foreground truncate">{mapsLimits?.projectId || 'Not Configured'}</div>
           <div className="mt-1">
             <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${mapsLimits?.isProjectIdConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800'}`}>
               {mapsLimits?.isProjectIdConfigured ? '✓ GCP Project Linked' : '⚠ Default Project Fallback'}
@@ -1492,7 +1492,7 @@ function GoogleMapsLimitsSettings() {
 
         <div className="admin-panel p-4 space-y-1">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Service Usage Credential</div>
-          <div className="text-sm font-bold text-foreground truncate">{mapsLimits?.isServiceAccountConfigured ? 'Service Account Active' : 'Pending ENVs'}</div>
+          <div className="text-sm font-semibold text-foreground truncate">{mapsLimits?.isServiceAccountConfigured ? 'Service Account Active' : 'Pending ENVs'}</div>
           <div className="mt-1">
             <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${mapsLimits?.isServiceAccountConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800'}`}>
               {mapsLimits?.isServiceAccountConfigured ? '✓ Service Usage Consumer' : '⚠ Requires GOOGLE_APPLICATION_CREDENTIALS'}
@@ -1502,7 +1502,7 @@ function GoogleMapsLimitsSettings() {
 
         <div className="admin-panel p-4 space-y-1">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Maps Platform API Key</div>
-          <div className="text-sm font-bold text-foreground truncate">{mapsLimits?.apiKeyStatus || 'Configured'}</div>
+          <div className="text-sm font-semibold text-foreground truncate">{mapsLimits?.apiKeyStatus || 'Configured'}</div>
           <div className="mt-1">
             <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${mapsLimits?.isApiKeyConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-800'}`}>
               {mapsLimits?.isApiKeyConfigured ? '✓ API Key Validated' : '❌ GOOGLE_MAPS_API_KEY Missing'}
@@ -1512,7 +1512,7 @@ function GoogleMapsLimitsSettings() {
 
         <div className="admin-panel p-4 space-y-1">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Monitored Maps Quotas</div>
-          <div className="text-xl font-bold text-foreground">{mapsLimits?.limits?.length || 0} API Ceilings</div>
+          <div className="text-xl font-semibold text-foreground">{mapsLimits?.limits?.length || 0} API Ceilings</div>
           <div className="text-[11px] text-muted-foreground">Geocoding, Directions, Places, Maps</div>
         </div>
       </div>
@@ -1521,7 +1521,7 @@ function GoogleMapsLimitsSettings() {
       <div className="admin-panel p-5 space-y-3 border-l-4 border-l-primary">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
               <span>Google Cloud Service Usage API & Maps ENVs Configuration</span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -1553,7 +1553,7 @@ function GoogleMapsLimitsSettings() {
       {/* Quotas Table */}
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h3 className="text-base font-bold text-foreground">Google Maps Platform Quota Ceilings & Limits</h3>
+          <h3 className="text-base font-semibold text-foreground">Google Maps Platform Quota Ceilings & Limits</h3>
           <div className="w-full sm:w-72">
             <SelectorMenu
               menuRef={serviceFilterMenu.menuRef}
@@ -1594,7 +1594,7 @@ function GoogleMapsLimitsSettings() {
                         <div className="font-mono text-[11px] text-muted-foreground">{item.metricName}</div>
                       </td>
                       <td className="px-4 py-3 align-top">
-                        <div className="font-bold text-xs font-mono text-primary">
+                        <div className="font-semibold text-xs font-mono text-primary">
                           {item.maxLimit.toLocaleString()} {item.unit}
                         </div>
                       </td>
@@ -1620,7 +1620,7 @@ function GoogleMapsLimitsSettings() {
               {filteredLimits.map((item: GoogleMapsQuotaLimit, idx: number) => (
                 <div key={`mob-${item.serviceName}-${idx}`} className="admin-panel p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-foreground">{item.serviceTitle}</span>
+                    <span className="font-semibold text-xs text-foreground">{item.serviceTitle}</span>
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                       {item.status}
                     </span>
@@ -1628,7 +1628,7 @@ function GoogleMapsLimitsSettings() {
                   <div className="text-xs font-medium text-foreground">{item.limitDisplayName}</div>
                   <div className="flex items-center justify-between text-xs pt-1 border-t border-border">
                     <span className="text-muted-foreground">Limit Ceiling:</span>
-                    <span className="font-bold font-mono text-primary">{item.maxLimit.toLocaleString()} {item.unit} / {item.duration}</span>
+                    <span className="font-semibold font-mono text-primary">{item.maxLimit.toLocaleString()} {item.unit} / {item.duration}</span>
                   </div>
                   <p className="text-[11px] text-muted-foreground pt-1">{item.policyNotes}</p>
                 </div>
@@ -1640,11 +1640,11 @@ function GoogleMapsLimitsSettings() {
 
       {/* Policy Guidelines Card */}
       <div className="admin-panel p-5 space-y-3">
-        <h4 className="text-sm font-bold text-foreground">Google Maps Platform Usage Policy & Guidelines</h4>
+        <h4 className="text-sm font-semibold text-foreground">Google Maps Platform Usage Policy & Guidelines</h4>
         <ul className="space-y-2 text-xs text-muted-foreground">
           {mapsLimits?.policyGuidelines?.map((guide: string, i: number) => (
             <li key={i} className="flex items-start gap-2">
-              <span className="text-primary font-bold">•</span>
+              <span className="text-primary font-semibold">•</span>
               <span>{guide}</span>
             </li>
           )) || null}

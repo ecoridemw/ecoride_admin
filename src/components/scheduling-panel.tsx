@@ -447,14 +447,14 @@ export function SchedulingPanel({
               <div className="mb-4 flex items-center justify-between gap-3">
                 {/* Drivers header */}
                 <div>
-                  <p className="text-base mb-1 font-bold text-gray-700 dark:text-gray-300">Drivers</p>
+                  <p className="text-base mb-1 font-semibold text-gray-700 dark:text-gray-300">Drivers</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 max-w-[220px] lg:max-w-[280px]">
                     {isEditMode
                       ? 'Update invitees for this meeting. Uncheck a current attendee to remove them on save.'
                       : 'Choose which drivers should be invited from the calendar.'}
                   </p>
                 </div>
-                <span className="rounded-full text-sm bg-slate-100 px-3 py-2 text-[11px] font-bold text-slate-700 dark:bg-white/5 dark:text-white/70">
+                <span className="rounded-full text-sm bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-700 dark:bg-white/5 dark:text-white/70">
                   {selectedDriverIds.length} selected
                 </span>
               </div>

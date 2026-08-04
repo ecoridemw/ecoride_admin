@@ -301,7 +301,7 @@ export default function CorporateCompanyDetailPage() {
             <div className="relative z-10 flex h-full flex-col justify-between">
               <div className="flex items-center justify-between">
                 <h3
-                  className="min-w-0 flex-1 py-1 pr-12 text-lg font-bold"
+                  className="min-w-0 flex-1 py-1 pr-12 text-lg font-semibold"
                   style={{
                     color: riderTextColor(company?.hubDecorationHeaderTextTone),
                     background: company?.hubDecorationUrl
@@ -326,7 +326,7 @@ export default function CorporateCompanyDetailPage() {
                 }}
               >
                 <p className="text-[10px] font-medium uppercase tracking-wide opacity-90">Amount spent</p>
-                <p className="text-xl font-bold">
+                <p className="text-xl font-semibold">
                   MWK {(company?.totalSpend ?? 0).toLocaleString()}
                 </p>
               </div>

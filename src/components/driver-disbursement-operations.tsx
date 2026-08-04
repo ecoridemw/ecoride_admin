@@ -1309,7 +1309,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     <div>{driverNameLink(item.driverId, item.driverName, 'text-sm font-semibold')}</div>
                     <div className="text-xs capitalize text-muted-foreground">{formatStatus(item.source)} · {formatStatus(item.methodType)}</div>
                   </div>
-                  <div className="text-right"><div className="text-sm font-bold">{formatMoney(item.amountMwk)}</div><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>{formatStatus(item.status)}</span></div>
+                  <div className="text-right"><div className="text-sm font-semibold">{formatMoney(item.amountMwk)}</div><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>{formatStatus(item.status)}</span></div>
                 </button>
               ))}
             </div>

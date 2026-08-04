@@ -201,11 +201,11 @@ html, body, #root {
 }
 
 .ecoride-header {
-  @apply text-lg sm:text-lg md:text-xl font-bold text-gray-900;
+  @apply text-lg sm:text-lg md:text-xl font-semibold text-gray-900;
 }
 
 .ecoride-data-value {
-  @apply text-base md:text-xl lg:text-xl font-bold text-gray-900;
+  @apply text-base md:text-xl lg:text-xl font-semibold text-gray-900;
 }
 
 .ecoride-data-label {
@@ -499,7 +499,9 @@ input[type='datetime-local'] {
 }
 
 .btn-danger {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-[#FF0000] bg-[#FF0000] text-white px-3 h-9 font-medium leading-none hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-medium leading-none hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  background-color: var(--brand);
+  border-color: var(--brand-hover);
   border-radius: var(--admin-radius);
   box-shadow: 0 18px 40px -28px rgba(220, 38, 38, 0.7);
 }

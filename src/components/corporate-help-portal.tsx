@@ -403,7 +403,7 @@ export function CorporateHelpPortal({
             <ul className="space-y-2">
               {topicData.bestPractices.map((practice, index) => (
                 <li key={index} className="flex items-start gap-2.5 text-xs text-muted-foreground">
-                  <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[10px] font-bold text-foreground">
+                  <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[10px] font-semibold text-foreground">
                     {index + 1}
                   </span>
                   <span className="pt-0.5">{practice}</span>

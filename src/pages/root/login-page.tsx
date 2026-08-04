@@ -267,7 +267,7 @@ export default function LoginPage() {
           <div className="flex items-center gap-2 mb-0">
             <EcorideIcon />
             <div className='mb-0.5'>
-              <span className="text-3xl font-bold text-white font-poppins">ecoride</span>
+              <span className="text-3xl font-semibold text-white font-poppins">ecoride</span>
               <span className="text-white text-3xl ml-2">{portalName.toLowerCase()} portal</span>
             </div>
           </div>
@@ -296,7 +296,7 @@ export default function LoginPage() {
 
         <div className="relative z-10">
           <p className="text-red-100 text-sm">
-            © 2026 Ecoride - {portalName} Portal v0.9.9.6. All rights reserved.
+            © 2026 Ecoride - {portalName} Portal v0.9.9.7. All rights reserved.
           </p>
         </div>
       </div>
@@ -312,7 +312,7 @@ export default function LoginPage() {
               className="w-16 h-16 object-contain"
             />
             <div className="text-start ml-4">
-              <span className="text-2xl font-bold text-white block font-poppins">
+              <span className="text-2xl font-semibold text-white block font-poppins">
                 Ecoride
               </span>
               <span className="text-white/80 text-2xl block">{portalName}</span>

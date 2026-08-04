@@ -435,7 +435,7 @@ export default function CorporatePage() {
                 <button
                   type="button"
                   onClick={() => setSortOrder((current) => (current === 'asc' ? 'desc' : 'asc'))}
-                  className="mb-1 text-xs underline text-green-600 font-bold"
+                  className="mb-1 text-xs underline text-green-600 font-semibold"
                 >
                   {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
                 </button>
@@ -830,19 +830,19 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
           {/* Company stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
             <div>
-              <p className="text-base font-bold text-accent-600">{company.totalEmployees}</p>
+              <p className="text-base font-semibold text-accent-600">{company.totalEmployees}</p>
               <p className="text-xs text-gray-500">Total Employees</p>
             </div>
             <div>
-              <p className="text-base font-bold text-green-600">{company.activeEmployees}</p>
+              <p className="text-base font-semibold text-green-600">{company.activeEmployees}</p>
               <p className="text-xs text-gray-500">Active Employees</p>
             </div>
             <div>
-              <p className="text-base font-bold text-accent-600">{company.totalRides}</p>
+              <p className="text-base font-semibold text-accent-600">{company.totalRides}</p>
               <p className="text-xs text-gray-500">Total Rides</p>
             </div>
             <div>
-              <p className="text-base font-bold text-accent-600">{formatCurrency(company.totalSpend)}</p>
+              <p className="text-base font-semibold text-accent-600">{formatCurrency(company.totalSpend)}</p>
               <p className="text-xs text-gray-500">Total Spend</p>
             </div>
           </div>

@@ -523,10 +523,10 @@ export default function DashboardPage() {
             
             <div className="mt-0 space-y-1">
               <div className="text-xs font-medium text-gray-700">
-                Total: <span className="font-bold text-gray-900">{stats?.totalDrivers ?? 0}</span>
+                Total: <span className="font-semibold text-gray-900">{stats?.totalDrivers ?? 0}</span>
               </div>
               <div className="text-xs font-medium text-gray-700">
-                Pending: <span className="font-bold text-gray-900">{stats?.pendingApprovalCount ?? 0}</span>
+                Pending: <span className="font-semibold text-gray-900">{stats?.pendingApprovalCount ?? 0}</span>
               </div>
             </div>
           </div>
@@ -565,7 +565,7 @@ export default function DashboardPage() {
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-              <div className="text-xs font-bold text-gray-900">{approvedPct}%</div>
+              <div className="text-xs font-semibold text-gray-900">{approvedPct}%</div>
             </div>
           </div>
         </div>
@@ -578,10 +578,10 @@ export default function DashboardPage() {
             
             <div className="mt-0 space-y-1">
               <div className="text-xs font-medium text-gray-700">
-                Total: <span className="font-bold text-gray-900">{stats?.totalDrivers ?? 0}</span>
+                Total: <span className="font-semibold text-gray-900">{stats?.totalDrivers ?? 0}</span>
               </div>
               <div className="text-xs font-medium text-gray-700">
-                Paid: <span className="font-bold text-gray-900">{paidCountNumber}</span>
+                Paid: <span className="font-semibold text-gray-900">{paidCountNumber}</span>
               </div>
             </div>
           </div>
@@ -620,7 +620,7 @@ export default function DashboardPage() {
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-              <div className="text-xs font-bold text-gray-900">{paidPct}%</div>
+              <div className="text-xs font-semibold text-gray-900">{paidPct}%</div>
             </div>
           </div>
         </div>
@@ -947,7 +947,7 @@ export default function DashboardPage() {
 
           <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">CAC ({growthDays}d)</div>
-            <div className="mt-1 text-xl font-bold text-gray-900">
+            <div className="mt-1 text-xl font-semibold text-gray-900">
               {formatMKDecimal(growth?.cacMwk)}
             </div>
           </div>
@@ -978,7 +978,7 @@ export default function DashboardPage() {
         {/* <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
           <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">Total Redemptions</div>
-            <div className="mt-1 text-xl font-bold text-gray-900">
+            <div className="mt-1 text-xl font-semibold text-gray-900">
               {promoStats?.totalRedemptions ?? 0}
             </div>
             <div className="mt-1 text-xs text-gray-500">Rides with promo applied</div>
@@ -986,7 +986,7 @@ export default function DashboardPage() {
 
           <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">Total Discounts Given</div>
-            <div className="mt-1 text-xl font-bold text-[#FF0000]">
+            <div className="mt-1 text-xl font-semibold text-[#FF0000]">
               -{formatMK(promoStats?.totalDiscountMwk ?? 0)}
             </div>
             <div className="mt-1 text-xs text-gray-500">Revenue impact from promos</div>
@@ -994,7 +994,7 @@ export default function DashboardPage() {
 
           <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">Original Fares</div>
-            <div className="mt-1 text-xl font-bold text-gray-900">
+            <div className="mt-1 text-xl font-semibold text-gray-900">
               {formatMK(promoStats?.totalOriginalFareMwk ?? 0)}
             </div>
             <div className="mt-1 text-xs text-gray-500">Before promo discounts</div>
@@ -1002,7 +1002,7 @@ export default function DashboardPage() {
 
           <div className="admin-panel p-4">
             <div className="text-xs font-semibold text-gray-500 ">Actual Earnings</div>
-            <div className="mt-1 text-xl font-bold text-green-600">
+            <div className="mt-1 text-xl font-semibold text-green-600">
               {formatMK(promoStats?.totalActualFareMwk ?? 0)}
             </div>
             <div className="mt-1 text-xs text-gray-500">After promo discounts</div>

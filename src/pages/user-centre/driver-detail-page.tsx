@@ -430,7 +430,7 @@ export default function DriverDetailPage() {
               {driver.profilePictureUrl ? (
                 <img src={driver.profilePictureUrl} alt="" className="w-16 h-16 rounded-full object-cover" />
               ) : (
-                <span className="text-primary-700 font-bold text-xl">
+                <span className="text-primary-700 font-semibold text-xl">
                   {driver.firstName[0]}{driver.lastName[0]}
                 </span>
               )}
@@ -1009,7 +1009,7 @@ export default function DriverDetailPage() {
           <dl className="space-y-2">
             <div>
               <dt className="text-xs text-muted-foreground">Installed Driver App Version</dt>
-              <dd className="text-xs font-mono font-bold text-foreground">{formatAppVersion(driver.appVersion)}</dd>
+              <dd className="text-xs font-mono font-semibold text-foreground">{formatAppVersion(driver.appVersion)}</dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Reference Current Version</dt>
@@ -1469,7 +1469,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
         <div className="flex items-center gap-3">
           <LicensePlateDisplay licensePlate={vehicle.licensePlate} licensePlateColor={vehicle.licensePlateColor} />
           <div>
-            <p className="text-sm font-bold text-foreground">
+            <p className="text-sm font-semibold text-foreground">
               {vehicle.year} {vehicle.make} {vehicle.model}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -1524,7 +1524,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
           <div className="px-4 pt-3 pb-4 bg-gray-50 rounded-lg">
             {/* Title */}
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-muted-foreground">Certificate of Fitness</span>
+              <span className="text-xs font-semibold text-muted-foreground">Certificate of Fitness</span>
             </div>
             {/* Status Badge */}
             {getStatusBadge(cofDoc?.status)}
@@ -1533,13 +1533,13 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
               <div className="flex flex-col items-start gap-2 pt-2">
                 <div className="min-w-0 flex-1 text-xs text-muted-foreground space-y-2">
                   {cofDoc.approvedAt && (
-                    <p className="text-green-600 font-bold">
+                    <p className="text-green-600 font-semibold">
                       Approved {formatDate(cofDoc.approvedAt)}
                       {cofDoc.approvedByName && ` by ${cofDoc.approvedByName}`}
                     </p>
                   )}
                   {cofDoc.rejectionReason && (
-                    <p className="text-red-600 font-bold">Rejected: {cofDoc.rejectionReason}</p>
+                    <p className="text-red-600 font-semibold">Rejected: {cofDoc.rejectionReason}</p>
                   )}
                   <p>Number: {cofDoc.cofNumber || 'N/A'}</p>
                   <p>Expires: {cofDoc.cofExpiryDateFormatted || 'N/A'}</p>
@@ -1577,7 +1577,7 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
           {/* Insurance Document */}
           <div className="p-3 bg-gray-50 rounded-lg">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-muted-foreground">Insurance Badge</span>
+              <span className="text-xs font-semibold text-muted-foreground">Insurance Badge</span>
             </div>
             <div className="flex flex-row items-center justify-start gap-2">
               {getStatusBadge(insuranceDoc?.status)}
@@ -1589,13 +1589,13 @@ function VehicleCard({ vehicle, driverId, onDeactivate }: { vehicle: Vehicle; dr
               <div className="flex flex-col items-start gap-2 pt-2">
                 <div className="min-w-0 flex-1 text-xs text-muted-foreground space-y-2">
                   {insuranceDoc.approvedAt && (
-                    <p className="text-green-600 font-bold">
+                    <p className="text-green-600 font-semibold">
                       Approved {formatDate(insuranceDoc.approvedAt)}
                       {insuranceDoc.approvedByName && ` by ${insuranceDoc.approvedByName}`}
                     </p>
                   )}
                   {insuranceDoc.rejectionReason && (
-                    <p className="text-red-600 font-bold">Rejected: {insuranceDoc.rejectionReason}</p>
+                    <p className="text-red-600 font-semibold">Rejected: {insuranceDoc.rejectionReason}</p>
                   )}
                   <p>Number: {insuranceDoc.insuranceNumber || 'N/A'}</p>
                   <p>Expires: {insuranceDoc.insuranceExpiryDateFormatted || 'N/A'}</p>
