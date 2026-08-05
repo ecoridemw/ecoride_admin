@@ -47,8 +47,8 @@ import { AuthenticatedPageTourProvider } from './tours/page-tour-provider';
 function DeploymentConfigurationGate({ children }: { children: React.ReactNode }) {
   if (isCorporatePortal && !isExpectedCorporateHost()) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-slate-950 p-6 text-white">
-        <section className="max-w-lg rounded-2xl border border-red-400/30 bg-slate-900 p-8 text-center shadow-2xl">
+      <main className="min-h-screen flex items-center justify-center bg-slate-950 p-5 text-white">
+        <section className="max-w-lg rounded-2xl border border-red-400/30 bg-slate-900 p-5 text-center shadow-2xl">
           <h1 className="text-xl font-semibold">Corporate portal configuration error</h1>
           <p className="mt-3 text-sm text-slate-300">
             This corporate build is not running on its configured hostname. Access has been disabled.

@@ -18,6 +18,7 @@ import {
   StatusPill,
   StandardHeadCell,
   StandardTable,
+  TableSurface,
   StandardTableHead,
   CorporatePeriodControls,
   CorporateHelpButton,
@@ -303,13 +304,15 @@ export default function CorporateAdminRidesPage() {
                     <div className="mt-3 grid grid-cols-2 gap-3 text-xs"><div><p className="admin-mobile-stat-label">Driver</p><p className="admin-mobile-stat-value">{ride.driverName || 'Unassigned'}</p></div><div className="text-right"><p className="admin-mobile-stat-label">Fare</p><p className="admin-mobile-stat-value font-medium">{ride.fare == null ? '—' : formatMK(ride.fare)}</p></div></div>
                     <div className="mt-3"><p className="admin-mobile-stat-label">Route</p><p className="admin-mobile-stat-value truncate">{ride.pickupAddress || '—'}</p><p className="mt-1 truncate text-xs text-muted-foreground">to {ride.dropoffAddress || '—'}</p></div>
                   </button>
-                  {isExpanded ? <div className="mt-4 border-t border-border pt-4"><CorporateRideDetailsPanel ride={ride} /></div> : null}
+                  {isExpanded ? <div className="mt-4 border-t border-border pt-5"><CorporateRideDetailsPanel ride={ride} /></div> : null}
                 </div>
               );
             })}
-            desktop={<div id="table-corporate-ride-history" className="overflow-x-auto"><StandardTable>
+            desktop={
+            <TableSurface id="table-rides-activity-log">
+              <StandardTable>
               <StandardTableHead>
-                <tr className="border-b border-border">
+                <tr>
                   <StandardHeadCell>Requested</StandardHeadCell>
                   <StandardHeadCell>Completed</StandardHeadCell>
                   <StandardHeadCell>Employee</StandardHeadCell>
@@ -394,7 +397,7 @@ export default function CorporateAdminRidesPage() {
                   );
                 })}
               </tbody>
-            </StandardTable></div>}
+            </StandardTable></TableSurface>}
           />
         )}
 

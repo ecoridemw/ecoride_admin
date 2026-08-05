@@ -423,7 +423,7 @@ export default function CorporateAdminEmployeesPage() {
         />
       </DataCard>
 
-      <DataCard>
+      <DataCard className='border-t border-border -mx-5 px-5 pt-5'>
         <div>
           <h2 className="text-sm font-semibold">Roster import history</h2>
           <p className="mt-0 text-xs text-foreground">

@@ -2923,8 +2923,8 @@ export async function getDriverAppVersionPolicy(): Promise<DriverAppVersionPolic
     const latestIos = configs.find((c) => c.key === 'latest_driver_app_version_ios')?.value || current;
     const enforce = configs.find((c) => c.key === 'enforce_min_driver_version')?.value !== 'false';
     const message = configs.find((c) => c.key === 'driver_version_update_message')?.value || 'Please update your Ecoride Driver App to continue accepting rides.';
-    const androidUrl = configs.find((c) => c.key === 'driver_app_android_download_url')?.value || 'https://ecoride.co.za/download/driver/android';
-    const iosUrl = configs.find((c) => c.key === 'driver_app_ios_download_url')?.value || 'https://ecoride.co.za/download/driver/ios';
+    const androidUrl = configs.find((c) => c.key === 'driver_app_android_download_url')?.value || 'https://play.google.com/store/apps/details?id=com.computemore.ecoridedriver';
+    const iosUrl = configs.find((c) => c.key === 'driver_app_ios_download_url')?.value || 'https://apps.apple.com/za/app/ecoride-driver/id6765518718';
 
     return {
       currentVersion: current,

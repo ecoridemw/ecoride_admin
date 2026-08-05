@@ -39,6 +39,7 @@ import {
   LongPressTableRow,
   MetricCard,
   // MetricsGridFive,
+  PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
   ScrollableTabNav,
@@ -473,6 +474,78 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
 
   return (
     <div className="space-y-4">
+      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+        <ScrollableTabNav 
+          items={tabs} 
+          className='px-5'
+          activeValue={activeTab} 
+          onChange={setActiveTab} 
+        />
+      </div>
+
+      <PageHeader
+        title="Settlement operations"
+        subtitle="Provider initiation only reserves funds. A verified provider success or independently approved manual bank record posts the ledger debit."
+        right={
+          <div className="flex flex-wrap gap-3">
+            <Link to="/system-configs" className="btn-secondary inline-flex items-center justify-center">
+              Disbursement settings
+            </Link>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => runPreviewMutation.mutate()}
+              disabled={runPreviewMutation.isPending}
+            >
+              {runPreviewMutation.isPending ? 'Preparing…' : 'Preview run'}
+            </button>
+            {canManage ? (
+              <button type="button" className="btn-red" onClick={() => setActionDialog({ kind: 'execute' })}>
+                Execute run
+              </button>
+            ) : null}
+          </div>
+        }
+      />
+
+      {/* <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between"> */}
+        {operationMessage ? (
+          <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+            {operationMessage}
+          </div>
+        ) : null}
+        <ErrorNotice error={allMutationError} />
+      {/* </div> */}
+
+        {/* <Pag>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Settlement operations</h2>
+              <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
+                Provider initiation only reserves funds. A verified provider success or independently approved manual bank record posts the ledger debit.
+              </p>
+            </div> */}
+            {/* <div className="flex flex-wrap gap-2">
+              <Link to="/system-configs" className="btn-secondary inline-flex items-center justify-center">
+                Disbursement settings
+              </Link>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => runPreviewMutation.mutate()}
+                disabled={runPreviewMutation.isPending}
+              >
+                {runPreviewMutation.isPending ? 'Preparing…' : 'Preview run'}
+              </button>
+              {canManage ? (
+                <button type="button" className="btn-red" onClick={() => setActionDialog({ kind: 'execute' })}>
+                  Execute run
+                </button>
+              ) : null}
+            </div> */}
+          {/* </div> */}
+        {/* </DataCardHeader> */}
+
       <MetricsGridFive>
         <MetricCard
           label="Disbursement records"
@@ -520,44 +593,8 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
         />
       </MetricsGridFive>
 
-      <DataCard>
-        <DataCardHeader>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-foreground">Settlement operations</h2>
-              <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
-                Provider initiation only reserves funds. A verified provider success or independently approved manual bank record posts the ledger debit.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link to="/system-configs" className="btn-outline inline-flex items-center justify-center">
-                Disbursement settings
-              </Link>
-              <button
-                type="button"
-                className="btn-outline"
-                onClick={() => runPreviewMutation.mutate()}
-                disabled={runPreviewMutation.isPending}
-              >
-                {runPreviewMutation.isPending ? 'Preparing…' : 'Preview run'}
-              </button>
-              {canManage ? (
-                <button type="button" className="btn-red" onClick={() => setActionDialog({ kind: 'execute' })}>
-                  Execute run
-                </button>
-              ) : null}
-            </div>
-          </div>
-        </DataCardHeader>
-        {operationMessage ? (
-          <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
-            {operationMessage}
-          </div>
-        ) : null}
-        <ErrorNotice error={allMutationError} />
-      </DataCard>
-
-      <ScrollableTabNav items={tabs} activeValue={activeTab} onChange={setActiveTab} />
+      {/* <DataCard>
+      </DataCard> */}
 
       {activeTab === 'disbursements' ? (
         <DataCard>
@@ -815,7 +852,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       {positionView === 'owed' ? (
                         <button
                           type="button"
-                          className={selected ? 'btn-blue' : 'btn-outline'}
+                          className={selected ? 'btn-blue' : 'btn-secondary'}
                           disabled={!driver.eligibleForDisbursement}
                           onClick={() => toggleDriverSelection(driver)}
                         >
@@ -1007,7 +1044,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   <p className="text-xs text-muted-foreground">Download the versioned template, validate the upload, then complete independent approval.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" className="btn-outline" onClick={() => void downloadManualDisbursementTemplate()}>
+                  <button type="button" className="btn-secondary" onClick={() => void downloadManualDisbursementTemplate()}>
                     Download template
                   </button>
                   {canManage ? (
@@ -1066,12 +1103,12 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                           <button type="button" className="btn-green" onClick={() => approveMutation.mutate(selectedImport.id)}>
                             Approve and post
                           </button>
-                          <button type="button" className="btn-outline text-red-700" onClick={() => setActionDialog({ kind: 'reject-import', id: selectedImport.id })}>
+                          <button type="button" className="btn-secondary text-red-700" onClick={() => setActionDialog({ kind: 'reject-import', id: selectedImport.id })}>
                             Reject
                           </button>
                         </>
                       ) : null}
-                      <button type="button" className="btn-outline" onClick={() => setSelectedImport(null)}>Close preview</button>
+                      <button type="button" className="btn-secondary" onClick={() => setSelectedImport(null)}>Close preview</button>
                     </div>
                   ) : null}
                 </div>
@@ -1180,7 +1217,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                 <h3 className="mt-1 text-lg font-semibold text-foreground">{runPreview.eligibleDriverCount} eligible drivers · {formatMoney(runPreview.proposedTotalMwk)}</h3>
                 <p className="mt-1 text-xs text-muted-foreground">{runPreview.cadence} at {runPreview.runLocalTime} · {runPreview.timeZone} · {runPreview.settlementDelayDays}-day delay</p>
               </div>
-              <button type="button" className="btn-outline" onClick={() => setRunPreview(null)}>Close</button>
+              <button type="button" className="btn-secondary" onClick={() => setRunPreview(null)}>Close</button>
             </div>
             <div className="p-5">
               <div className={`mb-4 rounded-md border px-3 py-2 text-xs ${runPreview.dryRun ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
@@ -1235,7 +1272,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                 <h3 className="mt-1">{driverNameLink(selectedDisbursement.driverId, selectedDisbursement.driverName, 'text-lg font-semibold')}</h3>
                 <p className="text-sm text-muted-foreground">{selectedDisbursement.maskedAccountNumber} · {formatStatus(selectedDisbursement.methodType)}</p>
               </div>
-              <button type="button" className="btn-outline" onClick={() => setSelectedDisbursement(null)}>Close</button>
+              <button type="button" className="btn-secondary" onClick={() => setSelectedDisbursement(null)}>Close</button>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3">
               <MetricCard label="Amount" value={formatMoney(selectedDisbursement.amountMwk)} />
@@ -1254,7 +1291,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
             {canManage ? (
               <div className="mt-4 flex flex-wrap gap-2">
                 {['submitted', 'processing', 'unknown', 'requires_review'].includes(selectedDisbursement.status) ? (
-                  <button type="button" className="btn-outline" onClick={() => disbursementActionMutation.mutate({ action: 'reconcile', id: selectedDisbursement.id })}>Reconcile now</button>
+                  <button type="button" className="btn-secondary" onClick={() => disbursementActionMutation.mutate({ action: 'reconcile', id: selectedDisbursement.id })}>Reconcile now</button>
                 ) : null}
                 {selectedDisbursement.status === 'failed' ? (
                   <button type="button" className="btn-blue" onClick={() => disbursementActionMutation.mutate({ action: 'retry', id: selectedDisbursement.id })}>Retry payout</button>
@@ -1263,7 +1300,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   <button type="button" className="btn-blue" onClick={() => setActionDialog({ kind: 'resolve', id: selectedDisbursement.id })}>Resolve review</button>
                 ) : null}
                 {selectedDisbursement.status === 'succeeded' ? (
-                  <button type="button" className="btn-outline text-red-700" onClick={() => setActionDialog({ kind: 'reverse', id: selectedDisbursement.id })}>Reverse payout</button>
+                  <button type="button" className="btn-secondary text-red-700" onClick={() => setActionDialog({ kind: 'reverse', id: selectedDisbursement.id })}>Reverse payout</button>
                 ) : null}
               </div>
             ) : null}
@@ -1292,7 +1329,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
           <aside className="h-full w-full max-w-2xl overflow-y-auto bg-white p-5 shadow-2xl dark:bg-slate-950" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payout batch</p><h3 className="mt-1 text-lg font-semibold">{selectedBatch.scheduleKey}</h3></div>
-              <button type="button" className="btn-outline" onClick={() => setSelectedBatch(null)}>Close</button>
+              <button type="button" className="btn-secondary" onClick={() => setSelectedBatch(null)}>Close</button>
             </div>
             <div className="mt-5 space-y-2">
               {selectedBatch.disbursements.map((item) => (
@@ -1380,7 +1417,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     : actionDialog.kind === 'reverse' ? 'Reverse payout'
                       : 'Reject import'}
               </button>
-              <button type="button" className="btn-outline" onClick={closeActionDialog}>Cancel</button>
+              <button type="button" className="btn-secondary" onClick={closeActionDialog}>Cancel</button>
             </div>
           </div>
         </div>,

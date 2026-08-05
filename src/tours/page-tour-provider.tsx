@@ -440,7 +440,8 @@ export function AuthenticatedPageTourProvider({ children }: { children: ReactNod
     <MultiTourKitProvider
       config={multiTourProviderConfig}
     >
-      <PageTourRuntime key={`${user.id}:${definition?.tourId ?? 'none'}`} definition={definition} userId={user.id}>
+      {/* Tour effects respond to definition changes; keeping this runtime stable prevents route changes from remounting the app layout. */}
+      <PageTourRuntime definition={definition} userId={user.id}>
         {children}
       </PageTourRuntime>
     </MultiTourKitProvider>

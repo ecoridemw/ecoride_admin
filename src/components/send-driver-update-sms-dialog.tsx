@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { sendDriverAppUpdateSms } from '../api';
+import type { SendDriverUpdateSmsResponse } from '../types';
 import {
   DEFAULT_CURRENT_DRIVER_VERSION,
   buildVersionUpdateSmsText,
@@ -17,6 +18,44 @@ export type DriverSmsTarget = {
   platform?: string;
   appVersion?: string;
 };
+
+type SupportedDriverPlatform = 'android' | 'ios';
+
+const DOWNLOAD_URL_TOKEN = '{DownloadUrl}';
+
+function resolveSupportedDriverPlatform(platform?: string): SupportedDriverPlatform | null {
+  const normalizedPlatform = (platform ?? '').trim().toLowerCase();
+  if (normalizedPlatform.includes('ios') || normalizedPlatform.includes('apple') || normalizedPlatform.includes('iphone')) {
+    return 'ios';
+  }
+  if (normalizedPlatform.includes('android')) return 'android';
+  return null;
+}
+
+function insertPlatformDownloadUrl(messageText: string, platform: SupportedDriverPlatform): string {
+  const downloadUrl = getAppDownloadUrlForPlatform(platform);
+  return messageText.replace(/\{DownloadUrl\}/gi, () => downloadUrl);
+}
+
+function combineSmsResponses(
+  responses: SendDriverUpdateSmsResponse[],
+  requestedCount: number,
+  locallySkippedDriverIds: string[],
+): SendDriverUpdateSmsResponse {
+  return {
+    requestedCount,
+    sentCount: responses.reduce((total, response) => total + response.sentCount, 0),
+    skippedCount: locallySkippedDriverIds.length
+      + responses.reduce((total, response) => total + response.skippedCount, 0),
+    failedCount: responses.reduce((total, response) => total + response.failedCount, 0),
+    sentAt: responses[responses.length - 1]?.sentAt ?? new Date().toISOString(),
+    skippedDriverIds: [
+      ...locallySkippedDriverIds,
+      ...responses.flatMap((response) => response.skippedDriverIds),
+    ],
+    failedDriverIds: responses.flatMap((response) => response.failedDriverIds),
+  };
+}
 
 export function SendDriverUpdateSmsDialog({
   driverId,
@@ -63,11 +102,24 @@ export function SendDriverUpdateSmsDialog({
   const selectedDrivers = availableDrivers.filter((driver) => selectedDriverIds.has(driver.id));
   const targetDriverName = isBulk ? `${selectedDrivers.length} Selected Drivers` : driverName || 'Driver';
   const primaryPlatform = isBulk ? selectedDrivers[0]?.platform : platform;
-  const selectedPlatforms = new Set(selectedDrivers.map((driver) => driver.platform?.toLowerCase()).filter(Boolean));
+  const selectedPlatforms = new Set(
+    selectedDrivers
+      .map((driver) => resolveSupportedDriverPlatform(driver.platform))
+      .filter((driverPlatform): driverPlatform is SupportedDriverPlatform => driverPlatform !== null),
+  );
+  const unrecognizedPlatformCount = isBulk
+    ? selectedDrivers.filter((driver) => resolveSupportedDriverPlatform(driver.platform) === null).length
+    : 0;
 
-  const detectedPlatform = isBulk && selectedPlatforms.size > 1
-    ? 'Mixed'
-    : (primaryPlatform || '').toLowerCase().includes('ios') ? 'iOS' : 'Android';
+  const detectedPlatform = isBulk
+    ? selectedPlatforms.size > 1
+      ? 'Mixed'
+      : selectedPlatforms.has('ios')
+        ? 'iOS'
+        : selectedPlatforms.has('android')
+          ? 'Android'
+          : 'Unknown'
+    : resolveSupportedDriverPlatform(primaryPlatform) === 'ios' ? 'iOS' : 'Android';
   const downloadUrl = getAppDownloadUrlForPlatform(primaryPlatform);
   
   const [targetVersion, setTargetVersion] = useState(DEFAULT_CURRENT_DRIVER_VERSION);
@@ -77,6 +129,7 @@ export function SendDriverUpdateSmsDialog({
       currentVersion: isBulk ? undefined : currentAppVersion,
       requiredVersion: DEFAULT_CURRENT_DRIVER_VERSION,
       platform: primaryPlatform,
+      customLink: isBulk ? DOWNLOAD_URL_TOKEN : undefined,
     })
   );
   const [errorMsg, setErrorMsg] = useState('');
@@ -87,11 +140,47 @@ export function SendDriverUpdateSmsDialog({
         throw new Error('Select at least one driver with a phone number.');
       }
 
-      return sendDriverAppUpdateSms({
-        driverIds: selectedDrivers.map((driver) => driver.id),
-        messageText: smsText.trim(),
-        targetVersion,
+      if (!isBulk) {
+        return sendDriverAppUpdateSms({
+          driverIds: selectedDrivers.map((driver) => driver.id),
+          messageText: smsText.trim(),
+          targetVersion,
+        });
+      }
+      if (!/\{DownloadUrl\}/i.test(smsText)) {
+        throw new Error(`Keep ${DOWNLOAD_URL_TOKEN} in the bulk message so each driver receives the correct platform link.`);
+      }
+
+      const driversByPlatform: Record<SupportedDriverPlatform, DriverSmsTarget[]> = {
+        android: [],
+        ios: [],
+      };
+      const locallySkippedDriverIds: string[] = [];
+
+      selectedDrivers.forEach((driver) => {
+        const driverPlatform = resolveSupportedDriverPlatform(driver.platform);
+        if (driverPlatform === null) {
+          locallySkippedDriverIds.push(driver.id);
+          return;
+        }
+        driversByPlatform[driverPlatform].push(driver);
       });
+
+      const platformBatches = (Object.entries(driversByPlatform) as Array<[SupportedDriverPlatform, DriverSmsTarget[]]>)
+        .filter(([, drivers]) => drivers.length > 0);
+      if (platformBatches.length === 0) {
+        throw new Error('The selected drivers do not have a recognized active Android or iOS platform.');
+      }
+
+      const responses = await Promise.all(
+        platformBatches.map(([driverPlatform, drivers]) => sendDriverAppUpdateSms({
+          driverIds: drivers.map((driver) => driver.id),
+          messageText: insertPlatformDownloadUrl(smsText.trim(), driverPlatform),
+          targetVersion,
+        })),
+      );
+
+      return combineSmsResponses(responses, selectedDrivers.length, locallySkippedDriverIds);
     },
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['driver'] });
@@ -114,6 +203,7 @@ export function SendDriverUpdateSmsDialog({
         currentVersion: currentAppVersion,
         requiredVersion: newTargetVer,
         platform,
+        customLink: isBulk ? DOWNLOAD_URL_TOKEN : undefined,
       })
     );
   };
@@ -149,7 +239,9 @@ export function SendDriverUpdateSmsDialog({
             </div>
             <div className="admin-panel-muted p-2.5">
               <div className="text-[10px] uppercase text-muted-foreground">Current Installed</div>
-              <div className="font-semibold text-amber-600">{formatAppVersion(currentAppVersion)}</div>
+              <div className="font-semibold text-amber-600">
+                {isBulk ? 'Per driver' : formatAppVersion(currentAppVersion)}
+              </div>
             </div>
             <div className="admin-panel-muted p-2.5">
               <div className="text-[10px] uppercase text-muted-foreground">Target Version</div>
@@ -159,10 +251,26 @@ export function SendDriverUpdateSmsDialog({
 
           {/* Platform & Download Link detection banner */}
           <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-900">
-            <div className="font-semibold">Detected Platform: {detectedPlatform}</div>
-            <div className="mt-1 font-mono text-[11px] text-blue-800 truncate">
-              Link: <a href={downloadUrl} target="_blank" rel="noreferrer" className="underline">{downloadUrl}</a>
-            </div>
+            {isBulk ? (
+              <>
+                <div className="font-semibold">Per-driver platform links enabled</div>
+                <p className="mt-1 text-[11px] text-blue-800">
+                  Android drivers receive the Google Play link and iOS drivers receive the Apple App Store link.
+                </p>
+                {unrecognizedPlatformCount > 0 ? (
+                  <p className="mt-1 text-[11px] font-semibold text-amber-700">
+                    {unrecognizedPlatformCount} selected driver{unrecognizedPlatformCount === 1 ? '' : 's'} with an unknown platform will be skipped.
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <div className="font-semibold">Detected Platform: {detectedPlatform}</div>
+                <div className="mt-1 font-mono text-[11px] text-blue-800 truncate">
+                  Link: <a href={downloadUrl} target="_blank" rel="noreferrer" className="underline">{downloadUrl}</a>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Target version input */}
@@ -209,7 +317,7 @@ export function SendDriverUpdateSmsDialog({
               className="input w-full text-xs font-mono"
             />
             <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
-              <span>Characters: {smsText.length}</span>
+              <span>{isBulk ? `${DOWNLOAD_URL_TOKEN} is personalized per driver` : `Characters: ${smsText.length}`}</span>
               <button
                 type="button"
                 onClick={() =>
@@ -219,6 +327,7 @@ export function SendDriverUpdateSmsDialog({
                       currentVersion: currentAppVersion,
                       requiredVersion: targetVersion,
                       platform,
+                      customLink: isBulk ? DOWNLOAD_URL_TOKEN : undefined,
                     })
                   )
                 }
@@ -285,6 +394,7 @@ export function SendDriverUpdateSmsDialog({
             <div className="space-y-2">
               {availableDrivers.map((driver) => {
                 const hasPhone = Boolean(driver.phone?.trim());
+                const driverPlatform = resolveSupportedDriverPlatform(driver.platform);
                 return (
                   <label
                     key={driver.id}
@@ -307,6 +417,9 @@ export function SendDriverUpdateSmsDialog({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-semibold text-foreground">{driver.fullName}</span>
                       <span className="block truncate font-mono text-xs text-muted-foreground">{driver.phone || 'No phone number on file'}</span>
+                      <span className="block text-[11px] text-muted-foreground">
+                        {driverPlatform === 'ios' ? 'iOS' : driverPlatform === 'android' ? 'Android' : 'Unknown platform — skipped'}
+                      </span>
                     </span>
                   </label>
                 );

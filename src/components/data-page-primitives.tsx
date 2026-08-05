@@ -111,29 +111,29 @@ export function PageHeader({ title, subtitle, right, align='left' }: { title: st
 }
 
 export function MetricsGrid({ children }: { children: ReactNode }) {
-  return <div data-tour="page-metrics" className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
+  return <div data-tour="page-metrics" className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4 border-t border-border pt-4 -mx-5 px-5">{children}</div>;
 }
 
 export function MetricsGridFive({ children }: { children: ReactNode }) {
-  return <div data-tour="page-metrics" className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-5">{children}</div>;
+  return <div data-tour="page-metrics" className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-5 border-t border-border pt-4 -mx-5 px-5">{children}</div>;
 }
 
 export function MetricCard({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="bg-card shadow-0 space-y-1">
+    <div className="bg-card flex flex-col shadow-0 space-y-0 pb-1">
       {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
         {icon ? <span className="text-primary">{icon}</span> : null}
         
       </div> */}
-      <p className="text-base font-semibold text-foreground">{value}</p>
+      <span className="text-xl font-semibold text-foreground">{value}</span>
       <span className="text-xs">{label}</span>
-      {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+      {note ? <span className="mt-0.5 text-xs text-muted-foreground">{note}</span> : null}
     </div>
   );
 }
 
 export function DataCard({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
-  return <section id={id} data-tour="page-data" className={`min-w-0 space-y-4 py-4 shadow-0 ${className}`}>{children}</section>;
+  return <section id={id} data-tour="page-data" className={`min-w-0 space-y-4 pb-4 shadow-0 ${className}`}>{children}</section>;
 }
 
 export function DataCardHeader({ children }: { children: ReactNode }) {

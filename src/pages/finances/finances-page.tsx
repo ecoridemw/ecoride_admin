@@ -251,8 +251,8 @@ function getStatusClasses(status: string) {
     return 'bg-yellow-100 text-yellow-700';
   }
 
-  // return 'bg-gray-50 text-gray-700 border border-border';
-  return 'bg-gray-100 text-gray-700';
+  // return 'bg-gray-50 text-muted-foreground border border-border';
+  return 'bg-gray-100 text-muted-foreground';
 }
 
 // Format ledger ammounts
@@ -296,7 +296,7 @@ function getLedgerAmountClasses(item: AdminFinanceLedgerItem) {
     return item.amount < 0 ? 'text-red-600' : 'text-green-700';
   }
 
-  return 'text-gray-900';
+  return 'text-foreground';
 }
 
 // Determine the appropriate label to display for a given ledger item based on its category, payment type, and provider code.
@@ -535,7 +535,7 @@ export default function FinancesPage() {
   }, [chartMode, discountView, overview, revenueView]);
 
   const hasPieValues = pieState.data.some((slice) => slice.value > 0);
-  const pieCenterLabel = chartMode === 'discountsBreakdown' && discountView === 'count' ? 'RIDES' : 'TOTAL';
+  const pieCenterLabel = chartMode === 'discountsBreakdown' && discountView === 'count' ? 'Rides' : 'Earnings';
   const pieTotalValue = pieState.data.reduce((sum, slice) => sum + slice.value, 0);
   const pieCenterValue = chartMode === 'discountsBreakdown' && discountView === 'count'
     ? pieTotalValue.toLocaleString()
@@ -545,7 +545,7 @@ export default function FinancesPage() {
     return (
       <div className="admin-panel p-6">
         <PageHeader title="Finances" subtitle="Financial reporting and payout oversight." />
-        <p className="mt-2 text-gray-600">Access denied. This page is only available to admin and super_admin.</p>
+        <p className="mt-2 text-muted-foreground">Access denied. This page is only available to admin and super_admin.</p>
       </div>
     );
   }
@@ -554,7 +554,7 @@ export default function FinancesPage() {
     return (
       <div className="admin-panel p-6">
         <PageHeader title="Finances" subtitle="Financial reporting and payout oversight." />
-        <div className="mt-4 text-gray-600">Loading finance overview…</div>
+        <div className="mt-4 text-muted-foreground">Loading finance overview…</div>
       </div>
     );
   }
@@ -564,7 +564,7 @@ export default function FinancesPage() {
       <div className="admin-panel p-6">
         <PageHeader title="Finances" subtitle="Financial reporting and payout oversight." />
         <div className="mt-4 text-red-600">Failed to load finance data.</div>
-        <div className="mt-2 text-xs text-gray-600">{String((overviewQuery.error as Error)?.message ?? '')}</div>
+        <div className="mt-2 text-xs text-muted-foreground">{String((overviewQuery.error as Error)?.message ?? '')}</div>
       </div>
     );
   }
@@ -573,7 +573,7 @@ export default function FinancesPage() {
     return (
       <div className="admin-panel p-6">
         <PageHeader title="Finances" subtitle="Financial reporting and payout oversight." />
-        <div className="mt-4 text-gray-600">Finance data is unavailable.</div>
+        <div className="mt-4 text-muted-foreground">Finance data is unavailable.</div>
       </div>
     );
   }
@@ -582,37 +582,41 @@ export default function FinancesPage() {
     <>
     <div className="space-y-4">
       {/* Date Range */}
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:gap-6">
+      <div className="flex flex-col gap-4 border-b border-border -mx-5 pb-5 px-5">
         <div>
           <PageHeader
             title="Financial Oversight"
             subtitle="Track finance health, payouts, and ledger movement across selected windows."
+            // right={
+
+            // }
           />
-          <div className="-mt-1 sm:col-span-2 text-xs">
-            Window: <span className="font-semibold">{formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}</span>
+          <div className="pt-1 grid w-full max-w-[450px] grid-cols-1 gap-3 sm:grid-cols-2">
+            <DateInputField
+              label="Start Date"
+              value={dateRange.start}
+              onChange={(value) => {
+                setLedgerPage(1);
+                setDateRange((current) => ({ ...current, start: value }));
+              }}
+              labelClassName="text-xs text-foreground"
+            />
+            <DateInputField
+              label="End Date"
+              value={dateRange.end}
+              onChange={(value) => {
+                setLedgerPage(1);
+                setDateRange((current) => ({ ...current, end: value }));
+              }}
+              labelClassName="text-xs text-foreground"
+            />
           </div>
+
+          {/* <div className="-mt-1 sm:col-span-2 text-xs">
+            Window: <span className="font-semibold">{formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}</span>
+          </div> */}
         </div>
-        {/* Date Inputs */}
-        <div className="grid w-full max-w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:w-[420px] xl:flex-none">
-          <DateInputField
-            label="Start Date"
-            value={dateRange.start}
-            onChange={(value) => {
-              setLedgerPage(1);
-              setDateRange((current) => ({ ...current, start: value }));
-            }}
-            labelClassName="text-xs font-semibold text-gray-500"
-          />
-          <DateInputField
-            label="End Date"
-            value={dateRange.end}
-            onChange={(value) => {
-              setLedgerPage(1);
-              setDateRange((current) => ({ ...current, end: value }));
-            }}
-            labelClassName="text-xs font-semibold text-gray-500"
-          />
-        </div>
+
       </div>
 
       <div className="flex flex-col items-start justify-between gap-4 2xl:flex-row 2xl:items-end 2xl:gap-4">
@@ -635,13 +639,13 @@ export default function FinancesPage() {
       </div> */}
 
       {/* Left side */}
-      <div className="grid grid-cols-1 gap-2 xl:grid-cols-[minmax(0,2.2fr)_minmax(300px,0.9fr)]">
-        <DataCard>
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2.2fr)_minmax(300px,0.9fr)] pt-5 -mx-5 px-5 border-t border-border">
+        <DataCard className='border-r border-border -mt-4 pt-5 pr-5 -mb-4'>
           <div className="flex flex-col gap-2">
-            <h2 className="text-base font-semibold text-gray-900">
+            <h2 className="text-sm font-semibold text-foreground">
               Revenue vs. Disbursements from {formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}
             </h2>
-            <div className="rounded-2xl bg-gray-50 py-2 text-xs text-gray-600">
+            <div className="rounded-2xl bg-muted-fg-bg-color py-2 text-xs text-foreground">
               <span className="mx-2">
                 Revenue {revenueMetric ? formatCompactMoney(revenueMetric.currentValue) : '0'} • Disbursed {disbursementMetric ? formatCompactMoney(disbursementMetric.currentValue) : '0'}
               </span>
@@ -691,15 +695,15 @@ export default function FinancesPage() {
 
                     return (
                       <div className="rounded-2xl border border-border bg-white px-4 py-2 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
-                        <div className="text-xs font-semibold text-gray-900">{label}</div>
-                        <div className="mt-2 space-y-1 text-xs text-gray-600">
+                        <div className="text-xs font-semibold text-foreground">{label}</div>
+                        <div className="mt-2 space-y-1 text-xs text-muted-foreground">
                           <div className="flex items-center justify-between gap-4">
                             <span className="text-[#2c9c8e]">Revenue</span>
-                            <span className="font-semibold text-gray-900">{formatMoney(revenueValue)}</span>
+                            <span className="font-semibold text-foreground">{formatMoney(revenueValue)}</span>
                           </div>
                           <div className="flex items-center justify-between gap-4">
                             <span className="text-[#ef4444]">Disbursements</span>
-                            <span className="font-semibold text-gray-900">{formatMoney(disbursementValue)}</span>
+                            <span className="font-semibold text-foreground">{formatMoney(disbursementValue)}</span>
                           </div>
                         </div>
                       </div>
@@ -715,9 +719,9 @@ export default function FinancesPage() {
         
         {/* Pie */}
         <DataCard>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 pl-5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-              <h2 className="text-base font-semibold text-gray-900">Earnings Composition</h2>
+              <h2 className="text-sm font-semibold text-foreground">Earnings Composition</h2>
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -737,7 +741,7 @@ export default function FinancesPage() {
 
             {chartMode === 'revenueTypes' ? (
               <div className="max-w-[280px]">
-                {/* <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500">Revenue View</span> */}
+                {/* <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Revenue View</span> */}
                 <SelectorMenu
                   menuRef={revenueViewMenu.menuRef}
                   isOpen={revenueViewMenu.isOpen}
@@ -804,11 +808,11 @@ export default function FinancesPage() {
                       // For the discounts breakdown in count view, we want to show ride counts instead of revenue values in the tooltip
                       return (
                         <div className="z-[2000] rounded-2xl border border-border bg-white px-4 py-2 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
-                          <div className="text-xs font-semibold text-gray-900">{entry.label}</div>
-                          <div className="mt-2 text-xs text-gray-600">
+                          <div className="text-xs font-semibold text-foreground">{entry.label}</div>
+                          <div className="mt-2 text-xs text-muted-foreground">
                             <div className="flex items-center justify-between gap-4">
                               <span>{chartMode === 'discountsBreakdown' && discountView === 'count' ? 'Rides' : 'Value'}</span>
-                              <span className="font-semibold text-gray-900">
+                              <span className="font-semibold text-foreground">
                                 {chartMode === 'discountsBreakdown' && discountView === 'count'
                                   ? `${entry.value.toLocaleString()} rides`
                                   : formatMoney(entry.value)}
@@ -816,7 +820,7 @@ export default function FinancesPage() {
                             </div>
                             <div className="mt-1 flex items-center justify-between gap-4">
                               <span>Share</span>
-                              <span className="font-semibold text-gray-900">{formatSlicePercentage(entry.value, pieTotalValue)}</span>
+                              <span className="font-semibold text-foreground">{formatSlicePercentage(entry.value, pieTotalValue)}</span>
                             </div>
                           </div>
                         </div>
@@ -851,8 +855,8 @@ export default function FinancesPage() {
               
               {/* Center Label */}
               <div className="z-[1] pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                <div className="text-[10px] uppercase tracking-[0.22em] text-gray-400">{pieCenterLabel}</div>
-                <div className="mt-3 text-2xl font-semibold text-gray-900">{pieCenterValue}</div>
+                <div className="text-xs text-muted-foreground">{pieCenterLabel}</div>
+                <div className="mt-0 text-2xl font-semibold text-foreground">{pieCenterValue}</div>
               </div>
             </div>
             
@@ -863,8 +867,8 @@ export default function FinancesPage() {
                   <div className="flex min-w-0 items-start gap-3">
                     <span className="mt-0.5 h-9 w-2 flex-none rounded-full" style={{ backgroundColor: getPieSliceColor(slice, index) }} />
                     <div className="min-w-0">
-                      <div className="text-xs font-medium text-gray-500">{slice.label}</div>
-                      <div className="text-xl font-semibold text-gray-900">{formatSlicePercentage(slice.value, pieTotalValue)}</div>
+                      <div className="text-xs text-muted-foreground">{slice.label}</div>
+                      <div className="text-xl font-semibold text-foreground">{formatSlicePercentage(slice.value, pieTotalValue)}</div>
                     </div>
                   </div>
                 </div>
@@ -878,16 +882,16 @@ export default function FinancesPage() {
       </div>   */}
 
       {/* Ledger Table */}
-      <DataCard>
+      <DataCard className="flex flex-col gap-4 pt-5 -mx-5 px-5 border-t border-border">
         <DataCardHeader>
-          <div className="flex flex-col gap-4 py-1">
+          <div>
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
               <div>
-                <h2 className="text-base font-semibold text-gray-900">Recent Financial Transactions</h2>
-                <p className="text-xs text-gray-600">A ledger of recent financial activity across the platform, including ride payments, driver payouts, and adjustments.</p>
+                <h2 className="text-sm font-semibold text-foreground">Recent Financial Transactions</h2>
+                <p className="text-xs text-muted-foreground">A ledger of recent financial activity across the platform, including ride payments, driver payouts, and adjustments.</p>
                 <Link to="/finances/transactions" className="-mt-1 inline-flex text-xs font-medium text-primary underline">View All Transactions, including unhonoured rides</Link>
               </div>
-              <div className='w-[335px]'>
+              <div className='w-[335px] pt-2'>
                 <SelectorMenu
                   menuRef={ledgerCategoryMenu.menuRef}
                   isOpen={ledgerCategoryMenu.isOpen}
@@ -906,7 +910,7 @@ export default function FinancesPage() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-4 md:flex-row md:items-end">
+            <div className="flex flex-col gap-4 md:flex-row md:items-end pt-2">
               <div className="relative w-full md:flex-1">
                 <InputControl
                   type="text"
@@ -919,11 +923,11 @@ export default function FinancesPage() {
                   className="input rounded-full"
                   style={{ paddingLeft: '2.6rem' }}
                 />
-                <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               </div>
 
               <div className="w-full md:w-72">
-                <label className="mb-1 block text-xs font-medium text-gray-600">Filter by</label>
+                <label className="mb-1 block text-xs text-foreground">Filter by</label>
                 <SelectorMenu
                   menuRef={ledgerFilterMenu.menuRef}
                   isOpen={ledgerFilterMenu.isOpen}
@@ -943,16 +947,16 @@ export default function FinancesPage() {
         </DataCardHeader>
 
         {ledgerQuery.isLoading ? (
-          <div className="p-4 text-xs text-gray-600">Loading ledger entries…</div>
+          <div className="p-4 text-xs text-muted-foreground">Loading ledger entries…</div>
         ) : ledgerQuery.isError ? (
           <div className="p-4">
             <div className="text-xs text-red-600">Failed to load finance ledger.</div>
-            <div className="mt-2 text-xs text-gray-600">{String((ledgerQuery.error as Error)?.message ?? '')}</div>
+            <div className="mt-2 text-xs text-muted-foreground">{String((ledgerQuery.error as Error)?.message ?? '')}</div>
           </div>
         ) : (
           <>
             {filteredLedgerItems.length === 0 ? (
-              <div className="px-5 py-12 text-center text-xs text-gray-500">
+              <div className="px-5 py-12 text-center text-xs text-muted-foreground">
                 No financial activity found for this selection.
               </div>
             ) : (
@@ -970,7 +974,7 @@ export default function FinancesPage() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-gray-900">{item.subject}</p>
+                        <p className="text-xs font-semibold text-foreground">{item.subject}</p>
                         <p className="mt-1 text-xs font-mono text-muted-foreground">{formatDate(item.createdAt)}</p>
                       </div>
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${getStatusClasses(item.status)}`}>
@@ -978,7 +982,7 @@ export default function FinancesPage() {
                       </span>
                     </div>
 
-                    {item.detail ? <p className="mt-3 text-xs text-gray-500">{item.detail}</p> : null}
+                    {item.detail ? <p className="mt-3 text-xs text-muted-foreground">{item.detail}</p> : null}
 
                     <div className="mt-3 grid grid-cols-2 gap-3">
                       <div>
@@ -1066,7 +1070,7 @@ export default function FinancesPage() {
 
             {/* Pagination */}
             <div className="flex flex-col gap-3 px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-xs text-gray-500">
+              <div className="text-xs text-muted-foreground">
                 Showing {ledgerQuery.data?.items.length ? ((ledgerPage - 1) * 12) + 1 : 0}–{Math.min(ledgerPage * 12, ledgerQuery.data?.totalCount ?? 0)} of {ledgerQuery.data?.totalCount ?? 0}
               </div>
               <div className="flex items-center gap-2">
@@ -1078,7 +1082,7 @@ export default function FinancesPage() {
                 >
                   Prev
                 </button>
-                <span className="text-xs text-gray-500">Page {ledgerPage} of {totalLedgerPages}</span>
+                <span className="text-xs text-muted-foreground">Page {ledgerPage} of {totalLedgerPages}</span>
                 <button
                   type="button"
                   className="btn-secondary"
@@ -1113,7 +1117,7 @@ export default function FinancesPage() {
           {/* Header */}
           <div className="flex items-start justify-between gap-4 border-b border-gray-100 pb-4">
             <div>
-              <h2 className="text-base font-semibold text-gray-900">{toTitleCase(driverLedgerTarget.subject)}</h2>
+              <h2 className="text-base font-semibold text-foreground">{toTitleCase(driverLedgerTarget.subject)}</h2>
               <div className="mt-1 flex items-center gap-2">
                 <span className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-full ${getStatusClasses(driverLedgerTarget.status)}`}>
                   {driverLedgerTarget.status}
@@ -1125,7 +1129,7 @@ export default function FinancesPage() {
             </div>
             <button
               type="button"
-              className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+              className="rounded-full p-1.5 text-muted-foreground hover:bg-gray-100 hover:text-muted-foreground transition-colors"
               onClick={() => setDriverLedgerTarget(null)}
               aria-label="Close"
             >
@@ -1136,7 +1140,7 @@ export default function FinancesPage() {
           {/* Body */}
           <div className="flex-1 overflow-y-auto space-y-4 pr-1">
             {driverDetailQuery.isLoading ? (
-              <div className="p-6 text-xs text-gray-500">Loading ledger detail…</div>
+              <div className="p-6 text-xs text-muted-foreground">Loading ledger detail…</div>
             ) : driverDetailQuery.isError ? (
               <div className="p-6 text-xs text-red-600">Failed to load ledger detail.</div>
             ) : driverDetailQuery.data ? (
@@ -1156,12 +1160,12 @@ export default function FinancesPage() {
                   <h3 className="mb-2 text-sm font-semibold">Payout History</h3>
                   <div className="space-y-2">
                     {driverDetailQuery.data.disbursements.length === 0 ? (
-                      <p className="py-3 text-xs text-gray-400">No payouts in this period.</p>
+                      <p className="py-3 text-xs text-muted-foreground">No payouts in this period.</p>
                     ) : driverDetailQuery.data.disbursements.map((payout) => (
                       <div key={payout.id} className="flex items-center justify-between rounded-xl border border-gray-100 p-3">
                         <div>
                           <div className="text-xs font-semibold capitalize">{payout.source.replace(/_/g, ' ')} · {payout.methodType.replace(/_/g, ' ')}</div>
-                          <div className="text-xs text-gray-500">{payout.maskedAccountNumber} · {payout.reference ?? formatDate(payout.createdAtUtc)}</div>
+                          <div className="text-xs text-muted-foreground">{payout.maskedAccountNumber} · {payout.reference ?? formatDate(payout.createdAtUtc)}</div>
                         </div>
                         <div className="text-right">
                           <div className="text-xs font-semibold">{formatMoney(payout.amountMwk, payout.currency)}</div>
@@ -1176,7 +1180,7 @@ export default function FinancesPage() {
                 <div className="pt-0">
                   <h3 className="mb-2 text-sm font-semibold">Ride Transactions</h3>
                   {driverDetailQuery.data.rides.length === 0 ? (
-                    <p className="py-6 text-center text-xs text-gray-400">No rides in this period.</p>
+                    <p className="py-6 text-center text-xs text-muted-foreground">No rides in this period.</p>
                   ) : (
                     <div className="admin-table-surface overflow-x-auto rounded-xl border border-gray-100">
                       <StandardTable className="standard-data-table min-w-full text-xs">
@@ -1198,14 +1202,14 @@ export default function FinancesPage() {
                             const rideBalance = ride.netEntitled - ride.cashCollected;
                             const isCorporateRide = ride.isCorporateRide;
                             const rowClassName = isCorporateRide ? 'border-t border-[#2196F3] bg-[#2196F3]' : 'border-t border-gray-100';
-                            const textClassName = isCorporateRide ? 'text-white' : 'text-gray-700';
-                            const subTextClassName = isCorporateRide ? 'text-white/90' : 'text-gray-500';
-                            const mutedTextClassName = isCorporateRide ? 'text-white/80' : 'text-gray-400';
+                            const textClassName = isCorporateRide ? 'text-white' : 'text-muted-foreground';
+                            const subTextClassName = isCorporateRide ? 'text-white/90' : 'text-muted-foreground';
+                            const mutedTextClassName = isCorporateRide ? 'text-white/80' : 'text-muted-foreground';
                             const balanceClassName = rideBalance > 0
                               ? (isCorporateRide ? 'text-white' : 'text-orange-600')
                               : rideBalance < 0
                                 ? (isCorporateRide ? 'text-white' : 'text-red-600')
-                                : (isCorporateRide ? 'text-white/90' : 'text-gray-400');
+                                : (isCorporateRide ? 'text-white/90' : 'text-muted-foreground');
                             return (
                               <tr key={ride.rideId} className={rowClassName}>
                                 <td className={`px-4 py-2 text-xs ${subTextClassName}`}>
@@ -1213,14 +1217,14 @@ export default function FinancesPage() {
                                     {ride.routeSnapshotUrl ? (
                                       <img src={ride.routeSnapshotUrl} alt="Ride route snapshot" referrerPolicy="no-referrer" className="h-14 w-14 rounded-2xl border border-border object-cover" loading="lazy" />
                                     ) : (
-                                      <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border border-dashed ${isCorporateRide ? 'border-white/40 bg-white/10 text-white/70' : 'border-gray-200 bg-gray-50 text-gray-400'}`}>
+                                      <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border border-dashed ${isCorporateRide ? 'border-white/40 bg-white/10 text-white/70' : 'border-gray-200 bg-gray-50 text-muted-foreground'}`}>
                                         Map
                                       </div>
                                     )}
                                     <div>
                                       <div className={`text-xs font-semibold capitalize ${textClassName}`}>{ride.rideType.replace(/_/g, ' ')}</div>
                                       <div className={`mt-1 text-[11px] ${subTextClassName}`}>{ride.riderName ?? 'Rider unavailable'}</div>
-                                      <div className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${isCorporateRide ? 'bg-white/15 text-white' : 'bg-gray-100 text-gray-600'}`}>
+                                      <div className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${isCorporateRide ? 'bg-white/15 text-white' : 'bg-gray-100 text-muted-foreground'}`}>
                                         {isCorporateRide ? 'Corporate ride' : 'Standard ride'}
                                       </div>
                                     </div>
@@ -1249,12 +1253,12 @@ export default function FinancesPage() {
                         </tbody>
                         <tfoot className="border-t border-border bg-gray-50">
                           <tr>
-                            <td colSpan={3} className="px-4 py-2 text-xs font-semibold text-gray-600">Total</td>
-                            <td className="px-4 py-2 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.grossFareTotal)}</td>
-                            <td className="px-4 py-2 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.actualFareTotal)}</td>
-                            <td className="px-4 py-2 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.netEntitledTotal)}</td>
+                            <td colSpan={3} className="px-4 py-2 text-xs font-semibold text-muted-foreground">Total</td>
+                            <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">{formatMoney(driverDetailQuery.data.grossFareTotal)}</td>
+                            <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">{formatMoney(driverDetailQuery.data.actualFareTotal)}</td>
+                            <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">{formatMoney(driverDetailQuery.data.netEntitledTotal)}</td>
                             <td className="px-4 py-2 text-right text-xs font-semibold text-blue-600">{formatMoney(driverDetailQuery.data.estCorporateEarningsTotal)}</td>
-                            <td className="px-4 py-2 text-right text-xs font-semibold text-gray-900">{formatMoney(driverDetailQuery.data.cashCollectedTotal)}</td>
+                            <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">{formatMoney(driverDetailQuery.data.cashCollectedTotal)}</td>
                             <td className={`px-4 py-2 text-right text-xs font-semibold ${driverDetailQuery.data.netBalance > 0 ? 'text-orange-600' : 'text-red-600'}`}>
                               {driverDetailQuery.data.netBalance > 0 ? '+' : ''}{formatMoney(driverDetailQuery.data.netBalance)}
                             </td>

@@ -363,7 +363,7 @@ export default function CorporatePage() {
   const sortFilterLabel = companySortOptions.find((option) => option.value === sortBy)?.label ?? 'Earnings';
 
   return (
-    <div className="space-y-0">
+    <div className="space-y-4">
       {/* Header */}
       {/* <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"> */}
         <PageHeader
@@ -411,7 +411,7 @@ export default function CorporatePage() {
       {/* Companies list */}
       {companies && companies.length > 0 && filteredCompanies.length === 0 && (
         <div className="admin-panel py-10 text-center">
-          <p className="text-xs text-gray-600">No companies match your current search/filter.</p>
+          <p className="text-xs text-foreground">No companies match your current search/filter.</p>
         </div>
       )}
 
@@ -430,8 +430,8 @@ export default function CorporatePage() {
             <TextInputField containerClassName="w-full md:flex-1" label="Search companies" placeholder="Company, code, email, or phone" value={searchTerm} onChange={setSearchTerm} inputClassName="rounded-full" />
 
             <div className="w-full md:w-56">
-              <div className="mb-1 flex items-center justify-between">
-                <label className="mb-1 block text-xs font-medium text-gray-600">Sort by</label>
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-medium text-foreground">Sort by</label>
                 <button
                   type="button"
                   onClick={() => setSortOrder((current) => (current === 'asc' ? 'desc' : 'asc'))}
@@ -541,7 +541,7 @@ export default function CorporatePage() {
                       </div>
                     </td>
                     <td className="px-4 py-2 whitespace-nowrap">
-                      <span className="font-mono text-xs text-gray-600">{company.companyCode}</span>
+                      <span className="font-mono text-xs text-foreground">{company.companyCode}</span>
                     </td>
                     <td className="px-4 py-2 whitespace-nowrap">
                       <span className="text-gray-900">{company.totalEmployees}</span>
@@ -652,7 +652,7 @@ export default function CorporatePage() {
                 placeholder="Company tax ID"
               />
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex gap-3 pt-5">
                 <button
                   type="button"
                   onClick={closeModal}
@@ -758,7 +758,7 @@ export default function CorporatePage() {
                 })}
               </div>
 
-              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5">
                 <button type="button" className="btn-secondary" disabled={isGrantingAdmins} onClick={closeModal}>
                   {adminDrafts.every((draft) => draft.status === 'granted') ? 'Done' : 'Finish Later'}
                 </button>
@@ -932,12 +932,12 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                         <ContactCell
                           email={user.email}
                           phone={user.phone}
-                          primaryClassName="text-xs text-gray-600"
+                          primaryClassName="text-xs text-foreground"
                           secondaryClassName="text-xs text-gray-500"
                           fallbackText="-"
                         />
                       </td>
-                      <td className="px-4 py-2 text-xs text-gray-600">{user.department || '-'}</td>
+                      <td className="px-4 py-2 text-xs text-foreground">{user.department || '-'}</td>
                       <td className="px-4 py-2">
                         <StatusPill status={user.isLinked ? 'linked' : 'unlinked'}>
                           {user.isLinked ? 'Yes' : 'No'}
@@ -1072,7 +1072,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
           >
             <HiddenFileInput ref={fileInputRef} accept=".xlsx" allowSameFile={false} onFile={(file) => setSelectedFile(file)} />
             <EcorideArrowUpIcon sx={{ fontSize: 48 }} className="mx-auto text-gray-400" />
-            <p className="mt-2 text-xs text-gray-600">
+            <p className="mt-2 text-xs text-foreground">
               {selectedFile ? selectedFile.name : 'Click to select or drag and drop an XLSX file'}
             </p>
           </div>

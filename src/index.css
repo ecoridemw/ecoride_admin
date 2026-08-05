@@ -17,7 +17,7 @@
   --primary: 0 100% 50%;
   --destructive: 0 84% 60%;
   --brand: #ef4444;
-  --brand-transparent: #ef44442f;
+  --brand-transparent: #ef44443a;
   --brand-hover: #dc2626;
   --brand-white: #fffffff6;
   --corporate-brand: #2196f3;
@@ -82,6 +82,10 @@ html.dark {
   --muted-foreground: 215 20.2% 65.1%;
   --border: var(--muted-foreground) / var(--opacity-control); /* 80% opacity */
   --muted-fg-bg-color: var(--muted-foreground) / 0.2;
+  --brand-hover: #f75a5a;
+  --corporate-brand-hover: #5ca9f7;
+  --teal-card-bg-hover: #53bbaf;
+  --green-card-bg-hover: #61cc88;
   --focus-ring: rgba(255, 82, 82, 0.42);
   --status-success-bg: rgba(22, 163, 74, 0.22);
   --status-success-fg: #86efac;
@@ -307,7 +311,7 @@ html.dark :is(.ecoride-data-label, .admin-mobile-stat-label) {
 
 html.dark :is(.card, .card-elevated, .admin-panel, .admin-panel-muted, .admin-table-shell, .admin-icon-button) {
   background-color: var(--admin-dark-surface) !important;
-  border-color: var(--admin-dark-border) !important;
+  border-color: var(--admin-dark-surface) !important;
 }
 
 html.dark :is(div, section, article, aside, header, footer, main, form, label, table, thead, tbody, tr, td, th, ul, li)[class~='bg-white'],
@@ -879,7 +883,7 @@ input[type='datetime-local'] {
   padding: 0.25rem;
   border: 1px solid hsl(var(--border));
   border-radius: var(--admin-radius);
-  background: hsl(var(--muted));
+  background: hsl(var(--muted-fg-bg-color));
 }
 
 .date-range-tab {
@@ -887,9 +891,9 @@ input[type='datetime-local'] {
   flex: 0 0 auto;
   border-radius: calc(var(--admin-radius) - 2px);
   padding: 0 0.75rem;
-  color: hsl(var(--muted-foreground));
+  color: hsl(var(--foreground));
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
 }
 
@@ -905,6 +909,7 @@ input[type='datetime-local'] {
 .date-range-tab-active {
   background: hsl(var(--card));
   color: hsl(var(--foreground));
+  font-weight: 500;
   box-shadow: var(--admin-panel-shadow);
 }
 
@@ -1078,3 +1083,24 @@ html.dark .sticky-actions-cell {
 }
 
 .placeholder-sm::placeholder { font-size: 1rem; }
+
+.date-input {
+  color-scheme: light;
+}
+
+html.dark .date-input {
+  color-scheme: dark;
+}
+
+/* Chrome, Edge and Safari */
+.date-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.7;
+  filter: invert(24%) sepia(91%) saturate(3350%) hue-rotate(350deg)
+    brightness(96%) contrast(94%);
+}
+
+html.dark .date-input::-webkit-calendar-picker-indicator {
+  opacity: 0.9;
+  filter: invert(1);
+}

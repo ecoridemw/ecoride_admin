@@ -64,8 +64,8 @@ export default function CorporateAdminDashboardPage() {
         <MetricCard icon={<GroupOutlinedIcon sx={{ fontSize: 16 }} />} label="Active employees" value={overview.activeEmployees.toLocaleString()} note={`${overview.linkedAccountRate.toFixed(1)}% account linked`} />
       </MetricsGrid>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)]">
-        <DataCard>
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)] border-y border-border -mx-5 px-5 pt-4">
+        <DataCard className=''>
           <div className="flex items-start justify-between gap-4">
             <div><h2 className="text-sm font-semibold text-foreground">Spend and ride activity</h2><p className="mt-0 text-xs text-foreground">Daily corporate activity for the selected period.</p></div>
             <div className="text-right text-xs text-muted-foreground"><p className="font-semibold text-foreground">{overview.totalDistanceKm.toFixed(1)} km</p><p>Total completed distance</p></div>
@@ -97,7 +97,7 @@ export default function CorporateAdminDashboardPage() {
         </DataCard>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)]">
+      <div className="grid gap-10 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)] border-b border-border -mx-5 px-5 pb-2">
         <DataCard>
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -111,10 +111,10 @@ export default function CorporateAdminDashboardPage() {
             <Link 
               to="/company-spending" 
               className="btn-primary">
-                View analysis
+                View detailed analysis
             </Link>
           </div>
-          <div className="mt-3 h-[240px]">
+          <div className="mt-3 h-[200px]">
             <ResponsiveContainer width="100%" height="100%"><BarChart data={overview.departments.slice(0, 6)} layout="vertical" margin={{ top: 6, right: 8, left: 8, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--admin-chart-grid)" horizontal={false} /><XAxis type="number" hide /><YAxis dataKey="department" type="category" width={100} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} /><Tooltip formatter={(value: number) => formatMK(value)} /><Bar dataKey="totalSpend" name="Spend" fill="var(--chart-primary)" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer>
           </div>
         </DataCard>
@@ -127,7 +127,7 @@ export default function CorporateAdminDashboardPage() {
       </div>
 
       <DataCard>
-        <div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold text-foreground">Recent activity</h2><p className="mt-0 text-xs text-foreground">Latest requested corporate rides in the selected period.</p></div><Link to="/company-rides" className="text-xs font-medium text-primary hover:underline">View all rides</Link></div>
+        <div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold text-foreground">Recent activity</h2><p className="mt-0 text-xs text-foreground">Latest requested corporate rides in the selected period.</p></div><Link to="/company-rides" className="btn-primary">View all rides</Link></div>
         {recentRidesQuery.isLoading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading recent activity...</p> : (recentRidesQuery.data?.rides.length ?? 0) === 0 ? <p className="mt-3 rounded-md border border-dashed border-border p-6 text-center text-xs text-muted-foreground">No rides in the selected period.</p> : <TableSurface id="table-corporate-recent-rides"><StandardTable className="w-full min-w-[760px] text-sm"><StandardTableHead><tr><StandardHeadCell>Requested</StandardHeadCell><StandardHeadCell>Employee</StandardHeadCell><StandardHeadCell>Route</StandardHeadCell><StandardHeadCell>Driver</StandardHeadCell><StandardHeadCell>Status</StandardHeadCell><StandardHeadCell className="text-right">Fare</StandardHeadCell></tr></StandardTableHead><tbody className="divide-y divide-border">{recentRidesQuery.data?.rides.map((ride) => <tr key={ride.rideId} className="hover:bg-muted/40"><td className="px-4 py-2 text-xs font-mono">{formatDate(ride.requestedAt)}</td><td className="px-4 py-2"><p className="text-sm font-medium">{ride.riderName}</p><p className="text-xs text-muted-foreground">{ride.riderDepartment ?? 'Unassigned'}</p></td><td className="max-w-[220px] px-4 py-2 text-xs"><p className="truncate">{ride.pickupAddress}</p><p className="truncate text-muted-foreground">to {ride.dropoffAddress}</p></td><td className="px-4 py-2 text-xs">{ride.driverName ?? 'Unassigned'}</td><td className="px-4 py-2"><StatusPill status={ride.status}>{formatStatus(ride.status)}</StatusPill></td><td className="px-4 py-2 text-right text-sm font-medium">{ride.fare == null ? '—' : formatMK(ride.fare)}</td></tr>)}</tbody></StandardTable></TableSurface>}
       </DataCard>
     </div>

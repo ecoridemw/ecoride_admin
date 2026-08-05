@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, type ReactNode, type ElementType } from 'react';
+import { useState, useEffect, useMemo, useRef, type ReactNode, type ElementType } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
 import { useSignalR, type AdminNotification } from '../context/signal-r-context';
@@ -125,6 +125,7 @@ export default function Layout() {
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
+  const sidebarNavRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 1024px)');
@@ -378,6 +379,39 @@ export default function Layout() {
     location.pathname === '/grant-admin' ||
     location.pathname.startsWith('/grant-admin/');
 
+  useEffect(() => {
+    const sidebarNav = sidebarNavRef.current;
+    if (!sidebarNav) return;
+
+    const animationFrame = window.requestAnimationFrame(() => {
+      const activeLink = sidebarNav.querySelector<HTMLElement>('[data-sidebar-active="true"]');
+      if (!activeLink) return;
+
+      const sidebarBounds = sidebarNav.getBoundingClientRect();
+      const activeLinkBounds = activeLink.getBoundingClientRect();
+      const revealMargin = 12;
+      const visibleTop = sidebarBounds.top + revealMargin;
+      const visibleBottom = sidebarBounds.bottom - revealMargin;
+      let nextScrollTop = sidebarNav.scrollTop;
+
+      if (activeLinkBounds.top < visibleTop) {
+        nextScrollTop -= visibleTop - activeLinkBounds.top;
+      } else if (activeLinkBounds.bottom > visibleBottom) {
+        nextScrollTop += activeLinkBounds.bottom - visibleBottom;
+      } else {
+        return;
+      }
+
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      sidebarNav.scrollTo({
+        top: Math.max(0, nextScrollTop),
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
+    });
+
+    return () => window.cancelAnimationFrame(animationFrame);
+  }, [pageTransitionKey, mobileMenuOpen]);
+
   // Navigation items are rendered dynamically using custom lists below.
 
   const handleNotificationSelect = (notification: AdminNotification) => {
@@ -470,7 +504,7 @@ export default function Layout() {
         </div>
 
         {/* Navigation Links */}
-        <nav className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain py-4 space-y-3">
+        <nav ref={sidebarNavRef} className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain py-4 space-y-3">
           {isCorporateAdmin ? (
             <>
               <div className="space-y-0">
@@ -903,7 +937,7 @@ export default function Layout() {
         ) : null}
 
         {/* Page Content */}
-        <main data-tour="page-content" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-4 lg:p-6">
+        <main data-tour="page-content" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain p-4 lg:p-5">
           <div className="min-w-0 max-w-full">
             <div key={pageTransitionKey} className="admin-page-transition">
               <Outlet />
@@ -990,6 +1024,18 @@ function formatNotificationTimestamp(value: string) {
 }
 
 // Helper component for navigation links in the sidebar
+function isSidebarRouteActive(pathname: string, destination: string, end = false): boolean {
+  const destinationPathname = destination.split(/[?#]/, 1)[0] || '/';
+  const normalizedPathname = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  const normalizedDestination = destinationPathname.length > 1
+    ? destinationPathname.replace(/\/+$/, '')
+    : destinationPathname;
+
+  if (end) return normalizedPathname === normalizedDestination;
+  return normalizedPathname === normalizedDestination
+    || normalizedPathname.startsWith(`${normalizedDestination}/`);
+}
+
 function SidebarNavLink({
   to,
   end,
@@ -1007,23 +1053,24 @@ function SidebarNavLink({
   activeOverride?: boolean;
   onClick?: () => void;
 }) {
+  const location = useLocation();
+  const computedIsActive = activeOverride ?? isSidebarRouteActive(location.pathname, to, end);
+
   return (
-    // NavLink will apply "active" class when the route matches, we can use that to style active links
     <NavLink
       to={to}
       end={end}
       onClick={onClick}
-      className={({ isActive }) => {
-        const computedIsActive = activeOverride ?? isActive;
-        return `
-          relative mx-3 flex items-center gap-3 rounded-md border px-4 py-2.5 text-xs transition-all
-          ${collapsed ? 'justify-center px-2' : ''}
-          ${computedIsActive 
-            ? 'bg-teal-100 text-teal-600 font-semibold border-teal-600' 
-            : 'text-foreground hover:bg-muted hover:text-teal-600 border-transparent'
-          }
-        `;
-      }}
+      aria-current={computedIsActive ? 'page' : false}
+      data-sidebar-active={computedIsActive ? 'true' : undefined}
+      className={`
+        relative mx-3 flex items-center gap-3 rounded-md border px-4 py-2.5 text-xs transition-all
+        ${collapsed ? 'justify-center px-2' : ''}
+        ${computedIsActive
+          ? 'bg-teal-600/25 text-teal-600 font-semibold border-teal-600'
+          : 'text-foreground hover:bg-muted hover:text-teal-600 border-transparent'
+        }
+      `}
     >
       {children}
       {badge !== undefined && badge !== 0 ? (
