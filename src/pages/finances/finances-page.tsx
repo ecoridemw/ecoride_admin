@@ -640,7 +640,7 @@ export default function FinancesPage() {
 
       {/* Left side */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2.2fr)_minmax(300px,0.9fr)] pt-5 -mx-5 px-5 border-t border-border">
-        <DataCard className='border-r border-border -mt-4 pt-5 pr-5 -mb-4'>
+        <DataCard className='border-r border-border -mt-5 pt-5 pr-5 -mb-4'>
           <div className="flex flex-col gap-2">
             <h2 className="text-sm font-semibold text-foreground">
               Revenue vs. Disbursements from {formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}
@@ -724,7 +724,7 @@ export default function FinancesPage() {
               <h2 className="text-sm font-semibold text-foreground">Earnings Composition</h2>
             </div>
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col min-w-[300px] gap-2 sm:flex-row sm:items-start sm:justify-between">
               <SelectorMenu
                 menuRef={chartModeMenu.menuRef}
                 isOpen={chartModeMenu.isOpen}
@@ -735,7 +735,7 @@ export default function FinancesPage() {
                   setChartMode(value as FinanceChartMode);
                   chartModeMenu.closeMenu();
                 }}
-                variant="compact"
+                variant="form"
                 showDescriptions
               />
 
