@@ -886,21 +886,21 @@ export default function PendingDriversPage() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <PageHeader
-        title="Pending Driver Approvals"
-        subtitle="Review driver registrations, compliance documents, and corporate driver enrolment requests."
-      />
-
       {/* Scrollable Tabs */}
-      <div className="mb-2 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
         <ScrollableTabNav
-          className="flex-1"
+          className="px-5"
           items={tabs}
           activeValue={activeTab}
           onChange={setActiveTab}
         />
       </div>
+
+      {/* Header */}
+      <PageHeader
+        title="Pending Driver Approvals"
+        subtitle="Review driver registrations, compliance documents, and corporate driver enrolment requests."
+      />
 
       <div className="mb-4 flex w-full flex-col gap-2">
         <div className="flex flex-col gap-2 md:flex-row md:items-end">

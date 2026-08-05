@@ -199,19 +199,19 @@ export default function FleetsPage() {
   const sortFilterLabel = fleetSortOptions.find((option) => option.value === sortBy)?.label ?? 'Earnings';
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"> */}
         <PageHeader
           title="Fleet Management"
           subtitle="Manage vehicle fleets and their drivers."
         />
-      </div>
+      {/* </div> */}
 
       {/* Loading */}
       {isLoading && (
         <div className="flex justify-center py-12">
-          <div className="animate-spin h-8 w-8 border-b-2 border-accent-600"></div>
+          <div className="animate-spin h-8 w-8 border-accent-600"></div>
         </div>
       )}
 
@@ -233,8 +233,8 @@ export default function FleetsPage() {
 
       {/* Fleets grid */}
       {fleets && fleets.length > 0 && filteredFleets.length === 0 && (
-        <div className="admin-panel py-10 text-center">
-          <p className="text-xs text-gray-600">No fleets match your current search/filter.</p>
+        <div className="admin-panel py-12 text-center">
+          <p className="text-xs text-foreground">No fleets match your current search/filter.</p>
         </div>
       )}
 
@@ -245,7 +245,7 @@ export default function FleetsPage() {
       {/* Create Fleet */}
         <button
           onClick={openCreateModal}
-          className="inline-flex py-4 items-center gap-2 btn-blue"
+          className="inline-flex items-center gap-2 btn-blue"
         >
           <EcorideAddIcon sx={{ fontSize: 20 }} />
           Create Fleet
@@ -264,8 +264,8 @@ export default function FleetsPage() {
         </div>
 
         <div className="w-full md:w-56">
-          <div className="mb-1 flex items-center justify-between">
-            <label className="mb-1 block text-xs font-medium text-gray-600">
+          <div className="mb-0 flex items-center justify-between">
+            <label className="mb-0 block text-xs font-medium text-foreground">
               Sort by
             </label>
             <button
@@ -641,7 +641,7 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
                           {vehicle.isActive ? 'Active' : 'Inactive'}
                         </span>
                         {vehicle.driverName && (
-                          <p className="text-xs text-gray-600 mt-1">{vehicle.driverName}</p>
+                          <p className="text-xs text-foreground mt-1">{vehicle.driverName}</p>
                         )}
                       </div>
                     </div>

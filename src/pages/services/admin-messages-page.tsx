@@ -310,7 +310,7 @@ export default function AdminMessagesPage() {
               }
             }}
             disabled={messages.length === 0 || unreadCount === 0 || (apiMessages.length > 0 && markAllReadMutation.isPending)}
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-teal-100 px-3 text-sm font-medium text-teal-800 hover:bg-teal-200 disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-teal-100 px-3 text-xs font-medium text-teal-800 hover:bg-teal-200 disabled:opacity-50"
           >
             <DoneAllOutlinedIcon sx={{ fontSize: 16 }} />
             {apiMessages.length > 0 && markAllReadMutation.isPending ? 'Marking...' : 'Mark All Read'}
@@ -328,31 +328,31 @@ export default function AdminMessagesPage() {
       <DataCard>
         <DataCardHeader>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="inline-flex w-fit items-center rounded-md border border-border bg-muted/40 p-1 text-xs">
+            <div className="inline-flex w-fit items-center rounded-md border border-border bg-muted-fg-bg-color p-1.5 text-xs">
               <button
                 type="button"
                 onClick={() => setFilter('all')}
-                className={`rounded-sm px-2 py-0.5.5 ${filter === 'all' ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
+                className={`rounded-sm px-3 h-5 ${filter === 'all' ? 'bg-background text-foreground' : 'text-foreground'}`}
               >
                 All
               </button>
               <button
                 type="button"
                 onClick={() => setFilter('unread')}
-                className={`rounded-sm px-2 py-0.5.5 ${filter === 'unread' ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
+                className={`rounded-sm px-3 h-5 ${filter === 'unread' ? 'bg-background text-foreground' : 'text-foreground'}`}
               >
                 Unread
               </button>
               <button
                 type="button"
                 onClick={() => setFilter('system')}
-                className={`rounded-sm px-2 py-0.5.5 ${filter === 'system' ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
+                className={`rounded-sm px-3 h-5 ${filter === 'system' ? 'bg-background text-foreground' : 'text-foreground'}`}
               >
                 System
               </button>
             </div>
 
-            <button type="button" className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-background px-3 text-xs text-foreground hover:bg-muted">
+            <button type="button" className="btn-secondary">
               <TuneOutlinedIcon sx={{ fontSize: 16 }} />
               Newest First
             </button>

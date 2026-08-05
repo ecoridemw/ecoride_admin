@@ -32,29 +32,33 @@ export function FinanceHeadlineCard({
   const deltaLabel = `${deltaPercent >= 0 ? '+' : ''}${deltaPercent.toFixed(1)}%`;
 
   return (
-    <div className="bg-card shadow-0 space-y-1">
-      <div className="pt-4 flex items-start justify-between gap-2">
+    <div className="bg-card shadow-0 space-y-0">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="text-xs text-foreground">{label}</div>
-          <div className="mb-0 text-lg font-semibold text-foreground">{value}</div>
+          <div className="mb-0 text-xl font-semibold text-foreground">{value}</div>
         </div>
       </div>
 
-      <p className='text-xs text-muted-foreground mb-1'>{count > 0 ? `${previousValue !== undefined ? ' from ' : ''}${count.toLocaleString()} entries` : ''}</p>
-
-      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${getDeltaClasses(deltaPercent)}`}>
-        {deltaLabel}
-      </span>
-
-      {previousValue !== undefined || count > 0 ? (
-        <div className="mt-1 text-xs text-muted-foreground">
-          {previousValue !== undefined ? (
-            <>
-              {previousLabel}: <strong className="font-semibold text-foreground">{previousValue}</strong>
-            </>
-          ) : null}
+      <div className="space-y-0">
+        <div className="flex items-start justify-start gap-1">
+        <span className="text-xs text-muted-foreground">{previousValue !== undefined ? 'From ' : ''}</span><p className='text-xs underline font-semibold text-foreground mb-1'>{count > 0 ? `${count.toLocaleString()}` : ''}</p><span className="text-xs text-muted-foreground">{count > 0 ? 'entries' : ''}</span>
         </div>
-      ) : null}
+
+        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${getDeltaClasses(deltaPercent)}`}>
+          {deltaLabel}
+        </span>
+
+        {previousValue !== undefined || count > 0 ? (
+          <div className="pt-1 text-xs text-muted-foreground">
+            {previousValue !== undefined ? (
+              <>
+                {previousLabel}: <strong className="font-semibold text-foreground">{previousValue}</strong>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

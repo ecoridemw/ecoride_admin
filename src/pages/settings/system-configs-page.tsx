@@ -192,9 +192,9 @@ function ConfigValueInput({
 }
 
 function pendingBadge(operation: 'create' | 'update' | 'delete') {
-  if (operation === 'create') return 'bg-blue-100 text-blue-800';
-  if (operation === 'delete') return 'bg-red-100 text-red-800';
-  return 'bg-orange-100 text-orange-800';
+  if (operation === 'create') return 'badge-blue';
+  if (operation === 'delete') return 'badge-red';
+  return 'badge-gray';
 }
 
 function formatChangelogLine(entry: ConfigChangelogEntry) {
@@ -605,15 +605,25 @@ export default function SystemConfigsPage() {
   const changelogLoading = changelogTarget?.type === 'config' ? configChangelogLoading : pricingChangelogLoading;
 
   return (
-    <div className="p-0">
-      <div className="mb-4 flex items-start justify-between gap-4">
+    <div className="space-y-4">
+
+      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+        <ScrollableTabNav 
+          className="px-5" 
+          items={tabs} 
+          activeValue={activeTab} 
+          onChange={setActiveTab} 
+        />
+      </div>
+
+      {/* <div className="mb-4 flex items-start justify-between gap-4"> */}
         <PageHeader
           title="System Configurations"
           subtitle="Manage system-wide settings and pricing rules."
         />
-        <div className="flex flex-col items-end gap-3">
-        </div>
-      </div>
+        {/* <div className="flex flex-col items-end gap-3"> */}
+        {/* </div> */}
+      {/* </div> */}
 
       {/* <div className="mb-4 rounded-2xl border border-slate-200 bg-white/80 px-4 py-2 text-xs text-slate-600 shadow-sm">
         AdminHub notifications are always sent after a successful confirmation. Email is optional and defaults to off.
@@ -642,8 +652,6 @@ export default function SystemConfigsPage() {
           {confirmChangesMutation.data.conflicts.join(' | ')}
         </div>
       ) : null}
-
-      <ScrollableTabNav className="mb-4" items={tabs} activeValue={activeTab} onChange={setActiveTab} />
 
       {activeTab === 'maps_limits' && <GoogleMapsLimitsSettings />}
 
@@ -689,7 +697,7 @@ export default function SystemConfigsPage() {
                 />
                 <span>Send confirmation email</span>
               </label> */}
-              <span className="px-2 py-0.5 text-xs font-semibold text-gray-700">Pending Changes: {pendingTotal}</span>
+              <span className="px-2 py-0.5 text-xs font-semibold text-foreground">Pending Changes: {pendingTotal}</span>
               <button
                 type="button"
                 onClick={confirmPendingChanges}
@@ -735,7 +743,7 @@ export default function SystemConfigsPage() {
                           setIsConfigModalOpen(true);
                         }}
                       >
-                        <span className="block text-[11px] font-semibold text-gray-600 dark:text-gray-300">
+                        <span className="block text-xs font-semibold text-muted-foreground dark:text-gray-300">
                           {config.label ?? catalogueEntry?.label ?? config.key}
                         </span>
                         <span className={`mt-1 block text-xs font-semibold ${enabled ? 'text-green-700' : 'text-red-700'}`}>
@@ -764,19 +772,19 @@ export default function SystemConfigsPage() {
                 <div key={config.id} className="admin-mobile-data-card">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-gray-900">{config.label ?? catalogueEntry?.label ?? config.key}</p>
-                      <p className="mt-0.5 truncate text-[11px] text-gray-400">{config.key}</p>
+                      <p className="truncate text-sm font-semibold text-foreground">{config.label ?? catalogueEntry?.label ?? config.key}</p>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{config.key}</p>
                       <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-semibold text-gray-500">{config.value}</p>
                       {!config.isActive && config.effectiveValue ? (
-                        <p className="mt-1 text-[11px] font-medium text-blue-700">Effective fallback: {config.effectiveValue}</p>
+                        <p className="mt-1 text-xs font-medium text-blue-700">Effective fallback: {config.effectiveValue}</p>
                       ) : null}
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${config.isActive ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                      <span className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}>
                         {config.isActive ? 'Database override' : `${config.effectiveSource ?? 'environment'} fallback`}
                       </span>
                       {config.pendingOperation ? (
-                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${pendingBadge(config.pendingOperation)}`}>
+                        <span className={`inline-flex rounded-full px-2 py-0.5 text-xs ${pendingBadge(config.pendingOperation)}`}>
                           Pending {config.pendingOperation}
                         </span>
                       ) : null}
@@ -841,18 +849,18 @@ export default function SystemConfigsPage() {
                           <td className="px-4 py-2 text-xs text-muted-foreground">
                             <div>{config.value}</div>
                             {!config.isActive && config.effectiveValue ? (
-                              <div className="mt-1 whitespace-nowrap text-[11px] font-medium text-blue-700">Effective: {config.effectiveValue}</div>
+                              <div className="mt-1 whitespace-nowrap text-xs font-medium text-blue-700">Effective: {config.effectiveValue}</div>
                             ) : null}
                           </td>
                           <td className="px-4 py-2 whitespace-normal text-xs text-muted-foreground">{config.description}</td>
                           {/* Status pill */}
                           <td className="px-4 py-2 whitespace-nowrap text-xs">
                             <div className="flex items-center gap-2">
-                              <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${config.isActive ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                              <span className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}>
                                 {config.isActive ? 'Database override' : `${config.effectiveSource ?? 'environment'} fallback`}
                               </span>
                               {config.pendingOperation ? (
-                                <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${pendingBadge(config.pendingOperation)}`}>
+                                <span className={`inline-flex rounded-full px-2 py-0.5 text-xs badge-primary ${pendingBadge(config.pendingOperation)}`}>
                                   Pending {config.pendingOperation}
                                 </span>
                               ) : null}
@@ -914,7 +922,7 @@ export default function SystemConfigsPage() {
             </button>
 
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 text-xs font-semibold text-gray-700">Pending Changes: {pendingTotal}</span>
+              <span className="px-2 py-0.5 text-xs font-semibold text-foreground">Pending Changes: {pendingTotal}</span>
               <button
                 type="button"
                 onClick={confirmPendingChanges}
@@ -931,20 +939,20 @@ export default function SystemConfigsPage() {
           ) : !displayPricingRules.length ? (
             <div className="admin-panel p-8 text-center">
               <p className="text-gray-500">No pricing rules configured yet.</p>
-              <p className="mt-1 text-xs text-gray-400">Add a pricing rule to set base fare, per km rate, etc.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Add a pricing rule to set base fare, per km rate, etc.</p>
             </div>
           ) : (
             <div className="space-y-4">
               {displayPricingRules.map((rule) => (
-                <div key={rule.id} className={`admin-panel border-l-4 p-5 ${rule.isActive ? 'border-green-500' : 'border-gray-300'}`}>
+                <div key={rule.id} className={`admin-panel border p-5 ${rule.isActive ? 'border-green-600' : 'border-border'}`}>
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <h3 className="text-sm font-semibold text-gray-900">{RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}</h3>
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs ${rule.isActive ? 'bg-green-100 font-semibold text-green-800' : 'bg-yellow-100 text-yellow-700'}`}>
+                      <h3 className="text-sm font-semibold text-foreground">{RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}</h3>
+                      <span className={`rounded-full px-2 py-0.5 text-xs ${rule.isActive ? 'badge-green' : 'badge-yellow'}`}>
                         {rule.isActive ? 'Active' : 'Inactive'}
                       </span>
                       {rule.pendingOperation ? (
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${pendingBadge(rule.pendingOperation)}`}>
+                        <span className={`rounded-full px-2 py-0.5 text-xs ${pendingBadge(rule.pendingOperation)}`}>
                           Pending {rule.pendingOperation}
                         </span>
                       ) : null}
@@ -984,18 +992,17 @@ export default function SystemConfigsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Base Fare</p><p className="text-sm font-semibold text-foreground">MWK {rule.baseFare.toLocaleString()}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Per Km Rate</p><p className="text-sm font-semibold text-foreground">MWK {rule.perKmRate.toLocaleString()}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Per Minute Rate</p><p className="text-sm font-semibold text-foreground">MWK {rule.perMinuteRate.toLocaleString()}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Minimum Fare</p><p className="text-sm font-semibold text-foreground">MWK {rule.minimumFare.toLocaleString()}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Surge Multiplier</p><p className="text-sm font-semibold text-foreground">{rule.surgeMultiplier}x</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Luxury Markup</p><p className="text-sm font-semibold text-foreground">{rule.luxuryMarkupPercent}%</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Effective From</p><p className="text-xs font-mono font-medium text-foreground">{formatDate(rule.effectiveFrom)}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Effective Until</p><p className="text-xs font-mono font-medium text-foreground">{formatDate(rule.effectiveUntil, { emptyText: 'No end date' })}</p></div>
+                  <div className="grid grid-cols-2 gap-4 md:grid-cols-4 mb-3">
+                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Base Fare</p><p className="text-base font-semibold text-foreground">MWK {rule.baseFare.toLocaleString()}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Per Km Rate</p><p className="text-base font-semibold text-foreground">MWK {rule.perKmRate.toLocaleString()}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Per Minute Rate</p><p className="text-base font-semibold text-foreground">MWK {rule.perMinuteRate.toLocaleString()}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Minimum Fare</p><p className="text-base font-semibold text-foreground">MWK {rule.minimumFare.toLocaleString()}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Surge Multiplier</p><p className="text-base font-semibold text-foreground">{rule.surgeMultiplier}x</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Luxury Markup</p><p className="text-base font-semibold text-foreground">{rule.luxuryMarkupPercent}%</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Effective From</p><p className="text-base font-mono font-medium text-foreground">{formatDate(rule.effectiveFrom)}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Effective Until</p><p className="text-base font-mono font-medium text-foreground">{formatDate(rule.effectiveUntil, { emptyText: 'No end date' })}</p></div>
                   </div>
-
-                  <p className="mt-3 text-xs font-mono text-muted-foreground">Last updated: {formatDate(rule.updatedAt)}</p>
+                  <span className="mt-3 text-xs">Last updated:</span><span className="mt-3 text-xs font-mono text-muted-foreground">  {formatDate(rule.updatedAt)}</span>
                 </div>
               ))}
             </div>
@@ -1005,43 +1012,64 @@ export default function SystemConfigsPage() {
 
       {activeTab === 'mobile_money' && (
         <div className="space-y-3">
-          <div className="p-0">
-            <h2 className="text-base font-semibold text-gray-900">Mobile Money Providers</h2>
-            <p className="mt-0 text-xs text-gray-500">Enable or disable supported mobile money operators used for rider payments and collections.</p>
-          </div>
-
-          <div className="admin-table-shell">
-            <div className="table-head-standard flex items-center justify-between px-4 py-2 border-b">
-              <div className="text-left text-xs font-medium uppercase tracking-wider">Provider Activation</div>
-              {toggleProviderMutation.isPending ? <div className="text-xs text-gray-500">Updating…</div> : null}
+          <div className="-mx-5 flex items-start justify-between gap-4 border-t border-border px-5 pt-5">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Mobile Money Providers</h2>
+              <p className="mt-0 text-xs text-gray-500">Enable or disable supported mobile money operators used for rider payments and collections.</p>
             </div>
-
-            {paymentProvidersLoading ? (
-              <div className="p-4 text-sm text-gray-600">Loading mobile money providers…</div>
-            ) : !paymentProviders.length ? (
-              <div className="p-8 text-center"><p className="text-sm text-gray-500">No mobile money providers found.</p></div>
-            ) : (
-              <div className="divide-y divide-border bg-white dark:bg-slate-950">
-                {paymentProviders.map((provider) => (
-                  <div key={provider.code} className="flex items-center justify-between gap-4 px-4 py-2">
-                    <div className="min-w-0">
-                      <div className="truncate font-semibold text-sm text-gray-900">{provider.name}</div>
-                      <div className="text-xs text-gray-500">code: {provider.code} • prefix: {provider.phonePrefix} • operator: {provider.operatorId}</div>
-                    </div>
-                    <label className="flex items-center gap-3">
-                      <span className={`text-xs font-medium ${provider.isActive ? 'text-green-700' : 'text-gray-500'}`}>{provider.isActive ? 'Active' : 'Inactive'}</span>
-                      <InputControl
-                        type="checkbox"
-                        checked={provider.isActive}
-                        onChange={(event) => toggleProviderMutation.mutate({ code: provider.code, isActive: event.target.checked })}
-                        aria-label={`Toggle ${provider.name} active`}
-                      />
-                    </label>
-                  </div>
-                ))}
-              </div>
-            )}
+            {toggleProviderMutation.isPending ? <span role="status" className="shrink-0 text-xs text-muted-foreground">Updating…</span> : null}
           </div>
+
+          <TableSurface id="table-mobile-money-providers">
+            <StandardTable className="w-full min-w-[720px] text-sm">
+              <StandardTableHead>
+                <tr>
+                  <StandardHeadCell className="w-[140px]">Provider</StandardHeadCell>
+                  <StandardHeadCell className="w-[130px]">Code</StandardHeadCell>
+                  <StandardHeadCell className="w-[130px]">Phone Prefix</StandardHeadCell>
+                  <StandardHeadCell className="w-[280px]">Operator</StandardHeadCell>
+                  <StandardHeadCell className="w-[150px] text-right">Activation</StandardHeadCell>
+                </tr>
+              </StandardTableHead>
+              <tbody className="divide-y divide-border">
+                {paymentProvidersLoading ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-xs text-muted-foreground">
+                      Loading mobile money providers…
+                    </td>
+                  </tr>
+                ) : !paymentProviders.length ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-xs text-muted-foreground">
+                      No mobile money providers found.
+                    </td>
+                  </tr>
+                ) : (
+                  paymentProviders.map((provider) => (
+                    <tr key={provider.code} className="hover:bg-muted/40">
+                      <td className="px-4 py-3 font-bold text-xs text-foreground">{provider.name}</td>
+                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{provider.code}</td>
+                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{provider.phonePrefix || '—'}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{provider.operatorId || '—'}</td>
+                      <td className="px-4 py-3">
+                        <label className="flex items-center justify-end gap-3">
+                          <span className={`badge ${provider.isActive ? 'badge-green' : 'badge-red'}`}>
+                            {provider.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                          <InputControl
+                            type="checkbox"
+                            checked={provider.isActive}
+                            onChange={(event) => toggleProviderMutation.mutate({ code: provider.code, isActive: event.target.checked })}
+                            aria-label={`Toggle ${provider.name} active`}
+                          />
+                        </label>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </StandardTable>
+          </TableSurface>
         </div>
       )}
 
@@ -1052,10 +1080,10 @@ export default function SystemConfigsPage() {
           <div className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white text-left shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <form onSubmit={handleSubmitConfig}>
               <div className="bg-white p-4 sm:p-5">
-                <h3 className="mb-2 text-base font-semibold text-gray-900">{editingConfig ? 'Edit Configuration' : 'Add Configuration'}</h3>
+                <h3 className="mb-2 text-base font-semibold text-foreground">{editingConfig ? 'Edit Configuration' : 'Add Configuration'}</h3>
                 {configFormError ? <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{configFormError}</div> : null}
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-gray-700">Key</label>
+                  <label className="mb-2 block text-xs font-semibold text-foreground">Key</label>
                   {editingConfig ? (
                     <InputControl aria-label="Configuration key" type="text" className="input-corporate" value={configForm.key} required disabled />
                   ) : (
@@ -1087,11 +1115,11 @@ export default function SystemConfigsPage() {
                   )}
                 </div>
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-gray-700">Value</label>
+                  <label className="mb-2 block text-xs font-semibold text-foreground">Value</label>
                   <ConfigValueInput configKey={configForm.key} dataType={configForm.dataType} value={configForm.value} onChange={(value) => setConfigForm({ ...configForm, value })} />
                 </div>
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-gray-700">Description</label>
+                  <label className="mb-2 block text-xs font-semibold text-foreground">Description</label>
                   <InputControl
                     aria-label="Configuration description"
                     type="text"
@@ -1102,7 +1130,7 @@ export default function SystemConfigsPage() {
                   />
                 </div>
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-gray-700">Data Type</label>
+                  <label className="mb-2 block text-xs font-semibold text-foreground">Data Type</label>
                   <InputControl aria-label="Configuration data type" type="text" className="input-corporate" value={configForm.dataType} disabled />
                 </div>
                 <div className="flex items-center">
@@ -1113,7 +1141,7 @@ export default function SystemConfigsPage() {
                     checked={configForm.isActive}
                     onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })}
                   />
-                  <label className="text-xs font-semibold text-gray-700">Active</label>
+                  <label className="text-xs font-semibold text-foreground">Active</label>
                 </div>
               </div>
               <div className="flex gap-3 bg-gray-50 px-4 py-4 sm:flex-row-reverse sm:px-5">
@@ -1131,10 +1159,10 @@ export default function SystemConfigsPage() {
           <div className="relative w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white text-left shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <form onSubmit={handleSubmitPricing}>
               <div className="bg-white p-4 sm:p-5">
-                <h3 className="mb-4 text-base font-semibold text-gray-900">{editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}</h3>
+                <h3 className="mb-4 text-base font-semibold text-foreground">{editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}</h3>
 
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-gray-700">Ride Type</label>
+                  <label className="mb-2 block text-xs font-semibold text-foreground">Ride Type</label>
                   <SelectorMenu
                     menuRef={pricingRideTypeMenu.menuRef}
                     isOpen={pricingRideTypeMenu.isOpen}
@@ -1150,12 +1178,12 @@ export default function SystemConfigsPage() {
                 </div>
 
                 <div className="mb-4 grid grid-cols-2 gap-4">
-                  <div><label className="mb-2 block text-xs font-semibold text-gray-700">Base Fare (MWK)</label><InputControl aria-label="Base fare" type="number" className="input-corporate" value={pricingForm.baseFare} onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-semibold text-gray-700">Per KM Rate (MWK)</label><InputControl aria-label="Per kilometre rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perKmRate} onChange={(e) => setPricingForm({ ...pricingForm, perKmRate: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-semibold text-gray-700">Per Minute Rate (MWK)</label><InputControl aria-label="Per minute rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perMinuteRate} onChange={(e) => setPricingForm({ ...pricingForm, perMinuteRate: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-semibold text-gray-700">Minimum Fare (MWK)</label><InputControl aria-label="Minimum fare" type="number" step="0.01" className="input-corporate" value={pricingForm.minimumFare} onChange={(e) => setPricingForm({ ...pricingForm, minimumFare: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-semibold text-gray-700">Surge Multiplier</label><InputControl aria-label="Surge multiplier" type="number" step="0.01" className="input-corporate" value={pricingForm.surgeMultiplier} onChange={(e) => setPricingForm({ ...pricingForm, surgeMultiplier: parseFloat(e.target.value) || 1 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-semibold text-gray-700">Luxury Markup %</label><InputControl aria-label="Luxury markup percent" type="number" step="0.01" className="input-corporate" value={pricingForm.luxuryMarkupPercent} onChange={(e) => setPricingForm({ ...pricingForm, luxuryMarkupPercent: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-semibold text-foreground">Base Fare (MWK)</label><InputControl aria-label="Base fare" type="number" className="input-corporate" value={pricingForm.baseFare} onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-semibold text-foreground">Per KM Rate (MWK)</label><InputControl aria-label="Per kilometre rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perKmRate} onChange={(e) => setPricingForm({ ...pricingForm, perKmRate: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-semibold text-foreground">Per Minute Rate (MWK)</label><InputControl aria-label="Per minute rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perMinuteRate} onChange={(e) => setPricingForm({ ...pricingForm, perMinuteRate: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-semibold text-foreground">Minimum Fare (MWK)</label><InputControl aria-label="Minimum fare" type="number" step="0.01" className="input-corporate" value={pricingForm.minimumFare} onChange={(e) => setPricingForm({ ...pricingForm, minimumFare: parseFloat(e.target.value) || 0 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-semibold text-foreground">Surge Multiplier</label><InputControl aria-label="Surge multiplier" type="number" step="0.01" className="input-corporate" value={pricingForm.surgeMultiplier} onChange={(e) => setPricingForm({ ...pricingForm, surgeMultiplier: parseFloat(e.target.value) || 1 })} required /></div>
+                  <div><label className="mb-2 block text-xs font-semibold text-foreground">Luxury Markup %</label><InputControl aria-label="Luxury markup percent" type="number" step="0.01" className="input-corporate" value={pricingForm.luxuryMarkupPercent} onChange={(e) => setPricingForm({ ...pricingForm, luxuryMarkupPercent: parseFloat(e.target.value) || 0 })} required /></div>
                 </div>
 
                 <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1164,7 +1192,7 @@ export default function SystemConfigsPage() {
                     value={pricingForm.effectiveFrom || ''}
                     onChange={(value) => setPricingForm({ ...pricingForm, effectiveFrom: value || null })}
                     helperText="Leave blank for immediate effect"
-                    labelClassName="mb-2 text-xs font-semibold text-gray-700"
+                    labelClassName="mb-2 text-xs font-semibold text-foreground"
                     inputClassName="input-corporate"
                   />
                   <DateInputField
@@ -1172,7 +1200,7 @@ export default function SystemConfigsPage() {
                     value={pricingForm.effectiveUntil || ''}
                     onChange={(value) => setPricingForm({ ...pricingForm, effectiveUntil: value || null })}
                     helperText="Leave blank for no end date"
-                    labelClassName="mb-2 text-xs font-semibold text-gray-700"
+                    labelClassName="mb-2 text-xs font-semibold text-foreground"
                     inputClassName="input-corporate"
                   />
                 </div>
@@ -1185,13 +1213,13 @@ export default function SystemConfigsPage() {
                     checked={pricingForm.isActive}
                     onChange={(e) => setPricingForm({ ...pricingForm, isActive: e.target.checked })}
                   />
-                  <label className="text-xs font-semibold text-gray-700">Active</label>
+                  <label className="text-xs font-semibold text-foreground">Active</label>
                 </div>
               </div>
 
               <div className="bg-gray-50 px-4 pb-4 pt-2 sm:flex sm:flex-row-reverse">
                 <button type="submit" className="w-full rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-xs">Stage</button>
-                <button type="button" onClick={() => setIsPricingModalOpen(false)} className="mt-3 w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 sm:ml-3 sm:mt-0 sm:w-auto sm:text-xs">Cancel</button>
+                <button type="button" onClick={() => setIsPricingModalOpen(false)} className="mt-3 w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-gray-50 sm:ml-3 sm:mt-0 sm:w-auto sm:text-xs">Cancel</button>
               </div>
             </form>
           </div>
@@ -1203,12 +1231,12 @@ export default function SystemConfigsPage() {
         <div className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setChangelogTarget(null)}>
           <div className="relative w-full max-w-2xl max-h-[85dvh] overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-border px-5 py-3">
-              <h3 className="text-sm font-semibold text-gray-900">Changelog: {changelogTarget.title}</h3>
-              <button className="text-sm text-gray-600 hover:text-gray-900" onClick={() => setChangelogTarget(null)}>Close</button>
+              <h3 className="text-sm font-semibold text-foreground">Changelog: {changelogTarget.title}</h3>
+              <button className="text-sm text-muted-foreground hover:text-foreground" onClick={() => setChangelogTarget(null)}>Close</button>
             </div>
             <div className="max-h-[70dvh] overflow-y-auto p-5">
               {changelogLoading ? (
-                <p className="text-sm text-gray-600">Loading changelog...</p>
+                <p className="text-sm text-muted-foreground">Loading changelog...</p>
               ) : changelogEntries.length === 0 ? (
                 <p className="text-sm text-gray-500">No changelog entries found.</p>
               ) : (
@@ -1219,8 +1247,8 @@ export default function SystemConfigsPage() {
                         <span>{entry.actorName || entry.actorEmail || 'system'}</span>
                         <span className="font-mono">{formatDate(entry.createdAt)}</span>
                       </div>
-                      <p className="mt-2 text-xs font-semibold text-gray-900">{entry.description || formatChangelogLine(entry)}</p>
-                      <p className="mt-1 text-xs text-gray-600">{formatChangelogLine(entry)}</p>
+                      <p className="mt-2 text-xs font-semibold text-foreground">{entry.description || formatChangelogLine(entry)}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{formatChangelogLine(entry)}</p>
                     </div>
                   ))}
                 </div>
@@ -1236,6 +1264,7 @@ export default function SystemConfigsPage() {
 
 function DriverAppVersionPolicySection() {
   const queryClient = useQueryClient();
+  const testPlatformMenu = useDropdownMenu();
   const { data: policy, isLoading } = useQuery({
     queryKey: ['driverAppVersionPolicy'],
     queryFn: getDriverAppVersionPolicy,
@@ -1244,7 +1273,7 @@ function DriverAppVersionPolicySection() {
   const [form, setForm] = useState<DriverAppVersionPolicy | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [testVersion, setTestVersion] = useState('1.0.22.10');
-  const [testPlatform, setTestPlatform] = useState('android');
+  const [testPlatform, setTestPlatform] = useState<'android' | 'ios'>('android');
 
   useEffect(() => {
     if (policy) {
@@ -1264,14 +1293,23 @@ function DriverAppVersionPolicySection() {
   });
 
   if (isLoading || !form) {
-    return <div className="p-8 text-center text-xs text-muted-foreground">Loading driver app version policy...</div>;
+    return <div className="p-12 text-center text-xs text-muted-foreground">Loading driver app version policy...</div>;
   }
 
-  const currentRef = form.currentVersion || DEFAULT_CURRENT_DRIVER_VERSION;
+  const currentRef = (testPlatform === 'android' ? form.minVersionAndroid : form.minVersionIos)
+    || form.currentVersion
+    || DEFAULT_CURRENT_DRIVER_VERSION;
   const isTestOutdated = isDriverVersionOutdated(testVersion, currentRef);
+  const testPlatformLabel = testPlatform === 'android' ? 'Android' : 'iOS';
+
+  const handleTestPlatformSelect = (value: string) => {
+    if (value !== 'android' && value !== 'ios') return;
+    setTestPlatform(value);
+    testPlatformMenu.closeMenu();
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {saveSuccess && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 font-semibold">
           ✓ Driver App Version Policy updated successfully.
@@ -1279,16 +1317,16 @@ function DriverAppVersionPolicySection() {
       )}
 
       {/* Main Policy Card */}
-      <div className="admin-panel p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 gap-2">
+      <div className="space-y-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-border pt-5 gap-2 -mx-5 px-5">
           <div>
-            <h3 className="text-base font-semibold text-foreground">Driver App Version Control & Enforcement</h3>
+            <h3 className="text-xsm font-semibold text-foreground">Driver App Version Control & Enforcement</h3>
             <p className="text-xs text-muted-foreground">
               Define standard release version reference (<span className="font-mono font-semibold text-primary">{DEFAULT_CURRENT_DRIVER_VERSION}</span>), platform minimum required versions, and SMS download links.
             </p>
           </div>
-          <span className="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800 self-start sm:self-auto">
-            CURRENT_DRIVER_VERSION: v{currentRef}
+          <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium badge-blue self-start sm:self-auto">
+            Current Version: v{currentRef}
           </span>
         </div>
 
@@ -1307,10 +1345,10 @@ function DriverAppVersionPolicySection() {
                 value={form.currentVersion || ''}
                 onChange={(e) => setForm({ ...form, currentVersion: e.target.value })}
                 className="input w-full font-mono font-semibold"
-                placeholder="1.0.25.77"
+                placeholder="1.0.26.78"
                 required
               />
-              <span className="text-[11px] text-muted-foreground mt-0.5 block">Baseline reference (e.g. 1.0.25.77)</span>
+              <span className="text-xs text-muted-foreground mt-1 block">Baseline reference (e.g. 1.0.26.78)</span>
             </div>
 
             <div>
@@ -1322,7 +1360,7 @@ function DriverAppVersionPolicySection() {
                 className="input w-full font-mono"
                 required
               />
-              <span className="text-[11px] text-muted-foreground mt-0.5 block">Android drivers below this are gated</span>
+              <span className="text-xs text-muted-foreground mt-1 block">Android drivers below this are gated</span>
             </div>
 
             <div>
@@ -1334,7 +1372,7 @@ function DriverAppVersionPolicySection() {
                 className="input w-full font-mono"
                 required
               />
-              <span className="text-[11px] text-muted-foreground mt-0.5 block">iOS drivers below this are gated</span>
+              <span className="text-xs text-muted-foreground mt-1 block">iOS drivers below this are gated</span>
             </div>
           </div>
 
@@ -1348,7 +1386,7 @@ function DriverAppVersionPolicySection() {
                 className="input w-full font-mono text-xs"
                 placeholder="https://ecoride.co.za/download/driver/android"
               />
-              <span className="text-[11px] text-muted-foreground mt-0.5 block">Appended to SMS for Android drivers</span>
+              <span className="text-xs text-muted-foreground mt-1 block">Appended to SMS for Android drivers</span> 
             </div>
 
             <div>
@@ -1358,9 +1396,9 @@ function DriverAppVersionPolicySection() {
                 value={form.iosDownloadUrl || ''}
                 onChange={(e) => setForm({ ...form, iosDownloadUrl: e.target.value })}
                 className="input w-full font-mono text-xs"
-                placeholder="https://ecoride.co.za/download/driver/ios"
+                placeholder="https://apps.apple.com/za/app/ecoride-driver/id6765518718"
               />
-              <span className="text-[11px] text-muted-foreground mt-0.5 block">Appended to SMS for iOS drivers</span>
+              <span className="text-xs text-muted-foreground mt-1 block">Appended to SMS for iOS drivers</span>
             </div>
           </div>
 
@@ -1369,7 +1407,7 @@ function DriverAppVersionPolicySection() {
             <TextAreaControl
               value={form.mandatoryUpdateMessage || ''}
               onChange={(e) => setForm({ ...form, mandatoryUpdateMessage: e.target.value })}
-              rows={2}
+              rows={4}
               className="input w-full text-xs"
               placeholder="Please update your Ecoride Driver App to continue accepting rides."
             />
@@ -1391,7 +1429,7 @@ function DriverAppVersionPolicySection() {
             </label>
           </div>
 
-          <div className="flex justify-end pt-2">
+          <div className="flex justify-end pt-0">
             <button
               type="submit"
               disabled={updateMutation.isPending}
@@ -1404,10 +1442,12 @@ function DriverAppVersionPolicySection() {
       </div>
 
       {/* Version Tester Widget */}
-      <div className="admin-panel p-5 space-y-3">
-        <h4 className="text-sm font-semibold text-foreground">Version Compliance Tester</h4>
-        <p className="text-xs text-muted-foreground">Test how any given driver app version string evaluates against the policy.</p>
-        <div className="flex flex-wrap items-center gap-3">
+      {/* <div className="space-y-2">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">Version Compliance Tester</h3>
+          <p className="text-xs text-muted-foreground">Test how any given driver app version string evaluates against the policy.</p>
+        </div>
+        <div className="flex flex-row items-center gap-3">
           <InputControl
             type="text"
             value={testVersion}
@@ -1415,26 +1455,31 @@ function DriverAppVersionPolicySection() {
             placeholder="e.g. 1.0.22.10"
             className="input w-48 font-mono text-xs"
           />
-          <DataSelector
+          <SelectorMenu
+            menuRef={testPlatformMenu.menuRef}
+            isOpen={testPlatformMenu.isOpen}
             ariaLabel="Test platform"
-            value={testPlatform}
-            onChange={setTestPlatform}
-            className="input w-36 text-xs"
+            selectedLabel={testPlatformLabel}
+            selectedValue={testPlatform}
+            onToggle={testPlatformMenu.toggleMenu}
+            onSelect={handleTestPlatformSelect}
+            wrapperClassName="w-36"
+            buttonClassName="text-xs"
             options={[{ value: 'android', label: 'Android' }, { value: 'ios', label: 'iOS' }]}
           />
           <div className="flex items-center gap-2">
             {isTestOutdated ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-800">
-                ⚠ OUTDATED (&lt; v{currentRef}) — Access Restricted
+              <span className="inline-flex items-center gap-2 rounded-full px-2 py-0.5 text-xs font-medium badge-red min-w-[210px]">
+                v{currentRef} — Access Restricted
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
-                ✓ COMPLIANT (v{currentRef}+) — Access Allowed
+              <span className="inline-flex items-center gap-2 rounded-full px-2 py-0.5 text-xs font-medium badge-green min-w-[190px]">
+                v{currentRef}+ — Access Allowed
               </span>
             )}
           </div>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }
@@ -1481,39 +1526,39 @@ function GoogleMapsLimitsSettings() {
       {/* Top Metrics Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="admin-panel p-4 space-y-1">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Google Cloud Project ID</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Google Cloud Project ID</div>
           <div className="text-base font-semibold font-mono text-foreground truncate">{mapsLimits?.projectId || 'Not Configured'}</div>
           <div className="mt-1">
-            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${mapsLimits?.isProjectIdConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800'}`}>
+            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${mapsLimits?.isProjectIdConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800'}`}>
               {mapsLimits?.isProjectIdConfigured ? '✓ GCP Project Linked' : '⚠ Default Project Fallback'}
             </span>
           </div>
         </div>
 
         <div className="admin-panel p-4 space-y-1">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Service Usage Credential</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Service Usage Credential</div>
           <div className="text-sm font-semibold text-foreground truncate">{mapsLimits?.isServiceAccountConfigured ? 'Service Account Active' : 'Pending ENVs'}</div>
           <div className="mt-1">
-            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${mapsLimits?.isServiceAccountConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800'}`}>
+            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${mapsLimits?.isServiceAccountConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800'}`}>
               {mapsLimits?.isServiceAccountConfigured ? '✓ Service Usage Consumer' : '⚠ Requires GOOGLE_APPLICATION_CREDENTIALS'}
             </span>
           </div>
         </div>
 
         <div className="admin-panel p-4 space-y-1">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Maps Platform API Key</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Maps Platform API Key</div>
           <div className="text-sm font-semibold text-foreground truncate">{mapsLimits?.apiKeyStatus || 'Configured'}</div>
           <div className="mt-1">
-            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${mapsLimits?.isApiKeyConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-800'}`}>
+            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${mapsLimits?.isApiKeyConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-800'}`}>
               {mapsLimits?.isApiKeyConfigured ? '✓ API Key Validated' : '❌ GOOGLE_MAPS_API_KEY Missing'}
             </span>
           </div>
         </div>
 
         <div className="admin-panel p-4 space-y-1">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Monitored Maps Quotas</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Monitored Maps Quotas</div>
           <div className="text-xl font-semibold text-foreground">{mapsLimits?.limits?.length || 0} API Ceilings</div>
-          <div className="text-[11px] text-muted-foreground">Geocoding, Directions, Places, Maps</div>
+          <div className="text-xs text-muted-foreground">Geocoding, Directions, Places, Maps</div>
         </div>
       </div>
 
@@ -1538,7 +1583,7 @@ function GoogleMapsLimitsSettings() {
         </div>
 
         <div className="rounded-lg border border-border bg-gray-950 p-4 font-mono text-xs text-emerald-400 overflow-x-auto space-y-1">
-          <div className="text-gray-400 mb-1"># Required Google Cloud Service Usage API Environment Variables</div>
+          <div className="text-muted-foreground mb-1"># Required Google Cloud Service Usage API Environment Variables</div>
           <div>GOOGLE_CLOUD_PROJECT_ID=<span className="text-amber-300">ecoride-malawi-prod</span></div>
           <div>GOOGLE_APPLICATION_CREDENTIALS=<span className="text-amber-300">/etc/ecoride/gcp-service-account.json</span></div>
           <div>GOOGLE_CLOUD_SA_KEY_JSON=<span className="text-amber-300">&#123;&quot;type&quot;:&quot;service_account&quot;,&quot;project_id&quot;:&quot;ecoride-malawi-prod&quot;,...&#125;</span></div>
@@ -1587,11 +1632,11 @@ function GoogleMapsLimitsSettings() {
                     <tr key={`${item.serviceName}-${item.metricName}-${idx}`} className="hover:bg-muted/40">
                       <td className="px-4 py-3 align-top">
                         <div className="font-semibold text-xs text-foreground">{item.serviceTitle}</div>
-                        <div className="font-mono text-[11px] text-muted-foreground">{item.serviceName}</div>
+                        <div className="font-mono text-xs text-muted-foreground">{item.serviceName}</div>
                       </td>
                       <td className="px-4 py-3 align-top">
                         <div className="font-medium text-xs text-foreground">{item.limitDisplayName}</div>
-                        <div className="font-mono text-[11px] text-muted-foreground">{item.metricName}</div>
+                        <div className="font-mono text-xs text-muted-foreground">{item.metricName}</div>
                       </td>
                       <td className="px-4 py-3 align-top">
                         <div className="font-semibold text-xs font-mono text-primary">
@@ -1602,7 +1647,7 @@ function GoogleMapsLimitsSettings() {
                         {item.duration}
                       </td>
                       <td className="px-4 py-3 align-top">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                           {item.status}
                         </span>
                       </td>
@@ -1630,7 +1675,7 @@ function GoogleMapsLimitsSettings() {
                     <span className="text-muted-foreground">Limit Ceiling:</span>
                     <span className="font-semibold font-mono text-primary">{item.maxLimit.toLocaleString()} {item.unit} / {item.duration}</span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground pt-1">{item.policyNotes}</p>
+                  <p className="text-xs text-muted-foreground pt-1">{item.policyNotes}</p>
                 </div>
               ))}
             </div>
@@ -1653,5 +1698,3 @@ function GoogleMapsLimitsSettings() {
     </div>
   );
 }
-
-

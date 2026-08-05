@@ -59,7 +59,7 @@ export default function CorporateAdminFinancePage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Finance & reconciliation"
+        title="Finance & Reconciliation"
         subtitle="Issued invoices, digital logbooks, payment evidence, clearing status, and the company balance in Malawi kwacha."
         right={<CorporatePeriodControls query={period} preset={preset} onPresetChange={setPreset} onQueryChange={setQuery} />}
       />

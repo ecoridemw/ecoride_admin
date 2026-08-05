@@ -1,0 +1,232 @@
+Ecoride Admin v0.9.9.8 Release Notes
+Release Date: August 5, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.8] - 2026-08-05
+
+Diff Baseline
+=============
+
+- Previous documented version and release tag: `0.9.9.7`.
+- The `0.9.9.7` tag resolves to commit object `36a724b65283d1f215d4eddea36f06b2b3bdaa1a`.
+- The working branch is `main` at commit `6ff1fd89dd8a38a31c660ef5b730882501255769`; its tracked runtime tree matches the `0.9.9.7` tag before the current working-tree changes (`git diff HEAD 0.9.9.7 -- . ':(exclude).commits/**'` is empty).
+- Release scope commands: `git diff 0.9.9.7 -- . ':(exclude).commits/**'`, `git diff 0.9.9.7 --numstat -- . ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- . ':(exclude).commits/**'`, and `git status --short`.
+- Effective runtime scope relative to `0.9.9.7`, excluding `.commits/**`: 31 tracked files changed, 955 insertions, and 592 deletions.
+- Runtime file status at documentation time: 31 modified files, no staged runtime changes, and no untracked runtime files.
+- Intended version progression: `0.9.9.7` -> `0.9.9.8`.
+- Release metadata is not yet propagated: `package.json`, root `package-lock.json` metadata, and `README.md` still report `0.9.9.7`. These surfaces must be updated before creating the `0.9.9.8` tag.
+
+Sidebar Route State, Active-Link Persistence & Tour Runtime Stability
+=====================================================================
+
+- Corrected the left navigation losing its visible active state when route content changed by making `SidebarNavLink` derive route activity independently of the `NavLink` render callback.
+- Added `isSidebarRouteActive(pathname: string, destination: string, end = false): boolean` in `src/components/layout.tsx`:
+  - Strips query strings and hashes from the destination.
+  - Normalizes trailing slashes on both the current path and destination.
+  - Applies exact matching for `end` links and exact-or-descendant matching for nested routes.
+  - Preserves explicit `activeOverride` values for composite account and role-aware links.
+- `SidebarNavLink` now reads `useLocation()`, sets `aria-current="page"`, and exposes `data-sidebar-active="true"` on the selected link. Active styling uses `bg-teal-600/25 text-teal-600 font-semibold border-teal-600`.
+- Added `sidebarNavRef = useRef<HTMLElement>(null)` to the scrollable navigation element and a route-aware reveal effect keyed by `pageTransitionKey` and `mobileMenuOpen`.
+- The reveal effect measures the active link against the sidebar viewport with a 12-pixel margin, adjusts `scrollTop` only when the link is outside the visible region, and calls `scrollTo()` with smooth behavior.
+- The sidebar scroll respects `prefers-reduced-motion: reduce` by falling back to immediate `auto` behavior and cancels its queued animation frame during effect cleanup.
+- Removed the route-dependent React `key` from `PageTourRuntime` in `src/tours/page-tour-provider.tsx`. Tour effects now respond to `definition` changes without remounting the complete application layout, preserving sidebar DOM state and scroll position across navigation.
+- Reduced primary page-shell desktop padding from `lg:p-6` to `lg:p-5`; corporate deployment error surfaces were similarly normalized from `p-6`/`p-8` to `p-5`.
+
+Driver Directory Platform, Version & Access Navigation
+======================================================
+
+- Extended the driver directory view model with `DriverDirectoryView = 'active' | 'deactivated' | 'flagged' | 'restricted' | 'unrestricted'`.
+- Moved restricted/unrestricted access filtering from the dense selector row into the primary `ScrollableTabNav` as `Restricted Access` and `Unrestricted Access` tabs.
+- The route-driven `view` parser now maps `?view=restricted` and `?view=unrestricted`; the synchronizing effect sets `query.isRestricted` and clears incompatible activity/approval filters for these views.
+- Replaced the removed access-status selector with `platformFilterOptions` containing `All Platforms`, `Android`, and `Apple (iOS)`.
+- Added `normalizeDriverPlatform(platform?: string): 'android' | 'ios' | 'other'`, recognizing `ios`, `apple`, and `iphone` aliases as iOS and explicit Android strings as Android.
+- Platform selection writes `ListDriversQuery.platform`, resets pagination to page 1, and applies a defensive client-side platform filter to the fetched driver collection.
+- Added `app_version` to `driverSortOptions` and to the default sort-direction map with descending ordering.
+- App-version sorting uses `compareVersions(a.appVersion, b.appVersion)` from `src/utils/version-utils.ts`, ensuring dotted versions such as `v1.0.27.79` sort numerically by version segment instead of lexicographically.
+- The `App Version` `StandardHeadCell` now toggles `query.sortBy = 'app_version'`, switches between ascending/descending order, resets pagination, and displays the current direction marker.
+- Preserved the existing per-row Android/Apple platform icons and version descriptor behavior while making platform and app-version operations addressable from the directory controls.
+- Repositioned driver directory tabs above `PageHeader`, moved `Register Driver` into the header action slot, standardized the metrics block on `MetricsGrid`, and refined the selected-driver bulk action bar for dark mode.
+- Current candidate cleanup remains required in this file: unused `useNavigation`, `AddOutlinedIcon`, and `pendingApprovals` declarations block lint and TypeScript compilation; the added error class `text-redp500` is not a valid design token and should be corrected before release.
+
+Platform-Aware Bulk Driver App Update Messaging
+================================================
+
+- Reworked `SendDriverUpdateSmsDialog` so a mixed Android/iOS bulk selection no longer receives one platform link derived from the first selected driver.
+- Added `SupportedDriverPlatform = 'android' | 'ios'` and `resolveSupportedDriverPlatform(platform?: string): SupportedDriverPlatform | null`:
+  - Recognizes iOS, Apple, and iPhone platform descriptors.
+  - Recognizes Android descriptors.
+  - Returns `null` instead of silently defaulting an unknown bulk recipient to Android.
+- Added the `{DownloadUrl}` message token through `DOWNLOAD_URL_TOKEN`; bulk templates generated by `buildVersionUpdateSmsText(...)` retain this token until the selected drivers are partitioned.
+- Added `insertPlatformDownloadUrl(messageText, platform)` to replace the token case-insensitively with `getAppDownloadUrlForPlatform(platform)`.
+- Bulk submission validates that `{DownloadUrl}` remains present, partitions recipients into typed `android` and `ios` batches, skips unknown-platform driver IDs locally, and rejects a selection containing no recognized platform.
+- Each non-empty platform batch calls the existing `sendDriverAppUpdateSms(payload)` API boundary independently through `Promise.all`:
+  - Android driver IDs receive the Google Play URL.
+  - iOS driver IDs receive the Apple App Store URL.
+  - Single-driver sends preserve the original one-request behavior.
+- Added `combineSmsResponses(responses, requestedCount, locallySkippedDriverIds): SendDriverUpdateSmsResponse` to aggregate sent, skipped, and failed counts and IDs from both server responses plus local platform skips.
+- The dialog now reports `Current Installed: Per driver` for bulk sends, explains per-driver link routing, warns about unknown-platform skips, labels the `{DownloadUrl}` personalization token, and shows every selectable driver's normalized platform.
+- The API contract and route remain unchanged: `POST /admin/drivers/send-update-sms` receives `SendDriverUpdateSmsRequest { driverIds, messageText, targetVersion? }`. A mixed-platform operation can now issue two requests instead of one, which should be considered in backend rate limiting, audit grouping, and partial-failure monitoring.
+- Updated `getDriverAppVersionPolicy()` fallback store URLs in `src/api.ts`:
+  - Android: `https://play.google.com/store/apps/details?id=com.computemore.ecoridedriver`.
+  - iOS: `https://apps.apple.com/za/app/ecoride-driver/id6765518718`.
+
+System Configuration & Driver Version Policy Surfaces
+=====================================================
+
+- Moved the System Configurations `ScrollableTabNav` to the top full-width section boundary so configurations, pricing, corporate billing, mobile money, app version, and Maps limits share the same navigation placement as other administration pages.
+- Replaced the custom mobile-money provider list shell with semantic shared table primitives:
+  - `TableSurface id="table-mobile-money-providers"`.
+  - `StandardTable className="w-full min-w-[720px] text-sm"`.
+  - `StandardTableHead` and sortable `StandardHeadCell` columns for Provider, Code, Phone Prefix, Operator, and Activation.
+  - Table-row loading/empty states with `colSpan={5}`.
+  - Standard active/inactive badges, accessible checkbox labels, and an `aria-live`-compatible `role="status"` update indicator outside the sortable header signature.
+- Retained the `setPaymentProviderActive` mutation boundary and provider identity key (`provider.code`); the refactor changes presentation only and does not change provider API contracts.
+- Increased `mandatoryUpdateMessage` from two to four native textarea rows, providing a larger default editing area while preserving `TextAreaControl` and the existing policy DTO.
+- Updated driver policy fallback examples to `1.0.26.78`, refreshed the iOS URL placeholder, and normalized helper text, badges, section boundaries, and save-action spacing.
+- Prepared a platform-specific version tester state using `testPlatform: 'android' | 'ios'`, `useDropdownMenu()`, platform label mapping, validated selection, and the selected platform's `minVersionAndroid`/`minVersionIos` reference.
+- The Version Compliance Tester JSX is currently commented out while its state and derived variables remain active. This leaves `setTestVersion`, `isTestOutdated`, `testPlatformLabel`, and `handleTestPlatformSelect` unused and is a documented lint/build blocker. The tester must either be restored or its unused state removed before release.
+- Standardized configuration and pricing pending-operation badges on `badge-blue`, `badge-red`, and `badge-gray`; normalized configuration labels, pricing summaries, Maps quota typography, modal labels, and dark/light foreground tokens.
+- Current visual cleanup remains required for the invalid `text-xsm` class and reintroduced `font-bold` provider-name class before declaring design-system completion.
+
+Shared Input, Date Control & Theme Behavior
+===========================================
+
+- Refactored `InputControl` clear-button behavior in `src/components/form-controls.tsx`:
+  - Detects native trailing controls for number/date/time/datetime-local/month/week input types.
+  - Treats numeric zero as a clearable value instead of relying on Boolean coercion.
+  - Applies clear-button padding conditionally and wraps clearable controls in `relative flex min-w-0 w-full items-center`.
+  - Adds `aria-label="Clear field"` and renders the shared MUI close icon at 20 pixels.
+- Removed the duplicate clear-button implementation from `NumberInputField`; it now delegates clearing to `InputControl.onClear`, calls `onChange(undefined)`, and then invokes the optional external callback.
+- Reduced file-input button spacing (`file:mr-2`) and preserved shared input primitives instead of introducing native page-level inputs.
+- Added `.date-input` light/dark `color-scheme` handling and WebKit calendar indicator filters in `src/index.css`, supplying a red brand date icon in light mode and a visible white indicator in dark mode. Native picker popup internals remain browser/OS controlled.
+- Normalized `DateInputField`/`SplitDateTimeField` labels and helper text to `text-foreground`/`text-muted-foreground`; aligned `DataSelector` and `SelectorMenu` labels/options with theme tokens.
+- Added dark-theme hover tokens (`--brand-hover`, `--corporate-brand-hover`, `--teal-card-bg-hover`, `--green-card-bg-hover`) and slightly increased `--brand-transparent` opacity.
+- Refined date range tabs to use `bg-muted-fg-bg-color`, foreground text, regular inactive weight, and medium active weight.
+
+Data Surface, Metrics & Cross-Portal Layout Standardization
+===========================================================
+
+- Updated `MetricsGrid` and `MetricsGridFive` with full-width section boundaries (`border-t border-border pt-4 -mx-5 px-5`) and converted `MetricCard` to a denser flex layout with `text-xl` values and explicit note spacing.
+- Reduced `DataCard` default vertical padding from `py-4` to `pb-4`, allowing pages to own their section boundaries without nested top padding.
+- Refined `FinanceHeadlineCard` to emphasize `text-xl` values, expose entry counts separately, retain delta badges, and tighten previous-period metadata.
+- Finance overview changes include:
+  - Date inputs moved into the header boundary.
+  - Earnings/disbursement chart and composition sections separated by standard borders.
+  - Pie-centre labels changed from generic uppercase `TOTAL`/`RIDES` to `Earnings`/`Rides`.
+  - Ledger filters, loading/empty states, pagination, transaction drawer, ride rows, and totals migrated from hardcoded gray classes to semantic foreground/muted tokens.
+- Driver disbursement operations now place `ScrollableTabNav` above a `PageHeader` with settings, preview, and execute actions; metrics follow the shared five-card surface and legacy `btn-outline` actions were normalized to `btn-secondary` where applicable.
+- The disbursement page's redundant outer heading is hidden so `DriverDisbursementOperations` owns the workspace title; read-only authorization messaging retains the existing super-admin action boundary.
+- Corporate layout normalization includes:
+  - Wider two-column spacing and section boundaries in `CorporateBillingSettings`.
+  - Bordered spend/activity and adjacent summary columns in `CorporateAdminDashboardPage`.
+  - Denser policy, allowed-zone, allowed-day, cost-centre, project, and budget grids in `CorporateAdminControlsPage`.
+  - `TableSurface` adoption for corporate ride history.
+  - Decoration-preview and company-directory contrast/spacing refinements.
+  - No change to company scoping, corporate role checks, billing mutations, or tenant API contracts.
+- Account settings now supplies Back navigation through `PageHeader.right`, separates the details grid with a standard top border, uses semantic label/heading colors, and standardizes privacy/admin-access actions.
+- Pending drivers, Super Admin, and Criticality Centre move their `ScrollableTabNav` controls to top section boundaries; Criticality Centre adopts `MetricsGrid` for open/P1 counts.
+- Fleets, Messages, rides activity, driver detail, corporate directory, and related data surfaces receive button, table, expansion-padding, search/filter, and dark/light foreground normalization.
+
+Code Files Touched
+==================
+
+API & Application Shell
+-----------------------
+
+- `src/api.ts`: Replaced obsolete driver-app fallback download routes with production Google Play and Apple App Store URLs.
+- `src/app.tsx`: Tightened deployment configuration gate padding.
+- `src/components/layout.tsx`: Added explicit route matching, durable active-link attributes, sidebar auto-reveal scrolling, reduced-motion handling, and main-content density changes.
+- `src/tours/page-tour-provider.tsx`: Removed the route-derived `PageTourRuntime` key to prevent layout remounts.
+
+Shared Components & Styling
+---------------------------
+
+- `src/components/corporate-billing-settings.tsx`: Corporate policy/bank layout spacing and section-boundary normalization.
+- `src/components/data-page-primitives.tsx`: Metrics grid boundaries, metric typography, and `DataCard` spacing.
+- `src/components/data-selector.tsx`: Semantic selector label color.
+- `src/components/date-controls.tsx`: Semantic date/time label and helper colors.
+- `src/components/driver-disbursement-operations.tsx`: Workspace header/tab/action restructuring and secondary-button normalization.
+- `src/components/finance-headline-card.tsx`: Dense value, count, delta, and comparison composition.
+- `src/components/form-controls.tsx`: Central clear-button handling, numeric-zero support, number input delegation, accessibility label, and file-control spacing.
+- `src/components/selector-menu.tsx`: Theme-token option labels and descriptions.
+- `src/components/send-driver-update-sms-dialog.tsx`: Per-platform recipient partitioning, URL token substitution, response aggregation, skip handling, and platform-aware bulk messaging UI.
+- `src/index.css`: Brand/dark hover tokens, table-surface dark borders, date tab styling, and date-indicator color-scheme rules.
+
+Corporate Portal Pages
+----------------------
+
+- `src/pages/corporate/corporate-admin-controls-page.tsx`: Policy/cost-control boundaries, responsive grids, allowed-zone guidance, and control spacing.
+- `src/pages/corporate/corporate-admin-dashboard-page.tsx`: Added bordered chart/summary section boundaries and a right-side divider for the spend activity card.
+- `src/pages/corporate/corporate-admin-rides-page.tsx`: Corporate ride history `TableSurface` and expanded-detail padding.
+- `src/pages/corporate/corporate-company-detail-page.tsx`: Decoration section boundary and preview-header simplification.
+- `src/pages/corporate/corporate-page.tsx`: Directory spacing, semantic contrast, modal action spacing, and upload guidance.
+
+Finance & Ride Operations
+-------------------------
+
+- `src/pages/finances/disbursements-page.tsx`: Removed duplicate page heading and restyled read-only authorization notice.
+- `src/pages/finances/finances-page.tsx`: Header/date composition, chart/ledger section boundaries, semantic theme colors, and finance detail surface normalization.
+- `src/pages/rides/rides-activity-page.tsx`: Flattened expanded ride detail borders/padding.
+
+Service Pages
+-------------
+
+- `src/pages/services/admin-messages-page.tsx`: Compact Mark All Read control, segmented filters, and standardized secondary action.
+- `src/pages/services/criticality-centre-page.tsx`: Top-level tabs and shared metrics grid.
+- `src/pages/services/fleets-page.tsx`: Page density, empty/loading states, create action, sort labels, and modal text contrast.
+
+Settings & User Centre
+----------------------
+
+- `src/pages/settings/account-settings-page.tsx`: Header action integration, section borders, semantic form labels, profile spacing, privacy toggle, and admin grant presentation.
+- `src/pages/settings/system-configs-page.tsx`: Top tabs, provider table primitives, pricing/config badge and typography normalization, app-policy form changes, and pending platform tester work.
+- `src/pages/user-centre/driver-detail-page.tsx`: Secondary action button standardization and corporate-enrolment helper spacing.
+- `src/pages/user-centre/drivers-page.tsx`: Platform selector, semantic version sorting, access navigation tabs, metrics/header restructuring, and bulk-selection action styling.
+- `src/pages/user-centre/pending-drivers-page.tsx`: Top tab-navigation placement.
+- `src/pages/user-centre/super-admin-page.tsx`: Top tabs, header spacing, and Grant Admin action integration into the filter toolbar.
+
+Compatibility and Deployment Notes
+==================================
+
+- No database migration, schema update, new environment variable, dependency addition, route registration, or role/authorization change is included in this candidate.
+- Existing API DTOs remain compatible. `SendDriverUpdateSmsRequest` and `SendDriverUpdateSmsResponse` are reused without shape changes.
+- Mixed-platform bulk SMS now generates up to two calls to `POST /admin/drivers/send-update-sms`; backend audit correlation and rate limits must tolerate the split request pattern.
+- Unknown driver platforms are deliberately skipped during bulk app-update sends rather than receiving a guessed Android URL. Admin feedback includes those skips in the aggregate response.
+- Driver platform filtering is defensively applied client-side to the returned page. If complete cross-page platform filtering is required, the backend must honor the existing `platform` query parameter consistently before pagination.
+- Production fallback download URLs now target the public app stores. Environment/database system configuration values still take precedence when present.
+- WebKit date-indicator coloring is progressive enhancement; Firefox and native picker popup surfaces remain governed by browser/operating-system rendering.
+- The repository dependency graph is unchanged. `npm install` reports 551 audited packages and 5 known vulnerabilities (2 moderate, 3 high); no forced audit fix or dependency upgrade was performed.
+- `package.json`, `package-lock.json`, README badge/link, authentication footer versions, and tour storage version constants still require the standard `0.9.9.8` propagation before tagging/deployment.
+
+Known Candidate Blockers
+========================
+
+- `npm run lint` and `npm run build` fail on seven unused declarations:
+  - `src/pages/settings/system-configs-page.tsx:1275`: `setTestVersion`.
+  - `src/pages/settings/system-configs-page.tsx:1302`: `isTestOutdated`.
+  - `src/pages/settings/system-configs-page.tsx:1303`: `testPlatformLabel`.
+  - `src/pages/settings/system-configs-page.tsx:1305`: `handleTestPlatformSelect`.
+  - `src/pages/user-centre/drivers-page.tsx:4`: `useNavigation`.
+  - `src/pages/user-centre/drivers-page.tsx:5`: `AddOutlinedIcon`.
+  - `src/pages/user-centre/drivers-page.tsx:355`: `pendingApprovals`.
+- `git diff --check 0.9.9.7 -- . ':(exclude).commits/**'` fails on trailing whitespace in:
+  - `src/components/driver-disbursement-operations.tsx:478-482`.
+  - `src/pages/services/criticality-centre-page.tsx:207-211`.
+  - `src/pages/settings/system-configs-page.tsx:611-615` and `:1389`.
+  - `src/pages/user-centre/super-admin-page.tsx:265-266`.
+- Visual/token follow-up is required for `text-redp500`, `text-xsm`, and the provider-table `font-bold` class before design-system compliance can be claimed beyond the automated primitive audit.
+- There is no configured `test` or standalone `typecheck` script; production TypeScript validation is performed by the `tsc` stage of `npm run build`.
+
+Validation Performed
+====================
+
+- Executed `npm install`: completed successfully; dependency tree is up to date, with 551 packages audited and 5 reported vulnerabilities (2 moderate, 3 high).
+- Executed `npm run qa:page-primitives`: passed for 36 TSX pages and 40 shared components.
+- Executed `npm run qa:page-tours`: passed; 30 canonical page keys cover 36 authenticated route entries.
+- Executed `npm run lint`: failed with 7 errors and 0 warnings; exact symbols are listed under Known Candidate Blockers.
+- Executed `npm run build`: failed during `tsc` on the same 7 unused declarations; Vite bundling did not run.
+- Executed `git diff --check 0.9.9.7 -- . ':(exclude).commits/**'`: failed on the documented trailing-whitespace lines.
+- No automated unit/component test command was run because this repository does not define a `test` script.

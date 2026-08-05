@@ -487,14 +487,14 @@ export default function DriverDetailPage() {
           ) : null}
           <button
             type="button"
-            className="btn-outline"
+            className="btn-secondary"
             onClick={() => { setActivityPage(1); setShowActivityModal(true); }}
           >
             View Activity
           </button>
           <button
             type="button"
-            className="btn-outline"
+            className="btn-secondary"
             disabled={!id || isDownloadingReport}
             onClick={async () => {
               if (!id) return;
@@ -1052,7 +1052,7 @@ export default function DriverDetailPage() {
           <div className="pt-3 flex gap-3">
             <button
               type="button"
-              className="btn-outline w-auto text-xs"
+              className="btn-secondary w-auto text-xs"
               onClick={() => setShowSmsDialog(true)}
             >
               Send App Update Enforcement SMS
@@ -1090,7 +1090,7 @@ export default function DriverDetailPage() {
                 <span className={`badge whitespace-nowrap ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}>
                   {driver.isCorporateDriver ? 'Corporate Enabled' : 'Standard Driver'}
                 </span>
-                <span className="mt-1 block max-w-xl text-xs leading-relaxed text-muted-foreground">
+                <span className="mt-2 block max-w-xl text-xs leading-relaxed text-muted-foreground">
                   *Enrolled drivers can receive eligible corporate requests. Company-specific priority assignments are managed separately.
                 </span>
               </dd>

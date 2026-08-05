@@ -14,7 +14,7 @@ import {
 } from '../../api';
 import {
   MetricCard,
-  // MetricsGrid,
+  MetricsGrid,
   DataSelector,
   PageHeader,
   ScrollableTabNav,
@@ -203,6 +203,15 @@ export default function CriticalityCentrePage() {
 
   return (
     <div className="space-y-4">
+      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+        <ScrollableTabNav 
+          className="px-5" 
+          items={tabs} 
+          activeValue={status} 
+          onChange={setStatus} 
+        />
+      </div>
+
       <PageHeader
         title="Criticality Centre"
         subtitle="Triage, remedy, communicate, verify, and close high-impact operational cases."
@@ -217,9 +226,7 @@ export default function CriticalityCentrePage() {
         }
       />
 
-      <ScrollableTabNav className="mb-1" items={tabs} activeValue={status} onChange={setStatus} />
-
-      <div className="grid gap-3 sm:grid-cols-2 max-w-xl">
+      <MetricsGrid>
         <MetricCard
           label="Open cases" 
           value={counts.open}
@@ -230,7 +237,7 @@ export default function CriticalityCentrePage() {
           value={counts.p1}
           note="Most risky cases for customer loss"
         />
-      </div>
+      </MetricsGrid>
 
       {/* Search and Filter Controls */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

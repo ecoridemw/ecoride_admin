@@ -41,8 +41,8 @@ export default function CorporateAdminDepartmentSpendingPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Department spending"
-        subtitle="Compare cost, utilisation, and period-over-period spend by department."
+        title="Department Spending"
+        subtitle="Compare cost, utilisation, and period-over-period spending by department."
         right={
           <div className="flex flex-wrap items-center gap-2">
             <CorporateHelpButton onClick={() => setHelpTopic('cost_centres')} label="Department Help" />
@@ -69,7 +69,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
       <DataCard>
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="text-sm font-semibold">Spend comparison</h2>
+            <h2 className="text-sm font-semibold">Spending comparison</h2>
             <p className="mt-0 text-xs text-foreground">Top departments by completed-ride spend.</p>
           </div>
           <Link to="/company-employees" className="btn-primary">

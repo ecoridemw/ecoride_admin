@@ -235,39 +235,40 @@ export default function SuperAdminPage() {
   }
 
   return (
-    <div>
+    <div className='space-y-4'>
+      <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+        <ScrollableTabNav
+          className="px-5"
+          items={tabs}
+          activeValue={activeCategory}
+          onChange={(val) => {
+            setActiveCategory(val);
+            setQuery((prev) => ({ ...prev, adminRole: undefined }));
+          }}
+        />
+      </div>
+
       {/* Header div */}
-      <div className="mb-4">
+      {/* <div className="mb-4"> */}
         <PageHeader
           title="Super Admin"
           subtitle="Review admin accounts, inspect details, and manage delegated approval privileges."
         />
-      </div>
-
-      {/* BTN */}
-      <button 
-        onClick={() => navigate("/grant-admin")} 
-        className="btn-green flex items-center gap-2 mb-4"
-      >
-        <EcorideAddIcon sx={{ fontSize: 20 }} />
-        Grant Admin Access
-      </button>
-
-      <ScrollableTabNav
-        className="mb-4"
-        items={tabs}
-        activeValue={activeCategory}
-        onChange={(val) => {
-          setActiveCategory(val);
-          setQuery((prev) => ({ ...prev, adminRole: undefined }));
-        }}
-      />
+      {/* </div> */}
 
       <DataCard>
       <DataCardHeader>
       {/* Search & Filter */}
       <div className="w-full flex">
         <div className="flex flex-col md:flex-row gap-2 w-full">
+          {/* BTN */}
+          <button 
+            onClick={() => navigate("/grant-admin")} 
+            className="btn-green flex items-center gap-2"
+          >
+            <EcorideAddIcon sx={{ fontSize: 20 }} />
+            Grant Admin Access
+          </button>
           <form onSubmit={handleSearch} className="w-full md:w-3/4 lg:w-3/4">
             <div className="relative w-full">
               <InputControl

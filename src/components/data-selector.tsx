@@ -34,7 +34,7 @@ export function DataSelector({
 
   return (
     <div className={`data-selector block min-w-0 ${className ?? ''}`}>
-      {label ? <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span> : null}
+      {label ? <span className="mb-1 block text-xs text-foreground">{label}</span> : null}
       <SelectorMenu
         menuRef={dropdown.menuRef}
         isOpen={dropdown.isOpen}

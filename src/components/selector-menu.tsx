@@ -158,9 +158,9 @@ export function SelectorMenu({
                 />
               ) : null}
               <div className="flex flex-col min-w-0 flex-1 text-left">
-                <span className="text-xs font-semibold text-gray-900 dark:text-white truncate">{option.label}</span>
+                <span className="text-xs font-semibold text-foreground truncate">{option.label}</span>
                 {showDescriptions && option.description ? (
-                  <span className="text-xs text-gray-500 dark:text-white/60 truncate">{option.description}</span>
+                  <span className="text-xs text-muted-foreground truncate">{option.description}</span>
                 ) : null}
               </div>
             </button>

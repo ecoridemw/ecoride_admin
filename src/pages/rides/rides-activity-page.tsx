@@ -149,7 +149,7 @@ function DetailSection({ title, children }: { title: string; children: ReactNode
 
 function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
   return (
-    <div className="space-y-5 rounded-md border border-border bg-background/80 p-4">
+    <div className="space-y-5 bg-background/80 p-4">
       <DetailSection title="Identity">
         <DetailItem label="Ride ID" value={ride.id} mono />
         <DetailItem label="Rider ID" value={ride.riderId} mono />
@@ -493,7 +493,7 @@ export default function RidesActivityPage() {
                       </tr>
                       {isExpanded ? (
                         <tr key={`${ride.id}-detail`} className="bg-muted/30">
-                          <td className="px-4 py-2 text-xs text-muted-foreground" colSpan={9}>
+                          <td className="p-0 text-xs text-muted-foreground" colSpan={9}>
                             <RideDetailsPanel ride={ride} />
                           </td>
                         </tr>

@@ -15,7 +15,11 @@ export const InputControl = forwardRef<HTMLInputElement, InputHTMLAttributes<HTM
   function InputControl({ className, type = 'text', onClear, ...inputProps }, ref) {
     const isChoice = type === 'checkbox' || type === 'radio';
     const isFile = type === 'file';
-    const showClear = Boolean(onClear) && Boolean(inputProps.value) && !inputProps.disabled && !inputProps.readOnly;
+    const hasNativeTrailingControl = ['number', 'date', 'time', 'datetime-local', 'month', 'week'].includes(type);
+    const hasClearableValue = type === 'number'
+      ? inputProps.value !== undefined && inputProps.value !== ''
+      : Boolean(inputProps.value);
+    const showClear = Boolean(onClear) && hasClearableValue && !inputProps.disabled && !inputProps.readOnly;
 
     const inputElement = (
       <input
@@ -25,8 +29,8 @@ export const InputControl = forwardRef<HTMLInputElement, InputHTMLAttributes<HTM
         className={joinClasses(
           isChoice && 'h-4 w-4 rounded border-border text-primary focus:ring-primary/30',
           !isChoice && !isFile && 'input',
-          isFile && 'text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-xs file:font-medium file:text-foreground',
-          showClear && 'pr-8',
+          isFile && 'text-xs text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-xs file:font-medium file:text-foreground',
+          showClear && (hasNativeTrailingControl ? '!pr-8' : '!pr-4'),
           className,
         )}
       />
@@ -35,7 +39,7 @@ export const InputControl = forwardRef<HTMLInputElement, InputHTMLAttributes<HTM
     if (!showClear) return inputElement;
 
     return (
-      <div className="relative flex items-center w-full">
+      <div className="relative flex min-w-0 w-full items-center">
         {inputElement}
         <button
           type="button"
@@ -44,11 +48,15 @@ export const InputControl = forwardRef<HTMLInputElement, InputHTMLAttributes<HTM
             event.stopPropagation();
             onClear?.();
           }}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          className={joinClasses(
+            'absolute top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors',
+            hasNativeTrailingControl ? 'right-2' : 'right-2',
+          )}
+          aria-label="Clear field"
           title="Clear field"
           tabIndex={-1}
         >
-          <EcorideCloseIcon className="h-3.5 w-3.5" />
+          <EcorideCloseIcon sx={{ fontSize: 20 }} />
         </button>
       </div>
     );
@@ -181,33 +189,19 @@ export function NumberInputField({
           </button>
         ) : null}
       </div>
-      <div className="relative flex items-center w-full">
-        <InputControl
-          {...inputProps}
-          disabled={effectiveDisabled}
-          type="number"
-          min={min}
-          value={value ?? ''}
-          onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))}
-          className={joinClasses('input-corporate w-full', showClear && 'pr-8', inputClassName)}
-        />
-        {showClear ? (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              onChange(undefined);
-              onClear?.();
-            }}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-            title="Clear value"
-            tabIndex={-1}
-          >
-            <EcorideCloseIcon className="h-3.5 w-3.5" />
-          </button>
-        ) : null}
-      </div>
+      <InputControl
+        {...inputProps}
+        disabled={effectiveDisabled}
+        type="number"
+        min={min}
+        value={value ?? ''}
+        onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))}
+        onClear={showClear ? () => {
+          onChange(undefined);
+          onClear?.();
+        } : undefined}
+        className={joinClasses('input-corporate w-full', inputClassName)}
+      />
     </label>
   );
 }

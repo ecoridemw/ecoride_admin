@@ -35,7 +35,7 @@ export default function CorporateAdminDriversPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Our drivers"
+        title="Our Drivers"
         subtitle={`Drivers assigned by Ecoride to ${dashboard.data?.companyName ?? 'your company'}. Eligible company drivers are offered corporate requests before the wider enrolled corporate pool.`}
       />
       <MetricsGrid>

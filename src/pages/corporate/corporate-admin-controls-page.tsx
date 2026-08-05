@@ -200,20 +200,22 @@ export default function CorporateAdminControlsPage() {
     setPolicy((current) => ({ ...current, [key]: !current[key] }));
 
   return (
-    <div className="space-y-0">
-      <PageHeader
-        title="Policies & cost controls"
-        subtitle="Set company travel rules, cost centre coding, budget limits, and approval decision rules."
-        right={
-          <div className="flex flex-wrap items-center gap-2">
-            {/* <CorporateHelpButton onClick={() => setHelpTopic("budget_controls")} label="Department Help" /> */}
-            <CorporatePeriodControls query={reportingPeriod} preset={preset} onPresetChange={setPreset} onQueryChange={setReportingPeriod} />
-          </div>
-        }
-      />
+    <div className="space-y-4">
+      <div className="border-b border-border -mx-5 pb-2 px-5">
+        <PageHeader
+          title="Policies & Cost controls"
+          subtitle="Set company travel rules, cost centre coding, budget limits, and approval decision rules."
+          right={
+            <div className="flex flex-wrap items-center gap-2">
+              {/* <CorporateHelpButton onClick={() => setHelpTopic("budget_controls")} label="Department Help" /> */}
+              <CorporatePeriodControls query={reportingPeriod} preset={preset} onPresetChange={setPreset} onQueryChange={setReportingPeriod} />
+            </div>
+          }
+        />
+      </div>
 
       {/* Travel Policy Section */}
-      <DataCard id="table-corporate-travel-policy">
+      <DataCard id="table-corporate-travel-policy" className="-mb-4">
       {/* <div className="border border-border p-4 rounded-lg"> */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -229,7 +231,7 @@ export default function CorporateAdminControlsPage() {
           </StatusPill>
         </div>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
+        <div className="mt-4 grid gap-4 grid-cols-2 md:grid-cols-3">
           <NumberInputField
             label="Maximum fare (MWK)"
             value={policy.maximumFare}
@@ -275,28 +277,38 @@ export default function CorporateAdminControlsPage() {
         </div>
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <TextInputField
-            label="Allowed pickup zones (comma separated)"
-            value={policy.pickupZones.join(", ")}
-            onChange={(value) =>
-              setPolicy({ ...policy, pickupZones: splitList(value) })
-            }
-          />
-          <TextInputField
-            label="Allowed destination zones (comma separated)"
-            value={policy.destinationZones.join(", ")}
-            onChange={(value) =>
-              setPolicy({ ...policy, destinationZones: splitList(value) })
-            }
-          />
+          <div className="flex flex-col">
+            <TextInputField
+              label="Allowed pickup zones (please use comma separated values)"
+              value={policy.pickupZones.join(", ")}
+              onChange={(value) =>
+                setPolicy({ ...policy, pickupZones: splitList(value) })
+              }
+            />
+            <p className="mt-1 text-xs text-teal-600">
+              *eg. Blantyre CBD, Ekhaya.
+            </p>
+          </div>
+          <div className="flex flex-col">
+            <TextInputField
+              label="Allowed destination zones (please use comma separated values)"
+              value={policy.destinationZones.join(", ")}
+              onChange={(value) =>
+                setPolicy({ ...policy, destinationZones: splitList(value) })
+              }
+            />
+            <p className="mt-1 text-xs text-teal-600">
+              *eg. Blantyre CBD, Ekhaya.
+            </p>
+          </div>
         </div>
 
         <fieldset className="mt-4">
           <legend className="text-xs text-foreground">Allowed pickup days</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-1 flex flex-wrap gap-2">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
               (label, day) => (
-                <CheckboxField key={label} className="rounded-lg border border-border p-2 text-xs" label={label} checked={policy.allowedDays.includes(day)} onChange={() => setPolicy({ ...policy, allowedDays: policy.allowedDays.includes(day) ? policy.allowedDays.filter((item) => item !== day) : [...policy.allowedDays, day].sort() })} />
+                <CheckboxField key={label} className="rounded-lg border border-border p-3 text-xs" label={label} checked={policy.allowedDays.includes(day)} onChange={() => setPolicy({ ...policy, allowedDays: policy.allowedDays.includes(day) ? policy.allowedDays.filter((item) => item !== day) : [...policy.allowedDays, day].sort() })} />
               ),
             )}
           </div>
@@ -325,7 +337,7 @@ export default function CorporateAdminControlsPage() {
 
         <fieldset className="mt-4">
           <legend className="text-xs text-foreground">Other policy rules</legend>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-1 grid gap-2 grid-cols-2 lg:grid-cols-8">
             {(
               [
                 ["allowAirport", "Airport rides"],
@@ -338,7 +350,7 @@ export default function CorporateAdminControlsPage() {
                 ["isActive", "Policy active"],
               ] as const
             ).map(([key, label]) => (
-              <CheckboxField key={key} className="rounded-xl border border-border p-2 text-xs hover:bg-muted/40" label={label} checked={Boolean(policy[key])} onChange={() => toggle(key)} />
+              <CheckboxField key={key} className="rounded-xl border border-border p-3 text-xs" label={label} checked={Boolean(policy[key])} onChange={() => toggle(key)} />
             ))}
           </div>
         </fieldset>
@@ -364,7 +376,7 @@ export default function CorporateAdminControlsPage() {
       </DataCard>
 
       {/* Cost Centres & Projects and Budget Controls Grid */}
-      <section className="grid gap-4 xl:grid-cols-2">
+      <section className="grid lg:gap-10 lg:grid-cols-2 border-y border-border -mx-5 pt-5 px-5">
         {/* Cost Centres & Projects Card */}
         <DataCard id="table-corporate-cost-centres">
           <div>
@@ -373,7 +385,7 @@ export default function CorporateAdminControlsPage() {
               {/* <CorporateHelpButton onClick={() => setHelpTopic("cost_centres")} /> */}
             </div>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="mt-2 grid gap-4 grid-cols-2">
               <TextInputField
                 label="Code"
                 value={centre.code}
@@ -454,14 +466,14 @@ export default function CorporateAdminControlsPage() {
         </DataCard>
 
         {/* Budget Controls Card */}
-        <DataCard id="table-corporate-budgets">
+        <DataCard id="table-corporate-budgets" className="-mt-8 lg:mt-0">
           <div>
             <div className="flex items-center justify-between gap-4">
               <h2 className="font-semibold">Budget controls</h2>
               {/* <CorporateHelpButton onClick={() => setHelpTopic("budget_controls")} /> */}
             </div>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="mt-2 grid gap-4 grid-cols-2">
               {/* Upgraded Scope SelectorMenu Primitive */}
               <div className="grid gap-1">
                 <span className="text-xs text-foreground">Scope</span>

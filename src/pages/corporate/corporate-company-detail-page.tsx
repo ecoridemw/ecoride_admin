@@ -236,7 +236,7 @@ export default function CorporateCompanyDetailPage() {
       {imageError ? <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{imageError}</p> : null}
 
       {/* Corporate Hub Decoration Artwork Card */}
-      <DataCard>
+      <DataCard className='mt-4 border-t px-5 -mx-5 border-border pt-5'>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold">Rider App Corporate Hub Decoration Artwork</h2>
@@ -273,14 +273,14 @@ export default function CorporateCompanyDetailPage() {
 
         {/* Live Rider App Hub Preview */}
         <div className="mt-0 overflow-hidden rounded-xl border-none border-border bg-card py-0 shadow-0">
-          <div className="flex items-center justify-start gap-4 pb-3">
+          {/* <div className="flex items-center justify-start gap-4 pb-3">
             <span className="text-xs font-semibold text-foreground">
               Live Rider App Hub Preview
             </span>
             <span className="rounded-full bg-teal-500/10 px-2.5 py-0.5 text-[10px] font-medium text-teal-600 dark:bg-teal-500/20 dark:text-teal-400">
               {company?.hubDecorationUrl ? 'Custom Artwork Active' : 'Default Corporate Theme'}
             </span>
-          </div>
+          </div> */}
 
           <div
             className="relative aspect-[2/1] w-full max-w-xl overflow-hidden rounded-[24px] bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 p-6 text-white shadow-md"

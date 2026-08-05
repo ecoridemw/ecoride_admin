@@ -512,24 +512,26 @@ export default function AccountSettingsPage() {
   };
 
   return (
-    <div>
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div>
+    <div className='space-y-4'>
+      <div className="gap-4">
+        {/* <div> */}
           <PageHeader
             title="Account Settings"
             subtitle="Manage your account, password, and privacy preferences."
+            right={
+              <button type="button" className="btn-secondary flex items-center gap-2" onClick={() => navigate(-1)}>
+                <EcorideBackButtonIcon sx={{ fontSize: 20 }} />
+                Back
+              </button>
+            }
           />
-        </div>
-        <button type="button" className="btn-secondary flex items-center gap-2" onClick={() => navigate(-1)}>
-          <EcorideBackButtonIcon sx={{ fontSize: 20 }} />
-          Back
-        </button>
+        {/* </div> */}
       </div>
 
       {/* Account Details */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 border-t border-border pt-5 px-5 -mx-5">
         <div className="">
-          <h2 className="mb-2 text-base font-semibold text-gray-900">Account Details</h2>
+          <h2 className="mb-2 text-base font-semibold text-foreground">Account Details</h2>
 
           {(profileError || profileSuccess) && (
             <div
@@ -551,9 +553,9 @@ export default function AccountSettingsPage() {
               )}
             </div>
 
-            <div className="flex-1 space-y-2">
+            <div className="flex-1 space-y-2 p-4">
               <div>
-                <div className="text-xs font-medium text-gray-700">Profile picture</div>
+                <div className="text-xs text-foreground">Profile picture</div>
                 <div className="mt-1 text-xs text-gray-500">Upload one PNG or JPEG image for your admin profile.</div>
               </div>
 
@@ -583,7 +585,7 @@ export default function AccountSettingsPage() {
 
           <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="account-first-name" className="mb-1 block text-xs font-medium text-gray-700">First name</label>
+              <label htmlFor="account-first-name" className="mb-1 block text-xs text-foreground">First name</label>
               <InputControl
                 id="account-first-name"
                 className="input"
@@ -598,7 +600,7 @@ export default function AccountSettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="account-last-name" className="mb-1 block text-xs font-medium text-gray-700">Last name</label>
+              <label htmlFor="account-last-name" className="mb-1 block text-xs text-foreground">Last name</label>
               <InputControl
                 id="account-last-name"
                 className="input"
@@ -635,7 +637,7 @@ export default function AccountSettingsPage() {
         
         {/* Change Password */}
         <div className="card">
-          <h2 className="mb-2 text-base font-semibold text-gray-900">Change Password</h2>
+          <h2 className="mb-2 text-base font-semibold text-foreground">Change Password</h2>
 
           {(passwordError || passwordSuccess) && (
             <div
@@ -649,7 +651,7 @@ export default function AccountSettingsPage() {
 
           <div className="space-y-4">
             <div>
-              <label htmlFor="account-current-password" className="mb-1 block text-xs font-medium text-gray-700">Current password</label>
+              <label htmlFor="account-current-password" className="mb-1 block text-xs text-foreground">Current password</label>
               <InputControl
                 id="account-current-password"
                 type="password"
@@ -661,7 +663,7 @@ export default function AccountSettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="account-new-password" className="mb-1 block text-xs font-medium text-gray-700">New password</label>
+              <label htmlFor="account-new-password" className="mb-1 block text-xs text-foreground">New password</label>
               <InputControl
                 id="account-new-password"
                 type="password"
@@ -673,7 +675,7 @@ export default function AccountSettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="account-confirm-password" className="mb-1 block text-xs font-medium text-gray-700">Confirm new password</label>
+              <label htmlFor="account-confirm-password" className="mb-1 block text-xs text-foreground">Confirm new password</label>
               <InputControl
                 id="account-confirm-password"
                 type="password"
@@ -723,7 +725,7 @@ export default function AccountSettingsPage() {
             <div className="rounded-2xl p-0">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="text-sm font-semibold text-gray-900">Forgot your password?</div>
+                  <div className="text-sm font-semibold text-foreground">Forgot your password?</div>
                   <p className="mt-1 text-xs text-gray-600">
                     Reset it here with a one-time code sent to your admin email, without leaving your current session.
                   </p>
@@ -760,7 +762,7 @@ export default function AccountSettingsPage() {
                   ) : null}
 
                   <div>
-                    <label htmlFor="account-reset-recovery-email" className="mb-1 block text-xs font-medium text-gray-700">Recovery email</label>
+                    <label htmlFor="account-reset-recovery-email" className="mb-1 block text-xs text-foreground">Recovery email</label>
                     <InputControl id="account-reset-recovery-email" type="email" className="input" value={effectiveUser?.email ?? ''} disabled />
                     <p className="mt-1 text-xs text-gray-500">This reset flow always uses the email linked to your admin account.</p>
                   </div>
@@ -797,7 +799,7 @@ export default function AccountSettingsPage() {
                       </div>
 
                       <div>
-                        <label className="mb-2 block text-xs font-medium text-gray-700">Reset code</label>
+                        <label className="mb-2 block text-xs text-foreground">Reset code</label>
                         <OtpCodeInput
                           digits={resetOtpDigits}
                           onDigitsChange={setResetOtpDigits}
@@ -807,7 +809,7 @@ export default function AccountSettingsPage() {
                       </div>
 
                       <div>
-                        <label htmlFor="account-reset-password" className="mb-1 block text-xs font-medium text-gray-700">New password</label>
+                        <label htmlFor="account-reset-password" className="mb-1 block text-xs text-foreground">New password</label>
                         <InputControl
                           id="account-reset-password"
                           type="password"
@@ -823,7 +825,7 @@ export default function AccountSettingsPage() {
                       </div>
 
                       <div>
-                        <label htmlFor="account-reset-confirm-password" className="mb-1 block text-xs font-medium text-gray-700">Confirm new password</label>
+                        <label htmlFor="account-reset-confirm-password" className="mb-1 block text-xs text-foreground">Confirm new password</label>
                         <InputControl
                           id="account-reset-confirm-password"
                           type="password"
@@ -865,7 +867,7 @@ export default function AccountSettingsPage() {
         
         {/* Contact Details */}
         <div className="card">
-          <h2 className="mb-2 text-base font-semibold text-gray-900">Contact Details</h2>
+          <h2 className="mb-2 text-base font-semibold text-foreground">Contact Details</h2>
 
           {(contactError || contactSuccess) && (
             <div
@@ -880,8 +882,8 @@ export default function AccountSettingsPage() {
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3 rounded-2xl bg-gray-50/70 py-2">
               <div>
-                <div className="text-xs font-medium text-gray-700">Email</div>
-                <div className="text-sm text-gray-900">{displayEmail}</div>
+                <div className="text-xs text-foreground">Email</div>
+                <div className="text-sm text-foreground">{displayEmail}</div>
               </div>
               <button
                 type="button"
@@ -895,8 +897,8 @@ export default function AccountSettingsPage() {
 
             <div className="flex items-center justify-between gap-3 rounded-2xl bg-gray-50/70 pt-2">
               <div>
-                <div className="text-xs font-medium text-gray-700">Phone Number</div>
-                <div className="text-sm text-gray-900">{effectiveUser?.phone?.trim() || '—'}</div>
+                <div className="text-xs text-foreground">Phone Number</div>
+                <div className="text-sm text-foreground">{effectiveUser?.phone?.trim() || '—'}</div>
               </div>
               <button
                 type="button"
@@ -912,7 +914,7 @@ export default function AccountSettingsPage() {
               <div className="rounded-2xl border border-primary-100 bg-primary-50/40 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="text-sm font-semibold text-gray-900">Verify your new {contactFieldLabel}</div>
+                    <div className="text-sm font-semibold text-foreground">Verify your new {contactFieldLabel}</div>
                     <p className="mt-1 text-xs text-gray-600">
                       We only send this OTP to the new {contactFieldLabel}. Finish this change before starting another one.
                     </p>
@@ -923,7 +925,7 @@ export default function AccountSettingsPage() {
                 </div>
 
                 <div className="mt-4">
-                  <label htmlFor="account-contact-value" className="mb-1 block text-xs font-medium text-gray-700">
+                  <label htmlFor="account-contact-value" className="mb-1 block text-xs text-foreground">
                     {contactField === 'email' ? 'New email address' : 'New phone number'}
                   </label>
                   <InputControl
@@ -1011,32 +1013,35 @@ export default function AccountSettingsPage() {
         
         {/* Settings */}
         <div className="card">
-          {/* <h2 className="mb-2 text-base font-semibold text-gray-900">Privacy Settings</h2> */}
+          <h2 className="mb-2 text-base font-semibold text-foreground">Privacy Settings</h2>
           <div className="flex items-start justify-between gap-3 rounded-2xl bg-gray-50/70 py-2">
             <div>
-              <div className="text-xs font-medium text-gray-700">Mask my details on this device</div>
-              <div className="mt-1 text-xs text-gray-500">Masks your email display in the admin portal UI.</div>
+              <div className="text-sm font-semibold text-foreground">Mask my details on this device</div>
+              <div className="mt-0 text-xs text-gray-500">Masks your email display in the admin portal UI.</div>
             </div>
             <button
               type="button"
-              className={`rounded-xl border px-3 py-2 text-xs font-medium transition-all ${
+              className={
                 maskMyDetails
-                  ? 'border-primary-600 bg-primary-600 text-white'
-                  : 'border-blue-200 bg-blue-600 text-white hover:bg-blue-500'
-              }`}
+                  ? 'btn-red'
+                  : 'btn-blue'
+              }
               onClick={() => setMaskMyDetails((value) => !value)}
             >
               {maskMyDetails ? 'Unmask Details' : 'Mask Details'}
             </button>
           </div>
-          <h2 className="my-2 text-base font-semibold text-gray-900">Grant Admin Access</h2>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl bg-gray-50/70">
-            <div className="text-xs text-gray-600">
-              {isSuperAdmin
-                ? 'Grant admin access to another user to access the portal'
-                : isCorporateAdmin
-                  ? 'Grant corporate admin access to another user in your company'
-                  : 'Only super admins can grant admin access.'}
+          {/* <h2 className="my-2 text-base font-semibold text-foreground">Grant Admin Access</h2> */}
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl bg-gray-50/70">
+            <div>
+              <div className="text-sm font-semibold text-foreground">Grant Admin Access</div>
+              <div className="text-xs text-gray-600">
+                {isSuperAdmin
+                  ? 'Grant admin access to another user to access the portal'
+                  : isCorporateAdmin
+                    ? 'Grant corporate admin access to another user in your company'
+                    : 'Only super admins can grant admin access.'}
+              </div>
             </div>
             {canGrantAdmin && (
               <button
