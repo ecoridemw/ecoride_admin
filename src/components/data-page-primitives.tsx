@@ -120,10 +120,9 @@ export function MetricsGridFive({ children }: { children: ReactNode }) {
 
 export function MetricCard({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="bg-card flex flex-col shadow-0 space-y-0 pb-1">
+    <div className="bg-card flex flex-col shadow-0 space-y-0 pb-0.5 border-l-4 border-teal-600 pl-3">
       {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
         {icon ? <span className="text-primary">{icon}</span> : null}
-        
       </div> */}
       <span className="text-xl font-semibold text-foreground">{value}</span>
       <span className="text-xs">{label}</span>

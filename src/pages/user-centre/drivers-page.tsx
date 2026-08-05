@@ -600,7 +600,7 @@ export default function DriversPage() {
                     <StandardHeadCell className="w-[130px] whitespace-nowrap">Access Status</StandardHeadCell>
                     <StandardHeadCell className="w-[100px] text-left whitespace-nowrap">Profile</StandardHeadCell>
                     <StandardHeadCell
-                      className="w-[90px] text-right cursor-pointer select-none hover:text-foreground whitespace-nowrap"
+                      className="w-[70px] text-right cursor-pointer select-none hover:text-foreground whitespace-nowrap"
                       onClick={() => {
                         setQuery((prev) => ({
                           ...prev,
