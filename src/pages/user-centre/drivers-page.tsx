@@ -1,11 +1,9 @@
 import { InputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useNavigation, useSearchParams } from 'react-router-dom';
-import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
-// import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import OnlinePredictionOutlinedIcon from '@mui/icons-material/OnlinePredictionOutlined';
 import AndroidIcon from '@mui/icons-material/Android';
@@ -347,12 +345,11 @@ export default function DriversPage() {
   if (error) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-        <p className="text-sm text-redp500">Failed to load drivers</p>
+        <p className="text-sm text-red-500">Failed to load drivers</p>
       </div>
     );
   }
 
-  const pendingApprovals = stats?.pendingApprovalCount ?? 0;
   const driversOnTrip = stats?.onTripDrivers ?? 0;
   const onlineDrivers = stats?.onlineDrivers ?? 0;
 
@@ -386,16 +383,11 @@ export default function DriversPage() {
         }
       />
 
-        {/* <Link to="/drivers/new" className="inline-flex items-center gap-2 btn-primary">
-          <AddOutlinedIcon sx={{ fontSize: 16 }} />
-          Register Driver
-        </Link> */}
       {/* </div> */}
 
       <MetricsGrid>
         <MetricCard icon={<SupervisorAccountOutlinedIcon sx={{ fontSize: 16 }} />} label="Total Active Drivers" value={stats?.activeDrivers ?? 0} note="currently verified and enabled" />
         <MetricCard icon={<OnlinePredictionOutlinedIcon sx={{ fontSize: 16 }} />} label="Online Drivers" value={onlineDrivers} note="currently available for rides" />
-        {/* <MetricCard icon={<PersonAddAltOutlinedIcon sx={{ fontSize: 16 }} />} label="Pending Approvals" value={pendingApprovals} note="awaiting review workflow" /> */}
         <MetricCard icon={<LocalTaxiOutlinedIcon sx={{ fontSize: 16 }} />} label="Drivers On Trip" value={driversOnTrip} note="in-progress rides right now" />
         <MetricCard icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />} label="Flagged Accounts" value={flaggedAccountsCount} note="KYC + expiring license risks" />
       </MetricsGrid>

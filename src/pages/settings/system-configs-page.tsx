@@ -43,7 +43,7 @@ import { useAuth } from '../../context/auth-context';
 import { hasAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate } from '../../utils/formatters';
-import { DEFAULT_CURRENT_DRIVER_VERSION, isDriverVersionOutdated } from '../../utils/version-utils';
+import { DEFAULT_CURRENT_DRIVER_VERSION } from '../../utils/version-utils';
 import type { DriverAppVersionPolicy, GoogleMapsQuotaLimit } from '../../types';
 import { EcorideAddIcon } from '@/icons-barrel';
 
@@ -1264,7 +1264,6 @@ export default function SystemConfigsPage() {
 
 function DriverAppVersionPolicySection() {
   const queryClient = useQueryClient();
-  const testPlatformMenu = useDropdownMenu();
   const { data: policy, isLoading } = useQuery({
     queryKey: ['driverAppVersionPolicy'],
     queryFn: getDriverAppVersionPolicy,
@@ -1272,8 +1271,6 @@ function DriverAppVersionPolicySection() {
 
   const [form, setForm] = useState<DriverAppVersionPolicy | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [testVersion, setTestVersion] = useState('1.0.22.10');
-  const [testPlatform, setTestPlatform] = useState<'android' | 'ios'>('android');
 
   useEffect(() => {
     if (policy) {
@@ -1296,17 +1293,7 @@ function DriverAppVersionPolicySection() {
     return <div className="p-12 text-center text-xs text-muted-foreground">Loading driver app version policy...</div>;
   }
 
-  const currentRef = (testPlatform === 'android' ? form.minVersionAndroid : form.minVersionIos)
-    || form.currentVersion
-    || DEFAULT_CURRENT_DRIVER_VERSION;
-  const isTestOutdated = isDriverVersionOutdated(testVersion, currentRef);
-  const testPlatformLabel = testPlatform === 'android' ? 'Android' : 'iOS';
-
-  const handleTestPlatformSelect = (value: string) => {
-    if (value !== 'android' && value !== 'ios') return;
-    setTestPlatform(value);
-    testPlatformMenu.closeMenu();
-  };
+  const currentRef = form.currentVersion || DEFAULT_CURRENT_DRIVER_VERSION;
 
   return (
     <div className="space-y-4">
@@ -1441,45 +1428,6 @@ function DriverAppVersionPolicySection() {
         </form>
       </div>
 
-      {/* Version Tester Widget */}
-      {/* <div className="space-y-2">
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">Version Compliance Tester</h3>
-          <p className="text-xs text-muted-foreground">Test how any given driver app version string evaluates against the policy.</p>
-        </div>
-        <div className="flex flex-row items-center gap-3">
-          <InputControl
-            type="text"
-            value={testVersion}
-            onChange={(e) => setTestVersion(e.target.value)}
-            placeholder="e.g. 1.0.22.10"
-            className="input w-48 font-mono text-xs"
-          />
-          <SelectorMenu
-            menuRef={testPlatformMenu.menuRef}
-            isOpen={testPlatformMenu.isOpen}
-            ariaLabel="Test platform"
-            selectedLabel={testPlatformLabel}
-            selectedValue={testPlatform}
-            onToggle={testPlatformMenu.toggleMenu}
-            onSelect={handleTestPlatformSelect}
-            wrapperClassName="w-36"
-            buttonClassName="text-xs"
-            options={[{ value: 'android', label: 'Android' }, { value: 'ios', label: 'iOS' }]}
-          />
-          <div className="flex items-center gap-2">
-            {isTestOutdated ? (
-              <span className="inline-flex items-center gap-2 rounded-full px-2 py-0.5 text-xs font-medium badge-red min-w-[210px]">
-                v{currentRef} — Access Restricted
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-2 rounded-full px-2 py-0.5 text-xs font-medium badge-green min-w-[190px]">
-                v{currentRef}+ — Access Allowed
-              </span>
-            )}
-          </div>
-        </div>
-      </div> */}
     </div>
   );
 }

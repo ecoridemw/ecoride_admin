@@ -17,6 +17,7 @@ import {
   ContactCell,
   DataCard,
   DataCardHeader,
+  DataSelector,
   MetricCard,
   MetricsGrid,
   PageHeader,
@@ -66,6 +67,70 @@ type CorporateAdminDraft = {
   temporaryPassword?: string;
 };
 
+type CompanyContactDraft = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  isSaved: boolean;
+  error?: string;
+};
+
+type CreateCompanyVariables = {
+  request: CreateCompanyRequest;
+  contacts: CompanyContactDraft[];
+};
+
+const MAX_COMPANY_CONTACTS = 20;
+const companyContactCountOptions = Array.from({ length: MAX_COMPANY_CONTACTS }, (_, index) => ({
+  value: String(index + 1),
+  label: `${index + 1} ${index === 0 ? 'person' : 'people'}`,
+}));
+
+function createCompanyContactDraft(index: number): CompanyContactDraft {
+  return {
+    id: `company-contact-${index + 1}`,
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    isSaved: false,
+  };
+}
+
+function resizeCompanyContacts(contacts: CompanyContactDraft[], count: number): CompanyContactDraft[] {
+  const boundedCount = Math.min(MAX_COMPANY_CONTACTS, Math.max(1, Math.trunc(count)));
+  if (boundedCount <= contacts.length) return contacts.slice(0, boundedCount);
+  return [
+    ...contacts,
+    ...Array.from({ length: boundedCount - contacts.length }, (_, index) => createCompanyContactDraft(contacts.length + index)),
+  ];
+}
+
+function validateCompanyContact(contact: CompanyContactDraft, contacts: CompanyContactDraft[]): string | null {
+  if (!contact.firstName.trim() || !contact.lastName.trim()) {
+    return 'Enter the contact person’s first and last name.';
+  }
+
+  const parsedEmail = parseEmailEntries([contact.email]);
+  if (parsedEmail.invalidEmails.length > 0 || parsedEmail.emails.length !== 1) {
+    return 'Enter one valid email address for this contact person.';
+  }
+
+  const duplicateEmail = contacts.some((candidate) => (
+    candidate.id !== contact.id
+    && candidate.email.trim().toLowerCase() === parsedEmail.emails[0]
+  ));
+  if (duplicateEmail) return 'Each contact person must use a unique email address.';
+
+  if (!/^\+?[0-9][0-9 ()-]{6,19}$/.test(contact.phone.trim())) {
+    return 'Enter a valid phone number, including the country code where applicable.';
+  }
+
+  return null;
+}
+
 function getRequestErrorMessage(error: unknown, fallback: string): string {
   if (!error || typeof error !== 'object') return fallback;
   const requestError = error as { message?: string; response?: { data?: { error?: string } } };
@@ -93,6 +158,7 @@ export default function CorporatePage() {
     taxId: '',
   });
   const [contactEmailDraft, setContactEmailDraft] = useState('');
+  const [companyContacts, setCompanyContacts] = useState<CompanyContactDraft[]>(() => [createCompanyContactDraft(0)]);
   const [formError, setFormError] = useState('');
   const [adminDrafts, setAdminDrafts] = useState<CorporateAdminDraft[]>([]);
   const [isGrantingAdmins, setIsGrantingAdmins] = useState(false);
@@ -129,16 +195,16 @@ export default function CorporatePage() {
 
   // Create mutation
   const createMutation = useMutation({
-    mutationFn: (data: CreateCompanyRequest) => createCompany(data),
-    onSuccess: (company, request) => {
+    mutationFn: ({ request }: CreateCompanyVariables) => createCompany(request),
+    onSuccess: (company, variables) => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companies });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.stats });
       setSelectedCompany(company);
-      setAdminDrafts(request.contactEmails.map((email) => ({
-        email,
-        firstName: '',
-        lastName: '',
-        phone: '',
+      setAdminDrafts(variables.contacts.map((contact) => ({
+        email: contact.email,
+        firstName: contact.firstName,
+        lastName: contact.lastName,
+        phone: contact.phone,
         status: 'pending',
       })));
       setFormError('');
@@ -178,6 +244,7 @@ export default function CorporatePage() {
     });
     setSelectedCompany(null);
     setContactEmailDraft('');
+    setCompanyContacts([createCompanyContactDraft(0)]);
     setFormError('');
     setModalMode('create');
   };
@@ -197,6 +264,7 @@ export default function CorporatePage() {
     });
     setSelectedCompany(company);
     setContactEmailDraft('');
+    setCompanyContacts([createCompanyContactDraft(0)]);
     setFormError('');
     setModalMode('edit');
   };
@@ -223,6 +291,7 @@ export default function CorporatePage() {
       taxId: '',
     });
     setContactEmailDraft('');
+    setCompanyContacts([createCompanyContactDraft(0)]);
     setFormError('');
     setAdminDrafts([]);
     setIsGrantingAdmins(false);
@@ -231,6 +300,33 @@ export default function CorporatePage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+
+    if (modalMode === 'create') {
+      const incompleteContact = companyContacts.find((contact) => !contact.isSaved);
+      if (incompleteContact) {
+        const contactNumber = companyContacts.findIndex((contact) => contact.id === incompleteContact.id) + 1;
+        setFormError(`Add contact person ${contactNumber} before creating the company.`);
+        return;
+      }
+
+      const normalizedContacts = companyContacts.map((contact) => ({
+        ...contact,
+        firstName: contact.firstName.trim(),
+        lastName: contact.lastName.trim(),
+        email: contact.email.trim().toLowerCase(),
+        phone: contact.phone.trim(),
+        error: undefined,
+      }));
+      const request: CreateCompanyRequest = {
+        ...formData,
+        contactEmail: normalizedContacts[0]?.email,
+        contactEmails: normalizedContacts.map((contact) => contact.email),
+        contactPhone: normalizedContacts[0]?.phone,
+      };
+      createMutation.mutate({ request, contacts: normalizedContacts });
+      return;
+    }
+
     const parsedEmails = parseEmailEntries([...(formData.contactEmails ?? []), contactEmailDraft]);
     if (parsedEmails.invalidEmails.length > 0) {
       setFormError(`Invalid email${parsedEmails.invalidEmails.length === 1 ? '' : 's'}: ${parsedEmails.invalidEmails.join(', ')}`);
@@ -240,22 +336,40 @@ export default function CorporatePage() {
       setFormError('A company can have at most 20 contact emails.');
       return;
     }
-    if (modalMode === 'create' && parsedEmails.emails.length === 0) {
-      setFormError('Add at least one corporate administrator email.');
-      return;
-    }
-
     const request = {
       ...formData,
       contactEmail: parsedEmails.emails[0],
       contactEmails: parsedEmails.emails,
     };
     setContactEmailDraft('');
-    if (modalMode === 'create') {
-      createMutation.mutate(request);
-    } else if (modalMode === 'edit' && selectedCompany) {
+    if (modalMode === 'edit' && selectedCompany) {
       updateMutation.mutate({ id: selectedCompany.id, data: request });
     }
+  };
+
+  const updateCompanyContact = (id: string, changes: Partial<CompanyContactDraft>) => {
+    setCompanyContacts((current) => current.map((contact) => (
+      contact.id === id ? { ...contact, ...changes, error: undefined } : contact
+    )));
+  };
+
+  const saveCompanyContact = (id: string) => {
+    setCompanyContacts((current) => current.map((contact) => {
+      if (contact.id !== id) return contact;
+      const validationError = validateCompanyContact(contact, current);
+      if (validationError) return { ...contact, isSaved: false, error: validationError };
+
+      return {
+        ...contact,
+        firstName: contact.firstName.trim(),
+        lastName: contact.lastName.trim(),
+        email: contact.email.trim().toLowerCase(),
+        phone: contact.phone.trim(),
+        isSaved: true,
+        error: undefined,
+      };
+    }));
+    setFormError('');
   };
 
   const updateAdminDraft = (email: string, changes: Partial<CorporateAdminDraft>) => {
@@ -268,9 +382,9 @@ export default function CorporatePage() {
 
     setFormError('');
     const incomplete = adminDrafts.find((draft) => draft.status !== 'granted'
-      && (!draft.firstName.trim() || !draft.lastName.trim()));
+      && (!draft.firstName.trim() || !draft.lastName.trim() || !draft.phone.trim()));
     if (incomplete) {
-      setFormError(`First and last name are required for ${incomplete.email}.`);
+      setFormError(`First name, last name, and phone number are required for ${incomplete.email}.`);
       return;
     }
 
@@ -361,6 +475,7 @@ export default function CorporatePage() {
   }, [companies, searchTerm, sortBy, sortOrder]);
 
   const sortFilterLabel = companySortOptions.find((option) => option.value === sortBy)?.label ?? 'Earnings';
+  const savedCompanyContactCount = companyContacts.filter((contact) => contact.isSaved).length;
 
   return (
     <div className="space-y-4">
@@ -613,28 +728,132 @@ export default function CorporatePage() {
                 placeholder="Enter company name"
               />
 
-              <EmailListField
-                label={modalMode === 'create' ? 'Corporate Administrator Emails' : 'Contact Emails'}
-                emails={formData.contactEmails ?? []}
-                draft={contactEmailDraft}
-                required={modalMode === 'create'}
-                disabled={createMutation.isPending || updateMutation.isPending}
-                onDraftChange={setContactEmailDraft}
-                onEmailsChange={(emails) => setFormData({
-                  ...formData,
-                  contactEmail: emails[0],
-                  contactEmails: emails,
-                })}
-                onValidationError={setFormError}
-              />
+              {modalMode === 'create' ? (
+                <section className="space-y-4 rounded-xl border border-border bg-muted/20 p-4" aria-labelledby="company-contacts-heading">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <h4 id="company-contacts-heading" className="text-sm font-semibold text-foreground">Company contact people</h4>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Add the people who should receive Corporate Admin access after the company is created.
+                      </p>
+                    </div>
+                    <span className={`badge shrink-0 ${savedCompanyContactCount === companyContacts.length ? 'badge-green' : 'badge-yellow'}`} aria-live="polite">
+                      {savedCompanyContactCount === companyContacts.length
+                        ? `${savedCompanyContactCount} ${savedCompanyContactCount === 1 ? 'person' : 'people'} added`
+                        : `${savedCompanyContactCount} of ${companyContacts.length} ${companyContacts.length === 1 ? 'person' : 'people'} added`}
+                    </span>
+                  </div>
 
-              <TextInputField
-                label="Contact Phone"
-                type="tel"
-                value={formData.contactPhone ?? ''}
-                onChange={(value) => setFormData({ ...formData, contactPhone: value })}
-                placeholder="+265912345678"
-              />
+                  <DataSelector
+                    label="How many contact people are you adding?"
+                    value={String(companyContacts.length)}
+                    onChange={(value) => {
+                      const count = Number(value);
+                      if (!Number.isInteger(count)) return;
+                      setCompanyContacts((current) => resizeCompanyContacts(current, count));
+                      setFormError('');
+                    }}
+                    options={companyContactCountOptions}
+                    className="max-w-xs"
+                    disabled={createMutation.isPending}
+                  />
+
+                  <div className="space-y-3">
+                    {companyContacts.map((contact, index) => (
+                      contact.isSaved ? (
+                        <article key={contact.id} className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="badge badge-green">Person {index + 1}</span>
+                              <p className="truncate text-xs font-semibold text-foreground">{contact.firstName} {contact.lastName}</p>
+                            </div>
+                            <p className="mt-1 truncate text-xs text-muted-foreground">{contact.email}</p>
+                            <p className="truncate font-mono text-xs text-muted-foreground">{contact.phone}</p>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn-secondary shrink-0"
+                            disabled={createMutation.isPending}
+                            onClick={() => updateCompanyContact(contact.id, { isSaved: false })}
+                          >
+                            Edit person
+                          </button>
+                        </article>
+                      ) : (
+                        <fieldset key={contact.id} className="rounded-lg border border-border bg-card p-4" disabled={createMutation.isPending}>
+                          <legend className="px-1 text-xs font-semibold text-foreground">Contact person {index + 1}</legend>
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <TextInputField
+                              label="First Name *"
+                              value={contact.firstName}
+                              onChange={(firstName) => updateCompanyContact(contact.id, { firstName })}
+                              placeholder="First name"
+                              required
+                            />
+                            <TextInputField
+                              label="Last Name *"
+                              value={contact.lastName}
+                              onChange={(lastName) => updateCompanyContact(contact.id, { lastName })}
+                              placeholder="Last name"
+                              required
+                            />
+                            <TextInputField
+                              label="Email Address *"
+                              type="email"
+                              value={contact.email}
+                              onChange={(email) => updateCompanyContact(contact.id, { email })}
+                              placeholder="person@company.com"
+                              required
+                            />
+                            <TextInputField
+                              label="Phone Number *"
+                              type="tel"
+                              value={contact.phone}
+                              onChange={(phone) => updateCompanyContact(contact.id, { phone })}
+                              placeholder="+265912345678"
+                              required
+                            />
+                          </div>
+                          {contact.error ? <p className="mt-2 text-xs text-red-700" role="alert">{contact.error}</p> : null}
+                          <div className="mt-3 flex justify-end">
+                            <button type="button" className="btn-primary" onClick={() => saveCompanyContact(contact.id)}>
+                              Add person
+                            </button>
+                          </div>
+                        </fieldset>
+                      )
+                    ))}
+                  </div>
+
+                  <p className="text-xs text-muted-foreground">
+                    The first saved person becomes the company’s primary contact. Every saved person is carried into the Corporate Admin account step with their own phone number.
+                  </p>
+                </section>
+              ) : (
+                <>
+                  <EmailListField
+                    label="Contact Emails"
+                    emails={formData.contactEmails ?? []}
+                    draft={contactEmailDraft}
+                    disabled={updateMutation.isPending}
+                    onDraftChange={setContactEmailDraft}
+                    onEmailsChange={(emails) => setFormData({
+                      ...formData,
+                      contactEmail: emails[0],
+                      contactEmails: emails,
+                    })}
+                    onValidationError={setFormError}
+                  />
+
+                  <TextInputField
+                    label="Primary Contact Phone"
+                    type="tel"
+                    value={formData.contactPhone ?? ''}
+                    onChange={(value) => setFormData({ ...formData, contactPhone: value })}
+                    placeholder="+265912345678"
+                  />
+                </>
+              )}
 
               <TextAreaField
                 label="Billing Address"
@@ -662,7 +881,7 @@ export default function CorporatePage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={createMutation.isPending || updateMutation.isPending}
+                  disabled={createMutation.isPending || updateMutation.isPending || (modalMode === 'create' && savedCompanyContactCount !== companyContacts.length)}
                   className="w-full btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
                 >
                   {createMutation.isPending || updateMutation.isPending
@@ -692,7 +911,7 @@ export default function CorporatePage() {
                 Add administrators for {selectedCompany.companyName}
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                The company has been created. Complete each administrator profile to create or grant its Corporate Admin account. Phone numbers are optional.
+                The company has been created. Review the saved contact people, then create or grant each Corporate Admin account.
               </p>
             </div>
 
@@ -735,19 +954,18 @@ export default function CorporatePage() {
                           placeholder="Administrator last name"
                         />
                         <TextInputField
-                          label="Phone (Optional)"
+                          label="Phone *"
                           type="tel"
                           value={draft.phone}
                           disabled={locked || isGrantingAdmins}
                           onChange={(phone) => updateAdminDraft(draft.email, { phone, status: draft.status === 'failed' ? 'pending' : draft.status })}
                           placeholder="+265912345678"
+                          required
                           containerClassName="md:col-span-2"
                         />
                       </div>
                       <p className="mt-2 text-xs text-muted-foreground">
-                        {draft.phone.trim()
-                          ? 'The temporary password uses the final four phone digits.'
-                          : 'Without a phone number, four securely selected characters from the email are used in the temporary password.'}
+                        The temporary password uses the final four phone digits.
                       </p>
                       {draft.error ? <p className="mt-2 text-xs text-red-700">{draft.error}</p> : null}
                       {draft.status === 'granted' ? (
