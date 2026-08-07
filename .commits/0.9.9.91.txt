@@ -1,0 +1,70 @@
+Ecoride Admin v0.9.9.91 Release Notes
+Release Date: August 7, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.91] - 2026-08-07
+
+Diff Baseline
+=============
+
+- Previous documented version and Git tag: `0.9.9.9`, peeled to commit `b5efefb8722785679d4fdb4ff09a145cc600c420`.
+- Working branch: `main`; the previous tag commit is the current `HEAD`, so `git rev-list --count 0.9.9.9..HEAD` returned `0` and this note documents the complete unstaged working-tree release scope.
+- Release scope commands: `git diff 0.9.9.9 -- . ':(exclude).commits/**'`, `git diff --numstat 0.9.9.9 -- . ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- . ':(exclude).commits/**'`, and `git status --short`.
+- Effective runtime scope excluding `.commits/**`: 5 modified files, 81 insertions, and 226 deletions; no runtime file is staged or untracked.
+- Version progression: `0.9.9.9` -> `0.9.9.91`.
+- No `0.9.9.91` Git tag, commit, push, or pull request was created.
+
+Single Admin Shell Summary Query
+================================
+
+- Added `AdminShellSummary` to `src/types.ts`, mirroring the companion API contract for operational approvals, unread messages, calendar work, drivers/riders, finance, criticality, promotions, marketing, fleets, companies, ride scopes, rolling revenue, and driver-disbursement attention counts.
+- Added `getAdminShellSummary(): Promise<AdminShellSummary>` in `src/api.ts`, calling the new AdminTier-protected `GET /admin/shell-summary` API route through the existing authenticated Axios client.
+- Added `adminQueryKeys.shell.summary = ['adminShell', 'summary']`. Existing SignalR and mutation invalidations target the `['adminShell']` prefix, so the consolidated cache is invalidated by the same operational events without new event wiring.
+- `Layout` now issues one standard 60-second-polled shell-summary query for `admin` and `super_admin` navigation badges instead of independently requesting approval counts, documents, corporate requests, messages, calendar data, driver/rider lists, transactions, criticality cases, promotions, showcases, fleets, companies, three ride lists, wallets, finance overview, two financial-position lists, and disbursement lists.
+- Removed 21 standard-admin layout query declarations and their list/filter/memoization paths. The shell no longer downloads up to 100 criticality records or complete fleet/company/promotion/showcase collections merely to display a badge.
+- Pending-approval aggregation still combines driver approvals, documents, corporate requests, and vehicle requests. Unread messages still reconcile the API count with the live SignalR count using `Math.max(...)`.
+- Driver, rider, transaction, wallet, criticality, promotion, showcase, fleet, company, total ride, normal ride, corporate ride, 30-day revenue, owed/owing, and review-required badges now read directly from the typed summary response.
+- Fleet managers retain the existing `getPendingVehicleRequestsCount()` query and `adminQueryKeys.shell.pendingVehicleRequests` key so fleet-scoped authorization and counts are unchanged.
+- Corporate administrators remain excluded from the standard AdminTier shell-summary request and retain their dedicated corporate navigation/data paths.
+- Existing individual count/list API functions remain exported because dedicated pages still consume them; this release removes only the persistent layout fan-out.
+
+Bounded React Query Retry Policy
+================================
+
+- Added pure `shouldRetryAdminQuery(failureCount, error)` logic in `src/utils/admin-query.ts` and configured it as the QueryClient-wide retry policy in `src/main.tsx`.
+- Queries now perform at most one retry, and only for Axios failures with no HTTP response, HTTP 408 Request Timeout, or HTTP 429 Too Many Requests.
+- HTTP 401, 500, and 503 responses are not automatically replayed by React Query. Authentication handling remains owned by the existing Axios interceptor, while database-capacity 503 responses do not amplify the refresh burst.
+- Non-Axios exceptions and cancelled Axios requests are not retried automatically, preventing unexpected application errors or unmounted-query cancellation from generating duplicate network/database work.
+- Existing stale time, garbage-collection time, mount/focus behavior, and reconnect behavior remain unchanged.
+
+Code Files Touched
+==================
+
+- `src/types.ts`: adds the full `AdminShellSummary` API response interface.
+- `src/api.ts`: imports the summary type and adds `getAdminShellSummary()`.
+- `src/utils/admin-query.ts`: adds the shell summary query key and bounded status-aware retry predicate.
+- `src/main.tsx`: replaces `retry: 1` with `retry: shouldRetryAdminQuery`.
+- `src/components/layout.tsx`: replaces the standard-admin layout's request fan-out with the summary query, keeps the fleet-manager vehicle count, and derives all existing navigation badges from the aggregate DTO.
+
+Compatibility and Deployment Notes
+==================================
+
+- This admin release requires companion API `0.99.92-alpha` for `GET /api/admin/shell-summary`. Deploy the API before or together with this portal release; otherwise standard admin badge values fall back to zero when the summary request fails.
+- No route, component URL, authentication token shape, role name, SignalR event, local-storage key, styling primitive, date format, dependency, package-lock dependency tree, or privileged mutation behavior changed.
+- Existing API list/count routes were not removed, so older admin deployments remain compatible with the new API during a mixed-version rollout.
+- Rider and Driver applications are unaffected by this frontend-only admin change and require no companion mobile release.
+- `package.json` and `package-lock.json` continue to report root package version `0.9.9.8`; they were not changed because the request scoped this operation to release notes rather than package-version propagation.
+- `npm install` reports 6 existing audit findings (2 moderate, 4 high). No dependency was added, upgraded, downgraded, or automatically remediated in this release.
+
+Validation Performed
+====================
+
+- `npm install`: passed; dependency tree was already up to date and package manifests remained unchanged. The audit reported 6 existing vulnerabilities (2 moderate, 4 high).
+- `npm run lint`: passed with 0 errors and 0 warnings using `eslint . --report-unused-disable-directives --max-warnings 0`.
+- `npm run build`: passed; `tsc && vite build` transformed 2,266 modules and produced the production bundle. Vite reported only the existing advisory that some minified chunks exceed 500 kB.
+- `git diff --check`: passed before release-note generation.
+- Final review confirmed 5 modified runtime files, no staged runtime files, no untracked runtime files, no generated `dist/` scope, no dependency change, no secret, no commit, and no tag.
+- No live admin login, browser hard-refresh concurrency capture, deployed API integration smoke test, visual regression test, or post-deployment database connection metric validation was performed.

@@ -6,6 +6,7 @@ import App from './app'
 import './index.css'
 import 'leaflet/dist/leaflet.css'
 import { portalScope } from './config/portal-scope'
+import { shouldRetryAdminQuery } from './utils/admin-query'
 
 // Apply theme before first paint to avoid flash.
 (() => {
@@ -23,7 +24,7 @@ import { portalScope } from './config/portal-scope'
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 1,
+      retry: shouldRetryAdminQuery,
       staleTime: 30_000,
       gcTime: 10 * 60_000,
       refetchOnMount: false,

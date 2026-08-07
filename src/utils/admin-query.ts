@@ -1,3 +1,5 @@
+import axios from 'axios';
+
 export const adminPollingTiers = {
   realtime: 15_000,
   frequent: 30_000,
@@ -6,9 +8,22 @@ export const adminPollingTiers = {
   slow: 5 * 60_000,
 } as const;
 
+export function shouldRetryAdminQuery(failureCount: number, error: unknown): boolean {
+  if (failureCount >= 1 || !axios.isAxiosError(error) || axios.isCancel(error)) {
+    return false;
+  }
+
+  if (!error.response) {
+    return true;
+  }
+
+  return error.response.status === 408 || error.response.status === 429;
+}
+
 export const adminQueryKeys = {
   shell: {
     all: ['adminShell'] as const,
+    summary: ['adminShell', 'summary'] as const,
     pendingApprovals: ['adminShell', 'pendingApprovals'] as const,
     pendingDocuments: ['adminShell', 'pendingDocuments'] as const,
     pendingCorporateRequests: ['adminShell', 'pendingCorporateRequests'] as const,
