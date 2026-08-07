@@ -10,6 +10,7 @@ import type {
   RiderDetails,
   RidersListResponse,
   AdminStats,
+  AdminShellSummary,
   AdminChartsResponse,
   AdminPulse,
   AdminGrowthFinance,
@@ -569,6 +570,11 @@ export async function updateAdminUser(id: string, data: UpdateAdminUserRequest):
 
 export async function getStats(): Promise<AdminStats> {
   const response = await api.get<AdminStats>('/admin/stats');
+  return response.data;
+}
+
+export async function getAdminShellSummary(): Promise<AdminShellSummary> {
+  const response = await api.get<AdminShellSummary>('/admin/shell-summary');
   return response.data;
 }
 

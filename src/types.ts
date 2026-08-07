@@ -658,6 +658,32 @@ export interface AdminStats {
   recentActivity: RecentActivity[];
 }
 
+export interface AdminShellSummary {
+  pendingApprovals: number;
+  pendingDocuments: number;
+  pendingCorporateRequests: number;
+  pendingVehicleRequests: number;
+  unreadMessages: number;
+  upcomingCalendar: number;
+  totalDrivers: number;
+  totalRiders: number;
+  totalTransactions: number;
+  totalWallets: number;
+  unassignedOpenCriticality: number;
+  activePromotions: number;
+  activeMarketingShowcases: number;
+  activeFleets: number;
+  totalCompanies: number;
+  totalRides: number;
+  normalRides: number;
+  corporateRides: number;
+  totalRevenueLast30DaysMwk: number;
+  driversOwed: number;
+  driversOwing: number;
+  disbursementsRequiringReview: number;
+  updatedAt: string;
+}
+
 export interface DailyMetricPoint {
   date: string; // YYYY-MM-DD
   value: number;

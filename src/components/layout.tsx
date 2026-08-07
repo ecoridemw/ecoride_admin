@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, type ReactNode, type ElementType } from 'react';
+import { useState, useEffect, useRef, type ReactNode, type ElementType } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
 import { useSignalR, type AdminNotification } from '../context/signal-r-context';
@@ -6,25 +6,8 @@ import { useQuery } from '@tanstack/react-query';
 import { isCorporatePortal } from "../config/portal-scope";
 import { usePageTour } from '../tours/page-tour-provider';
 import {
-  getAdminUnreadMessageCount,
-  getAdminUpcomingCalendarCount,
-  getPendingApprovalCount,
-  getPendingCorporateRequestsCount,
-  getPendingDocumentsCount,
+  getAdminShellSummary,
   getPendingVehicleRequestsCount,
-  getDrivers,
-  getRiders,
-  getAdminTransactions,
-  getCriticalityCases,
-  getPromotions,
-  getMarketingShowcases,
-  getFleets,
-  getCompanies,
-  getLiveRides,
-  getFinanceOverview,
-  getDriverFinancialPositions,
-  getDriverDisbursements,
-  searchAdminWallets,
 } from '../api';
 import { getPrimaryAdminRole, hasAnyAdminTier, hasAdminTier } from '../utils/admin-access';
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
@@ -116,7 +99,6 @@ export default function Layout() {
   const isFleetManager = primaryAdminRole === 'fleet_manager';
   const isAdminTier = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const showOperationalBadges = isAdminTier && !isCorporateAdmin && !isFleetManager;
-  const showVehicleRequestBadge = !isCorporateAdmin;
 
   const { isRefreshing, refreshPageData } = usePageRefresh();
   const { canReplay, replayCurrentTour } = usePageTour();
@@ -161,203 +143,42 @@ export default function Layout() {
   const [servicesExpanded, setServicesExpanded] = useState(true);
   const [controlCentreExpanded, setControlCentreExpanded] = useState(true);
 
-  const { data: pendingApprovalsCountData } = useQuery({
-    queryKey: adminQueryKeys.shell.pendingApprovals,
-    queryFn: getPendingApprovalCount,
+  const { data: shellSummary } = useQuery({
+    queryKey: adminQueryKeys.shell.summary,
+    queryFn: getAdminShellSummary,
     refetchInterval: adminPollingTiers.standard,
     staleTime: adminPollingTiers.standard,
     enabled: showOperationalBadges,
   });
 
-  const { data: pendingDocumentsCountData } = useQuery({
-    queryKey: adminQueryKeys.shell.pendingDocuments,
-    queryFn: getPendingDocumentsCount,
-    refetchInterval: adminPollingTiers.standard,
-    staleTime: adminPollingTiers.standard,
-    enabled: showOperationalBadges,
-  });
-
-  const { data: pendingCorporateCountData } = useQuery({
-    queryKey: adminQueryKeys.shell.pendingCorporateRequests,
-    queryFn: getPendingCorporateRequestsCount,
-    refetchInterval: adminPollingTiers.standard,
-    staleTime: adminPollingTiers.standard,
-    enabled: showOperationalBadges,
-  });
-
-  const { data: pendingVehicleRequestsCountData } = useQuery({
+  const { data: fleetPendingVehicleRequestsCountData } = useQuery({
     queryKey: adminQueryKeys.shell.pendingVehicleRequests,
     queryFn: getPendingVehicleRequestsCount,
     refetchInterval: adminPollingTiers.standard,
     staleTime: adminPollingTiers.standard,
-    enabled: showVehicleRequestBadge,
-  });
-
-  const { data: unreadMessageCountData } = useQuery({
-    queryKey: adminQueryKeys.messages.unreadCount,
-    queryFn: getAdminUnreadMessageCount,
-    refetchInterval: adminPollingTiers.standard,
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: upcomingCalendarCountData } = useQuery({
-    queryKey: adminQueryKeys.shell.upcomingCalendar,
-    queryFn: getAdminUpcomingCalendarCount,
-    refetchInterval: adminPollingTiers.standard,
-    staleTime: adminPollingTiers.standard,
-    enabled: showOperationalBadges,
-  });
-
-  // Additional Queries for counts requested by the user
-  const { data: driversCountData } = useQuery({
-    queryKey: ['adminCountDrivers'],
-    queryFn: () => getDrivers({ pageSize: 1 }),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: ridersCountData } = useQuery({
-    queryKey: ['adminCountRiders'],
-    queryFn: () => getRiders({ pageSize: 1 }),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: transactionsCountData } = useQuery({
-    queryKey: ['adminCountTransactions'],
-    queryFn: () => getAdminTransactions({ pageSize: 1 }),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: criticalityCountData } = useQuery({
-    queryKey: ['adminCountCriticality'],
-    queryFn: () => getCriticalityCases({ pageSize: 100 }),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: promotionsCountData } = useQuery({
-    queryKey: ['adminCountPromotions'],
-    queryFn: () => getPromotions(true),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: marketingShowcasesCountData } = useQuery({
-    queryKey: ['adminCountMarketingShowcases'],
-    queryFn: () => getMarketingShowcases(true),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: fleetsCountData } = useQuery({
-    queryKey: ['adminCountFleets'],
-    queryFn: () => getFleets(),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: companiesCountData } = useQuery({
-    queryKey: ['adminCountCompanies'],
-    queryFn: () => getCompanies(),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: ridesCountData } = useQuery({
-    queryKey: ['adminCountRidesTotal'],
-    queryFn: () => getLiveRides({ pageSize: 1, liveOnly: false }),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  // Separate sub-queries for normal and corporate rides totals
-  const { data: normalRidesData } = useQuery({
-    queryKey: ['adminCountNormalRides'],
-    queryFn: () => getLiveRides({ pageSize: 1, limit: 1, liveOnly: false, scope: 'normal' }),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: corporateRidesData } = useQuery({
-    queryKey: ['adminCountCorporateRides'],
-    queryFn: () => getLiveRides({ pageSize: 1, limit: 1, liveOnly: false, scope: 'corporate' }),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: walletsCountData } = useQuery({
-    queryKey: ['adminCountWallets'],
-    queryFn: () => searchAdminWallets({ pageSize: 1 }),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  // Queries for Total Revenue and Owed/Owing/Needs Attention Driver counts
-  const { data: financeOverviewData } = useQuery({
-    queryKey: ['adminFinanceOverviewSummary'],
-    queryFn: () => getFinanceOverview(),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: driverPositionsOwedData } = useQuery({
-    queryKey: ['driverFinancialPositionsCount', 'owed'],
-    queryFn: () => getDriverFinancialPositions({ position: 'owed', page: 1, pageSize: 1 }),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: driverPositionsOwingData } = useQuery({
-    queryKey: ['driverFinancialPositionsCount', 'owing'],
-    queryFn: () => getDriverFinancialPositions({ position: 'owing', page: 1, pageSize: 1 }),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
-  });
-
-  const { data: disbursementsRequiresReviewData } = useQuery({
-    queryKey: ['driverDisbursementsCount', 'requires_review'],
-    queryFn: () => getDriverDisbursements({ status: 'requires_review', pageSize: 1 }),
-    staleTime: adminPollingTiers.standard,
-    enabled: isAdminTier,
+    enabled: isFleetManager,
   });
 
   // Derived state
-  const pendingVehicleRequestCount = pendingVehicleRequestsCountData?.count ?? 0;
+  const pendingVehicleRequestCount = isFleetManager
+    ? fleetPendingVehicleRequestsCountData?.count ?? 0
+    : shellSummary?.pendingVehicleRequests ?? 0;
   const pendingApprovalCount =
-    (pendingApprovalsCountData?.count ?? 0) +
-    (pendingDocumentsCountData?.count ?? 0) +
-    (pendingCorporateCountData?.count ?? 0) +
+    (shellSummary?.pendingApprovals ?? 0) +
+    (shellSummary?.pendingDocuments ?? 0) +
+    (shellSummary?.pendingCorporateRequests ?? 0) +
     pendingVehicleRequestCount;
-  const unreadMessageCount = isAdminTier ? unreadMessageCountData?.count ?? 0 : 0;
-  const weeklyCalendarEventCount = upcomingCalendarCountData?.count ?? 0;
+  const unreadMessageCount = isAdminTier ? shellSummary?.unreadMessages ?? 0 : 0;
+  const weeklyCalendarEventCount = shellSummary?.upcomingCalendar ?? 0;
   const unifiedUnreadCount = Math.max(unreadMessageCount, unreadCount);
-
-  // Compute normal vs corporate rides counts
-  const normalRidesCount = useMemo(() => {
-    return normalRidesData?.totalCount ?? 0;
-  }, [normalRidesData]);
-
-  const corporateRidesCount = useMemo(() => {
-    return corporateRidesData?.totalCount ?? 0;
-  }, [corporateRidesData]);
-
-  // Total Revenue value derived from headline metrics
-  const totalRevenue = useMemo(() => {
-    const grossRev = financeOverviewData?.headlineMetrics?.find(m => m.key === 'gross_revenue' || m.key === 'total_revenue' || m.label.toLowerCase().includes('revenue'));
-    return grossRev ? Math.round(grossRev.currentValue) : 0;
-  }, [financeOverviewData]);
+  const normalRidesCount = shellSummary?.normalRides ?? 0;
+  const corporateRidesCount = shellSummary?.corporateRides ?? 0;
+  const totalRevenue = Math.round(shellSummary?.totalRevenueLast30DaysMwk ?? 0);
   const totalRevenueLabel = formatCompactRevenue(totalRevenue);
-
-  // Count of owed / owing / needs attention drivers
-  const owedOrOwingDriversCount = useMemo(() => {
-    const owedVal = driverPositionsOwedData?.totalCount ?? 0;
-    const owingVal = driverPositionsOwingData?.totalCount ?? 0;
-    const reviewVal = disbursementsRequiresReviewData?.totalCount ?? 0;
-    return owedVal + owingVal + reviewVal;
-  }, [driverPositionsOwedData, driverPositionsOwingData, disbursementsRequiresReviewData]);
+  const owedOrOwingDriversCount =
+    (shellSummary?.driversOwed ?? 0) +
+    (shellSummary?.driversOwing ?? 0) +
+    (shellSummary?.disbursementsRequiringReview ?? 0);
 
   // Keep "View Drivers" active for /drivers and /drivers/:id etc, but NOT for /drivers/new
   const driversNavActive =
@@ -425,30 +246,16 @@ export default function Layout() {
   };
 
   // Derive counts for the sidebar bubbles requested
-  const totalDrivers = driversCountData?.totalCount ?? 0;
-  const totalRiders = ridersCountData?.totalCount ?? 0;
-  const totalTransactions = transactionsCountData?.totalCount ?? 0;
-  const totalWallets = walletsCountData?.metrics?.totalUserWallets ?? walletsCountData?.totalCount ?? 0;
-  const totalCriticality = useMemo(() => {
-    if (!criticalityCountData?.items) return 0;
-    return criticalityCountData.items.filter(item => 
-      !item.assignedTo && !['resolved', 'dismissed'].includes(item.status)
-    ).length;
-  }, [criticalityCountData]);
-  const activePromotions = useMemo(() => {
-    if (!promotionsCountData) return 0;
-    return promotionsCountData.filter(p => p.isActive).length;
-  }, [promotionsCountData]);
-  const activeMarketingShowcases = useMemo(() => {
-    if (!marketingShowcasesCountData) return 0;
-    return marketingShowcasesCountData.filter(m => m.isActive).length;
-  }, [marketingShowcasesCountData]);
-  const activeFleets = useMemo(() => {
-    if (!fleetsCountData) return 0;
-    return fleetsCountData.filter(f => f.isActive).length;
-  }, [fleetsCountData]);
-  const totalCompanies = companiesCountData?.length ?? 0;
-  const totalRidesAllStatuses = ridesCountData?.totalCount ?? 0;
+  const totalDrivers = shellSummary?.totalDrivers ?? 0;
+  const totalRiders = shellSummary?.totalRiders ?? 0;
+  const totalTransactions = shellSummary?.totalTransactions ?? 0;
+  const totalWallets = shellSummary?.totalWallets ?? 0;
+  const totalCriticality = shellSummary?.unassignedOpenCriticality ?? 0;
+  const activePromotions = shellSummary?.activePromotions ?? 0;
+  const activeMarketingShowcases = shellSummary?.activeMarketingShowcases ?? 0;
+  const activeFleets = shellSummary?.activeFleets ?? 0;
+  const totalCompanies = shellSummary?.totalCompanies ?? 0;
+  const totalRidesAllStatuses = shellSummary?.totalRides ?? 0;
 
   return (
     // Overall container with background and padding
