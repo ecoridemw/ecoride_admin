@@ -1,6 +1,6 @@
 import { InputControl } from '../../components/form-controls';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   claimCriticalityCase,
@@ -76,7 +76,8 @@ export default function CriticalityCentrePage() {
 
   const client = useQueryClient();
   const { user } = useAuth();
-  const canAct = hasAdminTier(user, 'super_admin');
+  const isSuperAdmin = hasAdminTier(user, 'super_admin');
+  const canApproveDriverRequests = isSuperAdmin || user?.approvalPrivileges?.canApproveDriverRequests === true;
 
   const list = useQuery({
     queryKey: ['criticality', status],
@@ -114,7 +115,14 @@ export default function CriticalityCentrePage() {
 
   const sourceRefund = useMutation({
     mutationFn: ({ id, method }: { id: string; method: RefundNotificationMethod }) =>
-      refundCriticalityCaseToSource(id, undefined, 'Service was not honoured', method),
+      refundCriticalityCaseToSource(
+        id,
+        undefined,
+        detail.data?.category === 'driver_registration_fee_refund_required'
+          ? 'Driver registration was rejected after a non-ledger fee was paid.'
+          : 'Service was not honoured',
+        method,
+      ),
     onSuccess: (result) => {
       refresh();
       showRefundOutcome(result);
@@ -143,6 +151,21 @@ export default function CriticalityCentrePage() {
     (notificationMethod === 'sms' && detail.data.phoneVerified) ||
     (notificationMethod === 'push' && !!detail.data.userId) ||
     (notificationMethod === 'email' && !!detail.data.userEmail);
+  const isRegistrationRefund = detail.data?.category === 'driver_registration_fee_refund_required';
+  const canRefundToSource = isRegistrationRefund ? canApproveDriverRequests : isSuperAdmin;
+  const canRetrySourceRefund = !detail.data?.refundId
+    || detail.data.refundStatus === 'failed'
+    || detail.data.status === 'action_pending';
+  const canResolveCase = !isRegistrationRefund || detail.data?.refundStatus === 'succeeded';
+
+  useEffect(() => {
+    if (!selectedId) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setParams({});
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedId, setParams]);
 
   const counts = useMemo(
     () => ({
@@ -346,19 +369,22 @@ export default function CriticalityCentrePage() {
 
       {selectedId && detail.data ? (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/40"
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
           onClick={() => setParams({})}
         >
-          <aside
-            className="h-full w-full max-w-xl overflow-y-auto bg-card p-5 shadow-xl"
+          <section
+            className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="criticality-case-title"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between">
               <div>
-                <h2 className="text-lg font-semibold">CR-{detail.data.caseNumber}</h2>
+                <h2 id="criticality-case-title" className="text-lg font-semibold">CR-{detail.data.caseNumber}</h2>
                 <p className="text-xs text-muted-foreground">{detail.data.summary}</p>
               </div>
-              <button onClick={() => setParams({})}>✕</button>
+              <button className="btn-secondary" aria-label="Close case portal" onClick={() => setParams({})}>Close</button>
             </div>
             <div className="my-4 grid grid-cols-2 gap-3 text-xs">
               <div>
@@ -381,15 +407,47 @@ export default function CriticalityCentrePage() {
                 <span className="text-muted-foreground">Ride</span>
                 <div className="break-all text-xs">{detail.data.rideId || '—'}</div>
               </div>
+              {isRegistrationRefund ? (
+                <>
+                  <div>
+                    <span className="text-muted-foreground">Fee settlement</span>
+                    <div>{formatStatus(detail.data.registrationFeeSettlementMode)}</div>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Refund</span>
+                    <div>{formatStatus(detail.data.refundStatus ?? detail.data.status)}</div>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Refund destination</span>
+                    <div>{detail.data.refundMaskedDestination || 'Awaiting destination selection'}</div>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Correction portal</span>
+                    <div>{formatStatus(detail.data.rejectionCorrectionCode)}</div>
+                  </div>
+                </>
+              ) : null}
             </div>
 
-            {canAct && detail.data.paymentId && !detail.data.refundId ? (
+            {isRegistrationRefund ? (
+              <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
+                <p className="font-semibold text-foreground">Driver registration fee rejection</p>
+                <p className="mt-1 text-muted-foreground">{detail.data.rejectionReason || 'No rejection reason was recorded.'}</p>
+                <p className="mt-2 text-muted-foreground">
+                  {detail.data.registrationFeeSettlementMode === 'ledger_deferred'
+                    ? 'Ledger-deferred fee: audit only. Do not disburse or charge a second fee.'
+                    : 'Refund to the original payer phone first, or the verified driver phone fallback. Approval and replacement payment stay blocked until this case is reconciled.'}
+                </p>
+              </div>
+            ) : null}
+
+            {canRefundToSource && canRetrySourceRefund ? (
               <div className="mt-4 rounded border border-border p-3">
                 <div className="block text-xs font-medium">
-                  Notify rider by
+                  Notify {isRegistrationRefund ? 'driver' : 'rider'} by
                 </div>
                 <DataSelector
-                  ariaLabel="Notify rider by"
+                  ariaLabel={`Notify ${isRegistrationRefund ? 'driver' : 'rider'} by`}
                   className="mt-1 w-full"
                   value={notificationMethod}
                   onChange={(value) => setNotificationMethod(value as RefundNotificationMethod)}
@@ -400,7 +458,9 @@ export default function CriticalityCentrePage() {
                   ]}
                 />
                 <p className="mt-2 text-xs text-muted-foreground">
-                  The rider receives a refund confirmation with the amount and a link to their activity.
+                  {isRegistrationRefund
+                    ? 'The driver receives the refund status and opens the correction flow selected during rejection.'
+                    : 'The rider receives a refund confirmation with the amount and a link to their activity.'}
                 </p>
               </div>
             ) : null}
@@ -409,7 +469,7 @@ export default function CriticalityCentrePage() {
               <button className="btn btn-secondary" onClick={() => claim.mutate(detail.data.id)}>
                 Claim
               </button>
-              {canAct && detail.data.paymentId && !detail.data.refundId ? (
+              {canRefundToSource && canRetrySourceRefund ? (
                 <>
                   <button
                     className="btn btn-primary"
@@ -418,18 +478,26 @@ export default function CriticalityCentrePage() {
                     }
                     disabled={sourceRefund.isPending || !notificationMethodAvailable}
                   >
-                    {sourceRefund.isPending ? 'Submitting…' : 'Refund to source'}
+                    {sourceRefund.isPending
+                      ? 'Submitting…'
+                      : detail.data.refundStatus === 'failed'
+                        ? 'Retry registration fee refund'
+                        : isRegistrationRefund
+                          ? 'Refund to mobile money'
+                          : 'Refund to source'}
                   </button>
-                  <button
-                    className="btn btn-secondary"
-                    onClick={() => refund.mutate({ id: detail.data.id, method: notificationMethod })}
-                    disabled={refund.isPending || !notificationMethodAvailable}
-                  >
-                    {refund.isPending ? 'Refunding…' : 'Refund to wallet'}
-                  </button>
+                  {!isRegistrationRefund ? (
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() => refund.mutate({ id: detail.data.id, method: notificationMethod })}
+                      disabled={refund.isPending || !notificationMethodAvailable}
+                    >
+                      {refund.isPending ? 'Refunding…' : 'Refund to wallet'}
+                    </button>
+                  ) : null}
                 </>
               ) : null}
-              {canAct && detail.data.userId ? (
+              {isSuperAdmin && !isRegistrationRefund && detail.data.userId ? (
                 <button
                   className="btn btn-secondary"
                   onClick={() => {
@@ -443,7 +511,11 @@ export default function CriticalityCentrePage() {
                   Manual wallet withdrawal
                 </button>
               ) : null}
-              <button className="btn btn-secondary" onClick={() => resolve.mutate(detail.data.id)}>
+              <button
+                className="btn btn-secondary"
+                onClick={() => resolve.mutate(detail.data.id)}
+                disabled={!canResolveCase || resolve.isPending}
+              >
                 Resolve
               </button>
             </div>
@@ -458,9 +530,11 @@ export default function CriticalityCentrePage() {
                 {actionErrorMessage || 'The refund could not be submitted.'}
               </p>
             ) : null}
-            {!canAct ? (
+            {!canRefundToSource ? (
               <p className="mt-3 text-xs text-blue-700">
-                Financial actions require a super administrator.
+                {isRegistrationRefund
+                  ? 'Registration refund actions require driver-approval privileges.'
+                  : 'Financial actions require a super administrator.'}
               </p>
             ) : null}
 
@@ -478,7 +552,7 @@ export default function CriticalityCentrePage() {
                 </div>
               ))}
             </div>
-          </aside>
+          </section>
         </div>
       ) : null}
     </div>

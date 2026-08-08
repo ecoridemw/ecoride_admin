@@ -37,7 +37,7 @@ import {
   toTitleCase,
   type CorporateHelpTopic,
 } from '../../components';
-import type { CorporateUser } from '../../types';
+import type { CorporateLinkingMethod, CorporateUser } from '../../types';
 import { formatMK, formatDate } from '../../utils/formatters';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 
@@ -58,6 +58,7 @@ type EmployeeForm = {
   lastName: string;
   email: string;
   phone: string;
+  linkingMethod: CorporateLinkingMethod;
   department: string;
   jobTitle: string;
   isActive: boolean;
@@ -69,6 +70,7 @@ const emptyForm: EmployeeForm = {
   lastName: '',
   email: '',
   phone: '',
+  linkingMethod: 'phone',
   department: '',
   jobTitle: '',
   isActive: true,
@@ -93,7 +95,8 @@ function EmployeeEditor({
           firstName: employee.firstName,
           lastName: employee.lastName,
           email: employee.email ?? '',
-          phone: employee.phone,
+          phone: employee.phone ?? '',
+          linkingMethod: employee.linkingMethod,
           department: employee.department ?? '',
           jobTitle: '',
           isActive: employee.isActive,
@@ -109,6 +112,7 @@ function EmployeeEditor({
         ...form,
         employeeId: form.employeeId || undefined,
         email: form.email || undefined,
+        phone: form.phone || undefined,
         department: form.department || undefined,
         jobTitle: form.jobTitle || undefined,
       }),
@@ -136,7 +140,9 @@ function EmployeeEditor({
           <div>
             <h2 className="text-base font-semibold">{employee ? 'Edit employee' : 'Add employee'}</h2>
             <p className="mt-0 text-xs text-foreground">
-              A phone number is used to link the employee account when they register in the rider app.
+              {form.linkingMethod === 'email'
+                ? 'The employee must verify this email on their Ecoride rider account before it can link.'
+                : 'The phone number is used to link the employee to their Ecoride rider account.'}
             </p>
           </div>
           <button
@@ -152,8 +158,20 @@ function EmployeeEditor({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextInputField label="First name" required value={form.firstName} onChange={(value) => update('firstName', value)} />
           <TextInputField label="Last name" required value={form.lastName} onChange={(value) => update('lastName', value)} />
-          <TextInputField label="Phone" type="tel" required value={form.phone} onChange={(value) => update('phone', value)} />
-          <TextInputField label="Email" type="email" value={form.email} onChange={(value) => update('email', value)} />
+          <DataSelector
+            label="Link account by"
+            value={form.linkingMethod}
+            options={[
+              { value: 'phone', label: 'Phone number' },
+              { value: 'email', label: 'Verified email' },
+            ]}
+            onChange={(value) => {
+              if (value === 'phone' || value === 'email') update('linkingMethod', value);
+            }}
+            className="sm:col-span-2"
+          />
+          <TextInputField label="Phone" type="tel" required={form.linkingMethod === 'phone'} value={form.phone} onChange={(value) => update('phone', value)} />
+          <TextInputField label="Email" type="email" required={form.linkingMethod === 'email'} value={form.email} onChange={(value) => update('email', value)} />
           <TextInputField label="Employee ID" value={form.employeeId} onChange={(value) => update('employeeId', value)} />
 
           {/* Upgraded Department Selector Primitive with Preloaded Scope */}
@@ -353,6 +371,10 @@ export default function CorporateAdminEmployeesPage() {
           <p className="mt-3 text-xs text-red-700">Roster import failed: {uploadMutation.error.message}</p>
         ) : null}
 
+        <p className="mt-3 text-xs text-muted-foreground">
+          Set <span className="font-mono">linking_method</span> to <span className="font-mono">phone</span> or <span className="font-mono">email</span> per imported row. Older files default to phone; email-linked rows may leave phone blank.
+        </p>
+
         {employeesQuery.isLoading ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Loading employees...</p>
         ) : employees.length === 0 ? (
@@ -361,12 +383,13 @@ export default function CorporateAdminEmployeesPage() {
           </p>
         ) : (
           <TableSurface id="table-corporate-employees-list" className="mt-4">
-            <StandardTable className="w-full min-w-[980px] text-sm">
+            <StandardTable className="w-full min-w-[1060px] text-sm">
               <StandardTableHead>
                 <tr>
                   <StandardHeadCell>Employee</StandardHeadCell>
                   <StandardHeadCell>Department</StandardHeadCell>
                   <StandardHeadCell className="w-[260px]">Contact</StandardHeadCell>
+                  <StandardHeadCell>Link by</StandardHeadCell>
                   <StandardHeadCell>Account</StandardHeadCell>
                   <StandardHeadCell className="text-right">Rides</StandardHeadCell>
                   <StandardHeadCell className="text-right">Spend</StandardHeadCell>
@@ -385,6 +408,7 @@ export default function CorporateAdminEmployeesPage() {
                     <td className="px-4 py-2">
                       <ContactCell email={employee.email} phone={employee.phone} />
                     </td>
+                    <td className="px-4 py-2 text-xs font-medium">{toTitleCase(employee.linkingMethod)}</td>
                     <td className="px-4 py-2">
                       <StatusPill status={toTitleCase(employee.isLinked ? 'linked' : 'unlinked')} />
                     </td>

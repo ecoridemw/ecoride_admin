@@ -357,6 +357,15 @@ export interface Driver {
   registrationFeePaidAt?: string;
   registrationFeeStatus?: 'paid' | 'unpaid';
   registrationFeeNotes?: string;
+  registrationFeeSettlementMode?: RegistrationFeeSettlementMode;
+  registrationFeeRefundStatus?: RegistrationFeeRefundStatus;
+  registrationFeeRefundAmountMwk?: number | null;
+  registrationFeeRefundedAt?: string | null;
+  registrationFeeRefundMaskedDestination?: string | null;
+  registrationFeeDeferralAllowed?: boolean;
+  registrationFeePaymentRequired?: boolean;
+  registrationRejectedAt?: string | null;
+  rejectionCorrectionCode?: DriverRegistrationCorrectionCode | null;
   currentNetBalance: number;
   matureAvailableBalance: number;
   pendingDisbursementAmount: number;
@@ -422,6 +431,15 @@ export interface DriverSummary {
   registrationFeeAmountMwk?: number;
   registrationFeePaidAt?: string;
   registrationFeeNotes?: string;
+  registrationFeeSettlementMode?: RegistrationFeeSettlementMode;
+  registrationFeeRefundStatus?: RegistrationFeeRefundStatus;
+  registrationFeeRefundAmountMwk?: number | null;
+  registrationFeeRefundedAt?: string | null;
+  registrationFeeRefundMaskedDestination?: string | null;
+  registrationFeeDeferralAllowed?: boolean;
+  registrationFeePaymentRequired?: boolean;
+  registrationRejectedAt?: string | null;
+  rejectionCorrectionCode?: DriverRegistrationCorrectionCode | null;
   currentNetBalance: number;
   matureAvailableBalance: number;
   pendingDisbursementAmount: number;
@@ -816,10 +834,27 @@ export interface ListDriversQuery {
 }
 
 // Approval workflow types
+export type DriverRegistrationCorrectionCode = 'licence' | 'profile' | 'vehicle' | 'support';
+export type RegistrationFeeSettlementMode =
+  | 'unpaid'
+  | 'mobile_money'
+  | 'bank_transfer'
+  | 'manual_capture'
+  | 'ledger_deferred'
+  | 'ambiguous';
+export type RegistrationFeeRefundStatus =
+  | 'not_required'
+  | 'action_pending'
+  | 'processing'
+  | 'unknown'
+  | 'failed'
+  | 'succeeded';
+
 export interface DriverApprovalRequest {
   approved: boolean;
   notes?: string;
   rejectionReason?: string;
+  correctionCode?: DriverRegistrationCorrectionCode;
 }
 
 export interface PendingDriversResponse {
@@ -1128,14 +1163,17 @@ export interface UpdateCompanyRequest {
   isActive?: boolean;
 }
 
+export type CorporateLinkingMethod = 'phone' | 'email';
+
 export interface CorporateUser {
   id: string;
   companyId: string;
   companyName?: string;
   userId?: string;
   employeeId?: string;
-  phone: string;
+  phone?: string;
   email?: string;
+  linkingMethod: CorporateLinkingMethod;
   firstName: string;
   lastName: string;
   department?: string;
@@ -2223,6 +2261,14 @@ export interface CriticalityCase {
   paymentId?: string | null;
   refundId?: string | null;
   withdrawalId?: string | null;
+  refundStatus?: string | null;
+  refundProviderCode?: string | null;
+  refundMaskedDestination?: string | null;
+  registrationFeeSettlementMode?: RegistrationFeeSettlementMode | null;
+  registrationRejectedAt?: string | null;
+  rejectionReason?: string | null;
+  rejectionCorrectionCode?: DriverRegistrationCorrectionCode | null;
+  registrationFeeDeferralAllowed?: boolean | null;
   amountAtRisk?: number | null;
   currency: string;
   assignedTo?: string | null;
