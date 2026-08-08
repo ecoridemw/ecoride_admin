@@ -22,11 +22,11 @@ import {
   getPendingCorporateRequestsCount,
   getPendingVehicleRequestsCount,
 } from '../../api';
-import { DateInputField, PageHeader, ResponsiveDataSurface, RowActionsMenu, ScrollableTabNav, SelectorMenu, type ScrollableTabNavItem } from '../../components';
+import { DataSelector, DateInputField, PageHeader, ResponsiveDataSurface, RowActionsMenu, ScrollableTabNav, SelectorMenu, type ScrollableTabNavItem } from '../../components';
 import { SchedulingPanel } from '../../components/scheduling-panel';
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
-import type { CorporateDriverRequest, DriverVehicleRequest, Vehicle } from '../../types';
+import type { CorporateDriverRequest, DriverRegistrationCorrectionCode, DriverVehicleRequest, Vehicle } from '../../types';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { hasAnyAdminTier, hasAdminTier } from '../../utils/admin-access';
 import { formatDate as formatAdminDate } from '../../utils/formatters';
@@ -37,6 +37,13 @@ type TabType = 'drivers' | 'documents' | 'corporate' | 'vehicles';
 const reviewStatusOptions = [
   { value: 'pending', label: 'Pending' },
   { value: 'reviewed', label: 'Reviewed' },
+];
+
+const registrationCorrectionOptions = [
+  { value: 'licence', label: "Driver's licence" },
+  { value: 'profile', label: 'Driver profile' },
+  { value: 'vehicle', label: 'Vehicle information' },
+  { value: 'support', label: 'Support-assisted correction' },
 ];
 
 // Inline document image preview component
@@ -83,6 +90,7 @@ export default function PendingDriversPage() {
 
   const [rejectingDriverId, setRejectingDriverId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [rejectionCorrectionCode, setRejectionCorrectionCode] = useState<DriverRegistrationCorrectionCode>('support');
   const [error, setError] = useState('');
 
   const [rejectingDocId, setRejectingDocId] = useState<string | null>(null);
@@ -116,6 +124,7 @@ export default function PendingDriversPage() {
   const [showBatchDocRejectModal, setShowBatchDocRejectModal] = useState(false);
   const [showBatchCorporateRejectModal, setShowBatchCorporateRejectModal] = useState(false);
   const [batchRejectReason, setBatchRejectReason] = useState('');
+  const [batchRejectionCorrectionCode, setBatchRejectionCorrectionCode] = useState<DriverRegistrationCorrectionCode>('support');
   const [batchDocRejectReason, setBatchDocRejectReason] = useState('');
   const [batchCorporateRejectReason, setBatchCorporateRejectReason] = useState('');
   const [batchError, setBatchError] = useState('');
@@ -269,14 +278,21 @@ export default function PendingDriversPage() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) => rejectDriver(id, reason),
-    onSuccess: () => {
+    mutationFn: ({ id, reason, correctionCode }: { id: string; reason: string; correctionCode: DriverRegistrationCorrectionCode }) =>
+      rejectDriver(id, reason, correctionCode),
+    onSuccess: (updatedDriver) => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setRejectingDriverId(null);
       setRejectReason('');
+      setRejectionCorrectionCode('support');
       setError('');
+      setBatchSuccess(
+        updatedDriver.registrationFeeSettlementMode === 'ledger_deferred'
+          ? 'Driver rejected. The existing ledger owing remains; no refund was created.'
+          : `Driver rejected. Registration fee refund status: ${(updatedDriver.registrationFeeRefundStatus ?? 'not required').replace(/_/g, ' ')}.`,
+      );
     },
     onError: (err: Error) => setError(err.message),
   });
@@ -315,7 +331,7 @@ export default function PendingDriversPage() {
       setError('Please provide a reason for rejection');
       return;
     }
-    rejectMutation.mutate({ id: driverId, reason: rejectReason });
+    rejectMutation.mutate({ id: driverId, reason: rejectReason, correctionCode: rejectionCorrectionCode });
   };
 
   const handleApproveDocument = (docId: string) => {
@@ -431,13 +447,22 @@ export default function PendingDriversPage() {
   });
 
   const batchRejectMutation = useMutation({
-    mutationFn: () => batchApproveDrivers({ driverIds: Array.from(selectedDriverIds), approved: false, rejectionReason: batchRejectReason }),
+    mutationFn: () => batchApproveDrivers({
+      driverIds: Array.from(selectedDriverIds),
+      approved: false,
+      rejectionReason: batchRejectReason,
+      correctionCode: batchRejectionCorrectionCode,
+    }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
-      setBatchSuccess(`Rejected ${result.totalSucceeded} driver${result.totalSucceeded !== 1 ? 's' : ''}.${result.totalFailed > 0 ? ` ${result.totalFailed} failed.` : ''}`);
+      const refundsNeedingAttention = (result.financialOutcomes ?? []).filter((item) =>
+        ['action_pending', 'failed', 'unknown'].includes(item.refundStatus),
+      ).length;
+      setBatchSuccess(`Rejected ${result.totalSucceeded} driver${result.totalSucceeded !== 1 ? 's' : ''}.${result.totalFailed > 0 ? ` ${result.totalFailed} failed.` : ''}${refundsNeedingAttention > 0 ? ` ${refundsNeedingAttention} refund case${refundsNeedingAttention === 1 ? '' : 's'} need Criticality attention.` : ''}`);
       setSelectedDriverIds(new Set());
       setBatchRejectReason('');
+      setBatchRejectionCorrectionCode('support');
       setShowBatchRejectModal(false);
       setBatchError('');
     },
@@ -1250,6 +1275,21 @@ export default function PendingDriversPage() {
                       <p className="mb-3 text-xs text-red-600">
                         Please provide a reason for rejecting this registration. This will be sent to the driver.
                       </p>
+                      <label className="block text-xs font-semibold text-foreground mb-1">Correction required</label>
+                      <DataSelector
+                        ariaLabel="Registration correction required"
+                        className="mb-3 w-full"
+                        value={rejectionCorrectionCode}
+                        onChange={(value) => setRejectionCorrectionCode(value as DriverRegistrationCorrectionCode)}
+                        options={registrationCorrectionOptions}
+                      />
+                      <p className="mb-3 rounded-lg border border-red-200 bg-card p-3 text-xs text-foreground">
+                        {driver.registrationFeeStatus !== 'paid'
+                          ? 'No registration fee was paid; no refund will be created.'
+                          : driver.registrationFeeSettlementMode === 'ledger_deferred'
+                            ? 'The single owing ledger balance remains; no refund or second fee is required.'
+                            : `MWK ${(driver.registrationFeeAmountMwk ?? 0).toLocaleString()} will be refunded by mobile-money disbursement. The corrected registration requires a new immediate payment.`}
+                      </p>
                       <TextAreaControl
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
@@ -1261,6 +1301,7 @@ export default function PendingDriversPage() {
                           onClick={() => {
                             setRejectingDriverId(null);
                             setRejectReason('');
+                            setRejectionCorrectionCode('support');
                           }}
                           className="btn-secondary text-xs"
                         >
@@ -1426,6 +1467,21 @@ export default function PendingDriversPage() {
                       <p className="mb-3 text-xs text-red-600">
                         Please provide a reason for rejecting this registration. This will be sent to the driver.
                       </p>
+                      <label className="block text-xs font-semibold text-foreground mb-1">Correction required</label>
+                      <DataSelector
+                        ariaLabel="Registration correction required"
+                        className="mb-3 w-full"
+                        value={rejectionCorrectionCode}
+                        onChange={(value) => setRejectionCorrectionCode(value as DriverRegistrationCorrectionCode)}
+                        options={registrationCorrectionOptions}
+                      />
+                      <p className="mb-3 rounded-lg border border-red-200 bg-card p-3 text-xs text-foreground">
+                        {driver.registrationFeeStatus !== 'paid'
+                          ? 'No registration fee was paid; no refund will be created.'
+                          : driver.registrationFeeSettlementMode === 'ledger_deferred'
+                            ? 'The single owing ledger balance remains; no refund or second fee is required.'
+                            : `MWK ${(driver.registrationFeeAmountMwk ?? 0).toLocaleString()} will be refunded by mobile-money disbursement. The corrected registration requires a new immediate payment.`}
+                      </p>
                       <TextAreaControl
                         value={rejectReason}
                         onChange={(e) => setRejectReason(e.target.value)}
@@ -1437,6 +1493,7 @@ export default function PendingDriversPage() {
                           onClick={() => {
                             setRejectingDriverId(null);
                             setRejectReason('');
+                            setRejectionCorrectionCode('support');
                           }}
                           className="btn-secondary text-xs"
                         >
@@ -2483,11 +2540,22 @@ export default function PendingDriversPage() {
       {/* Batch reject modal */}
       {showBatchRejectModal && createPortal(
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
             <h3 className="mb-2 text-base font-semibold text-foreground">
               Reject {selectedDriverIds.size} Driver{selectedDriverIds.size !== 1 ? 's' : ''}
             </h3>
             <p className="mb-3 text-xs text-muted-foreground">This rejection reason will be sent to all selected drivers.</p>
+            <label className="block text-xs font-semibold text-foreground mb-1">Correction required for all selected drivers</label>
+            <DataSelector
+              ariaLabel="Batch registration correction required"
+              className="mb-3 w-full"
+              value={batchRejectionCorrectionCode}
+              onChange={(value) => setBatchRejectionCorrectionCode(value as DriverRegistrationCorrectionCode)}
+              options={registrationCorrectionOptions}
+            />
+            <p className="mb-3 rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+              Each paid non-ledger fee will be refunded independently to its original payer or verified driver phone. Ledger-deferred fees remain owing and are not refunded.
+            </p>
             <TextAreaControl
               value={batchRejectReason}
               onChange={e => setBatchRejectReason(e.target.value)}
@@ -2497,7 +2565,7 @@ export default function PendingDriversPage() {
             {batchError && <p className="mb-2 text-xs text-red-600">{batchError}</p>}
             <div className="flex gap-2">
               <button
-                onClick={() => { setShowBatchRejectModal(false); setBatchRejectReason(''); setBatchError(''); }}
+                onClick={() => { setShowBatchRejectModal(false); setBatchRejectReason(''); setBatchRejectionCorrectionCode('support'); setBatchError(''); }}
                 className="btn-secondary flex-1 text-xs"
               >
                 Cancel

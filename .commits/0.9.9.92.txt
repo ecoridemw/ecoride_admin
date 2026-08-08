@@ -1,0 +1,95 @@
+Ecoride Admin v0.9.9.92 Release Notes
+Release Date: August 8, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.92] - 2026-08-08
+
+Diff Baseline
+=============
+
+- Previous documented version and annotated Git tag: `0.9.9.91` (tag object `309c33b8c49e0c2a5f30418f738ca4b41721f29c`), peeled to commit `df7bec238abc461614e5dba4af6361299ae46ffd`.
+- Working branch: `main`; the previous tag commit is the current `HEAD`, so `git rev-list --count 0.9.9.91..HEAD` returned `0`. This note documents the complete unstaged working-tree release scope.
+- Release scope commands: `git diff 0.9.9.91 -- . ':(exclude).commits/**'`, `git diff --numstat 0.9.9.91 -- . ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- . ':(exclude).commits/**'`, and `git status --short`.
+- Effective runtime/configuration/documentation scope excluding `.commits/**`: 12 modified files, 346 insertions, and 65 deletions; no runtime file is staged or untracked.
+- Version progression: `0.9.9.91` -> `0.9.9.92`.
+- `package.json` and root `package-lock.json` now report `0.9.9.92`; login, forgot-password, tour-storage, and README version surfaces were advanced consistently.
+- No `0.9.9.92` Git tag, commit, push, pull request, deployment, or live privileged action was created.
+
+Contextual Driver Rejection Portal
+==================================
+
+- Individual and batch rejection flows now require a structured `DriverRegistrationCorrectionCode`: `licence`, `profile`, `vehicle`, or `support`.
+- The driver detail and pending-driver portals preview the financial consequence before confirmation: paid non-ledger fees are refunded and must be paid again after correction, while ledger-deferred fees remain a single existing owing with no refund or duplicate fee.
+- `rejectDriver(...)` sends `correctionCode` through the existing `/admin/drivers/{id}/approval` contract. `BatchApprovalRequest` sends the same code for multi-driver rejection.
+- Success feedback reports settlement mode, refund status, refund amount, and masked destination when returned by API `0.99.93-alpha`, rather than treating rejection as a status-only mutation.
+- Batch responses accept optional per-driver `financialOutcomes` for mixed-deployment compatibility and identify outcomes needing operator attention.
+- The rejection portals use the repository modal/input/button standard, provide explicit reason and correction selection, preserve confirmation behavior, and keep browser-supplied values advisory to server-side authorization and payment policy.
+
+Registration-Fee Criticality Centre
+===================================
+
+- `CriticalityCase` now carries driver-registration context: refund/provider/masked destination, settlement mode, rejection timestamp/reason/correction code, and ledger-deferral eligibility.
+- Selecting a `driver_registration_fee_refund_required` case opens a contextual registration-fee portal instead of the generic rider payment/refund presentation.
+- The portal displays the rejected registration, fee source, current payout status, masked mobile-money destination, correction category, and the immediate-payment-versus-ledger consequence.
+- Registration cases expose source refund only to users with driver approval privilege as enforced by the API. The frontend no longer offers wallet-credit or manual-withdrawal actions for these cases.
+- Failed and `action_pending` registration refunds can be retried with a new idempotency key; `processing`, `unknown`, and `succeeded` states do not offer duplicate initiation.
+- Registration cases cannot be marked resolved through the portal until the source refund reports `succeeded`. Historical audit cases remain explicitly actionable and never imply that migration already sent money.
+- The contextual portal follows the centralized fixed/backdrop/card/button primitives, supports Escape dismissal, and retains masked values rather than requesting or displaying a raw payout phone.
+
+Driver Detail and Pending-Approval Visibility
+=============================================
+
+- `Driver` and `DriverSummary` types now expose registration settlement mode, refund state/amount/time/masked destination, deferral eligibility, replacement-payment requirement, rejection timestamp, and correction code.
+- Driver detail shows settlement and refund metadata next to the existing fee information so operators can distinguish initial payment, ledger deferral, payout reconciliation, and replacement payment.
+- Pending-driver cards and batch actions surface refund attention counts and preserve the existing approval role checks, React Query invalidation, loading, confirmation, and error behavior.
+- API response additions are optional where mixed-version operation is needed; existing driver and batch views continue rendering when an older API omits financial outcome fields.
+
+Corporate Employee Phone/Email Linking
+======================================
+
+- `CorporateUser` now models `linkingMethod: 'phone' | 'email'` and permits a missing phone for email-linked employees.
+- The employee editor adds a standard `DataSelector` for `Phone number` versus `Verified email`, changes required fields dynamically, and explains the selected rider-account matching requirement.
+- Employee upserts submit the selected linking method and omit blank optional identifiers instead of sending an empty phone.
+- Corporate API mapping defaults missing/unknown backend linking values to `phone`, preserving legacy API compatibility.
+- CSV template output includes `linking_method`; the page explains accepted per-row values, legacy phone defaulting, and that email-linked rows may omit phone.
+- The employee table adds a `Link by` column and safely renders nullable phone contact data.
+
+Code Files Touched
+==================
+
+- `src/types.ts`: driver registration settlement/refund/correction unions and fields; Criticality registration context; corporate linking method and nullable phone.
+- `src/api.ts`: correction-aware individual/batch rejection, optional batch financial outcomes, corporate linking mapping/upsert input, and CSV template header.
+- `src/pages/user-centre/driver-detail-page.tsx`: correction selector, rejection consequence preview, contextual outcome toast, and fee/refund metadata.
+- `src/pages/user-centre/pending-drivers-page.tsx`: individual/batch correction selectors, consequence preview, and financial-attention reporting.
+- `src/pages/services/criticality-centre-page.tsx`: registration-specific case portal, source-refund eligibility/state rules, masked audit context, resolution gate, and Escape behavior.
+- `src/pages/corporate/corporate-admin-employees-page.tsx`: phone/email linking form, conditional requirements, roster guidance, and table column.
+- `package.json`: root application version `0.9.9.92`.
+- `package-lock.json`: root lockfile package version `0.9.9.92`; dependency graph unchanged.
+- `src/pages/root/login-page.tsx`: displayed admin version.
+- `src/pages/root/forgot-password-page.tsx`: displayed admin version.
+- `src/tours/page-tour-storage.ts`: version-scoped tour metadata progression.
+- `README.md`: release/version references.
+
+Compatibility and Deployment Notes
+==================================
+
+- This portal requires companion API `0.99.93-alpha` for automatic rejection refunds, historical Criticality cases, correction resubmission metadata, and the expanded DTO fields. Deploy migrations 139 and 140 and the API before or together with this portal.
+- API omission of optional batch financial outcomes remains tolerated, but an older API cannot enforce or audit the new registration-refund workflow. Do not operate the new rejection process against an unmigrated backend.
+- Driver app `1.0.30+82` is the companion mobile release that renders the contextual rejection/correction flow and immediate-only replacement fee state.
+- Server-side approval privilege and SuperAdmin policies remain authoritative. UI action visibility does not replace API authorization.
+- No route URL, authentication token, role string, SignalR event, React Query library, Axios client, MUI/Tailwind dependency, or environment variable changed.
+- No dependency was added, upgraded, downgraded, or automatically remediated. `npm install` reports 7 existing audit findings (2 moderate and 5 high).
+
+Validation Performed
+====================
+
+- `npm install`: passed; dependency tree was already up to date. Audit reported 7 vulnerabilities (2 moderate, 5 high).
+- `npm run lint`: passed with 0 errors and 0 warnings using `eslint . --report-unused-disable-directives --max-warnings 0`.
+- `npm run build`: passed; `tsc && vite build` transformed 2,266 modules and produced the production bundle.
+- Vite reported only its advisory that some minified chunks exceed 500 kB; no type or bundle error occurred.
+- `git diff --check`: passed before release-note generation.
+- Final source review confirmed no staged runtime file, untracked runtime file, generated `dist/` scope, dependency-tree change, credential, commit, or tag.
+- No browser/visual regression harness is configured. No live admin login, rejection payout, historical Criticality action, deployed API integration smoke test, or production permission test was performed.

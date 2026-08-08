@@ -214,7 +214,7 @@ export default function ForgotPasswordPage() {
           </div>
 
           <div className="relative z-10">
-            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.9.91. All rights reserved.</p>
+            <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.9.92. All rights reserved.</p>
           </div>
         </div>
 
@@ -420,7 +420,7 @@ export default function ForgotPasswordPage() {
               )}
             </div>
 
-            {/* <p className="mt-5 text-center text-base text-white/80">Ecoride Admin Portal v0.9.9.91</p> */}
+            {/* <p className="mt-5 text-center text-base text-white/80">Ecoride Admin Portal v0.9.9.92</p> */}
           </div>
         </div>
       </div>

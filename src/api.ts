@@ -1307,10 +1307,16 @@ export async function approveDriver(id: string): Promise<Driver> {
   return response.data;
 }
 
-export async function rejectDriver(id: string, rejectionReason: string, notes?: string): Promise<Driver> {
+export async function rejectDriver(
+  id: string,
+  rejectionReason: string,
+  correctionCode: import('./types').DriverRegistrationCorrectionCode,
+  notes?: string,
+): Promise<Driver> {
   const response = await api.post<Driver>(`/admin/drivers/${id}/approval`, {
     approved: false,
     rejectionReason,
+    correctionCode,
     notes,
   } satisfies DriverApprovalRequest);
   return response.data;
@@ -1861,8 +1867,9 @@ type BackendCorporateUsersListResponse = {
     companyName: string;
     userId?: string | null;
     employeeId?: string | null;
-    phone: string;
+    phone?: string | null;
     email?: string | null;
+    linkingMethod?: CorporateUser['linkingMethod'] | null;
     firstName: string;
     lastName: string;
     department?: string | null;
@@ -1888,8 +1895,9 @@ function mapBackendCorporateUser(user: BackendCorporateUsersListResponse['users'
     companyName: user.companyName,
     userId: user.userId ?? undefined,
     employeeId: user.employeeId ?? undefined,
-    phone: user.phone,
+    phone: user.phone ?? undefined,
     email: user.email ?? undefined,
+    linkingMethod: user.linkingMethod === 'email' ? 'email' : 'phone',
     firstName: user.firstName,
     lastName: user.lastName,
     department: user.department ?? undefined,
@@ -2022,8 +2030,9 @@ export async function getCompanyUsers(companyId: string): Promise<CorporateUser[
     companyName: user.companyName,
     userId: user.userId ?? undefined,
     employeeId: user.employeeId ?? undefined,
-    phone: user.phone,
+    phone: user.phone ?? undefined,
     email: user.email ?? undefined,
+    linkingMethod: user.linkingMethod === 'email' ? 'email' : 'phone',
     firstName: user.firstName,
     lastName: user.lastName,
     department: user.department ?? undefined,
@@ -2104,7 +2113,7 @@ export async function getCsvImportHistory(companyId: string): Promise<CsvImportR
 }
 
 export async function downloadCsvTemplate(): Promise<void> {
-  const csvHeader = 'phone,first_name,last_name,email,employee_id,department,job_title\n';
+  const csvHeader = 'phone,first_name,last_name,email,employee_id,department,job_title,linking_method\n';
   const blob = new Blob([csvHeader], { type: 'text/csv;charset=utf-8' });
   triggerBrowserDownload(blob, 'corporate-users-template.csv');
 }
@@ -2390,7 +2399,8 @@ export type CorporateEmployeeUpsertInput = {
   companyId: string;
   employeeId?: string;
   email?: string;
-  phone: string;
+  phone?: string;
+  linkingMethod: CorporateUser['linkingMethod'];
   firstName: string;
   lastName: string;
   department?: string;
@@ -3132,6 +3142,7 @@ export interface BatchApprovalRequest {
   approved: boolean;
   rejectionReason?: string;
   notes?: string;
+  correctionCode?: import('./types').DriverRegistrationCorrectionCode;
 }
 
 export interface BatchApprovalFailure {
@@ -3145,6 +3156,13 @@ export interface BatchApprovalResponse {
   totalRequested: number;
   totalSucceeded: number;
   totalFailed: number;
+  financialOutcomes?: Array<{
+    driverId: string;
+    settlementMode: string;
+    refundStatus: string;
+    refundAmountMwk?: number | null;
+    maskedDestination?: string | null;
+  }>;
 }
 
 export async function batchApproveDrivers(payload: BatchApprovalRequest): Promise<BatchApprovalResponse> {

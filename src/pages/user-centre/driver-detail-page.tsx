@@ -2,10 +2,10 @@ import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { DateInputField, DocumentPreviewPortal, PageHeader, StandardTable, TargetedDisbursementDialog, RestrictDriverAccessDialog, SendDriverUpdateSmsDialog } from '../../components';
+import { DataSelector, DateInputField, DocumentPreviewPortal, PageHeader, StandardTable, TargetedDisbursementDialog, RestrictDriverAccessDialog, SendDriverUpdateSmsDialog } from '../../components';
 import { downloadDriverReportPdf, getDriver, getLiveRides, updateDriver, deactivateDriver, activateDriver, addVehicle, deactivateVehicle, approveDriver, rejectDriver, approveDocument, getInsuranceCompanies, uploadVehicleComplianceDocument } from '../../api';
 import { SelectorMenu } from '../../components/selector-menu';
-import type { DriverFinancialPositionCandidate, UpdateDriverRequest, Vehicle, VehicleRequest, VehicleDocument, VehicleDocumentRequest, InsuranceCompany } from '../../types';
+import type { DriverFinancialPositionCandidate, DriverRegistrationCorrectionCode, UpdateDriverRequest, Vehicle, VehicleRequest, VehicleDocument, VehicleDocumentRequest, InsuranceCompany } from '../../types';
 import { useAuth } from '../../context/auth-context';
 import { hasAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
@@ -20,6 +20,12 @@ import { DEFAULT_CURRENT_DRIVER_VERSION, isDriverVersionOutdated, formatAppVersi
 import { EcorideStarIcon } from '@/icons-barrel';
 
 const DRIVER_POSITION_THRESHOLD_MWK = 100;
+const registrationCorrectionOptions = [
+  { value: 'licence', label: "Driver's licence" },
+  { value: 'profile', label: 'Driver profile' },
+  { value: 'vehicle', label: 'Vehicle information' },
+  { value: 'support', label: 'Support-assisted correction' },
+];
 
 function isDriverOwed(balance: number | null | undefined) {
   return (balance ?? 0) >= DRIVER_POSITION_THRESHOLD_MWK;
@@ -187,6 +193,7 @@ export default function DriverDetailPage() {
   const [hasVehicleDraft, setHasVehicleDraft] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  const [rejectionCorrectionCode, setRejectionCorrectionCode] = useState<DriverRegistrationCorrectionCode>('support');
   const [error, setError] = useState('');
   const [isDownloadingReport, setIsDownloadingReport] = useState(false);
   const [showActivityModal, setShowActivityModal] = useState(false);
@@ -276,14 +283,22 @@ export default function DriverDetailPage() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: (reason: string) => rejectDriver(id!, reason),
-    onSuccess: () => {
+    mutationFn: (reason: string) => rejectDriver(id!, reason, rejectionCorrectionCode),
+    onSuccess: (updatedDriver) => {
       queryClient.invalidateQueries({ queryKey: ['driver', id] });
       queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setShowRejectModal(false);
       setRejectReason('');
+      setRejectionCorrectionCode('support');
       setError('');
+      setToastMsg(
+        updatedDriver.registrationFeeSettlementMode === 'ledger_deferred'
+          ? 'Driver rejected. The existing ledger owing remains and no refund was created.'
+          : updatedDriver.registrationFeeStatus !== 'paid' && updatedDriver.registrationFeeRefundStatus === 'not_required'
+            ? 'Driver rejected. No paid registration fee required a refund.'
+            : `Driver rejected. Registration fee refund status: ${(updatedDriver.registrationFeeRefundStatus ?? 'action pending').replace(/_/g, ' ')}.`,
+      );
     },
     onError: (err: Error) => setError(err.message),
   });
@@ -677,11 +692,32 @@ export default function DriverDetailPage() {
       {/* Reject Modal */}
       {showRejectModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setShowRejectModal(false)}>
-          <div className="mx-4 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-lg bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+          <div className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <h3 className="text-sm font-semibold text-foreground mb-2">Reject Driver Registration</h3>
             <p className="text-xs text-gray-600 mb-4">
-              Please provide a reason for rejecting this driver&apos;s registration. This will be sent to the driver via email.
+              Choose the correction portal and explain what the driver must fix. The financial outcome below is applied immediately.
             </p>
+            <div>
+              <label className="block text-xs font-semibold text-foreground mb-1">Correction required</label>
+              <DataSelector
+                ariaLabel="Registration correction required"
+                className="w-full"
+                value={rejectionCorrectionCode}
+                onChange={(value) => setRejectionCorrectionCode(value as DriverRegistrationCorrectionCode)}
+                options={registrationCorrectionOptions}
+              />
+            </div>
+            <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
+              <p className="font-semibold text-foreground">Registration fee outcome</p>
+              {driver.registrationFeeStatus !== 'paid' ? (
+                <p className="mt-1 text-muted-foreground">No fee was paid, so no refund or ledger change will be created.</p>
+              ) : driver.registrationFeeSettlementMode === 'ledger_deferred' ? (
+                <p className="mt-1 text-muted-foreground">The fee remains a single owing ledger balance. No refund or replacement fee is required.</p>
+              ) : (
+                <p className="mt-1 text-red-700">MWK {(driver.registrationFeeAmountMwk ?? 0).toLocaleString()} will be disbursed to the original payer phone, with the verified driver phone as fallback. The driver must pay again after correcting and resubmitting.</p>
+              )}
+            </div>
+            <label className="block text-xs font-semibold text-foreground mb-1">Reason sent to driver</label>
             <TextAreaControl
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
@@ -693,6 +729,7 @@ export default function DriverDetailPage() {
                 onClick={() => {
                   setShowRejectModal(false);
                   setRejectReason('');
+                  setRejectionCorrectionCode('support');
                 }}
                 className="btn-secondary"
               >
@@ -823,6 +860,21 @@ export default function DriverDetailPage() {
                   {driver.registrationFeePaidAt && (
                     <span className="text-xs text-muted-foreground">
                       {formatDate(driver.registrationFeePaidAt)}
+                    </span>
+                  )}
+                  {driver.registrationFeeSettlementMode && (
+                    <span className="badge badge-gray">
+                      {driver.registrationFeeSettlementMode.replace(/_/g, ' ')}
+                    </span>
+                  )}
+                  {driver.registrationFeeRefundStatus && driver.registrationFeeRefundStatus !== 'not_required' && (
+                    <span className={`badge ${driver.registrationFeeRefundStatus === 'succeeded' ? 'badge-green' : driver.registrationFeeRefundStatus === 'failed' ? 'badge-red' : 'badge-yellow'}`}>
+                      Refund {driver.registrationFeeRefundStatus.replace(/_/g, ' ')}
+                    </span>
+                  )}
+                  {driver.registrationFeeRefundMaskedDestination && (
+                    <span className="text-xs text-muted-foreground">
+                      Destination {driver.registrationFeeRefundMaskedDestination}
                     </span>
                   )}
                   {driver.registrationFeeNotes && (
