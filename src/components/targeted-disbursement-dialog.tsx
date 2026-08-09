@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { executeTargetedDriverDisbursementRun } from '../api';
 import type { DriverFinancialPositionCandidate } from '../types';
 import { formatMoney } from '../utils/formatters';
+import { createRequestId } from '../utils/request-id';
 
 export function TargetedDisbursementDialog({
   drivers,
@@ -16,7 +17,7 @@ export function TargetedDisbursementDialog({
   onCompleted?: (message: string) => void;
 }) {
   const queryClient = useQueryClient();
-  const [requestId] = useState(() => crypto.randomUUID());
+  const [requestId] = useState(createRequestId);
   const total = drivers.reduce((sum, driver) => sum + Math.max(0, driver.matureAvailableBalance), 0);
   const ineligible = drivers.filter((driver) => !driver.eligibleForDisbursement);
   const mutation = useMutation({

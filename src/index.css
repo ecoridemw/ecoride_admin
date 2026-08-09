@@ -713,8 +713,8 @@ input[type='datetime-local'] {
 }
 
 .card {
-  @apply bg-white shadow-sm border border-border p-4 text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
-  border-radius: var(--admin-radius);
+  @apply bg-white shadow-sm border-r border-b border-border p-5 text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
+  border-radius: 0px;
   box-shadow: var(--admin-panel-shadow);
 }
 

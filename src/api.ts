@@ -100,6 +100,7 @@ import type {
 } from './types';
 import { portalScope } from './config/portal-scope';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
+import { createRequestId } from './utils/request-id';
 import { storagePrefix } from './config/portal-scope';
 
 const ADMIN_TOKEN_STORAGE_KEY = `${storagePrefix}_token`;
@@ -717,7 +718,7 @@ export async function refundCriticalityCaseToWallet(id: string, amount?: number,
   const response = await api.post<RefundToWalletResult>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-wallet`,
     { amount, reasonCode: 'service_not_honoured', note, notificationMethod },
-    { headers: { 'Idempotency-Key': crypto.randomUUID() } },
+    { headers: { 'Idempotency-Key': createRequestId() } },
   );
   return response.data;
 }
@@ -726,7 +727,7 @@ export async function refundCriticalityCaseToSource(id: string, amount?: number,
   const response = await api.post<RefundToWalletResult>(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/refund-to-source`,
     { amount, reasonCode: 'service_not_honoured', note, notificationMethod },
-    { headers: { 'Idempotency-Key': crypto.randomUUID() } },
+    { headers: { 'Idempotency-Key': createRequestId() } },
   );
   return response.data;
 }
@@ -735,7 +736,7 @@ export async function withdrawCriticalityWallet(id: string, grossAmount: number,
   const response = await api.post(
     `/admin/criticality/cases/${encodeURIComponent(id)}/actions/wallet-withdrawal`,
     { grossAmount, providerCode },
-    { headers: { 'Idempotency-Key': crypto.randomUUID() } },
+    { headers: { 'Idempotency-Key': createRequestId() } },
   );
   return response.data;
 }
@@ -860,7 +861,7 @@ export async function getPayChanguAccountBalanceHealth(): Promise<PayChanguAccou
 
 export async function executeTargetedDriverDisbursementRun(
   driverIds: string[],
-  requestId = crypto.randomUUID(),
+  requestId = createRequestId(),
 ): Promise<TargetedDisbursementRunResponse> {
   const response = await api.post<TargetedDisbursementRunResponse>(
     '/admin/finances/disbursement-runs/targeted',
