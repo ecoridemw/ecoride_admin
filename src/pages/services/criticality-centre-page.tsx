@@ -1,6 +1,7 @@
 import { InputControl } from '../../components/form-controls';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import {
   claimCriticalityCase,
@@ -367,7 +368,7 @@ export default function CriticalityCentrePage() {
         </TableSurface>
       </>
 
-      {selectedId && detail.data ? (
+      {selectedId && detail.data ? createPortal(
         <div
           className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
           onClick={() => setParams({})}
@@ -553,7 +554,8 @@ export default function CriticalityCentrePage() {
               ))}
             </div>
           </section>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   );

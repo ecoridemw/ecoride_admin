@@ -754,7 +754,7 @@ export default function DriverDetailPage() {
       )}
 
       {/* Driver Info */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-0 mb-4 -mx-5 border-t border-border">
         {/* Personal Info */}
         <div className="card">
           <h2 className="text-sm font-semibold text-foreground mb-2">Personal Information</h2>
@@ -1054,7 +1054,7 @@ export default function DriverDetailPage() {
         </div>
 
         {/* App Version & Device Intelligence */}
-        <div className="card border-l-4 border-l-blue-500">
+        <div className="card">
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-sm font-semibold text-foreground">App Version & Device Intelligence</h2>
           </div>
@@ -1113,7 +1113,7 @@ export default function DriverDetailPage() {
         </div>
 
         {/* Access Restrictions & Deactivation Controls */}
-        <div className={`card border-l-4 ${driver.isAccessRestricted ? 'border-l-red-500 bg-red-50/30' : 'border-l-emerald-500'}`}>
+        <div className={`card ${driver.isAccessRestricted ? 'border-red-500 bg-red-50/30' : 'border-emerald-500'}`}>
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-sm font-semibold text-foreground">Access & Arbitrary Restriction Controls</h2>
           </div>
@@ -1252,7 +1252,7 @@ export default function DriverDetailPage() {
       </div>
 
       {/* Vehicles */}
-      <div className="card">
+      <div className="card -mx-5 -my-4">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold text-foreground">Vehicles</h2>
           <button onClick={() => setShowAddVehicle(true)} className="btn-secondary text-xs">

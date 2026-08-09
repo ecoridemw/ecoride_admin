@@ -1040,7 +1040,7 @@ export default function PendingDriversPage() {
             <>
               {/* Select-all bar for admins with driver approval access */}
               {canApproveDriverRequests && reviewStatus === 'pending' && filteredDrivers.length > 0 && (
-                <div className="mb-3 flex items-center gap-3">
+                <div className="mb-5 flex items-center gap-3">
                   <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
                     <InputControl
                       type="checkbox"
@@ -1058,7 +1058,7 @@ export default function PendingDriversPage() {
 
               {/* Batch action bar */}
               {canApproveDriverRequests && reviewStatus === 'pending' && selectedDriverIds.size > 0 && (
-                <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-2">
+                <div className="admin-panel mb-5 relative left-0 right-0 z-30 px-4 py-2">
                   <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                     <span className="text-xs font-medium text-foreground">
                       {selectedDriverIds.size} driver{selectedDriverIds.size !== 1 ? 's' : ''} selected
@@ -1117,7 +1117,7 @@ export default function PendingDriversPage() {
 
             <ResponsiveDataSurface
               id="table-pending-driver-approvals"
-              className="border-0 bg-transparent shadow-none"
+              className="border-t rounded-[0px] border-border -mx-5 px-5 bg-transparent shadow-none"
               mobileClassName="space-y-4"
               desktopClassName="space-y-4"
               mobile={filteredDrivers.map((driver) => (
@@ -1320,7 +1320,7 @@ export default function PendingDriversPage() {
                 </div>
               ))}
               desktop={filteredDrivers.map((driver) => (
-                <div key={driver.id} className={`card ${selectedDriverIds.has(driver.id) ? 'ring-2 ring-blue-500' : ''}`}>
+                <div key={driver.id} className={`card -mx-5 ${selectedDriverIds.has(driver.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
@@ -1554,7 +1554,7 @@ export default function PendingDriversPage() {
           ) : (
             <>
               {canApproveDocumentRequests && filteredDocuments.length > 0 && (
-                <div className="mb-3 flex items-center gap-3">
+                <div className="mb-5 flex items-center gap-3">
                   <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
                     <InputControl
                       type="checkbox"
@@ -1571,7 +1571,7 @@ export default function PendingDriversPage() {
               )}
 
               {canApproveDocumentRequests && selectedDocumentIds.size > 0 && (
-                <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-2">
+                <div className="admin-panel mb-5 relative left-0 right-0 z-30 px-4 py-2">
                   <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                     <span className="text-xs font-medium text-foreground">
                       {selectedDocumentIds.size} document{selectedDocumentIds.size !== 1 ? 's' : ''} selected
@@ -1605,12 +1605,12 @@ export default function PendingDriversPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-0 border-t rounded-[0px] border-border -mx-5 px-5">
               {filteredDocuments.map((doc) => {
                 const effectiveDocumentType = resolveDocumentType(doc);
 
                 return (
-                <div key={doc.id} className={`card flex flex-col hover:scale-[1.04] transition-transform ${selectedDocumentIds.has(doc.id) ? 'ring-2 ring-blue-500' : ''}`}>
+                <div key={doc.id} className={`card mr-5 -ml-5 flex flex-col hover:bg-green-100/60 transition-transform ${selectedDocumentIds.has(doc.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   {canApproveDocumentRequests && (
                     <div className="mb-1 flex justify-start gap-2">
                       <InputControl
@@ -1810,7 +1810,7 @@ export default function PendingDriversPage() {
           ) : (
             <>
             {canReviewCorporate && reviewStatus === 'pending' && filteredCorporateRequests.length > 0 && (
-              <div className="mb-3 flex items-center gap-3">
+              <div className="mb-5 flex items-center gap-3">
                 <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
                   <InputControl
                     type="checkbox"
@@ -1827,7 +1827,7 @@ export default function PendingDriversPage() {
             )}
 
             {canReviewCorporate && reviewStatus === 'pending' && selectedCorporateIds.size > 0 && (
-              <div className="admin-panel mb-2 relative left-0 right-0 z-30 px-4 py-2">
+              <div className="admin-panel mb-5 relative left-0 right-0 z-30 px-4 py-2">
                 <div className="mx-auto flex max-w-10xl flex-wrap items-center gap-3">
                   <span className="text-xs font-medium text-foreground">
                     {selectedCorporateIds.size} request{selectedCorporateIds.size !== 1 ? 's' : ''} selected
@@ -1863,7 +1863,7 @@ export default function PendingDriversPage() {
 
             <ResponsiveDataSurface
               id="table-pending-document-approvals"
-              className="border-0 bg-transparent shadow-none"
+              className="border-t rounded-[0px] border-border -mx-5 px-5 bg-transparent shadow-none"
               mobileClassName="space-y-4"
               desktopClassName="space-y-4"
               mobile={filteredCorporateRequests.map((request: CorporateDriverRequest) => (
@@ -2024,7 +2024,7 @@ export default function PendingDriversPage() {
                 </div>
               ))}
               desktop={filteredCorporateRequests.map((request: CorporateDriverRequest) => (
-                <div key={request.id} className={`card ${selectedCorporateIds.has(request.id) ? 'ring-2 ring-blue-500' : ''}`}>
+                <div key={request.id} className={`card -mx-5 ${selectedCorporateIds.has(request.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-3">

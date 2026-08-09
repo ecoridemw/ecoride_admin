@@ -1,0 +1,91 @@
+Ecoride Admin v0.9.9.93 Release Notes
+Release Date: August 9, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.93] - 2026-08-09
+
+Diff Baseline
+=============
+
+- Previous documented version and annotated Git tag: `0.9.9.92` (tag object `6ac3473789b63ed6139d5dfb7ab48a20d4045331`), peeled to commit `029001304851d59452131f84294bec66326fe887`.
+- Working branch: `main`; the previous tag commit is the current `HEAD`, so `git rev-list --count 0.9.9.92..HEAD` returned `0`. This note documents the complete unstaged and untracked working-tree release scope after that tag.
+- Release scope commands: `git diff 0.9.9.92 -- . ':(exclude).commits/**'`, `git diff --numstat 0.9.9.92 -- . ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- . ':(exclude).commits/**'`, and `git status --short`.
+- Tracked scope excluding `.commits/**`: 6 modified files, 29 insertions, and 25 deletions.
+- Untracked runtime scope excluding `.commits/**`: 1 new 30-line utility, `src/utils/request-id.ts`.
+- Effective runtime scope excluding `.commits/**`: 7 files, 59 inserted or new lines, and 25 deletions; no runtime file is staged.
+- Documented version progression: `0.9.9.92` -> `0.9.9.93`.
+- Root `package.json`, root `package-lock.json`, README badges/version text, and the login footer still report `0.9.9.92`. Version propagation is not part of the current working-tree scope and remains required before tagging or deploying `0.9.9.93` as a fully synchronized release.
+- No `0.9.9.93` Git tag, commit, push, pull request, deployment, provider payout, or production criticality mutation was created.
+
+Criticality Case Portal Viewport Repair
+=======================================
+
+- `CriticalityCentrePage` imports `createPortal` from `react-dom` and renders the existing `selectedId && detail.data` case dialog into `document.body`.
+- The prior inline `position: fixed` dialog was nested below `.admin-page-transition`, whose persistent `will-change: opacity, transform` establishes a containing block for fixed descendants. On a long Criticality Centre queue, the centered modal surface could therefore be positioned around the middle of the scrollable page rather than the visible viewport; the backdrop appeared, but the case portal was below the administrator's current view.
+- `createPortal(..., document.body)` removes the dialog from that transformed/scrolling containing block while preserving React ownership and event propagation. The standardized `fixed inset-0 z-[200]`, centered flex layout, `max-h-[90dvh]`, backdrop blur, border, card surface, and shadow now resolve against the browser viewport.
+- The repair applies to every Criticality case category because all selected cases share the same portal branch, including `driver_registration_fee_refund_required` cases.
+- Case selection remains URL-driven through the `case` search parameter. Background click, Close, and Escape continue calling `setParams({})`; inner-section click propagation remains stopped.
+- The existing `role="dialog"`, `aria-modal="true"`, `aria-labelledby="criticality-case-title"`, query loading condition, masked financial fields, authorization-derived actions, refund-state gates, and audit timeline are unchanged.
+
+Secure Cross-Browser Request Identifier Generation
+==================================================
+
+- Added `createRequestId(cryptoApi: RequestIdCrypto | undefined = getBrowserCrypto()): string` in `src/utils/request-id.ts` as the single browser-side generator for privileged request identifiers.
+- `RequestIdCrypto` is defined as `Pick<Crypto, 'getRandomValues'> & { randomUUID?: () => string }`, retaining TypeScript 6's native generic typed-array signature while accurately modeling runtimes where `Crypto.randomUUID` is absent.
+- When `randomUUID()` exists, `createRequestId(...)` uses the browser-native implementation. Older or restricted runtimes fall back to 16 bytes from `crypto.getRandomValues(...)`; byte 6 receives UUID version bits `(value & 0x0f) | 0x40`, byte 8 receives RFC variant bits `(value & 0x3f) | 0x80`, and the bytes are serialized into canonical `8-4-4-4-12` hexadecimal groups.
+- The fallback never uses `Math.random()`, timestamps, storage state, or predictable counters for financial idempotency. If secure random values are unavailable entirely, it fails closed with a stable browser-upgrade message before an API mutation can be sent.
+- `refundCriticalityCaseToWallet(...)`, `refundCriticalityCaseToSource(...)`, and `withdrawCriticalityWallet(...)` now use `createRequestId()` for the existing `Idempotency-Key` header instead of calling `crypto.randomUUID()` directly.
+- `executeTargetedDriverDisbursementRun(driverIds, requestId = createRequestId())` preserves the optional request-ID override and existing request body contract while making its generated default compatible with browsers lacking `randomUUID()`.
+- `TargetedDisbursementDialog` changes its stable per-mount state initializer from `useState(() => crypto.randomUUID())` to `useState(createRequestId)`. React still creates one request identifier for the dialog instance and reuses it for mutation retry/idempotency behavior.
+- All five direct Admin `crypto.randomUUID()` call sites were removed. The only remaining `randomUUID()` invocation is the capability-checked native branch inside `createRequestId(...)`.
+
+Card and Approval-Surface Density Refinement
+============================================
+
+- The shared `.card` primitive changes from a complete `border`, `p-4`, and `var(--admin-radius)` treatment to `border-r border-b`, `p-5`, and `border-radius: 0px`; the existing light/dark surfaces, text colors, `shadow-sm`, and `var(--admin-panel-shadow)` remain active.
+- Driver detail's information area now starts at two columns, expands to three at `md`, removes inter-card gaps, extends to the page gutters with `-mx-5`, and adds a top border. App/device and access-control cards no longer use four-pixel left accent borders.
+- Access-restriction styling retains conditional red/emerald border color but applies it to the current card edges. The Vehicles card uses `-mx-5 -my-4` to align with the edge-to-edge square-panel treatment.
+- Pending driver, document, and corporate select-all/action regions increase bottom spacing from `mb-3`/`mb-2` to `mb-5`, keeping batch controls visually separated from the denser record surfaces.
+- Driver and corporate `ResponsiveDataSurface` containers add a square top border plus `-mx-5 px-5`; desktop driver/corporate cards use `-mx-5` while retaining selected-record `ring-2 ring-blue-500` state.
+- Pending document cards change from a one-column base grid to `grid-cols-2 md:grid-cols-2 lg:grid-cols-4`, remove grid gaps, add the square top-border/gutter treatment, and use `mr-5 -ml-5`. Hover feedback changes from a `scale-[1.04]` transform to `hover:bg-green-100/60`, avoiding layout movement in the denser grid.
+- Approval privileges, checkbox state, batch mutation payloads, React Query invalidation, document resolution, confirmation portals, and backend approval/refund policy are unchanged by these presentation edits.
+
+Code Files Touched
+==================
+
+- `src/utils/request-id.ts` [NEW]: secure native/fallback UUID v4 request-ID generation and fail-closed unsupported-browser behavior.
+- `src/api.ts`: request-ID utility import; Criticality wallet/source refund and withdrawal idempotency headers; targeted driver disbursement default request ID.
+- `src/components/targeted-disbursement-dialog.tsx`: stable per-dialog request ID through the shared cross-browser utility.
+- `src/pages/services/criticality-centre-page.tsx`: document-level React portal for all selected Criticality case dialogs.
+- `src/index.css`: square, edge-defined, higher-padding shared card primitive.
+- `src/pages/user-centre/driver-detail-page.tsx`: edge-to-edge multi-column information cards, normalized card borders, and full-width Vehicles surface.
+- `src/pages/user-centre/pending-drivers-page.tsx`: wider control spacing, square bordered data surfaces, denser two-column document layout, gutter alignment, and non-scaling hover treatment.
+
+Compatibility and Deployment Notes
+==================================
+
+- No API route, HTTP method, request body, response DTO, `Idempotency-Key` header name, authorization role/privilege, React Query key, SignalR event, search parameter, authentication token, environment variable, database schema, or migration changed.
+- The generated identifiers remain UUID v4 values and are compatible with the current API `0.99.93-alpha`, PayChangu idempotency usage, payment-refund uniqueness, wallet-withdrawal uniqueness, and targeted disbursement request-ID parsing. No backend deployment is required for this Admin-only compatibility repair.
+- The failed pre-fix `crypto.randomUUID is not a function` path threw before Axios submitted the refund request. Operators may retry that action after deploying and hard-refreshing the Admin bundle; API idempotency and authoritative refund state remain the final duplicate-payout safeguards.
+- Browser environments must expose Web Crypto `getRandomValues`. Runtimes without `randomUUID()` are now supported; runtimes without secure random generation remain intentionally blocked from privileged financial actions.
+- The global `.card` and approval-grid refinements affect shared Admin presentation and should receive desktop/mobile visual review before release, especially the two-column base document grid and edge-to-edge negative margins.
+- No dependency was added, removed, upgraded, downgraded, or automatically remediated. `npm install` left `package-lock.json` unchanged and reports 7 existing audit findings (2 moderate and 5 high).
+- Before release, advance all Admin version surfaces to `0.9.9.93`, rebuild the production bundle, and deploy the static Admin application. The API, Driver app, and Rider app do not require companion code changes for this release scope.
+
+Validation Performed
+====================
+
+- `npm install`: passed; 551 packages were already up to date. Audit reported 7 vulnerabilities (2 moderate, 5 high), and package manifests/lock resolution remained unchanged.
+- Direct Node runtime check: passed both generator branches. The native branch returned an injected native UUID unchanged; the fallback generated exact UUID v4 value `00010203-0405-4607-8809-0a0b0c0d0e0f` from deterministic injected bytes, confirming version/variant bit placement and canonical grouping.
+- The first production build attempt after adding the utility failed at `src/utils/request-id.ts:7:65` with `TS2322`: a locally simplified `(array: Uint8Array) => Uint8Array` signature was incompatible with TypeScript 6's generic `Crypto.getRandomValues`/`ArrayBuffer` signature. The source was corrected to `Pick<Crypto, 'getRandomValues'>`, addressing the type boundary rather than suppressing it.
+- Final `npm run lint`: passed with 0 errors and 0 warnings using `eslint . --report-unused-disable-directives --max-warnings 0`.
+- Final `npm run build`: passed; `tsc && vite build` transformed 2,267 modules and produced the production bundle.
+- Vite reported only its advisory that some minified chunks exceed 500 kB; no final type or bundle error occurred.
+- `npm run qa:page-primitives`: passed for 36 TSX pages and 40 shared components.
+- `npm run qa:page-tours`: passed; 30 canonical page keys cover 36 authenticated route entries.
+- `git diff --check 0.9.9.92 -- . ':(exclude).commits/**'`: passed before release-note generation.
+- The interactive `npm run qa:visual` workflow was not run because it requires live operations/corporate servers and authenticated browser sessions. The connected browser surface was unavailable during manual verification.
+- No post-deployment refund, mobile-money provider call, wallet withdrawal, targeted disbursement, visual screenshot comparison, mobile viewport interaction, production permission test, commit, tag, or deployment was performed.
