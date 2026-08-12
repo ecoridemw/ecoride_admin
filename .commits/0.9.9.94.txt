@@ -10,12 +10,12 @@ MAJOR CHANGES
 Diff Baseline
 =============
 
-- Previous documented version and annotated release tag: `0.9.9.93`, resolving to current commit `d16d62a`.
-- Working branch: `main`; the previous tag is the current `HEAD`, so this note documents the unstaged/untracked emergency-completion scope.
-- Release scope commands: `git diff 0.9.9.93 -- . ':(exclude).commits/**' ':(exclude)docs/work/**'`, `git ls-files --others --exclude-standard`, and `git status --short`.
-- Tracked scope: 2 modified files, 66 insertions, and 3 deletions. Untracked runtime scope: one new 148-line component. Effective scope: 3 files, 214 inserted/new lines, and 3 deletions.
+- Previous documented release tag: `0.9.9.93`. During this work the user's safety automation advanced that tag and `HEAD` from `d16d62a` to implementation commit `1ff920f`.
+- Working branch: `main`. The functional emergency-completion delta is the immutable `git diff d16d62a..1ff920f -- . ':(exclude).commits/**' ':(exclude)docs/work/**'`; the current working tree contains only the reconciled 0.9.9.94 note and substream documentation.
+- Effective implementation scope in `1ff920f`: 3 files, 214 insertions, and 3 deletions (2 modified files plus one created component).
 - Version progression: `0.9.9.93` -> `0.9.9.94`.
-- No Git tag, commit, push, deployment, or production administrator action was performed.
+- Root `package.json`, `package-lock.json`, README release text, and compiled login/version surfaces still report `0.9.9.92`. Version propagation was not part of the requested feature patch and remains required before tagging or deploying `0.9.9.94`.
+- Codex did not commit, tag, push, deploy, or perform a production administrator action. The user's external safety automation created `1ff920f` and moved tag `0.9.9.93`; that state was preserved without amend/reset/retag operations.
 
 Emergency Complete Ride Action
 ==============================
@@ -47,6 +47,7 @@ Compatibility and Deployment Notes
 ==================================
 
 - Deploy migration 142 and API 0.99.97-alpha first. Admin 0.9.9.94 depends on the new endpoint and additive admin ride projection.
+- Before Admin release, synchronize all version surfaces to `0.9.9.94` and repeat lint/build validation.
 - Existing ride listing, filters, view-details, rider/driver links, polling, and permanent deletion routes are unchanged.
 - If deployed against an older API, the new request returns an endpoint error; no local ride state is optimistically changed.
 - No package dependency, environment variable, authentication header, route removal, generated artifact, or persistence mutation was introduced in this repository.
@@ -56,4 +57,4 @@ Validation Performed
 
 - `npm run lint`: passed with zero ESLint warnings/errors.
 - `npm run build`: passed (`tsc` and Vite; 2,268 modules transformed). Vite emitted only the established large-chunk advisory.
-- No live administrator completion, production API call, browser automation, commit, tag, push, or deployment was performed.
+- No live administrator completion, production API call, browser automation, push, or deployment was performed. The external safety commit/tag event described in the baseline occurred during documentation and was not created or modified by Codex.
