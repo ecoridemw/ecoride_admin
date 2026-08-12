@@ -1,0 +1,59 @@
+Ecoride Admin v0.9.9.94 Release Notes
+Release Date: August 12, 2026
+=====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.94] - 2026-08-12
+
+Diff Baseline
+=============
+
+- Previous documented version and annotated release tag: `0.9.9.93`, resolving to current commit `d16d62a`.
+- Working branch: `main`; the previous tag is the current `HEAD`, so this note documents the unstaged/untracked emergency-completion scope.
+- Release scope commands: `git diff 0.9.9.93 -- . ':(exclude).commits/**' ':(exclude)docs/work/**'`, `git ls-files --others --exclude-standard`, and `git status --short`.
+- Tracked scope: 2 modified files, 66 insertions, and 3 deletions. Untracked runtime scope: one new 148-line component. Effective scope: 3 files, 214 inserted/new lines, and 3 deletions.
+- Version progression: `0.9.9.93` -> `0.9.9.94`.
+- No Git tag, commit, push, deployment, or production administrator action was performed.
+
+Emergency Complete Ride Action
+==============================
+
+- `AdminLiveRide` now accepts `awaiting_payment` and `awaiting_additional_payment`, additive `completionOutcome`, and `outstandingBalanceAppliedAmount` fields from API 0.99.97-alpha.
+- `adminCompleteRide(rideId, request)` calls `POST /admin/rides/{rideId}/complete` with required reason and optional cash received, and returns waived additional fare, cash/change, and resulting debt.
+- `rides-activity-page.tsx` displays “Complete ride” beside existing row actions only when the signed-in tier is `admin` or `super_admin`, the ride has an assigned driver, and status is `in_progress`, `awaiting_payment`, or `awaiting_additional_payment`.
+- Fleet/corporate-only administrators do not receive the client action; API authorization remains independently authoritative.
+- Completed early rides render “Ended Early” in the table/details while retaining the canonical completed status and status pill behavior.
+
+Audited Completion Dialog
+=========================
+
+- New `RideCompletionDialog` shows ride/driver identity, current status, payment type, current/actual fare, and pending additional fare before confirmation.
+- Completion reason is required and bounded to 1,000 characters. Cash amount appears only for cash rides and remains optional; the dialog explains exact-fare default, shortfall debt, and returned change.
+- React Query mutation state disables closing and duplicate submission while the request is pending.
+- Server validation messages are preserved from `response.data.error` and displayed in an accessible alert.
+- Success closes the dialog, clears expanded state, presents resulting debt when any, and invalidates `adminRidesActivity` exactly once.
+- Permanent ride deletion remains a separate super-admin action and is unchanged.
+
+Code Files Touched
+==================
+
+- `src/api.ts`: additive live-ride fields/statuses and typed administrator completion client.
+- `src/pages/rides/rides-activity-page.tsx`: role/status/assignment visibility, action wiring, outcome presentation, one-shot refresh, and corrected 10-column expanded row.
+- `src/components/ride-completion-dialog.tsx` [NEW]: confirmation, cash semantics, duplicate guard, and server error presentation.
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy migration 142 and API 0.99.97-alpha first. Admin 0.9.9.94 depends on the new endpoint and additive admin ride projection.
+- Existing ride listing, filters, view-details, rider/driver links, polling, and permanent deletion routes are unchanged.
+- If deployed against an older API, the new request returns an endpoint error; no local ride state is optimistically changed.
+- No package dependency, environment variable, authentication header, route removal, generated artifact, or persistence mutation was introduced in this repository.
+
+Validation Performed
+====================
+
+- `npm run lint`: passed with zero ESLint warnings/errors.
+- `npm run build`: passed (`tsc` and Vite; 2,268 modules transformed). Vite emitted only the established large-chunk advisory.
+- No live administrator completion, production API call, browser automation, commit, tag, push, or deployment was performed.

@@ -1378,6 +1378,8 @@ export type LiveRideStatus =
   | 'en_route'
   | 'arrived'
   | 'in_progress'
+  | 'awaiting_payment'
+  | 'awaiting_additional_payment'
   | 'completed'
   | 'cancelled';
 
@@ -1402,6 +1404,7 @@ export type AdminLiveRide = {
   driverId: string | null;
   driverName: string | null;
   status: LiveRideStatus | string;
+  completionOutcome: 'completed' | 'ended_early' | string;
   rideType: string;
   driverSelectionMode: string;
   pickupLabel: string;
@@ -1453,6 +1456,7 @@ export type AdminLiveRide = {
   overdrivenExtraDistanceMeters: number | null;
   overdrivenDetectedAt: string | null;
   pendingAdditionalFare: number | null;
+  outstandingBalanceAppliedAmount: number;
   cancellationReason: string | null;
   cancellationReasonCode: string | null;
   cancelledBy: string | null;
@@ -1542,6 +1546,30 @@ export async function adminCancelRide(
 
 export async function adminReassignRide(rideId: string): Promise<{ success: boolean }> {
   const response = await api.post<{ success: boolean }>(`/admin/rides/${rideId}/reassign`, {});
+  return response.data;
+}
+
+export type AdminCompleteRideRequest = {
+  reason: string;
+  cashReceived?: number;
+};
+
+export type AdminCompleteRideResponse = {
+  ride: { id: string; status: string; completionOutcome: string };
+  waivedAdditionalFare: number;
+  cashReceived: number;
+  changeReturned: number;
+  resultingDebt: number;
+};
+
+export async function adminCompleteRide(
+  rideId: string,
+  request: AdminCompleteRideRequest,
+): Promise<AdminCompleteRideResponse> {
+  const response = await api.post<AdminCompleteRideResponse>(
+    `/admin/rides/${rideId}/complete`,
+    request,
+  );
   return response.data;
 }
 
