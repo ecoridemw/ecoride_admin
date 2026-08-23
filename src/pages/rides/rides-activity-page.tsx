@@ -30,7 +30,8 @@ import { adminPollingTiers } from '../../utils/admin-query';
 import { EcorideSearchIcon } from '@/icons-barrel';
 import { useAuth } from '../../context/auth-context';
 import { RideDeletionDialog } from '../../components/ride-deletion-dialog';
-import { hasAdminTier } from '../../utils/admin-access';
+import { RideCompletionDialog } from '../../components/ride-completion-dialog';
+import { hasAdminTier, hasAnyAdminTier } from '../../utils/admin-access';
 
 type RideStatusFilter =
   | 'all'
@@ -157,6 +158,7 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
         <DetailItem label="Vehicle ID" value={ride.vehicleId ?? '—'} mono />
         <DetailItem label="Corporate User ID" value={ride.corporateUserId ?? '—'} mono />
         <DetailItem label="Selection Mode" value={formatRideType(ride.driverSelectionMode)} />
+        <DetailItem label="Completion Outcome" value={formatStatus(ride.completionOutcome)} />
       </DetailSection>
 
       <DetailSection title="Timeline">
@@ -245,6 +247,7 @@ export default function RidesActivityPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const canDeleteRides = hasAdminTier(user, 'super_admin');
+  const canCompleteRides = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const [searchParams] = useSearchParams();
   const scope = searchParams.get('scope') || 'normal'; // normal or corporate
   const [page, setPage] = useState(1);
@@ -255,6 +258,7 @@ export default function RidesActivityPage() {
   const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
   const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
   const [ridePendingDeletion, setRidePendingDeletion] = useState<AdminLiveRide | null>(null);
+  const [ridePendingCompletion, setRidePendingCompletion] = useState<AdminLiveRide | null>(null);
   const [deletionNotice, setDeletionNotice] = useState('');
   const statusMenu = useDropdownMenu();
 
@@ -431,6 +435,13 @@ export default function RidesActivityPage() {
               <tbody className="divide-y divide-border">
                 {displayedRides.map((ride) => {
                   const isExpanded = expandedRideId === ride.id;
+                  const canCompleteRide = canCompleteRides
+                    && Boolean(ride.driverId)
+                    && ['in_progress', 'awaiting_payment', 'awaiting_additional_payment']
+                      .includes(ride.status.toLowerCase());
+                  const displayedStatus = ride.completionOutcome === 'ended_early'
+                    ? 'Ended Early'
+                    : formatStatus(ride.status);
 
                   return (
                     <Fragment key={ride.id}>
@@ -463,7 +474,7 @@ export default function RidesActivityPage() {
                             '—'
                           )}
                         </td>
-                        <td className="px-4 py-2"><span className={statusPill(ride.status)}>{formatStatus(ride.status)}</span></td>
+                        <td className="px-4 py-2"><span className={statusPill(ride.status)}>{displayedStatus}</span></td>
                         <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(ride.requestedAt)}</td>
                         <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(ride.acceptedAt)}</td>
                         <td className="px-4 py-2 text-muted-foreground">{formatRideType(ride.rideType)}</td>
@@ -477,6 +488,15 @@ export default function RidesActivityPage() {
                                 label: isExpanded ? 'Hide Details' : 'View Details',
                                 onSelect: () => setExpandedRideId((current) => (current === ride.id ? null : ride.id)),
                               },
+                              ...(canCompleteRide
+                                ? [{
+                                    label: 'Complete ride',
+                                    onSelect: () => {
+                                      setDeletionNotice('');
+                                      setRidePendingCompletion(ride);
+                                    },
+                                  }]
+                                : []),
                               ...(canDeleteRides
                                 ? [{
                                     label: 'Delete ride',
@@ -493,7 +513,7 @@ export default function RidesActivityPage() {
                       </tr>
                       {isExpanded ? (
                         <tr key={`${ride.id}-detail`} className="bg-muted/30">
-                          <td className="p-0 text-xs text-muted-foreground" colSpan={9}>
+                          <td className="p-0 text-xs text-muted-foreground" colSpan={10}>
                             <RideDetailsPanel ride={ride} />
                           </td>
                         </tr>
@@ -545,6 +565,21 @@ export default function RidesActivityPage() {
             void queryClient.invalidateQueries({ queryKey: ['adminRidesActivity'] });
             void queryClient.invalidateQueries({ queryKey: ['adminDashboard'] });
             void queryClient.invalidateQueries({ queryKey: ['adminLiveRides'] });
+          }}
+        />
+      ) : null}
+      {ridePendingCompletion ? (
+        <RideCompletionDialog
+          ride={ridePendingCompletion}
+          onClose={() => setRidePendingCompletion(null)}
+          onCompleted={(response) => {
+            setRidePendingCompletion(null);
+            setExpandedRideId(null);
+            const debtNotice = response.resultingDebt > 0
+              ? ` Rider RideHub debt is now ${formatMK(response.resultingDebt)}.`
+              : '';
+            setDeletionNotice(`Ride completed successfully.${debtNotice}`);
+            void queryClient.invalidateQueries({ queryKey: ['adminRidesActivity'] });
           }}
         />
       ) : null}

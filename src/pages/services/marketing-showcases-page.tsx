@@ -61,6 +61,82 @@ const defaults: SaveMarketingShowcaseRequest = {
   audienceCompanyIds: [],
 };
 
+const CREATE_MARKETING_SHOWCASE_DRAFT_KEY = 'ecoride_draft_create_marketing_showcase';
+const CREATE_MARKETING_SHOWCASE_DRAFT_VERSION = 1;
+
+export interface CreateMarketingShowcaseDraft {
+  version: number;
+  form: SaveMarketingShowcaseRequest;
+  savedAt: string;
+}
+
+function hasMarketingShowcaseDraftContent(form: SaveMarketingShowcaseRequest): boolean {
+  return Boolean(
+    (form.heroText && form.heroText !== defaults.heroText) ||
+    (form.supportingText && form.supportingText !== defaults.supportingText) ||
+    form.badgeText?.trim() ||
+    form.eyebrowText?.trim() ||
+    form.sponsorCompanyId?.trim() ||
+    Boolean(form.action?.target?.trim()) ||
+    form.startsAt ||
+    form.endsAt ||
+    form.audienceMode !== 'allRiders' ||
+    (form.audienceCompanyIds && form.audienceCompanyIds.length > 0) ||
+    form.minRating !== undefined ||
+    form.maxRating !== undefined ||
+    form.minCompletedRides !== undefined ||
+    form.maxCompletedRides !== undefined ||
+    form.minTotalSpentMwk !== undefined ||
+    form.maxTotalSpentMwk !== undefined
+  );
+}
+
+function readCreateMarketingShowcaseDraft(): CreateMarketingShowcaseDraft | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(CREATE_MARKETING_SHOWCASE_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CreateMarketingShowcaseDraft>;
+    if (!parsed.form) return null;
+    return {
+      version: CREATE_MARKETING_SHOWCASE_DRAFT_VERSION,
+      form: {
+        ...defaults,
+        ...parsed.form,
+      },
+      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCreateMarketingShowcaseDraft(form: SaveMarketingShowcaseRequest): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    window.localStorage.setItem(
+      CREATE_MARKETING_SHOWCASE_DRAFT_KEY,
+      JSON.stringify({
+        form,
+        version: CREATE_MARKETING_SHOWCASE_DRAFT_VERSION,
+        savedAt: new Date().toISOString(),
+      })
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function removeCreateMarketingShowcaseDraft(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(CREATE_MARKETING_SHOWCASE_DRAFT_KEY);
+  } catch {
+    // Ignore storage deletion errors
+  }
+}
+
 type ShowcaseStatus = 'Active' | 'Scheduled' | 'Expired' | 'Inactive';
 type StatusFilter = 'all' | 'active' | 'scheduled' | 'inactive' | 'expired';
 type AudienceFilter = 'all' | 'allRiders' | 'selectedCompanies';
@@ -286,6 +362,7 @@ export default function MarketingShowcasesPage() {
 
   const [editing, setEditing] = useState<MarketingShowcaseCard | 'new' | null>(null);
   const [form, setForm] = useState<SaveMarketingShowcaseRequest>(defaults);
+  const [draftStatus, setDraftStatus] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const [imageDetails, setImageDetails] = useState<ProcessedMarketingImage | null>(null);
   const [cropSource, setCropSource] = useState<MarketingImageSource | null>(null);
@@ -312,6 +389,37 @@ export default function MarketingShowcasesPage() {
     };
   }, [cropSource]);
 
+  useEffect(() => {
+    if (editing !== 'new') return;
+
+    const timer = window.setTimeout(() => {
+      if (hasMarketingShowcaseDraftContent(form)) {
+        writeCreateMarketingShowcaseDraft(form);
+      } else {
+        removeCreateMarketingShowcaseDraft();
+      }
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [form, editing]);
+
+  const persistDraftNow = () => {
+    if (!hasMarketingShowcaseDraftContent(form)) {
+      removeCreateMarketingShowcaseDraft();
+      setDraftStatus('Nothing to save');
+      return;
+    }
+    const saved = writeCreateMarketingShowcaseDraft(form);
+    setDraftStatus(saved ? 'Draft saved' : 'Draft could not be saved');
+  };
+
+  const clearDraft = () => {
+    removeCreateMarketingShowcaseDraft();
+    setForm(defaults);
+    clearSelectedImage();
+    setDraftStatus('Draft cleared');
+  };
+
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['marketingShowcases'] });
     queryClient.invalidateQueries({ queryKey: ['adminCountMarketingShowcases'] });
@@ -337,12 +445,16 @@ export default function MarketingShowcasesPage() {
       return card;
     },
     onSuccess: () => {
+      if (editing === 'new') {
+        removeCreateMarketingShowcaseDraft();
+      }
       refresh();
       setEditing(null);
       setImage(null);
       setImageDetails(null);
       setCropSource(null);
       setRemoveImage(false);
+      setDraftStatus('');
       if (imageInputRef.current) imageInputRef.current.value = '';
       setError('');
     },
@@ -368,8 +480,21 @@ export default function MarketingShowcasesPage() {
   };
 
   const openModal = (card?: MarketingShowcaseCard) => {
-    setEditing(card ?? 'new');
-    setForm(card ? toRequest(card) : defaults);
+    if (card) {
+      setEditing(card);
+      setForm(toRequest(card));
+      setDraftStatus('');
+    } else {
+      const draft = readCreateMarketingShowcaseDraft();
+      if (draft) {
+        setForm(draft.form);
+        setDraftStatus('Draft restored');
+      } else {
+        setForm(defaults);
+        setDraftStatus('');
+      }
+      setEditing('new');
+    }
     setImage(null);
     setImageDetails(null);
     setCropSource(null);
@@ -384,6 +509,7 @@ export default function MarketingShowcasesPage() {
     setImageDetails(null);
     setCropSource(null);
     setRemoveImage(false);
+    setDraftStatus('');
     if (imageInputRef.current) imageInputRef.current.value = '';
     setError('');
   };
@@ -761,9 +887,16 @@ export default function MarketingShowcasesPage() {
               {/* Modal Header */}
               <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted/20">
                 <div>
-                  <h2 id="showcase-title" className="text-lg font-semibold text-foreground">
-                    {editing === 'new' ? 'New Marketing Showcase' : 'Edit Marketing Showcase'}
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <h2 id="showcase-title" className="text-lg font-semibold text-foreground">
+                      {editing === 'new' ? 'New Marketing Showcase' : 'Edit Marketing Showcase'}
+                    </h2>
+                    {editing === 'new' && draftStatus && (
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                        {draftStatus}
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-muted-foreground">
                     Configure copy, targeting rules, colors, and media for rider app home carousel.
                   </p>
@@ -1203,16 +1336,40 @@ export default function MarketingShowcasesPage() {
                     )}
 
                     {/* Submit Actions */}
-                    <div className="flex items-center justify-end gap-3">
-                      <button type="button" className="btn-secondary text-sm" onClick={closeModal}>
-                        Cancel
-                      </button>
-                      <button
-                        disabled={save.isPending}
-                        className="btn-green flex items-center gap-2 text-sm font-semibold disabled:opacity-50"
-                      >
-                        {save.isPending ? 'Saving showcase...' : 'Save showcase'}
-                      </button>
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                      <div>
+                        {editing === 'new' && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={persistDraftNow}
+                              className="btn-secondary text-xs py-1.5 px-3"
+                              title="Save current progress as draft"
+                            >
+                              Save Draft
+                            </button>
+                            <button
+                              type="button"
+                              onClick={clearDraft}
+                              className="btn-secondary text-xs py-1.5 px-3 text-destructive hover:bg-destructive/10"
+                              title="Clear saved draft"
+                            >
+                              Clear Draft
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <button type="button" className="btn-secondary text-sm" onClick={closeModal}>
+                          Cancel
+                        </button>
+                        <button
+                          disabled={save.isPending}
+                          className="btn-green flex items-center gap-2 text-sm font-semibold disabled:opacity-50"
+                        >
+                          {save.isPending ? 'Saving showcase...' : 'Save showcase'}
+                        </button>
+                      </div>
                     </div>
                   </div>
 

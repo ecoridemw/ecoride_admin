@@ -34,6 +34,25 @@ import { EcorideSearchIcon, EcorideSuccessIcon } from '@/icons-barrel';
 
 type TabType = 'drivers' | 'documents' | 'corporate' | 'vehicles';
 
+const TAB_HEADER_CONFIG: Record<TabType, { title: string; subtitle: string }> = {
+  drivers: {
+    title: 'Pending Driver Registrations',
+    subtitle: 'Review, approve, or reject new driver self-registrations and KYC profiles.',
+  },
+  documents: {
+    title: 'Pending Compliance Documents',
+    subtitle: 'Verify vehicle certificates of fitness (COF), insurance policies, and driver licenses.',
+  },
+  corporate: {
+    title: 'Corporate Driver Enrolment Requests',
+    subtitle: 'Review driver applications submitted for corporate fleet assignment and billing.',
+  },
+  vehicles: {
+    title: 'Pending Vehicle Requests',
+    subtitle: 'Review driver requests to add, update, or reassign operational vehicles.',
+  },
+};
+
 const reviewStatusOptions = [
   { value: 'pending', label: 'Pending' },
   { value: 'reviewed', label: 'Reviewed' },
@@ -923,8 +942,8 @@ export default function PendingDriversPage() {
 
       {/* Header */}
       <PageHeader
-        title="Pending Driver Approvals"
-        subtitle="Review driver registrations, compliance documents, and corporate driver enrolment requests."
+        title={TAB_HEADER_CONFIG[activeTab].title}
+        subtitle={TAB_HEADER_CONFIG[activeTab].subtitle}
       />
 
       <div className="mb-4 flex w-full flex-col gap-2">
@@ -1113,13 +1132,13 @@ export default function PendingDriversPage() {
                   </div>
                 </div>
               )}
-
-
+            
+            {/* Pending Drivers */}
             <ResponsiveDataSurface
               id="table-pending-driver-approvals"
               className="border-t rounded-[0px] border-border -mx-5 px-5 bg-transparent shadow-none"
-              mobileClassName="space-y-4"
-              desktopClassName="space-y-4"
+              mobileClassName="space-y-0"
+              desktopClassName="space-y-0"
               mobile={filteredDrivers.map((driver) => (
                 <div key={driver.id} className={`card ${selectedDriverIds.has(driver.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   <div className="flex items-center gap-3">
@@ -1169,11 +1188,11 @@ export default function PendingDriversPage() {
 
                   <div className="mt-4 grid gap-2">
                     <div>
-                      <p className="admin-mobile-stat-label">Email</p>
+                      <p className="admin-mobile-stat-label">Email Address</p>
                       <p className="admin-mobile-stat-value break-all font-mono">{driver.email}</p>
                     </div>
                     <div>
-                      <p className="admin-mobile-stat-label">Phone Number</p>
+                      <p className="admin-mobile-stat-label">Phone No.</p>
                       <p className="admin-mobile-stat-value break-all font-mono">{driver.phone}</p>
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1348,7 +1367,7 @@ export default function PendingDriversPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <Link
                               to={`/drivers/${driver.id}`}
-                              className="text-base font-semibold text-foreground hover:text-primary-600"
+                              className="text-sm font-semibold text-foreground hover:text-primary-600"
                             >
                               {driver.fullName}
                             </Link>
@@ -1362,11 +1381,11 @@ export default function PendingDriversPage() {
                           </div>
                           <div className="mt-1 flex flex-col gap-1 text-xs text-foreground">
                             <div>
-                              <span className="text-muted-foreground">Email:</span>{' '}
+                              <span className="text-muted-foreground">Email Address:</span>{' '}
                               <span className="break-all font-mono text-foreground">{driver.email}</span>
                             </div>
                             <div>
-                              <span className="text-muted-foreground">Phone Number:</span>{' '}
+                              <span className="text-muted-foreground">Phone No.:</span>{' '}
                               <span className="break-all font-mono text-foreground">{driver.phone}</span>
                             </div>
                             <div>
@@ -1676,14 +1695,13 @@ export default function PendingDriversPage() {
                   <div className="flex-grow mt-1">
 
                     <div className="space-y-2 text-xs">
-                      <div>
-                        <p className="text-muted-foreground text-xs">Driver Name</p>
-                        <p className="text-xs font-medium text-foreground">{doc.driverName}</p>
-                      </div>
+                      <Link to={`/drivers/${doc.driverId}`} className="text-sm font-semibold text-foreground hover:text-primary-600">
+                        {doc.driverName}
+                      </Link>
 
                       <div>
                         <p className="text-muted-foreground text-xs">Vehicle</p>
-                        <p className="text-xs font-medium text-foreground">
+                        <p className="text-xs font-mono text-foreground">
                           {doc.vehicleMakeModel}
                           {doc.vehiclePlateNumber && <span className="text-foreground"> • {doc.vehiclePlateNumber}</span>}
                         </p>
@@ -1861,11 +1879,12 @@ export default function PendingDriversPage() {
               </div>
             )}
 
+            {/* Pending Corporate Approvals */}
             <ResponsiveDataSurface
               id="table-pending-document-approvals"
               className="border-t rounded-[0px] border-border -mx-5 px-5 bg-transparent shadow-none"
-              mobileClassName="space-y-4"
-              desktopClassName="space-y-4"
+              mobileClassName="space-y-0"
+              desktopClassName="space-y-0"
               mobile={filteredCorporateRequests.map((request: CorporateDriverRequest) => (
                 <div key={request.id} className={`card ${selectedCorporateIds.has(request.id) ? 'ring-2 ring-blue-500' : ''}`}>
                   {canReviewCorporate && reviewStatus === 'pending' && (
@@ -1905,19 +1924,19 @@ export default function PendingDriversPage() {
                     <div className="mt-2 grid gap-3">
                       {request.driverEmail ? (
                         <div>
-                          <p className="admin-mobile-stat-label">Email</p>
+                          <p className="admin-mobile-stat-label">Email Address</p>
                           <p className="admin-mobile-stat-value break-all">{request.driverEmail}</p>
                         </div>
                       ) : null}
                       {request.driverPhone ? (
                         <div>
-                          <p className="admin-mobile-stat-label">Phone</p>
+                          <p className="admin-mobile-stat-label">Phone No.</p>
                           <p className="admin-mobile-stat-value break-all">{request.driverPhone}</p>
                         </div>
                       ) : null}
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <p className="admin-mobile-stat-label">License</p>
+                          <p className="admin-mobile-stat-label">Driver&apos;s License</p>
                           <p className="admin-mobile-stat-value break-all font-mono">{request.licenseNumber}</p>
                         </div>
                         <div>
@@ -2058,7 +2077,7 @@ export default function PendingDriversPage() {
                       <div className="mt-2">  
                         <Link
                           to={`/drivers/${request.driverId}`}
-                          className="text-base font-semibold text-foreground hover:text-primary-600"
+                          className="text-sm font-semibold text-foreground hover:text-primary-600"
                         >
                           {request.driverName}
                         </Link>
@@ -2074,7 +2093,7 @@ export default function PendingDriversPage() {
                           {request.driverEmail ? <span className="break-all font-mono">{request.driverEmail}</span> : null}
                         </div>
                         <div>
-                          <span className="text-muted-foreground">License:</span>{' '}
+                          <span className="text-muted-foreground">Driver&apos;s License:</span>{' '}
                           <span className="break-all font-mono">{request.licenseNumber}</span>
                         </div>
                         <div>
@@ -2221,7 +2240,7 @@ export default function PendingDriversPage() {
             <>
               {/* Select-all bar */}
               {canApproveVehicleRequests && reviewStatus === 'pending' && filteredVehicleRequests.length > 0 && (
-                <div className="mb-3 flex items-center gap-3">
+                <div className="mb-5 flex items-center gap-3">
                   <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
                     <InputControl
                       type="checkbox"
@@ -2273,11 +2292,11 @@ export default function PendingDriversPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 -mx-5 mt-2 border-t border-border">
                 {filteredVehicleRequests.map((request) => (
                   <div
                     key={request.id}
-                    className="bg-white dark:bg-slate-900 border border-border rounded-xl p-4 hover:shadow-md transition-shadow"
+                    className="bg-white dark:bg-slate-900 border-r border-b p-5 border-border hover:bg-green-100/60 transition-all"
                   >
                     <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
                       <div className="flex flex-1 items-start gap-3">
@@ -2330,7 +2349,7 @@ export default function PendingDriversPage() {
                             <button
                               type="button"
                               onClick={() => setContextDriverId(request.driverId)}
-                              className="text-left text-base font-semibold text-foreground underline decoration-transparent transition hover:text-red-500"
+                              className="text-left text-sm font-semibold text-foreground underline decoration-transparent transition hover:text-red-500"
                             >
                               {request.driverName || 'Unknown Driver'}
                             </button>
@@ -2407,7 +2426,7 @@ export default function PendingDriversPage() {
                                     )}
                                     {request.licensePlate && (
                                       <div>
-                                        <span className="text-muted-foreground">License:</span>{' '}
+                                        <span className="text-muted-foreground">Driver&apos;s License:</span>{' '}
                                         <span className="font-medium text-foreground">{request.licensePlate}</span>
                                       </div>
                                     )}

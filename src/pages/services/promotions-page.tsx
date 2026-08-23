@@ -1,5 +1,5 @@
 import { InputControl, TextAreaControl } from '../../components/form-controls';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getPromotions, createPromotion, updatePromotion, deletePromotion, getPromoStats } from '../../api';
 import {
@@ -69,6 +69,76 @@ const defaultFormData: PromotionFormData = {
   isReferralPromo: false,
   sendRiderPushOverride: true,
 };
+
+const CREATE_PROMOTION_DRAFT_KEY = 'ecoride_draft_create_promotion';
+const CREATE_PROMOTION_DRAFT_VERSION = 1;
+
+export interface CreatePromotionDraft {
+  version: number;
+  formData: PromotionFormData;
+  savedAt: string;
+}
+
+function hasPromotionDraftContent(form: PromotionFormData): boolean {
+  return Boolean(
+    form.code.trim() ||
+    form.title.trim() ||
+    form.description.trim() ||
+    form.discountValue.trim() ||
+    form.maxDiscount.trim() ||
+    form.minRideFare.trim() ||
+    form.maxUsesPerUser.trim() ||
+    form.totalMaxUses.trim() ||
+    form.expiresAt.trim() ||
+    form.isReferralPromo
+  );
+}
+
+function readCreatePromotionDraft(): CreatePromotionDraft | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(CREATE_PROMOTION_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CreatePromotionDraft>;
+    if (!parsed.formData) return null;
+    return {
+      version: CREATE_PROMOTION_DRAFT_VERSION,
+      formData: {
+        ...defaultFormData,
+        ...parsed.formData,
+      },
+      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCreatePromotionDraft(formData: PromotionFormData): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    window.localStorage.setItem(
+      CREATE_PROMOTION_DRAFT_KEY,
+      JSON.stringify({
+        formData,
+        version: CREATE_PROMOTION_DRAFT_VERSION,
+        savedAt: new Date().toISOString(),
+      })
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function removeCreatePromotionDraft(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(CREATE_PROMOTION_DRAFT_KEY);
+  } catch {
+    // Ignore storage deletion errors
+  }
+}
 
 // Options for the ride type filter in the promotion form, with labels and descriptions for each option
 const rideTypeOptions: Array<{ value: RideTypeView; label: string; description: string }> = [
@@ -196,6 +266,7 @@ export default function PromotionsPage() {
   // the form data for the create/edit form, and whether to include inactive promotions in the list
   const [selectedPromotion, setSelectedPromotion] = useState<Promotion | null>(null);
   const [formData, setFormData] = useState<PromotionFormData>(defaultFormData);
+  const [draftStatus, setDraftStatus] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<PromotionStatusFilter>('all');
@@ -204,6 +275,20 @@ export default function PromotionsPage() {
   const rideTypeMenu = useDropdownMenu();
   const discountTypeMenu = useDropdownMenu();
   const statusFilterMenu = useDropdownMenu();
+
+  useEffect(() => {
+    if (modalMode !== 'create') return;
+
+    const timer = window.setTimeout(() => {
+      if (hasPromotionDraftContent(formData)) {
+        writeCreatePromotionDraft(formData);
+      } else {
+        removeCreatePromotionDraft();
+      }
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [formData, modalMode]);
 
   // Derive labels for the currently selected options to display in the UI
   const rideTypeLabel = rideTypeOptions.find((option) => option.value === formData.eligibleRideTypes)?.label ?? 'All ride types';
@@ -259,9 +344,26 @@ export default function PromotionsPage() {
     });
   }, [promotions, searchTerm, statusFilter, fromDate, toDate]);
 
+  const persistDraftNow = () => {
+    if (!hasPromotionDraftContent(formData)) {
+      removeCreatePromotionDraft();
+      setDraftStatus('Nothing to save');
+      return;
+    }
+    const saved = writeCreatePromotionDraft(formData);
+    setDraftStatus(saved ? 'Draft saved' : 'Draft could not be saved');
+  };
+
+  const clearDraft = () => {
+    removeCreatePromotionDraft();
+    setFormData(defaultFormData);
+    setDraftStatus('Draft cleared');
+  };
+
   const createMutation = useMutation({
     mutationFn: createPromotion,
     onSuccess: () => {
+      removeCreatePromotionDraft();
       queryClient.invalidateQueries({ queryKey: ['promotions'] });
       closeModal();
     },
@@ -298,11 +400,19 @@ export default function PromotionsPage() {
     setModalMode('closed');
     setSelectedPromotion(null);
     setFormData(defaultFormData);
+    setDraftStatus('');
     setFormError(null);
   };
 
   const openCreateModal = () => {
-    setFormData(defaultFormData);
+    const draft = readCreatePromotionDraft();
+    if (draft) {
+      setFormData(draft.formData);
+      setDraftStatus('Draft restored');
+    } else {
+      setFormData(defaultFormData);
+      setDraftStatus('');
+    }
     setModalMode('create');
   };
 
@@ -749,11 +859,18 @@ export default function PromotionsPage() {
             <div className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
               {/* Modal Header */}
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-base font-semibold text-gray-900">
-                  {modalMode === 'create' && 'Create New Promotion'}
-                  {modalMode === 'edit' && 'Edit Promotion'}
-                  {modalMode === 'view' && 'Promotion Details'}
-                </h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-semibold text-gray-900">
+                    {modalMode === 'create' && 'Create New Promotion'}
+                    {modalMode === 'edit' && 'Edit Promotion'}
+                    {modalMode === 'view' && 'Promotion Details'}
+                  </h3>
+                  {modalMode === 'create' && draftStatus && (
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                      {draftStatus}
+                    </span>
+                  )}
+                </div>
                 <button
                   onClick={closeModal}
                   aria-label="Close"
@@ -1154,23 +1271,47 @@ export default function PromotionsPage() {
                   )}
 
                   {/* Form Actions */}
-                  <div className="flex justify-end gap-3 pt-4 border-t">
-                    <button type="button" onClick={closeModal} className="btn-secondary">
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={createMutation.isPending || updateMutation.isPending}
-                      className="btn-green"
-                    >
-                      {(createMutation.isPending || updateMutation.isPending) && (
-                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t">
+                    <div>
+                      {modalMode === 'create' && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={persistDraftNow}
+                            className="btn-secondary text-xs py-1.5 px-3"
+                            title="Save current progress as draft"
+                          >
+                            Save Draft
+                          </button>
+                          <button
+                            type="button"
+                            onClick={clearDraft}
+                            className="btn-secondary text-xs py-1.5 px-3 text-red-600 hover:text-red-700"
+                            title="Clear saved draft"
+                          >
+                            Clear Draft
+                          </button>
+                        </div>
                       )}
-                      {modalMode === 'create' ? 'Create New Promotion' : 'Save Changes'}
-                    </button>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button type="button" onClick={closeModal} className="btn-secondary">
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={createMutation.isPending || updateMutation.isPending}
+                        className="btn-green"
+                      >
+                        {(createMutation.isPending || updateMutation.isPending) && (
+                          <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                        )}
+                        {modalMode === 'create' ? 'Create New Promotion' : 'Save Changes'}
+                      </button>
+                    </div>
                   </div>
                 </form>
               )}
