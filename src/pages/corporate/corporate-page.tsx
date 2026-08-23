@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getCorporateStats,
@@ -137,6 +137,95 @@ function getRequestErrorMessage(error: unknown, fallback: string): string {
   return requestError.response?.data?.error ?? requestError.message ?? fallback;
 }
 
+const CREATE_CORPORATE_COMPANY_DRAFT_KEY = 'ecoride_draft_create_corporate_company';
+const CREATE_CORPORATE_COMPANY_DRAFT_VERSION = 1;
+
+export interface CreateCorporateCompanyDraft {
+  version: number;
+  formData: CreateCompanyRequest;
+  contactEmailDraft: string;
+  companyContacts: CompanyContactDraft[];
+  savedAt: string;
+}
+
+function hasCorporateCompanyDraftContent(
+  formData: CreateCompanyRequest,
+  contactEmailDraft: string,
+  companyContacts: CompanyContactDraft[]
+): boolean {
+  const hasContacts = companyContacts.some(
+    (c) => c.firstName.trim() || c.lastName.trim() || c.email.trim() || c.phone.trim()
+  );
+  return Boolean(
+    formData.companyName.trim() ||
+    formData.contactEmail?.trim() ||
+    (formData.contactEmails && formData.contactEmails.length > 0) ||
+    formData.contactPhone?.trim() ||
+    formData.billingAddress?.trim() ||
+    formData.taxId?.trim() ||
+    contactEmailDraft.trim() ||
+    hasContacts
+  );
+}
+
+function readCreateCorporateCompanyDraft(): CreateCorporateCompanyDraft | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(CREATE_CORPORATE_COMPANY_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CreateCorporateCompanyDraft>;
+    if (!parsed.formData) return null;
+    return {
+      version: CREATE_CORPORATE_COMPANY_DRAFT_VERSION,
+      formData: {
+        companyName: parsed.formData.companyName ?? '',
+        contactEmail: parsed.formData.contactEmail ?? '',
+        contactEmails: parsed.formData.contactEmails ?? [],
+        contactPhone: parsed.formData.contactPhone ?? '',
+        billingAddress: parsed.formData.billingAddress ?? '',
+        taxId: parsed.formData.taxId ?? '',
+      },
+      contactEmailDraft: parsed.contactEmailDraft ?? '',
+      companyContacts: Array.isArray(parsed.companyContacts) && parsed.companyContacts.length > 0
+        ? parsed.companyContacts
+        : [createCompanyContactDraft(0)],
+      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCreateCorporateCompanyDraft(draft: {
+  formData: CreateCompanyRequest;
+  contactEmailDraft: string;
+  companyContacts: CompanyContactDraft[];
+}): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    window.localStorage.setItem(
+      CREATE_CORPORATE_COMPANY_DRAFT_KEY,
+      JSON.stringify({
+        ...draft,
+        version: CREATE_CORPORATE_COMPANY_DRAFT_VERSION,
+        savedAt: new Date().toISOString(),
+      })
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function removeCreateCorporateCompanyDraft(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(CREATE_CORPORATE_COMPANY_DRAFT_KEY);
+  } catch {
+    // Ignore storage deletion errors
+  }
+}
+
 const companySortOptions: Array<{ value: CompanySortBy; label: string }> = [
   { value: 'totalSpend', label: 'Earnings' },
   { value: 'totalRides', label: 'Rides' },
@@ -159,6 +248,7 @@ export default function CorporatePage() {
   });
   const [contactEmailDraft, setContactEmailDraft] = useState('');
   const [companyContacts, setCompanyContacts] = useState<CompanyContactDraft[]>(() => [createCompanyContactDraft(0)]);
+  const [draftStatus, setDraftStatus] = useState('');
   const [formError, setFormError] = useState('');
   const [adminDrafts, setAdminDrafts] = useState<CorporateAdminDraft[]>([]);
   const [isGrantingAdmins, setIsGrantingAdmins] = useState(false);
@@ -167,6 +257,46 @@ export default function CorporatePage() {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [helpTopic, setHelpTopic] = useState<CorporateHelpTopic | null>(null);
   const sortMenu = useDropdownMenu();
+
+  useEffect(() => {
+    if (modalMode !== 'create') return;
+
+    const timer = window.setTimeout(() => {
+      if (hasCorporateCompanyDraftContent(formData, contactEmailDraft, companyContacts)) {
+        writeCreateCorporateCompanyDraft({ formData, contactEmailDraft, companyContacts });
+      } else {
+        removeCreateCorporateCompanyDraft();
+      }
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [formData, contactEmailDraft, companyContacts, modalMode]);
+
+  const persistDraftNow = () => {
+    if (!hasCorporateCompanyDraftContent(formData, contactEmailDraft, companyContacts)) {
+      removeCreateCorporateCompanyDraft();
+      setDraftStatus('Nothing to save');
+      return;
+    }
+    const saved = writeCreateCorporateCompanyDraft({ formData, contactEmailDraft, companyContacts });
+    setDraftStatus(saved ? 'Draft saved' : 'Draft could not be saved');
+  };
+
+  const clearDraft = () => {
+    removeCreateCorporateCompanyDraft();
+    setFormData({
+      companyName: '',
+      contactEmail: '',
+      contactEmails: [],
+      contactPhone: '',
+      billingAddress: '',
+      taxId: '',
+    });
+    setContactEmailDraft('');
+    setCompanyContacts([createCompanyContactDraft(0)]);
+    setFormError('');
+    setDraftStatus('Draft cleared');
+  };
 
   // Fetch corporate commission rate from system config
   const { data: commissionConfig } = useQuery({
@@ -197,6 +327,7 @@ export default function CorporatePage() {
   const createMutation = useMutation({
     mutationFn: ({ request }: CreateCompanyVariables) => createCompany(request),
     onSuccess: (company, variables) => {
+      removeCreateCorporateCompanyDraft();
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companies });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.stats });
       setSelectedCompany(company);
@@ -209,6 +340,7 @@ export default function CorporatePage() {
       })));
       setFormError('');
       setContactEmailDraft('');
+      setDraftStatus('');
       setModalMode('admins');
     },
     onError: (error) => setFormError(getRequestErrorMessage(error, 'Failed to create company')),
@@ -234,17 +366,26 @@ export default function CorporatePage() {
   });
 
   const openCreateModal = () => {
-    setFormData({
-      companyName: '',
-      contactEmail: '',
-      contactEmails: [],
-      contactPhone: '',
-      billingAddress: '',
-      taxId: '',
-    });
+    const draft = readCreateCorporateCompanyDraft();
+    if (draft) {
+      setFormData(draft.formData);
+      setContactEmailDraft(draft.contactEmailDraft);
+      setCompanyContacts(draft.companyContacts);
+      setDraftStatus('Draft restored');
+    } else {
+      setFormData({
+        companyName: '',
+        contactEmail: '',
+        contactEmails: [],
+        contactPhone: '',
+        billingAddress: '',
+        taxId: '',
+      });
+      setContactEmailDraft('');
+      setCompanyContacts([createCompanyContactDraft(0)]);
+      setDraftStatus('');
+    }
     setSelectedCompany(null);
-    setContactEmailDraft('');
-    setCompanyContacts([createCompanyContactDraft(0)]);
     setFormError('');
     setModalMode('create');
   };
@@ -265,6 +406,7 @@ export default function CorporatePage() {
     setSelectedCompany(company);
     setContactEmailDraft('');
     setCompanyContacts([createCompanyContactDraft(0)]);
+    setDraftStatus('');
     setFormError('');
     setModalMode('edit');
   };
@@ -293,6 +435,7 @@ export default function CorporatePage() {
     setContactEmailDraft('');
     setCompanyContacts([createCompanyContactDraft(0)]);
     setFormError('');
+    setDraftStatus('');
     setAdminDrafts([]);
     setIsGrantingAdmins(false);
   };
@@ -709,9 +852,18 @@ export default function CorporatePage() {
       {(modalMode === 'create' || modalMode === 'edit') && createPortal(
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={closeModal}>
           <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4" onClick={(event) => event.stopPropagation()}>
-            <h3 className="text-base font-semibold text-gray-900 mb-4">
-              {modalMode === 'create' ? 'Add New Company' : 'Edit Company'}
-            </h3>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-semibold text-gray-900">
+                  {modalMode === 'create' ? 'Add New Company' : 'Edit Company'}
+                </h3>
+                {modalMode === 'create' && draftStatus && (
+                  <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                    {draftStatus}
+                  </span>
+                )}
+              </div>
+            </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {formError ? (
@@ -871,25 +1023,49 @@ export default function CorporatePage() {
                 placeholder="Company tax ID"
               />
 
-              <div className="flex gap-3 pt-5">
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="w-full btn-secondary inline-flex items-center gap-2 justify-center disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={createMutation.isPending || updateMutation.isPending || (modalMode === 'create' && savedCompanyContactCount !== companyContacts.length)}
-                  className="w-full btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
-                >
-                  {createMutation.isPending || updateMutation.isPending
-                    ? 'Saving...'
-                    : modalMode === 'create'
-                    ? 'Add Company'
-                    : 'Save Changes'}
-                </button>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-5 border-t border-border">
+                <div>
+                  {modalMode === 'create' && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={persistDraftNow}
+                        className="btn-secondary text-xs py-1.5 px-3"
+                        title="Save current progress as draft"
+                      >
+                        Save Draft
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearDraft}
+                        className="btn-secondary text-xs py-1.5 px-3 text-red-600 hover:text-red-700"
+                        title="Clear saved draft"
+                      >
+                        Clear Draft
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={closeModal}
+                    className="btn-secondary inline-flex items-center gap-2 justify-center"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={createMutation.isPending || updateMutation.isPending || (modalMode === 'create' && savedCompanyContactCount !== companyContacts.length)}
+                    className="btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
+                  >
+                    {createMutation.isPending || updateMutation.isPending
+                      ? 'Saving...'
+                      : modalMode === 'create'
+                      ? 'Add Company'
+                      : 'Save Changes'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

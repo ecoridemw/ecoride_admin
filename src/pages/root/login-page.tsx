@@ -24,24 +24,26 @@ const EcorideIcon = () => (
   <img src={logo} alt="Ecoride" className="w-12 h-12 object-contain" />
 );
 
+const INPUT_LABEL_CLASS = "block text-xs mb-1";
+
 // const EmailIcon = (props: any) => (
-//   <EcorideEmailIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />
+//   <EcorideEmailIcon sx={{ color: 'gray', fontSize: 16 }} {...props} />
 // );
 
 const ForwardIcon = () => (
-  <EcorideForwardIcon sx={{ color: "white", fontSize: 20 }} />
+  <EcorideForwardIcon sx={{ color: "white", fontSize: 16 }} />
 );
 
 // const LockIcon = (props: any) => (
-//   <EcoridePasswordIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />
+//   <EcoridePasswordIcon sx={{ color: 'gray', fontSize: 16 }} {...props} />
 // );
 
 const EyeIcon = ({ open }: { open: boolean }) => (
   <>
     {open ? (
-      <EcorideFieldOnIcon sx={{ color: "gray", fontSize: 20 }} />
+      <EcorideFieldOnIcon sx={{ color: "gray", fontSize: 16 }} />
     ) : (
-      <EcorideFieldOffIcon sx={{ color: "gray", fontSize: 20 }} />
+      <EcorideFieldOffIcon sx={{ color: "gray", fontSize: 16 }} />
     )}
   </>
 );
@@ -296,7 +298,7 @@ export default function LoginPage() {
 
         <div className="relative z-10">
           <p className="text-red-100 text-sm">
-            © 2026 Ecoride - {portalName} Portal v0.9.9.92. All rights reserved.
+            © 2026 Ecoride - {portalName} Portal v0.9.9.95. All rights reserved.
           </p>
         </div>
       </div>
@@ -321,24 +323,18 @@ export default function LoginPage() {
 
           <div className="border border-white/70 bg-white/95 rounded-[12px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
             <div className="mb-4">
-              <PageHeader
-                title="Login"
-                subtitle="Sign in to manage your ecoride account"
-              />
-              {/* Login Challenge */}
-              {loginChallenge && (
-                <div className="space-y-2">
-                  <p className="text-gray-600 text-sm pb-1 pt-1">
-                    Verify your login attempt by entering the OTP we sent to{" "}
-                    <span className="font-medium text-gray-900">
-                      {challengeDestination}
-                    </span>
-                  </p>
-                  {/* <div className="inline-flex items-center gap-2 rounded-[12px] border border-primary-100 bg-primary-50 px-4 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-primary-700">
-                      <span>Code expires in {formatOtpCountdown(challengeExpiresInSeconds)}</span>
-                    </div> */}
-                </div>
-              )}
+              {!loginChallenge ? (
+                <PageHeader
+                  title="Login"
+                  subtitle="Sign in to manage your ecoride account"
+                />
+                ) : (
+                  <PageHeader
+                    title="Login"
+                    subtitle={`Verify your login attempt by entering the OTP we sent to ${challengeDestination}`}
+                  />                
+                )
+              }
             </div>
 
             {pendingExistingChallenge && (
@@ -416,9 +412,9 @@ export default function LoginPage() {
                   <div className="rounded-[12px] border border-slate-200 bg-slate-50 p-4">
                     <div className="flex items-center justify-center gap-3">
                       <div>
-                        <p className="text-sm font-medium text-slate-700">
+                        {/* <p className="text-sm font-semibold text-slate-700">
                           OTP Entry
-                        </p>
+                        </p> */}
                         {/* <p className="text-xs text-slate-500 mt-1">Purpose: login</p> */}
                       </div>
                       {/* <div className="text-right"> */}
@@ -488,7 +484,7 @@ export default function LoginPage() {
               ) : (
                 <>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className={INPUT_LABEL_CLASS}>
                       Email Address
                     </label>
                     <div className="relative">
@@ -509,7 +505,7 @@ export default function LoginPage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className={INPUT_LABEL_CLASS}>
                       Password
                     </label>
                     <div className="relative">
@@ -549,7 +545,7 @@ export default function LoginPage() {
                       to="/forgot-password"
                       className="text-xs font-medium text-primary-600 transition hover:text-primary-700"
                     >
-                      Forgot password?
+                      Forgot Password?
                     </Link>
                   </div>
 

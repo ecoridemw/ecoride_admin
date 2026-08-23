@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 export const DRIVER_PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.computemore.ecoridedriver';
 export const DRIVER_APP_STORE_URL = 'https://apps.apple.com/za/app/ecoride-driver/id6765518718';
+export const DRIVER_UNIVERSAL_DOWNLOAD_URL = 'https://ecoridemw.com/driver-download';
 
 export const useDriverDownloadUrl = () => {
   const [url, setUrl] = useState(DRIVER_PLAY_STORE_URL);

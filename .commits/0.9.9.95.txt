@@ -1,0 +1,101 @@
+Ecoride Admin v0.9.9.95 Release Notes
+Release Date: August 23, 2026
+=====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.95] - 2026-08-23
+
+Diff Baseline
+=============
+
+- Previous documented release notes: `0.9.9.94` (and base Git tag `0.9.9.93`).
+- Working branch: `main`.
+- Release scope commands: `git diff HEAD -- . ':(exclude).commits/**'`, `git diff --numstat HEAD -- . ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- . ':(exclude).commits/**'`, and `git status --short`.
+- Effective implementation scope: 12 files (10 modified tracked files, 2 newly created component and utility modules), 2,149 insertions, and 238 deletions.
+- Version progression: `0.9.9.94` -> `0.9.9.95`.
+- `package.json`, `package-lock.json`, `src/pages/root/login-page.tsx`, `src/pages/root/forgot-password-page.tsx`, `src/tours/page-tour-storage.ts`, and `README.md` have been updated consistently to `0.9.9.95`.
+- No Git tag, commit, push, pull request, or live privileged production action was created.
+
+Driver Document & Avatar Cropping Primitives
+============================================
+
+- Added `src/utils/driver-document-image.ts`:
+  - Centralized crop preset definitions conforming to mobile upload standards: `license` (16:10 aspect ratio), `cof` (1:1 aspect ratio), `insurance` (1:1 aspect ratio), and `profilePicture` (1:1 square facial aspect ratio).
+  - Offscreen canvas rasterization pipeline with automatic coordinate transformation, 90°/180°/270° orientation matrix mapping, high-quality Lanczos-style image smoothing, and configurable JPEG compression.
+  - Image decoding utilities with file type validation (`image/jpeg`, `image/png`, `image/webp`), dimension extraction, byte size formatting, and object URL lifecycle management.
+- Added `src/components/driver-document-crop-dialog.tsx`:
+  - Full-screen modal portal with responsive drag/pan viewport, coordinate clamping, and visual alignment guides.
+  - Interactive zoom control (1x to 3x range slider with reset action) and 90-degree clockwise image rotation buttons.
+  - Support for confirming the cropped canvas output or falling back to "Use Original Image" without unmounting.
+
+Driver Profile Picture Upload & Cropping
+========================================
+
+- Integrated nullable profile picture upload in `src/pages/user-centre/register-driver-page.tsx` within the Personal Information section.
+- Upload triggers interactive 1:1 facial cropping tool with live circular avatar preview, file size readout, and badge indicators.
+- Provides contextual `Crop`, `Replace`, and `Remove` actions.
+- Automatically uploaded via `uploadAdminProfilePicture(driver.userId, profilePictureFile)` during driver creation mutation with graceful error isolation.
+
+Driver Welcome Notification Channels (SMS & Email)
+==================================================
+
+- Added a dedicated "Send Notification to Driver via" section in `RegisterDriverPage` above the submission actions.
+- Checkboxes for Phone (SMS) and Email channels, with client-side validation requiring at least one channel to be selected.
+- Submissions dispatch a welcome and onboarding message through `sendDriverAppUpdateSms` with direct app download and login instructions.
+
+Creation Draft Persistence Across 4 Admin Portals
+=================================================
+
+1. **Driver Registrations** (`src/pages/user-centre/register-driver-page.tsx`):
+   - Persists personal details, vehicle specs, compliance documents, and notification channels in `ecoride_draft_driver_registration`.
+   - Debounced auto-save (300ms) with header draft status pill (`Draft restored`, `Draft saved`, `Draft cleared`) and manual **Save Draft** / **Clear Draft** buttons.
+   - Clears saved drafts on successful registration.
+
+2. **Promotions** (`src/pages/services/promotions-page.tsx`):
+   - Persists promotion definitions (code, discount, fares, limits, schedules, target ride types) in `ecoride_draft_create_promotion`.
+   - Restores draft progress upon opening the "Create New Promotion" dialog, with header status badge and footer draft actions.
+   - Clears storage upon successful promotion creation.
+
+3. **Marketing Showcases** (`src/pages/services/marketing-showcases-page.tsx`):
+   - Persists hero/supporting copy, themes, display orders, schedule times, and route actions in `ecoride_draft_create_marketing_showcase`.
+   - Restores draft in the "New Marketing Showcase" modal with header and footer controls.
+   - Clears draft on successful mutation.
+
+4. **Corporate Companies** (`src/pages/corporate/corporate-page.tsx`):
+   - Persists company credentials, billing details, and dynamic contact person draft lists in `ecoride_draft_create_corporate_company`.
+   - Restores draft in the "Add New Company" dialog with header badge and footer actions.
+   - Clears draft on successful company creation.
+
+Code Files Touched
+==================
+
+- `src/utils/driver-document-image.ts` [NEW]: Document & avatar cropping math, presets, and canvas export helpers.
+- `src/components/driver-document-crop-dialog.tsx` [NEW]: Document and profile photo cropping modal dialog.
+- `src/pages/user-centre/register-driver-page.tsx`: Document & avatar cropping integration, welcome notifications, and draft persistence.
+- `src/pages/services/promotions-page.tsx`: Promotion creation draft persistence and controls.
+- `src/pages/services/marketing-showcases-page.tsx`: Marketing showcase draft persistence and controls.
+- `src/pages/corporate/corporate-page.tsx`: Corporate company draft persistence and controls.
+- `package.json`: Advanced application version to `0.9.9.95`.
+- `package-lock.json`: Advanced lockfile version to `0.9.9.95`.
+- `src/pages/root/login-page.tsx`: Updated displayed version to `v0.9.9.95`.
+- `src/pages/root/forgot-password-page.tsx`: Updated displayed version to `v0.9.9.95`.
+- `src/tours/page-tour-storage.ts`: Updated `APP_VERSION` to `'0.9.9.95'`.
+- `README.md`: Updated version badge and release notes reference to `0.9.9.95`.
+
+Compatibility and Deployment Notes
+==================================
+
+- Fully compatible with backend .NET API releases `0.99.97-alpha` and `0.99.98-alpha`.
+- Driver document aspect ratios and profile photo framing match `ecoride_driver` mobile client conventions (`1.0.30+82`).
+- All new draft keys use isolated prefix namespaces (`ecoride_draft_*`) without interfering with existing session storage or tokens.
+- No database migrations, breaking route removals, or package upgrades were introduced.
+
+Validation Performed
+====================
+
+- `npm run lint`: Passed with 0 errors and 0 warnings (`eslint . --report-unused-disable-directives --max-warnings 0`).
+- `npm run build`: Passed (`tsc && vite build` transformed 2,270 modules and generated production bundle cleanly in 2.33s).
+- `npm run qa:page-primitives`: Passed for all 36 TSX pages and 42 shared components.
+- `npm run qa:page-tours`: Passed across 30 canonical page keys covering 36 authenticated route entries.

@@ -8,10 +8,10 @@ export interface PageTourStorageRecord {
   firstShownAt: string;
   lastShownAt: string;
   lastOutcome: PageTourOutcome;
-  appVersion: '0.9.9.92';
+  appVersion: '0.9.9.95';
 }
 
-const APP_VERSION = '0.9.9.92' as const;
+const APP_VERSION = '0.9.9.95' as const;
 const memoryFallback = new Map<string, string>();
 
 function encodeKeyPart(value: string): string {
