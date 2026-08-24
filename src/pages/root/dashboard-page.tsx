@@ -420,7 +420,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div>
+    <div className="space-y-4">
       <PageHeader
         title="Dashboard"
         subtitle="Visualise and monitor driver activity and performance."
@@ -432,7 +432,7 @@ export default function DashboardPage() {
       </div> */}
 
       {/* Overview KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)] gap-4 mb-4 w-full">
+      <div className="grid grid-cols-1 border-t border-border -mx-5 px-5 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)] gap-4 w-full">
         {/* Rides Today */}
         <div className="flex flex-col justify-between bg-white py-4 gap-4">
           <div>
@@ -627,10 +627,10 @@ export default function DashboardPage() {
       </div>
 
       {/* Rides Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 mb-4">
+      <div className="grid grid-cols-1 border-t border-border lg:grid-cols-12 gap-2 -mx-5 px-5 pt-5">
         {chartData && (
-          <div className="admin-table-shell lg:col-span-12 overflow-hidden bg-white">
-            <div className="flex flex-col gap-5 p-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="lg:col-span-12 overflow-hidden bg-white">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1">
                 <div ref={chartMetricMenuRef} className="relative inline-flex max-w-full flex-col">
                   <button
@@ -718,7 +718,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="w-full h-[440px] bg-white px-4 pb-2 pt-2 sm:px-8">
+            <div className="w-full h-[440px] bg-white pt-2">
               <ResponsiveContainer>
                 <AreaChart data={chartMetricConfig.series} margin={{ top: 16, right: 12, left: 0, bottom: 0 }}>
                   <defs>
