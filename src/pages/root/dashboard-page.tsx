@@ -16,13 +16,14 @@ import {
 import { adminCancelRide, adminReassignRide, getCharts, getGrowthFinance, getLiveRides, getPulse, getPromoStats, getStats } from '../../api';
 import type { DailyMetricPoint } from '../../types';
 import HotspotHeatmap from '../../components/hotspot-heatmap';
-import { PageHeader, RowActionsMenu, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from '../../components';
+import { MetricCard, MetricsGridFive, PageHeader, RowActionsMenu, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from '../../components';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMK } from '../../utils/formatters';
 import { EcorideArrowRightIcon } from '@/icons-barrel';
 
 const dayOptions = [365, 180, 90, 30, 14, 7, 3] as const;
 const DASHBOARD_LIVE_ACTIVITY_LIMIT = 20;
+const TOP_STATS_CLASS = "text-sm font-semibold text-foreground mb-1";
 
 // Data interfaces
 type DashboardDayOption = (typeof dayOptions)[number];
@@ -112,25 +113,7 @@ function getDashboardChartAxis(series: DailyMetricPoint[]) {
 
 const formatDateTime = formatDate;
 
-// Reusable card component for dashboard pulse metrics
-function DashboardPulseCard({
-  label,
-  value,
-  note,
-}: {
-  label: string;
-  value: string;
-  note: string;
-}) {
-  return (
-    <div className="flex min-h-[70px] flex-col justify-between rounded-lg border border-border bg-white p-4 shadow-sm dark:bg-slate-950">
-      <div className="mt-0 text-xl font-semibold leading-tight text-foreground">{value}</div>
-      <span className="text-xs font-semibold">{label}</span>
-      {/* <div className="mt-2 text-xl font-semibold leading-tight text-foreground">{value}</div> */}
-      <div className="mt-0 text-xs text-muted-foreground">{note}</div>
-    </div>
-  );
-}
+
 
 // Reusable function to format ride types
 function formatRideType(value: string | null | undefined): string {
@@ -420,7 +403,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div>
+    <div className="space-y-4">
       <PageHeader
         title="Dashboard"
         subtitle="Visualise and monitor driver activity and performance."
@@ -432,11 +415,11 @@ export default function DashboardPage() {
       </div> */}
 
       {/* Overview KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)] gap-4 mb-4 w-full">
+      <div className="grid grid-cols-1 border-t border-border -mx-5 px-5 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)] gap-8">
         {/* Rides Today */}
         <div className="flex flex-col justify-between bg-white py-4 gap-4">
           <div>
-            <h3 className="text-xs font-semibold text-foreground mb-1">Rides Today</h3>
+            <h3 className={TOP_STATS_CLASS}>Rides Today</h3>
             <div className="inline-flex items-center border border-border bg-gray-50 rounded-[16px] p-1 mb-1">
               {dayOptions.map((d) => (
                 <button
@@ -476,7 +459,7 @@ export default function DashboardPage() {
         {/* Earnings Today */}
         <div className="flex flex-col justify-between bg-white py-4">
           <div>
-            <h3 className="text-xs font-semibold text-foreground mb-1">Earnings Today</h3>
+            <h3 className={TOP_STATS_CLASS}>Earnings Today</h3>
             <div className="inline-flex items-center border border-border bg-gray-50 rounded-[16px] p-1 mb-1">
               {dayOptions.map((d) => (
                 <button
@@ -518,7 +501,7 @@ export default function DashboardPage() {
         {/* Driver Approvals Pie Chart */}
         <div className="flex-row space-y-2 items-center justify-between bg-white py-4">
           <div className="flex flex-col justify-center">
-            <h3 className="text-xs font-semibold text-foreground mb-1">Drivers Approved</h3>
+            <h3 className={TOP_STATS_CLASS}>Drivers Approved</h3>
             {/* <div className="text-[11px] text-gray-400 mb-2">Approval rate breakdown</div> */}
             
             <div className="mt-0 space-y-1">
@@ -573,7 +556,7 @@ export default function DashboardPage() {
         {/* Registration Fees Pie Chart */}
         <div className="flex-row space-y-2 items-center justify-between bg-white py-4">
           <div className="flex flex-col justify-center">
-            <h3 className="text-xs font-semibold text-foreground mb-1">Registrations Paid</h3>
+            <h3 className={TOP_STATS_CLASS}>Registrations Paid</h3>
             {/* <div className="text-[11px] text-gray-400 mb-2">Fee payment rate</div> */}
             
             <div className="mt-0 space-y-1">
@@ -627,10 +610,10 @@ export default function DashboardPage() {
       </div>
 
       {/* Rides Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 mb-4">
+      <div className="grid grid-cols-1 border-t border-border lg:grid-cols-12 gap-2 -mx-5 px-5 pt-5">
         {chartData && (
-          <div className="admin-table-shell lg:col-span-12 overflow-hidden bg-white">
-            <div className="flex flex-col gap-5 p-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="lg:col-span-12 overflow-hidden bg-white">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1">
                 <div ref={chartMetricMenuRef} className="relative inline-flex max-w-full flex-col">
                   <button
@@ -718,7 +701,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="w-full h-[440px] bg-white px-4 pb-2 pt-2 sm:px-8">
+            <div className="w-full h-[440px] bg-white pt-2">
               <ResponsiveContainer>
                 <AreaChart data={chartMetricConfig.series} margin={{ top: 16, right: 12, left: 0, bottom: 0 }}>
                   <defs>
@@ -809,43 +792,43 @@ export default function DashboardPage() {
       </div>
 
       {/* Hotspot Heatmap */}
-      <div className="mb-4 space-y-4">
+      <div>
         <HotspotHeatmap 
           defaultCenter={mapCenters[mapCity]} 
           defaultZoom={12} 
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
-          <DashboardPulseCard
+        <MetricsGridFive>
+          <MetricCard
             label="Rider : Driver Ratio"
             value={pulse?.riderToDriverRatio === null || pulse?.riderToDriverRatio === undefined ? '—' : `${pulse.riderToDriverRatio.toFixed(2)}x`}
             note={pulse ? `${pulse.activeRidersToday} riders / ${pulse.onlineDrivers} online drivers` : '—'}
           />
 
-          <DashboardPulseCard
+          <MetricCard
             label="Fulfillment Rate Today"
             value={pulse ? `${pulse.fulfillmentRateTodayPercent.toFixed(0)}%` : '—'}
             note={pulse ? `${pulse.totalRidesCompletedToday} completed / ${pulse.totalRidesRequestedToday} requested` : '—'}
           />
 
-          <DashboardPulseCard
+          <MetricCard
             label="Average Wait Time (ETA)"
             value={pulse?.averageWaitTimeMinutesToday === null || pulse?.averageWaitTimeMinutesToday === undefined ? '—' : `${pulse.averageWaitTimeMinutesToday.toFixed(0)} mins`}
             note={pulse ? `Online drivers: ${pulse.onlineDrivers}` : '—'}
           />
 
-          <DashboardPulseCard
+          <MetricCard
             label="Total KM Driven"
             value={pulse ? `${pulse.totalKilometresDrivenToday.toFixed(1)} km` : '—'}
             note={pulse ? `All-time: ${pulse.totalKilometresDrivenAllTime.toFixed(0)} km` : '—'}
           />
 
-          <DashboardPulseCard
+          <MetricCard
             label="Total Hours Logged (Today)"
             value={pulse ? `${pulse.onTripHoursToday.toFixed(1)} hrs` : '—'}
             note={`Online: ${pulse?.onlineHoursToday === null || pulse?.onlineHoursToday === undefined ? '—' : `${pulse.onlineHoursToday.toFixed(1)}h`} · On Trip: ${pulse ? `${pulse.onTripHoursToday.toFixed(1)}h` : '—'}`}
           />
-        </div>
+        </MetricsGridFive>
       </div>
 
       {/* Growth & Finance */}
@@ -1011,11 +994,11 @@ export default function DashboardPage() {
 
         {/* Top Promos Table */}
         {promoStats?.topPromos && promoStats.topPromos.length > 0 && (
-          <div className="admin-table-shell mt-4 p-4">
+          <div className="admin-table-shell py-4">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h2 className="text-xs font-semibold text-gray-900 tracking-wide">Promotional Usage</h2>
-                <p className="text-xs text-gray-600">
+                <h2 className="text-sm font-semibold text-foreground">Promotional Usage</h2>
+                <p className="text-xs text-muted-foreground">
                   Monitor top promos
                 </p>
               </div>
@@ -1057,11 +1040,11 @@ export default function DashboardPage() {
       </div>
 
       {/* Live Activity */}
-      <div className="admin-table-shell p-4">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="admin-table-shell pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xs font-semibold text-gray-900 tracking-wide">Rides Activity</h2>
-            <p className="text-xs text-gray-600">
+            <h2 className="text-sm font-semibold text-foreground">Rides Activity</h2>
+            <p className="text-xs text-muted-foreground">
               Monitor the latest rides activity
             </p>
           </div>

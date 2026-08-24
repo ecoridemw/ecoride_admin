@@ -35,6 +35,7 @@ export type { StatusPillTone } from './status-pill';
 export {
 	PageHeader,
 	MetricsGrid,
+	MetricsGridFive,
 	MetricCard,
 	DataCard,
 	DataCardHeader,

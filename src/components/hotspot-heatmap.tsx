@@ -163,9 +163,9 @@ export default function HotspotHeatmap({
     hotspotMetricOptions.find((o) => o.value === type)?.label ?? type;
 
   return (
-    <div className={`bg-white rounded-[10px] shadow-sm border border-border ${className}`}>
+    <div className={`bg-white rounded-[0px] border-t border-border -mx-5 px-5 ${className}`}>
       {/* Header */}
-      <div className="p-4 border-gray-200">
+      <div className="pt-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 className="text-xl sm:text-base md:text-lg font-semibold text-gray-900">Hotspot Heatmap</h2>
@@ -221,7 +221,7 @@ export default function HotspotHeatmap({
       </div>
 
       {/* Filters */}
-      <div className="px-4 pb-1 bg-gray-50">
+      <div className="pb-1 bg-gray-50">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Metric Type */}
           <div>
@@ -283,7 +283,7 @@ export default function HotspotHeatmap({
       </div>
 
       {/* City Toggle */}
-      <div className="px-4 pt-2 pb-3 flex items-center gap-2 flex-wrap">
+      <div className="pt-2 pb-3 flex items-center gap-2 flex-wrap">
         <span className="block text-xs font-medium text-gray-700 mr-0">City:</span>
         {cityConfigs.map((city) => (
           <button
@@ -302,7 +302,7 @@ export default function HotspotHeatmap({
 
       {/* Debug strip */}
       {data?.debug && (
-        <div className="px-4 py-2 bg-teal-600/80 text-white text-xs flex flex-wrap gap-x-4 gap-y-1">
+        <div className="-mx-5 px-5 py-2 bg-teal-600/80 text-white text-xs flex flex-wrap gap-x-4 gap-y-1">
           <span>Range: <span className="font-semibold">{data.debug.dateRangeUtc}</span></span>
           <span>H3-<span className="font-semibold">{data.debug.resolution}</span></span>
           <span>Metric: <span className="font-semibold">{getMetricLabel(data.debug.metric)}</span></span>
@@ -317,7 +317,7 @@ export default function HotspotHeatmap({
       )}
 
       {/* Map Container */}
-      <div className="relative h-[500px]">
+      <div className="relative h-[540px]">
         {/* Loading overlay */}
         {isLoading && (
           <div className="absolute inset-0 bg-white/70 z-[1000] flex items-center justify-center">
@@ -347,7 +347,7 @@ export default function HotspotHeatmap({
         <MapContainer
           center={defaultCenter}
           zoom={defaultZoom}
-          className="h-full w-full"
+          className="h-full w-full -mx-5 px-5"
           style={{ background: '#f3f4f6' }}
         >
           <TileLayer
@@ -417,7 +417,7 @@ export default function HotspotHeatmap({
       </div>
 
       {/* Legend */}
-      <div className="pt-3 px-4 pb-4 border-b border-border bg-gray-50 rounded-b-[8px] lg:rounded-b-[8px]">
+      <div className="pt-3 -mx-5 px-5 pb-4 bg-gray-50 rounded-b-[8px] lg:rounded-b-[8px]">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           {/* Color scale with real 0→max labels */}
           <div className="flex items-center gap-2">
