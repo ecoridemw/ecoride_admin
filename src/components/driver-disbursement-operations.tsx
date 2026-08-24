@@ -38,7 +38,7 @@ import {
   DataPagination,
   LongPressTableRow,
   MetricCard,
-  // MetricsGridFive,
+  MetricsGridFive,
   PageHeader,
   ResponsiveDataSurface,
   RowActionsMenu,
@@ -51,7 +51,6 @@ import {
   TargetedDisbursementDialog,
   type ScrollableTabNavItem,
 } from '.';
-import { MetricsGridFive } from './data-page-primitives';
 import { EcorideSearchIcon } from '@/icons-barrel';
 import { InputControl, TextAreaControl } from './form-controls';
 
