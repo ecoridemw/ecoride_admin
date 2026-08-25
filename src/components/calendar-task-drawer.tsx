@@ -210,15 +210,15 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
       >
         <div className="flex items-center justify-between border-b border-border px-6 py-4 dark:border-gray-700">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{titleLabel}</h2>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            <h2 className="text-lg font-semibold text-foreground dark:text-gray-100">{titleLabel}</h2>
+            <p className="mt-1 text-xs text-muted-foreground dark:text-muted-foreground">
               Plan internal work on the shared operations calendar without leaving the page.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800"
+            className="rounded p-1 text-muted-foreground hover:bg-gray-100 hover:text-foreground dark:text-muted-foreground dark:hover:bg-gray-800"
             aria-label="Close panel"
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -242,7 +242,7 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
           ) : null}
 
           {mode === 'edit' && taskQuery.isLoading ? (
-            <div className="rounded-md bg-gray-50 p-3 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+            <div className="rounded-md bg-gray-50 p-3 text-xs text-muted-foreground dark:bg-gray-800 dark:text-gray-300">
               Loading task details...
             </div>
           ) : null}
@@ -331,7 +331,7 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
             <div className="mb-2 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-gray-700 dark:text-gray-300">Watchers</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
+                <p className="text-xs text-muted-foreground dark:text-muted-foreground">
                   Optional collaborators who should see this task in their calendar feed.
                 </p>
               </div>
@@ -342,7 +342,7 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
 
             <div className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-border bg-slate-50/70 p-3 dark:border-gray-700 dark:bg-gray-800/60">
               {availableWatchers.length === 0 ? (
-                <p className="text-xs text-gray-500 dark:text-gray-400">
+                <p className="text-xs text-muted-foreground dark:text-muted-foreground">
                   No additional admin or super admin users available.
                 </p>
               ) : (
@@ -360,10 +360,10 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
                         className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                       />
                       <span className="min-w-0">
-                        <span className="block text-xs font-medium text-gray-900 dark:text-gray-100">
+                        <span className="block text-xs font-medium text-foreground dark:text-gray-100">
                           {admin.fullName}
                         </span>
-                        <span className="block text-xs text-gray-500 dark:text-gray-400">
+                        <span className="block text-xs text-muted-foreground dark:text-muted-foreground">
                           {admin.email} · {admin.adminRole}
                         </span>
                       </span>

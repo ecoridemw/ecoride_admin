@@ -1,6 +1,6 @@
 # Ecoride Admin Portal README
 
-[![Version](https://img.shields.io/badge/version-0.9.9.97-blue)](https://github.com/computemore/ecoride/releases/tag/0.9.9.97)
+[![Version](https://img.shields.io/badge/version-0.9.9.98-blue)](https://github.com/computemore/ecoride/releases/tag/0.9.9.98)
 [![TypeScript](https://img.shields.io/badge/TypeScript-4.9-blue)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-blue)](https://reactjs.org/)
 [![Vite](https://img.shields.io/badge/Vite-4.0-blue)](https://vitejs.dev/)
@@ -23,6 +23,7 @@ This portal allows administrators to:
 - Update driver information and status
 - Add and manage vehicles for drivers
 - Activate/deactivate drivers
+- Overlay bounded five-minute driver snapshots on the hotspot heatmap and open selected-driver live tracking
 
 ## Contents
 
@@ -141,25 +142,27 @@ src/
 
 ## API Endpoints Used
 
-| Endpoint | Method | Description |
-| ---------- | -------- | ------------- |
-| `/api/auth/login` | POST | Admin authentication |
-| `/api/admin/stats` | GET | Dashboard statistics |
-| `/api/admin/drivers` | GET | List drivers (paginated) |
-| `/api/admin/drivers` | POST | Register new driver |
-| `/api/admin/drivers/{id}` | GET | Get driver details |
-| `/api/admin/drivers/{id}` | PUT | Update driver |
-| `/api/admin/drivers/{id}` | DELETE | Deactivate driver |
-| `/api/admin/drivers/{id}/activate` | POST | Activate driver |
-| `/api/admin/drivers/{id}/vehicles` | POST | Add vehicle |
-| `/api/admin/drivers/{id}/vehicles/{vehicleId}` | DELETE | Remove vehicle |
+| Endpoint                                       | Method | Description                                |
+| ---------------------------------------------- | ------ | ------------------------------------------ |
+| `/api/auth/login`                              | POST   | Admin authentication                       |
+| `/api/admin/stats`                             | GET    | Dashboard statistics                       |
+| `/api/admin/drivers`                           | GET    | List drivers (paginated)                   |
+| `/api/admin/drivers`                           | POST   | Register new driver                        |
+| `/api/admin/drivers/{id}`                      | GET    | Get driver details                         |
+| `/api/admin/drivers/{id}`                      | PUT    | Update driver                              |
+| `/api/admin/drivers/{id}`                      | DELETE | Deactivate driver                          |
+| `/api/admin/drivers/{id}/activate`             | POST   | Activate driver                            |
+| `/api/admin/drivers/{id}/vehicles`             | POST   | Add vehicle                                |
+| `/api/admin/drivers/{id}/vehicles/{vehicleId}` | DELETE | Remove vehicle                             |
+| `/api/admin/drivers/map-locations`             | GET    | Load the bounded hotspot driver layer      |
+| `/api/admin/drivers/{id}/tracking-snapshot`    | GET    | Bootstrap the selected-driver tracking hub |
 
 ## Role-Based Access
 
-Only users with the `admin` role can access the admin API endpoints. With the multi-role system (v0.9.0+), users with an `admin` role in their `user_roles` will have the appropriate JWT claims. The portal checks the user's role from the JWT token and redirects non-admins to the login page.
+Only authorised portal roles can access admin API endpoints. Exact live-driver location and tracking routes are further restricted to `admin` and `super_admin`; corporate-admin access does not grant fleet-wide tracking. The server re-checks this boundary for both HTTP snapshots and selected-driver SignalR subscriptions.
 
 ## Version
 
 Check the [CHANGELOG.md](./CHANGELOG.md) for the latest updates and release notes. The current version of the Ecoride Driver Admin Portal is:
 
-- **v0.9.9.97** (August 25, 2026) from [CHANGELOG.md](./CHANGELOG.md).
+- **v0.9.9.98** (August 25, 2026) from [CHANGELOG.md](./CHANGELOG.md).

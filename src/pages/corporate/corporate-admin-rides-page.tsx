@@ -437,26 +437,26 @@ export default function CorporateAdminRidesPage() {
                               {formatRideDate(ride.completedAt)}
                             </td>
                             <td className="px-4 py-2 text-xs">
-                              <div className="font-medium text-gray-900">{ride.riderName}</div>
+                              <div className="font-medium text-foreground">{ride.riderName}</div>
                               {ride.riderEmployeeId && (
-                                <div className="text-xs text-gray-500">ID: {ride.riderEmployeeId}</div>
+                                <div className="text-xs text-muted-foreground">ID: {ride.riderEmployeeId}</div>
                               )}
                               {ride.riderDepartment && (
-                                <div className="text-xs text-gray-500">{ride.riderDepartment}</div>
+                                <div className="text-xs text-muted-foreground">{ride.riderDepartment}</div>
                               )}
                             </td>
                             {/* <td className="px-4 py-2 text-xs">
-                          <div className="max-w-[150px] truncate text-gray-900" title={ride.pickupAddress}>
+                          <div className="max-w-[150px] truncate text-foreground" title={ride.pickupAddress}>
                             {ride.pickupAddress}
                           </div>
                         </td>
                         <td className="px-4 py-2 text-xs">
-                          <div className="max-w-[150px] truncate text-gray-900" title={ride.dropoffAddress}>
+                          <div className="max-w-[150px] truncate text-foreground" title={ride.dropoffAddress}>
                             {ride.dropoffAddress}
                           </div>
                         </td> */}
-                            <td className="px-4 py-2 text-xs text-gray-900">{ride.driverName || '—'}</td>
-                            <td className="px-4 py-2 text-xs text-gray-500">
+                            <td className="px-4 py-2 text-xs text-foreground">{ride.driverName || '—'}</td>
+                            <td className="px-4 py-2 text-xs text-muted-foreground">
                               {ride.vehicleMake && ride.vehicleModel ? (
                                 <>
                                   {ride.vehicleMake} {ride.vehicleModel}
@@ -471,10 +471,10 @@ export default function CorporateAdminRidesPage() {
                             <td className="px-4 py-2 text-xs">
                               <StatusPill status={ride.status}>{formatStatus(ride.status)}</StatusPill>
                             </td>
-                            <td className="px-4 py-2 text-xs text-right text-gray-900">
+                            <td className="px-4 py-2 text-xs text-right text-foreground">
                               {ride.distanceKm ? `${ride.distanceKm.toFixed(1)} km` : '—'}
                             </td>
-                            <td className="px-4 py-2 text-xs text-right font-medium text-gray-900">
+                            <td className="px-4 py-2 text-xs text-right font-medium text-foreground">
                               {ride.fare ? formatMK(ride.fare) : '—'}
                             </td>
                             <td className="sticky-actions-cell px-4 py-2 text-right">

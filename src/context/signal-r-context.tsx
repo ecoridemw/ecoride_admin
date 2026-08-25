@@ -27,12 +27,6 @@ interface DriverEvent {
   [key: string]: unknown;
 }
 
-interface LocationEvent {
-  driverId: string;
-  latitude: number;
-  longitude: number;
-}
-
 interface CorporateRideEvent {
   rideId: string;
   status: string;
@@ -422,11 +416,6 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(data.id) });
     });
 
-    newConnection.on('DriverLocationUpdated', (data: LocationEvent) => {
-      // This could be used for real-time map updates if needed
-      console.log('Driver location updated:', data);
-    });
-
     newConnection.on('CorporateRideChanged', (data: CorporateRideEvent) => {
       console.log('Corporate ride changed:', data);
       queryClient.invalidateQueries({ queryKey: ['corporateAdmin'] });
@@ -517,12 +506,12 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
           <div className="bg-white border border-border rounded-lg p-4">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-gray-900">{toast.title}</p>
-                <p className="text-sm text-gray-600">{toast.message}</p>
+                <p className="text-sm font-semibold text-foreground">{toast.title}</p>
+                <p className="text-sm text-muted-foreground">{toast.message}</p>
               </div>
               <button
                 type="button"
-                className="text-gray-400 hover:text-gray-600"
+                className="text-muted-foreground hover:text-muted-foreground"
                 onClick={() => setToast(null)}
                 aria-label="Dismiss notification"
               >
@@ -536,21 +525,4 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       )}
     </SignalRContext.Provider>
   );
-}
-
-// Hook for subscribing to specific driver updates
-export function useDriverUpdates(driverId: string | undefined) {
-  const { connection, isConnected } = useSignalR();
-
-  useEffect(() => {
-    if (!connection || !isConnected || !driverId) return;
-
-    // Join driver-specific room for detailed updates
-    connection.invoke('JoinDriverRoom', driverId).catch((e: Error) => console.error(e));
-
-    return () => {
-      // Leave driver room on cleanup
-      connection.invoke('LeaveDriverRoom', driverId).catch((e: Error) => console.error(e));
-    };
-  }, [connection, isConnected, driverId]);
 }

@@ -264,7 +264,7 @@ export default function RidesActivityPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(100);
   const [status, setStatus] = useState<RideStatusFilter>('all');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') ?? '');
   const [dateRange, setDateRange] = useState(getInitialDateRange);
   const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
   const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
@@ -404,7 +404,7 @@ export default function RidesActivityPage() {
               />
               <EcorideSearchIcon
                 sx={{ fontSize: 16 }}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
             </div>
 

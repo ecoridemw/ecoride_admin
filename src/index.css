@@ -225,19 +225,19 @@ body,
 }
 
 .ecoride-header {
-  @apply text-lg sm:text-lg md:text-xl font-semibold text-gray-900;
+  @apply text-lg sm:text-lg md:text-xl font-semibold text-foreground;
 }
 
 .ecoride-data-value {
-  @apply text-base md:text-xl lg:text-xl font-semibold text-gray-900;
+  @apply text-base md:text-xl lg:text-xl font-semibold text-foreground;
 }
 
 .ecoride-data-label {
-  @apply text-xs text-gray-500;
+  @apply text-xs text-muted-foreground;
 }
 
 body {
-  @apply text-gray-900 dark:bg-gray-950 dark:text-gray-100;
+  @apply text-foreground dark:bg-gray-950 dark:text-gray-100;
   font-family:
     'Inter',
     -apple-system,
@@ -312,7 +312,7 @@ html.dark [class*='divide-gray-'] > :not([hidden]) ~ :not([hidden]) {
   border-color: var(--admin-dark-border) !important;
 }
 
-html.dark :is(.text-black, .text-gray-700, .text-gray-800, .text-gray-900, .text-gray-950) {
+html.dark :is(.text-black, .text-gray-700, .text-foreground, .text-foreground, .text-gray-950) {
   color: var(--admin-dark-text-primary) !important;
 }
 
@@ -320,15 +320,23 @@ html.dark
   :is(
     .hover\:text-black:hover,
     .hover\:text-gray-700:hover,
-    .hover\:text-gray-800:hover,
-    .hover\:text-gray-900:hover,
+    .hover\:text-foreground:hover,
+    .hover\:text-foreground:hover,
     .hover\:text-gray-950:hover
   ) {
   color: var(--admin-dark-text-primary) !important;
 }
 
 html.dark
-  :is(.text-gray-50, .text-gray-100, .text-gray-200, .text-gray-300, .text-gray-400, .text-gray-500, .text-gray-600) {
+  :is(
+    .text-gray-50,
+    .text-gray-100,
+    .text-gray-200,
+    .text-gray-300,
+    .text-muted-foreground,
+    .text-muted-foreground,
+    .text-muted-foreground
+  ) {
   color: var(--admin-dark-text-secondary) !important;
 }
 
@@ -338,9 +346,9 @@ html.dark
     .hover\:text-gray-100:hover,
     .hover\:text-gray-200:hover,
     .hover\:text-gray-300:hover,
-    .hover\:text-gray-400:hover,
-    .hover\:text-gray-500:hover,
-    .hover\:text-gray-600:hover
+    .hover\:text-muted-foreground:hover,
+    .hover\:text-muted-foreground:hover,
+    .hover\:text-muted-foreground:hover
   ) {
   color: var(--admin-dark-text-secondary) !important;
 }
@@ -516,6 +524,117 @@ html.dark
   z-index: 20;
 }
 
+.admin-driver-marker-shell,
+.admin-route-endpoint-shell {
+  border: 0;
+  background: transparent;
+}
+
+.admin-driver-marker {
+  --driver-marker-color: hsl(var(--muted-foreground));
+  --driver-heading: 0deg;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 3px solid hsl(var(--card));
+  border-radius: 9999px;
+  background: var(--driver-marker-color);
+  box-shadow:
+    0 0 0 2px hsl(var(--foreground) / 0.32),
+    0 5px 14px hsl(var(--foreground) / 0.28);
+}
+
+.admin-driver-marker--available {
+  --driver-marker-color: #16a34a;
+}
+
+.admin-driver-marker--engaged {
+  --driver-marker-color: hsl(var(--primary));
+}
+
+.admin-driver-marker--busy {
+  --driver-marker-color: #d97706;
+}
+
+.admin-driver-marker--offline,
+.admin-driver-marker--unknown {
+  --driver-marker-color: hsl(var(--muted-foreground));
+}
+
+.admin-driver-marker--tracking {
+  width: 44px;
+  height: 44px;
+  box-shadow:
+    0 0 0 4px hsl(var(--card) / 0.9),
+    0 0 0 7px color-mix(in srgb, var(--driver-marker-color) 34%, transparent),
+    0 8px 20px hsl(var(--foreground) / 0.32);
+}
+
+.admin-driver-marker__arrow {
+  width: 0;
+  height: 0;
+  border-right: 6px solid transparent;
+  border-bottom: 13px solid hsl(var(--card));
+  border-left: 6px solid transparent;
+  transform: rotate(var(--driver-heading));
+  transform-origin: center;
+}
+
+.admin-route-endpoint {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 3px solid hsl(var(--card));
+  border-radius: 9999px;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 0 3px 10px hsl(var(--foreground) / 0.3);
+}
+
+.admin-route-endpoint--pickup {
+  background: #16a34a;
+}
+
+.admin-route-endpoint--destination {
+  background: hsl(var(--primary));
+}
+
+.admin-tracking-connection-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: 0 0 auto;
+  border-radius: 9999px;
+  background: hsl(var(--muted-foreground));
+}
+
+.admin-tracking-connection-dot--live {
+  background: #16a34a;
+}
+
+.admin-tracking-connection-dot--connecting,
+.admin-tracking-connection-dot--reconnecting {
+  background: #d97706;
+}
+
+.admin-tracking-connection-dot--error {
+  background: hsl(var(--destructive));
+}
+
+.leaflet-marker-icon:focus-visible {
+  outline: 3px solid hsl(var(--foreground));
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-driver-marker__arrow {
+    transition: none;
+  }
+}
+
 html.dark .leaflet-container {
   background: var(--admin-dark-surface);
 }
@@ -661,30 +780,30 @@ input[type='datetime-local'] {
 }
 
 /* .btn-clear {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] rounded-[999px] text-gray-800 px-2 py-2 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] rounded-[999px] text-foreground px-2 py-2 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
   border-radius: var(--admin-radius-round);
 } */
 
 .btn-clear {
-  @apply inline-flex items-center justify-center whitespace-nowrap border-none text-gray-800 w-9 h-9 p-0 shrink-0 rounded-full font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs overflow-hidden;
+  @apply inline-flex items-center justify-center whitespace-nowrap border-none text-foreground w-9 h-9 p-0 shrink-0 rounded-full font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs overflow-hidden;
 }
 
 .btn-tertiary {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-muted-fg-bg-color text-gray-800 px-3 h-9 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-muted-fg-bg-color text-foreground px-3 h-9 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-muted-fg-bg-color text-gray-800 px-3 h-9 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-muted-fg-bg-color text-foreground px-3 h-9 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
   border-radius: var(--admin-radius);
 }
 
 .btn-secondary-round {
-  @apply inline-flex items-center justify-center whitespace-nowrap border-[1px] border-border bg-muted-fg-bg-color text-gray-800 w-9 h-9 p-0 shrink-0 rounded-full font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs overflow-hidden;
+  @apply inline-flex items-center justify-center whitespace-nowrap border-[1px] border-border bg-muted-fg-bg-color text-foreground w-9 h-9 p-0 shrink-0 rounded-full font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs overflow-hidden;
 }
 
 .btn-secondary-small {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-muted-fg-bg-color text-gray-800 px-3 h-6 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-muted-fg-bg-color text-foreground px-3 h-6 font-medium leading-none hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 text-xs;
   border-radius: var(--admin-radius);
 }
 
@@ -830,7 +949,7 @@ input[type='datetime-local'] {
   @apply w-full px-3 h-9 border border-border outline-none 
          transition-all duration-300 ease-in-out
          focus:ring-2 focus:ring-[#FF0000] focus:ring-offset-1 focus:ring-offset-white
-         text-xs bg-white text-gray-900 
+         text-xs bg-white text-foreground
          dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700 dark:focus:ring-offset-gray-900;
 
   border-radius: var(--admin-radius);
@@ -841,7 +960,7 @@ input[type='datetime-local'] {
   @apply w-full px-3 h-9 border border-border outline-none 
          transition-all duration-300 ease-in-out
          focus:ring-2 focus:ring-[#FF0000] focus:ring-offset-1 focus:ring-offset-white
-         text-xs bg-white text-gray-900 
+         text-xs bg-white text-foreground
          dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700 dark:focus:ring-offset-gray-900;
   border-radius: var(--admin-radius);
   box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.02);
@@ -851,7 +970,7 @@ input[type='datetime-local'] {
   @apply w-full px-3 h-10 border border-border outline-none 
          transition-all duration-300 ease-in-out
          focus:ring-2 focus:ring-[#FF0000] focus:ring-offset-1 focus:ring-offset-white
-         text-sm bg-white text-gray-900 
+         text-sm bg-white text-foreground
          dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700 dark:focus:ring-offset-gray-900;
   border-radius: var(--admin-radius-lg);
   box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.02);
@@ -861,7 +980,7 @@ input[type='datetime-local'] {
   @apply w-full px-3 h-9 border border-border outline-none 
          transition-all duration-300 ease-in-out
          focus:ring-2 focus:ring-[#2196F3] focus:ring-offset-1 focus:ring-offset-white
-         text-xs bg-white text-gray-900 
+         text-xs bg-white text-foreground
          dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700 dark:focus:ring-offset-gray-900;
   border-radius: var(--admin-radius);
   box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.02);
@@ -873,7 +992,7 @@ input[type='datetime-local'] {
          outline-none transition-all duration-300 ease-in-out
          focus:bg-white focus:border-[#FF0000]/50
          focus:ring-4 focus:ring-[#FF0000]/20 /* Use opacity for a 'glow' effect rather than a hard line */
-         text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+         text-xs text-foreground dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
   border-radius: var(--admin-radius);
 }
 
@@ -883,7 +1002,7 @@ input[type='datetime-local'] {
          outline-none transition-all duration-300 ease-in-out
          focus:bg-white focus:border-[#FF0000]/50
          focus:ring-4 focus:ring-[#FF0000]/20 /* Use opacity for a 'glow' effect rather than a hard line */
-         text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+         text-xs text-foreground dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
   border-radius: var(--admin-radius);
 }
 
@@ -893,18 +1012,18 @@ input[type='datetime-local'] {
          outline-none transition-all duration-300 ease-in-out
          focus:bg-white focus:border-[#FF0000]/50
          focus:ring-4 focus:ring-[#FF0000]/20 /* Use opacity for a 'glow' effect rather than a hard line */
-         text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
+         text-xs text-foreground dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700;
   border-radius: var(--admin-radius);
 }
 
 .card {
-  @apply bg-white shadow-sm border-r border-b border-border p-5 text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
+  @apply bg-white shadow-sm border-r border-b border-border p-5 text-foreground dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
   border-radius: 0px;
   box-shadow: var(--admin-panel-shadow);
 }
 
 .card-elevated {
-  @apply bg-white shadow-lg p-4 text-gray-900 dark:bg-gray-900 dark:text-gray-100;
+  @apply bg-white shadow-lg p-4 text-foreground dark:bg-gray-900 dark:text-gray-100;
   border-radius: var(--admin-radius);
   box-shadow: var(--admin-panel-shadow-strong);
 }
@@ -1230,13 +1349,13 @@ html.dark .sticky-actions-cell {
 }
 
 .admin-panel {
-  @apply bg-white border border-border text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
+  @apply bg-white border border-border text-foreground dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
   border-radius: var(--admin-radius);
   box-shadow: var(--admin-panel-shadow);
 }
 
 .admin-panel-muted {
-  @apply bg-gray-50 border border-border text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
+  @apply bg-gray-50 border border-border text-foreground dark:bg-gray-900 dark:text-gray-100 dark:border-gray-800;
   border-radius: var(--admin-radius);
 }
 

@@ -396,13 +396,13 @@ export function SchedulingPanel({
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border pl-4 pr-2 py-2 dark:border-gray-700">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          <h2 className="text-lg font-semibold text-foreground dark:text-gray-100">
             {isEditMode ? 'Edit Verification Appointment' : 'Schedule Verification Appointment'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:text-gray-400"
+            className="rounded p-1 text-muted-foreground hover:bg-gray-100 hover:text-foreground dark:hover:bg-gray-800 dark:text-muted-foreground"
             aria-label="Close panel"
           >
             <EcorideCloseIcon sx={{ fontSize: 24 }} />
@@ -431,13 +431,13 @@ export function SchedulingPanel({
           )}
 
           {meetingQuery.isLoading ? (
-            <div className="rounded-md bg-gray-50 p-3 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+            <div className="rounded-md bg-gray-50 p-3 text-xs text-muted-foreground dark:bg-gray-800 dark:text-gray-300">
               Loading meeting details...
             </div>
           ) : null}
 
           {driverOptionsLoading ? (
-            <div className="rounded-md bg-gray-50 p-3 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+            <div className="rounded-md bg-gray-50 p-3 text-xs text-muted-foreground dark:bg-gray-800 dark:text-gray-300">
               Loading available drivers...
             </div>
           ) : driverOptionsError ? (
@@ -450,7 +450,7 @@ export function SchedulingPanel({
                 {/* Drivers header */}
                 <div>
                   <p className="text-base mb-1 font-semibold text-gray-700 dark:text-gray-300">Drivers</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 max-w-[220px] lg:max-w-[280px]">
+                  <p className="text-xs text-muted-foreground dark:text-muted-foreground max-w-[220px] lg:max-w-[280px]">
                     {isEditMode
                       ? 'Update invitees for this meeting. Uncheck a current attendee to remove them on save.'
                       : 'Choose which drivers should be invited from the calendar.'}
@@ -463,7 +463,7 @@ export function SchedulingPanel({
 
               <div className="max-h-44 space-y-2 overflow-y-auto rounded-[22px] border border-border bg-slate-50/70 px-1 py-1 dark:border-gray-700 dark:bg-gray-800/60">
                 {mergedDriverOptions.length === 0 ? (
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                  <p className="text-xs text-muted-foreground dark:text-muted-foreground">
                     No inspection-eligible drivers are currently available.
                   </p>
                 ) : (
@@ -489,10 +489,10 @@ export function SchedulingPanel({
                           className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
                         <span className="min-w-0">
-                          <span className="block text-xs font-medium text-gray-900 dark:text-gray-100">
+                          <span className="block text-xs font-medium text-foreground dark:text-gray-100">
                             {driver.name}
                           </span>
-                          <span className="block text-xs text-gray-500 dark:text-gray-400">
+                          <span className="block text-xs text-muted-foreground dark:text-muted-foreground">
                             {driver.approvalStatus ? formatLabelValue(driver.approvalStatus) : 'Invited attendee'}
                             {driver.alreadyInvited && driver.lastMeetingInvitedTo
                               ? ` · already invited to ${driver.lastMeetingInvitedTo}`
@@ -606,7 +606,7 @@ export function SchedulingPanel({
                     className={`px-3 py-2 text-xs font-medium transition-colors ${
                       selected
                         ? 'bg-blue-600 text-white'
-                        : 'bg-white text-gray-600 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+                        : 'bg-white text-muted-foreground hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
                     }`}
                   >
                     {channel === 'push' ? 'Push to phone' : 'Email only'}
@@ -614,7 +614,7 @@ export function SchedulingPanel({
                 );
               })}
             </div>
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="mt-1 text-xs text-muted-foreground">
               Choose exactly one driver-facing delivery channel. Push is intended for the in-app home banner flow.
             </p>
           </div>
@@ -622,10 +622,10 @@ export function SchedulingPanel({
           {/* Map */}
           <div>
             <p className="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">
-              Google Maps Location <span className="font-normal text-gray-400">(click map or drag marker)</span>
+              Google Maps Location <span className="font-normal text-muted-foreground">(click map or drag marker)</span>
             </p>
             <div className="mb-2 flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-medium text-gray-500">Quick jump:</span>
+              <span className="text-xs font-medium text-muted-foreground">Quick jump:</span>
               {CITY_CONFIGS.map((city) => (
                 <button
                   key={city.key}
@@ -634,7 +634,7 @@ export function SchedulingPanel({
                   className={`px-2 py-0.5 rounded-full text-xs font-medium transition-colors ${
                     selectedCity === city.key
                       ? 'bg-blue-600 text-white shadow-sm'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+                      : 'bg-gray-100 text-muted-foreground hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
                   }`}
                 >
                   {city.label}
@@ -643,7 +643,7 @@ export function SchedulingPanel({
             </div>
             <div className="h-[240px] overflow-hidden rounded-lg border border-border dark:border-gray-700">
               {!GOOGLE_MAPS_API_KEY ? (
-                <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-muted-foreground dark:bg-gray-800 dark:text-muted-foreground">
                   Add <span className="mx-1 font-semibold">VITE_GOOGLE_MAPS_API_KEY</span> to enable Google Maps in the
                   scheduler.
                 </div>
@@ -652,7 +652,7 @@ export function SchedulingPanel({
                   Failed to load Google Maps. Check the API key and allowed referrers.
                 </div>
               ) : !isMapLoaded ? (
-                <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-muted-foreground dark:bg-gray-800 dark:text-muted-foreground">
                   Loading Google Maps…
                 </div>
               ) : (
@@ -690,11 +690,11 @@ export function SchedulingPanel({
             </div>
             <div className="mt-1 flex items-center justify-between gap-3">
               {pinSet ? (
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-muted-foreground">
                   Pin: {lat.toFixed(5)}, {lng.toFixed(5)}
                 </p>
               ) : (
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-muted-foreground">
                   Pick a point on the map or use a city preset to attach a Google Maps link.
                 </p>
               )}
@@ -726,7 +726,7 @@ export function SchedulingPanel({
             />
           </div>
 
-          <p className="text-xs text-gray-400 dark:text-gray-500">
+          <p className="text-xs text-muted-foreground dark:text-muted-foreground">
             {isEditMode
               ? 'Saving updates will sync invitees. New invitees are added and unchecked current invitees are removed when supported by backend.'
               : 'After scheduling, drivers will receive either a push notification or an email based on the selected channel.'}

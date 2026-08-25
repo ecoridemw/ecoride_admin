@@ -337,7 +337,7 @@ export default function SuperAdminPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-sm font-medium text-gray-900">
+                            <p className="truncate text-sm font-medium text-foreground">
                               {adminUser.fullName || adminUser.email}
                             </p>
                             <span className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}>
@@ -358,13 +358,13 @@ export default function SuperAdminPage() {
                       <ContactCell
                         email={adminUser.email}
                         phone={adminUser.phone}
-                        primaryClassName="text-xs text-gray-500 truncate"
-                        secondaryClassName="text-xs text-gray-500 truncate"
+                        primaryClassName="text-xs text-muted-foreground truncate"
+                        secondaryClassName="text-xs text-muted-foreground truncate"
                         fallbackText="-"
                       />
-                      <p className="mt-2 text-xs text-gray-600">{getScopeLabel(adminUser)}</p>
-                      <p className="mt-2 text-xs text-gray-500">{getApprovalPrivilegeLabels(adminUser).join(', ')}</p>
-                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                      <p className="mt-2 text-xs text-muted-foreground">{getScopeLabel(adminUser)}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">{getApprovalPrivilegeLabels(adminUser).join(', ')}</p>
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}>
                           {adminUser.isActive ? 'Active' : 'Inactive'}
                         </span>
@@ -412,14 +412,14 @@ export default function SuperAdminPage() {
                                 )}
                               </div>
                               <div className="min-w-0">
-                                <p className="font-medium text-gray-900 truncate">
+                                <p className="font-medium text-foreground truncate">
                                   {adminUser.fullName || adminUser.email}
                                 </p>
                                 <ContactCell
                                   email={adminUser.email}
                                   phone={adminUser.phone}
-                                  primaryClassName="text-xs text-gray-500 truncate"
-                                  secondaryClassName="text-xs text-gray-500 truncate"
+                                  primaryClassName="text-xs text-muted-foreground truncate"
+                                  secondaryClassName="text-xs text-muted-foreground truncate"
                                   fallbackText="-"
                                 />
                               </div>
@@ -430,10 +430,10 @@ export default function SuperAdminPage() {
                               {getAdminRoleLabel(adminUser.adminRole)}
                             </span>
                           </td>
-                          <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-600">
+                          <td className="px-4 py-2 whitespace-nowrap text-xs text-muted-foreground">
                             {getScopeLabel(adminUser)}
                           </td>
-                          <td className="px-4 py-2 text-xs text-gray-600">
+                          <td className="px-4 py-2 text-xs text-muted-foreground">
                             {getApprovalPrivilegeLabels(adminUser).join(', ')}
                           </td>
                           <td className="px-4 py-2 whitespace-nowrap">
@@ -466,7 +466,7 @@ export default function SuperAdminPage() {
 
             {filteredUsers.length === 0 && (
               <div className="text-center py-12">
-                <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="mx-auto h-12 w-12 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -474,8 +474,8 @@ export default function SuperAdminPage() {
                     d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
                   />
                 </svg>
-                <h3 className="mt-2 text-xs font-medium text-gray-900">No admin users found</h3>
-                <p className="mt-1 text-xs text-gray-500">
+                <h3 className="mt-2 text-xs font-medium text-foreground">No admin users found</h3>
+                <p className="mt-1 text-xs text-muted-foreground">
                   {query.search || query.adminRole || activeCategory !== 'all'
                     ? 'Try adjusting your search or filters.'
                     : 'Grant admin access to see accounts listed here.'}
@@ -490,7 +490,7 @@ export default function SuperAdminPage() {
 
             {data && data.totalPages > 1 && (
               <div className="flex items-center justify-between p-4 border-t border-border">
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-muted-foreground">
                   Showing {(data.page - 1) * data.pageSize + 1} to{' '}
                   {Math.min(data.page * data.pageSize, data.totalCount)} of {data.totalCount} admin users
                 </p>
@@ -529,11 +529,11 @@ export default function SuperAdminPage() {
             >
               <div className="mb-4 flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Admin Details</p>
-                  <h3 className="text-xl font-semibold text-gray-900">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Admin Details</p>
+                  <h3 className="text-xl font-semibold text-foreground">
                     {selectedAdminUser.fullName || selectedAdminUser.email}
                   </h3>
-                  <p className="text-xs text-gray-600">
+                  <p className="text-xs text-muted-foreground">
                     {selectedAdminUser.email}
                     {selectedAdminUser.phone ? ` - ${selectedAdminUser.phone}` : ''}
                   </p>
@@ -551,7 +551,7 @@ export default function SuperAdminPage() {
               </div>
 
               <div className="mt-4 rounded-lg border border-border bg-gray-50 p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Approval Privileges</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Approval Privileges</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {getApprovalPrivilegeLabels(selectedAdminUser).map((label) => (
                     <span key={label} className="badge badge-blue">
@@ -598,11 +598,11 @@ export default function SuperAdminPage() {
               onClick={(event) => event.stopPropagation()}
             >
               <div className="mb-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Edit Approval Privileges</p>
-                <h3 className="text-lg font-semibold text-gray-900">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Edit Approval Privileges</p>
+                <h3 className="text-lg font-semibold text-foreground">
                   {editingAdminUser.fullName || editingAdminUser.email}
                 </h3>
-                <p className="mt-1 text-xs text-gray-600">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Keep this user as an admin while delegating specific review workflows.
                 </p>
               </div>
@@ -665,8 +665,8 @@ export default function SuperAdminPage() {
 function DetailTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-gray-50 p-3">
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-gray-900">{value || '-'}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 text-sm font-semibold text-foreground">{value || '-'}</p>
     </div>
   );
 }
@@ -681,7 +681,7 @@ function PrivilegeCheckbox({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 text-sm text-gray-800 hover:bg-gray-50">
+    <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 text-sm text-foreground hover:bg-gray-50">
       <InputControl
         type="checkbox"
         checked={checked}

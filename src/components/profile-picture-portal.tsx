@@ -37,7 +37,7 @@ export function ProfilePicturePortal({
         <button
           type="button"
           onClick={onClose}
-          className="admin-icon-button absolute right-2 top-2 bg-white/90 text-gray-900 hover:bg-white"
+          className="admin-icon-button absolute right-2 top-2 bg-white/90 text-foreground hover:bg-white"
           aria-label="Close profile picture"
         >
           <CloseOutlinedIcon sx={{ fontSize: 18 }} />

@@ -24,6 +24,7 @@ import type {
   ListRidersQuery,
   PendingDriversResponse,
   DriverApprovalRequest,
+  ForceDriverApprovalResponse,
   RestrictDriverAccessRequest,
   SendDriverUpdateSmsRequest,
   SendDriverUpdateSmsResponse,
@@ -97,11 +98,15 @@ import type {
   RefundNotificationMethod,
   AdminWalletSearchResponse,
   AdminWalletAudit,
+  AdminDriverMapLocationsQuery,
+  AdminDriverMapLocationsResponse,
+  AdminDriverTrackingSnapshot,
 } from './types';
 import { portalScope } from './config/portal-scope';
 import { getAdminRoles, isAdminPortalUser } from './utils/admin-access';
 import { createRequestId } from './utils/request-id';
 import { storagePrefix } from './config/portal-scope';
+import { parseAdminDriverMapLocationsResponse, parseAdminDriverTrackingSnapshot } from './utils/admin-driver-tracking';
 
 const ADMIN_TOKEN_STORAGE_KEY = `${storagePrefix}_token`;
 const ADMIN_REFRESH_TOKEN_STORAGE_KEY = `${storagePrefix}_refresh_token`;
@@ -1178,6 +1183,30 @@ export async function getDriver(id: string): Promise<Driver> {
   return response.data;
 }
 
+export async function getAdminDriverMapLocations(
+  query: AdminDriverMapLocationsQuery,
+): Promise<AdminDriverMapLocationsResponse> {
+  try {
+    const params = new URLSearchParams({ city: query.city });
+    query.status?.forEach((status) => params.append('status', status));
+    if (query.limit !== undefined) params.set('limit', query.limit.toString());
+
+    const response = await api.get<unknown>(`/admin/drivers/map-locations?${params.toString()}`);
+    return parseAdminDriverMapLocationsResponse(response.data);
+  } catch (error) {
+    throw toApiError(error, 'Unable to load live driver locations.');
+  }
+}
+
+export async function getAdminDriverTrackingSnapshot(driverId: string): Promise<AdminDriverTrackingSnapshot> {
+  try {
+    const response = await api.get<unknown>(`/admin/drivers/${encodeURIComponent(driverId)}/tracking-snapshot`);
+    return parseAdminDriverTrackingSnapshot(response.data);
+  } catch (error) {
+    throw toApiError(error, 'Unable to load driver tracking.');
+  }
+}
+
 export async function getRiders(query: ListRidersQuery = {}): Promise<RidersListResponse> {
   const params = new URLSearchParams();
   if (query.page) params.append('page', query.page.toString());
@@ -1336,6 +1365,17 @@ export async function approveDriver(id: string): Promise<Driver> {
     approved: true,
   } satisfies DriverApprovalRequest);
   return response.data;
+}
+
+export async function forceApproveDriver(id: string): Promise<ForceDriverApprovalResponse> {
+  try {
+    const response = await api.post<ForceDriverApprovalResponse>(
+      `/admin/drivers/${encodeURIComponent(id)}/force-approval`,
+    );
+    return response.data;
+  } catch (error: unknown) {
+    throw toApiError(error, 'Unable to force approve this driver.');
+  }
 }
 
 export async function rejectDriver(

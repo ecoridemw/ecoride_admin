@@ -23,8 +23,8 @@ type TabStatus = 'pending' | 'reviewed';
 // Inline document image preview component
 function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (!src) return <p className="text-xs text-gray-400 italic">No image uploaded</p>;
-  if (failed) return <p className="text-xs text-gray-500 italic">Preview unavailable</p>;
+  if (!src) return <p className="text-xs text-muted-foreground italic">No image uploaded</p>;
+  if (failed) return <p className="text-xs text-muted-foreground italic">Preview unavailable</p>;
   return (
     <div className="overflow-hidden rounded-lg border-[3px] border-border bg-white w-[300px]">
       <div className="aspect-square">
@@ -211,10 +211,10 @@ export default function VehicleApprovalsPage() {
     const labels: Record<string, { label: string; color: string }> = {
       add: { label: 'Add Vehicle', color: 'bg-blue-100 text-blue-800' },
       update: { label: 'Update Vehicle', color: 'bg-purple-100 text-purple-800' },
-      remove: { label: 'Remove Vehicle', color: 'bg-gray-100 text-gray-800' },
+      remove: { label: 'Remove Vehicle', color: 'bg-gray-100 text-foreground' },
       link_fleet: { label: 'Link Fleet', color: 'bg-indigo-100 text-indigo-800' },
     };
-    const config = labels[type] || { label: type, color: 'bg-gray-100 text-gray-800' };
+    const config = labels[type] || { label: type, color: 'bg-gray-100 text-foreground' };
     return <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${config.color}`}>{config.label}</span>;
   };
 
@@ -342,7 +342,7 @@ export default function VehicleApprovalsPage() {
               style={{ paddingLeft: '2.6rem' }}
             />
             <svg
-              className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
+              className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -385,7 +385,7 @@ export default function VehicleApprovalsPage() {
           </button>
         </div>
 
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-muted-foreground">
           Showing {filteredRequests.length} request{filteredRequests.length === 1 ? '' : 's'}
         </p>
 
@@ -415,7 +415,7 @@ export default function VehicleApprovalsPage() {
 
             {selectedRequests.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-gray-500">{selectedRequests.length} selected</span>
+                <span className="text-xs text-muted-foreground">{selectedRequests.length} selected</span>
                 <button
                   type="button"
                   onClick={handleBatchApprove}
@@ -451,7 +451,7 @@ export default function VehicleApprovalsPage() {
       {/* Empty state */}
       {!pendingLoading && filteredRequests.length === 0 && (
         <div className="text-center py-12">
-          <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="mx-auto h-12 w-12 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -459,10 +459,10 @@ export default function VehicleApprovalsPage() {
               d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <h3 className="mt-2 text-xs font-medium text-gray-900">
+          <h3 className="mt-2 text-xs font-medium text-foreground">
             {activeTab === 'pending' ? 'No pending requests' : 'No reviewed requests'}
           </h3>
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             {activeTab === 'pending'
               ? 'All vehicle requests have been processed.'
               : 'Vehicle requests you review will appear here.'}
@@ -518,7 +518,7 @@ export default function VehicleApprovalsPage() {
                       <button
                         type="button"
                         onClick={() => setContextDriverId(request.driverId)}
-                        className="text-left mt-1 text-sm font-semibold text-gray-900 underline decoration-transparent transition hover:text-accent-700 hover:decoration-accent-400"
+                        className="text-left mt-1 text-sm font-semibold text-foreground underline decoration-transparent transition hover:text-accent-700 hover:decoration-accent-400"
                       >
                         {request.driverName || 'Unknown Driver'}
                       </button>
@@ -537,7 +537,7 @@ export default function VehicleApprovalsPage() {
                   {/* Notes — always visible */}
                   {request.notes && (
                     <div className="text-xs">
-                      <span className="text-gray-500">Notes:</span>{' '}
+                      <span className="text-muted-foreground">Notes:</span>{' '}
                       <span className="text-gray-700">{request.notes}</span>
                     </div>
                   )}
@@ -579,49 +579,49 @@ export default function VehicleApprovalsPage() {
                           <div className="grid grid-cols-2 gap-1 text-xs">
                             {request.vehicleCode && (
                               <div>
-                                <span className="text-gray-500">Code:</span>{' '}
+                                <span className="text-muted-foreground">Code:</span>{' '}
                                 <span className="font-medium">{request.vehicleCode}</span>
                               </div>
                             )}
                             {request.make && (
                               <div>
-                                <span className="text-gray-500">Make:</span>{' '}
+                                <span className="text-muted-foreground">Make:</span>{' '}
                                 <span className="font-medium">{request.make}</span>
                               </div>
                             )}
                             {request.model && (
                               <div>
-                                <span className="text-gray-500">Model:</span>{' '}
+                                <span className="text-muted-foreground">Model:</span>{' '}
                                 <span className="font-medium">{request.model}</span>
                               </div>
                             )}
                             {request.year && (
                               <div>
-                                <span className="text-gray-500">Year:</span>{' '}
+                                <span className="text-muted-foreground">Year:</span>{' '}
                                 <span className="font-medium">{request.year}</span>
                               </div>
                             )}
                             {request.color && (
                               <div>
-                                <span className="text-gray-500">Color:</span>{' '}
+                                <span className="text-muted-foreground">Color:</span>{' '}
                                 <span className="font-medium">{request.color}</span>
                               </div>
                             )}
                             {request.licensePlate && (
                               <div>
-                                <span className="text-gray-500">License:</span>{' '}
+                                <span className="text-muted-foreground">License:</span>{' '}
                                 <span className="font-medium">{request.licensePlate}</span>
                               </div>
                             )}
                             {request.vehicleType && (
                               <div>
-                                <span className="text-gray-500">Type:</span>{' '}
+                                <span className="text-muted-foreground">Type:</span>{' '}
                                 <span className="font-medium">{request.vehicleType}</span>
                               </div>
                             )}
                             {request.capacity && (
                               <div>
-                                <span className="text-gray-500">Capacity:</span>{' '}
+                                <span className="text-muted-foreground">Capacity:</span>{' '}
                                 <span className="font-medium">{request.capacity} passengers</span>
                               </div>
                             )}
@@ -637,13 +637,13 @@ export default function VehicleApprovalsPage() {
                         request.insuranceNumber ||
                         request.insuranceDocumentExpiryDate) && (
                         <div>
-                          {/* <h4 className="text-xs font-semibold text-gray-900 mb-2">Compliance Documents</h4> */}
+                          {/* <h4 className="text-xs font-semibold text-foreground mb-2">Compliance Documents</h4> */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {/* COF */}
                             <div className="bg-gray-50 rounded-lg px-4 pt-3 pb-4">
                               <p className="text-sm font-semibold text-gray-700 mb-1">Certificate of Fitness</p>
                               {request.cofNumber || request.cofExpiryDate ? (
-                                <div className="text-xs text-gray-500 space-y-1 mb-2">
+                                <div className="text-xs text-muted-foreground space-y-1 mb-2">
                                   {request.cofNumber && (
                                     <p>
                                       Number: <span className="font-medium text-gray-700">{request.cofNumber}</span>
@@ -686,7 +686,7 @@ export default function VehicleApprovalsPage() {
                                 )}
                               </p>
                               {request.insuranceNumber || request.insuranceDocumentExpiryDate ? (
-                                <div className="text-xs text-gray-500 space-y-1 mb-2">
+                                <div className="text-xs text-muted-foreground space-y-1 mb-2">
                                   {request.insuranceNumber && (
                                     <p>
                                       Number:{' '}
@@ -908,12 +908,12 @@ export default function VehicleApprovalsPage() {
             >
               <div className="mb-4 flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Driver Context</p>
-                  <h3 className="text-xl font-semibold text-gray-900">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Driver Context</p>
+                  <h3 className="text-xl font-semibold text-foreground">
                     {contextDriver?.fullName || 'Loading driver...'}
                   </h3>
                   {contextDriver && (
-                    <p className="text-xs text-gray-600">
+                    <p className="text-xs text-muted-foreground">
                       {contextDriver.email} • {contextDriver.phone || 'No phone'}
                     </p>
                   )}
@@ -927,7 +927,7 @@ export default function VehicleApprovalsPage() {
                 </button>
               </div>
 
-              {contextDriverLoading && <p className="text-xs text-gray-600">Loading driver context...</p>}
+              {contextDriverLoading && <p className="text-xs text-muted-foreground">Loading driver context...</p>}
 
               {contextDriverError && (
                 <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
@@ -940,24 +940,24 @@ export default function VehicleApprovalsPage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div className="rounded-lg border border-border bg-gray-50 p-3">
-                      <p className="text-xs text-gray-500">Driver Status</p>
-                      <p className="text-sm font-semibold text-gray-900">{contextDriver.status}</p>
+                      <p className="text-xs text-muted-foreground">Driver Status</p>
+                      <p className="text-sm font-semibold text-foreground">{contextDriver.status}</p>
                     </div>
                     <div className="rounded-lg border border-border bg-gray-50 p-3">
-                      <p className="text-xs text-gray-500">Total Rides (Driver)</p>
-                      <p className="text-sm font-semibold text-gray-900">{contextDriver.totalTrips.toLocaleString()}</p>
+                      <p className="text-xs text-muted-foreground">Total Rides (Driver)</p>
+                      <p className="text-sm font-semibold text-foreground">{contextDriver.totalTrips.toLocaleString()}</p>
                     </div>
                     <div className="rounded-lg border border-border bg-gray-50 p-3">
-                      <p className="text-xs text-gray-500">Cars Owned/Driven</p>
-                      <p className="text-sm font-semibold text-gray-900">{contextDriver.vehicles.length}</p>
+                      <p className="text-xs text-muted-foreground">Cars Owned/Driven</p>
+                      <p className="text-sm font-semibold text-foreground">{contextDriver.vehicles.length}</p>
                     </div>
                   </div>
 
                   {/* Owned/Driven Cars */}
                   <div className="rounded-lg">
-                    <h4 className="mb-2 text-sm font-semibold text-gray-900">Owned/Driven Cars</h4>
+                    <h4 className="mb-2 text-sm font-semibold text-foreground">Owned/Driven Cars</h4>
                     {contextDriver.vehicles.length === 0 ? (
-                      <p className="text-xs text-gray-500">No registered vehicles found for this driver.</p>
+                      <p className="text-xs text-muted-foreground">No registered vehicles found for this driver.</p>
                     ) : (
                       <div className="space-y-2">
                         {contextDriver.vehicles.map((vehicle) => {
@@ -965,7 +965,7 @@ export default function VehicleApprovalsPage() {
                           return (
                             <div key={vehicle.id} className="rounded-md border border-border bg-gray-50 p-3">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-sm font-medium text-gray-900">
+                                <p className="text-sm font-medium text-foreground">
                                   {vehicle.year} {vehicle.make} {vehicle.model} • {vehicle.licensePlate}
                                 </p>
                                 <span
@@ -974,7 +974,7 @@ export default function VehicleApprovalsPage() {
                                   {vehicle.isActive ? 'Active' : 'Inactive'}
                                 </span>
                               </div>
-                              <p className="mt-1 text-xs text-gray-600">
+                              <p className="mt-1 text-xs text-muted-foreground">
                                 Type: {vehicle.vehicleType} • Capacity: {vehicle.capacity}
                                 {rideCount !== null
                                   ? ` • Rides on this car: ${rideCount}`
@@ -989,9 +989,9 @@ export default function VehicleApprovalsPage() {
 
                   {/* Vehicle request history */}
                   <div className="rounded-lg">
-                    <h4 className="mb-2 text-sm font-semibold text-gray-900">Vehicle Request History</h4>
+                    <h4 className="mb-2 text-sm font-semibold text-foreground">Vehicle Request History</h4>
                     {driverContextVehicleRequests.length === 0 ? (
-                      <p className="text-xs text-gray-500">No vehicle requests found for this driver.</p>
+                      <p className="text-xs text-muted-foreground">No vehicle requests found for this driver.</p>
                     ) : (
                       <div className="space-y-2">
                         {driverContextVehicleRequests.slice(0, 8).map((request) => (
@@ -1000,7 +1000,7 @@ export default function VehicleApprovalsPage() {
                               {request.requestType.toUpperCase()} • {request.status.toUpperCase()} •{' '}
                               <span className="font-mono">{formatDate(request.createdAt)}</span>
                             </p>
-                            <p className="mt-1 text-xs text-gray-600">
+                            <p className="mt-1 text-xs text-muted-foreground">
                               {request.make || 'Unknown make'} {request.model || ''}{' '}
                               {request.licensePlate ? `• ${request.licensePlate}` : ''}
                             </p>

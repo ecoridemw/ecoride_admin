@@ -440,7 +440,7 @@ export default function DashboardPage() {
 
       {/* Operational Health */}
       {/* <div className="mb-4">
-        <h2 className="text-xs font-semibold text-gray-900 tracking-wide mb-2">Operational Health</h2>
+        <h2 className="text-xs font-semibold text-foreground tracking-wide mb-2">Operational Health</h2>
       </div> */}
 
       {/* Overview KPIs */}
@@ -470,7 +470,7 @@ export default function DashboardPage() {
 
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-2xl font-semibold text-gray-900 leading-tight">{ridesToday}</p>
+              <p className="text-2xl font-semibold text-foreground leading-tight">{ridesToday}</p>
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
                 <small className={`text-xs font-medium ${ridesTrendIsUp ? 'text-green-600' : 'text-[#FF0000]'}`}>
                   {ridesTrendPct === null
@@ -510,7 +510,7 @@ export default function DashboardPage() {
 
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-2xl font-semibold text-gray-900 leading-tight">{formatMK(earningsToday)}</p>
+              <p className="text-2xl font-semibold text-foreground leading-tight">{formatMK(earningsToday)}</p>
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
                 <small className={`text-xs font-medium ${earningsTrendIsUp ? 'text-green-600' : 'text-[#FF0000]'}`}>
                   {earningsTrendPct === null
@@ -529,14 +529,14 @@ export default function DashboardPage() {
         <div className="flex-row space-y-2 items-center justify-between bg-white py-4">
           <div className="flex flex-col justify-center">
             <h3 className={TOP_STATS_CLASS}>Drivers Approved</h3>
-            {/* <div className="text-[11px] text-gray-400 mb-2">Approval rate breakdown</div> */}
+            {/* <div className="text-[11px] text-muted-foreground mb-2">Approval rate breakdown</div> */}
 
             <div className="mt-0 space-y-1">
               <div className="text-xs font-medium text-gray-700">
-                Total: <span className="font-semibold text-gray-900">{stats?.totalDrivers ?? 0}</span>
+                Total: <span className="font-semibold text-foreground">{stats?.totalDrivers ?? 0}</span>
               </div>
               <div className="text-xs font-medium text-gray-700">
-                Pending: <span className="font-semibold text-gray-900">{stats?.pendingApprovalCount ?? 0}</span>
+                Pending: <span className="font-semibold text-foreground">{stats?.pendingApprovalCount ?? 0}</span>
               </div>
             </div>
           </div>
@@ -575,7 +575,7 @@ export default function DashboardPage() {
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-              <div className="text-xs font-semibold text-gray-900">{approvedPct}%</div>
+              <div className="text-xs font-semibold text-foreground">{approvedPct}%</div>
             </div>
           </div>
         </div>
@@ -584,14 +584,14 @@ export default function DashboardPage() {
         <div className="flex-row space-y-2 items-center justify-between bg-white py-4">
           <div className="flex flex-col justify-center">
             <h3 className={TOP_STATS_CLASS}>Registrations Paid</h3>
-            {/* <div className="text-[11px] text-gray-400 mb-2">Fee payment rate</div> */}
+            {/* <div className="text-[11px] text-muted-foreground mb-2">Fee payment rate</div> */}
 
             <div className="mt-0 space-y-1">
               <div className="text-xs font-medium text-gray-700">
-                Total: <span className="font-semibold text-gray-900">{stats?.totalDrivers ?? 0}</span>
+                Total: <span className="font-semibold text-foreground">{stats?.totalDrivers ?? 0}</span>
               </div>
               <div className="text-xs font-medium text-gray-700">
-                Paid: <span className="font-semibold text-gray-900">{paidCountNumber}</span>
+                Paid: <span className="font-semibold text-foreground">{paidCountNumber}</span>
               </div>
             </div>
           </div>
@@ -630,7 +630,7 @@ export default function DashboardPage() {
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-              <div className="text-xs font-semibold text-gray-900">{paidPct}%</div>
+              <div className="text-xs font-semibold text-foreground">{paidPct}%</div>
             </div>
           </div>
         </div>
@@ -710,10 +710,10 @@ export default function DashboardPage() {
                     </div>
                   )}
                 </div>
-                <p className="mt-2 text-3xl font-semibold tracking-tight text-gray-900 sm:text-4xl">
+                <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                   {chartTotalLabel}
                 </p>
-                <p className="mt-2 text-xs text-gray-500">{chartMetricConfig.description}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{chartMetricConfig.description}</p>
               </div>
 
               {/* Days */}
@@ -794,8 +794,8 @@ export default function DashboardPage() {
 
         {/* <div className="bg-white border border-border p-4 lg:col-span-8">
           <div className="flex items-start justify-between gap-3 mb-4">
-            <h2 className="text-xs font-semibold text-gray-500 ">Live Map</h2>
-            <div className="text-xs text-gray-500">Drivers & surge visualization</div>
+            <h2 className="text-xs font-semibold text-muted-foreground ">Live Map</h2>
+            <div className="text-xs text-muted-foreground">Drivers & surge visualization</div>
           </div>
           <div className="mb-4 flex items-center gap-2">
             <div className="inline-flex items-center border border-border bg-white p-1">
@@ -880,8 +880,8 @@ export default function DashboardPage() {
       {/* <div className="mb-4">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
-            <h2 className="text-xs font-semibold text-gray-900 tracking-wide">Growth Metrics</h2>
-            <p className="text-xs text-gray-600">
+            <h2 className="text-xs font-semibold text-foreground tracking-wide">Growth Metrics</h2>
+            <p className="text-xs text-muted-foreground">
               Visualize growth metrucs
             </p>
           </div>
@@ -920,35 +920,35 @@ export default function DashboardPage() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
           <div className="admin-panel p-4">
-            <div className="text-xs font-semibold text-gray-500 ">Acquisition Funnel ({growthDays}d)</div>
+            <div className="text-xs font-semibold text-muted-foreground ">Acquisition Funnel ({growthDays}d)</div>
             <div className="mt-3 space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-gray-600">New Riders</span>
-                <span className="font-semibold text-gray-900">{growth?.newRiders ?? '—'}</span>
+                <span className="text-muted-foreground">New Riders</span>
+                <span className="font-semibold text-foreground">{growth?.newRiders ?? '—'}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-600">Requested Ride</span>
-                <span className="font-semibold text-gray-900">{growth?.ridersRequestedRide ?? '—'}</span>
+                <span className="text-muted-foreground">Requested Ride</span>
+                <span className="font-semibold text-foreground">{growth?.ridersRequestedRide ?? '—'}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-600">Completed Ride</span>
-                <span className="font-semibold text-gray-900">{growth?.ridersCompletedRide ?? '—'}</span>
+                <span className="text-muted-foreground">Completed Ride</span>
+                <span className="font-semibold text-foreground">{growth?.ridersCompletedRide ?? '—'}</span>
               </div>
             </div>
           </div>
 
           <div className="admin-panel p-4">
-            <div className="text-xs font-semibold text-gray-500 ">ARPU ({growthDays}d)</div>
+            <div className="text-xs font-semibold text-muted-foreground ">ARPU ({growthDays}d)</div>
             <div className="mt-3 space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-gray-600">Rider</span>
-                <span className="font-semibold text-gray-900">
+                <span className="text-muted-foreground">Rider</span>
+                <span className="font-semibold text-foreground">
                   {formatMKDecimal(growth?.arpuRiderMwk)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-600">Driver</span>
-                <span className="font-semibold text-gray-900">
+                <span className="text-muted-foreground">Driver</span>
+                <span className="font-semibold text-foreground">
                   {formatMKDecimal(growth?.arpuDriverMwk)}
                 </span>
               </div>
@@ -956,17 +956,17 @@ export default function DashboardPage() {
           </div>
 
           <div className="admin-panel p-4">
-            <div className="text-xs font-semibold text-gray-500 ">Churn Rate ({growthDays}d)</div>
+            <div className="text-xs font-semibold text-muted-foreground ">Churn Rate ({growthDays}d)</div>
             <div className="mt-3 space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-gray-600">Rider</span>
-                <span className="font-semibold text-gray-900">
+                <span className="text-muted-foreground">Rider</span>
+                <span className="font-semibold text-foreground">
                   {growth?.riderChurnRatePercent === null || growth?.riderChurnRatePercent === undefined ? '—' : `${growth.riderChurnRatePercent.toFixed(0)}%`}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-600">Driver</span>
-                <span className="font-semibold text-gray-900">
+                <span className="text-muted-foreground">Driver</span>
+                <span className="font-semibold text-foreground">
                   {growth?.driverChurnRatePercent === null || growth?.driverChurnRatePercent === undefined ? '—' : `${growth.driverChurnRatePercent.toFixed(0)}%`}
                 </span>
               </div>
@@ -974,8 +974,8 @@ export default function DashboardPage() {
           </div>
 
           <div className="admin-panel p-4">
-            <div className="text-xs font-semibold text-gray-500 ">CAC ({growthDays}d)</div>
-            <div className="mt-1 text-xl font-semibold text-gray-900">
+            <div className="text-xs font-semibold text-muted-foreground ">CAC ({growthDays}d)</div>
+            <div className="mt-1 text-xl font-semibold text-foreground">
               {formatMKDecimal(growth?.cacMwk)}
             </div>
           </div>
@@ -986,8 +986,8 @@ export default function DashboardPage() {
       <div className="mb-4">
         {/* <div className="flex items-start justify-between gap-3 mb-4">
           <div>
-            <h2 className="text-xs font-semibold text-gray-900 tracking-wide">Promotional Impact ({promoStatsDays}d)</h2>
-            <p className="text-xs text-gray-600">
+            <h2 className="text-xs font-semibold text-foreground tracking-wide">Promotional Impact ({promoStatsDays}d)</h2>
+            <p className="text-xs text-muted-foreground">
               Monitor the impact of promotions on earnings and ride volume
             </p>
           </div>
@@ -1005,35 +1005,35 @@ export default function DashboardPage() {
         </div> */}
         {/* <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2">
           <div className="admin-panel p-4">
-            <div className="text-xs font-semibold text-gray-500 ">Total Redemptions</div>
-            <div className="mt-1 text-xl font-semibold text-gray-900">
+            <div className="text-xs font-semibold text-muted-foreground ">Total Redemptions</div>
+            <div className="mt-1 text-xl font-semibold text-foreground">
               {promoStats?.totalRedemptions ?? 0}
             </div>
-            <div className="mt-1 text-xs text-gray-500">Rides with promo applied</div>
+            <div className="mt-1 text-xs text-muted-foreground">Rides with promo applied</div>
           </div>
 
           <div className="admin-panel p-4">
-            <div className="text-xs font-semibold text-gray-500 ">Total Discounts Given</div>
+            <div className="text-xs font-semibold text-muted-foreground ">Total Discounts Given</div>
             <div className="mt-1 text-xl font-semibold text-[#FF0000]">
               -{formatMK(promoStats?.totalDiscountMwk ?? 0)}
             </div>
-            <div className="mt-1 text-xs text-gray-500">Revenue impact from promos</div>
+            <div className="mt-1 text-xs text-muted-foreground">Revenue impact from promos</div>
           </div>
 
           <div className="admin-panel p-4">
-            <div className="text-xs font-semibold text-gray-500 ">Original Fares</div>
-            <div className="mt-1 text-xl font-semibold text-gray-900">
+            <div className="text-xs font-semibold text-muted-foreground ">Original Fares</div>
+            <div className="mt-1 text-xl font-semibold text-foreground">
               {formatMK(promoStats?.totalOriginalFareMwk ?? 0)}
             </div>
-            <div className="mt-1 text-xs text-gray-500">Before promo discounts</div>
+            <div className="mt-1 text-xs text-muted-foreground">Before promo discounts</div>
           </div>
 
           <div className="admin-panel p-4">
-            <div className="text-xs font-semibold text-gray-500 ">Actual Earnings</div>
+            <div className="text-xs font-semibold text-muted-foreground ">Actual Earnings</div>
             <div className="mt-1 text-xl font-semibold text-green-600">
               {formatMK(promoStats?.totalActualFareMwk ?? 0)}
             </div>
-            <div className="mt-1 text-xs text-gray-500">After promo discounts</div>
+            <div className="mt-1 text-xs text-muted-foreground">After promo discounts</div>
           </div>
         </div> */}
 
@@ -1070,7 +1070,7 @@ export default function DashboardPage() {
                   {promoStats.topPromos.slice(0, 5).map((promo) => (
                     <tr key={promo.promotionId} className="border-b border-gray-100 hover:bg-gray-50">
                       <td className="py-2 px-4 font-mono text-[#FF0000]">{promo.code}</td>
-                      <td className="py-2 px-4 text-gray-900">{promo.title}</td>
+                      <td className="py-2 px-4 text-foreground">{promo.title}</td>
                       <td className="py-2 px-4 text-right font-semibold">{promo.usageCount}</td>
                       <td className="py-2 px-4 text-right text-[#FF0000]">-{formatMK(promo.totalDiscountMwk)}</td>
                     </tr>
@@ -1106,20 +1106,20 @@ export default function DashboardPage() {
           <>
             {/* <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border border-border bg-white dark:bg-slate-950 px-3 py-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Total Rides</p>
-                <p className="mt-1 text-xs font-semibold text-gray-900">{liveRides?.totalCount ?? liveActivityRows.length}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total Rides</p>
+                <p className="mt-1 text-xs font-semibold text-foreground">{liveRides?.totalCount ?? liveActivityRows.length}</p>
               </div>
               <div className="rounded-lg border border-border bg-white px-3 py-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Total Spend</p>
-                <p className="mt-1 text-xs font-semibold text-gray-900">{formatMK(liveActivityTotalFare)}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total Spend</p>
+                <p className="mt-1 text-xs font-semibold text-foreground">{formatMK(liveActivityTotalFare)}</p>
               </div>
               <div className="rounded-lg border border-border bg-white px-3 py-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Showing</p>
-                <p className="mt-1 text-xs font-semibold text-gray-900">{topTwentyRows.length} rides</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Showing</p>
+                <p className="mt-1 text-xs font-semibold text-foreground">{topTwentyRows.length} rides</p>
               </div>
               <div className="rounded-lg border border-border bg-white px-3 py-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Page</p>
-                <p className="mt-1 text-xs font-semibold text-gray-900">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Page</p>
+                <p className="mt-1 text-xs font-semibold text-foreground">
                   {`1 / ${Math.max(1, Math.ceil((liveRides?.totalCount ?? topTwentyRows.length) / DASHBOARD_LIVE_ACTIVITY_LIMIT))}`}
                 </p>
               </div>
@@ -1128,7 +1128,7 @@ export default function DashboardPage() {
             <div className="admin-table-surface overflow-x-auto">
               <StandardTable className="standard-data-table min-w-full table-fixed text-xs">
                 <thead>
-                  <tr className="text-left text-xs font-semibold text-gray-500 border-b border-border">
+                  <tr className="text-left text-xs font-semibold text-muted-foreground border-b border-border">
                     <th className="py-2 pr-4">Rider</th>
                     <th className="py-2 pr-4">Driver</th>
                     <th className="py-2 pr-4">Status</th>
@@ -1150,7 +1150,7 @@ export default function DashboardPage() {
                           className="border-b border-border hover:bg-gray-50"
                           onClick={() => setExpandedLiveRideId((current) => (current === r.id ? null : r.id))}
                         >
-                          <td className="py-3 pr-4 text-gray-900 font-medium whitespace-nowrap">{r.riderName}</td>
+                          <td className="py-3 pr-4 text-foreground font-medium whitespace-nowrap">{r.riderName}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{r.driverName ?? '—'}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
                             {formatLiveRideStatus(r.status)}
@@ -1190,42 +1190,42 @@ export default function DashboardPage() {
                             <td className="px-3 py-3 text-xs text-gray-700" colSpan={9}>
                               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                                 <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                                     Pickup
                                   </p>
-                                  <p className="mt-1 text-xs text-gray-900">{r.pickupLabel || '—'}</p>
+                                  <p className="mt-1 text-xs text-foreground">{r.pickupLabel || '—'}</p>
                                 </div>
                                 <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                                     Destination
                                   </p>
-                                  <p className="mt-1 text-xs text-gray-900">{r.destinationLabel || '—'}</p>
+                                  <p className="mt-1 text-xs text-foreground">{r.destinationLabel || '—'}</p>
                                 </div>
                                 <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                                     Distance
                                   </p>
-                                  <p className="mt-1 text-xs text-gray-900">{formatDistance(r.distanceMeters)}</p>
+                                  <p className="mt-1 text-xs text-foreground">{formatDistance(r.distanceMeters)}</p>
                                 </div>
                                 <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                                     Fare
                                   </p>
-                                  <p className="mt-1 text-xs text-gray-900">
+                                  <p className="mt-1 text-xs text-foreground">
                                     {r.fare == null ? '—' : formatMK(r.fare)}
                                   </p>
                                 </div>
                                 <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">ETA</p>
-                                  <p className="mt-1 text-xs text-gray-900">
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">ETA</p>
+                                  <p className="mt-1 text-xs text-foreground">
                                     {r.etaMinutes == null ? '—' : `${r.etaMinutes} min`}
                                   </p>
                                 </div>
                                 <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                                     Driver
                                   </p>
-                                  <p className="mt-1 text-xs text-gray-900">{r.driverName || 'Unassigned'}</p>
+                                  <p className="mt-1 text-xs text-foreground">{r.driverName || 'Unassigned'}</p>
                                 </div>
                               </div>
                             </td>
@@ -1239,7 +1239,7 @@ export default function DashboardPage() {
             </div>
           </>
         ) : (
-          <p className="text-gray-500 text-xs">No live rides</p>
+          <p className="text-muted-foreground text-xs">No live rides</p>
         )}
       </div>
     </div>

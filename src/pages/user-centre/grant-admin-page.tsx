@@ -420,7 +420,7 @@ export default function GrantAdminPage() {
                 }}
                 wrapperClassName="w-full"
               />
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Fleet managers can manage drivers and vehicles for their assigned fleet
               </p>
             </div>
@@ -450,7 +450,7 @@ export default function GrantAdminPage() {
                   wrapperClassName="w-full"
                 />
               )}
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Corporate admins can only view data for their assigned company
               </p>
             </div>
@@ -466,7 +466,7 @@ export default function GrantAdminPage() {
               placeholder="Required when creating a new admin user"
             />
             {identityFieldsLocked ? (
-              <p className="mt-1 text-xs text-gray-500">Prefilled from the matched consumer account.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Prefilled from the matched consumer account.</p>
             ) : null}
           </div>
 
@@ -480,7 +480,7 @@ export default function GrantAdminPage() {
               placeholder="Required when creating a new admin user"
             />
             {identityFieldsLocked ? (
-              <p className="mt-1 text-xs text-gray-500">Locked to keep sibling account identity aligned.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Locked to keep sibling account identity aligned.</p>
             ) : null}
           </div>
 
@@ -494,7 +494,7 @@ export default function GrantAdminPage() {
               onUnlock={isPreviewLocked ? () => setIsUnlockedManually(true) : undefined}
               placeholder="+265912345678"
             />
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               {identityFieldsLocked
                 ? 'This phone number was pulled from the matched consumer account and is locked for sibling-account linking.'
                 : adminRole === 'corporate_admin'
@@ -534,7 +534,7 @@ export default function GrantAdminPage() {
               </button>
               {profilePictureFile ? (
                 <>
-                  <span className="text-xs text-gray-600">{profilePictureFile.name}</span>
+                  <span className="text-xs text-muted-foreground">{profilePictureFile.name}</span>
                   <button
                     type="button"
                     className="btn-secondary"
@@ -549,12 +549,12 @@ export default function GrantAdminPage() {
                   </button>
                 </>
               ) : (
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-muted-foreground">
                   Optional. Upload after access is granted in the same flow.
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               Single PNG or JPEG image only. Max {MAX_ADMIN_PROFILE_PICTURE_LABEL}.
             </p>
           </div>
@@ -562,7 +562,7 @@ export default function GrantAdminPage() {
           <div className="md:col-span-2">
             <label className="block text-xs font-medium text-gray-700 mb-1">Initial Password</label>
             <InputControl type="text" className="input placeholder-sm" value={passwordPreview ?? ''} readOnly />
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               {passwordPreview
                 ? phone.trim()
                   ? 'Pattern: initial.surname-last4phonedigits@ecoride'

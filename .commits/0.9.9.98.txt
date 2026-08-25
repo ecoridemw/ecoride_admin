@@ -1,0 +1,309 @@
+Ecoride Admin v0.9.9.98 Release Notes
+Release Date: August 25, 2026
+=====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.98] - 2026-08-25
+
+Diff Baseline
+=============
+
+- Previous documented release and annotated tag: `0.9.9.97`; tag object
+  `0416ffa`, resolving to commit `e26c2cb`.
+- Current branch and `HEAD`: `main` at `e26c2cb`. All `0.9.9.98` release
+  changes remain in the working tree.
+- Release scope commands: `git diff 0.9.9.97 -- .
+  ':(exclude).commits/**'`, `git diff --numstat 0.9.9.97 -- .
+  ':(exclude).commits/**'`, `git diff --name-status 0.9.9.97 -- .
+  ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- .
+  ':(exclude).commits/**'`, and `git status --short`.
+- Effective scope excluding `.commits/**`: 48 files, 3,324 insertions, and
+  654 deletions. This comprises 41 modified tracked files with 1,042 insertions
+  and 654 deletions, plus seven new untracked files with 2,282 lines.
+- Version progression: `0.9.9.97` -> `0.9.9.98`.
+- `package.json`, `package-lock.json`, README badge/release reference, login and
+  forgot-password footers, and guided-tour storage identify `0.9.9.98`.
+- Tag `0.9.9.98` does not exist. No commit, tag, push, pull request, privileged
+  external action, or production deployment was created.
+
+Live Driver Layer on the Existing Hotspot Heatmap
+=================================================
+
+- Preserved the established `HotspotHeatmap` H3 data request, polygon tiling,
+  colour calculation, map container, Leaflet stack, tile selection, and dark
+  mode behaviour. Driver locations are a separate marker layer composed above
+  the polygons rather than a replacement mapping architecture.
+- Added the compact admin driver-location query through the central API and
+  React Query boundaries. The query uses the existing
+  `adminPollingTiers.slow` five-minute interval, refetches on window focus, and
+  pauses background interval traffic when the tab is not active.
+- The driver request is bounded by the selected operational city and server
+  limit. It defaults to online, busy, and on-trip states, exposes an optional
+  offline filter, and keeps driver loading/error state independent from hotspot
+  loading/error state so one layer cannot blank the other.
+- Added driver-layer visibility, state filters, explicit refresh, generated-at
+  metadata, truncation feedback, and last-refresh/error states using the
+  existing map control and design-token conventions.
+- Added memoized Leaflet driver icons with visible state/ride/freshness cues,
+  tooltips, accessible names, keyboard-focus treatment, and stable driver keys.
+  Selecting a marker navigates directly to the protected selected-driver hub.
+- All new muted and primary text uses `text-muted-foreground` and
+  `text-foreground`; no `text-gray-*`, `bg-gray-*`, or `border-gray-*` classes
+  were introduced by the live-tracking components.
+
+Selected-Driver Real-Time Tracking Hub
+======================================
+
+- Added the protected deep link `/drivers/:id/live-tracking` under the existing
+  `AdminTierRoute`. The page occupies the available authenticated admin
+  viewport rather than leaving the admin shell or creating a second portal.
+- The page bootstraps from
+  `GET /api/admin/drivers/{driverId}/tracking-snapshot`, then subscribes the
+  existing admin SignalR connection to exactly one selected driver through
+  `SubscribeDriverTracking`/`UnsubscribeDriverTracking`.
+- Added runtime validation for untrusted API, route, and SignalR values. Parsers
+  accept the API's camel/Pascal JSON variants while rejecting invalid UUIDs,
+  timestamps, coordinates, movement fields, source values, and malformed ride
+  context without unsafe `any` assertions.
+- Live `AdminDriverLocationUpdated` events are applied only when they match the
+  selected driver and are newer than current state. Invalid, duplicate, or
+  out-of-order event counts are retained as operational feedback without
+  logging or persisting exact GPS data.
+- `AdminDriverTrackingStateChanged` triggers an authoritative snapshot refetch
+  after ride completion/cancellation so the UI converges even when no further
+  location event is expected.
+- SignalR reconnect resubscribes and refetches. Unmount cleanup unregisters both
+  events and leaves the selected group. Snapshot errors, hub disconnection,
+  reconnecting, connected, and resyncing are distinct UI states.
+- Breadcrumbs are transient and bounded to 1,000 valid points or 30 minutes.
+  They reset when the active ride changes and are never written to browser
+  storage, logs, or an admin-side GPS archive.
+
+Full-Viewport Map and Ride Audit Context
+========================================
+
+- Added a focused tracking map that reuses current tile configuration and theme
+  behaviour, renders a heading-aware driver marker, pickup/drop-off markers,
+  decoded Google route polyline, and the bounded live breadcrumb.
+- Initial fit includes the selected driver and active ride endpoints/route.
+  Follow mode keeps the driver centred; manual pan or zoom disables follow, and
+  map movement avoids unnecessary animation for reduced-motion users.
+- The tracking status surface clearly separates driver operational state from
+  SignalR connection state and location freshness. It shows exact last-observed
+  time in the required DD-MM-YYYY format, relative age, source, speed, heading,
+  ride ID/status/type/phase, ETA, remaining distance, pickup, and destination
+  only when data is available.
+- Loading, malformed ID, forbidden/backend error, missing driver, no-location,
+  off-ride, active-ride, stale/reconciliation, reconnecting, and disconnected
+  conditions have stable UI states without stack traces or provider internals.
+- Existing driver detail and ride activity pages are reused as audit paths.
+  The ride link initialises the existing activity search through a `search`
+  query parameter rather than adding a new ride administration page.
+
+SignalR Context and State Ownership Cleanup
+==========================================
+
+- Retained the existing `SignalRProvider` connection lifecycle and admin-wide
+  event infrastructure.
+- Removed the obsolete admin `JoinDriverRoom`/`LeaveDriverRoom` helper and
+  global `DriverLocationUpdated` console listener. Selected tracking now owns
+  its typed subscription and event cleanup inside
+  `use-admin-driver-tracking.ts`.
+- React Query remains the authoritative remote snapshot state. The tracking
+  hook overlays only newer selected-driver events and bounded ephemeral
+  breadcrumbs; it does not duplicate fleet server state in a new context/store.
+
+Source-Grounded Specification and Delivery Plan
+===============================================
+
+- Added a 575-line system requirements specification covering scope, actors,
+  access boundary, reuse inventory, two-cadence data model, endpoint and event
+  contracts, audit/privacy/security controls, UX/accessibility, performance,
+  failure handling, compatibility, rollout, and requirement traceability.
+- Added a 591-line implementation plan with dependency-ordered phases,
+  code-level insertion points, tests, observability, migration/deployment
+  order, rollback, risks, and definition of done.
+- Both documents now contain an implementation disposition. They distinguish
+  completed source work from remaining deployment gates: migration execution,
+  staging browser/accessibility/reconnect checks, current-mobile smoke tests,
+  Redis multi-instance delivery, and production-volume latency/truncation.
+- Deliberate deviations from the initial file sketch are recorded: a focused
+  backend controller, an in-page status surface instead of a single-use status
+  component, shared Malawi city bounds, and a coordinate-free terminal-state
+  SignalR invalidation event.
+
+Super-Admin Force Approval from Pending Drivers
+===============================================
+
+- Added a typed `forceApproveDriver` API operation for
+  `POST /api/admin/drivers/{driverId}/force-approval` and a matching
+  `ForceDriverApprovalResponse` contract. The client supplies only the driver
+  identifier; it does not calculate or submit the registration-fee amount.
+- Added `Force Approval` to the existing pending-driver action menu only when
+  the signed-in user is a super administrator, the driver remains pending, and
+  the registration fee is not already paid. The backend remains the
+  authoritative authorization boundary.
+- The confirmation copy explicitly states that the configured registration fee
+  will become an owing on the selected driver's ledger before the account and
+  documents are approved. This preserves an auditable operator decision for a
+  payment-sensitive administrative action.
+- Reused one `buildDriverReviewActions` path for both responsive card and table
+  actions. Ordinary approval remains available for paid registrations and
+  disabled for unpaid registrations; force approval does not silently alter the
+  established approval action.
+- Added pending, success, and failure handling through the existing mutation and
+  alert patterns. A successful response reports the server-confirmed amount and
+  currency, then invalidates pending drivers, all drivers, driver statistics,
+  and shell summary queries.
+- Force-approval controls use the existing action-menu, confirmation, button,
+  `text-muted-foreground`, and `text-foreground` conventions; no ad-hoc grey
+  colour utility or client-side privilege policy was introduced.
+
+Semantic Colour Token Alignment
+===============================
+
+- The complete release worktree also normalises muted and primary foreground
+  text across shared components and admin pages to the established
+  `text-muted-foreground` and `text-foreground` tokens.
+- This alignment covers calendar/task surfaces, contact cells, disbursement and
+  document dialogs, financial cards, profile/scheduling controls, corporate
+  pages, wallet/rides/root dashboards, fleet/marketing/promotion pages,
+  settings, driver/rider/admin pages, and vehicle approvals.
+- The changes preserve existing component structure and behaviour while making
+  colour intent theme-driven. No third styling system or new dependency was
+  introduced.
+
+Release Identity Alignment
+==========================
+
+- Advanced the package and lockfile version to `0.9.9.98` without dependency
+  changes; `npm install` reports the lockfile is current and finds zero known
+  vulnerabilities.
+- Updated login/forgot-password release footers, page-tour storage version,
+  README badge, and README release reference consistently.
+
+Code Files Touched
+==================
+
+Live tracking and specifications:
+
+- `docs/specifications/25Aug26-live-driver-hotspot-map-srs.md` [NEW]
+- `docs/plans/25Aug26-live-driver-hotspot-map-implementation-plan.md` [NEW]
+- `src/components/maps/admin-driver-marker-layer.tsx` [NEW]
+- `src/components/maps/driver-tracking-map.tsx` [NEW]
+- `src/hooks/use-admin-driver-tracking.ts` [NEW]
+- `src/pages/user-centre/driver-live-tracking-page.tsx` [NEW]
+- `src/utils/admin-driver-tracking.ts` [NEW]
+- `src/components/hotspot-heatmap.tsx`
+- `src/api.ts`
+- `src/app.tsx`
+- `src/context/signal-r-context.tsx`
+- `src/index.css`
+- `src/pages/rides/rides-activity-page.tsx`
+- `src/types.ts`
+- `src/utils/admin-query.ts`
+
+Super-admin force approval:
+
+- `src/pages/user-centre/pending-drivers-page.tsx`
+- `src/api.ts`
+- `src/types.ts`
+
+Version and release identity:
+
+- `package.json`
+- `package-lock.json`
+- `README.md`
+- `src/pages/root/login-page.tsx`
+- `src/pages/root/forgot-password-page.tsx`
+- `src/tours/page-tour-storage.ts`
+
+Semantic-token alignment in the complete worktree:
+
+- `src/components/admin-live-map.tsx`
+- `src/components/calendar-task-drawer.tsx`
+- `src/components/contact-cell.tsx`
+- `src/components/driver-disbursement-operations.tsx`
+- `src/components/driver-document-crop-dialog.tsx`
+- `src/components/finance-headline-card.tsx`
+- `src/components/profile-picture-portal.tsx`
+- `src/components/scheduling-panel.tsx`
+- `src/pages/corporate/corporate-admin-rides-page.tsx`
+- `src/pages/corporate/corporate-page.tsx`
+- `src/pages/finances/admin-wallet-audit-page.tsx`
+- `src/pages/rides/calendar-page.tsx`
+- `src/pages/root/dashboard-page.tsx`
+- `src/pages/services/fleet-manager-dashboard-page.tsx`
+- `src/pages/services/fleets-page.tsx`
+- `src/pages/services/marketing-showcases-page.tsx`
+- `src/pages/services/promotions-page.tsx`
+- `src/pages/settings/account-settings-page.tsx`
+- `src/pages/settings/system-configs-page.tsx`
+- `src/pages/user-centre/driver-detail-page.tsx`
+- `src/pages/user-centre/drivers-page.tsx`
+- `src/pages/user-centre/grant-admin-page.tsx`
+- `src/pages/user-centre/pending-drivers-page.tsx`
+- `src/pages/user-centre/register-driver-page.tsx`
+- `src/pages/user-centre/riders-page.tsx`
+- `src/pages/user-centre/super-admin-page.tsx`
+- `src/pages/user-centre/vehicle-approvals-page.tsx`
+
+Compatibility and Deployment Notes
+==================================
+
+- Requires API `0.99.998-alpha` to be deployed first and migration
+  `145_AddDriverCurrentLocationUpdatedAt.sql` to be applied before persisted
+  off-ride timestamps can be treated as authoritative.
+- Force approval also requires API `0.99.998-alpha`, which owns the super-admin
+  authorization, configured fee amount, idempotent ledger deferral, audit log,
+  and approval transition. The browser never supplies a price or settlement
+  state.
+- HTTP and SignalR contracts are additive. Existing rider/driver
+  `DriverLocationUpdated` behaviour and mobile location cadences are unchanged;
+  no rider or driver client release is required.
+- Access remains enforced by backend `AdminOnly` policy and hub method
+  authorization. The client `AdminTierRoute` is a usability boundary, not the
+  source of permission truth.
+- The hotspot overview makes one bounded API request on load and every five
+  foreground minutes. It does not join fleet-wide live groups. The tracking
+  page subscribes to only the selected driver and leaves on unmount.
+- No new environment variable, browser secret, HTTP client, router, query/state
+  library, map library, or styling dependency was added.
+- The admin intentionally stores no durable breadcrumb history. Retrospective
+  GPS retention remains outside this version and requires separate privacy and
+  retention approval.
+- Staging must verify active and off-ride flows, completion/cancellation state
+  convergence, reconnect, corporate-admin denial, responsive layout, keyboard
+  and screen-reader behaviour, production tile/network conditions, and expected
+  fleet result caps before broad rollout.
+
+Validation Performed
+====================
+
+- `npm install`: passed; dependencies are current and audit reports 0
+  vulnerabilities.
+- `npm run lint`: passed with 0 warnings and 0 errors.
+- `npm run build`: passed (`tsc && vite build`), transforming 2,282 modules and
+  producing the production bundle without TypeScript errors. Vite reports only
+  the existing advisory for a minified chunk larger than 500 kB.
+- Targeted Prettier check for all live-tracking source, integration, CSS, API,
+  route, type, query, SignalR, and force-approval files: passed.
+- Whole-source `npm run format:check` is not green because 12 concurrently
+  token-aligned pages require mechanical formatting. They were not bulk
+  rewritten as part of the focused live-map implementation.
+- Tracking source and documentation pass targeted `git diff --check` and contain
+  no `text-gray-*`, `bg-gray-*`, `border-gray-*`, unsafe `any`, or debug console
+  statements.
+- The local Vite server started successfully for visual validation, but the
+  in-app browser runtime reported no connected browser. The server was stopped;
+  browser visual, responsive, and interactive accessibility QA remains a
+  staging gate.
+- This repository has no configured `test` or standalone `typecheck` script.
+  Type checking was performed by the configured production build; no test
+  harness was introduced outside scope.
+- Companion API validation: both projects build with zero warnings/errors and
+  all 31 focused live-driver tracking and force-approval tests pass. The broader
+  API suite has 588/612 passing tests, with 24 failures outside the focused test
+  set.

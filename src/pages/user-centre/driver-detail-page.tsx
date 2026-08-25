@@ -172,7 +172,7 @@ function LicensePlateDisplay({
 
   if (lines.length === 0) {
     return (
-      <div className="flex h-14 w-24 shrink-0 items-center justify-center rounded-[10px] border border-dashed border-gray-300 bg-gray-50 px-2 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400">
+      <div className="flex h-14 w-24 shrink-0 items-center justify-center rounded-[10px] border border-dashed border-gray-300 bg-gray-50 px-2 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         No plate
       </div>
     );
@@ -483,7 +483,7 @@ export default function DriverDetailPage() {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           {/* Back Button */}
-          {/* <Link to="/drivers" className="text-foreground hover:text-gray-600">
+          {/* <Link to="/drivers" className="text-foreground hover:text-muted-foreground">
             <svg className="w-8 h-8" fill="none" stroke="currentC olor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
@@ -671,7 +671,7 @@ export default function DriverDetailPage() {
               </div>
               <button
                 type="button"
-                className="text-gray-400 hover:text-muted-foreground"
+                className="text-muted-foreground hover:text-muted-foreground"
                 onClick={() => setShowActivityModal(false)}
               >
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -749,7 +749,7 @@ export default function DriverDetailPage() {
                   </div>
 
                   {(activityQuery.data.totalPages ?? 1) > 1 && (
-                    <div className="mt-4 flex items-center justify-between text-xs text-gray-600">
+                    <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
                       <span>
                         Page {activityQuery.data.page} of {activityQuery.data.totalPages}
                       </span>
@@ -791,7 +791,7 @@ export default function DriverDetailPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <h3 className="text-sm font-semibold text-foreground mb-2">Reject Driver Registration</h3>
-            <p className="text-xs text-gray-600 mb-4">
+            <p className="text-xs text-muted-foreground mb-4">
               Choose the correction portal and explain what the driver must fix. The financial outcome below is applied
               immediately.
             </p>
@@ -1782,7 +1782,7 @@ function VehicleCard({
                 {renderDocActions(cofDoc)}
               </div>
             ) : (
-              <p className="pt-2 text-xs text-gray-400">No COF document uploaded</p>
+              <p className="pt-2 text-xs text-muted-foreground">No COF document uploaded</p>
             )}
           </div>
 
@@ -1851,7 +1851,7 @@ function VehicleCard({
                 {renderDocActions(insuranceDoc)}
               </div>
             ) : (
-              <p className="pt-2 text-xs text-gray-400">No insurance document uploaded</p>
+              <p className="pt-2 text-xs text-muted-foreground">No insurance document uploaded</p>
             )}
           </div>
         </div>
@@ -2372,7 +2372,7 @@ function AddVehicleModal({
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h3 className="text-sm font-semibold text-foreground">Add Vehicle</h3>
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-muted-foreground">
               Capture vehicle information and optionally upload compliance documents now.
             </p>
           </div>
@@ -2431,7 +2431,7 @@ function AddVehicleModal({
                   wrapperClassName="w-full"
                   disabled={!selectedMake}
                 />
-                {!selectedMake ? <p className="mt-1 text-xs text-gray-400">Select a make first to see models</p> : null}
+                {!selectedMake ? <p className="mt-1 text-xs text-muted-foreground">Select a make first to see models</p> : null}
               </div>
 
               <div>
@@ -2473,7 +2473,7 @@ function AddVehicleModal({
                   className="input"
                   placeholder="ABC 123 GP"
                 />
-                <p className="mt-1 text-xs text-gray-400">Auto-formatted to UPPERCASE</p>
+                <p className="mt-1 text-xs text-muted-foreground">Auto-formatted to UPPERCASE</p>
               </div>
 
               <div>
@@ -2545,7 +2545,7 @@ function AddVehicleModal({
                   onChange={(e) => setIncludeComplianceDocs(e.target.checked)}
                   className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
                 />
-                <span className="text-xs text-gray-600">Add documents now</span>
+                <span className="text-xs text-muted-foreground">Add documents now</span>
               </label>
             </div>
 

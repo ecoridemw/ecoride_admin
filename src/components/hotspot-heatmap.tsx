@@ -1,9 +1,16 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Polygon, useMap, Popup } from 'react-leaflet';
 import { useQuery } from '@tanstack/react-query';
-import { buildHotspotsForRange, getHotspotVisualization } from '../api';
+import { useNavigate } from 'react-router-dom';
+import { buildHotspotsForRange, getAdminDriverMapLocations, getHotspotVisualization } from '../api';
 import { DateInputField, SelectorMenu } from './index';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import { useDarkMode } from '../hooks/use-dark-mode';
+import AdminDriverMarkerLayer from './maps/admin-driver-marker-layer';
+import type { AdminMapCity, Driver } from '../types';
+import { adminPollingTiers, adminQueryKeys, shouldRetryAdminQuery } from '../utils/admin-query';
+import { formatDate, formatStatus } from '../utils/formatters';
+import { getLeafletTileConfig } from '../utils/map-tiles';
 import type { HotspotVisualizationRequest, HotspotHexagon } from '../api';
 import 'leaflet/dist/leaflet.css';
 
@@ -11,7 +18,7 @@ import 'leaflet/dist/leaflet.css';
 // Each city has a center for initial fly-to and a zoom level that fits the
 // urban core within the 500px map pane. These must match the server-side
 // CityBboxes dictionary in HotspotVisualizationService.cs.
-type CityKey = 'blantyre' | 'lilongwe' | 'zomba' | 'mzuzu' | 'mangochi';
+type CityKey = AdminMapCity;
 
 interface CityConfig {
   key: CityKey;
@@ -75,11 +82,23 @@ const hotspotResolutionOptions = [
   { value: '10', label: 'Very High (H3-10, ~150m)' },
 ];
 
+const driverStatusOptions: Array<{ value: Driver['status']; label: string }> = [
+  { value: 'online', label: 'Online' },
+  { value: 'busy', label: 'Busy' },
+  { value: 'on_trip', label: 'On trip' },
+  { value: 'offline', label: 'Offline' },
+];
+
+const defaultDriverStatuses: Driver['status'][] = ['online', 'busy', 'on_trip'];
+
 export default function HotspotHeatmap({
   className = '',
   defaultCenter = [-15.786, 35.005], // Blantyre (default city)
   defaultZoom = 13,
 }: HotspotHeatmapProps) {
+  const navigate = useNavigate();
+  const isDarkMode = useDarkMode();
+  const tileConfig = getLeafletTileConfig(isDarkMode);
   const [metricType, setMetricType] = useState<HotspotVisualizationRequest['metric']>('weighted_demand');
   const [resolution, setResolution] = useState<number>(8);
   const [selectedCity, setSelectedCity] = useState<CityKey>('blantyre');
@@ -96,6 +115,9 @@ export default function HotspotHeatmap({
   });
   const [hoveredHex, setHoveredHex] = useState<HotspotHexagon | null>(null);
   const [isBuildingHotspots, setIsBuildingHotspots] = useState(false);
+  const [buildError, setBuildError] = useState<string | null>(null);
+  const [showDrivers, setShowDrivers] = useState(true);
+  const [driverStatuses, setDriverStatuses] = useState<Driver['status'][]>(defaultDriverStatuses);
 
   // Build request params
   const requestParams: HotspotVisualizationRequest = useMemo(
@@ -117,6 +139,21 @@ export default function HotspotHeatmap({
     refetchOnWindowFocus: false,
   });
 
+  const driverMapQuery = useMemo(
+    () => ({ city: selectedCity, status: driverStatuses, limit: 1_000 }),
+    [driverStatuses, selectedCity],
+  );
+  const driverLocationsQuery = useQuery({
+    queryKey: adminQueryKeys.drivers.mapLocations(driverMapQuery),
+    queryFn: () => getAdminDriverMapLocations(driverMapQuery),
+    enabled: showDrivers && driverStatuses.length > 0,
+    staleTime: adminPollingTiers.slow,
+    refetchInterval: showDrivers && driverStatuses.length > 0 ? adminPollingTiers.slow : false,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    retry: shouldRetryAdminQuery,
+  });
+
   const metricTypeLabel =
     hotspotMetricOptions.find((option) => option.value === metricType)?.label ?? 'Weighted Demand';
   const resolutionLabel =
@@ -129,6 +166,7 @@ export default function HotspotHeatmap({
   const handleBuildHotspots = useCallback(async () => {
     if (isBuildingHotspots) return;
     setIsBuildingHotspots(true);
+    setBuildError(null);
     try {
       await buildHotspotsForRange({
         fromDate: dateRange.start,
@@ -136,14 +174,23 @@ export default function HotspotHeatmap({
         resolution,
       });
       await refetch();
-    } catch (e) {
-      // Keep UX minimal; failure will usually be visible via refetch error state.
-      // (Most common causes: not logged in as admin, or backend unavailable.)
-      console.error('Failed to build hotspots', e);
+    } catch (buildFailure) {
+      setBuildError(buildFailure instanceof Error ? buildFailure.message : 'Failed to build hotspot aggregates.');
     } finally {
       setIsBuildingHotspots(false);
     }
   }, [dateRange.end, dateRange.start, isBuildingHotspots, refetch, resolution]);
+
+  const toggleDriverStatus = useCallback((status: Driver['status']) => {
+    setDriverStatuses((current) =>
+      current.includes(status) ? current.filter((value) => value !== status) : [...current, status],
+    );
+  }, []);
+
+  const handleSelectDriver = useCallback(
+    (driverId: string) => navigate(`/drivers/${encodeURIComponent(driverId)}/live-tracking`),
+    [navigate],
+  );
 
   // Format metric value for display
   const formatMetricValue = (value: number, type: string): string => {
@@ -167,13 +214,13 @@ export default function HotspotHeatmap({
   const getMetricLabel = (type: string): string => hotspotMetricOptions.find((o) => o.value === type)?.label ?? type;
 
   return (
-    <div className={`bg-white rounded-[0px] border-t border-border -mx-5 px-5 ${className}`}>
+    <div className={`-mx-5 rounded-[0px] border-t border-border bg-card px-5 text-card-foreground ${className}`}>
       {/* Header */}
       <div className="pt-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
           <div>
-            <h2 className="text-xl sm:text-base md:text-lg font-semibold text-gray-900">Hotspot Heatmap</h2>
-            <p className="text-xs text-gray-600">Visualize ride demand and driver activity across zones</p>
+            <h2 className="text-xl sm:text-base md:text-lg font-semibold text-foreground">Hotspot Heatmap</h2>
+            <p className="text-xs text-muted-foreground">Visualize ride demand and driver activity across zones</p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -223,11 +270,11 @@ export default function HotspotHeatmap({
       </div>
 
       {/* Filters */}
-      <div className="pb-1 bg-gray-50">
+      <div className="bg-muted/40 pb-1">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Metric Type */}
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Metric</label>
+            <label className="mb-1 block text-xs font-medium text-foreground">Metric</label>
             <SelectorMenu
               menuRef={metricTypeMenu.menuRef}
               isOpen={metricTypeMenu.isOpen}
@@ -245,7 +292,7 @@ export default function HotspotHeatmap({
 
           {/* Resolution */}
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Resolution</label>
+            <label className="mb-1 block text-xs font-medium text-foreground">Resolution</label>
             <SelectorMenu
               menuRef={resolutionMenu.menuRef}
               isOpen={resolutionMenu.isOpen}
@@ -282,7 +329,7 @@ export default function HotspotHeatmap({
 
       {/* City Toggle */}
       <div className="pt-2 pb-3 flex items-center gap-2 flex-wrap">
-        <span className="block text-xs font-medium text-gray-700 mr-0">City:</span>
+        <span className="mr-0 block text-xs font-medium text-foreground">City:</span>
         {cityConfigs.map((city) => (
           <button
             key={city.key}
@@ -290,13 +337,80 @@ export default function HotspotHeatmap({
             className={`px-2 py-0.5 rounded-full text-xs font-medium transition-colors ${
               selectedCity === city.key
                 ? 'bg-primary-600 text-white shadow-sm'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-white dark:border-gray-700'
+                : 'border border-border bg-muted text-muted-foreground hover:text-foreground'
             }`}
           >
             {city.label}
           </button>
         ))}
       </div>
+
+      <div className="-mx-5 border-y border-border bg-card px-5 py-3 text-card-foreground">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className={showDrivers ? 'btn-primary text-xs' : 'btn-secondary text-xs'}
+              aria-pressed={showDrivers}
+              onClick={() => setShowDrivers((current) => !current)}
+            >
+              Live drivers {showDrivers ? 'on' : 'off'}
+            </button>
+            {driverStatusOptions.map((option) => {
+              const isSelected = driverStatuses.includes(option.value);
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    isSelected
+                      ? 'border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-200'
+                      : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                  }`}
+                  aria-pressed={isSelected}
+                  onClick={() => toggleDriverStatus(option.value)}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <span>
+              {driverLocationsQuery.data?.drivers.length ?? 0} visible
+              {driverLocationsQuery.data?.truncated ? ` of ${driverLocationsQuery.data.total}` : ''}
+            </span>
+            <span>As of {formatDate(driverLocationsQuery.data?.generatedAtUtc, { emptyText: 'not loaded' })}</span>
+            <button
+              type="button"
+              className="btn-secondary text-xs"
+              disabled={!showDrivers || driverStatuses.length === 0 || driverLocationsQuery.isFetching}
+              onClick={() => void driverLocationsQuery.refetch()}
+            >
+              {driverLocationsQuery.isFetching ? 'Refreshing drivers…' : 'Refresh drivers'}
+            </button>
+          </div>
+        </div>
+        {showDrivers && driverStatuses.length === 0 && (
+          <p className="mt-2 text-xs text-muted-foreground" role="status">
+            Select at least one driver status to display the live fleet layer.
+          </p>
+        )}
+        {driverLocationsQuery.data?.truncated && (
+          <p className="mt-2 text-xs text-muted-foreground" role="status">
+            The API safety limit is active. Narrow the status filters to inspect all matching drivers.
+          </p>
+        )}
+      </div>
+
+      {buildError && (
+        <div
+          className="-mx-5 border-b border-destructive/20 bg-destructive/10 px-5 py-2 text-xs text-destructive"
+          role="alert"
+        >
+          Hotspot build failed: {buildError}
+        </div>
+      )}
 
       {/* Debug strip */}
       {data?.debug && (
@@ -329,7 +443,7 @@ export default function HotspotHeatmap({
             </span>
           )}
           {data.debug.boundaryFailures > 0 && (
-            <span className="text-amber-600 font-semibold">
+            <span className="font-semibold text-foreground">
               ⚠ <span className="font-semibold">{data.debug.boundaryFailures}</span> missing boundaries
             </span>
           )}
@@ -339,8 +453,8 @@ export default function HotspotHeatmap({
       {/* Map Container */}
       <div className="relative h-[540px]">
         {/* Loading overlay */}
-        {isLoading && (
-          <div className="absolute inset-0 bg-white/70 z-[1000] flex items-center justify-center">
+        {isLoading && !data && (
+          <div className="absolute inset-0 z-[1000] flex items-center justify-center bg-card/70">
             <div className="flex items-center gap-3">
               <svg className="animate-spin h-6 w-6 text-primary-600" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
@@ -350,21 +464,35 @@ export default function HotspotHeatmap({
                   d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                 ></path>
               </svg>
-              <span className="text-gray-600">Loading hotspot data...</span>
+              <span className="text-muted-foreground">Loading hotspot data...</span>
             </div>
           </div>
         )}
 
         {/* Error message */}
-        {error && (
-          <div className="absolute inset-0 bg-red-50 z-[1000] flex items-center justify-center">
-            <div className="text-center">
-              <p className="text-red-600 font-medium">Failed to load hotspot data</p>
-              <p className="text-xs text-red-500 mt-1">{(error as Error).message}</p>
-              <button onClick={handleRefresh} className="btn-primary mt-4">
+        {error instanceof Error && (
+          <div className="absolute left-3 top-3 z-[1000] max-w-sm rounded-lg border border-destructive/20 bg-card p-3 shadow-lg">
+            <div>
+              <p className="text-sm font-medium text-foreground">Hotspot layer unavailable</p>
+              <p className="mt-1 text-xs text-muted-foreground">{error.message}</p>
+              <button onClick={handleRefresh} className="btn-primary mt-3 text-xs">
                 Retry
               </button>
             </div>
+          </div>
+        )}
+
+        {driverLocationsQuery.error instanceof Error && showDrivers && (
+          <div className="absolute right-3 top-3 z-[1000] max-w-sm rounded-lg border border-border bg-card p-3 shadow-lg">
+            <p className="text-sm font-medium text-foreground">Driver layer unavailable</p>
+            <p className="mt-1 text-xs text-muted-foreground">{driverLocationsQuery.error.message}</p>
+            <button
+              type="button"
+              className="btn-secondary mt-3 text-xs"
+              onClick={() => void driverLocationsQuery.refetch()}
+            >
+              Retry driver layer
+            </button>
           </div>
         )}
 
@@ -372,12 +500,9 @@ export default function HotspotHeatmap({
           center={defaultCenter}
           zoom={defaultZoom}
           className="h-full w-[calc(100%+2.5rem)] -ml-5"
-          style={{ background: '#f3f4f6' }}
+          style={{ background: tileConfig.background }}
         >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
+          <TileLayer attribution={tileConfig.attribution} url={tileConfig.url} />
           {/* Fly to city whenever selectedCity changes */}
           <FlyToCity city={cityConfigs.find((c) => c.key === selectedCity)!} />
 
@@ -406,31 +531,31 @@ export default function HotspotHeatmap({
               >
                 <Popup>
                   <div className="p-2 min-w-[160px]">
-                    <p className="font-semibold text-gray-900 mb-2">
+                    <p className="font-semibold text-foreground mb-2">
                       {getMetricLabel(metricType ?? 'weighted_demand')}
                     </p>
                     <div className="space-y-1 text-xs">
                       <p>
-                        <span className="text-gray-500">Value:</span>{' '}
+                        <span className="text-muted-foreground">Value:</span>{' '}
                         <span className="font-medium">
                           {formatMetricValue(hex.rawValue, metricType ?? 'weighted_demand')}
                         </span>
                       </p>
                       <p>
-                        <span className="text-gray-500">Intensity:</span>{' '}
+                        <span className="text-muted-foreground">Intensity:</span>{' '}
                         <span className="font-medium">{(hex.normalizedValue * 100).toFixed(0)}%</span>
                       </p>
                       {hex.completedRideCount > 0 && (
                         <p>
-                          <span className="text-gray-500">Rides:</span> {hex.completedRideCount}
+                          <span className="text-muted-foreground">Rides:</span> {hex.completedRideCount}
                         </p>
                       )}
                       {hex.estimateIntentCount > 0 && (
                         <p>
-                          <span className="text-gray-500">Intents:</span> {hex.estimateIntentCount}
+                          <span className="text-muted-foreground">Intents:</span> {hex.estimateIntentCount}
                         </p>
                       )}
-                      <p className="text-xs text-gray-400 pt-1 border-t border-gray-100">
+                      <p className="border-t border-border pt-1 text-xs text-muted-foreground">
                         H3: {hex.h3Index.substring(0, 12)}...
                       </p>
                     </div>
@@ -439,22 +564,29 @@ export default function HotspotHeatmap({
               </Polygon>
             );
           })}
+
+          {showDrivers && (
+            <AdminDriverMarkerLayer
+              drivers={driverLocationsQuery.data?.drivers ?? []}
+              onSelectDriver={handleSelectDriver}
+            />
+          )}
         </MapContainer>
       </div>
 
       {/* Legend */}
-      <div className="pt-3 -mx-5 px-5 pb-4 bg-gray-50 rounded-b-[8px] lg:rounded-b-[8px]">
+      <div className="-mx-5 rounded-b-[8px] bg-muted/40 px-5 pb-4 pt-3 lg:rounded-b-[8px]">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           {/* Color scale with real 0→max labels */}
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-500">Intensity:</span>
+            <span className="text-xs text-muted-foreground">Intensity:</span>
             <div className="flex items-center gap-1">
-              <span className="text-xs text-gray-400">0</span>
+              <span className="text-xs text-muted-foreground">0</span>
               <div className="w-6 h-4 rounded" style={{ background: 'rgba(34, 197, 94, 0.6)' }}></div>
               <div className="w-6 h-4 rounded" style={{ background: 'rgba(234, 179, 8, 0.7)' }}></div>
               <div className="w-6 h-4 rounded" style={{ background: 'rgba(249, 115, 22, 0.8)' }}></div>
               <div className="w-6 h-4 rounded" style={{ background: 'rgba(239, 68, 68, 0.9)' }}></div>
-              <span className="text-xs text-gray-600 font-medium">
+              <span className="text-xs font-medium text-foreground">
                 {data?.cityMaxRawValue != null
                   ? formatMetricValue(data.cityMaxRawValue, metricType ?? 'weighted_demand')
                   : data?.maxValue != null
@@ -466,7 +598,7 @@ export default function HotspotHeatmap({
 
           {/* Stats */}
           {data && (
-            <div className="flex items-center gap-4 text-xs text-gray-500">
+            <div className="flex items-center gap-4 text-xs text-muted-foreground">
               <span>{data.hexagons?.length || 0} zones</span>
               <span>•</span>
               <span>
@@ -476,6 +608,16 @@ export default function HotspotHeatmap({
                   metricType ?? 'weighted_demand',
                 )}
               </span>
+            </div>
+          )}
+          {showDrivers && driverLocationsQuery.data && (
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              {driverStatusOptions
+                .filter((option) => driverStatuses.includes(option.value))
+                .map((option) => (
+                  <span key={option.value}>{formatStatus(option.value)}</span>
+                ))}
+              <span>· Select a driver marker to audit live movement</span>
             </div>
           )}
         </div>

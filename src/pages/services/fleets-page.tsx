@@ -209,9 +209,9 @@ export default function FleetsPage() {
       {/* Empty state */}
       {!isLoading && fleets?.length === 0 && (
         <div className="admin-panel text-center py-12">
-          <EcorideFleetsIcon sx={{ fontSize: 60 }} className="mx-auto text-gray-400" />
-          <h3 className="mt-2 text-xs font-medium text-gray-900">No fleets yet</h3>
-          <p className="mt-1 text-xs text-gray-500">Get started by creating a new fleet.</p>
+          <EcorideFleetsIcon sx={{ fontSize: 60 }} className="mx-auto text-muted-foreground" />
+          <h3 className="mt-2 text-xs font-medium text-foreground">No fleets yet</h3>
+          <p className="mt-1 text-xs text-muted-foreground">Get started by creating a new fleet.</p>
           <button onClick={openCreateModal} className="btn-blue inline-flex items-center gap-2 mt-4">
             <EcorideAddIcon sx={{ fontSize: 20 }} />
             Create Fleet
@@ -247,7 +247,7 @@ export default function FleetsPage() {
               />
               <EcorideSearchIcon
                 sx={{ fontSize: 16 }}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
             </div>
 
@@ -285,9 +285,9 @@ export default function FleetsPage() {
               <div key={fleet.id} className="admin-mobile-data-card">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="truncate text-xs font-semibold text-gray-900">{fleet.fleetName}</h3>
-                    <p className="text-xs text-gray-500">Code: {fleet.fleetCode}</p>
-                    {fleet.ownerName ? <p className="mt-1 text-xs text-gray-500">Owner: {fleet.ownerName}</p> : null}
+                    <h3 className="truncate text-xs font-semibold text-foreground">{fleet.fleetName}</h3>
+                    <p className="text-xs text-muted-foreground">Code: {fleet.fleetCode}</p>
+                    {fleet.ownerName ? <p className="mt-1 text-xs text-muted-foreground">Owner: {fleet.ownerName}</p> : null}
                   </div>
                   <span className={`badge ${fleet.isActive ? 'badge-green' : 'badge-red'}`}>
                     {fleet.isActive ? 'Active' : 'Inactive'}
@@ -299,14 +299,14 @@ export default function FleetsPage() {
                     <p className="admin-mobile-stat-label">Vehicles</p>
                     <p className="admin-mobile-stat-value font-medium">
                       {fleet.totalVehicles}{' '}
-                      <span className="text-xs text-gray-500">({fleet.activeVehicles ?? 0} active)</span>
+                      <span className="text-xs text-muted-foreground">({fleet.activeVehicles ?? 0} active)</span>
                     </p>
                   </div>
                   <div>
                     <p className="admin-mobile-stat-label">Drivers</p>
                     <p className="admin-mobile-stat-value font-medium">
                       {fleet.totalDrivers}{' '}
-                      <span className="text-xs text-gray-500">({fleet.activeDrivers ?? 0} active)</span>
+                      <span className="text-xs text-muted-foreground">({fleet.activeDrivers ?? 0} active)</span>
                     </p>
                   </div>
                   <div>
@@ -366,23 +366,23 @@ export default function FleetsPage() {
                     {filteredFleets.map((fleet) => (
                       <tr key={fleet.id} className="hover:bg-gray-50">
                         <td className="px-4 py-2">
-                          <p className="font-medium text-gray-900">{fleet.fleetName}</p>
-                          <p className="text-xs text-gray-500">Code: {fleet.fleetCode}</p>
+                          <p className="font-medium text-foreground">{fleet.fleetName}</p>
+                          <p className="text-xs text-muted-foreground">Code: {fleet.fleetCode}</p>
                         </td>
                         <td className="px-4 py-2 text-xs text-gray-700">{fleet.ownerName || '—'}</td>
-                        <td className="px-4 py-2 text-xs text-gray-900">
+                        <td className="px-4 py-2 text-xs text-foreground">
                           {fleet.totalVehicles}{' '}
-                          <span className="text-gray-500">({fleet.activeVehicles ?? 0} active)</span>
+                          <span className="text-muted-foreground">({fleet.activeVehicles ?? 0} active)</span>
                         </td>
-                        <td className="px-4 py-2 text-xs text-gray-900">
+                        <td className="px-4 py-2 text-xs text-foreground">
                           {fleet.totalDrivers}{' '}
-                          <span className="text-gray-500">({fleet.activeDrivers ?? 0} active)</span>
+                          <span className="text-muted-foreground">({fleet.activeDrivers ?? 0} active)</span>
                         </td>
-                        <td className="px-4 py-2 text-xs text-gray-900">{formatCurrency(fleet.totalEarnings ?? 0)}</td>
-                        <td className="px-4 py-2 text-xs text-gray-900">
+                        <td className="px-4 py-2 text-xs text-foreground">{formatCurrency(fleet.totalEarnings ?? 0)}</td>
+                        <td className="px-4 py-2 text-xs text-foreground">
                           {formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}
                         </td>
-                        <td className="px-4 py-2 text-xs text-gray-900">
+                        <td className="px-4 py-2 text-xs text-foreground">
                           {formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}
                         </td>
                         <td className="px-4 py-2">
@@ -569,13 +569,13 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
         <div className="p-4">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-xl font-semibold text-gray-900">{fleet.fleetName}</h3>
-              <p className="text-xs text-gray-500">
+              <h3 className="text-xl font-semibold text-foreground">{fleet.fleetName}</h3>
+              <p className="text-xs text-muted-foreground">
                 Fleet Code: <strong>{fleet.fleetCode}</strong>
               </p>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
-              <EcorideCloseIcon sx={{ fontSize: 18 }} className="text-gray-500" />
+              <EcorideCloseIcon sx={{ fontSize: 18 }} className="text-muted-foreground" />
             </button>
           </div>
 
@@ -583,19 +583,19 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-2">
             <div>
               <p className="text-2xl font-semibold text-accent-600">{fleet.totalVehicles}</p>
-              <p className="text-xs text-gray-500">Total Vehicles</p>
+              <p className="text-xs text-muted-foreground">Total Vehicles</p>
             </div>
             <div>
               <p className="text-2xl font-semibold text-green-600">{fleet.activeVehicles ?? 0}</p>
-              <p className="text-xs text-gray-500">Active Vehicles</p>
+              <p className="text-xs text-muted-foreground">Active Vehicles</p>
             </div>
             <div>
               <p className="text-2xl font-semibold text-accent-600">{fleet.totalDrivers}</p>
-              <p className="text-xs text-gray-500">Total Drivers</p>
+              <p className="text-xs text-muted-foreground">Total Drivers</p>
             </div>
             <div>
               <p className="text-2xl font-semibold text-green-600">{fleet.activeDrivers ?? 0}</p>
-              <p className="text-xs text-gray-500">Active Drivers</p>
+              <p className="text-xs text-muted-foreground">Active Drivers</p>
             </div>
           </div>
         </div>
@@ -617,7 +617,7 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
               )}
 
               {!vehiclesLoading && vehicles?.length === 0 && (
-                <p className="text-center font-semibold text-gray-500 py-8">No vehicles in this fleet</p>
+                <p className="text-center font-semibold text-muted-foreground py-8">No vehicles in this fleet</p>
               )}
 
               {vehicles && vehicles.length > 0 && (
@@ -625,13 +625,13 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
                   {vehicles.map((vehicle) => (
                     <div key={vehicle.id} className="bg-gray-50 rounded-lg p-4 flex items-center justify-between">
                       <div>
-                        <p className="font-medium text-gray-900">
+                        <p className="font-medium text-foreground">
                           {vehicle.year} {vehicle.make} {vehicle.model}
                         </p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-muted-foreground">
                           {vehicle.licensePlate} • {vehicle.color} • {vehicle.vehicleType}
                         </p>
-                        <p className="text-xs text-gray-400">Code: {vehicle.vehicleCode}</p>
+                        <p className="text-xs text-muted-foreground">Code: {vehicle.vehicleCode}</p>
                       </div>
                       <div className="text-right">
                         <span className={`badge ${vehicle.isActive ? 'badge-green' : 'badge-gray'}`}>
@@ -656,7 +656,7 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
               )}
 
               {!driversLoading && drivers?.length === 0 && (
-                <p className="text-center font-semibold text-gray-500 py-8">No drivers in this fleet</p>
+                <p className="text-center font-semibold text-muted-foreground py-8">No drivers in this fleet</p>
               )}
 
               {drivers && drivers.length > 0 && (
@@ -673,10 +673,10 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
                           </div>
                         )}
                         <div>
-                          <p className="font-medium text-gray-900">
+                          <p className="font-medium text-foreground">
                             {driver.firstName} {driver.lastName}
                           </p>
-                          <p className="text-xs text-gray-500">{driver.phone || driver.email}</p>
+                          <p className="text-xs text-muted-foreground">{driver.phone || driver.email}</p>
                         </div>
                       </div>
                       <div className="text-right">
