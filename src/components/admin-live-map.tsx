@@ -238,7 +238,7 @@ export default function AdminLiveMap({
       </MapContainer>
 
       <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-3 py-2 border border-border">
-        <div className="text-xs font-semibold text-gray-900 uppercase">Live Map</div>
+        <div className="text-xs font-semibold text-foreground uppercase">Live Map</div>
         <div className="mt-1 space-y-1 text-xs text-gray-700">
           <div className="flex items-center gap-2">
             <span className="inline-block w-2.5 h-2.5 bg-green-500" />

@@ -665,9 +665,9 @@ export default function CorporatePage() {
       {/* Empty state */}
       {!isLoading && companies?.length === 0 && (
         <div className="text-center py-12 admin-panel">
-          <EcorideInfoIcon sx={{ fontSize: 48 }} className="mx-auto text-gray-400" />
-          <h3 className="mt-2 text-xs font-medium text-gray-900">No companies yet</h3>
-          <p className="mt-1 text-xs text-gray-500">Get started by adding a corporate client.</p>
+          <EcorideInfoIcon sx={{ fontSize: 48 }} className="mx-auto text-muted-foreground" />
+          <h3 className="mt-2 text-xs font-medium text-foreground">No companies yet</h3>
+          <p className="mt-1 text-xs text-muted-foreground">Get started by adding a corporate client.</p>
           <button onClick={openCreateModal} className="mt-4 inline-flex items-center gap-2 btn-blue">
             <EcorideAddIcon sx={{ fontSize: 20 }} />
             Add Company
@@ -734,10 +734,10 @@ export default function CorporatePage() {
               <div key={company.id} className="admin-mobile-data-card">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-gray-900">{company.companyName}</p>
-                    <p className="truncate font-mono text-xs text-gray-500">{company.companyCode}</p>
+                    <p className="truncate text-sm font-medium text-foreground">{company.companyName}</p>
+                    <p className="truncate font-mono text-xs text-muted-foreground">{company.companyCode}</p>
                     {company.contactEmail ? (
-                      <p className="truncate text-xs text-gray-500">
+                      <p className="truncate text-xs text-muted-foreground">
                         {company.contactEmail}
                         {company.contactEmails.length > 1 ? ` +${company.contactEmails.length - 1}` : ''}
                       </p>
@@ -751,7 +751,7 @@ export default function CorporatePage() {
                     <p className="admin-mobile-stat-label">Employees</p>
                     <p className="admin-mobile-stat-value font-medium">
                       {company.totalEmployees}{' '}
-                      <span className="text-xs text-gray-500">({company.activeEmployees} active)</span>
+                      <span className="text-xs text-muted-foreground">({company.activeEmployees} active)</span>
                     </p>
                   </div>
                   <div>
@@ -811,9 +811,9 @@ export default function CorporatePage() {
                       <tr key={company.id} className="hover:bg-gray-50">
                         <td className="px-4 py-2 whitespace-nowrap">
                           <div>
-                            <p className="font-medium text-gray-900">{company.companyName}</p>
+                            <p className="font-medium text-foreground">{company.companyName}</p>
                             {company.contactEmail && (
-                              <p className="text-xs text-gray-500">
+                              <p className="text-xs text-muted-foreground">
                                 {company.contactEmail}
                                 {company.contactEmails.length > 1 ? ` +${company.contactEmails.length - 1}` : ''}
                               </p>
@@ -824,17 +824,17 @@ export default function CorporatePage() {
                           <span className="font-mono text-xs text-foreground">{company.companyCode}</span>
                         </td>
                         <td className="px-4 py-2 whitespace-nowrap">
-                          <span className="text-gray-900">{company.totalEmployees}</span>
-                          <span className="text-gray-500 text-xs"> ({company.activeEmployees} active)</span>
+                          <span className="text-foreground">{company.totalEmployees}</span>
+                          <span className="text-muted-foreground text-xs"> ({company.activeEmployees} active)</span>
                         </td>
-                        <td className="px-4 py-2 whitespace-nowrap text-gray-900">{company.totalRides}</td>
-                        <td className="px-4 py-2 whitespace-nowrap text-gray-900">
+                        <td className="px-4 py-2 whitespace-nowrap text-foreground">{company.totalRides}</td>
+                        <td className="px-4 py-2 whitespace-nowrap text-foreground">
                           {formatCurrency(company.totalSpend)}
                         </td>
-                        <td className="px-4 py-2 whitespace-nowrap text-gray-900">
+                        <td className="px-4 py-2 whitespace-nowrap text-foreground">
                           {formatCurrency(company.totalSpend * corporateCommissionRate)}
                         </td>
-                        <td className="px-4 py-2 whitespace-nowrap text-gray-900">
+                        <td className="px-4 py-2 whitespace-nowrap text-foreground">
                           {formatCurrency(company.totalSpend * (1 - corporateCommissionRate))}
                         </td>
                         {/* Status pill */}
@@ -877,7 +877,7 @@ export default function CorporatePage() {
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-semibold text-gray-900">
+                  <h3 className="text-base font-semibold text-foreground">
                     {modalMode === 'create' ? 'Add New Company' : 'Edit Company'}
                   </h3>
                   {modalMode === 'create' && draftStatus && (
@@ -1297,8 +1297,8 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
         <div className="p-4 border-b border-border">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-xl font-semibold text-gray-900">{company.companyName}</h3>
-              <p className="text-xs text-gray-500">Company Code: {company.companyCode}</p>
+              <h3 className="text-xl font-semibold text-foreground">{company.companyName}</h3>
+              <p className="text-xs text-muted-foreground">Company Code: {company.companyCode}</p>
               {company.contactEmails.length > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Company contact emails">
                   {company.contactEmails.map((email) => (
@@ -1313,7 +1313,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
               ) : null}
             </div>
             <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
-              <EcorideCloseIcon sx={{ fontSize: 18 }} className="text-gray-500" />
+              <EcorideCloseIcon sx={{ fontSize: 18 }} className="text-muted-foreground" />
             </button>
           </div>
 
@@ -1321,26 +1321,26 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
             <div>
               <p className="text-base font-semibold text-accent-600">{company.totalEmployees}</p>
-              <p className="text-xs text-gray-500">Total Employees</p>
+              <p className="text-xs text-muted-foreground">Total Employees</p>
             </div>
             <div>
               <p className="text-base font-semibold text-green-600">{company.activeEmployees}</p>
-              <p className="text-xs text-gray-500">Active Employees</p>
+              <p className="text-xs text-muted-foreground">Active Employees</p>
             </div>
             <div>
               <p className="text-base font-semibold text-accent-600">{company.totalRides}</p>
-              <p className="text-xs text-gray-500">Total Rides</p>
+              <p className="text-xs text-muted-foreground">Total Rides</p>
             </div>
             <div>
               <p className="text-base font-semibold text-accent-600">{formatCurrency(company.totalSpend)}</p>
-              <p className="text-xs text-gray-500">Total Spend</p>
+              <p className="text-xs text-muted-foreground">Total Spend</p>
             </div>
           </div>
         </div>
 
         {/* Users list */}
         <div className="flex-1 overflow-y-auto p-4">
-          <h4 className="font-medium text-gray-900 mb-4">Corporate Users</h4>
+          <h4 className="font-medium text-foreground mb-4">Corporate Users</h4>
 
           {isLoading && (
             <div className="flex justify-center py-8">
@@ -1349,7 +1349,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
           )}
 
           {!isLoading && users?.length === 0 && (
-            <p className="text-center text-gray-500 py-8">No users yet. Upload a CSV to add employees.</p>
+            <p className="text-center text-muted-foreground py-8">No users yet. Upload a CSV to add employees.</p>
           )}
 
           {users && users.length > 0 && (
@@ -1359,17 +1359,17 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                 <div key={user.id} className="admin-mobile-data-card">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-gray-900">
+                      <p className="text-sm font-medium text-foreground">
                         {user.firstName} {user.lastName}
                       </p>
                       <ContactCell
                         email={user.email}
                         phone={user.phone}
-                        primaryClassName="text-xs text-gray-500"
-                        secondaryClassName="text-xs text-gray-500"
+                        primaryClassName="text-xs text-muted-foreground"
+                        secondaryClassName="text-xs text-muted-foreground"
                         fallbackText="-"
                       />
-                      {user.employeeId ? <p className="text-xs text-gray-400">ID: {user.employeeId}</p> : null}
+                      {user.employeeId ? <p className="text-xs text-muted-foreground">ID: {user.employeeId}</p> : null}
                     </div>
                     <StatusPill status={user.isLinked ? 'linked' : 'unlinked'}>
                       {user.isLinked ? 'Linked' : 'Not Linked'}
@@ -1410,10 +1410,10 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                         <tr key={user.id}>
                           <td className="px-4 py-2">
                             <div>
-                              <p className="font-medium text-gray-900">
+                              <p className="font-medium text-foreground">
                                 {user.firstName} {user.lastName}
                               </p>
-                              {user.employeeId && <p className="text-xs text-gray-500">ID: {user.employeeId}</p>}
+                              {user.employeeId && <p className="text-xs text-muted-foreground">ID: {user.employeeId}</p>}
                             </div>
                           </td>
                           <td className="px-4 py-2">
@@ -1421,7 +1421,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                               email={user.email}
                               phone={user.phone}
                               primaryClassName="text-xs text-foreground"
-                              secondaryClassName="text-xs text-gray-500"
+                              secondaryClassName="text-xs text-muted-foreground"
                               fallbackText="-"
                             />
                           </td>
@@ -1431,8 +1431,8 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                               {user.isLinked ? 'Yes' : 'No'}
                             </StatusPill>
                           </td>
-                          <td className="px-4 py-2 text-xs text-gray-900">{user.totalRides}</td>
-                          <td className="px-4 py-2 text-xs text-gray-900">{formatCurrency(user.totalSpend)}</td>
+                          <td className="px-4 py-2 text-xs text-foreground">{user.totalRides}</td>
+                          <td className="px-4 py-2 text-xs text-foreground">{formatCurrency(user.totalSpend)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1523,11 +1523,11 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
         <div className="p-4 border-b border-border">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-xl font-semibold text-gray-900">Upload Employee XLSX</h3>
-              <p className="text-xs text-gray-500">{company.companyName}</p>
+              <h3 className="text-xl font-semibold text-foreground">Upload Employee XLSX</h3>
+              <p className="text-xs text-muted-foreground">{company.companyName}</p>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
-              <EcorideCloseIcon sx={{ fontSize: 18 }} className="text-gray-500" />
+              <EcorideCloseIcon sx={{ fontSize: 18 }} className="text-muted-foreground" />
             </button>
           </div>
         </div>
@@ -1572,7 +1572,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
               allowSameFile={false}
               onFile={(file) => setSelectedFile(file)}
             />
-            <EcorideArrowUpIcon sx={{ fontSize: 48 }} className="mx-auto text-gray-400" />
+            <EcorideArrowUpIcon sx={{ fontSize: 48 }} className="mx-auto text-muted-foreground" />
             <p className="mt-2 text-xs text-foreground">
               {selectedFile ? selectedFile.name : 'Click to select or drag and drop an XLSX file'}
             </p>
@@ -1584,8 +1584,8 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
               <div className="flex items-center gap-3">
                 <EcorideInfoIcon sx={{ fontSize: 28 }} className="text-accent-600" />
                 <div>
-                  <p className="font-medium text-gray-900">{selectedFile.name}</p>
-                  <p className="text-xs text-gray-500">{(selectedFile.size / 1024).toFixed(1)} KB</p>
+                  <p className="font-medium text-foreground">{selectedFile.name}</p>
+                  <p className="text-xs text-muted-foreground">{(selectedFile.size / 1024).toFixed(1)} KB</p>
                 </div>
               </div>
               <button
@@ -1617,17 +1617,17 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
           {/* Import history */}
           {imports && imports.length > 0 && (
             <div>
-              <h4 className="font-medium text-gray-900 mb-3">Import History</h4>
+              <h4 className="font-medium text-foreground mb-3">Import History</h4>
               <div className="space-y-2">
                 {imports.slice(0, 5).map((imp) => (
                   <div key={imp.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-3 text-xs">
                     <div>
-                      <p className="font-medium text-gray-900">{imp.filename}</p>
+                      <p className="font-medium text-foreground">{imp.filename}</p>
                       <p className="text-xs font-mono text-muted-foreground">{formatDate(imp.createdAt)}</p>
                     </div>
                     <div className="text-right">
                       <StatusPill status={imp.status} />
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-xs text-muted-foreground mt-1">
                         {imp.successfulRows}/{imp.totalRows} rows
                       </p>
                     </div>

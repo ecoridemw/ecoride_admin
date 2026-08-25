@@ -870,7 +870,7 @@ export default function RegisterDriverPage() {
         <div className={`space-y-4 ${CARD_CLASS}`}>
           <div>
             <h2 className="text-base font-semibold text-foreground">Personal Information</h2>
-            <p className="text-xs text-gray-500">Provide personal details and optional profile photo for the driver.</p>
+            <p className="text-xs text-muted-foreground">Provide personal details and optional profile photo for the driver.</p>
           </div>
 
           {/* Profile Picture Upload & Crop */}
@@ -923,7 +923,7 @@ export default function RegisterDriverPage() {
                     className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
                     title="Adjust crop and zoom"
                   >
-                    <svg className="w-3.5 h-3.5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg className="w-3.5 h-3.5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -939,7 +939,7 @@ export default function RegisterDriverPage() {
                     className="btn-secondary text-xs flex items-center gap-3 py-1 px-2.5"
                     title="Replace image"
                   >
-                    <svg className="w-3.5 h-3.5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg className="w-3.5 h-3.5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -969,7 +969,7 @@ export default function RegisterDriverPage() {
               </div>
             ) : (
               <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-full border border-dashed border-gray-300 flex items-center justify-center text-gray-400 bg-white shrink-0">
+                <div className="w-14 h-14 rounded-full border border-dashed border-gray-300 flex items-center justify-center text-muted-foreground bg-white shrink-0">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
@@ -985,7 +985,7 @@ export default function RegisterDriverPage() {
                     onClick={() => profilePictureInputRef.current?.click()}
                     className="btn-secondary inline-flex items-center gap-2 text-xs py-1.5 px-3"
                   >
-                    <svg className="w-3.5 h-3.5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-3.5 h-3.5 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -1084,7 +1084,7 @@ export default function RegisterDriverPage() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
                 >
                   {showPassword ? (
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1142,7 +1142,7 @@ export default function RegisterDriverPage() {
                             ? 'text-amber-600'
                             : passwordStrength.score === 1
                               ? 'text-red-600'
-                              : 'text-gray-400'
+                              : 'text-muted-foreground'
                       }`}
                     >
                       {passwordStrength.label}
@@ -1165,7 +1165,7 @@ export default function RegisterDriverPage() {
                 />
                 <div>
                   <div className="text-xs font-medium text-foreground">Corporate driver</div>
-                  <div className="text-xs text-gray-500">Receives corporate ride requests</div>
+                  <div className="text-xs text-muted-foreground">Receives corporate ride requests</div>
                 </div>
               </label>
             </div>
@@ -1235,7 +1235,7 @@ export default function RegisterDriverPage() {
                             {licensePreviewUrl ? 'Cropped (16:10)' : 'PDF Attached'}
                           </span>
                         </div>
-                        <p className="text-[11px] text-gray-500 mt-0.5">{formatDocumentBytes(licenseFile.size)}</p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">{formatDocumentBytes(licenseFile.size)}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 self-end sm:self-center">
@@ -1247,7 +1247,7 @@ export default function RegisterDriverPage() {
                           title="Adjust crop and rotation"
                         >
                           <svg
-                            className="w-3.5 h-3.5 text-gray-600"
+                            className="w-3.5 h-3.5 text-muted-foreground"
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"
@@ -1269,7 +1269,7 @@ export default function RegisterDriverPage() {
                         title="Replace file"
                       >
                         <svg
-                          className="w-3.5 h-3.5 text-gray-600"
+                          className="w-3.5 h-3.5 text-muted-foreground"
                           fill="none"
                           viewBox="0 0 24 24"
                           stroke="currentColor"
@@ -1307,7 +1307,7 @@ export default function RegisterDriverPage() {
                       htmlFor="licenseFileInput"
                       className="btn-secondary cursor-pointer inline-flex items-center gap-2"
                     >
-                      <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-4 h-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -1345,7 +1345,7 @@ export default function RegisterDriverPage() {
                   }}
                   className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
                 />
-                <span className="text-xs text-gray-600">Fee captured (MWK)</span>
+                <span className="text-xs text-muted-foreground">Fee captured (MWK)</span>
               </label>
             </div>
 
@@ -1382,7 +1382,7 @@ export default function RegisterDriverPage() {
                         }}
                         className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
                       />
-                      <span className="text-xs text-gray-600">Fee captured (MWK)</span>
+                      <span className="text-xs text-muted-foreground">Fee captured (MWK)</span>
                     </label>
                   </div> */}
                 </div>
@@ -1413,7 +1413,7 @@ export default function RegisterDriverPage() {
                 onChange={(e) => setIncludeVehicle(e.target.checked)}
                 className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
               />
-              <span className="text-xs text-gray-600">Add vehicle now</span>
+              <span className="text-xs text-muted-foreground">Add vehicle now</span>
             </label>
           </div>
 
@@ -1575,7 +1575,7 @@ export default function RegisterDriverPage() {
           )}
 
           {!includeVehicle && (
-            <p className="text-xs text-gray-500">You can add vehicles later from the driver&apos;s detail page.</p>
+            <p className="text-xs text-muted-foreground">You can add vehicles later from the driver&apos;s detail page.</p>
           )}
         </div>
 
@@ -1585,7 +1585,7 @@ export default function RegisterDriverPage() {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-base font-semibold text-foreground">Compliance Documents</h2>
-                <p className="text-xs text-gray-500">Certificate of Fitness & Insurance Badge</p>
+                <p className="text-xs text-muted-foreground">Certificate of Fitness & Insurance Badge</p>
               </div>
               <label className="flex items-center gap-2 cursor-pointer">
                 <InputControl
@@ -1594,7 +1594,7 @@ export default function RegisterDriverPage() {
                   onChange={(e) => setIncludeComplianceDocs(e.target.checked)}
                   className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
                 />
-                <span className="text-xs text-gray-600">Add documents now</span>
+                <span className="text-xs text-muted-foreground">Add documents now</span>
               </label>
             </div>
 
@@ -1672,7 +1672,7 @@ export default function RegisterDriverPage() {
                                   {cofPreviewUrl ? 'Cropped Badge (1:1)' : 'PDF Attached'}
                                 </span>
                               </div>
-                              <p className="text-[11px] text-gray-500 mt-0.5">{formatDocumentBytes(cofFile.size)}</p>
+                              <p className="text-[11px] text-muted-foreground mt-0.5">{formatDocumentBytes(cofFile.size)}</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2 self-end sm:self-center">
@@ -1684,7 +1684,7 @@ export default function RegisterDriverPage() {
                                 title="Adjust crop and rotation"
                               >
                                 <svg
-                                  className="w-3.5 h-3.5 text-gray-600"
+                                  className="w-3.5 h-3.5 text-muted-foreground"
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -1706,7 +1706,7 @@ export default function RegisterDriverPage() {
                               title="Replace file"
                             >
                               <svg
-                                className="w-3.5 h-3.5 text-gray-600"
+                                className="w-3.5 h-3.5 text-muted-foreground"
                                 fill="none"
                                 viewBox="0 0 24 24"
                                 stroke="currentColor"
@@ -1746,7 +1746,7 @@ export default function RegisterDriverPage() {
                             className="btn-secondary inline-flex items-center gap-2"
                           >
                             <svg
-                              className="w-4 h-4 text-gray-600"
+                              className="w-4 h-4 text-muted-foreground"
                               fill="none"
                               viewBox="0 0 24 24"
                               stroke="currentColor"
@@ -1864,7 +1864,7 @@ export default function RegisterDriverPage() {
                                   {insurancePreviewUrl ? 'Cropped Badge (1:1)' : 'PDF Attached'}
                                 </span>
                               </div>
-                              <p className="text-[11px] text-gray-500 mt-0.5">
+                              <p className="text-[11px] text-muted-foreground mt-0.5">
                                 {formatDocumentBytes(insuranceFile.size)}
                               </p>
                             </div>
@@ -1878,7 +1878,7 @@ export default function RegisterDriverPage() {
                                 title="Adjust crop and rotation"
                               >
                                 <svg
-                                  className="w-3.5 h-3.5 text-gray-600"
+                                  className="w-3.5 h-3.5 text-muted-foreground"
                                   fill="none"
                                   viewBox="0 0 24 24"
                                   stroke="currentColor"
@@ -1900,7 +1900,7 @@ export default function RegisterDriverPage() {
                               title="Replace file"
                             >
                               <svg
-                                className="w-3.5 h-3.5 text-gray-600"
+                                className="w-3.5 h-3.5 text-muted-foreground"
                                 fill="none"
                                 viewBox="0 0 24 24"
                                 stroke="currentColor"
@@ -1940,7 +1940,7 @@ export default function RegisterDriverPage() {
                             className="btn-secondary inline-flex items-center gap-2"
                           >
                             <svg
-                              className="w-4 h-4 text-gray-600"
+                              className="w-4 h-4 text-muted-foreground"
                               fill="none"
                               stroke="currentColor"
                               viewBox="0 0 24 24"
@@ -1975,7 +1975,7 @@ export default function RegisterDriverPage() {
             )}
 
             {!includeComplianceDocs && (
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-muted-foreground">
                 *Compliance documents can be added later. Drivers cannot go online until documents are uploaded and
                 approved.
               </p>
@@ -1987,7 +1987,7 @@ export default function RegisterDriverPage() {
         <div className={`space-y-4 ${CARD_CLASS}`}>
           <div>
             <h2 className="text-base font-semibold text-foreground">Send Notification to Driver via</h2>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted-foreground">
               Notify the driver with registration confirmation and instructions to log into the Ecoride Driver app.
             </p>
           </div>
@@ -2002,7 +2002,7 @@ export default function RegisterDriverPage() {
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 h-4 w-4"
                 />
                 <div className="flex items-center gap-3">
-                  {/* <svg className="w-4 h-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  {/* <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                   </svg> */}
                   <span>Phone (SMS)</span>
@@ -2017,7 +2017,7 @@ export default function RegisterDriverPage() {
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 h-4 w-4"
                 />
                 <div className="flex items-center gap-3">
-                  {/* <svg className="w-4 h-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  {/* <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                   </svg> */}
                   <span>Email</span>

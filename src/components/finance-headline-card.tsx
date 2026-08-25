@@ -18,7 +18,7 @@ function getDeltaClasses(deltaPercent: number) {
     return 'border border-red-600/80 bg-red-600/80 text-white';
   }
 
-  return 'border border-border bg-transparent text-gray-600 dark:border-[var(--admin-dark-border)] dark:text-white/80';
+  return 'border border-border bg-transparent text-muted-foreground dark:border-[var(--admin-dark-border)] dark:text-white/80';
 }
 
 export function FinanceHeadlineCard({

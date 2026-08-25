@@ -543,7 +543,7 @@ export default function AccountSettingsPage() {
 
           {/* Profile Picture */}
           <div className="flex flex-col gap-4 bg-blue-50 p-2 rounded-lg sm:flex-row sm:items-center">
-            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gray-200 text-xl font-semibold text-gray-600">
+            <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gray-200 text-xl font-semibold text-muted-foreground">
               {effectiveUser?.profilePictureUrl ? (
                 <img src={effectiveUser.profilePictureUrl} alt="" className="h-full w-full object-cover" />
               ) : (
@@ -554,7 +554,7 @@ export default function AccountSettingsPage() {
             <div className="flex-1 space-y-2 p-4">
               <div>
                 <div className="text-xs text-foreground">Profile picture</div>
-                <div className="mt-1 text-xs text-gray-500">Upload one PNG or JPEG image for your admin profile.</div>
+                <div className="mt-1 text-xs text-muted-foreground">Upload one PNG or JPEG image for your admin profile.</div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -580,7 +580,7 @@ export default function AccountSettingsPage() {
                       ? 'Replace picture'
                       : 'Upload picture'}
                 </button>
-                <span className="text-xs text-gray-500">Single file only. Max {MAX_ADMIN_PROFILE_PICTURE_LABEL}.</span>
+                <span className="text-xs text-muted-foreground">Single file only. Max {MAX_ADMIN_PROFILE_PICTURE_LABEL}.</span>
               </div>
             </div>
           </div>
@@ -598,7 +598,7 @@ export default function AccountSettingsPage() {
                 onChange={(event) => setFirstName(event.target.value)}
                 placeholder={firstNameLocked ? '' : 'Fill once'}
               />
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {firstNameLocked
                   ? 'Locked after the first save.'
                   : 'You can set this once. After that it becomes read-only.'}
@@ -617,7 +617,7 @@ export default function AccountSettingsPage() {
                 onChange={(event) => setLastName(event.target.value)}
                 placeholder={lastNameLocked ? '' : 'Fill once'}
               />
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {lastNameLocked
                   ? 'Locked after the first save.'
                   : 'You can set this once. After that it becomes read-only.'}
@@ -639,7 +639,7 @@ export default function AccountSettingsPage() {
           </div>
 
           {/* {!canEditNames && (
-            <p className="mt-3 text-xs text-gray-500">
+            <p className="mt-3 text-xs text-muted-foreground">
               Your first and last names are already set, so this form is now locked.
             </p>
           )} */}
@@ -744,7 +744,7 @@ export default function AccountSettingsPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="text-sm font-semibold text-foreground">Forgot your password?</div>
-                  <p className="mt-1 text-xs text-gray-600">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Reset it here with a one-time code sent to your admin email, without leaving your current session.
                   </p>
                 </div>
@@ -790,7 +790,7 @@ export default function AccountSettingsPage() {
                       value={effectiveUser?.email ?? ''}
                       disabled
                     />
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       This reset flow always uses the email linked to your admin account.
                     </p>
                   </div>
@@ -814,7 +814,7 @@ export default function AccountSettingsPage() {
                         <span>Reset code expires in {formatOtpCountdown(resetChallengeExpiresInSeconds)}.</span>
                         <button
                           type="button"
-                          className="text-xs font-semibold text-primary-700 disabled:text-gray-400"
+                          className="text-xs font-semibold text-primary-700 disabled:text-muted-foreground"
                           disabled={isRequestingResetOtp || resetResendAvailableInSeconds > 0}
                           onClick={() => {
                             void handleRequestPasswordResetOtp();
@@ -850,7 +850,7 @@ export default function AccountSettingsPage() {
                           onChange={(event) => setResetPassword(event.target.value)}
                         />
                         {resetPassword ? (
-                          <p className="mt-1 text-xs text-gray-500">Strength: {resetPasswordStrength.label}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">Strength: {resetPasswordStrength.label}</p>
                         ) : null}
                       </div>
 
@@ -949,7 +949,7 @@ export default function AccountSettingsPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="text-sm font-semibold text-foreground">Verify your new {contactFieldLabel}</div>
-                    <p className="mt-1 text-xs text-gray-600">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       We only send this OTP to the new {contactFieldLabel}. Finish this change before starting another
                       one.
                     </p>
@@ -998,7 +998,7 @@ export default function AccountSettingsPage() {
                   </div>
                 ) : (
                   <>
-                    <p className="mt-4 text-xs text-gray-500">Code sent to {contactOtpSentTo}.</p>
+                    <p className="mt-4 text-xs text-muted-foreground">Code sent to {contactOtpSentTo}.</p>
 
                     <div className="mt-4 grid grid-cols-6 gap-2 sm:gap-3">
                       {contactOtpDigits.map((digit, index) => (
@@ -1056,7 +1056,7 @@ export default function AccountSettingsPage() {
           <div className="flex items-start justify-between gap-3 rounded-2xl bg-gray-50/70 py-2">
             <div>
               <div className="text-sm font-semibold text-foreground">Mask my details on this device</div>
-              <div className="mt-0 text-xs text-gray-500">Masks your email display in the admin portal UI.</div>
+              <div className="mt-0 text-xs text-muted-foreground">Masks your email display in the admin portal UI.</div>
             </div>
             <button
               type="button"
@@ -1070,7 +1070,7 @@ export default function AccountSettingsPage() {
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl bg-gray-50/70">
             <div>
               <div className="text-sm font-semibold text-foreground">Grant Admin Access</div>
-              <div className="text-xs text-gray-600">
+              <div className="text-xs text-muted-foreground">
                 {isSuperAdmin
                   ? 'Grant admin access to another user to access the portal'
                   : isCorporateAdmin

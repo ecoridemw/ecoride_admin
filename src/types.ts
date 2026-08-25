@@ -383,6 +383,98 @@ export interface Driver {
   corporatePreferences?: DriverCorporatePreference[];
 }
 
+export type AdminMapCity = 'blantyre' | 'lilongwe' | 'zomba' | 'mzuzu' | 'mangochi';
+export type AdminDriverOperationalState = 'available' | 'engaged' | 'busy' | 'offline' | 'unknown';
+export type AdminDriverTrackingSource = 'ride_signalr' | 'driver_rest' | 'ride_snapshot' | 'driver_persisted';
+
+export interface AdminDriverCoordinate {
+  latitude: number;
+  longitude: number;
+  heading: number | null;
+  speed: number | null;
+}
+
+export interface AdminDriverMapLocation {
+  driverId: string;
+  displayName: string;
+  status: Driver['status'] | string;
+  operationalState: AdminDriverOperationalState;
+  activeRideId: string | null;
+  rideStatus: string | null;
+  location: AdminDriverCoordinate;
+  locationUpdatedAtUtc: string | null;
+}
+
+export interface AdminDriverMapLocationsResponse {
+  generatedAtUtc: string;
+  total: number;
+  limit: number;
+  truncated: boolean;
+  drivers: AdminDriverMapLocation[];
+}
+
+export interface AdminDriverMapLocationsQuery {
+  city: AdminMapCity;
+  status?: Array<Driver['status']>;
+  limit?: number;
+}
+
+export interface AdminTrackedDriver {
+  driverId: string;
+  displayName: string;
+  status: Driver['status'] | string;
+  operationalState: AdminDriverOperationalState;
+}
+
+export interface AdminDriverTrackingLocation extends AdminDriverCoordinate {
+  timestamp: string | null;
+  source: AdminDriverTrackingSource;
+}
+
+export interface AdminDriverActiveRide {
+  rideId: string;
+  status: string;
+  rideType: string;
+  routePhase: string | null;
+  pickup: AdminDriverCoordinate;
+  destination: AdminDriverCoordinate;
+  pickupLabel: string;
+  destinationLabel: string;
+  routePolyline: string | null;
+  etaSeconds: number | null;
+  distanceMeters: number | null;
+}
+
+export interface AdminDriverTrackingSnapshot {
+  generatedAtUtc: string;
+  driver: AdminTrackedDriver;
+  location: AdminDriverTrackingLocation | null;
+  activeRide: AdminDriverActiveRide | null;
+}
+
+export interface AdminDriverLocationUpdated {
+  driverId: string;
+  rideId: string | null;
+  driverStatus: Driver['status'] | string;
+  rideStatus: string | null;
+  operationalState: AdminDriverOperationalState;
+  location: AdminDriverCoordinate;
+  routePolyline: string | null;
+  routePhase: string | null;
+  etaSeconds: number | null;
+  distanceMeters: number | null;
+  source: Extract<AdminDriverTrackingSource, 'ride_signalr' | 'driver_rest'>;
+  timestamp: string;
+}
+
+export interface AdminDriverTrackingStateChanged {
+  driverId: string;
+  activeRideId: string | null;
+  driverStatus: Driver['status'] | string;
+  rideStatus: string;
+  timestamp: string;
+}
+
 export interface DriverCorporatePreference {
   companyId: string;
   companyName: string;
@@ -838,6 +930,15 @@ export interface DriverApprovalRequest {
   notes?: string;
   rejectionReason?: string;
   correctionCode?: DriverRegistrationCorrectionCode;
+}
+
+export interface ForceDriverApprovalResponse {
+  driver: Driver;
+  adjustmentId: string;
+  amountMwk: number;
+  currency: string;
+  registrationFeePaidAt: string;
+  wasAlreadyApproved: boolean;
 }
 
 export interface PendingDriversResponse {

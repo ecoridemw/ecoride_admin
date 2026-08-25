@@ -773,7 +773,7 @@ export default function SystemConfigsPage() {
             <p>Loading configurations...</p>
           ) : filteredDisplayConfigs.length === 0 ? (
             <div className="admin-panel p-8 text-center">
-              <p className="text-sm text-gray-500">No configurations are persisted in this category.</p>
+              <p className="text-sm text-muted-foreground">No configurations are persisted in this category.</p>
             </div>
           ) : (
             // ResponsiveDataSurface is a custom component that takes care of rendering a table on desktop and a card layout on mobile. It accepts two props: 'mobile' and 'desktop', which are the respective JSX elements to render for each view.
@@ -788,7 +788,7 @@ export default function SystemConfigsPage() {
                           {config.label ?? catalogueEntry?.label ?? config.key}
                         </p>
                         <p className="mt-0.5 truncate text-xs text-muted-foreground">{config.key}</p>
-                        <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-semibold text-gray-500">
+                        <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-semibold text-muted-foreground">
                           {config.value}
                         </p>
                         {!config.isActive && config.effectiveValue ? (
@@ -815,7 +815,7 @@ export default function SystemConfigsPage() {
                       </div>
                     </div>
 
-                    {config.description ? <p className="mt-3 text-xs text-gray-500">{config.description}</p> : null}
+                    {config.description ? <p className="mt-3 text-xs text-muted-foreground">{config.description}</p> : null}
 
                     <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
                       <RowActionsMenu
@@ -989,7 +989,7 @@ export default function SystemConfigsPage() {
             <p>Loading pricing rules...</p>
           ) : !displayPricingRules.length ? (
             <div className="admin-panel p-8 text-center">
-              <p className="text-gray-500">No pricing rules configured yet.</p>
+              <p className="text-muted-foreground">No pricing rules configured yet.</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Add a pricing rule to set base fare, per km rate, etc.
               </p>
@@ -1116,7 +1116,7 @@ export default function SystemConfigsPage() {
           <div className="-mx-5 flex items-start justify-between gap-4 border-t border-border px-5 pt-5">
             <div>
               <h2 className="text-sm font-semibold text-foreground">Mobile Money Providers</h2>
-              <p className="mt-0 text-xs text-gray-500">
+              <p className="mt-0 text-xs text-muted-foreground">
                 Enable or disable supported mobile money operators used for rider payments and collections.
               </p>
             </div>
@@ -1495,7 +1495,7 @@ export default function SystemConfigsPage() {
                 {changelogLoading ? (
                   <p className="text-sm text-muted-foreground">Loading changelog...</p>
                 ) : changelogEntries.length === 0 ? (
-                  <p className="text-sm text-gray-500">No changelog entries found.</p>
+                  <p className="text-sm text-muted-foreground">No changelog entries found.</p>
                 ) : (
                   <div className="space-y-3">
                     {changelogEntries.map((entry) => (

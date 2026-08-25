@@ -217,7 +217,7 @@ export default function ForgotPasswordPage() {
         </div>
 
         <div className="relative z-10">
-          <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.9.97. All rights reserved.</p>
+          <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v0.9.9.98. All rights reserved.</p>
         </div>
       </div>
 
@@ -234,7 +234,7 @@ export default function ForgotPasswordPage() {
           <div className="border border-white/70 bg-white/95 rounded-[28px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
             <div className="text-center mb-6">
               <PageHeader title="Forgot Password" />
-              <p className="text-gray-500">
+              <p className="text-muted-foreground">
                 {isResetComplete
                   ? 'Your admin password has been updated'
                   : otpRequestedAt
@@ -343,7 +343,7 @@ export default function ForgotPasswordPage() {
                         className={`h-1.5 flex-1 rounded-full ${passwordStrength.score >= 3 ? 'bg-green-500' : 'bg-gray-200'}`}
                       ></div>
                     </div>
-                    <p className="text-xs text-gray-500">Strength: {passwordStrength.label}</p>
+                    <p className="text-xs text-muted-foreground">Strength: {passwordStrength.label}</p>
                   </div>
                 </div>
 

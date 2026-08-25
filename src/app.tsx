@@ -12,6 +12,7 @@ import DriversPage from './pages/user-centre/drivers-page';
 import RidersPage from './pages/user-centre/riders-page';
 import DeactivatedDriversPage from './pages/user-centre/deactivated-drivers-page';
 import DriverDetailPage from './pages/user-centre/driver-detail-page';
+import DriverLiveTrackingPage from './pages/user-centre/driver-live-tracking-page';
 import RegisterDriverPage from './pages/user-centre/register-driver-page';
 import PendingDriversPage from './pages/user-centre/pending-drivers-page';
 import GrantAdminPage from './pages/user-centre/grant-admin-page';
@@ -188,6 +189,14 @@ function AppRoutes() {
             <OperationsPortalRoute>
               <RegisterDriverPage />
             </OperationsPortalRoute>
+          }
+        />
+        <Route
+          path="drivers/:id/live-tracking"
+          element={
+            <AdminTierRoute>
+              <DriverLiveTrackingPage />
+            </AdminTierRoute>
           }
         />
         <Route

@@ -572,7 +572,7 @@ export default function PromotionsPage() {
                 />
                 <EcorideSearchIcon
                   sx={{ fontSize: 16 }}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                 />
               </div>
 
@@ -655,8 +655,8 @@ export default function PromotionsPage() {
         ) : filteredPromotions.length === 0 ? (
           <div className="card text-center py-12">
             <div className="text-4xl mb-4">🎉</div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No promotions yet</h3>
-            <p className="text-gray-500 mb-4">Create your first promotional code to get started</p>
+            <h3 className="text-lg font-medium text-foreground mb-2">No promotions yet</h3>
+            <p className="text-muted-foreground mb-4">Create your first promotional code to get started</p>
             <button onClick={openCreateModal} className="btn-green flex items-center gap-2">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -691,8 +691,8 @@ export default function PromotionsPage() {
                     <div className="flex min-w-0 items-start gap-3">
                       <span className="text-2xl">{promo.icon || '🎉'}</span>
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-medium text-gray-900">{promo.title}</div>
-                        <div className="mt-1 truncate text-xs text-gray-500">{promo.description}</div>
+                        <div className="truncate text-sm font-medium text-foreground">{promo.title}</div>
+                        <div className="mt-1 truncate text-xs text-muted-foreground">{promo.description}</div>
                         <code className="mt-2 inline-flex rounded bg-gray-700 px-2 py-0.5 font-mono text-xs text-gray-700">
                           {promo.code}
                         </code>
@@ -746,10 +746,10 @@ export default function PromotionsPage() {
                     <tr>
                       <StandardHeadCell className="w-[320px]">Promotion</StandardHeadCell>
                       <StandardHeadCell className="w-[150px]">Code</StandardHeadCell>
-                      {/* <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      {/* <th className="px-4 py-4 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Discount
                   </th>
-                  <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-4 py-4 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Usage
                   </th> */}
                       <StandardHeadCell className="w-[140px]">Status</StandardHeadCell>
@@ -783,8 +783,8 @@ export default function PromotionsPage() {
                             <div className="flex items-center">
                               <span className="text-2xl mr-3">{promo.icon || '🎉'}</span>
                               <div>
-                                <div className="font-medium text-gray-900">{promo.title}</div>
-                                <div className="text-xs text-gray-500 max-w-xs truncate">{promo.description}</div>
+                                <div className="font-medium text-foreground">{promo.title}</div>
+                                <div className="text-xs text-muted-foreground max-w-xs truncate">{promo.description}</div>
                               </div>
                             </div>
                           </td>
@@ -798,10 +798,10 @@ export default function PromotionsPage() {
                           {getDiscountBadge(promo.discountType, promo.discountValue)}
                         </span>
                       </td>
-                      <td className="px-4 py-2 whitespace-nowrap text-xs text-gray-900">
+                      <td className="px-4 py-2 whitespace-nowrap text-xs text-foreground">
                         {promo.usageCount}
                         {promo.totalMaxUses && (
-                          <span className="text-gray-500">/{promo.totalMaxUses}</span>
+                          <span className="text-muted-foreground">/{promo.totalMaxUses}</span>
                         )}
                       </td> */}
                           {/* Status pill */}
@@ -857,7 +857,7 @@ export default function PromotionsPage() {
               {/* Modal Header */}
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-semibold text-gray-900">
+                  <h3 className="text-base font-semibold text-foreground">
                     {modalMode === 'create' && 'Create New Promotion'}
                     {modalMode === 'edit' && 'Edit Promotion'}
                     {modalMode === 'view' && 'Promotion Details'}
@@ -868,7 +868,7 @@ export default function PromotionsPage() {
                     </span>
                   )}
                 </div>
-                <button onClick={closeModal} aria-label="Close" className="text-gray-400 hover:text-gray-600">
+                <button onClick={closeModal} aria-label="Close" className="text-muted-foreground hover:text-muted-foreground">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                   </svg>
@@ -881,7 +881,7 @@ export default function PromotionsPage() {
                   <div className="flex items-center gap-2">
                     <span className="text-4xl">{selectedPromotion.icon || '🎉'}</span>
                     <div>
-                      <h4 className="text-xl font-semibold text-gray-900">{selectedPromotion.title}</h4>
+                      <h4 className="text-xl font-semibold text-foreground">{selectedPromotion.title}</h4>
                       <code className="text-xs bg-gray-700 text-gray-700 px-2 py-0.5 rounded">
                         {selectedPromotion.code}
                       </code>
@@ -890,28 +890,28 @@ export default function PromotionsPage() {
                       {getStatusBadge(selectedPromotion).text}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-600">{selectedPromotion.description}</p>
+                  <p className="text-xs text-muted-foreground">{selectedPromotion.description}</p>
                   <div className="grid grid-cols-2 gap-2 pt-4 border-t">
                     <div>
-                      <div className="text-xs text-gray-500">Discount</div>
+                      <div className="text-xs text-muted-foreground">Discount</div>
                       <div className="font-medium">
                         {getDiscountBadge(selectedPromotion.discountType, selectedPromotion.discountValue)}
                       </div>
                     </div>
                     {selectedPromotion.maxDiscount && (
                       <div>
-                        <div className="text-xs text-gray-500">Max Discount</div>
+                        <div className="text-xs text-muted-foreground">Max Discount</div>
                         <div className="font-medium">K{selectedPromotion.maxDiscount}</div>
                       </div>
                     )}
                     {selectedPromotion.minRideFare && (
                       <div>
-                        <div className="text-xs text-gray-500">Min Ride Fare</div>
+                        <div className="text-xs text-muted-foreground">Min Ride Fare</div>
                         <div className="font-medium">K{selectedPromotion.minRideFare}</div>
                       </div>
                     )}
                     <div>
-                      <div className="text-xs text-gray-500">Usage Count</div>
+                      <div className="text-xs text-muted-foreground">Usage Count</div>
                       <div className="font-medium">
                         {selectedPromotion.usageCount}
                         {selectedPromotion.totalMaxUses && ` / ${selectedPromotion.totalMaxUses}`}
@@ -919,30 +919,30 @@ export default function PromotionsPage() {
                     </div>
                     {selectedPromotion.maxUsesPerUser && (
                       <div>
-                        <div className="text-xs text-gray-500">Uses Per User</div>
+                        <div className="text-xs text-muted-foreground">Uses Per User</div>
                         <div className="font-medium">{selectedPromotion.maxUsesPerUser}</div>
                       </div>
                     )}
                     <div>
-                      <div className="text-xs text-gray-500">Starts At</div>
+                      <div className="text-xs text-muted-foreground">Starts At</div>
                       <div className="font-medium">{formatPromotionDate(selectedPromotion.startsAt)}</div>
                     </div>
                     <div>
-                      <div className="text-xs text-gray-500">Expires At</div>
+                      <div className="text-xs text-muted-foreground">Expires At</div>
                       <div className="font-medium">{formatPromotionDate(selectedPromotion.expiresAt)}</div>
                     </div>
                     <div>
-                      <div className="text-xs text-gray-500">Eligible Ride Types</div>
+                      <div className="text-xs text-muted-foreground">Eligible Ride Types</div>
                       <div className="font-medium capitalize">
                         {(selectedPromotion.eligibleRideTypes || 'all_normal').replace(/_/g, ' ')}
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-gray-500">Min Completed Rides For Push</div>
+                      <div className="text-xs text-muted-foreground">Min Completed Rides For Push</div>
                       <div className="font-medium">{selectedPromotion.minCompletedRidesForPush}</div>
                     </div>
                     <div>
-                      <div className="text-xs text-gray-500">Referral Promo</div>
+                      <div className="text-xs text-muted-foreground">Referral Promo</div>
                       <div className="font-medium">{selectedPromotion.isReferralPromo ? 'Yes' : 'No'}</div>
                     </div>
                   </div>
@@ -1227,7 +1227,7 @@ export default function PromotionsPage() {
                         wrapperClassName="w-full"
                       />
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-muted-foreground mt-1">
                       &quot;All Normal&quot; excludes corporate rides. Use &quot;Corporate Only&quot; for
                       corporate-exclusive promos.
                     </p>

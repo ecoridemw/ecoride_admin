@@ -37,6 +37,8 @@ export const adminQueryKeys = {
     all: ['drivers'] as const,
     list: (query: unknown) => ['drivers', query] as const,
     byId: (id: string | undefined) => ['driver', id] as const,
+    mapLocations: (query: unknown) => ['drivers', 'mapLocations', query] as const,
+    trackingSnapshot: (id: string | undefined) => ['drivers', 'trackingSnapshot', id] as const,
     pending: ['pendingDrivers'] as const,
     pendingCount: ['pendingDriversCount'] as const,
   },

@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import {
   getDrivers,
   approveDriver,
+  forceApproveDriver,
   rejectDriver,
   getPendingDocuments,
   approveDocument,
@@ -31,12 +32,14 @@ import {
   ScrollableTabNav,
   SelectorMenu,
   type ScrollableTabNavItem,
+  type RowActionItem,
 } from '../../components';
 import { SchedulingPanel } from '../../components/scheduling-panel';
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
   CorporateDriverRequest,
+  DriverSummary,
   DriverRegistrationCorrectionCode,
   DriverVehicleRequest,
   Vehicle,
@@ -82,7 +85,7 @@ const registrationCorrectionOptions = [
 // Inline document image preview component
 function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (!src) return <p className="text-xs text-gray-400 italic">No image uploaded</p>;
+  if (!src) return <p className="text-xs text-muted-foreground italic">No image uploaded</p>;
   if (failed) return <p className="text-xs text-muted-foreground italic">Preview unavailable</p>;
   return (
     <div className="overflow-hidden rounded-lg bg-white w-[256px]">
@@ -336,6 +339,21 @@ export default function PendingDriversPage() {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setError('');
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const forceApproveMutation = useMutation({
+    mutationFn: forceApproveDriver,
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
+      setError('');
+      setBatchSuccess(
+        `${response.driver.fullName} was approved. ${response.currency} ${response.amountMwk.toLocaleString()} was posted to the driver ledger as an owing balance.`,
+      );
     },
     onError: (err: Error) => setError(err.message),
   });
@@ -783,6 +801,66 @@ export default function PendingDriversPage() {
 
   const hasSelectedDriversWithUnpaidFee = selectedDrivers.some((driver) => driver.registrationFeeStatus !== 'paid');
 
+  const buildDriverReviewActions = (driver: DriverSummary): RowActionItem[] => {
+    if (reviewStatus !== 'pending') {
+      return [
+        {
+          label: 'View details',
+          onSelect: () => navigate(`/drivers/${driver.id}`),
+        },
+      ];
+    }
+
+    const actions: RowActionItem[] = [
+      {
+        label: 'View details',
+        onSelect: () => navigate(`/drivers/${driver.id}`),
+      },
+      {
+        label: 'Approve',
+        disabled:
+          approveMutation.isPending || forceApproveMutation.isPending || driver.registrationFeeStatus !== 'paid',
+        onSelect: () => {
+          if (driver.registrationFeeStatus !== 'paid') {
+            setError('Registration fee must be paid before approval. A super admin can use Force Approval.');
+            return;
+          }
+
+          if (confirm(`Approve ${driver.fullName}? They will be able to log in and accept rides.`)) {
+            approveMutation.mutate(driver.id);
+          }
+        },
+      },
+    ];
+
+    if (isSuperAdmin && driver.registrationFeeStatus !== 'paid') {
+      actions.push({
+        label: 'Force Approval',
+        tone: 'danger',
+        disabled: approveMutation.isPending || forceApproveMutation.isPending,
+        onSelect: () => {
+          const confirmed = confirm(
+            `Force approve ${driver.fullName}? The configured registration fee will be posted to their ledger as an owing balance, then their account and documents will be approved.`,
+          );
+          if (confirmed) {
+            setError('');
+            setBatchSuccess('');
+            forceApproveMutation.mutate(driver.id);
+          }
+        },
+      });
+    }
+
+    actions.push({
+      label: 'Reject',
+      tone: 'danger',
+      disabled: forceApproveMutation.isPending,
+      onSelect: () => setRejectingDriverId(driver.id),
+    });
+
+    return actions;
+  };
+
   const filteredDocuments = useMemo(() => {
     const documents = docsData ?? [];
     return documents.filter((doc) => {
@@ -962,7 +1040,7 @@ export default function PendingDriversPage() {
       </a>
     ) : (
       <span
-        className="inline-flex cursor-not-allowed items-center rounded-full border border-border bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-400 dark:border-[var(--admin-dark-border)] dark:bg-transparent dark:text-white/60"
+        className="inline-flex cursor-not-allowed items-center rounded-full border border-border bg-gray-100 px-2 py-0.5 text-xs font-medium text-muted-foreground dark:border-[var(--admin-dark-border)] dark:bg-transparent dark:text-white/60"
         aria-disabled="true"
       >
         {label}
@@ -1018,7 +1096,7 @@ export default function PendingDriversPage() {
               />
               <EcorideSearchIcon
                 sx={{ fontSize: 16 }}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
             </div>
           </form>
@@ -1181,7 +1259,7 @@ export default function PendingDriversPage() {
                     </div>
                     <button
                       onClick={() => setSelectedDriverIds(new Set())}
-                      className="ml-auto text-xs text-muted-foreground hover:text-gray-800 dark:hover:text-gray-200 text-right"
+                      className="ml-auto text-xs text-muted-foreground hover:text-foreground dark:hover:text-gray-200 text-right"
                     >
                       Clear
                     </button>
@@ -1192,7 +1270,7 @@ export default function PendingDriversPage() {
               {/* Pending Drivers */}
               <ResponsiveDataSurface
                 id="table-pending-driver-approvals"
-                className="border-t rounded-[0px] border-border -mx-5 px-5 bg-transparent shadow-none"
+                className="border-t rounded-[0px] border-border -mx-5 px-5 bg-transparent"
                 mobileClassName="space-y-0"
                 desktopClassName="space-y-0"
                 mobile={filteredDrivers.map((driver) => (
@@ -1328,46 +1406,7 @@ export default function PendingDriversPage() {
 
                     <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-1">
                       {canApproveDriverRequests ? (
-                        <RowActionsMenu
-                          items={
-                            reviewStatus === 'pending'
-                              ? [
-                                  {
-                                    label: 'View details',
-                                    onSelect: () => navigate(`/drivers/${driver.id}`),
-                                  },
-                                  {
-                                    label: 'Approve',
-                                    disabled: approveMutation.isPending || driver.registrationFeeStatus !== 'paid',
-                                    onSelect: () => {
-                                      if (driver.registrationFeeStatus !== 'paid') {
-                                        setError('Registration fee must be paid before approval.');
-                                        return;
-                                      }
-
-                                      if (
-                                        confirm(
-                                          `Approve ${driver.fullName}? They will be able to log in and accept rides.`,
-                                        )
-                                      ) {
-                                        approveMutation.mutate(driver.id);
-                                      }
-                                    },
-                                  },
-                                  {
-                                    label: 'Reject',
-                                    tone: 'danger',
-                                    onSelect: () => setRejectingDriverId(driver.id),
-                                  },
-                                ]
-                              : [
-                                  {
-                                    label: 'View details',
-                                    onSelect: () => navigate(`/drivers/${driver.id}`),
-                                  },
-                                ]
-                          }
-                        />
+                        <RowActionsMenu items={buildDriverReviewActions(driver)} />
                       ) : (
                         <span className="text-xs text-muted-foreground">Approval privilege required</span>
                       )}
@@ -1533,46 +1572,7 @@ export default function PendingDriversPage() {
 
                       <div className="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
                         {canApproveDriverRequests ? (
-                          <RowActionsMenu
-                            items={
-                              reviewStatus === 'pending'
-                                ? [
-                                    {
-                                      label: 'View details',
-                                      onSelect: () => navigate(`/drivers/${driver.id}`),
-                                    },
-                                    {
-                                      label: 'Approve',
-                                      disabled: approveMutation.isPending || driver.registrationFeeStatus !== 'paid',
-                                      onSelect: () => {
-                                        if (driver.registrationFeeStatus !== 'paid') {
-                                          setError('Registration fee must be paid before approval.');
-                                          return;
-                                        }
-
-                                        if (
-                                          confirm(
-                                            `Approve ${driver.fullName}? They will be able to log in and accept rides.`,
-                                          )
-                                        ) {
-                                          approveMutation.mutate(driver.id);
-                                        }
-                                      },
-                                    },
-                                    {
-                                      label: 'Reject',
-                                      tone: 'danger',
-                                      onSelect: () => setRejectingDriverId(driver.id),
-                                    },
-                                  ]
-                                : [
-                                    {
-                                      label: 'View details',
-                                      onSelect: () => navigate(`/drivers/${driver.id}`),
-                                    },
-                                  ]
-                            }
-                          />
+                          <RowActionsMenu items={buildDriverReviewActions(driver)} />
                         ) : (
                           <span className="text-xs text-muted-foreground">Approval privilege required</span>
                         )}
@@ -1739,7 +1739,7 @@ export default function PendingDriversPage() {
                     </div>
                     <button
                       onClick={() => setSelectedDocumentIds(new Set())}
-                      className="ml-auto text-xs text-muted-foreground hover:text-gray-800 dark:hover:text-gray-200 text-right"
+                      className="ml-auto text-xs text-muted-foreground hover:text-foreground dark:hover:text-gray-200 text-right"
                     >
                       Clear
                     </button>
@@ -1813,7 +1813,7 @@ export default function PendingDriversPage() {
                           </div>
                         ) : (
                           <div className="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center">
-                            <span className="text-gray-400 text-xs">No image available</span>
+                            <span className="text-muted-foreground text-xs">No image available</span>
                           </div>
                         )}
                       </div>
@@ -2012,7 +2012,7 @@ export default function PendingDriversPage() {
                     </div>
                     <button
                       onClick={() => setSelectedCorporateIds(new Set())}
-                      className="ml-auto text-xs text-muted-foreground hover:text-gray-800 dark:hover:text-gray-200 text-right"
+                      className="ml-auto text-xs text-muted-foreground hover:text-foreground dark:hover:text-gray-200 text-right"
                     >
                       Clear
                     </button>
@@ -2023,7 +2023,7 @@ export default function PendingDriversPage() {
               {/* Pending Corporate Approvals */}
               <ResponsiveDataSurface
                 id="table-pending-document-approvals"
-                className="border-t rounded-[0px] border-border -mx-5 px-5 bg-transparent shadow-none"
+                className="border-t rounded-[0px] border-border -mx-5 px-5 bg-transparent"
                 mobileClassName="space-y-0"
                 desktopClassName="space-y-0"
                 mobile={filteredCorporateRequests.map((request: CorporateDriverRequest) => (
@@ -2472,7 +2472,7 @@ export default function PendingDriversPage() {
                     </div>
                     <button
                       onClick={() => setSelectedVehicleRequestIds(new Set())}
-                      className="ml-auto text-xs text-muted-foreground hover:text-gray-800 dark:hover:text-gray-200 text-right"
+                      className="ml-auto text-xs text-muted-foreground hover:text-foreground dark:hover:text-gray-200 text-right"
                     >
                       Clear
                     </button>
@@ -2508,7 +2508,7 @@ export default function PendingDriversPage() {
                                   : request.requestType === 'update'
                                     ? 'bg-purple-100 text-purple-800'
                                     : request.requestType === 'remove'
-                                      ? 'bg-gray-100 text-gray-800'
+                                      ? 'bg-gray-100 text-foreground'
                                       : 'bg-indigo-100 text-indigo-800'
                               }`}
                             >
