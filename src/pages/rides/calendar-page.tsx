@@ -7,13 +7,7 @@ import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import type {
-  DatesSetArg,
-  EventClickArg,
-  EventContentArg,
-  EventDropArg,
-  EventInput,
-} from '@fullcalendar/core';
+import type { DatesSetArg, EventClickArg, EventContentArg, EventDropArg, EventInput } from '@fullcalendar/core';
 import { DayPicker } from 'react-day-picker';
 import dayjs from 'dayjs';
 import 'react-day-picker/dist/style.css';
@@ -172,9 +166,7 @@ function mergeCalendarRanges(currentRange: CalendarRangeState, nextRange: Calend
     ? nextRange.fromDate
     : currentRange.fromDate;
 
-  const toDate = dayjs(nextRange.toDate).isAfter(dayjs(currentRange.toDate))
-    ? nextRange.toDate
-    : currentRange.toDate;
+  const toDate = dayjs(nextRange.toDate).isAfter(dayjs(currentRange.toDate)) ? nextRange.toDate : currentRange.toDate;
 
   return { fromDate, toDate };
 }
@@ -230,8 +222,8 @@ function buildCalendarEventInputs(events: AdminCalendarEventResponse[]): EventIn
     borderColor: calendarColorMap[event.colorToken] ?? calendarColorMap.amber,
     textColor: '#0f172a',
     editable:
-      event.canEdit
-      && (event.eventType === 'admin_task'
+      event.canEdit &&
+      (event.eventType === 'admin_task'
         ? !['completed', 'cancelled'].includes(event.status)
         : event.status === 'scheduled'),
     extendedProps: {
@@ -318,13 +310,13 @@ export default function CalendarPage() {
     });
   }, [visibleRange]);
 
-  const hydratedEvents = useMemo(
-    () => calendarWindowQuery.data?.events ?? [],
-    [calendarWindowQuery.data?.events],
-  );
+  const hydratedEvents = useMemo(() => calendarWindowQuery.data?.events ?? [], [calendarWindowQuery.data?.events]);
 
   const filteredHydratedEvents = useMemo(
-    () => hydratedEvents.filter((event) => matchesStatusFilter(event, statusFilter) && matchesSearchQuery(event, deferredSearchQuery)),
+    () =>
+      hydratedEvents.filter(
+        (event) => matchesStatusFilter(event, statusFilter) && matchesSearchQuery(event, deferredSearchQuery),
+      ),
     [deferredSearchQuery, hydratedEvents, statusFilter],
   );
 
@@ -345,10 +337,7 @@ export default function CalendarPage() {
   const fullCalendarEvents = useMemo(() => buildCalendarEventInputs(calendarEvents), [calendarEvents]);
 
   const selectedEvent = useMemo(() => {
-    return (
-      hydratedEvents.find((event) => event.id === selectedEventId) ??
-      null
-    );
+    return hydratedEvents.find((event) => event.id === selectedEventId) ?? null;
   }, [hydratedEvents, selectedEventId]);
 
   const selectedDateEvents = useMemo(() => {
@@ -379,20 +368,16 @@ export default function CalendarPage() {
     updateStatusMutation.mutate({ event, status });
   };
 
-  const updateCalendarItemMutation = useMutation<unknown, Error, {
-    event: AdminCalendarEventResponse;
-    start: Date;
-    end: Date;
-  }>({
-    mutationFn: ({
-      event,
-      start,
-      end,
-    }: {
+  const updateCalendarItemMutation = useMutation<
+    unknown,
+    Error,
+    {
       event: AdminCalendarEventResponse;
       start: Date;
       end: Date;
-    }) => {
+    }
+  >({
+    mutationFn: ({ event, start, end }: { event: AdminCalendarEventResponse; start: Date; end: Date }) => {
       if (event.eventType === 'admin_task') {
         return updateAdminCalendarTask(event.sourceId, {
           startAt: dayjs(start).format('YYYY-MM-DDTHH:mm:ss'),
@@ -408,7 +393,9 @@ export default function CalendarPage() {
     },
     onSuccess: (_result, variables) => {
       const label = variables.event.eventType === 'admin_task' ? 'Task' : 'Meeting';
-      setMutationMessage(`${label} moved to ${formatEventDateLabel(variables.start)} at ${formatEventTimeLabel(variables.start, variables.end)}.`);
+      setMutationMessage(
+        `${label} moved to ${formatEventDateLabel(variables.start)} at ${formatEventTimeLabel(variables.start, variables.end)}.`,
+      );
       void queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.all });
       setSelectedEventId(variables.event.id);
     },
@@ -434,7 +421,9 @@ export default function CalendarPage() {
   };
 
   const handleDatesSet = (args: DatesSetArg) => {
-    setCalendarTitle(`${formatDate(args.view.currentStart.toISOString())} - ${formatDate(args.view.currentEnd.toISOString())}`);
+    setCalendarTitle(
+      `${formatDate(args.view.currentStart.toISOString())} - ${formatDate(args.view.currentEnd.toISOString())}`,
+    );
     setVisibleRange({
       fromDate: dayjs(args.start).format('YYYY-MM-DD'),
       toDate: dayjs(args.end).subtract(1, 'day').format('YYYY-MM-DD'),
@@ -493,7 +482,11 @@ export default function CalendarPage() {
     }
 
     if (selectedEvent.eventType === 'admin_task') {
-      setTaskDrawerState({ mode: 'edit', taskId: selectedEvent.sourceId, initialDate: dayjs(selectedEvent.startAt).toDate() });
+      setTaskDrawerState({
+        mode: 'edit',
+        taskId: selectedEvent.sourceId,
+        initialDate: dayjs(selectedEvent.startAt).toDate(),
+      });
       return;
     }
 
@@ -502,9 +495,7 @@ export default function CalendarPage() {
 
   const selectedPanelCopy = formatSelectedPanelCopy(selectedEvent);
 
-
-
-  // Handle change of the calendar view mode 
+  // Handle change of the calendar view mode
   const handleViewChange = (nextView: CalendarViewMode) => {
     setViewMode(nextView);
     calendarRef.current?.getApi().changeView(nextView);
@@ -519,7 +510,9 @@ export default function CalendarPage() {
     const accentClass = rawEvent ? getEventAccentClass(rawEvent.colorToken) : getEventAccentClass('amber');
 
     return (
-      <div className={`group min-w-0 px-2.5 py-2 transition-all ${isCancelled ? 'opacity-55' : ''} ${isCompleted ? 'saturate-75' : ''}`}>
+      <div
+        className={`group min-w-0 px-2.5 py-2 transition-all ${isCancelled ? 'opacity-55' : ''} ${isCompleted ? 'saturate-75' : ''}`}
+      >
         <div className="flex min-w-0 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-80" />
@@ -541,11 +534,19 @@ export default function CalendarPage() {
             </button>
           )}
         </div>
-        <div className={`mt-1 truncate text-[12px] font-semibold leading-4 ${isCancelled ? 'line-through' : ''} ${isCompleted ? 'text-gray-500' : ''}`}>{args.event.title}</div>
+        <div
+          className={`mt-1 truncate text-[12px] font-semibold leading-4 ${isCancelled ? 'line-through' : ''} ${isCompleted ? 'text-gray-500' : ''}`}
+        >
+          {args.event.title}
+        </div>
         {args.view.type !== 'dayGridMonth' && rawEvent ? (
-          <div className={`mt-0.5 flex min-w-0 items-center justify-between gap-2 text-[11px] leading-4 ${isCompleted ? 'text-gray-500' : 'text-current/80'}`}>
+          <div
+            className={`mt-0.5 flex min-w-0 items-center justify-between gap-2 text-[11px] leading-4 ${isCompleted ? 'text-gray-500' : 'text-current/80'}`}
+          >
             <span className="truncate">{rawEvent.locationName}</span>
-            <span className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.06em] ${accentClass}`}>
+            <span
+              className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.06em] ${accentClass}`}
+            >
               {eventTypeLabel}
             </span>
           </div>
@@ -664,7 +665,10 @@ export default function CalendarPage() {
               />
               <div className="flex w-full flex-col gap-3 xl:w-auto xl:flex-row xl:items-center justify-end">
                 <div className="relative min-w-0 xl:w-[320px]">
-                  <EcorideSearchIcon sx={{ fontSize: 16 }} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-white/40" />
+                  <EcorideSearchIcon
+                    sx={{ fontSize: 16 }}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-white/40"
+                  />
                   <InputControl
                     type="search"
                     value={searchQuery}
@@ -685,7 +689,7 @@ export default function CalendarPage() {
               </div>
             </div>
           </div>
-          
+
           <div className="mt-4 overflow-hidden rounded-lg bg-white p-0 dark:bg-slate-950/40">
             {calendarWindowQuery.isLoading ? (
               <div className="grid min-h-[720px] place-items-center rounded-[24px] border border-dashed border-gray-200 bg-white/70 text-xs text-gray-500 dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/60">
@@ -720,7 +724,8 @@ export default function CalendarPage() {
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-gray-500 dark:text-white/50">
             <span>
-              Hydrated window: {formatEventDateLabel(hydratedRange.fromDate)} to {formatEventDateLabel(hydratedRange.toDate)}
+              Hydrated window: {formatEventDateLabel(hydratedRange.fromDate)} to{' '}
+              {formatEventDateLabel(hydratedRange.toDate)}
             </span>
             {deferredSearchQuery ? <span>Filtering loaded data for “{searchQuery.trim()}”</span> : null}
           </div>
@@ -772,12 +777,20 @@ export default function CalendarPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex min-w-0 items-center gap-2">
-                            <span className={`h-2 w-2 shrink-0 rounded-full border ${getEventAccentClass(event.colorToken)}`} />
-                            <p className="truncate text-xs font-semibold text-gray-900 dark:text-white">{event.title}</p>
+                            <span
+                              className={`h-2 w-2 shrink-0 rounded-full border ${getEventAccentClass(event.colorToken)}`}
+                            />
+                            <p className="truncate text-xs font-semibold text-gray-900 dark:text-white">
+                              {event.title}
+                            </p>
                           </div>
-                          <p className="mt-1 text-xs text-gray-500 dark:text-white/55">{formatEventDateLabel(event.startAt)}</p>
+                          <p className="mt-1 text-xs text-gray-500 dark:text-white/55">
+                            {formatEventDateLabel(event.startAt)}
+                          </p>
                         </div>
-                        <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${getStatusTone(event.status)}`}>
+                        <span
+                          className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${getStatusTone(event.status)}`}
+                        >
                           {formatStatusLabel(event.status)}
                         </span>
                       </div>
@@ -803,50 +816,51 @@ export default function CalendarPage() {
               <div className="admin-day-picker mt-4 space-y-0">
                 <div className="rounded-lg border border-border bg-gray-50 p-2 text-xs dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40">
                   <div>
-                    <DayPicker 
-                      mode="single" 
-                      selected={selectedDate} 
-                      onSelect={(date) => date && focusDate(date)} 
-                    />
+                    <DayPicker mode="single" selected={selectedDate} onSelect={(date) => date && focusDate(date)} />
                   </div>
                 </div>
               </div>
             )}
           </div>
 
+          <div className="rounded-lg border border-border bg-white px-4 py-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-gray-500 dark:text-white/50">Day agenda</p>
+                <h4 className="mt-1 text-xs font-semibold text-gray-900 dark:text-white">
+                  {formatEventDateLabel(selectedDate)}
+                </h4>
+              </div>
+              <span className="rounded-md border border-border bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:border-[var(--admin-dark-border)] dark:bg-white/5 dark:text-white/70">
+                {selectedDateEvents.length} item{selectedDateEvents.length === 1 ? '' : 's'}
+              </span>
+            </div>
 
-                <div className="rounded-lg border border-border bg-white px-4 py-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-semibold text-gray-500 dark:text-white/50">Day agenda</p>
-                      <h4 className="mt-1 text-xs font-semibold text-gray-900 dark:text-white">{formatEventDateLabel(selectedDate)}</h4>
-                    </div>
-                    <span className="rounded-md border border-border bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:border-[var(--admin-dark-border)] dark:bg-white/5 dark:text-white/70">
-                      {selectedDateEvents.length} item{selectedDateEvents.length === 1 ? '' : 's'}
-                    </span>
-                  </div>
-
-                  <div className="mt-3 space-y-3">
-                    {selectedDateEvents.length === 0 ? (
-                      <p className="rounded-lg border border-dashed border-gray-200 px-4 py-2 text-xs text-gray-500 dark:border-[var(--admin-dark-border)] dark:text-white/55">
-                        No calendar items scheduled for this day.
-                      </p>
-                    ) : (
-                      selectedDateEvents.map((event) => (
-                        <button
-                          key={event.id}
-                          type="button"
-                          onClick={() => setSelectedEventId(event.id)}
-                          className="w-full rounded-lg border border-border px-3 py-3 text-left hover:border-gray-300 hover:bg-slate-50 dark:border-[var(--admin-dark-border)] dark:hover:bg-white/5"
-                        >
-                          <p className="text-xs font-semibold text-gray-900 dark:text-white">{event.title}</p>
-                          <p className="mt-1 text-xs text-gray-500 dark:text-white/55">{formatEventTimeLabel(event.startAt, event.endAt)}</p>
-                          <p className="mt-2 truncate text-xs text-gray-600 dark:text-white/65">{formatCalendarContextLabel(event)}</p>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                </div>
+            <div className="mt-3 space-y-3">
+              {selectedDateEvents.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-gray-200 px-4 py-2 text-xs text-gray-500 dark:border-[var(--admin-dark-border)] dark:text-white/55">
+                  No calendar items scheduled for this day.
+                </p>
+              ) : (
+                selectedDateEvents.map((event) => (
+                  <button
+                    key={event.id}
+                    type="button"
+                    onClick={() => setSelectedEventId(event.id)}
+                    className="w-full rounded-lg border border-border px-3 py-3 text-left hover:border-gray-300 hover:bg-slate-50 dark:border-[var(--admin-dark-border)] dark:hover:bg-white/5"
+                  >
+                    <p className="text-xs font-semibold text-gray-900 dark:text-white">{event.title}</p>
+                    <p className="mt-1 text-xs text-gray-500 dark:text-white/55">
+                      {formatEventTimeLabel(event.startAt, event.endAt)}
+                    </p>
+                    <p className="mt-2 truncate text-xs text-gray-600 dark:text-white/65">
+                      {formatCalendarContextLabel(event)}
+                    </p>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
 
           <div className="rounded-lg border border-border bg-white p-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]">
             <div className="border-b border-gray-100 pb-4 dark:border-[var(--admin-dark-border)]">
@@ -897,7 +911,9 @@ export default function CalendarPage() {
               selectedEvent.eventType === 'admin_task' ? (
                 <div className="mt-4 space-y-4 text-xs text-gray-700 dark:text-white/70">
                   <div className="flex items-center justify-between gap-3">
-                    <span className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${getStatusTone(selectedEvent.status)}`}>
+                    <span
+                      className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${getStatusTone(selectedEvent.status)}`}
+                    >
                       {formatStatusLabel(selectedEvent.status)}
                     </span>
                     <span className="text-xs text-gray-500 dark:text-white/55">Internal task</span>
@@ -920,8 +936,12 @@ export default function CalendarPage() {
                   </div>
 
                   <div className="rounded-lg border border-border bg-slate-50/80 px-4 py-4 dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-white/45">Created by</p>
-                    <p className="mt-2 font-medium text-gray-900 dark:text-white">{selectedEvent.scheduledByAdminName ?? 'Admin team'}</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-500 dark:text-white/45">
+                      Created by
+                    </p>
+                    <p className="mt-2 font-medium text-gray-900 dark:text-white">
+                      {selectedEvent.scheduledByAdminName ?? 'Admin team'}
+                    </p>
                     <p className="mt-3 text-xs text-gray-500 dark:text-white/55">
                       This task is only visible to its creator, owner, watchers, and super admins.
                     </p>
@@ -930,10 +950,14 @@ export default function CalendarPage() {
               ) : (
                 <div className="mt-4 space-y-4 text-xs text-gray-700 dark:text-white/70">
                   <div className="flex items-center justify-between gap-3">
-                    <span className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${getStatusTone(selectedEvent.status)}`}>
+                    <span
+                      className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${getStatusTone(selectedEvent.status)}`}
+                    >
                       {formatStatusLabel(selectedEvent.status)}
                     </span>
-                    <span className="text-xs text-gray-500 dark:text-white/55">{selectedEvent.driverNotificationChannel ?? 'push'}</span>
+                    <span className="text-xs text-gray-500 dark:text-white/55">
+                      {selectedEvent.driverNotificationChannel ?? 'push'}
+                    </span>
                   </div>
 
                   <div className="space-y-2">
@@ -946,7 +970,9 @@ export default function CalendarPage() {
                       <div>
                         <p>{selectedEvent.locationName}</p>
                         {selectedEvent.locationAddress ? (
-                          <p className="mt-1 text-xs text-gray-500 dark:text-white/55">{selectedEvent.locationAddress}</p>
+                          <p className="mt-1 text-xs text-gray-500 dark:text-white/55">
+                            {selectedEvent.locationAddress}
+                          </p>
                         ) : null}
                       </div>
                     </div>
@@ -954,16 +980,24 @@ export default function CalendarPage() {
 
                   <div className="grid grid-cols-2 gap-2">
                     <div className="rounded-lg border border-border bg-slate-50 px-3 py-2 dark:border-[var(--admin-dark-border)] dark:bg-white/5">
-                      <p className="text-[11px] uppercase tracking-[0.12em] text-gray-500 dark:text-white/45">Invited</p>
-                      <p className="mt-1 text-xl font-semibold text-gray-900 dark:text-white">{selectedEvent.invitedCount}</p>
+                      <p className="text-[11px] uppercase tracking-[0.12em] text-gray-500 dark:text-white/45">
+                        Invited
+                      </p>
+                      <p className="mt-1 text-xl font-semibold text-gray-900 dark:text-white">
+                        {selectedEvent.invitedCount}
+                      </p>
                     </div>
                     {/* <div className="rounded-[18px] bg-slate-50 px-3 py-2 dark:bg-white/5">
                       <p className="text-[11px] uppercase tracking-[0.12em] text-gray-500 dark:text-white/45">Confirmed</p>
                       <p className="mt-2 text-xl font-semibold text-gray-900 dark:text-white">{selectedEvent.confirmedCount}</p>
                     </div> */}
                     <div className="rounded-lg border border-border bg-slate-50 px-3 py-2 dark:border-[var(--admin-dark-border)] dark:bg-white/5">
-                      <p className="text-[11px] uppercase tracking-[0.12em] text-gray-500 dark:text-white/45">Attended</p>
-                      <p className="mt-1 text-xl font-semibold text-gray-900 dark:text-white">{selectedEvent.attendedCount}</p>
+                      <p className="text-[11px] uppercase tracking-[0.12em] text-gray-500 dark:text-white/45">
+                        Attended
+                      </p>
+                      <p className="mt-1 text-xl font-semibold text-gray-900 dark:text-white">
+                        {selectedEvent.attendedCount}
+                      </p>
                     </div>
                   </div>
 

@@ -30,15 +30,11 @@ const METRIC_SAMPLE_REGION: NormalizedSampleRegion = {
 
 function srgbChannelToLinear(channel: number): number {
   const normalized = channel / 255;
-  return normalized <= 0.04045
-    ? normalized / 12.92
-    : ((normalized + 0.055) / 1.055) ** 2.4;
+  return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
 }
 
 function relativeLuminance(red: number, green: number, blue: number): number {
-  return 0.2126 * srgbChannelToLinear(red)
-    + 0.7152 * srgbChannelToLinear(green)
-    + 0.0722 * srgbChannelToLinear(blue);
+  return 0.2126 * srgbChannelToLinear(red) + 0.7152 * srgbChannelToLinear(green) + 0.0722 * srgbChannelToLinear(blue);
 }
 
 function contrastRatio(firstLuminance: number, secondLuminance: number): number {
@@ -56,10 +52,7 @@ export function selectCorporateHubTextTone(backgroundLuminance: number): Corpora
   return darkContrast >= lightContrast ? 'dark' : 'light';
 }
 
-function sampleRegionLuminance(
-  pixels: ImageData,
-  region: NormalizedSampleRegion,
-): number {
+function sampleRegionLuminance(pixels: ImageData, region: NormalizedSampleRegion): number {
   const startX = Math.floor(region.x * pixels.width);
   const startY = Math.floor(region.y * pixels.height);
   const endX = Math.ceil((region.x + region.width) * pixels.width);
@@ -70,11 +63,7 @@ function sampleRegionLuminance(
   for (let y = startY; y < endY; y += 1) {
     for (let x = startX; x < endX; x += 1) {
       const offset = (y * pixels.width + x) * 4;
-      luminanceTotal += relativeLuminance(
-        pixels.data[offset],
-        pixels.data[offset + 1],
-        pixels.data[offset + 2],
-      );
+      luminanceTotal += relativeLuminance(pixels.data[offset], pixels.data[offset + 1], pixels.data[offset + 2]);
       sampledPixels += 1;
     }
   }
@@ -102,9 +91,7 @@ function loadArtwork(file: File): Promise<HTMLImageElement> {
   });
 }
 
-export async function analyzeCorporateHubArtwork(
-  file: File,
-): Promise<CorporateHubArtworkTextTones> {
+export async function analyzeCorporateHubArtwork(file: File): Promise<CorporateHubArtworkTextTones> {
   const image = await loadArtwork(file);
   const canvas = document.createElement('canvas');
   canvas.width = SAMPLE_WIDTH;
@@ -118,11 +105,7 @@ export async function analyzeCorporateHubArtwork(
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
 
   return {
-    headerTextTone: selectCorporateHubTextTone(
-      sampleRegionLuminance(pixels, HEADER_SAMPLE_REGION),
-    ),
-    metricTextTone: selectCorporateHubTextTone(
-      sampleRegionLuminance(pixels, METRIC_SAMPLE_REGION),
-    ),
+    headerTextTone: selectCorporateHubTextTone(sampleRegionLuminance(pixels, HEADER_SAMPLE_REGION)),
+    metricTextTone: selectCorporateHubTextTone(sampleRegionLuminance(pixels, METRIC_SAMPLE_REGION)),
   };
 }

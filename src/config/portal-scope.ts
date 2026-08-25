@@ -5,8 +5,7 @@ export type PortalScope = 'operations' | 'corporate';
 
 const configuredScope = import.meta.env.VITE_PORTAL_SCOPE?.trim().toLowerCase();
 
-export const portalScope: PortalScope =
-  configuredScope === 'corporate' ? 'corporate' : 'operations';
+export const portalScope: PortalScope = configuredScope === 'corporate' ? 'corporate' : 'operations';
 
 export const isCorporatePortal = portalScope === 'corporate';
 export const storagePrefix = isCorporatePortal ? 'ecoride_corporate' : 'ecoride_admin';

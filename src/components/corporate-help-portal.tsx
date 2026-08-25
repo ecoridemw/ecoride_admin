@@ -200,8 +200,7 @@ export const CORPORATE_HELP_TOPICS: Record<CorporateHelpTopic, HelpTopicDetails>
     keyPoints: [
       {
         label: 'Scheduled Route Stops',
-        description:
-          'Defines sequential pickup locations and employee assignments along a shared route window.',
+        description: 'Defines sequential pickup locations and employee assignments along a shared route window.',
       },
       {
         label: 'Driver Progress Tracking',
@@ -369,27 +368,18 @@ export function CorporateHelpPortal({
         <div className="space-y-6 overflow-y-auto p-6 text-sm text-foreground">
           {/* Overview */}
           <div className="text-xs leading-relaxed text-foreground">
-            <h3 className="text-xs font-semibold text-foreground">
-              Purpose of this Feature
-            </h3>
+            <h3 className="text-xs font-semibold text-foreground">Purpose of this Feature</h3>
             <p className="mt-2 text-xs text-muted-foreground leading-snug">{topicData.overview}</p>
           </div>
 
           {/* Key Points */}
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-foreground">
-              Core Capabilities &amp; Governance Rules
-            </h3>
+            <h3 className="text-xs font-semibold text-foreground">Core Capabilities &amp; Governance Rules</h3>
             <div className="grid gap-2 sm:grid-cols-2">
               {topicData.keyPoints.map((point) => (
-                <div
-                  key={point.label}
-                  className="rounded-xl border border-border bg-background p-4 shadow-2xs"
-                >
+                <div key={point.label} className="rounded-xl border border-border bg-background p-4 shadow-2xs">
                   <p className="text-xs font-semibold text-foreground">{point.label}</p>
-                  <p className="mt-1 text-xs text-muted-foreground leading-snug">
-                    {point.description}
-                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground leading-snug">{point.description}</p>
                 </div>
               ))}
             </div>
@@ -397,9 +387,7 @@ export function CorporateHelpPortal({
 
           {/* Best Practices */}
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-foreground">
-              Recommended Administrative Practices
-            </h3>
+            <h3 className="text-xs font-semibold text-foreground">Recommended Administrative Practices</h3>
             <ul className="space-y-2">
               {topicData.bestPractices.map((practice, index) => (
                 <li key={index} className="flex items-start gap-2.5 text-xs text-muted-foreground">

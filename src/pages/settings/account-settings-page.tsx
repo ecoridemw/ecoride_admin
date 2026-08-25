@@ -132,8 +132,10 @@ export default function AccountSettingsPage() {
   const firstNameLocked = Boolean(effectiveUser?.firstName?.trim());
   const lastNameLocked = Boolean(effectiveUser?.lastName?.trim());
   const canEditNames = !firstNameLocked || !lastNameLocked;
-  const namesReadyToSave = (firstNameLocked || Boolean(firstName.trim())) && (lastNameLocked || Boolean(lastName.trim()));
-  const hasNameChanges = (!firstNameLocked && Boolean(firstName.trim())) || (!lastNameLocked && Boolean(lastName.trim()));
+  const namesReadyToSave =
+    (firstNameLocked || Boolean(firstName.trim())) && (lastNameLocked || Boolean(lastName.trim()));
+  const hasNameChanges =
+    (!firstNameLocked && Boolean(firstName.trim())) || (!lastNameLocked && Boolean(lastName.trim()));
 
   const displayEmail = useMemo(() => {
     const email = effectiveUser?.email ?? '';
@@ -146,10 +148,10 @@ export default function AccountSettingsPage() {
   const resetOtpValue = resetOtpDigits.join('');
   const resetPasswordStrength = useMemo(() => getPasswordStrengthUI(resetPassword), [resetPassword]);
   const resetResendAvailableInSeconds = resetOtpRequestedAt
-    ? Math.max(0, Math.ceil(((resetOtpRequestedAt + (30 * 1000)) - resetClock) / 1000))
+    ? Math.max(0, Math.ceil((resetOtpRequestedAt + 30 * 1000 - resetClock) / 1000))
     : 0;
   const resetChallengeExpiresInSeconds = resetOtpRequestedAt
-    ? Math.max(0, Math.ceil(((resetOtpRequestedAt + (5 * 60 * 1000)) - resetClock) / 1000))
+    ? Math.max(0, Math.ceil((resetOtpRequestedAt + 5 * 60 * 1000 - resetClock) / 1000))
     : 0;
 
   const applyAdminUser = (nextUser: User) => {
@@ -170,7 +172,7 @@ export default function AccountSettingsPage() {
   }, [resetOtpRequestedAt, showResetPasswordFlow]);
 
   const refreshAdminUser = async () => {
-    const refreshed = (await refetchMe()).data ?? await getAdminMe();
+    const refreshed = (await refetchMe()).data ?? (await getAdminMe());
     applyAdminUser(refreshed);
     return refreshed;
   };
@@ -423,12 +425,8 @@ export default function AccountSettingsPage() {
     }
 
     const currentValue = contactField === 'email' ? (effectiveUser?.email ?? '') : (effectiveUser?.phone ?? '');
-    const nextValue = contactField === 'email'
-      ? pendingContactValue.trim().toLowerCase()
-      : pendingContactValue.trim();
-    const normalizedCurrentValue = contactField === 'email'
-      ? currentValue.trim().toLowerCase()
-      : currentValue.trim();
+    const nextValue = contactField === 'email' ? pendingContactValue.trim().toLowerCase() : pendingContactValue.trim();
+    const normalizedCurrentValue = contactField === 'email' ? currentValue.trim().toLowerCase() : currentValue.trim();
 
     setContactError('');
     setContactSuccess('');
@@ -472,9 +470,7 @@ export default function AccountSettingsPage() {
       return;
     }
 
-    const nextValue = contactField === 'email'
-      ? pendingContactValue.trim().toLowerCase()
-      : pendingContactValue.trim();
+    const nextValue = contactField === 'email' ? pendingContactValue.trim().toLowerCase() : pendingContactValue.trim();
 
     setContactError('');
     setContactSuccess('');
@@ -512,19 +508,19 @@ export default function AccountSettingsPage() {
   };
 
   return (
-    <div className='space-y-4'>
+    <div className="space-y-4">
       <div className="gap-4">
         {/* <div> */}
-          <PageHeader
-            title="Account Settings"
-            subtitle="Manage your account, password, and privacy preferences."
-            right={
-              <button type="button" className="btn-secondary flex items-center gap-2" onClick={() => navigate(-1)}>
-                <EcorideBackButtonIcon sx={{ fontSize: 20 }} />
-                Back
-              </button>
-            }
-          />
+        <PageHeader
+          title="Account Settings"
+          subtitle="Manage your account, password, and privacy preferences."
+          right={
+            <button type="button" className="btn-secondary flex items-center gap-2" onClick={() => navigate(-1)}>
+              <EcorideBackButtonIcon sx={{ fontSize: 20 }} />
+              Back
+            </button>
+          }
+        />
         {/* </div> */}
       </div>
 
@@ -539,7 +535,9 @@ export default function AccountSettingsPage() {
                 profileError ? 'border-red-200 bg-red-50' : 'border-green-200 bg-green-50'
               }`}
             >
-              <p className={`text-xs ${profileError ? 'text-red-600' : 'text-green-700'}`}>{profileError || profileSuccess}</p>
+              <p className={`text-xs ${profileError ? 'text-red-600' : 'text-green-700'}`}>
+                {profileError || profileSuccess}
+              </p>
             </div>
           )}
 
@@ -576,7 +574,11 @@ export default function AccountSettingsPage() {
                   disabled={uploadingPicture}
                   onClick={() => profilePictureInputRef.current?.click()}
                 >
-                  {uploadingPicture ? 'Uploading...' : effectiveUser?.profilePictureUrl ? 'Replace picture' : 'Upload picture'}
+                  {uploadingPicture
+                    ? 'Uploading...'
+                    : effectiveUser?.profilePictureUrl
+                      ? 'Replace picture'
+                      : 'Upload picture'}
                 </button>
                 <span className="text-xs text-gray-500">Single file only. Max {MAX_ADMIN_PROFILE_PICTURE_LABEL}.</span>
               </div>
@@ -585,7 +587,9 @@ export default function AccountSettingsPage() {
 
           <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="account-first-name" className="mb-1 block text-xs text-foreground">First name</label>
+              <label htmlFor="account-first-name" className="mb-1 block text-xs text-foreground">
+                First name
+              </label>
               <InputControl
                 id="account-first-name"
                 className="input"
@@ -595,12 +599,16 @@ export default function AccountSettingsPage() {
                 placeholder={firstNameLocked ? '' : 'Fill once'}
               />
               <p className="mt-1 text-xs text-gray-500">
-                {firstNameLocked ? 'Locked after the first save.' : 'You can set this once. After that it becomes read-only.'}
+                {firstNameLocked
+                  ? 'Locked after the first save.'
+                  : 'You can set this once. After that it becomes read-only.'}
               </p>
             </div>
 
             <div>
-              <label htmlFor="account-last-name" className="mb-1 block text-xs text-foreground">Last name</label>
+              <label htmlFor="account-last-name" className="mb-1 block text-xs text-foreground">
+                Last name
+              </label>
               <InputControl
                 id="account-last-name"
                 className="input"
@@ -610,7 +618,9 @@ export default function AccountSettingsPage() {
                 placeholder={lastNameLocked ? '' : 'Fill once'}
               />
               <p className="mt-1 text-xs text-gray-500">
-                {lastNameLocked ? 'Locked after the first save.' : 'You can set this once. After that it becomes read-only.'}
+                {lastNameLocked
+                  ? 'Locked after the first save.'
+                  : 'You can set this once. After that it becomes read-only.'}
               </p>
             </div>
           </div>
@@ -634,7 +644,7 @@ export default function AccountSettingsPage() {
             </p>
           )} */}
         </div>
-        
+
         {/* Change Password */}
         <div className="card">
           <h2 className="mb-2 text-base font-semibold text-foreground">Change Password</h2>
@@ -645,13 +655,17 @@ export default function AccountSettingsPage() {
                 passwordError ? 'border-red-200 bg-red-50' : 'border-green-200 bg-green-50'
               }`}
             >
-              <p className={`text-xs ${passwordError ? 'text-red-600' : 'text-green-700'}`}>{passwordError || passwordSuccess}</p>
+              <p className={`text-xs ${passwordError ? 'text-red-600' : 'text-green-700'}`}>
+                {passwordError || passwordSuccess}
+              </p>
             </div>
           )}
 
           <div className="space-y-4">
             <div>
-              <label htmlFor="account-current-password" className="mb-1 block text-xs text-foreground">Current password</label>
+              <label htmlFor="account-current-password" className="mb-1 block text-xs text-foreground">
+                Current password
+              </label>
               <InputControl
                 id="account-current-password"
                 type="password"
@@ -663,7 +677,9 @@ export default function AccountSettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="account-new-password" className="mb-1 block text-xs text-foreground">New password</label>
+              <label htmlFor="account-new-password" className="mb-1 block text-xs text-foreground">
+                New password
+              </label>
               <InputControl
                 id="account-new-password"
                 type="password"
@@ -675,7 +691,9 @@ export default function AccountSettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="account-confirm-password" className="mb-1 block text-xs text-foreground">Confirm new password</label>
+              <label htmlFor="account-confirm-password" className="mb-1 block text-xs text-foreground">
+                Confirm new password
+              </label>
               <InputControl
                 id="account-confirm-password"
                 type="password"
@@ -762,9 +780,19 @@ export default function AccountSettingsPage() {
                   ) : null}
 
                   <div>
-                    <label htmlFor="account-reset-recovery-email" className="mb-1 block text-xs text-foreground">Recovery email</label>
-                    <InputControl id="account-reset-recovery-email" type="email" className="input" value={effectiveUser?.email ?? ''} disabled />
-                    <p className="mt-1 text-xs text-gray-500">This reset flow always uses the email linked to your admin account.</p>
+                    <label htmlFor="account-reset-recovery-email" className="mb-1 block text-xs text-foreground">
+                      Recovery email
+                    </label>
+                    <InputControl
+                      id="account-reset-recovery-email"
+                      type="email"
+                      className="input"
+                      value={effectiveUser?.email ?? ''}
+                      disabled
+                    />
+                    <p className="mt-1 text-xs text-gray-500">
+                      This reset flow always uses the email linked to your admin account.
+                    </p>
                   </div>
 
                   {!resetOtpRequestedAt ? (
@@ -809,7 +837,9 @@ export default function AccountSettingsPage() {
                       </div>
 
                       <div>
-                        <label htmlFor="account-reset-password" className="mb-1 block text-xs text-foreground">New password</label>
+                        <label htmlFor="account-reset-password" className="mb-1 block text-xs text-foreground">
+                          New password
+                        </label>
                         <InputControl
                           id="account-reset-password"
                           type="password"
@@ -825,7 +855,9 @@ export default function AccountSettingsPage() {
                       </div>
 
                       <div>
-                        <label htmlFor="account-reset-confirm-password" className="mb-1 block text-xs text-foreground">Confirm new password</label>
+                        <label htmlFor="account-reset-confirm-password" className="mb-1 block text-xs text-foreground">
+                          Confirm new password
+                        </label>
                         <InputControl
                           id="account-reset-confirm-password"
                           type="password"
@@ -864,7 +896,7 @@ export default function AccountSettingsPage() {
             </div>
           </div>
         </div>
-        
+
         {/* Contact Details */}
         <div className="card">
           <h2 className="mb-2 text-base font-semibold text-foreground">Contact Details</h2>
@@ -875,7 +907,9 @@ export default function AccountSettingsPage() {
                 contactError ? 'border-red-200 bg-red-50' : 'border-green-200 bg-green-50'
               }`}
             >
-              <p className={`text-xs ${contactError ? 'text-red-600' : 'text-green-700'}`}>{contactError || contactSuccess}</p>
+              <p className={`text-xs ${contactError ? 'text-red-600' : 'text-green-700'}`}>
+                {contactError || contactSuccess}
+              </p>
             </div>
           )}
 
@@ -916,10 +950,15 @@ export default function AccountSettingsPage() {
                   <div>
                     <div className="text-sm font-semibold text-foreground">Verify your new {contactFieldLabel}</div>
                     <p className="mt-1 text-xs text-gray-600">
-                      We only send this OTP to the new {contactFieldLabel}. Finish this change before starting another one.
+                      We only send this OTP to the new {contactFieldLabel}. Finish this change before starting another
+                      one.
                     </p>
                   </div>
-                  <button type="button" className="btn-secondary" onClick={() => clearContactFlow({ clearSuccess: true })}>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => clearContactFlow({ clearSuccess: true })}
+                  >
                     Cancel
                   </button>
                 </div>
@@ -1010,7 +1049,7 @@ export default function AccountSettingsPage() {
             )}
           </div>
         </div>
-        
+
         {/* Settings */}
         <div className="card">
           <h2 className="mb-2 text-base font-semibold text-foreground">Privacy Settings</h2>
@@ -1021,11 +1060,7 @@ export default function AccountSettingsPage() {
             </div>
             <button
               type="button"
-              className={
-                maskMyDetails
-                  ? 'btn-red'
-                  : 'btn-blue'
-              }
+              className={maskMyDetails ? 'btn-red' : 'btn-blue'}
               onClick={() => setMaskMyDetails((value) => !value)}
             >
               {maskMyDetails ? 'Unmask Details' : 'Mask Details'}
@@ -1044,10 +1079,7 @@ export default function AccountSettingsPage() {
               </div>
             </div>
             {canGrantAdmin && (
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => navigate('/grant-admin')}>
+              <button type="button" className="btn-secondary" onClick={() => navigate('/grant-admin')}>
                 Grant Admin
               </button>
             )}

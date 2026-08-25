@@ -757,9 +757,7 @@ export const SEARCH_REGISTRY: SearchItem[] = [
 
 export function getSearchItems(isCorporate: boolean): SearchItem[] {
   const currentScope: PortalScopeType = isCorporate ? 'corporate' : 'operations';
-  return SEARCH_REGISTRY.filter(
-    (item) => item.portalScope === 'all' || item.portalScope === currentScope
-  );
+  return SEARCH_REGISTRY.filter((item) => item.portalScope === 'all' || item.portalScope === currentScope);
 }
 
 export function highlightAndScrollToTable(targetElementId: string): void {

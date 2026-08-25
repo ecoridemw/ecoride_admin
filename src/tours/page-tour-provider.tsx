@@ -10,13 +10,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import {
-  MultiTourKitProvider,
-  Tour,
-  TourStep,
-  useTour,
-  useTours,
-} from '@tour-kit/react';
+import { MultiTourKitProvider, Tour, TourStep, useTour, useTours } from '@tour-kit/react';
 import { TourCardHeadless, TourOverlayHeadless } from '@tour-kit/react/headless';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
@@ -25,11 +19,7 @@ import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
 import { resolvePageTour, type PageTourDefinition, type PageTourTarget } from './page-tour-registry';
-import {
-  buildPageTourStorageKey,
-  hasShownPageTour,
-  markPageTourShown,
-} from './page-tour-storage';
+import { buildPageTourStorageKey, hasShownPageTour, markPageTourShown } from './page-tour-storage';
 
 interface PageTourContextValue {
   canReplay: boolean;
@@ -103,27 +93,18 @@ function EcorideTourOverlay() {
 }
 
 function EcorideTourCard() {
-  const {
-    currentStep,
-    currentStepIndex,
-    totalSteps,
-    isFirstStep,
-    isLastStep,
-    next,
-    prev,
-    skip,
-  } = useTour();
+  const { currentStep, currentStepIndex, totalSteps, isFirstStep, isLastStep, next, prev, skip } = useTour();
   const [pinnedPosition, setPinnedPosition] = useState<PinnedTourCardPosition | null>(null);
 
   useLayoutEffect(() => {
     if (!currentStep || currentStep.kind === 'hidden') {
-      setPinnedPosition((current) => current ? null : current);
+      setPinnedPosition((current) => (current ? null : current));
       return undefined;
     }
 
     const target = resolvePageTourTarget(currentStep.target as PageTourTarget);
     if (!target) {
-      setPinnedPosition((current) => current ? null : current);
+      setPinnedPosition((current) => (current ? null : current));
       return undefined;
     }
 
@@ -134,17 +115,12 @@ function EcorideTourCard() {
       const shouldPin = targetRect.height >= window.innerHeight * LARGE_TARGET_VIEWPORT_RATIO;
 
       if (!shouldPin) {
-        setPinnedPosition((current) => current ? null : current);
+        setPinnedPosition((current) => (current ? null : current));
         return;
       }
 
-      const portalRect = portalContent instanceof HTMLElement
-        ? portalContent.getBoundingClientRect()
-        : null;
-      const visibleTop = Math.max(
-        TOUR_CARD_VIEWPORT_MARGIN,
-        portalRect?.top ?? TOUR_CARD_VIEWPORT_MARGIN,
-      );
+      const portalRect = portalContent instanceof HTMLElement ? portalContent.getBoundingClientRect() : null;
+      const visibleTop = Math.max(TOUR_CARD_VIEWPORT_MARGIN, portalRect?.top ?? TOUR_CARD_VIEWPORT_MARGIN);
       const visibleBottom = Math.max(
         visibleTop,
         Math.min(
@@ -152,10 +128,7 @@ function EcorideTourCard() {
           portalRect?.bottom ?? window.innerHeight - TOUR_CARD_VIEWPORT_MARGIN,
         ),
       );
-      const visibleLeft = Math.max(
-        TOUR_CARD_VIEWPORT_MARGIN,
-        portalRect?.left ?? TOUR_CARD_VIEWPORT_MARGIN,
-      );
+      const visibleLeft = Math.max(TOUR_CARD_VIEWPORT_MARGIN, portalRect?.left ?? TOUR_CARD_VIEWPORT_MARGIN);
       const visibleRight = Math.max(
         visibleLeft,
         Math.min(
@@ -164,17 +137,15 @@ function EcorideTourCard() {
         ),
       );
       const nextPosition = {
-        top: visibleTop + ((visibleBottom - visibleTop) / 2),
-        left: visibleLeft + ((visibleRight - visibleLeft) / 2),
+        top: visibleTop + (visibleBottom - visibleTop) / 2,
+        left: visibleLeft + (visibleRight - visibleLeft) / 2,
       };
 
-      setPinnedPosition((current) => (
-        current
-        && Math.abs(current.top - nextPosition.top) < 1
-        && Math.abs(current.left - nextPosition.left) < 1
+      setPinnedPosition((current) =>
+        current && Math.abs(current.top - nextPosition.top) < 1 && Math.abs(current.left - nextPosition.left) < 1
           ? current
-          : nextPosition
-      ));
+          : nextPosition,
+      );
     };
     const schedulePositionUpdate = () => {
       window.cancelAnimationFrame(animationFrame);
@@ -184,9 +155,7 @@ function EcorideTourCard() {
     updatePosition();
     window.addEventListener('resize', schedulePositionUpdate);
     window.addEventListener('scroll', schedulePositionUpdate, true);
-    const resizeObserver = typeof ResizeObserver === 'undefined'
-      ? null
-      : new ResizeObserver(schedulePositionUpdate);
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedulePositionUpdate);
     resizeObserver?.observe(target);
     if (portalContent instanceof HTMLElement && portalContent !== target) {
       resizeObserver?.observe(portalContent);
@@ -203,16 +172,18 @@ function EcorideTourCard() {
   if (!currentStep || currentStep.kind === 'hidden') return null;
   const title = typeof currentStep.title === 'string' ? currentStep.title : 'Page guide';
   const percentage = totalSteps > 0 ? ((currentStepIndex + 1) / totalSteps) * 100 : 0;
-  const pinnedStyle: CSSProperties | undefined = pinnedPosition ? {
-    position: 'fixed',
-    top: pinnedPosition.top,
-    left: pinnedPosition.left,
-    right: 'auto',
-    bottom: 'auto',
-    transform: 'translate(-50%, -50%)',
-    maxHeight: 'calc(100dvh - 2rem)',
-    overflowY: 'auto',
-  } : undefined;
+  const pinnedStyle: CSSProperties | undefined = pinnedPosition
+    ? {
+        position: 'fixed',
+        top: pinnedPosition.top,
+        left: pinnedPosition.left,
+        right: 'auto',
+        bottom: 'auto',
+        transform: 'translate(-50%, -50%)',
+        maxHeight: 'calc(100dvh - 2rem)',
+        overflowY: 'auto',
+      }
+    : undefined;
 
   return (
     <TourCardHeadless
@@ -243,7 +214,10 @@ function EcorideTourCard() {
 
       <div className="space-y-4 px-4 py-4">
         <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-          <div className="h-full rounded-full bg-[--brand] transition-[width] duration-200" style={{ width: `${percentage}%` }} />
+          <div
+            className="h-full rounded-full bg-[--brand] transition-[width] duration-200"
+            style={{ width: `${percentage}%` }}
+          />
         </div>
         <p className="text-sm leading-6 text-muted-foreground">{currentStep.content}</p>
       </div>
@@ -294,19 +268,22 @@ function PageTourRuntime({
   const startRef = useRef(start);
   startRef.current = start;
   const registered = Boolean(definition && tours.some((tour) => tour.id === definition.tourId));
-  const tourConfig = useMemo(() => ({
-    persistence: false,
-    keyboard: true,
-    a11y: {
-      announceSteps: true,
-      ariaLive: 'polite' as const,
-      focusTrap: true,
-      restoreFocus: true,
-      reducedMotion: 'respect' as const,
-    },
-    scroll: { enabled: true, behavior: 'smooth' as const, block: 'center' as const, offset: 16 },
-    spotlight: { enabled: true, padding: 8, borderRadius: 8, animate: true, clickToExit: false },
-  }), []);
+  const tourConfig = useMemo(
+    () => ({
+      persistence: false,
+      keyboard: true,
+      a11y: {
+        announceSteps: true,
+        ariaLive: 'polite' as const,
+        focusTrap: true,
+        restoreFocus: true,
+        reducedMotion: 'respect' as const,
+      },
+      scroll: { enabled: true, behavior: 'smooth' as const, block: 'center' as const, offset: 16 },
+      spotlight: { enabled: true, padding: 8, borderRadius: 8, animate: true, clickToExit: false },
+    }),
+    [],
+  );
 
   const handleTourStart = useCallback(() => {
     if (definition) markPageTourShown(userId, definition.pageId, definition.revision, 'started');
@@ -323,19 +300,23 @@ function PageTourRuntime({
   // Tour Kit registers tours through an effect keyed by the complete tour
   // object. Keep every registration input referentially stable so a registry
   // update cannot trigger an unregister/register render loop.
-  const tourSteps = useMemo(() => definition?.steps.map((tourStep) => (
-    <TourStep
-      key={tourStep.id}
-      id={tourStep.id}
-      target={tourStep.target}
-      title={tourStep.title}
-      content={tourStep.content}
-      placement={tourStep.placement}
-      waitForTarget
-      waitTimeout={15_000}
-      interactive={false}
-    />
-  )) ?? null, [definition]);
+  const tourSteps = useMemo(
+    () =>
+      definition?.steps.map((tourStep) => (
+        <TourStep
+          key={tourStep.id}
+          id={tourStep.id}
+          target={tourStep.target}
+          title={tourStep.title}
+          content={tourStep.content}
+          placement={tourStep.placement}
+          waitForTarget
+          waitTimeout={15_000}
+          interactive={false}
+        />
+      )) ?? null,
+    [definition],
+  );
 
   const startDefinition = useCallback(async (activeDefinition: PageTourDefinition) => {
     const firstStep = activeDefinition.steps[0];
@@ -401,10 +382,13 @@ function PageTourRuntime({
     void startDefinition(definition).catch(() => undefined);
   }, [definition, isActive, startDefinition, stop]);
 
-  const contextValue = useMemo<PageTourContextValue>(() => ({
-    canReplay: Boolean(definition),
-    replayCurrentTour,
-  }), [definition, replayCurrentTour]);
+  const contextValue = useMemo<PageTourContextValue>(
+    () => ({
+      canReplay: Boolean(definition),
+      replayCurrentTour,
+    }),
+    [definition, replayCurrentTour],
+  );
 
   return (
     <PageTourContext.Provider value={contextValue}>
@@ -429,17 +413,12 @@ function PageTourRuntime({
 export function AuthenticatedPageTourProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const location = useLocation();
-  const definition = useMemo(
-    () => user ? resolvePageTour(location.pathname, user) : null,
-    [location.pathname, user],
-  );
+  const definition = useMemo(() => (user ? resolvePageTour(location.pathname, user) : null), [location.pathname, user]);
 
   if (!user) return children;
 
   return (
-    <MultiTourKitProvider
-      config={multiTourProviderConfig}
-    >
+    <MultiTourKitProvider config={multiTourProviderConfig}>
       {/* Tour effects respond to definition changes; keeping this runtime stable prevents route changes from remounting the app layout. */}
       <PageTourRuntime definition={definition} userId={user.id}>
         {children}

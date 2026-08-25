@@ -173,7 +173,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
   const { user } = useAuth();
   const [connection, setConnection] = useState<signalR.HubConnection | null>(null);
   const [connectionState, setConnectionState] = useState<signalR.HubConnectionState>(
-    signalR.HubConnectionState.Disconnected
+    signalR.HubConnectionState.Disconnected,
   );
   const [toast, setToast] = useState<AdminToast | null>(null);
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
@@ -337,7 +337,9 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('CorporateDriverRequestSubmitted', (payload: DriverEvent) => {
       console.log('Corporate driver request submitted:', payload);
       raiseNotification({
-        id: payload.notificationId?.trim() || createGeneratedNotificationId('corporate_request_submitted', payload.driverId as string | undefined),
+        id:
+          payload.notificationId?.trim() ||
+          createGeneratedNotificationId('corporate_request_submitted', payload.driverId as string | undefined),
         type: 'corporate_request_submitted',
         title: 'Corporate request submitted',
         message: `${payload.driverName || payload.fullName || 'A driver'} is waiting for corporate rides approval.`,
@@ -352,11 +354,17 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('CorporateDriverRequestReviewed', (payload: DriverEvent) => {
       console.log('Corporate driver request reviewed:', payload);
       raiseNotification({
-        id: payload.notificationId?.trim() || createGeneratedNotificationId('corporate_request_reviewed', payload.driverId as string | undefined),
+        id:
+          payload.notificationId?.trim() ||
+          createGeneratedNotificationId('corporate_request_reviewed', payload.driverId as string | undefined),
         type: 'corporate_request_reviewed',
         title: 'Corporate request reviewed',
         message: `${payload.driverName || payload.fullName || 'A driver'} was ${String(payload.status || 'reviewed')}.`,
-        severity: String(payload.status || '').toLowerCase().includes('approved') ? 'success' : 'info',
+        severity: String(payload.status || '')
+          .toLowerCase()
+          .includes('approved')
+          ? 'success'
+          : 'info',
         route: '/corporate',
       });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporate.requests });
@@ -369,7 +377,9 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('VehicleRequestSubmitted', (payload: DriverEvent) => {
       console.log('Vehicle request submitted:', payload);
       raiseNotification({
-        id: payload.notificationId?.trim() || createGeneratedNotificationId('vehicle_request_submitted', payload.driverId as string | undefined),
+        id:
+          payload.notificationId?.trim() ||
+          createGeneratedNotificationId('vehicle_request_submitted', payload.driverId as string | undefined),
         type: 'vehicle_request_submitted',
         title: 'Vehicle request submitted',
         message: `${payload.driverName || payload.fullName || 'A driver'} submitted a ${String(payload.requestType || 'vehicle')} request.`,
@@ -385,11 +395,17 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('VehicleRequestReviewed', (payload: DriverEvent) => {
       console.log('Vehicle request reviewed:', payload);
       raiseNotification({
-        id: payload.notificationId?.trim() || createGeneratedNotificationId('vehicle_request_reviewed', payload.driverId as string | undefined),
+        id:
+          payload.notificationId?.trim() ||
+          createGeneratedNotificationId('vehicle_request_reviewed', payload.driverId as string | undefined),
         type: 'vehicle_request_reviewed',
         title: 'Vehicle request reviewed',
         message: `${payload.driverName || payload.fullName || 'A driver'} was ${String(payload.status || 'reviewed')}.`,
-        severity: String(payload.status || '').toLowerCase().includes('approved') ? 'success' : 'info',
+        severity: String(payload.status || '')
+          .toLowerCase()
+          .includes('approved')
+          ? 'success'
+          : 'info',
         route: '/pending-approvals?tab=vehicles',
       });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
@@ -446,7 +462,8 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     });
 
     // Start connection
-    newConnection.start()
+    newConnection
+      .start()
       .then(() => {
         if (isDisposed) {
           return;

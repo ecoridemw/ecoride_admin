@@ -2,11 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation } from '@tanstack/react-query';
 import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined';
-import {
-  deleteAdminRide,
-  requestAdminRideDeletionOtp,
-  type AdminLiveRide,
-} from '../api';
+import { deleteAdminRide, requestAdminRideDeletionOtp, type AdminLiveRide } from '../api';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 
 type ApiError = {
@@ -92,16 +88,22 @@ export function RideDeletionDialog({
               Permanently delete ride?
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              This removes the ride and all linked operational, payment, corporate, safety, and
-              financial records. A linked driver currently marked On Trip will be returned Online.
+              This removes the ride and all linked operational, payment, corporate, safety, and financial records. A
+              linked driver currently marked On Trip will be returned Online.
             </p>
           </div>
         </div>
 
         <div className="mt-4 rounded-lg border border-border bg-muted/40 p-3 text-xs">
-          <p><span className="font-semibold">Ride:</span> <span className="font-mono">{ride.id}</span></p>
-          <p className="mt-1"><span className="font-semibold">Rider:</span> {ride.riderName || '—'}</p>
-          <p className="mt-1"><span className="font-semibold">Driver:</span> {ride.driverName || 'Unassigned'}</p>
+          <p>
+            <span className="font-semibold">Ride:</span> <span className="font-mono">{ride.id}</span>
+          </p>
+          <p className="mt-1">
+            <span className="font-semibold">Rider:</span> {ride.riderName || '—'}
+          </p>
+          <p className="mt-1">
+            <span className="font-semibold">Driver:</span> {ride.driverName || 'Unassigned'}
+          </p>
         </div>
 
         {emailHint ? (
@@ -109,12 +111,7 @@ export function RideDeletionDialog({
             <p className="text-sm text-muted-foreground">
               Enter the 6-digit code sent to <span className="font-semibold text-foreground">{emailHint}</span>.
             </p>
-            <OtpCodeInput
-              digits={otpDigits}
-              onDigitsChange={setOtpDigits}
-              autoFocusKey={emailHint}
-              disabled={isBusy}
-            />
+            <OtpCodeInput digits={otpDigits} onDigitsChange={setOtpDigits} autoFocusKey={emailHint} disabled={isBusy} />
           </div>
         ) : (
           <p className="mt-5 text-sm text-muted-foreground">
@@ -133,22 +130,12 @@ export function RideDeletionDialog({
             Cancel
           </button>
           {!emailHint ? (
-            <button
-              type="button"
-              className="btn-danger"
-              disabled={isBusy}
-              onClick={() => requestOtp.mutate()}
-            >
+            <button type="button" className="btn-danger" disabled={isBusy} onClick={() => requestOtp.mutate()}>
               {requestOtp.isPending ? 'Sending code...' : 'Send verification code'}
             </button>
           ) : (
             <>
-              <button
-                type="button"
-                className="btn-secondary"
-                disabled={isBusy}
-                onClick={() => requestOtp.mutate()}
-              >
+              <button type="button" className="btn-secondary" disabled={isBusy} onClick={() => requestOtp.mutate()}>
                 {requestOtp.isPending ? 'Sending...' : 'Resend code'}
               </button>
               <button

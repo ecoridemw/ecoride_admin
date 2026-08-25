@@ -23,7 +23,7 @@ interface InsuranceCompanyJson {
 function parseInsuranceCompanyJson(data: InsuranceCompanyJson): InsuranceCompany | null {
   const entries = Object.entries(data);
   if (entries.length === 0) return null;
-  
+
   const [code, details] = entries[0];
   return {
     code,
@@ -40,10 +40,10 @@ function parseInsuranceCompanyJson(data: InsuranceCompanyJson): InsuranceCompany
 function formatDisplayName(code: string): string {
   // Handle special cases
   const displayNames: Record<string, string> = {
-    'NICO': 'NICO Insurance',
+    NICO: 'NICO Insurance',
     'Old-Mututal': 'Old Mutual',
-    'Outsurance': 'Outsurance',
-    'Reunion': 'Reunion Insurance',
+    Outsurance: 'Outsurance',
+    Reunion: 'Reunion Insurance',
   };
   return displayNames[code] || code.replace(/-/g, ' ');
 }
@@ -54,22 +54,16 @@ function formatDisplayName(code: string): string {
  */
 export function getLocalInsuranceCompanies(): InsuranceCompany[] {
   const companies: InsuranceCompany[] = [];
-  
-  const jsonFiles = [
-    nicoData,
-    oldMutualData,
-    outsuranceData,
-    primeData,
-    reunionData,
-  ] as InsuranceCompanyJson[];
-  
+
+  const jsonFiles = [nicoData, oldMutualData, outsuranceData, primeData, reunionData] as InsuranceCompanyJson[];
+
   for (const data of jsonFiles) {
     const company = parseInsuranceCompanyJson(data);
     if (company) {
       companies.push(company);
     }
   }
-  
+
   // Sort alphabetically by display name
   return companies.sort((a, b) => a.displayName.localeCompare(b.displayName));
 }

@@ -84,7 +84,7 @@ export default function AllTransactionsPage() {
           (item.providerCode && item.providerCode.toLowerCase().includes(q)) ||
           (item.reference && item.reference.toLowerCase().includes(q)) ||
           (item.criticalityCaseId && item.criticalityCaseId.toLowerCase().includes(q)) ||
-          String(item.amount).includes(q)
+          String(item.amount).includes(q),
       );
     }
 
@@ -191,11 +191,11 @@ export default function AllTransactionsPage() {
                   <StandardHeadCell>Time</StandardHeadCell>
                   <StandardHeadCell>Intent</StandardHeadCell>
                   <StandardHeadCell>Customer</StandardHeadCell>
-                  <StandardHeadCell className='w-[144px]'>Amount</StandardHeadCell>
-                  <StandardHeadCell className='w-[132px]'>Status</StandardHeadCell>
-                  <StandardHeadCell className='w-[144px]'>Fulfilment</StandardHeadCell>
-                  <StandardHeadCell className='w-[332px]'>Provider & Reference</StandardHeadCell>
-                  <StandardHeadCell className='w-[112px]'>Case</StandardHeadCell>
+                  <StandardHeadCell className="w-[144px]">Amount</StandardHeadCell>
+                  <StandardHeadCell className="w-[132px]">Status</StandardHeadCell>
+                  <StandardHeadCell className="w-[144px]">Fulfilment</StandardHeadCell>
+                  <StandardHeadCell className="w-[332px]">Provider & Reference</StandardHeadCell>
+                  <StandardHeadCell className="w-[112px]">Case</StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border">
@@ -209,14 +209,16 @@ export default function AllTransactionsPage() {
                       </div>
                     </td>
                     <td className="px-4 py-2">
-                      <div className="font-semibold text-foreground">{item.userName || item.userEmail || 'Unknown'}</div>
+                      <div className="font-semibold text-foreground">
+                        {item.userName || item.userEmail || 'Unknown'}
+                      </div>
                       <div className="text-xs text-muted-foreground">{item.maskedPhone}</div>
                     </td>
                     <td className="px-4 py-2 font-semibold text-foreground">
                       {formatMoney(item.amount, item.currency)}
                       {item.feeAmount != null ? (
                         <div className="text-xs font-normal text-muted-foreground">
-                          Fee {formatMoney(item.feeAmount, item.currency)} 
+                          Fee {formatMoney(item.feeAmount, item.currency)}
                           {/* · net {formatMoney(item.netAmount ?? 0, item.currency)} */}
                         </div>
                       ) : null}
@@ -226,7 +228,9 @@ export default function AllTransactionsPage() {
                         {toTitleCase(item.status.split('_').join(' '))}
                       </span>
                     </td>
-                    <td className="px-4 py-2 capitalize text-muted-foreground">{item.fulfilmentStatus.split('_').join(' ')}</td>
+                    <td className="px-4 py-2 capitalize text-muted-foreground">
+                      {item.fulfilmentStatus.split('_').join(' ')}
+                    </td>
                     <td className="px-4 py-2 text-xs">
                       <div className="font-semibold text-foreground">{item.providerCode || '—'}</div>
                       <div className="max-w-[332px] truncate text-muted-foreground" title={item.reference ?? undefined}>
@@ -235,7 +239,10 @@ export default function AllTransactionsPage() {
                     </td>
                     <td className="px-4 py-2 text-xs">
                       {item.criticalityCaseId ? (
-                        <Link className="text-primary underline hover:text-primary-700" to={`/criticality?case=${item.criticalityCaseId}`}>
+                        <Link
+                          className="text-primary underline hover:text-primary-700"
+                          to={`/criticality?case=${item.criticalityCaseId}`}
+                        >
                           Open case
                         </Link>
                       ) : (
@@ -254,11 +261,7 @@ export default function AllTransactionsPage() {
             Showing {displayedItems.length} of {query.data?.totalCount ?? 0} records
           </span>
           <div className="flex gap-2">
-            <button
-              className="btn btn-secondary text-xs"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-            >
+            <button className="btn btn-secondary text-xs" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
               Previous
             </button>
             <button

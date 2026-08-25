@@ -31,9 +31,11 @@ export function RestrictDriverAccessDialog({
 }) {
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<'restrict' | 'lift'>(isCurrentlyRestricted ? 'lift' : 'restrict');
-  
+
   const [reasonType, setReasonType] = useState<DriverRestrictionReasonType>(
-    currentAppVersion && currentAppVersion !== DEFAULT_CURRENT_DRIVER_VERSION ? 'outdated_app_version' : 'arbitrary_block'
+    currentAppVersion && currentAppVersion !== DEFAULT_CURRENT_DRIVER_VERSION
+      ? 'outdated_app_version'
+      : 'arbitrary_block',
   );
   const [customReason, setCustomReason] = useState(existingReason || '');
   const [restrictionNotes, setRestrictionNotes] = useState('');
@@ -110,7 +112,10 @@ export function RestrictDriverAccessDialog({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[1400] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[1400] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
       <div
         className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl dark:bg-slate-950"
         onClick={(e) => e.stopPropagation()}
@@ -137,7 +142,9 @@ export function RestrictDriverAccessDialog({
               type="button"
               onClick={() => setMode('lift')}
               className={`flex-1 py-2.5 text-center text-xs font-semibold ${
-                mode === 'lift' ? 'border-b-2 border-primary text-primary bg-white dark:bg-slate-950' : 'text-muted-foreground'
+                mode === 'lift'
+                  ? 'border-b-2 border-primary text-primary bg-white dark:bg-slate-950'
+                  : 'text-muted-foreground'
               }`}
             >
               Lift Restriction
@@ -146,7 +153,9 @@ export function RestrictDriverAccessDialog({
               type="button"
               onClick={() => setMode('restrict')}
               className={`flex-1 py-2.5 text-center text-xs font-semibold ${
-                mode === 'restrict' ? 'border-b-2 border-primary text-primary bg-white dark:bg-slate-950' : 'text-muted-foreground'
+                mode === 'restrict'
+                  ? 'border-b-2 border-primary text-primary bg-white dark:bg-slate-950'
+                  : 'text-muted-foreground'
               }`}
             >
               Update Restriction Rules
@@ -162,7 +171,8 @@ export function RestrictDriverAccessDialog({
           {mode === 'lift' ? (
             <div className="space-y-4">
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                <span className="font-semibold">Current Restriction:</span> {existingReason || 'Arbitrary Administrative Hold'}
+                <span className="font-semibold">Current Restriction:</span>{' '}
+                {existingReason || 'Arbitrary Administrative Hold'}
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Audit / Resolution Notes</label>
@@ -178,22 +188,24 @@ export function RestrictDriverAccessDialog({
             <div className="space-y-4">
               {/* Reason Type */}
               <DataSelector
-                  label="Restriction Reason Category"
-                  value={reasonType}
-                  onChange={(value) => setReasonType(value as DriverRestrictionReasonType)}
-                  options={[
-                    { value: 'outdated_app_version', label: 'Outdated App Version (Enforce Upgrade)' },
-                    { value: 'arbitrary_block', label: 'Arbitrary Administrative Block' },
-                    { value: 'compliance_pending', label: 'Compliance / Document Verification Pending' },
-                    { value: 'safety_flag', label: 'Safety / Incident Investigation' },
-                    { value: 'administrative_hold', label: 'Administrative Operations Hold' },
-                    { value: 'other', label: 'Other Custom Reason' },
-                  ]}
+                label="Restriction Reason Category"
+                value={reasonType}
+                onChange={(value) => setReasonType(value as DriverRestrictionReasonType)}
+                options={[
+                  { value: 'outdated_app_version', label: 'Outdated App Version (Enforce Upgrade)' },
+                  { value: 'arbitrary_block', label: 'Arbitrary Administrative Block' },
+                  { value: 'compliance_pending', label: 'Compliance / Document Verification Pending' },
+                  { value: 'safety_flag', label: 'Safety / Incident Investigation' },
+                  { value: 'administrative_hold', label: 'Administrative Operations Hold' },
+                  { value: 'other', label: 'Other Custom Reason' },
+                ]}
               />
 
               {/* Custom Reason */}
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Detailed Reason (Visible to Driver)</label>
+                <label className="block text-xs font-medium text-foreground mb-1">
+                  Detailed Reason (Visible to Driver)
+                </label>
                 <InputControl
                   type="text"
                   value={customReason}
@@ -347,6 +359,6 @@ export function RestrictDriverAccessDialog({
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

@@ -4,7 +4,12 @@ import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import TimeToLeaveOutlinedIcon from '@mui/icons-material/TimeToLeaveOutlined';
-import { downloadCorporateAdminRidesExport, getCorporateAdminRides, getCorporateAdminDashboard, getCorporateAdminDepartmentSpending } from '../../api';
+import {
+  downloadCorporateAdminRidesExport,
+  getCorporateAdminRides,
+  getCorporateAdminDashboard,
+  getCorporateAdminDepartmentSpending,
+} from '../../api';
 import {
   DataCard,
   DataCardHeader,
@@ -70,7 +75,9 @@ function DetailItem({ label, value, mono = false }: { label: string; value: Reac
   return (
     <div className="min-w-0">
       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
-      <div className={`mt-1 break-words text-xs text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}>{value || '—'}</div>
+      <div className={`mt-1 break-words text-xs text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}>
+        {value || '—'}
+      </div>
     </div>
   );
 }
@@ -123,10 +130,18 @@ function CorporateRideDetailsPanel({ ride }: { ride: CorporateRideHistoryItem })
         ) : null}
         <DetailItem label="Pickup Label" value={ride.pickupLabel || '—'} />
         <DetailItem label="Pickup Address" value={ride.pickupAddress || '—'} />
-        <DetailItem label="Pickup Coordinates" value={formatCoordinates(ride.originLatitude, ride.originLongitude)} mono />
+        <DetailItem
+          label="Pickup Coordinates"
+          value={formatCoordinates(ride.originLatitude, ride.originLongitude)}
+          mono
+        />
         <DetailItem label="Destination Label" value={ride.destinationLabel || '—'} />
         <DetailItem label="Destination Address" value={ride.dropoffAddress || '—'} />
-        <DetailItem label="Destination Coordinates" value={formatCoordinates(ride.destinationLatitude, ride.destinationLongitude)} mono />
+        <DetailItem
+          label="Destination Coordinates"
+          value={formatCoordinates(ride.destinationLatitude, ride.destinationLongitude)}
+          mono
+        />
         <DetailItem label="Estimated Distance" value={formatDistance(ride.estimatedDistanceMeters)} />
         <DetailItem label="Actual Distance" value={formatDistance(ride.actualDistanceMeters)} />
         <DetailItem label="Estimated Duration" value={formatDuration(ride.estimatedDurationSeconds)} />
@@ -135,7 +150,10 @@ function CorporateRideDetailsPanel({ ride }: { ride: CorporateRideHistoryItem })
 
       <DetailSection title="Driver & Vehicle">
         <DetailItem label="Driver Name" value={ride.driverName || '—'} />
-        <DetailItem label="Vehicle" value={ride.vehicleMake && ride.vehicleModel ? `${ride.vehicleMake} ${ride.vehicleModel}` : '—'} />
+        <DetailItem
+          label="Vehicle"
+          value={ride.vehicleMake && ride.vehicleModel ? `${ride.vehicleMake} ${ride.vehicleModel}` : '—'}
+        />
         <DetailItem label="License Plate" value={ride.vehicleLicensePlate || '—'} mono />
       </DetailSection>
 
@@ -164,7 +182,12 @@ function CorporateRideDetailsPanel({ ride }: { ride: CorporateRideHistoryItem })
 
 export default function CorporateAdminRidesPage() {
   const [searchParams] = useSearchParams();
-  const { preset: periodPreset, query: reportingPeriod, setPreset: setPeriodPreset, setQuery: setReportingPeriod } = useCorporateReportingPeriod();
+  const {
+    preset: periodPreset,
+    query: reportingPeriod,
+    setPreset: setPeriodPreset,
+    setQuery: setReportingPeriod,
+  } = useCorporateReportingPeriod();
   const [query, setQuery] = useState<CorporateRideHistoryQuery>({
     ...reportingPeriod,
     page: 1,
@@ -190,7 +213,11 @@ export default function CorporateAdminRidesPage() {
   });
 
   // Fetch rides
-  const { data: ridesData, isLoading, error } = useQuery({
+  const {
+    data: ridesData,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: adminQueryKeys.corporateAdmin.rides(query),
     queryFn: () => getCorporateAdminRides(query),
     staleTime: adminPollingTiers.standard,
@@ -202,7 +229,7 @@ export default function CorporateAdminRidesPage() {
   });
 
   const handleStatusFilter = (status: string | null) => {
-    setQuery(q => ({ ...q, page: 1, status: (status === 'all' || !status) ? undefined : status }));
+    setQuery((q) => ({ ...q, page: 1, status: status === 'all' || !status ? undefined : status }));
     setExpandedRideId(null);
   };
 
@@ -231,10 +258,19 @@ export default function CorporateAdminRidesPage() {
                 query={query}
                 preset={periodPreset}
                 onPresetChange={setPeriodPreset}
-                onQueryChange={(period) => { setReportingPeriod(period); setExpandedRideId(null); }}
+                onQueryChange={(period) => {
+                  setReportingPeriod(period);
+                  setExpandedRideId(null);
+                }}
               />
               <CorporateHelpButton onClick={() => setHelpTopic('travel_policy')} label="Policy Guidance" />
-              <button type="button" className="btn-secondary" onClick={() => void downloadCorporateAdminRidesExport(query)}>Export CSV</button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => void downloadCorporateAdminRidesExport(query)}
+              >
+                Export CSV
+              </button>
             </div>
           }
         />
@@ -274,12 +310,41 @@ export default function CorporateAdminRidesPage() {
       <DataCard>
         <DataCardHeader>
           <div className="grid w-full min-w-0 grid-cols-1 gap-2 lg:grid-cols-[180px_180px_minmax(0,1fr)] lg:items-end">
-            <DataSelector label="Status" value={query.status || 'all'} options={rideStatusFilterOptions} onChange={(value) => handleStatusFilter(value || null)} />
+            <DataSelector
+              label="Status"
+              value={query.status || 'all'}
+              options={rideStatusFilterOptions}
+              onChange={(value) => handleStatusFilter(value || null)}
+            />
 
-            <DataSelector label="Department" value={query.department || ''} placeholder="All departments" options={[{ value: '', label: 'All departments' }, ...(departmentData?.departments ?? []).map((department) => ({ value: department.department, label: department.department }))]} onChange={(department) => { setQuery((current) => ({ ...current, department: department || undefined, page: 1 })); setExpandedRideId(null); }} />
+            <DataSelector
+              label="Department"
+              value={query.department || ''}
+              placeholder="All departments"
+              options={[
+                { value: '', label: 'All departments' },
+                ...(departmentData?.departments ?? []).map((department) => ({
+                  value: department.department,
+                  label: department.department,
+                })),
+              ]}
+              onChange={(department) => {
+                setQuery((current) => ({ ...current, department: department || undefined, page: 1 }));
+                setExpandedRideId(null);
+              }}
+            />
 
-            <TextInputField label="Search" value={searchInput} onChange={(value) => { setSearchInput(value); setQuery((current) => ({ ...current, page: 1, search: value.trim() || undefined })); setExpandedRideId(null); }} placeholder="Search employee" inputClassName="h-9" />
-
+            <TextInputField
+              label="Search"
+              value={searchInput}
+              onChange={(value) => {
+                setSearchInput(value);
+                setQuery((current) => ({ ...current, page: 1, search: value.trim() || undefined }));
+                setExpandedRideId(null);
+              }}
+              placeholder="Search employee"
+              inputClassName="h-9"
+            />
           </div>
         </DataCardHeader>
 
@@ -296,58 +361,91 @@ export default function CorporateAdminRidesPage() {
               const isExpanded = expandedRideId === ride.rideId;
               return (
                 <div key={ride.rideId} className="p-4">
-                  <button type="button" className="w-full text-left" onClick={() => setExpandedRideId(isExpanded ? null : ride.rideId)} aria-expanded={isExpanded}>
+                  <button
+                    type="button"
+                    className="w-full text-left"
+                    onClick={() => setExpandedRideId(isExpanded ? null : ride.rideId)}
+                    aria-expanded={isExpanded}
+                  >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0"><p className="font-medium text-foreground">{ride.riderName}</p><p className="mt-0 text-xs text-foreground">{ride.riderDepartment ?? 'Unassigned'} · {formatRideDate(ride.requestedAt)}</p></div>
+                      <div className="min-w-0">
+                        <p className="font-medium text-foreground">{ride.riderName}</p>
+                        <p className="mt-0 text-xs text-foreground">
+                          {ride.riderDepartment ?? 'Unassigned'} · {formatRideDate(ride.requestedAt)}
+                        </p>
+                      </div>
                       <StatusPill status={ride.status}>{formatStatus(ride.status)}</StatusPill>
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-3 text-xs"><div><p className="admin-mobile-stat-label">Driver</p><p className="admin-mobile-stat-value">{ride.driverName || 'Unassigned'}</p></div><div className="text-right"><p className="admin-mobile-stat-label">Fare</p><p className="admin-mobile-stat-value font-medium">{ride.fare == null ? '—' : formatMK(ride.fare)}</p></div></div>
-                    <div className="mt-3"><p className="admin-mobile-stat-label">Route</p><p className="admin-mobile-stat-value truncate">{ride.pickupAddress || '—'}</p><p className="mt-1 truncate text-xs text-muted-foreground">to {ride.dropoffAddress || '—'}</p></div>
+                    <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <p className="admin-mobile-stat-label">Driver</p>
+                        <p className="admin-mobile-stat-value">{ride.driverName || 'Unassigned'}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="admin-mobile-stat-label">Fare</p>
+                        <p className="admin-mobile-stat-value font-medium">
+                          {ride.fare == null ? '—' : formatMK(ride.fare)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <p className="admin-mobile-stat-label">Route</p>
+                      <p className="admin-mobile-stat-value truncate">{ride.pickupAddress || '—'}</p>
+                      <p className="mt-1 truncate text-xs text-muted-foreground">to {ride.dropoffAddress || '—'}</p>
+                    </div>
                   </button>
-                  {isExpanded ? <div className="mt-4 border-t border-border pt-5"><CorporateRideDetailsPanel ride={ride} /></div> : null}
+                  {isExpanded ? (
+                    <div className="mt-4 border-t border-border pt-5">
+                      <CorporateRideDetailsPanel ride={ride} />
+                    </div>
+                  ) : null}
                 </div>
               );
             })}
             desktop={
-            <TableSurface id="table-rides-activity-log">
-              <StandardTable>
-              <StandardTableHead>
-                <tr>
-                  <StandardHeadCell>Requested</StandardHeadCell>
-                  <StandardHeadCell>Completed</StandardHeadCell>
-                  <StandardHeadCell>Employee</StandardHeadCell>
-                  {/* <StandardHeadCell>Pickup</StandardHeadCell>
+              <TableSurface id="table-rides-activity-log">
+                <StandardTable>
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell>Requested</StandardHeadCell>
+                      <StandardHeadCell>Completed</StandardHeadCell>
+                      <StandardHeadCell>Employee</StandardHeadCell>
+                      {/* <StandardHeadCell>Pickup</StandardHeadCell>
                   <StandardHeadCell>Dropoff</StandardHeadCell> */}
-                  <StandardHeadCell>Driver</StandardHeadCell>
-                  <StandardHeadCell>Vehicle</StandardHeadCell>
-                  <StandardHeadCell>Status</StandardHeadCell>
-                  <StandardHeadCell className="text-right">Distance</StandardHeadCell>
-                  <StandardHeadCell className="text-right">Fare</StandardHeadCell>
-                  <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
-                </tr>
-              </StandardTableHead>
-              <tbody className="divide-y divide-border">
-                {rides.map((ride) => {
-                  const isExpanded = expandedRideId === ride.rideId;
+                      <StandardHeadCell>Driver</StandardHeadCell>
+                      <StandardHeadCell>Vehicle</StandardHeadCell>
+                      <StandardHeadCell>Status</StandardHeadCell>
+                      <StandardHeadCell className="text-right">Distance</StandardHeadCell>
+                      <StandardHeadCell className="text-right">Fare</StandardHeadCell>
+                      <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
+                    </tr>
+                  </StandardTableHead>
+                  <tbody className="divide-y divide-border">
+                    {rides.map((ride) => {
+                      const isExpanded = expandedRideId === ride.rideId;
 
-                  return (
-                    <Fragment key={ride.rideId}>
-                      <tr
-                        className="cursor-pointer hover:bg-muted/40"
-                        onClick={() => setExpandedRideId(isExpanded ? null : ride.rideId)}
-                      >
-                        <td className="px-4 py-2 text-xs font-mono text-foreground whitespace-nowrap">
-                          {formatRideDate(ride.requestedAt)}
-                        </td>
-                        <td className="px-4 py-2 text-xs font-mono text-muted-foreground whitespace-nowrap">
-                          {formatRideDate(ride.completedAt)}
-                        </td>
-                        <td className="px-4 py-2 text-xs">
-                          <div className="font-medium text-gray-900">{ride.riderName}</div>
-                          {ride.riderEmployeeId && <div className="text-xs text-gray-500">ID: {ride.riderEmployeeId}</div>}
-                          {ride.riderDepartment && <div className="text-xs text-gray-500">{ride.riderDepartment}</div>}
-                        </td>
-                        {/* <td className="px-4 py-2 text-xs">
+                      return (
+                        <Fragment key={ride.rideId}>
+                          <tr
+                            className="cursor-pointer hover:bg-muted/40"
+                            onClick={() => setExpandedRideId(isExpanded ? null : ride.rideId)}
+                          >
+                            <td className="px-4 py-2 text-xs font-mono text-foreground whitespace-nowrap">
+                              {formatRideDate(ride.requestedAt)}
+                            </td>
+                            <td className="px-4 py-2 text-xs font-mono text-muted-foreground whitespace-nowrap">
+                              {formatRideDate(ride.completedAt)}
+                            </td>
+                            <td className="px-4 py-2 text-xs">
+                              <div className="font-medium text-gray-900">{ride.riderName}</div>
+                              {ride.riderEmployeeId && (
+                                <div className="text-xs text-gray-500">ID: {ride.riderEmployeeId}</div>
+                              )}
+                              {ride.riderDepartment && (
+                                <div className="text-xs text-gray-500">{ride.riderDepartment}</div>
+                              )}
+                            </td>
+                            {/* <td className="px-4 py-2 text-xs">
                           <div className="max-w-[150px] truncate text-gray-900" title={ride.pickupAddress}>
                             {ride.pickupAddress}
                           </div>
@@ -357,47 +455,53 @@ export default function CorporateAdminRidesPage() {
                             {ride.dropoffAddress}
                           </div>
                         </td> */}
-                        <td className="px-4 py-2 text-xs text-gray-900">
-                          {ride.driverName || '—'}
-                        </td>
-                        <td className="px-4 py-2 text-xs text-gray-500">
-                          {ride.vehicleMake && ride.vehicleModel ? (
-                            <>
-                              {ride.vehicleMake} {ride.vehicleModel}
-                              {ride.vehicleLicensePlate && <div className="text-xs">{ride.vehicleLicensePlate}</div>}
-                            </>
-                          ) : '—'}
-                        </td>
-                        <td className="px-4 py-2 text-xs">
-                          <StatusPill status={ride.status}>{formatStatus(ride.status)}</StatusPill>
-                        </td>
-                        <td className="px-4 py-2 text-xs text-right text-gray-900">
-                          {ride.distanceKm ? `${ride.distanceKm.toFixed(1)} km` : '—'}
-                        </td>
-                        <td className="px-4 py-2 text-xs text-right font-medium text-gray-900">
-                          {ride.fare ? formatMK(ride.fare) : '—'}
-                        </td>
-                        <td className="sticky-actions-cell px-4 py-2 text-right">
-                          <RowActionsMenu
-                            items={[{
-                              label: isExpanded ? 'Hide Details' : 'View Details',
-                              onSelect: () => setExpandedRideId(isExpanded ? null : ride.rideId),
-                            }]}
-                          />
-                        </td>
-                      </tr>
-                      {isExpanded && (
-                        <tr className="bg-muted/30">
-                          <td className="px-4 py-2 text-xs text-muted-foreground" colSpan={9}>
-                            <CorporateRideDetailsPanel ride={ride} />
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </StandardTable></TableSurface>}
+                            <td className="px-4 py-2 text-xs text-gray-900">{ride.driverName || '—'}</td>
+                            <td className="px-4 py-2 text-xs text-gray-500">
+                              {ride.vehicleMake && ride.vehicleModel ? (
+                                <>
+                                  {ride.vehicleMake} {ride.vehicleModel}
+                                  {ride.vehicleLicensePlate && (
+                                    <div className="text-xs">{ride.vehicleLicensePlate}</div>
+                                  )}
+                                </>
+                              ) : (
+                                '—'
+                              )}
+                            </td>
+                            <td className="px-4 py-2 text-xs">
+                              <StatusPill status={ride.status}>{formatStatus(ride.status)}</StatusPill>
+                            </td>
+                            <td className="px-4 py-2 text-xs text-right text-gray-900">
+                              {ride.distanceKm ? `${ride.distanceKm.toFixed(1)} km` : '—'}
+                            </td>
+                            <td className="px-4 py-2 text-xs text-right font-medium text-gray-900">
+                              {ride.fare ? formatMK(ride.fare) : '—'}
+                            </td>
+                            <td className="sticky-actions-cell px-4 py-2 text-right">
+                              <RowActionsMenu
+                                items={[
+                                  {
+                                    label: isExpanded ? 'Hide Details' : 'View Details',
+                                    onSelect: () => setExpandedRideId(isExpanded ? null : ride.rideId),
+                                  },
+                                ]}
+                              />
+                            </td>
+                          </tr>
+                          {isExpanded && (
+                            <tr className="bg-muted/30">
+                              <td className="px-4 py-2 text-xs text-muted-foreground" colSpan={9}>
+                                <CorporateRideDetailsPanel ride={ride} />
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            }
           />
         )}
 
@@ -424,11 +528,7 @@ export default function CorporateAdminRidesPage() {
         />
       </DataCard>
 
-      <CorporateHelpPortal
-        topic={helpTopic}
-        isOpen={Boolean(helpTopic)}
-        onClose={() => setHelpTopic(null)}
-      />
+      <CorporateHelpPortal topic={helpTopic} isOpen={Boolean(helpTopic)} onClose={() => setHelpTopic(null)} />
     </div>
   );
 }

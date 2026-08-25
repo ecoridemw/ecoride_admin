@@ -23,11 +23,7 @@ import {
   saveCorporatePolicy,
   uploadCompanyHubDecoration,
 } from '../../api';
-import {
-  DataCard,
-  HiddenFileInput,
-  PageHeader,
-} from '../../components';
+import { DataCard, HiddenFileInput, PageHeader } from '../../components';
 import { MarketingShowcaseImageCropDialog } from '../../components/marketing-showcase-image-crop-dialog';
 import { CorporateDriverAssignmentsCard } from '../../components/corporate-driver-assignments-card';
 import {
@@ -36,34 +32,35 @@ import {
   type ProcessedMarketingImage,
 } from '../../utils/marketing-showcase-image';
 import { analyzeCorporateHubArtwork } from '../../utils/corporate-hub-artwork';
-import type {
-  Company,
-  CorporateHubArtworkTextTones,
-  CorporateHubTextTone,
-  CorporatePolicy,
-} from '../../types';
+import type { Company, CorporateHubArtworkTextTones, CorporateHubTextTone, CorporatePolicy } from '../../types';
 // import { formatDate, formatMoney } from '../../utils/formatters';
 import { getCorporatePeriodQuery } from '../../utils/corporate-reporting';
 
 type OperationForm = 'invoice' | 'payment' | null;
 
 const defaultPolicy: CorporatePolicy = {
-  allowedRideTypes: [], pickupZones: [], destinationZones: [], allowedDays: [1, 2, 3, 4, 5],
-  allowAirport: true, allowIntercity: true, allowAfterHours: true, allowWeekends: true,
+  allowedRideTypes: [],
+  pickupZones: [],
+  destinationZones: [],
+  allowedDays: [1, 2, 3, 4, 5],
+  allowAirport: true,
+  allowIntercity: true,
+  allowAfterHours: true,
+  allowWeekends: true,
   enablePerRideDetails: false,
-  requireCostCentre: false, requireProjectCode: false, requireRidePurpose: false,
-  vatRate: 0.175, isActive: true,
+  requireCostCentre: false,
+  requireProjectCode: false,
+  requireRidePurpose: false,
+  vatRate: 0.175,
+  isActive: true,
 };
 
-const riderTextColor = (tone: CorporateHubTextTone | undefined) => (
-  tone === 'dark' ? '#141414' : '#ffffff'
-);
+const riderTextColor = (tone: CorporateHubTextTone | undefined) => (tone === 'dark' ? '#141414' : '#ffffff');
 
-const riderTextScrim = (tone: CorporateHubTextTone | undefined) => (
+const riderTextScrim = (tone: CorporateHubTextTone | undefined) =>
   tone === 'dark'
     ? 'linear-gradient(90deg, rgba(255,255,255,0.38), rgba(255,255,255,0))'
-    : 'linear-gradient(90deg, rgba(0,0,0,0.38), rgba(0,0,0,0))'
-);
+    : 'linear-gradient(90deg, rgba(0,0,0,0.38), rgba(0,0,0,0))';
 
 export default function CorporateCompanyDetailPage() {
   const { companyId: routeCompanyId = '' } = useParams();
@@ -109,16 +106,13 @@ export default function CorporateCompanyDetailPage() {
 
   const summary = useQuery({
     queryKey: ['corporateBillingSummary', activeCompanyId, from, to, isPlatformAdmin],
-    queryFn: () => isPlatformAdmin
-      ? getAdminCorporateBillingSummary(activeCompanyId, from, to)
-      : getCorporateBilling(from, to),
+    queryFn: () =>
+      isPlatformAdmin ? getAdminCorporateBillingSummary(activeCompanyId, from, to) : getCorporateBilling(from, to),
     enabled: Boolean(activeCompanyId && from && to),
   });
   const policyQuery = useQuery({
     queryKey: ['corporatePolicy', activeCompanyId, isPlatformAdmin],
-    queryFn: () => isPlatformAdmin
-      ? getAdminCorporateTravelPolicy(activeCompanyId)
-      : getCorporatePolicy(),
+    queryFn: () => (isPlatformAdmin ? getAdminCorporateTravelPolicy(activeCompanyId) : getCorporatePolicy()),
     enabled: Boolean(activeCompanyId),
   });
 
@@ -126,13 +120,13 @@ export default function CorporateCompanyDetailPage() {
     if (policyQuery.data) {
       setPolicy({
         ...policyQuery.data,
-        enablePerRideDetails:
-          policyQuery.data.enablePerRideDetails ?? false,
+        enablePerRideDetails: policyQuery.data.enablePerRideDetails ?? false,
       });
     }
   }, [policyQuery.data]);
   useEffect(() => {
-    const defaultAccount = summary.data?.bankAccounts.find((account) => account.isDefault) ?? summary.data?.bankAccounts[0];
+    const defaultAccount =
+      summary.data?.bankAccounts.find((account) => account.isDefault) ?? summary.data?.bankAccounts[0];
     if (!defaultAccount) return;
     setInvoiceBankId((current) => current || defaultAccount.id);
     setPaymentBankId((current) => current || defaultAccount.id);
@@ -148,21 +142,45 @@ export default function CorporateCompanyDetailPage() {
   };
 
   const invoiceMutation = useMutation({
-    mutationFn: () => createAdminCorporateInvoice(activeCompanyId, { periodStart: from, periodEnd: to, bankAccountId: invoiceBankId, dueAt: invoiceDueAt ? new Date(`${invoiceDueAt}T23:59:59`).toISOString() : undefined, notes: invoiceNotes || undefined }),
-    onSuccess: () => { setOperation(null); setInvoiceNotes(''); void refreshFinance(); },
+    mutationFn: () =>
+      createAdminCorporateInvoice(activeCompanyId, {
+        periodStart: from,
+        periodEnd: to,
+        bankAccountId: invoiceBankId,
+        dueAt: invoiceDueAt ? new Date(`${invoiceDueAt}T23:59:59`).toISOString() : undefined,
+        notes: invoiceNotes || undefined,
+      }),
+    onSuccess: () => {
+      setOperation(null);
+      setInvoiceNotes('');
+      void refreshFinance();
+    },
   });
   const paymentMutation = useMutation({
-    mutationFn: () => recordAdminCorporatePayment(activeCompanyId, { bankAccountId: paymentBankId, transactionReference: paymentReference.trim(), amount: paymentAmount ?? 0, paidAt: new Date(paymentPaidAt).toISOString(), notes: paymentNotes || undefined }),
-    onSuccess: () => { setOperation(null); setPaymentReference(''); setPaymentAmount(undefined); setPaymentNotes(''); void refreshFinance(); },
+    mutationFn: () =>
+      recordAdminCorporatePayment(activeCompanyId, {
+        bankAccountId: paymentBankId,
+        transactionReference: paymentReference.trim(),
+        amount: paymentAmount ?? 0,
+        paidAt: new Date(paymentPaidAt).toISOString(),
+        notes: paymentNotes || undefined,
+      }),
+    onSuccess: () => {
+      setOperation(null);
+      setPaymentReference('');
+      setPaymentAmount(undefined);
+      setPaymentNotes('');
+      void refreshFinance();
+    },
   });
   const reconcileMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: 'cleared' | 'rejected' }) => reconcileAdminCorporatePayment(id, status),
+    mutationFn: ({ id, status }: { id: string; status: 'cleared' | 'rejected' }) =>
+      reconcileAdminCorporatePayment(id, status),
     onSuccess: refreshFinance,
   });
   const policyMutation = useMutation({
-    mutationFn: () => isPlatformAdmin
-      ? saveAdminCorporateTravelPolicy(activeCompanyId, policy)
-      : saveCorporatePolicy(policy),
+    mutationFn: () =>
+      isPlatformAdmin ? saveAdminCorporateTravelPolicy(activeCompanyId, policy) : saveCorporatePolicy(policy),
     onSuccess: (saved) => {
       setPolicy({
         ...saved,
@@ -174,9 +192,8 @@ export default function CorporateCompanyDetailPage() {
   });
 
   const uploadDecorationMutation = useMutation({
-    mutationFn: ({ file, tones }: { file: File; tones: CorporateHubArtworkTextTones }) => (
-      uploadCompanyHubDecoration(activeCompanyId, file, tones)
-    ),
+    mutationFn: ({ file, tones }: { file: File; tones: CorporateHubArtworkTextTones }) =>
+      uploadCompanyHubDecoration(activeCompanyId, file, tones),
     onSuccess: () => {
       setCropSource(null);
       setImageError('');
@@ -213,8 +230,8 @@ export default function CorporateCompanyDetailPage() {
     await uploadDecorationMutation.mutateAsync({ file: processed.file, tones });
   };
 
-  const operationError = invoiceMutation.error ?? paymentMutation.error ?? reconcileMutation.error
-    ?? policyMutation.error ?? summary.error;
+  const operationError =
+    invoiceMutation.error ?? paymentMutation.error ?? reconcileMutation.error ?? policyMutation.error ?? summary.error;
 
   if (!activeCompanyId) return <p className="text-sm text-red-700">Company id is missing or unassigned.</p>;
 
@@ -232,16 +249,23 @@ export default function CorporateCompanyDetailPage() {
         }
       />
 
-      {operationError ? <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{operationError.message || 'The corporate operation could not be completed.'}</p> : null}
-      {imageError ? <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{imageError}</p> : null}
+      {operationError ? (
+        <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {operationError.message || 'The corporate operation could not be completed.'}
+        </p>
+      ) : null}
+      {imageError ? (
+        <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{imageError}</p>
+      ) : null}
 
       {/* Corporate Hub Decoration Artwork Card */}
-      <DataCard className='mt-4 border-t px-5 -mx-5 border-border pt-5'>
+      <DataCard className="mt-4 border-t px-5 -mx-5 border-border pt-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold">Rider App Corporate Hub Decoration Artwork</h2>
             <p className="mt-0 text-xs text-foreground">
-              Hot-swap the custom 2:1 decoration artwork displayed in the Ecoride Rider App when employees access your Corporate Hub.
+              Hot-swap the custom 2:1 decoration artwork displayed in the Ecoride Rider App when employees access your
+              Corporate Hub.
             </p>
           </div>
           <div className="flex gap-2">
@@ -326,9 +350,7 @@ export default function CorporateCompanyDetailPage() {
                 }}
               >
                 <p className="text-[10px] font-medium uppercase tracking-wide opacity-90">Amount spent</p>
-                <p className="text-xl font-semibold">
-                  MWK {(company?.totalSpend ?? 0).toLocaleString()}
-                </p>
+                <p className="text-xl font-semibold">MWK {(company?.totalSpend ?? 0).toLocaleString()}</p>
               </div>
             </div>
           </div>

@@ -28,9 +28,7 @@ export function DataSelector({
     () => options.map((option) => ({ value: option.value, label: option.label, disabled: option.disabled })),
     [options],
   );
-  const selectedLabel = options.find((option) => option.value === value)?.label
-    ?? placeholder
-    ?? 'Select an option';
+  const selectedLabel = options.find((option) => option.value === value)?.label ?? placeholder ?? 'Select an option';
 
   return (
     <div className={`data-selector block min-w-0 ${className ?? ''}`}>

@@ -121,13 +121,7 @@ export default function CorporateAdminWorkforcePage() {
         right={
           <CorporateHelpButton
             onClick={() =>
-              setHelpTopic(
-                tab === 'guests'
-                  ? 'guest_trips'
-                  : tab === 'shifts'
-                  ? 'shift_manifests'
-                  : 'duty_of_care',
-              )
+              setHelpTopic(tab === 'guests' ? 'guest_trips' : tab === 'shifts' ? 'shift_manifests' : 'duty_of_care')
             }
             label="Workforce Guidance"
           />
@@ -137,7 +131,9 @@ export default function CorporateAdminWorkforcePage() {
       <MetricsGrid>
         <MetricCard
           label="Active guest links"
-          value={(guests.data ?? []).filter((x) => x.status === 'invited' && new Date(x.expiresAt) > new Date()).length.toLocaleString()}
+          value={(guests.data ?? [])
+            .filter((x) => x.status === 'invited' && new Date(x.expiresAt) > new Date())
+            .length.toLocaleString()}
           note="time-limited access"
         />
         <MetricCard
@@ -220,9 +216,7 @@ export default function CorporateAdminWorkforcePage() {
               <button className="btn-primary mt-1" disabled={guestMutation.isPending}>
                 {guestMutation.isPending ? 'Sending…' : 'Create & send SMS voucher'}
               </button>
-              {guestMutation.error ? (
-                <p className="text-xs text-red-700">{guestMutation.error.message}</p>
-              ) : null}
+              {guestMutation.error ? <p className="text-xs text-red-700">{guestMutation.error.message}</p> : null}
             </form>
           </DataCard>
 
@@ -232,7 +226,9 @@ export default function CorporateAdminWorkforcePage() {
               {(guests.data ?? []).map((x) => (
                 <div key={x.id} className="grid gap-2 py-3 text-sm md:grid-cols-[minmax(0,1fr)_150px_130px]">
                   <div>
-                    <p className="font-medium">{x.guestName} · {x.guestPhone}</p>
+                    <p className="font-medium">
+                      {x.guestName} · {x.guestPhone}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       {x.pickupAddress} → {x.destinationAddress}
                     </p>
@@ -296,7 +292,9 @@ export default function CorporateAdminWorkforcePage() {
                 <NumberInputField
                   label="Cancel cutoff (mins)"
                   value={manifest.cancellationCutoffMinutes}
-                  onChange={(value) => setManifest((current) => ({ ...current, cancellationCutoffMinutes: value ?? 0 }))}
+                  onChange={(value) =>
+                    setManifest((current) => ({ ...current, cancellationCutoffMinutes: value ?? 0 }))
+                  }
                 />
               </div>
               <button className="btn-primary mt-1" disabled={manifestMutation.isPending}>
@@ -313,7 +311,8 @@ export default function CorporateAdminWorkforcePage() {
                   <div>
                     <p className="text-sm font-medium">{x.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      <span className="font-mono">{formatDate(x.serviceDate)}</span> · {x.stops.length} stops · progress stop {x.currentStopIndex + 1}
+                      <span className="font-mono">{formatDate(x.serviceDate)}</span> · {x.stops.length} stops · progress
+                      stop {x.currentStopIndex + 1}
                     </p>
                   </div>
                   <StatusPill status={x.status} />
@@ -341,7 +340,9 @@ export default function CorporateAdminWorkforcePage() {
               {active.map((x) => (
                 <div key={x.id} className="flex items-center justify-between gap-3 py-3">
                   <div>
-                    <p className="text-sm font-medium">{x.employee} · {x.driver ?? 'Matching driver'}</p>
+                    <p className="text-sm font-medium">
+                      {x.employee} · {x.driver ?? 'Matching driver'}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       {x.status}
                       {x.latitude != null ? ` · GPS: ${x.latitude.toFixed(4)}, ${x.longitude?.toFixed(4)}` : ''}
@@ -357,9 +358,7 @@ export default function CorporateAdminWorkforcePage() {
                 </div>
               ))}
               {active.length === 0 && (
-                <p className="py-6 text-center text-xs text-muted-foreground">
-                  No active company rides at this time.
-                </p>
+                <p className="py-6 text-center text-xs text-muted-foreground">No active company rides at this time.</p>
               )}
             </div>
           </DataCard>
@@ -381,11 +380,7 @@ export default function CorporateAdminWorkforcePage() {
         </div>
       ) : null}
 
-      <CorporateHelpPortal
-        topic={helpTopic}
-        isOpen={Boolean(helpTopic)}
-        onClose={() => setHelpTopic(null)}
-      />
+      <CorporateHelpPortal topic={helpTopic} isOpen={Boolean(helpTopic)} onClose={() => setHelpTopic(null)} />
     </div>
   );
 }

@@ -25,7 +25,11 @@ const DOWNLOAD_URL_TOKEN = '{DownloadUrl}';
 
 function resolveSupportedDriverPlatform(platform?: string): SupportedDriverPlatform | null {
   const normalizedPlatform = (platform ?? '').trim().toLowerCase();
-  if (normalizedPlatform.includes('ios') || normalizedPlatform.includes('apple') || normalizedPlatform.includes('iphone')) {
+  if (
+    normalizedPlatform.includes('ios') ||
+    normalizedPlatform.includes('apple') ||
+    normalizedPlatform.includes('iphone')
+  ) {
     return 'ios';
   }
   if (normalizedPlatform.includes('android')) return 'android';
@@ -45,14 +49,11 @@ function combineSmsResponses(
   return {
     requestedCount,
     sentCount: responses.reduce((total, response) => total + response.sentCount, 0),
-    skippedCount: locallySkippedDriverIds.length
-      + responses.reduce((total, response) => total + response.skippedCount, 0),
+    skippedCount:
+      locallySkippedDriverIds.length + responses.reduce((total, response) => total + response.skippedCount, 0),
     failedCount: responses.reduce((total, response) => total + response.failedCount, 0),
     sentAt: responses[responses.length - 1]?.sentAt ?? new Date().toISOString(),
-    skippedDriverIds: [
-      ...locallySkippedDriverIds,
-      ...responses.flatMap((response) => response.skippedDriverIds),
-    ],
+    skippedDriverIds: [...locallySkippedDriverIds, ...responses.flatMap((response) => response.skippedDriverIds)],
     failedDriverIds: responses.flatMap((response) => response.failedDriverIds),
   };
 }
@@ -96,7 +97,8 @@ export function SendDriverUpdateSmsDialog({
     return [...drivers.values()].sort((left, right) => left.fullName.localeCompare(right.fullName));
   }, [bulkDrivers, currentAppVersion, driverId, driverName, driverOptions, phoneNumber, platform]);
   const [selectedDriverIds, setSelectedDriverIds] = useState<Set<string>>(
-    () => new Set((bulkDrivers ?? availableDrivers).filter((driver) => driver.phone?.trim()).map((driver) => driver.id)),
+    () =>
+      new Set((bulkDrivers ?? availableDrivers).filter((driver) => driver.phone?.trim()).map((driver) => driver.id)),
   );
   const [phonePortalOpen, setPhonePortalOpen] = useState(false);
   const selectedDrivers = availableDrivers.filter((driver) => selectedDriverIds.has(driver.id));
@@ -119,9 +121,11 @@ export function SendDriverUpdateSmsDialog({
         : selectedPlatforms.has('android')
           ? 'Android'
           : 'Unknown'
-    : resolveSupportedDriverPlatform(primaryPlatform) === 'ios' ? 'iOS' : 'Android';
+    : resolveSupportedDriverPlatform(primaryPlatform) === 'ios'
+      ? 'iOS'
+      : 'Android';
   const downloadUrl = getAppDownloadUrlForPlatform(primaryPlatform);
-  
+
   const [targetVersion, setTargetVersion] = useState(DEFAULT_CURRENT_DRIVER_VERSION);
   const [smsText, setSmsText] = useState(() =>
     buildVersionUpdateSmsText({
@@ -130,7 +134,7 @@ export function SendDriverUpdateSmsDialog({
       requiredVersion: DEFAULT_CURRENT_DRIVER_VERSION,
       platform: primaryPlatform,
       customLink: isBulk ? DOWNLOAD_URL_TOKEN : undefined,
-    })
+    }),
   );
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -148,7 +152,9 @@ export function SendDriverUpdateSmsDialog({
         });
       }
       if (!/\{DownloadUrl\}/i.test(smsText)) {
-        throw new Error(`Keep ${DOWNLOAD_URL_TOKEN} in the bulk message so each driver receives the correct platform link.`);
+        throw new Error(
+          `Keep ${DOWNLOAD_URL_TOKEN} in the bulk message so each driver receives the correct platform link.`,
+        );
       }
 
       const driversByPlatform: Record<SupportedDriverPlatform, DriverSmsTarget[]> = {
@@ -166,18 +172,21 @@ export function SendDriverUpdateSmsDialog({
         driversByPlatform[driverPlatform].push(driver);
       });
 
-      const platformBatches = (Object.entries(driversByPlatform) as Array<[SupportedDriverPlatform, DriverSmsTarget[]]>)
-        .filter(([, drivers]) => drivers.length > 0);
+      const platformBatches = (
+        Object.entries(driversByPlatform) as Array<[SupportedDriverPlatform, DriverSmsTarget[]]>
+      ).filter(([, drivers]) => drivers.length > 0);
       if (platformBatches.length === 0) {
         throw new Error('The selected drivers do not have a recognized active Android or iOS platform.');
       }
 
       const responses = await Promise.all(
-        platformBatches.map(([driverPlatform, drivers]) => sendDriverAppUpdateSms({
-          driverIds: drivers.map((driver) => driver.id),
-          messageText: insertPlatformDownloadUrl(smsText.trim(), driverPlatform),
-          targetVersion,
-        })),
+        platformBatches.map(([driverPlatform, drivers]) =>
+          sendDriverAppUpdateSms({
+            driverIds: drivers.map((driver) => driver.id),
+            messageText: insertPlatformDownloadUrl(smsText.trim(), driverPlatform),
+            targetVersion,
+          }),
+        ),
       );
 
       return combineSmsResponses(responses, selectedDrivers.length, locallySkippedDriverIds);
@@ -188,7 +197,7 @@ export function SendDriverUpdateSmsDialog({
       onSuccess?.(
         res.failedCount || res.skippedCount
           ? `Update SMS sent to ${res.sentCount} driver${res.sentCount === 1 ? '' : 's'}; ${res.skippedCount} skipped and ${res.failedCount} failed.`
-          : `Update SMS sent successfully to ${res.sentCount} driver${res.sentCount === 1 ? '' : 's'}.`
+          : `Update SMS sent successfully to ${res.sentCount} driver${res.sentCount === 1 ? '' : 's'}.`,
       );
       onClose();
     },
@@ -204,12 +213,15 @@ export function SendDriverUpdateSmsDialog({
         requiredVersion: newTargetVer,
         platform,
         customLink: isBulk ? DOWNLOAD_URL_TOKEN : undefined,
-      })
+      }),
     );
   };
 
   const dialog = createPortal(
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
       <div
         className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
         onClick={(e) => e.stopPropagation()}
@@ -259,7 +271,8 @@ export function SendDriverUpdateSmsDialog({
                 </p>
                 {unrecognizedPlatformCount > 0 ? (
                   <p className="mt-1 text-[11px] font-semibold text-amber-700">
-                    {unrecognizedPlatformCount} selected driver{unrecognizedPlatformCount === 1 ? '' : 's'} with an unknown platform will be skipped.
+                    {unrecognizedPlatformCount} selected driver{unrecognizedPlatformCount === 1 ? '' : 's'} with an
+                    unknown platform will be skipped.
                   </p>
                 ) : null}
               </>
@@ -267,7 +280,10 @@ export function SendDriverUpdateSmsDialog({
               <>
                 <div className="font-semibold">Detected Platform: {detectedPlatform}</div>
                 <div className="mt-1 font-mono text-[11px] text-blue-800 truncate">
-                  Link: <a href={downloadUrl} target="_blank" rel="noreferrer" className="underline">{downloadUrl}</a>
+                  Link:{' '}
+                  <a href={downloadUrl} target="_blank" rel="noreferrer" className="underline">
+                    {downloadUrl}
+                  </a>
                 </div>
               </>
             )}
@@ -317,7 +333,9 @@ export function SendDriverUpdateSmsDialog({
               className="input w-full text-xs font-mono"
             />
             <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
-              <span>{isBulk ? `${DOWNLOAD_URL_TOKEN} is personalized per driver` : `Characters: ${smsText.length}`}</span>
+              <span>
+                {isBulk ? `${DOWNLOAD_URL_TOKEN} is personalized per driver` : `Characters: ${smsText.length}`}
+              </span>
               <button
                 type="button"
                 onClick={() =>
@@ -328,7 +346,7 @@ export function SendDriverUpdateSmsDialog({
                       requiredVersion: targetVersion,
                       platform,
                       customLink: isBulk ? DOWNLOAD_URL_TOKEN : undefined,
-                    })
+                    }),
                   )
                 }
                 className="text-primary hover:underline"
@@ -358,78 +376,102 @@ export function SendDriverUpdateSmsDialog({
     document.body,
   );
 
-  const phoneSelectionPortal = isBulk && phonePortalOpen
-    ? createPortal(
-        <div
-          className="fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-          onClick={() => setPhonePortalOpen(false)}
-        >
-          <section
-            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="phone-selection-title"
-            onClick={(event) => event.stopPropagation()}
+  const phoneSelectionPortal =
+    isBulk && phonePortalOpen
+      ? createPortal(
+          <div
+            className="fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={() => setPhonePortalOpen(false)}
           >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h3 id="phone-selection-title" className="text-base font-semibold text-foreground">Driver phone numbers</h3>
-                <p className="mt-1 text-xs text-muted-foreground">Add or remove recipients before sending the personalized SMS.</p>
-              </div>
-              <button type="button" className="btn-secondary" onClick={() => setPhonePortalOpen(false)}>Done</button>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3 text-xs">
-              <span className="font-semibold text-foreground">{selectedDrivers.length} selected</span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setSelectedDriverIds(new Set(availableDrivers.filter((driver) => driver.phone?.trim()).map((driver) => driver.id)))}
-                >
-                  Select all with phone
+            <section
+              className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="phone-selection-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3 id="phone-selection-title" className="text-base font-semibold text-foreground">
+                    Driver phone numbers
+                  </h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Add or remove recipients before sending the personalized SMS.
+                  </p>
+                </div>
+                <button type="button" className="btn-secondary" onClick={() => setPhonePortalOpen(false)}>
+                  Done
                 </button>
-                <button type="button" className="btn-secondary" onClick={() => setSelectedDriverIds(new Set())}>Clear</button>
               </div>
-            </div>
-            <div className="space-y-2">
-              {availableDrivers.map((driver) => {
-                const hasPhone = Boolean(driver.phone?.trim());
-                const driverPlatform = resolveSupportedDriverPlatform(driver.platform);
-                return (
-                  <label
-                    key={driver.id}
-                    className={`flex items-center gap-3 rounded-xl border border-border p-3 ${hasPhone ? 'cursor-pointer hover:bg-muted/40' : 'cursor-not-allowed opacity-60'}`}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3 text-xs">
+                <span className="font-semibold text-foreground">{selectedDrivers.length} selected</span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() =>
+                      setSelectedDriverIds(
+                        new Set(availableDrivers.filter((driver) => driver.phone?.trim()).map((driver) => driver.id)),
+                      )
+                    }
                   >
-                    <InputControl
-                      type="checkbox"
-                      className="h-4 w-4 rounded border-border text-primary"
-                      checked={selectedDriverIds.has(driver.id)}
-                      disabled={!hasPhone}
-                      onChange={(event) => {
-                        setSelectedDriverIds((current) => {
-                          const next = new Set(current);
-                          if (event.target.checked) next.add(driver.id);
-                          else next.delete(driver.id);
-                          return next;
-                        });
-                      }}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-semibold text-foreground">{driver.fullName}</span>
-                      <span className="block truncate font-mono text-xs text-muted-foreground">{driver.phone || 'No phone number on file'}</span>
-                      <span className="block text-[11px] text-muted-foreground">
-                        {driverPlatform === 'ios' ? 'iOS' : driverPlatform === 'android' ? 'Android' : 'Unknown platform — skipped'}
+                    Select all with phone
+                  </button>
+                  <button type="button" className="btn-secondary" onClick={() => setSelectedDriverIds(new Set())}>
+                    Clear
+                  </button>
+                </div>
+              </div>
+              <div className="space-y-2">
+                {availableDrivers.map((driver) => {
+                  const hasPhone = Boolean(driver.phone?.trim());
+                  const driverPlatform = resolveSupportedDriverPlatform(driver.platform);
+                  return (
+                    <label
+                      key={driver.id}
+                      className={`flex items-center gap-3 rounded-xl border border-border p-3 ${hasPhone ? 'cursor-pointer hover:bg-muted/40' : 'cursor-not-allowed opacity-60'}`}
+                    >
+                      <InputControl
+                        type="checkbox"
+                        className="h-4 w-4 rounded border-border text-primary"
+                        checked={selectedDriverIds.has(driver.id)}
+                        disabled={!hasPhone}
+                        onChange={(event) => {
+                          setSelectedDriverIds((current) => {
+                            const next = new Set(current);
+                            if (event.target.checked) next.add(driver.id);
+                            else next.delete(driver.id);
+                            return next;
+                          });
+                        }}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-semibold text-foreground">{driver.fullName}</span>
+                        <span className="block truncate font-mono text-xs text-muted-foreground">
+                          {driver.phone || 'No phone number on file'}
+                        </span>
+                        <span className="block text-[11px] text-muted-foreground">
+                          {driverPlatform === 'ios'
+                            ? 'iOS'
+                            : driverPlatform === 'android'
+                              ? 'Android'
+                              : 'Unknown platform — skipped'}
+                        </span>
                       </span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </section>
-        </div>,
-        document.body,
-      )
-    : null;
+                    </label>
+                  );
+                })}
+              </div>
+            </section>
+          </div>,
+          document.body,
+        )
+      : null;
 
-  return <>{dialog}{phoneSelectionPortal}</>;
+  return (
+    <>
+      {dialog}
+      {phoneSelectionPortal}
+    </>
+  );
 }

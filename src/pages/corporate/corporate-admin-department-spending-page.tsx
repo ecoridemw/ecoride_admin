@@ -36,7 +36,11 @@ export default function CorporateAdminDepartmentSpendingPage() {
   if (overviewQuery.isLoading)
     return <div className="p-8 text-xs text-muted-foreground">Loading department analysis...</div>;
   if (overviewQuery.error || !overview)
-    return <div className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700">Unable to load departmental spending.</div>;
+    return (
+      <div className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700">
+        Unable to load departmental spending.
+      </div>
+    );
 
   return (
     <div className="space-y-4">
@@ -62,8 +66,16 @@ export default function CorporateAdminDepartmentSpendingPage() {
           note={`${overview.totalRides.value.toLocaleString()} requested rides`}
         />
         <MetricCard label="Average fare" value={formatMK(overview.averageFare)} note="completed rides only" />
-        <MetricCard label="Completed distance" value={`${overview.totalDistanceKm.toFixed(1)} km`} note="selected period" />
-        <MetricCard label="Departments" value={overview.departments.length.toLocaleString()} note="active employee departments" />
+        <MetricCard
+          label="Completed distance"
+          value={`${overview.totalDistanceKm.toFixed(1)} km`}
+          note="selected period"
+        />
+        <MetricCard
+          label="Departments"
+          value={overview.departments.length.toLocaleString()}
+          note="active employee departments"
+        />
       </MetricsGrid>
 
       <DataCard>
@@ -119,8 +131,12 @@ export default function CorporateAdminDepartmentSpendingPage() {
                 {overview.departments.map((department) => (
                   <tr key={department.department} className="hover:bg-muted/40 transition-colors">
                     <td className="px-4 py-2.5 font-medium">{department.department}</td>
-                    <td className="px-4 py-2.5 text-right font-mono text-xs">{department.employeeCount.toLocaleString()}</td>
-                    <td className="px-4 py-2.5 text-right font-mono text-xs">{department.rideCount.toLocaleString()}</td>
+                    <td className="px-4 py-2.5 text-right font-mono text-xs">
+                      {department.employeeCount.toLocaleString()}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono text-xs">
+                      {department.rideCount.toLocaleString()}
+                    </td>
                     <td className="px-4 py-2.5 text-right">{formatMK(department.averageFare)}</td>
                     <td className="px-4 py-2.5 text-right font-semibold">{formatMK(department.totalSpend)}</td>
                     <td className="px-4 py-2.5 text-right">{department.spendSharePercent.toFixed(1)}%</td>
@@ -129,8 +145,8 @@ export default function CorporateAdminDepartmentSpendingPage() {
                         department.spendChangePercent > 0
                           ? 'text-emerald-700 font-medium'
                           : department.spendChangePercent < 0
-                          ? 'text-red-700 font-medium'
-                          : ''
+                            ? 'text-red-700 font-medium'
+                            : ''
                       }`}
                     >
                       {department.spendChangePercent > 0 ? '+' : ''}
@@ -155,11 +171,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
         )}
       </DataCard>
 
-      <CorporateHelpPortal
-        topic={helpTopic}
-        isOpen={Boolean(helpTopic)}
-        onClose={() => setHelpTopic(null)}
-      />
+      <CorporateHelpPortal topic={helpTopic} isOpen={Boolean(helpTopic)} onClose={() => setHelpTopic(null)} />
     </div>
   );
 }

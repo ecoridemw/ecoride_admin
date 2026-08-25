@@ -50,7 +50,9 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
       if (event.key === 'Escape') onClose();
       if (event.key !== 'Tab' || !dialogRef.current) return;
       const focusable = Array.from(
-        dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'),
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+        ),
       );
       if (focusable.length === 0) return;
       const first = focusable[0];
@@ -113,7 +115,9 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
           {riderQuery.isLoading ? (
             <div className="p-6 text-sm text-muted-foreground">Loading rider details...</div>
           ) : riderQuery.isError ? (
-            <div className="p-6 text-sm text-destructive" role="alert">Failed to load rider details.</div>
+            <div className="p-6 text-sm text-destructive" role="alert">
+              Failed to load rider details.
+            </div>
           ) : riderQuery.data ? (
             <>
               <div className="p-5">
@@ -126,9 +130,13 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
               </div>
 
               <div className="px-5 pb-6">
-                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ride History</h3>
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Ride History
+                </h3>
                 {riderQuery.data.rides.length === 0 ? (
-                  <div className="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">No rides found for this rider.</div>
+                  <div className="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
+                    No rides found for this rider.
+                  </div>
                 ) : (
                   <div className="admin-table-surface overflow-x-auto rounded-md border border-border">
                     <StandardTable className="standard-data-table min-w-full table-fixed text-sm">
@@ -146,19 +154,32 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                             <td className="px-4 py-4">
                               <div className="flex items-start gap-3">
                                 {ride.routeSnapshotUrl ? (
-                                  <img src={ride.routeSnapshotUrl} alt="Ride route snapshot" referrerPolicy="no-referrer" className="h-16 w-16 rounded-md border border-border object-cover" loading="lazy" />
+                                  <img
+                                    src={ride.routeSnapshotUrl}
+                                    alt="Ride route snapshot"
+                                    referrerPolicy="no-referrer"
+                                    className="h-16 w-16 rounded-md border border-border object-cover"
+                                    loading="lazy"
+                                  />
                                 ) : (
-                                  <div className="flex h-16 w-16 items-center justify-center rounded-md border border-dashed border-border bg-muted text-[11px] text-muted-foreground">No map</div>
+                                  <div className="flex h-16 w-16 items-center justify-center rounded-md border border-dashed border-border bg-muted text-[11px] text-muted-foreground">
+                                    No map
+                                  </div>
                                 )}
                                 <div className="min-w-0">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-sm font-semibold text-foreground">{formatStatus(ride.rideType)}</span>
+                                    <span className="text-sm font-semibold text-foreground">
+                                      {formatStatus(ride.rideType)}
+                                    </span>
                                     <span className={getRideStatusBadge(ride.status)}>{formatStatus(ride.status)}</span>
                                   </div>
                                   <div className="mt-1 text-xs text-muted-foreground">
-                                    {formatStatus(ride.paymentType)}{ride.isCorporateRide ? ' • Corporate' : ''}
+                                    {formatStatus(ride.paymentType)}
+                                    {ride.isCorporateRide ? ' • Corporate' : ''}
                                   </div>
-                                  <div className="mt-2 text-xs text-muted-foreground">Driver: {ride.driverName ?? 'Unassigned'}</div>
+                                  <div className="mt-2 text-xs text-muted-foreground">
+                                    Driver: {ride.driverName ?? 'Unassigned'}
+                                  </div>
                                 </div>
                               </div>
                             </td>
@@ -166,10 +187,14 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                               <div>Requested: {formatDate(ride.requestTime)}</div>
                               <div className="mt-1">Started: {formatDate(ride.startedAt)}</div>
                               <div className="mt-1">Ended: {formatDate(ride.completedAt)}</div>
-                              <div className="mt-2 font-sans font-medium text-foreground">{formatDuration(ride.durationSeconds)} • {formatDistance(ride.distanceMeters)}</div>
+                              <div className="mt-2 font-sans font-medium text-foreground">
+                                {formatDuration(ride.durationSeconds)} • {formatDistance(ride.distanceMeters)}
+                              </div>
                             </td>
                             <td className="px-4 py-4 text-xs text-muted-foreground">
-                              <div className="max-w-[280px] truncate font-medium text-foreground">{ride.pickupLabel}</div>
+                              <div className="max-w-[280px] truncate font-medium text-foreground">
+                                {ride.pickupLabel}
+                              </div>
                               <div className="mt-1 max-w-[280px] truncate">to {ride.dropoffLabel}</div>
                             </td>
                             <td className="px-4 py-4 text-right text-xs">

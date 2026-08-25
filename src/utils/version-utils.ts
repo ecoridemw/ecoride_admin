@@ -43,7 +43,7 @@ export function compareVersions(v1?: string | null, v2?: string | null): number 
  */
 export function isDriverVersionOutdated(
   driverVersion?: string | null,
-  minRequiredVersion: string = DEFAULT_CURRENT_DRIVER_VERSION
+  minRequiredVersion: string = DEFAULT_CURRENT_DRIVER_VERSION,
 ): boolean {
   if (!driverVersion) return true;
   return compareVersions(driverVersion, minRequiredVersion) < 0;

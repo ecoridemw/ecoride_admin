@@ -114,7 +114,12 @@ export function SelectorMenu({
         aria-label={ariaLabel}
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
-        className={joinClasses('selector-trigger', isCompact ? 'selector-trigger-compact' : 'w-full', 'disabled:cursor-not-allowed disabled:opacity-60', buttonClassName)}
+        className={joinClasses(
+          'selector-trigger',
+          isCompact ? 'selector-trigger-compact' : 'w-full',
+          'disabled:cursor-not-allowed disabled:opacity-60',
+          buttonClassName,
+        )}
       >
         <span className="min-w-0 flex-1 truncate text-left flex items-center gap-2">
           {selectedColorSwatch ? (
@@ -126,17 +131,33 @@ export function SelectorMenu({
           ) : null}
           <span className="truncate">{selectedLabel}</span>
         </span>
-        <svg className={`h-4 w-4 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg
+          className={`h-4 w-4 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
       </button>
 
       {isOpen ? (
-        <div id={menuId} className={joinClasses('selector-menu', isCompact ? 'right-0 w-64 max-w-[calc(100vw-2rem)]' : 'w-full', menuClassName)} role="listbox" aria-label={ariaLabel ?? selectedLabel}>
+        <div
+          id={menuId}
+          className={joinClasses(
+            'selector-menu',
+            isCompact ? 'right-0 w-64 max-w-[calc(100vw-2rem)]' : 'w-full',
+            menuClassName,
+          )}
+          role="listbox"
+          aria-label={ariaLabel ?? selectedLabel}
+        >
           {options.map((option, index) => (
             <button
               key={option.value}
-              ref={(element) => { optionRefs.current[index] = element; }}
+              ref={(element) => {
+                optionRefs.current[index] = element;
+              }}
               type="button"
               onClick={() => {
                 if (option.disabled) return;

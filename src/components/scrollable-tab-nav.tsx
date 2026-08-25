@@ -38,7 +38,11 @@ export function ScrollableTabNav<Value extends string>({
   return (
     <div data-tour="page-tabs" className={joinClasses('min-w-0', className)}>
       <div className="admin-hide-scrollbar overflow-x-auto overscroll-x-contain">
-        <div className={joinClasses('tab-list tab-list-standard min-w-max pb-0', tabsClassName)} role="tablist" aria-label={ariaLabel}>
+        <div
+          className={joinClasses('tab-list tab-list-standard min-w-max pb-0', tabsClassName)}
+          role="tablist"
+          aria-label={ariaLabel}
+        >
           {items.map((item) => {
             const isActive = item.value === activeValue;
             const showCount = item.count !== undefined && (showZeroCount || item.count > 0);
@@ -55,8 +59,8 @@ export function ScrollableTabNav<Value extends string>({
                 className={joinClasses(
                   'tab-control inline-flex h-9 min-w-0 items-center justify-center whitespace-nowrap text-center transition-all',
                   isActive
-                    ? activeButtonClassName ?? 'tab-control-active'
-                    : inactiveButtonClassName ?? 'tab-control-inactive',
+                    ? (activeButtonClassName ?? 'tab-control-active')
+                    : (inactiveButtonClassName ?? 'tab-control-inactive'),
                   item.disabled && 'cursor-not-allowed opacity-60',
                   buttonClassName,
                 )}

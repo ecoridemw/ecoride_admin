@@ -1,7 +1,8 @@
 import type { CorporateReportingQuery } from '../types';
 import { formatDate } from './formatters';
 
-export type CorporatePeriodPreset = 'today' | 'last_7_days' | 'last_30_days' | 'this_month' | 'previous_month' | 'custom';
+export type CorporatePeriodPreset =
+  'today' | 'last_7_days' | 'last_30_days' | 'this_month' | 'previous_month' | 'custom';
 
 const BUSINESS_TIMEZONE = 'Africa/Blantyre';
 
@@ -35,7 +36,9 @@ export function getCorporatePeriodQuery(preset: CorporatePeriodPreset, now = new
     const currentMonthStart = new Date(`${monthStart(today)}T12:00:00Z`);
     currentMonthStart.setUTCMonth(currentMonthStart.getUTCMonth() - 1);
     const from = currentMonthStart.toISOString().slice(0, 10);
-    const to = new Date(Date.UTC(currentMonthStart.getUTCFullYear(), currentMonthStart.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+    const to = new Date(Date.UTC(currentMonthStart.getUTCFullYear(), currentMonthStart.getUTCMonth() + 1, 0))
+      .toISOString()
+      .slice(0, 10);
     return { from, to, timezone: BUSINESS_TIMEZONE };
   }
   return { from: monthStart(today), to: today, timezone: BUSINESS_TIMEZONE };

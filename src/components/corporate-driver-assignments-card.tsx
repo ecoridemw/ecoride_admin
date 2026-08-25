@@ -15,13 +15,7 @@ import type {
 import { formatDate } from '../utils/formatters';
 import { CheckboxField, TextAreaField, TextInputField } from './form-controls';
 import { DataSelector } from './data-selector';
-import {
-  DataCard,
-  StandardHeadCell,
-  StandardTable,
-  StandardTableHead,
-  TableSurface,
-} from './data-page-primitives';
+import { DataCard, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from './data-page-primitives';
 import { StatusPill } from './status-pill';
 
 const assignmentStatusOptions = [
@@ -68,9 +62,7 @@ export function CorporateDriverAssignmentsCard({ companyId }: { companyId: strin
   useEffect(() => {
     if (!assignments.data) return;
     setSelectedDriverIds(
-      assignments.data
-        .filter((driver) => driver.assignmentStatus === 'active')
-        .map((driver) => driver.driverId),
+      assignments.data.filter((driver) => driver.assignmentStatus === 'active').map((driver) => driver.driverId),
     );
   }, [assignments.data]);
 
@@ -85,32 +77,27 @@ export function CorporateDriverAssignmentsCard({ companyId }: { companyId: strin
     onSuccess: invalidate,
   });
   const assignmentMutation = useMutation({
-    mutationFn: (draft: AssignmentDraft) => updateAdminCorporateDriverAssignment(
-      companyId,
-      draft.driver.driverId,
-      {
+    mutationFn: (draft: AssignmentDraft) =>
+      updateAdminCorporateDriverAssignment(companyId, draft.driver.driverId, {
         assignmentStatus: draft.assignmentStatus,
         priorityStatus: draft.priorityStatus,
         statusReason: draft.statusReason || undefined,
         nextAction: draft.nextAction || undefined,
         complianceExpiresAt: draft.complianceExpiresAt || undefined,
-      },
-    ),
+      }),
     onSuccess: () => {
       setAssignmentDraft(null);
       invalidate();
     },
   });
   const accessMutation = useMutation({
-    mutationFn: (draft: AccessDraft) => updateAdminCorporateDriverAccess(
-      draft.driver.driverId,
-      {
+    mutationFn: (draft: AccessDraft) =>
+      updateAdminCorporateDriverAccess(draft.driver.driverId, {
         status: draft.status,
         restrictionCode: draft.restrictionCode || undefined,
         restrictionMessage: draft.restrictionMessage || undefined,
         nextAction: draft.nextAction || undefined,
-      },
-    ),
+      }),
     onSuccess: () => {
       setAccessDraft(null);
       invalidate();
@@ -118,15 +105,20 @@ export function CorporateDriverAssignmentsCard({ companyId }: { companyId: strin
   });
 
   const visibleCandidates = useMemo(() => candidates.data ?? [], [candidates.data]);
-  const error = assignments.error ?? candidates.error ?? allocationMutation.error
-    ?? assignmentMutation.error ?? accessMutation.error;
+  const error =
+    assignments.error ??
+    candidates.error ??
+    allocationMutation.error ??
+    assignmentMutation.error ??
+    accessMutation.error;
 
   return (
     <DataCard>
       <div>
         <h2 className="text-sm font-semibold">Corporate driver assignments</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Active company drivers receive eligible company requests first. If none are available, dispatch can use another enrolled corporate driver; completing that trip adds a standard assignment here.
+          Active company drivers receive eligible company requests first. If none are available, dispatch can use
+          another enrolled corporate driver; completing that trip adds a standard assignment here.
         </p>
       </div>
 
@@ -161,12 +153,22 @@ export function CorporateDriverAssignmentsCard({ companyId }: { companyId: strin
                 <tr key={driver.driverId} className="hover:bg-muted/40">
                   <td className="px-4 py-2">
                     <p className="font-semibold">{driver.fullName}</p>
-                    <p className="text-xs text-muted-foreground">{driver.rating.toFixed(1)} rating · {driver.complianceStatus}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {driver.rating.toFixed(1)} rating · {driver.complianceStatus}
+                    </p>
                   </td>
-                  <td className="px-4 py-2"><StatusPill status={driver.assignmentStatus} /></td>
-                  <td className="px-4 py-2"><StatusPill status={driver.priorityStatus} /></td>
-                  <td className="px-4 py-2"><StatusPill status={driver.corporateAccessStatus} /></td>
-                  <td className="px-4 py-2 text-xs font-mono">{driver.assignmentStartedAt ? formatDate(driver.assignmentStartedAt) : '—'}</td>
+                  <td className="px-4 py-2">
+                    <StatusPill status={driver.assignmentStatus} />
+                  </td>
+                  <td className="px-4 py-2">
+                    <StatusPill status={driver.priorityStatus} />
+                  </td>
+                  <td className="px-4 py-2">
+                    <StatusPill status={driver.corporateAccessStatus} />
+                  </td>
+                  <td className="px-4 py-2 text-xs font-mono">
+                    {driver.assignmentStartedAt ? formatDate(driver.assignmentStartedAt) : '—'}
+                  </td>
                   <td className="max-w-[260px] px-4 py-2 text-xs">
                     <p>{driver.statusReason || '—'}</p>
                     {driver.nextAction ? <p className="mt-1 text-muted-foreground">Next: {driver.nextAction}</p> : null}
@@ -176,27 +178,31 @@ export function CorporateDriverAssignmentsCard({ companyId }: { companyId: strin
                       <button
                         type="button"
                         className="btn-secondary"
-                        onClick={() => setAssignmentDraft({
-                          driver,
-                          assignmentStatus: driver.assignmentStatus,
-                          priorityStatus: driver.priorityStatus,
-                          statusReason: driver.statusReason ?? '',
-                          nextAction: driver.nextAction ?? '',
-                          complianceExpiresAt: driver.complianceExpiresAt,
-                        })}
+                        onClick={() =>
+                          setAssignmentDraft({
+                            driver,
+                            assignmentStatus: driver.assignmentStatus,
+                            priorityStatus: driver.priorityStatus,
+                            statusReason: driver.statusReason ?? '',
+                            nextAction: driver.nextAction ?? '',
+                            complianceExpiresAt: driver.complianceExpiresAt,
+                          })
+                        }
                       >
                         Assignment
                       </button>
                       <button
                         type="button"
                         className="btn-secondary"
-                        onClick={() => setAccessDraft({
-                          driver,
-                          status: driver.corporateAccessStatus,
-                          restrictionCode: driver.corporateAccessRestrictionCode ?? '',
-                          restrictionMessage: driver.corporateAccessRestrictionMessage ?? '',
-                          nextAction: driver.corporateAccessNextAction ?? '',
-                        })}
+                        onClick={() =>
+                          setAccessDraft({
+                            driver,
+                            status: driver.corporateAccessStatus,
+                            restrictionCode: driver.corporateAccessRestrictionCode ?? '',
+                            restrictionMessage: driver.corporateAccessRestrictionMessage ?? '',
+                            nextAction: driver.corporateAccessNextAction ?? '',
+                          })
+                        }
                       >
                         Access
                       </button>
@@ -212,60 +218,188 @@ export function CorporateDriverAssignmentsCard({ companyId }: { companyId: strin
       <div className="space-y-3 rounded-lg border border-border p-4">
         <div>
           <h3 className="text-sm font-semibold">Set the active company-first pool</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Removing a selected driver ends that partner assignment. The ordinary ride account remains unchanged.</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Removing a selected driver ends that partner assignment. The ordinary ride account remains unchanged.
+          </p>
         </div>
-        <TextInputField label="Search eligible corporate drivers" value={search} onChange={setSearch} placeholder="Driver name or phone" />
+        <TextInputField
+          label="Search eligible corporate drivers"
+          value={search}
+          onChange={setSearch}
+          placeholder="Driver name or phone"
+        />
         <div className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-border p-2">
-          {candidates.isLoading ? <p className="p-4 text-center text-xs text-muted-foreground">Loading eligible drivers...</p> : null}
+          {candidates.isLoading ? (
+            <p className="p-4 text-center text-xs text-muted-foreground">Loading eligible drivers...</p>
+          ) : null}
           {visibleCandidates.map((driver) => (
             <CheckboxField
               key={driver.driverId}
               className="justify-between rounded p-2 hover:bg-muted"
-              label={(
+              label={
                 <span>
                   <span className="font-semibold">{driver.fullName}</span>
-                  <span className="ml-2 text-muted-foreground">{driver.rating.toFixed(1)} · {driver.complianceStatus}</span>
+                  <span className="ml-2 text-muted-foreground">
+                    {driver.rating.toFixed(1)} · {driver.complianceStatus}
+                  </span>
                 </span>
-              )}
+              }
               checked={selectedDriverIds.includes(driver.driverId)}
-              onChange={(checked) => setSelectedDriverIds((current) => (
-                checked
-                  ? [...new Set([...current, driver.driverId])]
-                  : current.filter((id) => id !== driver.driverId)
-              ))}
+              onChange={(checked) =>
+                setSelectedDriverIds((current) =>
+                  checked
+                    ? [...new Set([...current, driver.driverId])]
+                    : current.filter((id) => id !== driver.driverId),
+                )
+              }
             />
           ))}
         </div>
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">{selectedDriverIds.length} active company drivers</p>
-          <button type="button" className="btn-primary" disabled={allocationMutation.isPending} onClick={() => allocationMutation.mutate()}>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={allocationMutation.isPending}
+            onClick={() => allocationMutation.mutate()}
+          >
             {allocationMutation.isPending ? 'Saving...' : 'Save company-first pool'}
           </button>
         </div>
       </div>
 
       {assignmentDraft ? (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Update corporate driver assignment">
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Update corporate driver assignment"
+        >
           <div className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
-            <div><h3 className="text-lg font-semibold">{assignmentDraft.driver.fullName}</h3><p className="text-sm text-muted-foreground">Update only the selected company assignment and priority.</p></div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <DataSelector label="Assignment status" value={assignmentDraft.assignmentStatus} options={assignmentStatusOptions} onChange={(value) => setAssignmentDraft((current) => current ? { ...current, assignmentStatus: value as AssignmentDraft['assignmentStatus'] } : current)} />
-              <DataSelector label="Partner priority" value={assignmentDraft.priorityStatus} options={priorityStatusOptions} onChange={(value) => setAssignmentDraft((current) => current ? { ...current, priorityStatus: value as AssignmentDraft['priorityStatus'] } : current)} />
-              <TextAreaField label="Status reason" value={assignmentDraft.statusReason ?? ''} onChange={(value) => setAssignmentDraft((current) => current ? { ...current, statusReason: value } : current)} rows={3} />
-              <TextAreaField label="Driver next action" value={assignmentDraft.nextAction ?? ''} onChange={(value) => setAssignmentDraft((current) => current ? { ...current, nextAction: value } : current)} rows={3} />
+            <div>
+              <h3 className="text-lg font-semibold">{assignmentDraft.driver.fullName}</h3>
+              <p className="text-sm text-muted-foreground">Update only the selected company assignment and priority.</p>
             </div>
-            <div className="flex justify-end gap-2"><button type="button" className="btn-secondary" onClick={() => setAssignmentDraft(null)}>Cancel</button><button type="button" className="btn-primary" disabled={assignmentMutation.isPending} onClick={() => assignmentMutation.mutate(assignmentDraft)}>{assignmentMutation.isPending ? 'Saving...' : 'Save assignment'}</button></div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <DataSelector
+                label="Assignment status"
+                value={assignmentDraft.assignmentStatus}
+                options={assignmentStatusOptions}
+                onChange={(value) =>
+                  setAssignmentDraft((current) =>
+                    current ? { ...current, assignmentStatus: value as AssignmentDraft['assignmentStatus'] } : current,
+                  )
+                }
+              />
+              <DataSelector
+                label="Partner priority"
+                value={assignmentDraft.priorityStatus}
+                options={priorityStatusOptions}
+                onChange={(value) =>
+                  setAssignmentDraft((current) =>
+                    current ? { ...current, priorityStatus: value as AssignmentDraft['priorityStatus'] } : current,
+                  )
+                }
+              />
+              <TextAreaField
+                label="Status reason"
+                value={assignmentDraft.statusReason ?? ''}
+                onChange={(value) =>
+                  setAssignmentDraft((current) => (current ? { ...current, statusReason: value } : current))
+                }
+                rows={3}
+              />
+              <TextAreaField
+                label="Driver next action"
+                value={assignmentDraft.nextAction ?? ''}
+                onChange={(value) =>
+                  setAssignmentDraft((current) => (current ? { ...current, nextAction: value } : current))
+                }
+                rows={3}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn-secondary" onClick={() => setAssignmentDraft(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={assignmentMutation.isPending}
+                onClick={() => assignmentMutation.mutate(assignmentDraft)}
+              >
+                {assignmentMutation.isPending ? 'Saving...' : 'Save assignment'}
+              </button>
+            </div>
           </div>
         </div>
       ) : null}
 
       {accessDraft ? (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Update corporate driver access">
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Update corporate driver access"
+        >
           <div className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
-            <div><h3 className="text-lg font-semibold">Corporate access · {accessDraft.driver.fullName}</h3><p className="text-sm text-muted-foreground">This applies across corporate partners only. Ordinary ride eligibility is unchanged.</p></div>
-            <DataSelector label="Corporate access" value={accessDraft.status} options={accessStatusOptions} onChange={(value) => setAccessDraft((current) => current ? { ...current, status: value as AccessDraft['status'] } : current)} />
-            {accessDraft.status === 'restricted' ? <div className="grid gap-3 sm:grid-cols-2"><TextInputField label="Restriction code" value={accessDraft.restrictionCode ?? ''} onChange={(value) => setAccessDraft((current) => current ? { ...current, restrictionCode: value } : current)} /><TextAreaField label="Driver-facing message" value={accessDraft.restrictionMessage ?? ''} onChange={(value) => setAccessDraft((current) => current ? { ...current, restrictionMessage: value } : current)} rows={3} /><TextAreaField label="Driver next action" value={accessDraft.nextAction ?? ''} onChange={(value) => setAccessDraft((current) => current ? { ...current, nextAction: value } : current)} rows={3} containerClassName="sm:col-span-2" /></div> : null}
-            <div className="flex justify-end gap-2"><button type="button" className="btn-secondary" onClick={() => setAccessDraft(null)}>Cancel</button><button type="button" className="btn-primary" disabled={accessMutation.isPending} onClick={() => accessMutation.mutate(accessDraft)}>{accessMutation.isPending ? 'Saving...' : 'Save access'}</button></div>
+            <div>
+              <h3 className="text-lg font-semibold">Corporate access · {accessDraft.driver.fullName}</h3>
+              <p className="text-sm text-muted-foreground">
+                This applies across corporate partners only. Ordinary ride eligibility is unchanged.
+              </p>
+            </div>
+            <DataSelector
+              label="Corporate access"
+              value={accessDraft.status}
+              options={accessStatusOptions}
+              onChange={(value) =>
+                setAccessDraft((current) =>
+                  current ? { ...current, status: value as AccessDraft['status'] } : current,
+                )
+              }
+            />
+            {accessDraft.status === 'restricted' ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <TextInputField
+                  label="Restriction code"
+                  value={accessDraft.restrictionCode ?? ''}
+                  onChange={(value) =>
+                    setAccessDraft((current) => (current ? { ...current, restrictionCode: value } : current))
+                  }
+                />
+                <TextAreaField
+                  label="Driver-facing message"
+                  value={accessDraft.restrictionMessage ?? ''}
+                  onChange={(value) =>
+                    setAccessDraft((current) => (current ? { ...current, restrictionMessage: value } : current))
+                  }
+                  rows={3}
+                />
+                <TextAreaField
+                  label="Driver next action"
+                  value={accessDraft.nextAction ?? ''}
+                  onChange={(value) =>
+                    setAccessDraft((current) => (current ? { ...current, nextAction: value } : current))
+                  }
+                  rows={3}
+                  containerClassName="sm:col-span-2"
+                />
+              </div>
+            ) : null}
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn-secondary" onClick={() => setAccessDraft(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={accessMutation.isPending}
+                onClick={() => accessMutation.mutate(accessDraft)}
+              >
+                {accessMutation.isPending ? 'Saving...' : 'Save access'}
+              </button>
+            </div>
           </div>
         </div>
       ) : null}

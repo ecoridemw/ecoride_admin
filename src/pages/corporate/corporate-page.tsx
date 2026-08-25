@@ -104,7 +104,9 @@ function resizeCompanyContacts(contacts: CompanyContactDraft[], count: number): 
   if (boundedCount <= contacts.length) return contacts.slice(0, boundedCount);
   return [
     ...contacts,
-    ...Array.from({ length: boundedCount - contacts.length }, (_, index) => createCompanyContactDraft(contacts.length + index)),
+    ...Array.from({ length: boundedCount - contacts.length }, (_, index) =>
+      createCompanyContactDraft(contacts.length + index),
+    ),
   ];
 }
 
@@ -118,10 +120,9 @@ function validateCompanyContact(contact: CompanyContactDraft, contacts: CompanyC
     return 'Enter one valid email address for this contact person.';
   }
 
-  const duplicateEmail = contacts.some((candidate) => (
-    candidate.id !== contact.id
-    && candidate.email.trim().toLowerCase() === parsedEmail.emails[0]
-  ));
+  const duplicateEmail = contacts.some(
+    (candidate) => candidate.id !== contact.id && candidate.email.trim().toLowerCase() === parsedEmail.emails[0],
+  );
   if (duplicateEmail) return 'Each contact person must use a unique email address.';
 
   if (!/^\+?[0-9][0-9 ()-]{6,19}$/.test(contact.phone.trim())) {
@@ -151,10 +152,10 @@ export interface CreateCorporateCompanyDraft {
 function hasCorporateCompanyDraftContent(
   formData: CreateCompanyRequest,
   contactEmailDraft: string,
-  companyContacts: CompanyContactDraft[]
+  companyContacts: CompanyContactDraft[],
 ): boolean {
   const hasContacts = companyContacts.some(
-    (c) => c.firstName.trim() || c.lastName.trim() || c.email.trim() || c.phone.trim()
+    (c) => c.firstName.trim() || c.lastName.trim() || c.email.trim() || c.phone.trim(),
   );
   return Boolean(
     formData.companyName.trim() ||
@@ -164,7 +165,7 @@ function hasCorporateCompanyDraftContent(
     formData.billingAddress?.trim() ||
     formData.taxId?.trim() ||
     contactEmailDraft.trim() ||
-    hasContacts
+    hasContacts,
   );
 }
 
@@ -186,9 +187,10 @@ function readCreateCorporateCompanyDraft(): CreateCorporateCompanyDraft | null {
         taxId: parsed.formData.taxId ?? '',
       },
       contactEmailDraft: parsed.contactEmailDraft ?? '',
-      companyContacts: Array.isArray(parsed.companyContacts) && parsed.companyContacts.length > 0
-        ? parsed.companyContacts
-        : [createCompanyContactDraft(0)],
+      companyContacts:
+        Array.isArray(parsed.companyContacts) && parsed.companyContacts.length > 0
+          ? parsed.companyContacts
+          : [createCompanyContactDraft(0)],
       savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
     };
   } catch {
@@ -209,7 +211,7 @@ function writeCreateCorporateCompanyDraft(draft: {
         ...draft,
         version: CREATE_CORPORATE_COMPANY_DRAFT_VERSION,
         savedAt: new Date().toISOString(),
-      })
+      }),
     );
     return true;
   } catch {
@@ -305,9 +307,7 @@ export default function CorporatePage() {
     staleTime: 60_000,
   });
 
-  const corporateCommissionRate = commissionConfig?.isActive
-    ? (parseFloat(commissionConfig.value) || 0.1)
-    : 0.1;
+  const corporateCommissionRate = commissionConfig?.isActive ? parseFloat(commissionConfig.value) || 0.1 : 0.1;
   const corporateCommissionPct = Math.round(corporateCommissionRate * 100);
   const driverFleetPct = 100 - corporateCommissionPct;
 
@@ -331,13 +331,15 @@ export default function CorporatePage() {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companies });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.stats });
       setSelectedCompany(company);
-      setAdminDrafts(variables.contacts.map((contact) => ({
-        email: contact.email,
-        firstName: contact.firstName,
-        lastName: contact.lastName,
-        phone: contact.phone,
-        status: 'pending',
-      })));
+      setAdminDrafts(
+        variables.contacts.map((contact) => ({
+          email: contact.email,
+          firstName: contact.firstName,
+          lastName: contact.lastName,
+          phone: contact.phone,
+          status: 'pending',
+        })),
+      );
       setFormError('');
       setContactEmailDraft('');
       setDraftStatus('');
@@ -472,7 +474,9 @@ export default function CorporatePage() {
 
     const parsedEmails = parseEmailEntries([...(formData.contactEmails ?? []), contactEmailDraft]);
     if (parsedEmails.invalidEmails.length > 0) {
-      setFormError(`Invalid email${parsedEmails.invalidEmails.length === 1 ? '' : 's'}: ${parsedEmails.invalidEmails.join(', ')}`);
+      setFormError(
+        `Invalid email${parsedEmails.invalidEmails.length === 1 ? '' : 's'}: ${parsedEmails.invalidEmails.join(', ')}`,
+      );
       return;
     }
     if (parsedEmails.emails.length > 20) {
@@ -491,32 +495,34 @@ export default function CorporatePage() {
   };
 
   const updateCompanyContact = (id: string, changes: Partial<CompanyContactDraft>) => {
-    setCompanyContacts((current) => current.map((contact) => (
-      contact.id === id ? { ...contact, ...changes, error: undefined } : contact
-    )));
+    setCompanyContacts((current) =>
+      current.map((contact) => (contact.id === id ? { ...contact, ...changes, error: undefined } : contact)),
+    );
   };
 
   const saveCompanyContact = (id: string) => {
-    setCompanyContacts((current) => current.map((contact) => {
-      if (contact.id !== id) return contact;
-      const validationError = validateCompanyContact(contact, current);
-      if (validationError) return { ...contact, isSaved: false, error: validationError };
+    setCompanyContacts((current) =>
+      current.map((contact) => {
+        if (contact.id !== id) return contact;
+        const validationError = validateCompanyContact(contact, current);
+        if (validationError) return { ...contact, isSaved: false, error: validationError };
 
-      return {
-        ...contact,
-        firstName: contact.firstName.trim(),
-        lastName: contact.lastName.trim(),
-        email: contact.email.trim().toLowerCase(),
-        phone: contact.phone.trim(),
-        isSaved: true,
-        error: undefined,
-      };
-    }));
+        return {
+          ...contact,
+          firstName: contact.firstName.trim(),
+          lastName: contact.lastName.trim(),
+          email: contact.email.trim().toLowerCase(),
+          phone: contact.phone.trim(),
+          isSaved: true,
+          error: undefined,
+        };
+      }),
+    );
     setFormError('');
   };
 
   const updateAdminDraft = (email: string, changes: Partial<CorporateAdminDraft>) => {
-    setAdminDrafts((current) => current.map((draft) => draft.email === email ? { ...draft, ...changes } : draft));
+    setAdminDrafts((current) => current.map((draft) => (draft.email === email ? { ...draft, ...changes } : draft)));
   };
 
   const handleGrantCompanyAdmins = async (event: React.FormEvent) => {
@@ -524,8 +530,10 @@ export default function CorporatePage() {
     if (!selectedCompany) return;
 
     setFormError('');
-    const incomplete = adminDrafts.find((draft) => draft.status !== 'granted'
-      && (!draft.firstName.trim() || !draft.lastName.trim() || !draft.phone.trim()));
+    const incomplete = adminDrafts.find(
+      (draft) =>
+        draft.status !== 'granted' && (!draft.firstName.trim() || !draft.lastName.trim() || !draft.phone.trim()),
+    );
     if (incomplete) {
       setFormError(`First name, last name, and phone number are required for ${incomplete.email}.`);
       return;
@@ -559,7 +567,11 @@ export default function CorporatePage() {
   };
 
   const handleDelete = (company: Company) => {
-    if (window.confirm(`Are you sure you want to delete "${company.companyName}"? This will remove all corporate users associated with this company.`)) {
+    if (
+      window.confirm(
+        `Are you sure you want to delete "${company.companyName}"? This will remove all corporate users associated with this company.`,
+      )
+    ) {
       deleteMutation.mutate(company.id);
     }
   };
@@ -601,17 +613,9 @@ export default function CorporatePage() {
       }
 
       const numericA =
-        sortBy === 'totalEmployees'
-          ? a.totalEmployees
-          : sortBy === 'totalRides'
-            ? a.totalRides
-            : a.totalSpend;
+        sortBy === 'totalEmployees' ? a.totalEmployees : sortBy === 'totalRides' ? a.totalRides : a.totalSpend;
       const numericB =
-        sortBy === 'totalEmployees'
-          ? b.totalEmployees
-          : sortBy === 'totalRides'
-            ? b.totalRides
-            : b.totalSpend;
+        sortBy === 'totalEmployees' ? b.totalEmployees : sortBy === 'totalRides' ? b.totalRides : b.totalSpend;
 
       return sortOrder === 'asc' ? numericA - numericB : numericB - numericA;
     });
@@ -624,11 +628,11 @@ export default function CorporatePage() {
     <div className="space-y-4">
       {/* Header */}
       {/* <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"> */}
-        <PageHeader
-          title="Corporate Program"
-          subtitle="Manage corporate clients and employee riders."
-          right={<CorporateHelpButton onClick={() => setHelpTopic('travel_policy')} label="Program Guidance" />}
-        />
+      <PageHeader
+        title="Corporate Program"
+        subtitle="Manage corporate clients and employee riders."
+        right={<CorporateHelpButton onClick={() => setHelpTopic('travel_policy')} label="Program Guidance" />}
+      />
       {/* </div> */}
 
       {/* Stats Cards */}
@@ -636,12 +640,20 @@ export default function CorporatePage() {
         <MetricsGrid>
           <MetricCard label="Companies" value={stats.totalCompanies} note="total onboarded organisations" />
           <MetricCard label="Corporate Users" value={stats.totalCorporateUsers} note="all registered staff riders" />
-          <MetricCard label="Total Spend" value={formatCurrency(stats.totalCorporateSpend)} note="gross corporate fare value" />
-          <MetricCard label={`Our Earnings (${corporateCommissionPct}%)`} value={formatCurrency(platformShareTotal)} note="platform commission share" />
+          <MetricCard
+            label="Total Spend"
+            value={formatCurrency(stats.totalCorporateSpend)}
+            note="gross corporate fare value"
+          />
+          <MetricCard
+            label={`Our Earnings (${corporateCommissionPct}%)`}
+            value={formatCurrency(platformShareTotal)}
+            note="platform commission share"
+          />
         </MetricsGrid>
       )}
 
-      <div className="pb-0"/>
+      <div className="pb-0" />
 
       {/* Loading */}
       {isLoading && (
@@ -656,10 +668,7 @@ export default function CorporatePage() {
           <EcorideInfoIcon sx={{ fontSize: 48 }} className="mx-auto text-gray-400" />
           <h3 className="mt-2 text-xs font-medium text-gray-900">No companies yet</h3>
           <p className="mt-1 text-xs text-gray-500">Get started by adding a corporate client.</p>
-          <button
-            onClick={openCreateModal}
-            className="mt-4 inline-flex items-center gap-2 btn-blue"
-          >
+          <button onClick={openCreateModal} className="mt-4 inline-flex items-center gap-2 btn-blue">
             <EcorideAddIcon sx={{ fontSize: 20 }} />
             Add Company
           </button>
@@ -677,15 +686,19 @@ export default function CorporatePage() {
         <DataCard>
           <div className="mb-2 flex w-full flex-col gap-2 md:flex-row md:items-end">
             {/* Add Company Button */}
-            <button
-              onClick={openCreateModal}
-              className="inline-flex py-4 items-center gap-2 btn-blue"
-            >
+            <button onClick={openCreateModal} className="inline-flex py-4 items-center gap-2 btn-blue">
               <EcorideAddIcon sx={{ fontSize: 20 }} />
               Add Company
             </button>
 
-            <TextInputField containerClassName="w-full md:flex-1" label="Search companies" placeholder="Company, code, email, or phone" value={searchTerm} onChange={setSearchTerm} inputClassName="rounded-full" />
+            <TextInputField
+              containerClassName="w-full md:flex-1"
+              label="Search companies"
+              placeholder="Company, code, email, or phone"
+              value={searchTerm}
+              onChange={setSearchTerm}
+              inputClassName="rounded-full"
+            />
 
             <div className="w-full md:w-56">
               <div className="flex items-center justify-between">
@@ -717,470 +730,544 @@ export default function CorporatePage() {
             <div className="sr-only">Corporate companies table</div>
           </DataCardHeader>
           <ResponsiveDataSurface
-          mobile={filteredCompanies.map((company) => (
-            <div key={company.id} className="admin-mobile-data-card">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-gray-900">{company.companyName}</p>
-                  <p className="truncate font-mono text-xs text-gray-500">{company.companyCode}</p>
-                  {company.contactEmail ? (
-                    <p className="truncate text-xs text-gray-500">
-                      {company.contactEmail}{company.contactEmails.length > 1 ? ` +${company.contactEmails.length - 1}` : ''}
+            mobile={filteredCompanies.map((company) => (
+              <div key={company.id} className="admin-mobile-data-card">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-gray-900">{company.companyName}</p>
+                    <p className="truncate font-mono text-xs text-gray-500">{company.companyCode}</p>
+                    {company.contactEmail ? (
+                      <p className="truncate text-xs text-gray-500">
+                        {company.contactEmail}
+                        {company.contactEmails.length > 1 ? ` +${company.contactEmails.length - 1}` : ''}
+                      </p>
+                    ) : null}
+                  </div>
+                  <StatusPill status={company.isActive ? 'active' : 'inactive'} />
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div>
+                    <p className="admin-mobile-stat-label">Employees</p>
+                    <p className="admin-mobile-stat-value font-medium">
+                      {company.totalEmployees}{' '}
+                      <span className="text-xs text-gray-500">({company.activeEmployees} active)</span>
                     </p>
-                  ) : null}
-                </div>
-                <StatusPill status={company.isActive ? 'active' : 'inactive'} />
-              </div>
-
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <div>
-                  <p className="admin-mobile-stat-label">Employees</p>
-                  <p className="admin-mobile-stat-value font-medium">{company.totalEmployees} <span className="text-xs text-gray-500">({company.activeEmployees} active)</span></p>
-                </div>
-                <div>
-                  <p className="admin-mobile-stat-label">Rides</p>
-                  <p className="admin-mobile-stat-value font-medium">{company.totalRides}</p>
-                </div>
-                <div>
-                  <p className="admin-mobile-stat-label">Total Spend</p>
-                  <p className="admin-mobile-stat-value font-medium">{formatCurrency(company.totalSpend)}</p>
-                </div>
-                <div>
-                  <p className="admin-mobile-stat-label">Platform</p>
-                  <p className="admin-mobile-stat-value font-medium">{formatCurrency(company.totalSpend * corporateCommissionRate)}</p>
-                </div>
-              </div>
-
-              <div className="mt-2">
-                <p className="admin-mobile-stat-label">Driver/Fleet</p>
-                <p className="admin-mobile-stat-value font-medium">{formatCurrency(company.totalSpend * (1 - corporateCommissionRate))}</p>
-              </div>
-
-              <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
-                <RowActionsMenu
-                  items={[
-                    { label: 'Billing & operations', onSelect: () => navigate(`/corporate/${company.id}`) },
-                    { label: 'Company profile', onSelect: () => openViewModal(company) },
-                    { label: 'Upload CSV', onSelect: () => openUploadModal(company) },
-                    { label: 'Edit', onSelect: () => openEditModal(company) },
-                    { label: 'Delete', tone: 'danger', onSelect: () => handleDelete(company) },
-                  ]}
-                />
-              </div>
-            </div>
-          ))}
-          desktop={
-            <TableSurface id="table-corporate-companies">
-              <StandardTable>
-                <StandardTableHead>
-                  <tr>
-                    <StandardHeadCell className="w-[270px]">Company</StandardHeadCell>
-                    <StandardHeadCell className="w-[100px]">Code</StandardHeadCell>
-                    <StandardHeadCell className="w-[140px]">Employees</StandardHeadCell>
-                    <StandardHeadCell className="w-[80px]">Rides</StandardHeadCell>
-                    <StandardHeadCell className="w-[120px]">Total Spend</StandardHeadCell>
-                    <StandardHeadCell className="w-[140px]">Platform ({corporateCommissionPct}%)</StandardHeadCell>
-                    <StandardHeadCell className="w-[160px]">Driver/Fleet ({driverFleetPct}%)</StandardHeadCell>
-                    <StandardHeadCell className="w-[110px]">Status</StandardHeadCell>
-                    <StandardHeadCell className="sticky-actions-head w-[140px] text-right">Actions</StandardHeadCell>
-                  </tr>
-                </StandardTableHead>
-                <tbody className="divide-y divide-border bg-card">
-                {filteredCompanies.map((company) => (
-                  <tr key={company.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-2 whitespace-nowrap">
-                      <div>
-                        <p className="font-medium text-gray-900">{company.companyName}</p>
-                        {company.contactEmail && (
-                          <p className="text-xs text-gray-500">
-                            {company.contactEmail}{company.contactEmails.length > 1 ? ` +${company.contactEmails.length - 1}` : ''}
-                          </p>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-2 whitespace-nowrap">
-                      <span className="font-mono text-xs text-foreground">{company.companyCode}</span>
-                    </td>
-                    <td className="px-4 py-2 whitespace-nowrap">
-                      <span className="text-gray-900">{company.totalEmployees}</span>
-                      <span className="text-gray-500 text-xs"> ({company.activeEmployees} active)</span>
-                    </td>
-                    <td className="px-4 py-2 whitespace-nowrap text-gray-900">
-                      {company.totalRides}
-                    </td>
-                    <td className="px-4 py-2 whitespace-nowrap text-gray-900">
-                      {formatCurrency(company.totalSpend)}
-                    </td>
-                    <td className="px-4 py-2 whitespace-nowrap text-gray-900">
+                  </div>
+                  <div>
+                    <p className="admin-mobile-stat-label">Rides</p>
+                    <p className="admin-mobile-stat-value font-medium">{company.totalRides}</p>
+                  </div>
+                  <div>
+                    <p className="admin-mobile-stat-label">Total Spend</p>
+                    <p className="admin-mobile-stat-value font-medium">{formatCurrency(company.totalSpend)}</p>
+                  </div>
+                  <div>
+                    <p className="admin-mobile-stat-label">Platform</p>
+                    <p className="admin-mobile-stat-value font-medium">
                       {formatCurrency(company.totalSpend * corporateCommissionRate)}
-                    </td>
-                    <td className="px-4 py-2 whitespace-nowrap text-gray-900">
-                      {formatCurrency(company.totalSpend * (1 - corporateCommissionRate))}
-                    </td>
-                    {/* Status pill */}
-                    <td className="px-4 py-2 whitespace-nowrap">
-                      <StatusPill status={company.isActive ? 'active' : 'inactive'} />
-                    </td>
-                    <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right">
-                      <RowActionsMenu
-                        items={[
-                          { label: 'Billing & operations', onSelect: () => navigate(`/corporate/${company.id}`) },
-                          { label: 'Company profile', onSelect: () => openViewModal(company) },
-                          { label: 'Upload CSV', onSelect: () => openUploadModal(company) },
-                          { label: 'Edit', onSelect: () => openEditModal(company) },
-                          { label: 'Delete', tone: 'danger', onSelect: () => handleDelete(company) },
-                        ]}
-                      />
-                    </td>
-                  </tr>
-                ))}
-                </tbody>
-              </StandardTable>
-            </TableSurface>
-          }
-        />
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-2">
+                  <p className="admin-mobile-stat-label">Driver/Fleet</p>
+                  <p className="admin-mobile-stat-value font-medium">
+                    {formatCurrency(company.totalSpend * (1 - corporateCommissionRate))}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
+                  <RowActionsMenu
+                    items={[
+                      { label: 'Billing & operations', onSelect: () => navigate(`/corporate/${company.id}`) },
+                      { label: 'Company profile', onSelect: () => openViewModal(company) },
+                      { label: 'Upload CSV', onSelect: () => openUploadModal(company) },
+                      { label: 'Edit', onSelect: () => openEditModal(company) },
+                      { label: 'Delete', tone: 'danger', onSelect: () => handleDelete(company) },
+                    ]}
+                  />
+                </div>
+              </div>
+            ))}
+            desktop={
+              <TableSurface id="table-corporate-companies">
+                <StandardTable>
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell className="w-[270px]">Company</StandardHeadCell>
+                      <StandardHeadCell className="w-[100px]">Code</StandardHeadCell>
+                      <StandardHeadCell className="w-[140px]">Employees</StandardHeadCell>
+                      <StandardHeadCell className="w-[80px]">Rides</StandardHeadCell>
+                      <StandardHeadCell className="w-[120px]">Total Spend</StandardHeadCell>
+                      <StandardHeadCell className="w-[140px]">Platform ({corporateCommissionPct}%)</StandardHeadCell>
+                      <StandardHeadCell className="w-[160px]">Driver/Fleet ({driverFleetPct}%)</StandardHeadCell>
+                      <StandardHeadCell className="w-[110px]">Status</StandardHeadCell>
+                      <StandardHeadCell className="sticky-actions-head w-[140px] text-right">Actions</StandardHeadCell>
+                    </tr>
+                  </StandardTableHead>
+                  <tbody className="divide-y divide-border bg-card">
+                    {filteredCompanies.map((company) => (
+                      <tr key={company.id} className="hover:bg-gray-50">
+                        <td className="px-4 py-2 whitespace-nowrap">
+                          <div>
+                            <p className="font-medium text-gray-900">{company.companyName}</p>
+                            {company.contactEmail && (
+                              <p className="text-xs text-gray-500">
+                                {company.contactEmail}
+                                {company.contactEmails.length > 1 ? ` +${company.contactEmails.length - 1}` : ''}
+                              </p>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-2 whitespace-nowrap">
+                          <span className="font-mono text-xs text-foreground">{company.companyCode}</span>
+                        </td>
+                        <td className="px-4 py-2 whitespace-nowrap">
+                          <span className="text-gray-900">{company.totalEmployees}</span>
+                          <span className="text-gray-500 text-xs"> ({company.activeEmployees} active)</span>
+                        </td>
+                        <td className="px-4 py-2 whitespace-nowrap text-gray-900">{company.totalRides}</td>
+                        <td className="px-4 py-2 whitespace-nowrap text-gray-900">
+                          {formatCurrency(company.totalSpend)}
+                        </td>
+                        <td className="px-4 py-2 whitespace-nowrap text-gray-900">
+                          {formatCurrency(company.totalSpend * corporateCommissionRate)}
+                        </td>
+                        <td className="px-4 py-2 whitespace-nowrap text-gray-900">
+                          {formatCurrency(company.totalSpend * (1 - corporateCommissionRate))}
+                        </td>
+                        {/* Status pill */}
+                        <td className="px-4 py-2 whitespace-nowrap">
+                          <StatusPill status={company.isActive ? 'active' : 'inactive'} />
+                        </td>
+                        <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right">
+                          <RowActionsMenu
+                            items={[
+                              { label: 'Billing & operations', onSelect: () => navigate(`/corporate/${company.id}`) },
+                              { label: 'Company profile', onSelect: () => openViewModal(company) },
+                              { label: 'Upload CSV', onSelect: () => openUploadModal(company) },
+                              { label: 'Edit', onSelect: () => openEditModal(company) },
+                              { label: 'Delete', tone: 'danger', onSelect: () => handleDelete(company) },
+                            ]}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            }
+          />
         </DataCard>
       )}
 
-      <CorporateHelpPortal
-        topic={helpTopic}
-        isOpen={Boolean(helpTopic)}
-        onClose={() => setHelpTopic(null)}
-      />
+      <CorporateHelpPortal topic={helpTopic} isOpen={Boolean(helpTopic)} onClose={() => setHelpTopic(null)} />
 
       {/* Create/Edit Modal */}
-      {(modalMode === 'create' || modalMode === 'edit') && createPortal(
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={closeModal}>
-          <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-semibold text-gray-900">
-                  {modalMode === 'create' ? 'Add New Company' : 'Edit Company'}
-                </h3>
-                {modalMode === 'create' && draftStatus && (
-                  <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
-                    {draftStatus}
-                  </span>
-                )}
+      {(modalMode === 'create' || modalMode === 'edit') &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={closeModal}
+          >
+            <div
+              className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-semibold text-gray-900">
+                    {modalMode === 'create' ? 'Add New Company' : 'Edit Company'}
+                  </h3>
+                  {modalMode === 'create' && draftStatus && (
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                      {draftStatus}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {formError ? (
+                  <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
+                    {formError}
+                  </p>
+                ) : null}
+
+                <TextInputField
+                  label="Company Name *"
+                  value={formData.companyName}
+                  onChange={(value) => setFormData({ ...formData, companyName: value })}
+                  required
+                  placeholder="Enter company name"
+                />
+
+                {modalMode === 'create' ? (
+                  <section
+                    className="space-y-4 rounded-xl border border-border bg-muted/20 p-4"
+                    aria-labelledby="company-contacts-heading"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div>
+                        <h4 id="company-contacts-heading" className="text-sm font-semibold text-foreground">
+                          Company contact people
+                        </h4>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Add the people who should receive Corporate Admin access after the company is created.
+                        </p>
+                      </div>
+                      <span
+                        className={`badge shrink-0 ${savedCompanyContactCount === companyContacts.length ? 'badge-green' : 'badge-yellow'}`}
+                        aria-live="polite"
+                      >
+                        {savedCompanyContactCount === companyContacts.length
+                          ? `${savedCompanyContactCount} ${savedCompanyContactCount === 1 ? 'person' : 'people'} added`
+                          : `${savedCompanyContactCount} of ${companyContacts.length} ${companyContacts.length === 1 ? 'person' : 'people'} added`}
+                      </span>
+                    </div>
+
+                    <DataSelector
+                      label="How many contact people are you adding?"
+                      value={String(companyContacts.length)}
+                      onChange={(value) => {
+                        const count = Number(value);
+                        if (!Number.isInteger(count)) return;
+                        setCompanyContacts((current) => resizeCompanyContacts(current, count));
+                        setFormError('');
+                      }}
+                      options={companyContactCountOptions}
+                      className="max-w-xs"
+                      disabled={createMutation.isPending}
+                    />
+
+                    <div className="space-y-3">
+                      {companyContacts.map((contact, index) =>
+                        contact.isSaved ? (
+                          <article
+                            key={contact.id}
+                            className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="badge badge-green">Person {index + 1}</span>
+                                <p className="truncate text-xs font-semibold text-foreground">
+                                  {contact.firstName} {contact.lastName}
+                                </p>
+                              </div>
+                              <p className="mt-1 truncate text-xs text-muted-foreground">{contact.email}</p>
+                              <p className="truncate font-mono text-xs text-muted-foreground">{contact.phone}</p>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn-secondary shrink-0"
+                              disabled={createMutation.isPending}
+                              onClick={() => updateCompanyContact(contact.id, { isSaved: false })}
+                            >
+                              Edit person
+                            </button>
+                          </article>
+                        ) : (
+                          <fieldset
+                            key={contact.id}
+                            className="rounded-lg border border-border bg-card p-4"
+                            disabled={createMutation.isPending}
+                          >
+                            <legend className="px-1 text-xs font-semibold text-foreground">
+                              Contact person {index + 1}
+                            </legend>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              <TextInputField
+                                label="First Name *"
+                                value={contact.firstName}
+                                onChange={(firstName) => updateCompanyContact(contact.id, { firstName })}
+                                placeholder="First name"
+                                required
+                              />
+                              <TextInputField
+                                label="Last Name *"
+                                value={contact.lastName}
+                                onChange={(lastName) => updateCompanyContact(contact.id, { lastName })}
+                                placeholder="Last name"
+                                required
+                              />
+                              <TextInputField
+                                label="Email Address *"
+                                type="email"
+                                value={contact.email}
+                                onChange={(email) => updateCompanyContact(contact.id, { email })}
+                                placeholder="person@company.com"
+                                required
+                              />
+                              <TextInputField
+                                label="Phone Number *"
+                                type="tel"
+                                value={contact.phone}
+                                onChange={(phone) => updateCompanyContact(contact.id, { phone })}
+                                placeholder="+265912345678"
+                                required
+                              />
+                            </div>
+                            {contact.error ? (
+                              <p className="mt-2 text-xs text-red-700" role="alert">
+                                {contact.error}
+                              </p>
+                            ) : null}
+                            <div className="mt-3 flex justify-end">
+                              <button
+                                type="button"
+                                className="btn-primary"
+                                onClick={() => saveCompanyContact(contact.id)}
+                              >
+                                Add person
+                              </button>
+                            </div>
+                          </fieldset>
+                        ),
+                      )}
+                    </div>
+
+                    <p className="text-xs text-muted-foreground">
+                      The first saved person becomes the company’s primary contact. Every saved person is carried into
+                      the Corporate Admin account step with their own phone number.
+                    </p>
+                  </section>
+                ) : (
+                  <>
+                    <EmailListField
+                      label="Contact Emails"
+                      emails={formData.contactEmails ?? []}
+                      draft={contactEmailDraft}
+                      disabled={updateMutation.isPending}
+                      onDraftChange={setContactEmailDraft}
+                      onEmailsChange={(emails) =>
+                        setFormData({
+                          ...formData,
+                          contactEmail: emails[0],
+                          contactEmails: emails,
+                        })
+                      }
+                      onValidationError={setFormError}
+                    />
+
+                    <TextInputField
+                      label="Primary Contact Phone"
+                      type="tel"
+                      value={formData.contactPhone ?? ''}
+                      onChange={(value) => setFormData({ ...formData, contactPhone: value })}
+                      placeholder="+265912345678"
+                    />
+                  </>
+                )}
+
+                <TextAreaField
+                  label="Billing Address"
+                  value={formData.billingAddress ?? ''}
+                  onChange={(value) => setFormData({ ...formData, billingAddress: value })}
+                  rows={2}
+                  inputClassName="h-20 resize-none py-2"
+                  placeholder="Company billing address"
+                />
+
+                <TextInputField
+                  label="Tax ID"
+                  value={formData.taxId ?? ''}
+                  onChange={(value) => setFormData({ ...formData, taxId: value })}
+                  placeholder="Company tax ID"
+                />
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-5 border-t border-border">
+                  <div>
+                    {modalMode === 'create' && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={persistDraftNow}
+                          className="btn-secondary text-xs py-1.5 px-3"
+                          title="Save current progress as draft"
+                        >
+                          Save Draft
+                        </button>
+                        <button
+                          type="button"
+                          onClick={clearDraft}
+                          className="btn-secondary text-xs py-1.5 px-3 text-red-600 hover:text-red-700"
+                          title="Clear saved draft"
+                        >
+                          Clear Draft
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={closeModal}
+                      className="btn-secondary inline-flex items-center gap-2 justify-center"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={
+                        createMutation.isPending ||
+                        updateMutation.isPending ||
+                        (modalMode === 'create' && savedCompanyContactCount !== companyContacts.length)
+                      }
+                      className="btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
+                    >
+                      {createMutation.isPending || updateMutation.isPending
+                        ? 'Saving...'
+                        : modalMode === 'create'
+                          ? 'Add Company'
+                          : 'Save Changes'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* Post-company corporate administrator onboarding */}
+      {modalMode === 'admins' &&
+        selectedCompany &&
+        createPortal(
+          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+            <section
+              className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="company-admin-onboarding-title"
+            >
+              <div>
+                <h2 id="company-admin-onboarding-title" className="text-base font-semibold text-foreground">
+                  Add administrators for {selectedCompany.companyName}
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  The company has been created. Review the saved contact people, then create or grant each Corporate
+                  Admin account.
+                </p>
+              </div>
+
               {formError ? (
                 <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
                   {formError}
                 </p>
               ) : null}
 
-              <TextInputField
-                label="Company Name *"
-                value={formData.companyName}
-                onChange={(value) => setFormData({ ...formData, companyName: value })}
-                required
-                placeholder="Enter company name"
-              />
-
-              {modalMode === 'create' ? (
-                <section className="space-y-4 rounded-xl border border-border bg-muted/20 p-4" aria-labelledby="company-contacts-heading">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <h4 id="company-contacts-heading" className="text-sm font-semibold text-foreground">Company contact people</h4>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Add the people who should receive Corporate Admin access after the company is created.
-                      </p>
-                    </div>
-                    <span className={`badge shrink-0 ${savedCompanyContactCount === companyContacts.length ? 'badge-green' : 'badge-yellow'}`} aria-live="polite">
-                      {savedCompanyContactCount === companyContacts.length
-                        ? `${savedCompanyContactCount} ${savedCompanyContactCount === 1 ? 'person' : 'people'} added`
-                        : `${savedCompanyContactCount} of ${companyContacts.length} ${companyContacts.length === 1 ? 'person' : 'people'} added`}
-                    </span>
-                  </div>
-
-                  <DataSelector
-                    label="How many contact people are you adding?"
-                    value={String(companyContacts.length)}
-                    onChange={(value) => {
-                      const count = Number(value);
-                      if (!Number.isInteger(count)) return;
-                      setCompanyContacts((current) => resizeCompanyContacts(current, count));
-                      setFormError('');
-                    }}
-                    options={companyContactCountOptions}
-                    className="max-w-xs"
-                    disabled={createMutation.isPending}
-                  />
-
-                  <div className="space-y-3">
-                    {companyContacts.map((contact, index) => (
-                      contact.isSaved ? (
-                        <article key={contact.id} className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="badge badge-green">Person {index + 1}</span>
-                              <p className="truncate text-xs font-semibold text-foreground">{contact.firstName} {contact.lastName}</p>
-                            </div>
-                            <p className="mt-1 truncate text-xs text-muted-foreground">{contact.email}</p>
-                            <p className="truncate font-mono text-xs text-muted-foreground">{contact.phone}</p>
-                          </div>
-                          <button
-                            type="button"
-                            className="btn-secondary shrink-0"
-                            disabled={createMutation.isPending}
-                            onClick={() => updateCompanyContact(contact.id, { isSaved: false })}
+              <form onSubmit={handleGrantCompanyAdmins} className="space-y-4">
+                <div className="space-y-3">
+                  {adminDrafts.map((draft, index) => {
+                    const locked = draft.status === 'granted' || draft.status === 'granting';
+                    return (
+                      <fieldset
+                        key={draft.email}
+                        className="rounded-lg border border-border p-4"
+                        disabled={locked || isGrantingAdmins}
+                      >
+                        <legend className="px-1 text-xs font-semibold text-foreground">
+                          Administrator {index + 1}
+                        </legend>
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                            {draft.email}
+                          </span>
+                          <StatusPill
+                            tone={
+                              draft.status === 'granted'
+                                ? 'success'
+                                : draft.status === 'failed'
+                                  ? 'danger'
+                                  : draft.status === 'granting'
+                                    ? 'info'
+                                    : 'warning'
+                            }
                           >
-                            Edit person
-                          </button>
-                        </article>
-                      ) : (
-                        <fieldset key={contact.id} className="rounded-lg border border-border bg-card p-4" disabled={createMutation.isPending}>
-                          <legend className="px-1 text-xs font-semibold text-foreground">Contact person {index + 1}</legend>
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <TextInputField
-                              label="First Name *"
-                              value={contact.firstName}
-                              onChange={(firstName) => updateCompanyContact(contact.id, { firstName })}
-                              placeholder="First name"
-                              required
-                            />
-                            <TextInputField
-                              label="Last Name *"
-                              value={contact.lastName}
-                              onChange={(lastName) => updateCompanyContact(contact.id, { lastName })}
-                              placeholder="Last name"
-                              required
-                            />
-                            <TextInputField
-                              label="Email Address *"
-                              type="email"
-                              value={contact.email}
-                              onChange={(email) => updateCompanyContact(contact.id, { email })}
-                              placeholder="person@company.com"
-                              required
-                            />
-                            <TextInputField
-                              label="Phone Number *"
-                              type="tel"
-                              value={contact.phone}
-                              onChange={(phone) => updateCompanyContact(contact.id, { phone })}
-                              placeholder="+265912345678"
-                              required
-                            />
-                          </div>
-                          {contact.error ? <p className="mt-2 text-xs text-red-700" role="alert">{contact.error}</p> : null}
-                          <div className="mt-3 flex justify-end">
-                            <button type="button" className="btn-primary" onClick={() => saveCompanyContact(contact.id)}>
-                              Add person
-                            </button>
-                          </div>
-                        </fieldset>
-                      )
-                    ))}
-                  </div>
-
-                  <p className="text-xs text-muted-foreground">
-                    The first saved person becomes the company’s primary contact. Every saved person is carried into the Corporate Admin account step with their own phone number.
-                  </p>
-                </section>
-              ) : (
-                <>
-                  <EmailListField
-                    label="Contact Emails"
-                    emails={formData.contactEmails ?? []}
-                    draft={contactEmailDraft}
-                    disabled={updateMutation.isPending}
-                    onDraftChange={setContactEmailDraft}
-                    onEmailsChange={(emails) => setFormData({
-                      ...formData,
-                      contactEmail: emails[0],
-                      contactEmails: emails,
-                    })}
-                    onValidationError={setFormError}
-                  />
-
-                  <TextInputField
-                    label="Primary Contact Phone"
-                    type="tel"
-                    value={formData.contactPhone ?? ''}
-                    onChange={(value) => setFormData({ ...formData, contactPhone: value })}
-                    placeholder="+265912345678"
-                  />
-                </>
-              )}
-
-              <TextAreaField
-                label="Billing Address"
-                value={formData.billingAddress ?? ''}
-                onChange={(value) => setFormData({ ...formData, billingAddress: value })}
-                rows={2}
-                inputClassName="h-20 resize-none py-2"
-                placeholder="Company billing address"
-              />
-
-              <TextInputField
-                label="Tax ID"
-                value={formData.taxId ?? ''}
-                onChange={(value) => setFormData({ ...formData, taxId: value })}
-                placeholder="Company tax ID"
-              />
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-5 border-t border-border">
-                <div>
-                  {modalMode === 'create' && (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={persistDraftNow}
-                        className="btn-secondary text-xs py-1.5 px-3"
-                        title="Save current progress as draft"
-                      >
-                        Save Draft
-                      </button>
-                      <button
-                        type="button"
-                        onClick={clearDraft}
-                        className="btn-secondary text-xs py-1.5 px-3 text-red-600 hover:text-red-700"
-                        title="Clear saved draft"
-                      >
-                        Clear Draft
-                      </button>
-                    </div>
-                  )}
+                            {draft.status === 'granting' ? 'Creating account…' : draft.status}
+                          </StatusPill>
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                          <TextInputField
+                            label="First Name *"
+                            value={draft.firstName}
+                            disabled={locked || isGrantingAdmins}
+                            onChange={(firstName) =>
+                              updateAdminDraft(draft.email, {
+                                firstName,
+                                status: draft.status === 'failed' ? 'pending' : draft.status,
+                              })
+                            }
+                            placeholder="Administrator first name"
+                          />
+                          <TextInputField
+                            label="Last Name *"
+                            value={draft.lastName}
+                            disabled={locked || isGrantingAdmins}
+                            onChange={(lastName) =>
+                              updateAdminDraft(draft.email, {
+                                lastName,
+                                status: draft.status === 'failed' ? 'pending' : draft.status,
+                              })
+                            }
+                            placeholder="Administrator last name"
+                          />
+                          <TextInputField
+                            label="Phone *"
+                            type="tel"
+                            value={draft.phone}
+                            disabled={locked || isGrantingAdmins}
+                            onChange={(phone) =>
+                              updateAdminDraft(draft.email, {
+                                phone,
+                                status: draft.status === 'failed' ? 'pending' : draft.status,
+                              })
+                            }
+                            placeholder="+265912345678"
+                            required
+                            containerClassName="md:col-span-2"
+                          />
+                        </div>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          The temporary password uses the final four phone digits.
+                        </p>
+                        {draft.error ? <p className="mt-2 text-xs text-red-700">{draft.error}</p> : null}
+                        {draft.status === 'granted' ? (
+                          <p className="mt-2 text-xs text-emerald-700">
+                            Corporate Admin access granted and the corporate portal email was sent.
+                          </p>
+                        ) : null}
+                      </fieldset>
+                    );
+                  })}
                 </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={closeModal}
-                    className="btn-secondary inline-flex items-center gap-2 justify-center"
-                  >
-                    Cancel
+
+                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5">
+                  <button type="button" className="btn-secondary" disabled={isGrantingAdmins} onClick={closeModal}>
+                    {adminDrafts.every((draft) => draft.status === 'granted') ? 'Done' : 'Finish Later'}
                   </button>
-                  <button
-                    type="submit"
-                    disabled={createMutation.isPending || updateMutation.isPending || (modalMode === 'create' && savedCompanyContactCount !== companyContacts.length)}
-                    className="btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
-                  >
-                    {createMutation.isPending || updateMutation.isPending
-                      ? 'Saving...'
-                      : modalMode === 'create'
-                      ? 'Add Company'
-                      : 'Save Changes'}
-                  </button>
+                  {adminDrafts.some((draft) => draft.status !== 'granted') ? (
+                    <button type="submit" className="btn-primary" disabled={isGrantingAdmins}>
+                      {isGrantingAdmins
+                        ? 'Granting Corporate Admin access…'
+                        : adminDrafts.some((draft) => draft.status === 'failed')
+                          ? 'Retry Remaining Admins'
+                          : `Grant ${adminDrafts.length} Corporate Admin${adminDrafts.length === 1 ? '' : 's'}`}
+                    </button>
+                  ) : null}
                 </div>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {/* Post-company corporate administrator onboarding */}
-      {modalMode === 'admins' && selectedCompany && createPortal(
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <section
-            className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="company-admin-onboarding-title"
-          >
-            <div>
-              <h2 id="company-admin-onboarding-title" className="text-base font-semibold text-foreground">
-                Add administrators for {selectedCompany.companyName}
-              </h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                The company has been created. Review the saved contact people, then create or grant each Corporate Admin account.
-              </p>
-            </div>
-
-            {formError ? (
-              <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
-                {formError}
-              </p>
-            ) : null}
-
-            <form onSubmit={handleGrantCompanyAdmins} className="space-y-4">
-              <div className="space-y-3">
-                {adminDrafts.map((draft, index) => {
-                  const locked = draft.status === 'granted' || draft.status === 'granting';
-                  return (
-                    <fieldset key={draft.email} className="rounded-lg border border-border p-4" disabled={locked || isGrantingAdmins}>
-                      <legend className="px-1 text-xs font-semibold text-foreground">
-                        Administrator {index + 1}
-                      </legend>
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-                          {draft.email}
-                        </span>
-                        <StatusPill tone={draft.status === 'granted' ? 'success' : draft.status === 'failed' ? 'danger' : draft.status === 'granting' ? 'info' : 'warning'}>
-                          {draft.status === 'granting' ? 'Creating account…' : draft.status}
-                        </StatusPill>
-                      </div>
-                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                        <TextInputField
-                          label="First Name *"
-                          value={draft.firstName}
-                          disabled={locked || isGrantingAdmins}
-                          onChange={(firstName) => updateAdminDraft(draft.email, { firstName, status: draft.status === 'failed' ? 'pending' : draft.status })}
-                          placeholder="Administrator first name"
-                        />
-                        <TextInputField
-                          label="Last Name *"
-                          value={draft.lastName}
-                          disabled={locked || isGrantingAdmins}
-                          onChange={(lastName) => updateAdminDraft(draft.email, { lastName, status: draft.status === 'failed' ? 'pending' : draft.status })}
-                          placeholder="Administrator last name"
-                        />
-                        <TextInputField
-                          label="Phone *"
-                          type="tel"
-                          value={draft.phone}
-                          disabled={locked || isGrantingAdmins}
-                          onChange={(phone) => updateAdminDraft(draft.email, { phone, status: draft.status === 'failed' ? 'pending' : draft.status })}
-                          placeholder="+265912345678"
-                          required
-                          containerClassName="md:col-span-2"
-                        />
-                      </div>
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        The temporary password uses the final four phone digits.
-                      </p>
-                      {draft.error ? <p className="mt-2 text-xs text-red-700">{draft.error}</p> : null}
-                      {draft.status === 'granted' ? (
-                        <p className="mt-2 text-xs text-emerald-700">Corporate Admin access granted and the corporate portal email was sent.</p>
-                      ) : null}
-                    </fieldset>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5">
-                <button type="button" className="btn-secondary" disabled={isGrantingAdmins} onClick={closeModal}>
-                  {adminDrafts.every((draft) => draft.status === 'granted') ? 'Done' : 'Finish Later'}
-                </button>
-                {adminDrafts.some((draft) => draft.status !== 'granted') ? (
-                  <button type="submit" className="btn-primary" disabled={isGrantingAdmins}>
-                    {isGrantingAdmins
-                      ? 'Granting Corporate Admin access…'
-                      : adminDrafts.some((draft) => draft.status === 'failed')
-                        ? 'Retry Remaining Admins'
-                        : `Grant ${adminDrafts.length} Corporate Admin${adminDrafts.length === 1 ? '' : 's'}`}
-                  </button>
-                ) : null}
-              </div>
-            </form>
-          </section>
-        </div>,
-        document.body,
-      )}
+              </form>
+            </section>
+          </div>,
+          document.body,
+        )}
 
       {/* View Modal */}
-      {modalMode === 'view' && selectedCompany && (
-        <CompanyDetailModal company={selectedCompany} onClose={closeModal} />
-      )}
+      {modalMode === 'view' && selectedCompany && <CompanyDetailModal company={selectedCompany} onClose={closeModal} />}
 
       {/* Upload Modal */}
-      {modalMode === 'upload' && selectedCompany && (
-        <CsvUploadModal company={selectedCompany} onClose={closeModal} />
-      )}
+      {modalMode === 'upload' && selectedCompany && <CsvUploadModal company={selectedCompany} onClose={closeModal} />}
     </div>
   );
 }
@@ -1198,8 +1285,14 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4" onClick={(event) => event.stopPropagation()}>
+    <div
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+        onClick={(event) => event.stopPropagation()}
+      >
         {/* Header */}
         <div className="p-4 border-b border-border">
           <div className="flex items-start justify-between">
@@ -1209,7 +1302,10 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
               {company.contactEmails.length > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Company contact emails">
                   {company.contactEmails.map((email) => (
-                    <span key={email} className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                    <span
+                      key={email}
+                      className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                    >
                       {email}
                     </span>
                   ))}
@@ -1253,9 +1349,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
           )}
 
           {!isLoading && users?.length === 0 && (
-            <p className="text-center text-gray-500 py-8">
-              No users yet. Upload a CSV to add employees.
-            </p>
+            <p className="text-center text-gray-500 py-8">No users yet. Upload a CSV to add employees.</p>
           )}
 
           {users && users.length > 0 && (
@@ -1265,7 +1359,9 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                 <div key={user.id} className="admin-mobile-data-card">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-gray-900">{user.firstName} {user.lastName}</p>
+                      <p className="text-sm font-medium text-gray-900">
+                        {user.firstName} {user.lastName}
+                      </p>
                       <ContactCell
                         email={user.email}
                         phone={user.phone}
@@ -1310,37 +1406,35 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border bg-card">
-                  {users.map((user) => (
-                    <tr key={user.id}>
-                      <td className="px-4 py-2">
-                        <div>
-                          <p className="font-medium text-gray-900">
-                            {user.firstName} {user.lastName}
-                          </p>
-                          {user.employeeId && (
-                            <p className="text-xs text-gray-500">ID: {user.employeeId}</p>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-2">
-                        <ContactCell
-                          email={user.email}
-                          phone={user.phone}
-                          primaryClassName="text-xs text-foreground"
-                          secondaryClassName="text-xs text-gray-500"
-                          fallbackText="-"
-                        />
-                      </td>
-                      <td className="px-4 py-2 text-xs text-foreground">{user.department || '-'}</td>
-                      <td className="px-4 py-2">
-                        <StatusPill status={user.isLinked ? 'linked' : 'unlinked'}>
-                          {user.isLinked ? 'Yes' : 'No'}
-                        </StatusPill>
-                      </td>
-                      <td className="px-4 py-2 text-xs text-gray-900">{user.totalRides}</td>
-                      <td className="px-4 py-2 text-xs text-gray-900">{formatCurrency(user.totalSpend)}</td>
-                    </tr>
-                  ))}
+                      {users.map((user) => (
+                        <tr key={user.id}>
+                          <td className="px-4 py-2">
+                            <div>
+                              <p className="font-medium text-gray-900">
+                                {user.firstName} {user.lastName}
+                              </p>
+                              {user.employeeId && <p className="text-xs text-gray-500">ID: {user.employeeId}</p>}
+                            </div>
+                          </td>
+                          <td className="px-4 py-2">
+                            <ContactCell
+                              email={user.email}
+                              phone={user.phone}
+                              primaryClassName="text-xs text-foreground"
+                              secondaryClassName="text-xs text-gray-500"
+                              fallbackText="-"
+                            />
+                          </td>
+                          <td className="px-4 py-2 text-xs text-foreground">{user.department || '-'}</td>
+                          <td className="px-4 py-2">
+                            <StatusPill status={user.isLinked ? 'linked' : 'unlinked'}>
+                              {user.isLinked ? 'Yes' : 'No'}
+                            </StatusPill>
+                          </td>
+                          <td className="px-4 py-2 text-xs text-gray-900">{user.totalRides}</td>
+                          <td className="px-4 py-2 text-xs text-gray-900">{formatCurrency(user.totalSpend)}</td>
+                        </tr>
+                      ))}
                     </tbody>
                   </StandardTable>
                 </TableSurface>
@@ -1360,7 +1454,7 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }
 
@@ -1417,8 +1511,14 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4" onClick={(event) => event.stopPropagation()}>
+    <div
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+        onClick={(event) => event.stopPropagation()}
+      >
         {/* Header */}
         <div className="p-4 border-b border-border">
           <div className="flex items-start justify-between">
@@ -1440,7 +1540,8 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
               <EcorideInfoIcon sx={{ fontSize: 18 }} className="mt-0.5 text-blue-600" />
               <div className="flex-1">
                 <p className="text-xs text-blue-800">
-                  Download the XLSX template to see the required format. Include columns: phone, first_name, last_name, email, employee_id, department, job_title.
+                  Download the XLSX template to see the required format. Include columns: phone, first_name, last_name,
+                  email, employee_id, department, job_title.
                 </p>
                 <button
                   onClick={handleDownloadTemplate}
@@ -1454,17 +1555,23 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
 
           {/* Upload area */}
           <div
-            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
             onDragLeave={() => setDragOver(false)}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
             className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
-              dragOver
-                ? 'border-accent-500 bg-accent-50'
-                : 'border-gray-300 hover:border-accent-400 hover:bg-gray-50'
+              dragOver ? 'border-accent-500 bg-accent-50' : 'border-gray-300 hover:border-accent-400 hover:bg-gray-50'
             }`}
           >
-            <HiddenFileInput ref={fileInputRef} accept=".xlsx" allowSameFile={false} onFile={(file) => setSelectedFile(file)} />
+            <HiddenFileInput
+              ref={fileInputRef}
+              accept=".xlsx"
+              allowSameFile={false}
+              onFile={(file) => setSelectedFile(file)}
+            />
             <EcorideArrowUpIcon sx={{ fontSize: 48 }} className="mx-auto text-gray-400" />
             <p className="mt-2 text-xs text-foreground">
               {selectedFile ? selectedFile.name : 'Click to select or drag and drop an XLSX file'}
@@ -1503,9 +1610,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
 
           {uploadMutation.isError && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-xs text-red-800">
-                Failed to upload CSV. Please check the format and try again.
-              </p>
+              <p className="text-xs text-red-800">Failed to upload CSV. Please check the format and try again.</p>
             </div>
           )}
 
@@ -1515,10 +1620,7 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
               <h4 className="font-medium text-gray-900 mb-3">Import History</h4>
               <div className="space-y-2">
                 {imports.slice(0, 5).map((imp) => (
-                  <div
-                    key={imp.id}
-                    className="flex items-center justify-between bg-gray-50 rounded-lg p-3 text-xs"
-                  >
+                  <div key={imp.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-3 text-xs">
                     <div>
                       <p className="font-medium text-gray-900">{imp.filename}</p>
                       <p className="text-xs font-mono text-muted-foreground">{formatDate(imp.createdAt)}</p>
@@ -1547,6 +1649,6 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

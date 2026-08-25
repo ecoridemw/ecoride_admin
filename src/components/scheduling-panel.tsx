@@ -9,11 +9,7 @@ import {
   removeDriversFromMeeting,
   updateVerificationMeeting,
 } from '../api';
-import type {
-  CreateVerificationMeetingRequest,
-  PendingDriverInfo,
-  VerificationMeetingResponse,
-} from '../api';
+import type { CreateVerificationMeetingRequest, PendingDriverInfo, VerificationMeetingResponse } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import { EcorideCloseIcon } from '@/icons-barrel';
 import { InputControl, TextAreaControl } from './form-controls';
@@ -195,7 +191,14 @@ export function SchedulingPanel({
       setLng(DEFAULT_CITY.center.lng);
       setPinSet(false);
     }
-  }, [driverIds, initialSchedule.meetingDate, initialSchedule.meetingEndTime, initialSchedule.meetingTime, isEditMode, meetingQuery.data]);
+  }, [
+    driverIds,
+    initialSchedule.meetingDate,
+    initialSchedule.meetingEndTime,
+    initialSchedule.meetingTime,
+    isEditMode,
+    meetingQuery.data,
+  ]);
 
   const handleMapChange = useCallback((newLat: number, newLng: number) => {
     setLat(newLat);
@@ -258,7 +261,8 @@ export function SchedulingPanel({
           } catch (error) {
             const message = error instanceof Error ? error.message : '';
             if (message.includes('not supported by the current backend API')) {
-              removeWarning = 'Meeting details were saved, but removing invitees is not supported by the current backend API.';
+              removeWarning =
+                'Meeting details were saved, but removing invitees is not supported by the current backend API.';
             } else {
               throw error;
             }
@@ -369,7 +373,9 @@ export function SchedulingPanel({
 
   // Close on Escape
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
@@ -379,11 +385,7 @@ export function SchedulingPanel({
   return (
     <>
       {/* Backdrop */}
-      <div
-        className="fixed inset-0 z-40 bg-black/40"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+      <div className="fixed inset-0 z-40 bg-black/40" onClick={onClose} aria-hidden="true" />
 
       {/* Panel */}
       <aside
@@ -461,7 +463,9 @@ export function SchedulingPanel({
 
               <div className="max-h-44 space-y-2 overflow-y-auto rounded-[22px] border border-border bg-slate-50/70 px-1 py-1 dark:border-gray-700 dark:bg-gray-800/60">
                 {mergedDriverOptions.length === 0 ? (
-                  <p className="text-xs text-gray-500 dark:text-gray-400">No inspection-eligible drivers are currently available.</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    No inspection-eligible drivers are currently available.
+                  </p>
                 ) : (
                   mergedDriverOptions.map((driver) => {
                     const checked = selectedDriverIds.includes(driver.driverId);
@@ -485,10 +489,14 @@ export function SchedulingPanel({
                           className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
                         <span className="min-w-0">
-                          <span className="block text-xs font-medium text-gray-900 dark:text-gray-100">{driver.name}</span>
+                          <span className="block text-xs font-medium text-gray-900 dark:text-gray-100">
+                            {driver.name}
+                          </span>
                           <span className="block text-xs text-gray-500 dark:text-gray-400">
                             {driver.approvalStatus ? formatLabelValue(driver.approvalStatus) : 'Invited attendee'}
-                            {driver.alreadyInvited && driver.lastMeetingInvitedTo ? ` · already invited to ${driver.lastMeetingInvitedTo}` : ''}
+                            {driver.alreadyInvited && driver.lastMeetingInvitedTo
+                              ? ` · already invited to ${driver.lastMeetingInvitedTo}`
+                              : ''}
                             {driver.isExistingAttendee && checked ? ' · currently invited' : ''}
                             {pendingRemoval ? ' · will be removed on save' : ''}
                           </span>
@@ -508,31 +516,31 @@ export function SchedulingPanel({
           {/* Date & Time */}
           <div className="grid grid-cols-3 gap-4">
             <DateInputField
-                id="sp-date"
-                label="Date *"
-                required
-                min={isEditMode ? undefined : today}
-                value={meetingDate}
-                onChange={setMeetingDate}
-                inputClassName="w-full"
+              id="sp-date"
+              label="Date *"
+              required
+              min={isEditMode ? undefined : today}
+              value={meetingDate}
+              onChange={setMeetingDate}
+              inputClassName="w-full"
             />
             <DateInputField
-                id="sp-time"
-                type="time"
-                label="Start *"
-                required
-                value={meetingTime}
-                onChange={setMeetingTime}
-                inputClassName="w-full"
+              id="sp-time"
+              type="time"
+              label="Start *"
+              required
+              value={meetingTime}
+              onChange={setMeetingTime}
+              inputClassName="w-full"
             />
             <DateInputField
-                id="sp-end-time"
-                type="time"
-                label="End *"
-                required
-                value={meetingEndTime}
-                onChange={setMeetingEndTime}
-                inputClassName="w-full"
+              id="sp-end-time"
+              type="time"
+              label="End *"
+              required
+              value={meetingEndTime}
+              onChange={setMeetingEndTime}
+              inputClassName="w-full"
             />
           </div>
 
@@ -547,7 +555,7 @@ export function SchedulingPanel({
               maxLength={160}
               placeholder="e.g. Vehicle inspection"
               value={inspectionReason}
-              onChange={e => setInspectionReason(e.target.value)}
+              onChange={(e) => setInspectionReason(e.target.value)}
               className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             />
           </div>
@@ -563,7 +571,7 @@ export function SchedulingPanel({
               required
               placeholder="e.g. Ecoride HQ — Boardroom 2"
               value={locationName}
-              onChange={e => setLocationName(e.target.value)}
+              onChange={(e) => setLocationName(e.target.value)}
               className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             />
           </div>
@@ -578,7 +586,7 @@ export function SchedulingPanel({
               type="text"
               placeholder="Street address or landmark"
               value={locationAddress}
-              onChange={e => setLocationAddress(e.target.value)}
+              onChange={(e) => setLocationAddress(e.target.value)}
               className="w-full rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             />
           </div>
@@ -614,8 +622,7 @@ export function SchedulingPanel({
           {/* Map */}
           <div>
             <p className="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">
-              Google Maps Location{' '}
-              <span className="font-normal text-gray-400">(click map or drag marker)</span>
+              Google Maps Location <span className="font-normal text-gray-400">(click map or drag marker)</span>
             </p>
             <div className="mb-2 flex items-center gap-2 flex-wrap">
               <span className="text-xs font-medium text-gray-500">Quick jump:</span>
@@ -637,7 +644,8 @@ export function SchedulingPanel({
             <div className="h-[240px] overflow-hidden rounded-lg border border-border dark:border-gray-700">
               {!GOOGLE_MAPS_API_KEY ? (
                 <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-                  Add <span className="mx-1 font-semibold">VITE_GOOGLE_MAPS_API_KEY</span> to enable Google Maps in the scheduler.
+                  Add <span className="mx-1 font-semibold">VITE_GOOGLE_MAPS_API_KEY</span> to enable Google Maps in the
+                  scheduler.
                 </div>
               ) : loadError ? (
                 <div className="flex h-full items-center justify-center bg-red-50 px-4 text-center text-xs text-red-600 dark:bg-red-950/30 dark:text-red-300">
@@ -713,7 +721,7 @@ export function SchedulingPanel({
               rows={3}
               placeholder="Any additional info sent to the drivers…"
               value={notes}
-              onChange={e => setNotes(e.target.value)}
+              onChange={(e) => setNotes(e.target.value)}
               className="w-full resize-none rounded-md border border-gray-300 px-3 py-2 text-xs dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
             />
           </div>
@@ -738,7 +746,13 @@ export function SchedulingPanel({
               disabled={mutation.isPending || meetingQuery.isLoading || driverOptionsLoading}
               className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {mutation.isPending ? (isEditMode ? 'Saving…' : 'Scheduling…') : isEditMode ? 'Save Schedule' : 'Schedule & Notify'}
+              {mutation.isPending
+                ? isEditMode
+                  ? 'Saving…'
+                  : 'Scheduling…'
+                : isEditMode
+                  ? 'Save Schedule'
+                  : 'Schedule & Notify'}
             </button>
           </div>
         </form>

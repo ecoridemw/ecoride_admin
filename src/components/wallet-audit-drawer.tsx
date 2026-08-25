@@ -8,12 +8,7 @@ import { getAdminWalletAudit } from '../api';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { AdminWalletSearchItem } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
-import {
-  dateStrToUtcIsoStart,
-  formatDate,
-  formatMoney,
-  formatStatus,
-} from '../utils/formatters';
+import { dateStrToUtcIsoStart, formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { DateInputField } from './date-controls';
 import {
   DataPagination,
@@ -44,13 +39,7 @@ function utcEndOfDay(value: string): string | undefined {
   return new Date(Date.UTC(year, month - 1, day, 23, 59, 59, 999)).toISOString();
 }
 
-export function WalletAuditDrawer({
-  wallet,
-  onClose,
-}: {
-  wallet: AdminWalletSearchItem;
-  onClose: () => void;
-}) {
+export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSearchItem; onClose: () => void }) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const transactionTypeMenu = useDropdownMenu();
   const [transactionType, setTransactionType] = useState('all');
@@ -70,8 +59,7 @@ export function WalletAuditDrawer({
     queryKey: adminQueryKeys.wallets.audit(wallet.userId, auditFilters),
     queryFn: () =>
       getAdminWalletAudit(wallet.userId, {
-        transactionType:
-          transactionType === 'all' ? undefined : transactionType,
+        transactionType: transactionType === 'all' ? undefined : transactionType,
         fromUtc: auditFilters.fromUtc,
         toUtc: auditFilters.toUtc,
         page,
@@ -108,15 +96,10 @@ export function WalletAuditDrawer({
         <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2
-                id="wallet-audit-title"
-                className="text-lg font-semibold text-foreground"
-              >
+              <h2 id="wallet-audit-title" className="text-lg font-semibold text-foreground">
                 Wallet audit
               </h2>
-              <span className="badge badge-blue font-mono text-xs">
-                {audit?.walletHandle ?? wallet.walletHandle}
-              </span>
+              <span className="badge badge-blue font-mono text-xs">{audit?.walletHandle ?? wallet.walletHandle}</span>
               <StatusPill status={audit?.isActive ? 'active' : 'inactive'}>
                 {audit?.isActive ? 'Active' : 'Inactive'}
               </StatusPill>
@@ -146,10 +129,7 @@ export function WalletAuditDrawer({
               Loading wallet audit…
             </div>
           ) : auditQuery.isError ? (
-            <div
-              className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-              role="alert"
-            >
+            <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
               The wallet audit could not be loaded.
             </div>
           ) : audit ? (
@@ -181,27 +161,17 @@ export function WalletAuditDrawer({
               >
                 <div className="flex items-start gap-2">
                   {audit.isReconciled ? (
-                    <VerifiedOutlinedIcon
-                      sx={{ fontSize: 16 }}
-                      className="mt-0.5 text-green-700"
-                    />
+                    <VerifiedOutlinedIcon sx={{ fontSize: 16 }} className="mt-0.5 text-green-700" />
                   ) : (
-                    <WarningAmberOutlinedIcon
-                      sx={{ fontSize: 16 }}
-                      className="mt-0.5 text-amber-700"
-                    />
+                    <WarningAmberOutlinedIcon sx={{ fontSize: 16 }} className="mt-0.5 text-amber-700" />
                   )}
                   <div>
                     <p className="text-sm font-semibold text-foreground">
-                      {audit.isReconciled
-                        ? 'Ledger reconciled'
-                        : 'Ledger variance requires review'}
+                      {audit.isReconciled ? 'Ledger reconciled' : 'Ledger variance requires review'}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       Latest ledger balance:{' '}
-                      {audit.latestLedgerBalance == null
-                        ? 'No ledger entries'
-                        : formatMoney(audit.latestLedgerBalance)}
+                      {audit.latestLedgerBalance == null ? 'No ledger entries' : formatMoney(audit.latestLedgerBalance)}
                       {' · '}Variance: {formatMoney(audit.reconciliationVariance)}
                     </p>
                   </div>
@@ -243,13 +213,12 @@ export function WalletAuditDrawer({
                     isOpen={transactionTypeMenu.isOpen}
                     selectedValue={transactionType}
                     selectedLabel={
-                      transactionTypeOptions.find(
-                        option => option.value === transactionType,
-                      )?.label ?? 'All transaction types'
+                      transactionTypeOptions.find((option) => option.value === transactionType)?.label ??
+                      'All transaction types'
                     }
                     options={transactionTypeOptions}
                     onToggle={transactionTypeMenu.toggleMenu}
-                    onSelect={value => {
+                    onSelect={(value) => {
                       setTransactionType(value);
                       setPage(1);
                       transactionTypeMenu.closeMenu();
@@ -259,7 +228,7 @@ export function WalletAuditDrawer({
                   <DateInputField
                     label="From"
                     value={fromDate}
-                    onChange={value => {
+                    onChange={(value) => {
                       setFromDate(value);
                       setPage(1);
                     }}
@@ -269,7 +238,7 @@ export function WalletAuditDrawer({
                   <DateInputField
                     label="To"
                     value={toDate}
-                    onChange={value => {
+                    onChange={(value) => {
                       setToDate(value);
                       setPage(1);
                     }}
@@ -296,23 +265,19 @@ export function WalletAuditDrawer({
                         </tr>
                       </StandardTableHead>
                       <tbody className="divide-y divide-border">
-                        {audit.transactions.map(transaction => (
+                        {audit.transactions.map((transaction) => (
                           <tr key={transaction.id} className="hover:bg-muted/40">
                             <td className="px-4 py-2 text-xs text-muted-foreground">
                               {formatDate(transaction.createdAt)}
                             </td>
                             <td className="px-4 py-2">
-                              <StatusPill status={transaction.type}>
-                                {formatStatus(transaction.type)}
-                              </StatusPill>
+                              <StatusPill status={transaction.type}>{formatStatus(transaction.type)}</StatusPill>
                             </td>
                             <td className="px-4 py-2 text-xs text-foreground">
                               {transaction.description}
                               {transaction.metadata ? (
                                 <details className="mt-1 text-muted-foreground">
-                                  <summary className="cursor-pointer select-none">
-                                    Ledger metadata
-                                  </summary>
+                                  <summary className="cursor-pointer select-none">Ledger metadata</summary>
                                   <pre className="mt-1 max-w-xs whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-[10px]">
                                     {transaction.metadata}
                                   </pre>
@@ -321,28 +286,19 @@ export function WalletAuditDrawer({
                             </td>
                             <td
                               className={`px-4 py-2 text-right text-sm font-medium ${
-                                transaction.amount >= 0
-                                  ? 'text-green-700'
-                                  : 'text-red-700'
+                                transaction.amount >= 0 ? 'text-green-700' : 'text-red-700'
                               }`}
                             >
                               {formatMoney(transaction.amount, transaction.currency)}
                             </td>
                             <td className="px-4 py-2 text-right text-sm text-foreground">
-                              {formatMoney(
-                                transaction.balanceAfter,
-                                transaction.currency,
-                              )}
+                              {formatMoney(transaction.balanceAfter, transaction.currency)}
                             </td>
                             <td className="px-4 py-2 text-xs text-muted-foreground">
                               <p className="font-mono">ID {transaction.id}</p>
-                              {transaction.rideId ? (
-                                <p className="font-mono">Ride {transaction.rideId}</p>
-                              ) : null}
+                              {transaction.rideId ? <p className="font-mono">Ride {transaction.rideId}</p> : null}
                               {transaction.paymentId ? (
-                                <p className="font-mono">
-                                  Payment {transaction.paymentId}
-                                </p>
+                                <p className="font-mono">Payment {transaction.paymentId}</p>
                               ) : null}
                             </td>
                           </tr>
@@ -359,10 +315,8 @@ export function WalletAuditDrawer({
                   pageSize={audit.pageSize}
                   canPrev={audit.page > 1}
                   canNext={audit.page < audit.totalPages}
-                  onPrev={() => setPage(current => Math.max(1, current - 1))}
-                  onNext={() =>
-                    setPage(current => Math.min(audit.totalPages, current + 1))
-                  }
+                  onPrev={() => setPage((current) => Math.max(1, current - 1))}
+                  onNext={() => setPage((current) => Math.min(audit.totalPages, current + 1))}
                 />
               </section>
             </>

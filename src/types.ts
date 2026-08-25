@@ -1,12 +1,11 @@
 // Repository:
-// - Types of entities used across the admin dashboard application, including users, drivers, 
+// - Types of entities used across the admin dashboard application, including users, drivers,
 // vehicles, promotions, fleets, companies, and related request/response types for API interactions.
-// - Interface that respresents data structures used adn loaded into page states by React Query hooks, 
+// - Interface that respresents data structures used adn loaded into page states by React Query hooks,
 // and passed as props to components for rendering and interaction handling.
 // Note: This file is intended to be a central place for all type definitions. In a larger application,
 // it may be beneficial to split these into multiple files based on domain (e.g., user.ts, driver.ts, fleet.ts, etc.)
 // for better organization and maintainability.
-
 
 // User Data Fetch
 export type AdminRole = 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
@@ -79,7 +78,7 @@ export type LoginResult =
       challenge: AdminLoginChallenge;
     };
 
-// Request types for admin profile updates, password changes, and granting access to other admins    
+// Request types for admin profile updates, password changes, and granting access to other admins
 export interface UpdateAdminMeRequest {
   firstName?: string;
   lastName?: string;
@@ -231,12 +230,7 @@ export interface AdminPasswordResetRequest {
 }
 
 export type DriverRestrictionReasonType =
-  | 'outdated_app_version'
-  | 'compliance_pending'
-  | 'safety_flag'
-  | 'administrative_hold'
-  | 'arbitrary_block'
-  | 'other';
+  'outdated_app_version' | 'compliance_pending' | 'safety_flag' | 'administrative_hold' | 'arbitrary_block' | 'other';
 
 export type DriverCapability = 'accept_rides' | 'go_online' | 'payouts' | 'all';
 
@@ -316,7 +310,6 @@ export interface GoogleMapsPlatformLimitsResponse {
   policyGuidelines: string[];
   checkedAtUtc: string;
 }
-
 
 export interface Driver {
   id: string;
@@ -836,19 +829,9 @@ export interface ListDriversQuery {
 // Approval workflow types
 export type DriverRegistrationCorrectionCode = 'licence' | 'profile' | 'vehicle' | 'support';
 export type RegistrationFeeSettlementMode =
-  | 'unpaid'
-  | 'mobile_money'
-  | 'bank_transfer'
-  | 'manual_capture'
-  | 'ledger_deferred'
-  | 'ambiguous';
+  'unpaid' | 'mobile_money' | 'bank_transfer' | 'manual_capture' | 'ledger_deferred' | 'ambiguous';
 export type RegistrationFeeRefundStatus =
-  | 'not_required'
-  | 'action_pending'
-  | 'processing'
-  | 'unknown'
-  | 'failed'
-  | 'succeeded';
+  'not_required' | 'action_pending' | 'processing' | 'unknown' | 'failed' | 'succeeded';
 
 export interface DriverApprovalRequest {
   approved: boolean;
@@ -924,8 +907,7 @@ export interface UpdatePromotionRequest {
 }
 
 export type MarketingShowcaseAction =
-  | { type: 'internalRoute'; target: string }
-  | { type: 'externalUrl'; target: string };
+  { type: 'internalRoute'; target: string } | { type: 'externalUrl'; target: string };
 
 export interface MarketingShowcaseCard {
   id: string;
@@ -963,8 +945,23 @@ export interface MarketingShowcaseCard {
   updatedAt: string;
 }
 
-export type SaveMarketingShowcaseRequest = Omit<MarketingShowcaseCard, 'id' | 'imageUrl' | 'imageWidth' | 'imageHeight' | 'createdAt' | 'updatedAt' | 'backgroundStartColorToken' | 'backgroundEndColorToken' | 'textColorToken'>;
-export interface MarketingColorOption { name: string; value: string; group: 'ecoride' | 'material'; }
+export type SaveMarketingShowcaseRequest = Omit<
+  MarketingShowcaseCard,
+  | 'id'
+  | 'imageUrl'
+  | 'imageWidth'
+  | 'imageHeight'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'backgroundStartColorToken'
+  | 'backgroundEndColorToken'
+  | 'textColorToken'
+>;
+export interface MarketingColorOption {
+  name: string;
+  value: string;
+  group: 'ecoride' | 'material';
+}
 
 // =====================================================
 // Fleet Types
@@ -1665,9 +1662,58 @@ export interface CorporateDriverAccessAdmin {
   nextAction?: string;
   restrictedAt?: string;
 }
-export interface CorporateGuestTrip { id: string; guestName: string; guestPhone: string; hostContact: string; pickupAddress: string; destinationAddress: string; pickupInstructions?: string; spendCap: number; expiresAt: string; status: string; rideId?: string }
-export interface CorporateManifest { id: string; name: string; serviceDate: string; recurrenceRule?: string; pickupWindowMinutes: number; cancellationCutoffMinutes: number; driverId?: string; status: string; stops: Array<{ corporateUserId: string; employeeName: string; pickupAddress: string; instructions?: string; attendance: string }>; currentStopIndex: number }
-export interface CorporateDutyOfCare { activeRides: Array<{ id: string; status: string; employee: string; requestTime: string; driver?: string; latitude?: number; longitude?: number; overdue: boolean; unusualStop: boolean }>; incidents: Array<{ id: string; rideId: string; incidentType: string; summary: string; status: string; createdAt: string }> }
+export interface CorporateGuestTrip {
+  id: string;
+  guestName: string;
+  guestPhone: string;
+  hostContact: string;
+  pickupAddress: string;
+  destinationAddress: string;
+  pickupInstructions?: string;
+  spendCap: number;
+  expiresAt: string;
+  status: string;
+  rideId?: string;
+}
+export interface CorporateManifest {
+  id: string;
+  name: string;
+  serviceDate: string;
+  recurrenceRule?: string;
+  pickupWindowMinutes: number;
+  cancellationCutoffMinutes: number;
+  driverId?: string;
+  status: string;
+  stops: Array<{
+    corporateUserId: string;
+    employeeName: string;
+    pickupAddress: string;
+    instructions?: string;
+    attendance: string;
+  }>;
+  currentStopIndex: number;
+}
+export interface CorporateDutyOfCare {
+  activeRides: Array<{
+    id: string;
+    status: string;
+    employee: string;
+    requestTime: string;
+    driver?: string;
+    latitude?: number;
+    longitude?: number;
+    overdue: boolean;
+    unusualStop: boolean;
+  }>;
+  incidents: Array<{
+    id: string;
+    rideId: string;
+    incidentType: string;
+    summary: string;
+    status: string;
+    createdAt: string;
+  }>;
+}
 
 export interface DepartmentSpendingItem {
   department: string;

@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  
+
   useEffect(() => {
     let isMounted = true;
 
@@ -70,7 +70,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const storedExpiresAt = getStoredAdminExpiresAt();
       const storedUser = getStoredAdminUser();
 
-      if (!storedToken || !storedRefreshToken || !storedUser || !isAdminPortalUser(storedUser) || !isPortalCompatibleUser(storedUser)) {
+      if (
+        !storedToken ||
+        !storedRefreshToken ||
+        !storedUser ||
+        !isAdminPortalUser(storedUser) ||
+        !isPortalCompatibleUser(storedUser)
+      ) {
         clearAdminSessionStorage();
         if (isMounted) {
           setToken(null);
