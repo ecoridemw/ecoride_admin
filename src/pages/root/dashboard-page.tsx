@@ -1054,7 +1054,7 @@ export default function DashboardPage() {
 
         {/* Top Promos Table */}
         {promoStats?.topPromos && promoStats.topPromos.length > 0 && (
-          <div className="py-4">
+          <div className="py-1">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">Promotional Usage</h2>
