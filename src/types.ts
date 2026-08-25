@@ -673,7 +673,7 @@ export interface ListRidersQuery {
   pageSize?: number;
   search?: string;
   isActive?: boolean;
-  sortBy?: 'created_at' | 'name' | 'rides' | 'spent';
+  sortBy?: 'created_at' | 'name' | 'rides' | 'spent' | 'app_version';
   sortOrder?: 'asc' | 'desc';
 }
 

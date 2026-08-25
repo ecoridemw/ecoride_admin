@@ -12,16 +12,16 @@ Diff Baseline
 
 - Previous documented release and annotated tag: `0.9.9.97`; tag object
   `0416ffa`, resolving to commit `e26c2cb`.
-- Current branch and release tag: `main` at `c58ed7e`; annotated tag object
-  `7c3fb6e` resolves to this release-note commit. The version-policy and quick-map corrections
-  documented below remain in the working tree after that tag.
+- Current branch and release tag: `main` at `838e482`; annotated tag object
+  `baa855a` resolves to this release-note commit. The rider app-version sorting
+  correction documented below remains in the working tree after that tag.
 - Release scope commands: `git diff 0.9.9.97 -- .
   ':(exclude).commits/**'`, `git diff --numstat 0.9.9.97 -- .
   ':(exclude).commits/**'`, `git diff --name-status 0.9.9.97 -- .
   ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- .
   ':(exclude).commits/**'`, and `git status --short`.
-- Effective scope excluding `.commits/**`: 52 tracked files, 3,622 insertions,
-  and 833 deletions, comprising 45 modified and seven added files. There are no
+- Effective scope excluding `.commits/**`: 52 tracked files, 3,656 insertions,
+  and 838 deletions, comprising 45 modified and seven added files. There are no
   untracked runtime/specification files outside `.commits/**`.
 - Version progression: `0.9.9.97` -> `0.9.9.98`.
 - `package.json`, `package-lock.json`, README badge/release reference, login and
@@ -156,6 +156,37 @@ Authoritative Driver App Version Compliance
   stale hardcoded copy. Muted and normal text continue to use
   `text-muted-foreground` and `text-foreground`.
 
+Rider App-Version Semantic Sorting
+==================================
+
+- Replaced the ineffective generic text sort for the rider Platform/App
+  Version cell with the same `compareVersions()` dotted-version comparator used
+  by `drivers-page.tsx`. Values such as `1.0.34.86` now compare by numeric
+  segment rather than rendered component text or lexical character order.
+- Added `app_version` to `ListRidersQuery`, the rider sort selector, and the
+  rider table-header toggle. Selecting the header or selector defaults to the
+  newest version first; repeated header selection alternates descending and
+  ascending order with the same arrow semantics as the driver table.
+- Version ordering is applied to the currently fetched API page, preserving the
+  established server pagination and the server-backed name, ride-count, spend,
+  and creation-time sorts. Missing and equivalent versions retain the existing
+  stable comparator behavior.
+
+Disbursement Feed Status Semantics
+==================================
+
+- Extended the desktop disbursement feed's existing `statusPill()` mapping so
+  payout status `succeeded` shares the green `badge badge-green` treatment used
+  by completed financial transactions, while `failed` shares the red
+  `badge badge-red` treatment used by failed financial ledger entries.
+- Preserved the existing blue in-progress, yellow requested/matching/accepted,
+  red cancelled, green completed, and neutral fallback mappings. The change is
+  presentation-only: payout state, filtering, actions, API requests, and
+  disbursement execution are unchanged.
+- The desktop table now agrees with the already context-aware mobile feed,
+  eliminating the neutral gray fallback previously shown for succeeded and
+  failed payouts.
+
 SignalR Context and State Ownership Cleanup
 ==========================================
 
@@ -265,15 +296,18 @@ Super-admin force approval:
 - `src/api.ts`
 - `src/types.ts`
 
-Post-tag driver-version and quick-map corrections:
+Post-tag app-version, map-navigation, rider-sort, and financial-status corrections:
 
 - `src/api.ts`
+- `src/components/driver-disbursement-operations.tsx`
 - `src/components/restrict-driver-access-dialog.tsx`
 - `src/components/send-driver-update-sms-dialog.tsx`
 - `src/pages/root/dashboard-page.tsx`
 - `src/pages/settings/system-configs-page.tsx`
 - `src/pages/user-centre/driver-detail-page.tsx`
 - `src/pages/user-centre/drivers-page.tsx`
+- `src/pages/user-centre/riders-page.tsx`
+- `src/types.ts`
 - `src/utils/version-utils.ts`
 
 Version and release identity:
@@ -359,7 +393,8 @@ Validation Performed
   producing the production bundle without TypeScript errors. Vite reports only
   the existing advisory for a minified chunk larger than 500 kB.
 - Targeted Prettier checks for the live-tracking source and the post-tag API,
-  dialogs, dashboard, system-config, driver-list/detail navigation, and version
+  dialogs, dashboard, system-config, driver-list/detail navigation, rider
+  semantic-version sorting, disbursement status pills, shared types, and version
   utility corrections: passed.
 - Whole-source `npm run format:check` is not green because 12 concurrently
   token-aligned pages require mechanical formatting. They were not bulk

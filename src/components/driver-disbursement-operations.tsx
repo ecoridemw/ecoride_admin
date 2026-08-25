@@ -74,8 +74,8 @@ const operationQueryKeys = {
 
 function statusPill(status: string | null | undefined) {
   const value = (status ?? '').toLowerCase();
-  if (value === 'completed') return 'badge badge-green';
-  if (value === 'cancelled') return 'badge badge-red';
+  if (value === 'completed' || value === 'succeeded') return 'badge badge-green';
+  if (value === 'cancelled' || value === 'failed') return 'badge badge-red';
   if (value === 'in_progress') return 'badge badge-blue';
   if (value === 'requested' || value === 'matching' || value === 'accepted') return 'badge badge-yellow';
   return 'badge badge-gray';
