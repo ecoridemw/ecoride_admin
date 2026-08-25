@@ -850,6 +850,10 @@ export default function DriversPage() {
                               onSelect: () => navigate(`/drivers/${driver.id}`),
                             },
                             {
+                              label: 'View Live Map',
+                              onSelect: () => navigate(`/drivers/${encodeURIComponent(driver.id)}/live-tracking`),
+                            },
+                            {
                               label: driver.isAccessRestricted ? 'Lift Restriction' : 'Restrict Access / Deactivate',
                               onSelect: () => setRestrictTarget(driver),
                             },

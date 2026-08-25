@@ -12,16 +12,16 @@ Diff Baseline
 
 - Previous documented release and annotated tag: `0.9.9.97`; tag object
   `0416ffa`, resolving to commit `e26c2cb`.
-- Current branch and release tag: `main` at `01254b7`; tag `0.9.9.98` points
-  to this release-note commit. The version-policy and quick-map corrections
+- Current branch and release tag: `main` at `c58ed7e`; annotated tag object
+  `7c3fb6e` resolves to this release-note commit. The version-policy and quick-map corrections
   documented below remain in the working tree after that tag.
 - Release scope commands: `git diff 0.9.9.97 -- .
   ':(exclude).commits/**'`, `git diff --numstat 0.9.9.97 -- .
   ':(exclude).commits/**'`, `git diff --name-status 0.9.9.97 -- .
   ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- .
   ':(exclude).commits/**'`, and `git status --short`.
-- Effective scope excluding `.commits/**`: 52 tracked files, 3,510 insertions,
-  and 737 deletions, comprising 45 modified and seven added files. There are no
+- Effective scope excluding `.commits/**`: 52 tracked files, 3,622 insertions,
+  and 833 deletions, comprising 45 modified and seven added files. There are no
   untracked runtime/specification files outside `.commits/**`.
 - Version progression: `0.9.9.97` -> `0.9.9.98`.
 - `package.json`, `package-lock.json`, README badge/release reference, login and
@@ -110,6 +110,14 @@ Drivers-Page Live Map Quick Route
   in `drivers-page.tsx`. The button navigates to `/#live-driver-map`, keeping
   the existing role-based dashboard and hotspot implementation as the single
   fleet-map surface.
+- Added **View Live Map** to every driver row's existing `RowActionsMenu`. The
+  action URL-encodes the selected driver identifier and opens the same
+  `/drivers/:id/live-tracking` hub used when an admin selects that driver's
+  hotspot marker.
+- Added a matching **View Live Map** secondary action beside **View Activity**
+  on `driver-detail-page.tsx`. This reuses the loaded driver's identifier and
+  the existing protected tracking route rather than introducing another map,
+  location request, or tracking state owner.
 - `DashboardPage` now observes the location hash and scrolls the existing
   `HotspotHeatmap` wrapper into view on the next animation frame. The behavior
   respects `prefers-reduced-motion`, supplies `scroll-mt-4` for shell spacing,
@@ -134,10 +142,15 @@ Authoritative Driver App Version Compliance
   release. Driver detail renders `Policy unavailable`; dialogs receive no
   invented target version and cannot send a version-update SMS without an
   explicit target.
-- `getDriverAppVersionPolicy` fallback resolution prefers
-  `CurrentDriverAppVersion`, accepts `current_driver_app_version` only for
-  mixed API/database deployment, and throws when neither has an active value.
-  The fallback update path writes only `CurrentDriverAppVersion`.
+- `getDriverAppVersionPolicy` fallback resolution now prefers all nine
+  canonical PascalCase policy keys and accepts their snake-case predecessors
+  only for mixed API/database deployment. The fallback update path writes each
+  canonical key first and retries its legacy alias only when an older API
+  cannot resolve the new route key.
+- System Config responses therefore render friendly names such as **Minimum
+  Driver App Version - Android**, while their visible raw keys remain
+  `MinimumDriverAppVersionAndroid`, `DriverVersionUpdateMessage`, and the other
+  canonical PascalCase identifiers.
 - The System Configs policy description now displays the fetched current
   version, so a database value such as `1.0.34.86` remains visible instead of
   stale hardcoded copy. Muted and normal text continue to use
@@ -308,10 +321,11 @@ Compatibility and Deployment Notes
 - Requires API `0.99.998-alpha` to be deployed first and migration
   `145_AddDriverCurrentLocationUpdatedAt.sql` to be applied before persisted
   off-ride timestamps can be treated as authoritative.
-- Apply API migration `146_RenameCurrentDriverAppVersionConfiguration.sql`
-  before removing legacy database aliases. The admin does not require a
-  version environment variable: its compliance reference comes from the API's
-  active database-backed driver app-version policy.
+- API migration `146_RenameCurrentDriverAppVersionConfiguration.sql` has
+  already been applied in production and remains unchanged. Apply
+  `148_CanonicalizeRemainingDriverAppConfigurationKeys.sql` for the other eight
+  aliases. The admin does not require a version environment variable: its
+  compliance reference comes from the API's active database-backed policy.
 - Force approval also requires API `0.99.998-alpha`, which owns the super-admin
   authorization, configured fee amount, idempotent ledger deferral, audit log,
   and approval transition. The browser never supplies a price or settlement
@@ -345,8 +359,8 @@ Validation Performed
   producing the production bundle without TypeScript errors. Vite reports only
   the existing advisory for a minified chunk larger than 500 kB.
 - Targeted Prettier checks for the live-tracking source and the post-tag API,
-  dialogs, dashboard, system-config, driver-list/detail, and version utility
-  corrections: passed.
+  dialogs, dashboard, system-config, driver-list/detail navigation, and version
+  utility corrections: passed.
 - Whole-source `npm run format:check` is not green because 12 concurrently
   token-aligned pages require mechanical formatting. They were not bulk
   rewritten as part of the focused live-map implementation.
@@ -361,7 +375,7 @@ Validation Performed
   Type checking was performed by the configured production build; no test
   harness was introduced outside scope.
 - Companion API validation: the API builds with zero warnings/errors; the
-  latest post-tag geography/config/overdrive filter passes 37/37 tests, and the
+  latest post-tag geography/config/overdrive filter passes 39/39 tests, and the
   earlier live-driver tracking/force-approval release filter passed 31/31. The
   latest broad API filter has 539/578 passing tests; its 39 failures are outside
   the focused map/config set and predominantly require unavailable

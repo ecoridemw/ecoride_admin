@@ -11,7 +11,9 @@ import type { AdminMapCity, Driver } from '../types';
 import { adminPollingTiers, adminQueryKeys, shouldRetryAdminQuery } from '../utils/admin-query';
 import { formatDate, formatStatus } from '../utils/formatters';
 import { getLeafletTileConfig } from '../utils/map-tiles';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import type { HotspotVisualizationRequest, HotspotHexagon } from '../api';
+
 import 'leaflet/dist/leaflet.css';
 
 // ─── City configuration ──────────────────────────────────────────────────────
@@ -237,19 +239,7 @@ export default function HotspotHeatmap({
               className="btn-secondary flex items-center gap-2 text-xs"
               title="Build hotspot aggregates for the selected date range"
             >
-              <svg
-                className={`w-4 h-4 ${isBuildingHotspots ? 'animate-spin' : ''}`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 4v4m0 0l-2-2m2 2l2-2M6 12a6 6 0 1012 0 6 6 0 10-12 0z"
-                />
-              </svg>
+              <RefreshIcon sx={{ fontSize: 16 }} className={isLoading || isBuildingHotspots ? 'animate-spin text-primary' : ''} />
               Build hotspots
             </button>
 
@@ -258,19 +248,7 @@ export default function HotspotHeatmap({
               disabled={isLoading}
               className="btn-secondary flex items-center gap-2 text-xs"
             >
-              <svg
-                className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                />
-              </svg>
+              <RefreshIcon sx={{ fontSize: 16 }} className={isLoading ? 'animate-spin text-primary' : ''} />
               Refresh
             </button>
           </div>
@@ -353,9 +331,10 @@ export default function HotspotHeatmap({
         ))}
       </div>
 
-      <div className="-mx-5 border-y border-border bg-card px-5 py-3 text-card-foreground">
+      <div className="-mx-5 bg-card px-5 pb-3 text-card-foreground">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-0 block text-xs font-medium text-foreground">Driver Status:</span>
             {driverStatusOptions.map((option) => {
               const isSelected = driverStatuses.includes(option.value);
               return (
@@ -387,6 +366,7 @@ export default function HotspotHeatmap({
               disabled={!showDrivers || driverStatuses.length === 0 || driverLocationsQuery.isFetching}
               onClick={() => void driverLocationsQuery.refetch()}
             >
+              <RefreshIcon sx={{ fontSize: 16 }} className={!showDrivers || driverStatuses.length === 0 || driverLocationsQuery.isFetching ? 'animate-spin text-primary' : ''} />
               {driverLocationsQuery.isFetching ? 'Refreshing drivers…' : 'Refresh drivers'}
             </button>
           </div>

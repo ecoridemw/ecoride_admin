@@ -569,6 +569,13 @@ export default function DriverDetailPage() {
           <button
             type="button"
             className="btn-secondary"
+            onClick={() => navigate(`/drivers/${encodeURIComponent(driver.id)}/live-tracking`)}
+          >
+            View Live Map
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
             onClick={() => {
               setActivityPage(1);
               setShowActivityModal(true);
