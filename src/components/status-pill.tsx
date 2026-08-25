@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  toTitleCase,
-} from '../components';
+import { toTitleCase } from '../components';
 
 export type StatusPillTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'brand';
 
@@ -61,7 +59,16 @@ export function StatusPill({
   const resolvedTone = tone ?? getStatusPillTone(status);
 
   return (
-    <span className={['inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', 'status-pill', `status-pill-${resolvedTone}`, className].filter(Boolean).join(' ')}>
+    <span
+      className={[
+        'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
+        'status-pill',
+        `status-pill-${resolvedTone}`,
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       {children ?? toTitleCase(status ?? '')}
     </span>
   );

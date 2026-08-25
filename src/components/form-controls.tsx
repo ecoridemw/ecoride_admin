@@ -11,57 +11,58 @@ function joinClasses(...classes: Array<string | false | null | undefined>) {
  * forms; use this primitive for search boxes, table selection controls, and
  * existing composite fields that already own their accessible label.
  */
-export const InputControl = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { onClear?: () => void }>(
-  function InputControl({ className, type = 'text', onClear, ...inputProps }, ref) {
-    const isChoice = type === 'checkbox' || type === 'radio';
-    const isFile = type === 'file';
-    const hasNativeTrailingControl = ['number', 'date', 'time', 'datetime-local', 'month', 'week'].includes(type);
-    const hasClearableValue = type === 'number'
-      ? inputProps.value !== undefined && inputProps.value !== ''
-      : Boolean(inputProps.value);
-    const showClear = Boolean(onClear) && hasClearableValue && !inputProps.disabled && !inputProps.readOnly;
+export const InputControl = forwardRef<
+  HTMLInputElement,
+  InputHTMLAttributes<HTMLInputElement> & { onClear?: () => void }
+>(function InputControl({ className, type = 'text', onClear, ...inputProps }, ref) {
+  const isChoice = type === 'checkbox' || type === 'radio';
+  const isFile = type === 'file';
+  const hasNativeTrailingControl = ['number', 'date', 'time', 'datetime-local', 'month', 'week'].includes(type);
+  const hasClearableValue =
+    type === 'number' ? inputProps.value !== undefined && inputProps.value !== '' : Boolean(inputProps.value);
+  const showClear = Boolean(onClear) && hasClearableValue && !inputProps.disabled && !inputProps.readOnly;
 
-    const inputElement = (
-      <input
-        {...inputProps}
-        ref={ref}
-        type={type}
+  const inputElement = (
+    <input
+      {...inputProps}
+      ref={ref}
+      type={type}
+      className={joinClasses(
+        isChoice && 'h-4 w-4 rounded border-border text-primary focus:ring-primary/30',
+        !isChoice && !isFile && 'input',
+        isFile &&
+          'text-xs text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-xs file:font-medium file:text-foreground',
+        showClear && (hasNativeTrailingControl ? '!pr-8' : '!pr-4'),
+        className,
+      )}
+    />
+  );
+
+  if (!showClear) return inputElement;
+
+  return (
+    <div className="relative flex min-w-0 w-full items-center">
+      {inputElement}
+      <button
+        type="button"
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          onClear?.();
+        }}
         className={joinClasses(
-          isChoice && 'h-4 w-4 rounded border-border text-primary focus:ring-primary/30',
-          !isChoice && !isFile && 'input',
-          isFile && 'text-xs text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-xs file:font-medium file:text-foreground',
-          showClear && (hasNativeTrailingControl ? '!pr-8' : '!pr-4'),
-          className,
+          'absolute top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors',
+          hasNativeTrailingControl ? 'right-2' : 'right-2',
         )}
-      />
-    );
-
-    if (!showClear) return inputElement;
-
-    return (
-      <div className="relative flex min-w-0 w-full items-center">
-        {inputElement}
-        <button
-          type="button"
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            onClear?.();
-          }}
-          className={joinClasses(
-            'absolute top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors',
-            hasNativeTrailingControl ? 'right-2' : 'right-2',
-          )}
-          aria-label="Clear field"
-          title="Clear field"
-          tabIndex={-1}
-        >
-          <EcorideCloseIcon sx={{ fontSize: 20 }} />
-        </button>
-      </div>
-    );
-  },
-);
+        aria-label="Clear field"
+        title="Clear field"
+        tabIndex={-1}
+      >
+        <EcorideCloseIcon sx={{ fontSize: 20 }} />
+      </button>
+    </div>
+  );
+});
 
 /** Low-level textarea primitive for composite fields with an external label. */
 export const TextAreaControl = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
@@ -196,10 +197,14 @@ export function NumberInputField({
         min={min}
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))}
-        onClear={showClear ? () => {
-          onChange(undefined);
-          onClear?.();
-        } : undefined}
+        onClear={
+          showClear
+            ? () => {
+                onChange(undefined);
+                onClear?.();
+              }
+            : undefined
+        }
         className={joinClasses('input-corporate w-full', inputClassName)}
       />
     </label>
@@ -224,7 +229,9 @@ export function TextAreaField({
 }) {
   return (
     <label className={joinClasses('block min-w-0', containerClassName)}>
-      <span className={joinClasses('mb-1 block text-xs font-medium text-muted-foreground', labelClassName)}>{label}</span>
+      <span className={joinClasses('mb-1 block text-xs font-medium text-muted-foreground', labelClassName)}>
+        {label}
+      </span>
       <TextAreaControl
         {...textAreaProps}
         value={value}
@@ -249,7 +256,13 @@ export function CheckboxField({
   disabled?: boolean;
 }) {
   return (
-    <label className={joinClasses('flex cursor-pointer items-center gap-2 text-xs text-foreground', disabled && 'cursor-not-allowed opacity-60', className)}>
+    <label
+      className={joinClasses(
+        'flex cursor-pointer items-center gap-2 text-xs text-foreground',
+        disabled && 'cursor-not-allowed opacity-60',
+        className,
+      )}
+    >
       <InputControl
         type="checkbox"
         checked={checked}
@@ -262,11 +275,14 @@ export function CheckboxField({
   );
 }
 
-export const HiddenFileInput = forwardRef<HTMLInputElement, {
-  accept: string;
-  onFile: (file: File) => void;
-  allowSameFile?: boolean;
-}>(function HiddenFileInput({ accept, onFile, allowSameFile = true }, ref) {
+export const HiddenFileInput = forwardRef<
+  HTMLInputElement,
+  {
+    accept: string;
+    onFile: (file: File) => void;
+    allowSameFile?: boolean;
+  }
+>(function HiddenFileInput({ accept, onFile, allowSameFile = true }, ref) {
   return (
     <InputControl
       ref={ref}
@@ -297,71 +313,69 @@ export interface SearchInputControlProps extends Omit<InputHTMLAttributes<HTMLIn
  * left padding (paddingLeft: 2.6rem), trailing clear button (EcorideCloseIcon) when non-empty,
  * or shortcut badge (e.g. ⌘K or ESC) when empty.
  */
-export const SearchInputControl = forwardRef<HTMLInputElement, SearchInputControlProps>(
-  function SearchInputControl(
-    {
-      value,
-      onChange,
-      onValueChange,
-      onClear,
-      shortcutBadge,
-      wrapperClassName,
-      variant = 'pill',
-      className,
-      placeholder = 'Search...',
-      style,
-      ...inputProps
-    },
-    ref,
-  ) {
-    const handleClear = () => {
-      onValueChange?.('');
-      onClear?.();
-    };
-
-    return (
-      <div className={joinClasses('relative flex items-center w-full', wrapperClassName)}>
-        <EcorideSearchIcon
-          sx={{ fontSize: 16 }}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground pointer-events-none z-10 flex-shrink-0"
-        />
-        <input
-          {...inputProps}
-          ref={ref}
-          type="text"
-          value={value}
-          onChange={(e) => {
-            onChange?.(e);
-            onValueChange?.(e.target.value);
-          }}
-          placeholder={placeholder}
-          className={joinClasses(
-            variant === 'pill' ? 'input-corporate rounded-full' : 'input rounded-lg',
-            'w-full text-xs pr-10',
-            className,
-          )}
-          style={{ paddingLeft: '2.6rem', ...style }}
-        />
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 z-10">
-          {value ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleClear();
-              }}
-              className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              title="Clear search"
-              tabIndex={-1}
-            >
-              <EcorideCloseIcon sx={{ fontSize: 16 }} />
-            </button>
-          ) : (
-            shortcutBadge ?? null
-          )}
-        </div>
-      </div>
-    );
+export const SearchInputControl = forwardRef<HTMLInputElement, SearchInputControlProps>(function SearchInputControl(
+  {
+    value,
+    onChange,
+    onValueChange,
+    onClear,
+    shortcutBadge,
+    wrapperClassName,
+    variant = 'pill',
+    className,
+    placeholder = 'Search...',
+    style,
+    ...inputProps
   },
-);
+  ref,
+) {
+  const handleClear = () => {
+    onValueChange?.('');
+    onClear?.();
+  };
+
+  return (
+    <div className={joinClasses('relative flex items-center w-full', wrapperClassName)}>
+      <EcorideSearchIcon
+        sx={{ fontSize: 16 }}
+        className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground pointer-events-none z-10 flex-shrink-0"
+      />
+      <input
+        {...inputProps}
+        ref={ref}
+        type="text"
+        value={value}
+        onChange={(e) => {
+          onChange?.(e);
+          onValueChange?.(e.target.value);
+        }}
+        placeholder={placeholder}
+        className={joinClasses(
+          variant === 'pill' ? 'input-corporate rounded-full' : 'input rounded-lg',
+          'w-full text-xs pr-10',
+          className,
+        )}
+        style={{ paddingLeft: '2.6rem', ...style }}
+      />
+      <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 z-10">
+        {value ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              handleClear();
+            }}
+            className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            title="Clear search"
+            tabIndex={-1}
+          >
+            <EcorideCloseIcon sx={{ fontSize: 16 }} />
+          </button>
+        ) : (
+          (shortcutBadge ?? null)
+        )}
+      </div>
+    </div>
+  );
+});

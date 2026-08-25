@@ -1,0 +1,111 @@
+Ecoride Admin v0.9.9.97 Release Notes
+Release Date: August 25, 2026
+=====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.97] - 2026-08-25
+
+Diff Baseline
+=============
+
+- Previous documented release notes: `0.9.9.96` (and base Git commit `05873bc`).
+- Working branch: `main`.
+- Release scope commands: `git diff 05873bc -- . ':(exclude).commits/**'`, `git diff --numstat 05873bc -- . ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- . ':(exclude).commits/**'`, and `git status --short`.
+- Effective implementation scope: 124 files (123 modified tracked files, 1 untracked configuration file `.prettierrc`), 13,096 insertions, and 8,290 deletions.
+- Version progression: `0.9.9.96` -> `0.9.9.97`.
+- `package.json`, `package-lock.json`, `src/pages/root/login-page.tsx`, `src/pages/root/forgot-password-page.tsx`, `src/tours/page-tour-storage.ts`, and `README.md` have been updated consistently to `0.9.9.97`.
+- No Git tag, commit, push, pull request, or live privileged production action was created.
+
+React Router 7 Upgrade & Framework Compatibility
+================================================
+
+- Upgraded `react-router-dom` dependency from `^6.20.0` to `^7.18.2`:
+  - Resolved `main.tsx` type compatibility by removing obsolete `future={{ v7_startTransition: true, v7_relativeSplatPath: true }}` flags on `<BrowserRouter>`, which are now default built-in behaviors in React Router v7.
+  - Verified route integrity across all 36 authenticated and public route declarations in `src/app.tsx`, preserving portal guards (`OperationsPortalRoute`, `CorporatePortalRoute`, `GrantAdminRoute`) and fallback redirects (`finances/payments` -> `/finances/transactions`, `vehicle-requests` -> `/pending-approvals?tab=vehicles`, `company-budgets` -> `/company-policies`, `company-approvals` -> `/company-policies`).
+  - Confirmed compatibility with search parameter hooks (`useSearchParams`), navigation primitives (`useNavigate`, `<Navigate>`), and active route state resolution in `Layout` and navigation breadcrumbs.
+
+Prettier Formatting Toolchain Integration & Codebase Standardization
+====================================================================
+
+- Introduced project-wide Prettier toolchain and automated styling scripts:
+  - Added `prettier: "3.9.6"` devDependency in `package.json` and resolved in `package-lock.json`.
+  - Created `.prettierrc` configuration with strict Ecoride admin code style settings:
+    - `semi: true`: Semicolons enforced across all statements.
+    - `trailingComma: "all"`: Trailing commas enabled for cleaner multi-line diffs across arrays, objects, and function parameters.
+    - `singleQuote: true`: Single quotes standardized for TypeScript/JavaScript/JSX imports and strings.
+    - `printWidth: 120`: 120-column line wrapping for readable JSX trees, complex generic types, and function signatures.
+    - `tabWidth: 2`: 2-space indentation standard.
+  - Added npm scripts to `package.json`:
+    - `"format"`: `prettier --write "src/**/*.{ts,tsx,js,jsx,json,css}"` for automated codebase formatting.
+    - `"format:check"`: `prettier --check "src/**/*.{ts,tsx,js,jsx,json,css}"` for CI/QA validation.
+  - Formatted all 122+ codebase files spanning components, pages, context providers, hooks, utilities, insurance company datasets, car make catalogs, and CSS styles with 100% syntactic and AST preservation.
+
+Vite Development Server Host Configuration
+==========================================
+
+- Configured Vite development scripts in `package.json` with the `--host` flag:
+  - Updated `"dev"` script to `vite --port 3030 --host`.
+  - Updated `"dev:corporate"` script to `VITE_PORTAL_SCOPE=corporate vite --port 3031 --host`.
+  - Enables local network binding for cross-device mobile browser validation and QA testing on real devices across the local subnet.
+
+Code Files Touched
+==================
+
+- `package.json`: Advanced version to `0.9.9.97`, upgraded `react-router-dom` to `^7.18.2`, added `prettier@3.9.6`, added `format`/`format:check` scripts, and configured `--host` dev flags.
+- `package-lock.json`: Advanced lockfile version to `0.9.9.97` and resolved new dependency entries.
+- `.prettierrc` [NEW]: Prettier configuration file specifying semicolons, trailing commas, single quotes, 120-column width, and 2-space tabs.
+- `README.md`: Updated shields.io version badge and release notes reference to `0.9.9.97`.
+- `src/main.tsx`: Cleaned up deprecated `future` flags on `<BrowserRouter>` for React Router v7 compatibility.
+- `src/app.tsx`: Formatted route definitions and component route wrappers under Prettier rules.
+- `src/pages/root/login-page.tsx`: Updated displayed version in footer to `v0.9.9.97` and standardized formatting.
+- `src/pages/root/forgot-password-page.tsx`: Updated displayed version in footer to `v0.9.9.97` and standardized formatting.
+- `src/tours/page-tour-storage.ts`: Updated `APP_VERSION` and `PageTourStorageRecord.appVersion` to `'0.9.9.97'`.
+- `src/api.ts`: Formatted API client methods, DTO request/response interfaces, and Axios interceptors.
+- `src/types.ts`: Formatted admin models, driver approval DTOs, corporate reporting entities, and type unions.
+- `src/index.css`: Standardized dark mode overrides, button utility classes, and table selector styles.
+- `src/fluid-background.css`: Formatted ambient background mesh animation keyframes and layers.
+- `src/context/auth-context.tsx`: Formatted authentication state provider and token handlers.
+- `src/context/corporate-reporting-context.tsx`: Formatted corporate date range and telemetry context.
+- `src/context/signal-r-context.tsx`: Formatted SignalR real-time connection hub listeners and event dispatchers.
+- `src/tours/page-tour-provider.tsx`: Formatted guided tour popover lifecycle and step management hooks.
+- `src/tours/page-tour-registry.ts`: Standardized multi-line step definitions and route manifest mappings.
+- `src/components/index.ts`: Formatted component barrel exports.
+- `src/components/data-page-primitives.tsx`: Formatted metric cards, tables, pagination, and filter headers.
+- `src/components/driver-disbursement-operations.tsx`: Formatted disbursement batch actions, tabs, and reconciliation dialogs.
+- `src/components/form-controls.tsx`: Formatted form inputs, textareas, selects, and validation wrappers.
+- `src/components/layout.tsx`: Formatted admin sidebar, header, global search, and navigation controls.
+- `src/components/corporate-billing-settings.tsx`: Formatted billing invoice tables and credit limit editors.
+- `src/components/corporate-driver-assignments-card.tsx`: Formatted driver assignment tables and quick actions.
+- `src/components/scheduling-panel.tsx`: Formatted modal scheduling controls and date/time pickers.
+- `src/components/send-driver-update-sms-dialog.tsx`: Formatted driver SMS template selection and broadcast dialog.
+- `src/components/admin-live-map.tsx`: Formatted Leaflet driver tracker and map view lifecycle.
+- `src/components/hotspot-heatmap.tsx`: Formatted demand hotspot density heatmap and legend.
+- `src/pages/user-centre/*`: Formatted `drivers-page.tsx`, `driver-detail-page.tsx`, `pending-drivers-page.tsx`, `register-driver-page.tsx`, `riders-page.tsx`, `grant-admin-page.tsx`, `super-admin-page.tsx`, and `vehicle-approvals-page.tsx`.
+- `src/pages/finances/*`: Formatted `finances-page.tsx`, `all-transactions-page.tsx`, `disbursements-page.tsx`, and `admin-wallet-audit-page.tsx`.
+- `src/pages/corporate/*`: Formatted all corporate admin portal pages and reporting views.
+- `src/pages/services/*`: Formatted `admin-messages-page.tsx`, `criticality-centre-page.tsx`, `fleet-manager-dashboard-page.tsx`, `fleets-page.tsx`, `marketing-showcases-page.tsx`, and `promotions-page.tsx`.
+- `src/pages/settings/*`: Formatted `account-settings-page.tsx` and `system-configs-page.tsx`.
+- `src/pages/rides/*`: Formatted `calendar-page.tsx` and `rides-activity-page.tsx`.
+- `src/pages/root/*`: Formatted `dashboard-page.tsx`, `login-page.tsx`, and `forgot-password-page.tsx`.
+- `src/utils/*` & `src/hooks/*`: Formatted all shared helper functions, image crop math, data loaders, and hooks.
+- `src/car_makes/*.json` & `src/insurance_companies/*.json`: Formatted JSON reference datasets.
+
+Compatibility and Deployment Notes
+==================================
+
+- Fully backward and forward compatible with sibling backend `.NET` API services (`ecoride`) and mobile clients (`ecoride_driver`, `ecoride_rider`, `ecoride_website`).
+- Upgrading to `react-router-dom` v7 introduces zero breaking contract or routing changes. All route paths, parameters, search queries, and route guards remain identical.
+- Prettier code formatting preserves 100% semantic and runtime behavior across all modules.
+- No database migrations, schema alterations, or environment variable modifications are required.
+- All administrative permission checks, polling intervals, and SignalR live listeners remain intact.
+
+Validation Performed
+====================
+
+- `npm run lint`: Passed with 0 errors and 0 warnings (`eslint . --report-unused-disable-directives --max-warnings 0`).
+- `npm run build`: Passed cleanly (`tsc && vite build` transformed 2,275 modules and generated the production bundle in 1.19s without type errors).
+- `npm run qa:page-primitives`: Passed for all 36 TSX pages and 42 shared components.
+- `npm run qa:page-tours`: Passed across 30 canonical page keys covering 36 authenticated route entries.
+- `npm run format:check`: Passed (`prettier --check "src/**/*.{ts,tsx,js,jsx,json,css}"` confirmed all files comply with Prettier standard).

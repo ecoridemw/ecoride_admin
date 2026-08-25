@@ -21,10 +21,11 @@ export function TargetedDisbursementDialog({
   const total = drivers.reduce((sum, driver) => sum + Math.max(0, driver.matureAvailableBalance), 0);
   const ineligible = drivers.filter((driver) => !driver.eligibleForDisbursement);
   const mutation = useMutation({
-    mutationFn: () => executeTargetedDriverDisbursementRun(
-      drivers.map((driver) => driver.driverId),
-      requestId,
-    ),
+    mutationFn: () =>
+      executeTargetedDriverDisbursementRun(
+        drivers.map((driver) => driver.driverId),
+        requestId,
+      ),
     onSuccess: async (batch) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['driverFinancialPositions'] }),
@@ -43,14 +44,21 @@ export function TargetedDisbursementDialog({
   });
 
   return createPortal(
-    <div className="fixed inset-0 z-[1400] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-slate-950" onClick={(event) => event.stopPropagation()}>
+    <div
+      className="fixed inset-0 z-[1400] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-slate-950"
+        onClick={(event) => event.stopPropagation()}
+      >
         <div className="border-b border-border p-5">
           <h3 className="text-base font-semibold text-foreground">
             Trigger selected driver disbursement{drivers.length === 1 ? '' : 's'}
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            The system will recalculate each driver’s full mature available balance before reserving funds. Provider initiation does not reduce the ledger until authoritative verification succeeds.
+            The system will recalculate each driver’s full mature available balance before reserving funds. Provider
+            initiation does not reduce the ledger until authoritative verification succeeds.
           </p>
         </div>
 
@@ -78,8 +86,8 @@ export function TargetedDisbursementDialog({
                     {driver.driverName}
                   </Link>
                   <div className="text-xs text-muted-foreground">
-                    {driver.payoutMethodType?.replace(/_/g, ' ')
-                      ?? (driver.eligibleForDisbursement ? 'Verified payout method' : 'No payout method')}{' '}
+                    {driver.payoutMethodType?.replace(/_/g, ' ') ??
+                      (driver.eligibleForDisbursement ? 'Verified payout method' : 'No payout method')}{' '}
                     {driver.payoutMethodMasked ?? ''}
                   </div>
                   {!driver.eligibleForDisbursement ? (
@@ -114,7 +122,9 @@ export function TargetedDisbursementDialog({
           >
             {mutation.isPending ? 'Creating payout run…' : 'Trigger disbursement'}
           </button>
-          <button type="button" className="btn-outline" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn-outline" onClick={onClose}>
+            Cancel
+          </button>
         </div>
       </div>
     </div>,

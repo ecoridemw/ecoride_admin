@@ -132,12 +132,14 @@ export function DriverDocumentCropDialog({
 
     setPosition((current) => ({
       ...current,
-      x: horizontalTravel > 0
-        ? Math.max(-100, Math.min(100, start.position.x + (sourceDeltaX / horizontalTravel) * 100))
-        : 0,
-      y: verticalTravel > 0
-        ? Math.max(-100, Math.min(100, start.position.y + (sourceDeltaY / verticalTravel) * 100))
-        : 0,
+      x:
+        horizontalTravel > 0
+          ? Math.max(-100, Math.min(100, start.position.x + (sourceDeltaX / horizontalTravel) * 100))
+          : 0,
+      y:
+        verticalTravel > 0
+          ? Math.max(-100, Math.min(100, start.position.y + (sourceDeltaY / verticalTravel) * 100))
+          : 0,
     }));
   };
 
@@ -167,12 +169,7 @@ export function DriverDocumentCropDialog({
     setProcessing(true);
     setError('');
     try {
-      const processed = await exportDriverDocumentCrop(
-        source,
-        position,
-        presetKey,
-        rotation,
-      );
+      const processed = await exportDriverDocumentCrop(source, position, presetKey, rotation);
       await onConfirm(processed);
     } catch (cropError) {
       setError(cropError instanceof Error ? cropError.message : 'Unable to crop this document image.');
@@ -193,14 +190,15 @@ export function DriverDocumentCropDialog({
   };
 
   // Image transformation CSS styling
-  const wrapperStyle = imageScale > 0
-    ? {
-        width: effective.width * imageScale,
-        height: effective.height * imageScale,
-        left: -crop.x * imageScale,
-        top: -crop.y * imageScale,
-      }
-    : undefined;
+  const wrapperStyle =
+    imageScale > 0
+      ? {
+          width: effective.width * imageScale,
+          height: effective.height * imageScale,
+          left: -crop.x * imageScale,
+          top: -crop.y * imageScale,
+        }
+      : undefined;
 
   let imgTransform = 'none';
   const imgTransformOrigin = 'top left';
@@ -212,14 +210,15 @@ export function DriverDocumentCropDialog({
     imgTransform = 'rotate(270deg) translateX(-100%)';
   }
 
-  const imgStyle = imageScale > 0
-    ? {
-        width: source.width * imageScale,
-        height: source.height * imageScale,
-        transformOrigin: imgTransformOrigin,
-        transform: imgTransform,
-      }
-    : undefined;
+  const imgStyle =
+    imageScale > 0
+      ? {
+          width: source.width * imageScale,
+          height: source.height * imageScale,
+          transformOrigin: imgTransformOrigin,
+          transform: imgTransform,
+        }
+      : undefined;
 
   if (typeof document === 'undefined') return null;
 
@@ -302,7 +301,12 @@ export function DriverDocumentCropDialog({
               title="Rotate 90 degrees clockwise"
             >
               <svg className="w-4 h-4 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
               </svg>
               <span>Rotate 90° {rotation > 0 ? `(${rotation}°)` : ''}</span>
             </button>
@@ -314,13 +318,19 @@ export function DriverDocumentCropDialog({
               title="Reset position and zoom"
             >
               <svg className="w-4 h-4 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
               </svg>
               <span>Reset</span>
             </button>
           </div>
           <span className="text-xs font-medium text-muted-foreground">
-            Aspect Ratio: <span className="text-foreground font-semibold">{preset.aspectRatio === 1 ? '1:1 (Square)' : '16:10'}</span>
+            Aspect Ratio:{' '}
+            <span className="text-foreground font-semibold">{preset.aspectRatio === 1 ? '1:1 (Square)' : '16:10'}</span>
           </span>
         </div>
 
@@ -339,9 +349,7 @@ export function DriverDocumentCropDialog({
               step={0.02}
               value={position.zoom}
               disabled={processing || maxZoom <= 1}
-              onChange={(event) =>
-                setPosition((current) => ({ ...current, zoom: Number(event.target.value) }))
-              }
+              onChange={(event) => setPosition((current) => ({ ...current, zoom: Number(event.target.value) }))}
             />
           </label>
           <label className="block text-xs font-semibold text-foreground">
@@ -356,9 +364,7 @@ export function DriverDocumentCropDialog({
               max={100}
               value={position.x}
               disabled={processing || effective.width - crop.width < 1}
-              onChange={(event) =>
-                setPosition((current) => ({ ...current, x: Number(event.target.value) }))
-              }
+              onChange={(event) => setPosition((current) => ({ ...current, x: Number(event.target.value) }))}
             />
           </label>
           <label className="block text-xs font-semibold text-foreground">
@@ -373,9 +379,7 @@ export function DriverDocumentCropDialog({
               max={100}
               value={position.y}
               disabled={processing || effective.height - crop.height < 1}
-              onChange={(event) =>
-                setPosition((current) => ({ ...current, y: Number(event.target.value) }))
-              }
+              onChange={(event) => setPosition((current) => ({ ...current, y: Number(event.target.value) }))}
             />
           </label>
         </div>
@@ -390,9 +394,7 @@ export function DriverDocumentCropDialog({
           </div>
           <div>
             <span className="block text-muted-foreground">Source Size</span>
-            <span className="font-semibold text-foreground">
-              {formatDocumentBytes(source.file.size)}
-            </span>
+            <span className="font-semibold text-foreground">{formatDocumentBytes(source.file.size)}</span>
           </div>
           <div>
             <span className="block text-muted-foreground">Target Frame</span>
@@ -403,7 +405,10 @@ export function DriverDocumentCropDialog({
         </div>
 
         {error ? (
-          <p className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+          <p
+            className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
+            role="alert"
+          >
             {error}
           </p>
         ) : null}
@@ -435,8 +440,19 @@ export function DriverDocumentCropDialog({
               {processing ? (
                 <>
                   <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
                   </svg>
                   <span>Cropping & Optimizing...</span>
                 </>

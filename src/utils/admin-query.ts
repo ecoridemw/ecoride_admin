@@ -84,18 +84,25 @@ export const adminQueryKeys = {
   },
   finances: {
     overview: (fromUtc: string | undefined, toUtc: string | undefined) => ['financeOverview', fromUtc, toUtc] as const,
-    ledger: (category: string, filter: string | undefined, fromUtc: string | undefined, toUtc: string | undefined, page: number) => ['adminFinanceLedger', category, filter, fromUtc, toUtc, page] as const,
-    driverDetail: (reference: string | null | undefined, fromUtc: string | undefined, toUtc: string | undefined) => ['driverLedgerDetail', reference, fromUtc, toUtc] as const,
+    ledger: (
+      category: string,
+      filter: string | undefined,
+      fromUtc: string | undefined,
+      toUtc: string | undefined,
+      page: number,
+    ) => ['adminFinanceLedger', category, filter, fromUtc, toUtc, page] as const,
+    driverDetail: (reference: string | null | undefined, fromUtc: string | undefined, toUtc: string | undefined) =>
+      ['driverLedgerDetail', reference, fromUtc, toUtc] as const,
   },
   wallets: {
     all: ['adminWallets'] as const,
     search: (query: unknown) => ['adminWallets', 'search', query] as const,
-    audit: (userId: string | null, filters: unknown) =>
-      ['adminWallets', 'audit', userId, filters] as const,
+    audit: (userId: string | null, filters: unknown) => ['adminWallets', 'audit', userId, filters] as const,
   },
   calendar: {
     all: ['adminCalendar'] as const,
-    range: (fromDate: string, toDate: string, status: string) => ['adminCalendar', 'range', fromDate, toDate, status] as const,
+    range: (fromDate: string, toDate: string, status: string) =>
+      ['adminCalendar', 'range', fromDate, toDate, status] as const,
     window: (fromDate: string, toDate: string) => ['adminCalendar', 'window', fromDate, toDate] as const,
     upcoming: (limit: number) => ['adminCalendar', 'upcoming', limit] as const,
     meeting: (meetingId: string) => ['adminCalendar', 'meeting', meetingId] as const,

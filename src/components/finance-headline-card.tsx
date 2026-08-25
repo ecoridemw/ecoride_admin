@@ -42,10 +42,16 @@ export function FinanceHeadlineCard({
 
       <div className="space-y-0">
         <div className="flex items-start justify-start gap-1">
-        <span className="text-xs text-muted-foreground">{previousValue !== undefined ? 'From ' : ''}</span><p className='text-xs underline font-semibold text-foreground mb-1'>{count > 0 ? `${count.toLocaleString()}` : ''}</p><span className="text-xs text-muted-foreground">{count > 0 ? 'entries' : ''}</span>
+          <span className="text-xs text-muted-foreground">{previousValue !== undefined ? 'From ' : ''}</span>
+          <p className="text-xs underline font-semibold text-foreground mb-1">
+            {count > 0 ? `${count.toLocaleString()}` : ''}
+          </p>
+          <span className="text-xs text-muted-foreground">{count > 0 ? 'entries' : ''}</span>
         </div>
 
-        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${getDeltaClasses(deltaPercent)}`}>
+        <span
+          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${getDeltaClasses(deltaPercent)}`}
+        >
           {deltaLabel}
         </span>
 

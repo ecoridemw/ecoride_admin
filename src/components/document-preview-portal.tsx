@@ -97,12 +97,7 @@ export function DocumentPreviewPortal({
 
   return createPortal(
     <div className="fixed inset-0 z-[1400] flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <button
-        type="button"
-        className="absolute inset-0"
-        aria-label={`Close ${title}`}
-        onClick={onClose}
-      />
+      <button type="button" className="absolute inset-0" aria-label={`Close ${title}`} onClick={onClose} />
 
       <div
         ref={dialogRef}
@@ -144,7 +139,11 @@ export function DocumentPreviewPortal({
 
         <div className="flex min-h-[72px] items-center justify-end border-t border-border bg-card px-5 py-4 sm:px-6">
           <div className="flex flex-col items-end gap-2">
-            {downloadError ? <p className="text-xs text-destructive" role="alert">{downloadError}</p> : null}
+            {downloadError ? (
+              <p className="text-xs text-destructive" role="alert">
+                {downloadError}
+              </p>
+            ) : null}
             <button
               type="button"
               className="btn-primary inline-flex items-center gap-2"

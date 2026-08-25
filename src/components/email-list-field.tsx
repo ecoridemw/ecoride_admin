@@ -41,7 +41,9 @@ export function EmailListField({
     if (!draft.trim()) return;
     const parsed = parseEmailEntries([...emails, draft]);
     if (parsed.invalidEmails.length > 0) {
-      onValidationError(`Invalid email${parsed.invalidEmails.length === 1 ? '' : 's'}: ${parsed.invalidEmails.join(', ')}`);
+      onValidationError(
+        `Invalid email${parsed.invalidEmails.length === 1 ? '' : 's'}: ${parsed.invalidEmails.join(', ')}`,
+      );
       return;
     }
     if (parsed.emails.length > 20) {
@@ -56,13 +58,17 @@ export function EmailListField({
   return (
     <div className="min-w-0">
       <label className="mb-1 block text-xs font-medium text-muted-foreground" htmlFor="company-contact-emails">
-        {label}{required ? ' *' : ''}
+        {label}
+        {required ? ' *' : ''}
       </label>
       <div className="rounded-md border border-border bg-background p-2 focus-within:ring-2 focus-within:ring-primary/30">
         {emails.length > 0 ? (
           <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Selected company contact emails">
             {emails.map((email) => (
-              <span key={email} className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+              <span
+                key={email}
+                className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+              >
                 <span className="truncate">{email}</span>
                 <button
                   type="button"

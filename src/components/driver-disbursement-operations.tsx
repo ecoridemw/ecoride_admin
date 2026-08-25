@@ -219,7 +219,13 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
   });
   const positionsQuery = useQuery({
     queryKey: ['driverFinancialPositions', positionView, positionPage, positionSearch],
-    queryFn: () => getDriverFinancialPositions({ position: positionView, search: positionSearch || undefined, page: positionPage, pageSize: PAGE_SIZE }),
+    queryFn: () =>
+      getDriverFinancialPositions({
+        position: positionView,
+        search: positionSearch || undefined,
+        page: positionPage,
+        pageSize: PAGE_SIZE,
+      }),
     staleTime: 15_000,
   });
 
@@ -272,8 +278,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
     },
   });
   const rejectMutation = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      rejectManualDisbursementImport(id, reason),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => rejectManualDisbursementImport(id, reason),
     onSuccess: async (data) => {
       setActionDialog(null);
       setSelectedImport(data);
@@ -436,33 +441,41 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
       onSelect: () => loadDisbursementMutation.mutate(id),
     },
     ...(['submitted', 'processing', 'unknown', 'requires_review'].includes(itemStatus)
-      ? [{
-          label: 'Reconcile now',
-          onSelect: () => disbursementActionMutation.mutate({ action: 'reconcile', id }),
-          disabled: !canManage,
-        }]
+      ? [
+          {
+            label: 'Reconcile now',
+            onSelect: () => disbursementActionMutation.mutate({ action: 'reconcile', id }),
+            disabled: !canManage,
+          },
+        ]
       : []),
     ...(itemStatus === 'failed'
-      ? [{
-          label: 'Retry payout',
-          onSelect: () => disbursementActionMutation.mutate({ action: 'retry', id }),
-          disabled: !canManage,
-        }]
+      ? [
+          {
+            label: 'Retry payout',
+            onSelect: () => disbursementActionMutation.mutate({ action: 'retry', id }),
+            disabled: !canManage,
+          },
+        ]
       : []),
     ...(itemStatus === 'requires_review'
-      ? [{
-          label: 'Resolve review',
-          onSelect: () => setActionDialog({ kind: 'resolve', id }),
-          disabled: !canManage,
-        }]
+      ? [
+          {
+            label: 'Resolve review',
+            onSelect: () => setActionDialog({ kind: 'resolve', id }),
+            disabled: !canManage,
+          },
+        ]
       : []),
     ...(itemStatus === 'succeeded'
-      ? [{
-          label: 'Reverse payout',
-          tone: 'danger' as const,
-          onSelect: () => setActionDialog({ kind: 'reverse', id }),
-          disabled: !canManage,
-        }]
+      ? [
+          {
+            label: 'Reverse payout',
+            tone: 'danger' as const,
+            onSelect: () => setActionDialog({ kind: 'reverse', id }),
+            disabled: !canManage,
+          },
+        ]
       : []),
   ];
 
@@ -474,12 +487,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
   return (
     <div className="space-y-4">
       <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
-        <ScrollableTabNav 
-          items={tabs} 
-          className='px-5'
-          activeValue={activeTab} 
-          onChange={setActiveTab} 
-        />
+        <ScrollableTabNav items={tabs} className="px-5" activeValue={activeTab} onChange={setActiveTab} />
       </div>
 
       <PageHeader
@@ -508,15 +516,15 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
       />
 
       {/* <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between"> */}
-        {operationMessage ? (
-          <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
-            {operationMessage}
-          </div>
-        ) : null}
-        <ErrorNotice error={allMutationError} />
+      {operationMessage ? (
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+          {operationMessage}
+        </div>
+      ) : null}
+      <ErrorNotice error={allMutationError} />
       {/* </div> */}
 
-        {/* <Pag>
+      {/* <Pag>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <h2 className="text-base font-semibold text-foreground">Settlement operations</h2>
@@ -524,7 +532,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                 Provider initiation only reserves funds. A verified provider success or independently approved manual bank record posts the ledger debit.
               </p>
             </div> */}
-            {/* <div className="flex flex-wrap gap-2">
+      {/* <div className="flex flex-wrap gap-2">
               <Link to="/system-configs" className="btn-secondary inline-flex items-center justify-center">
                 Disbursement settings
               </Link>
@@ -542,8 +550,8 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                 </button>
               ) : null}
             </div> */}
-          {/* </div> */}
-        {/* </DataCardHeader> */}
+      {/* </div> */}
+      {/* </DataCardHeader> */}
 
       <MetricsGridFive>
         <MetricCard
@@ -551,11 +559,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
           value={(payoutsQuery.data?.totalCount ?? 0).toLocaleString()}
           note="matching the current filters"
         />
-        <MetricCard
-          label="Needs attention"
-          value={attentionCount.toLocaleString()}
-          note="review-required payouts"
-        />
+        <MetricCard label="Needs attention" value={attentionCount.toLocaleString()} note="review-required payouts" />
         <MetricCard
           label="Recent batch success"
           value={formatMoney(recentPaid)}
@@ -565,7 +569,11 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
           label="PayChangu Account Balance"
           value={
             <span className="flex min-w-0 flex-wrap items-center gap-2">
-              <span>{payChanguBalance?.mainBalance == null ? '—' : formatMoney(payChanguBalance.mainBalance, payChanguBalance.currency || 'MWK')}</span>
+              <span>
+                {payChanguBalance?.mainBalance == null
+                  ? '—'
+                  : formatMoney(payChanguBalance.mainBalance, payChanguBalance.currency || 'MWK')}
+              </span>
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-semibold ${payChanguHealthClasses(payChanguBalance?.healthStatus ?? 'unavailable')}`}
               >
@@ -585,11 +593,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
               : 'checking mature balances.'
           }
         />
-        <MetricCard
-          label="Manual queue"
-          value={pendingImports.toLocaleString()}
-          note="awaiting manual approval"
-        />
+        <MetricCard label="Manual queue" value={pendingImports.toLocaleString()} note="awaiting manual approval" />
       </MetricsGridFive>
 
       {/* <DataCard>
@@ -601,7 +605,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
             <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
               <div>
                 <h2 className="text-base font-semibold text-foreground">Disbursement feed</h2>
-                <p className="text-xs text-muted-foreground">Inspect automated and manual driver payouts through the shared state model.</p>
+                <p className="text-xs text-muted-foreground">
+                  Inspect automated and manual driver payouts through the shared state model.
+                </p>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <SelectorMenu
@@ -655,7 +661,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
           ) : payoutItems.length === 0 ? (
             <div className="rounded-md border border-dashed border-border py-12 text-center">
               <p className="text-sm font-medium text-foreground">No disbursements match these filters</p>
-              <p className="mt-1 text-xs text-muted-foreground">Change a selector or wait for the next payout operation.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Change a selector or wait for the next payout operation.
+              </p>
             </div>
           ) : (
             <ResponsiveDataSurface
@@ -665,8 +673,14 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   <div key={item.id} className="admin-mobile-data-card">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        {driverNameLink(item.driverId, item.userName, 'block truncate text-sm font-semibold text-foreground')}
-                        <p className="mt-0.5 text-xs capitalize text-muted-foreground">{formatStatus(item.methodType)}</p>
+                        {driverNameLink(
+                          item.driverId,
+                          item.userName,
+                          'block truncate text-sm font-semibold text-foreground',
+                        )}
+                        <p className="mt-0.5 text-xs capitalize text-muted-foreground">
+                          {formatStatus(item.methodType)}
+                        </p>
                       </div>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>
                         {formatStatus(item.status)}
@@ -675,7 +689,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     <div className="mt-3 grid grid-cols-2 gap-3">
                       <div>
                         <div className="admin-mobile-stat-label">Amount</div>
-                        <div className="admin-mobile-stat-value font-semibold">{formatMoney(item.amount, item.currency)}</div>
+                        <div className="admin-mobile-stat-value font-semibold">
+                          {formatMoney(item.amount, item.currency)}
+                        </div>
                       </div>
                       <div>
                         <div className="admin-mobile-stat-label">Created</div>
@@ -683,7 +699,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       </div>
                     </div>
                     <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
-                      <span className="truncate pr-3 text-xs text-muted-foreground">{item.reference ?? 'No provider reference'}</span>
+                      <span className="truncate pr-3 text-xs text-muted-foreground">
+                        {item.reference ?? 'No provider reference'}
+                      </span>
                       <RowActionsMenu items={disbursementActions(id, item.status)} />
                     </div>
                   </div>
@@ -713,14 +731,22 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                           >
                             <td className="px-4 py-2">
                               {driverNameLink(item.driverId, item.userName)}
-                              <div className="text-xs font-mono text-muted-foreground">{formatDate(item.createdAt)}</div>
+                              <div className="text-xs font-mono text-muted-foreground">
+                                {formatDate(item.createdAt)}
+                              </div>
                             </td>
-                            <td className="px-4 py-2 text-sm capitalize text-muted-foreground">{formatStatus(item.methodType)}</td>
+                            <td className="px-4 py-2 text-sm capitalize text-muted-foreground">
+                              {formatStatus(item.methodType)}
+                            </td>
                             <td className="px-4 py-2">
                               <span className={statusPill(item.status)}>{formatStatus(item.status)}</span>
                             </td>
-                            <td className="truncate px-4 py-2 text-xs text-muted-foreground">{item.reference ?? '—'}</td>
-                            <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">{formatMoney(item.amount, item.currency)}</td>
+                            <td className="truncate px-4 py-2 text-xs text-muted-foreground">
+                              {item.reference ?? '—'}
+                            </td>
+                            <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                              {formatMoney(item.amount, item.currency)}
+                            </td>
                             <td className="sticky-actions-cell px-4 py-2 text-right">
                               <RowActionsMenu items={disbursementActions(id, item.status)} />
                             </td>
@@ -753,7 +779,8 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
               <div>
                 <h2 className="text-base font-semibold text-foreground">Driver financial positions</h2>
                 <p className="text-xs text-muted-foreground">
-                  Owed means Ecoride has a positive liability to the driver. Owing means the driver’s net ledger position is negative.
+                  Owed means Ecoride has a positive liability to the driver. Owing means the driver’s net ledger
+                  position is negative.
                 </p>
               </div>
               <div className="flex flex-col gap-2 sm:flex-row w-full lg:w-auto">
@@ -773,7 +800,10 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     className="input-corporate rounded-full py-1 text-xs"
                     style={{ paddingLeft: '2.2rem' }}
                   />
-                  <EcorideSearchIcon sx={{ fontSize: 14 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <EcorideSearchIcon
+                    sx={{ fontSize: 14 }}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
                 </form>
                 <SelectorMenu
                   menuRef={positionMenu.menuRef}
@@ -807,7 +837,8 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
 
           {positionView === 'owed' ? (
             <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
-              Long-press eligible rows to build a payout batch. You can also use the row checkbox or action menu. Amounts are recalculated when the run is submitted.
+              Long-press eligible rows to build a payout batch. You can also use the row checkbox or action menu.
+              Amounts are recalculated when the run is submitted.
             </div>
           ) : (
             <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
@@ -820,7 +851,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
           ) : financialPositions.length === 0 ? (
             <div className="rounded-md border border-dashed border-border py-12 text-center">
               <p className="text-sm font-medium text-foreground">No {positionView} drivers</p>
-              <p className="mt-1 text-xs text-muted-foreground">The driver ledger currently has no matching positions.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                The driver ledger currently has no matching positions.
+              </p>
             </div>
           ) : (
             <ResponsiveDataSurface
@@ -833,16 +866,34 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        {driverNameLink(driver.driverId, driver.driverName, 'block truncate text-sm font-semibold text-foreground')}
-                        <p className="truncate text-xs text-muted-foreground">{driver.email ?? driver.phone ?? 'No contact detail'}</p>
+                        {driverNameLink(
+                          driver.driverId,
+                          driver.driverName,
+                          'block truncate text-sm font-semibold text-foreground',
+                        )}
+                        <p className="truncate text-xs text-muted-foreground">
+                          {driver.email ?? driver.phone ?? 'No contact detail'}
+                        </p>
                       </div>
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
+                      >
                         {driver.position}
                       </span>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-3">
-                      <div><div className="admin-mobile-stat-label">Net position</div><div className="admin-mobile-stat-value font-semibold">{formatMoney(Math.abs(driver.currentNetBalance))}</div></div>
-                      <div><div className="admin-mobile-stat-label">Mature available</div><div className="admin-mobile-stat-value font-semibold">{formatMoney(Math.max(0, driver.matureAvailableBalance))}</div></div>
+                      <div>
+                        <div className="admin-mobile-stat-label">Net position</div>
+                        <div className="admin-mobile-stat-value font-semibold">
+                          {formatMoney(Math.abs(driver.currentNetBalance))}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="admin-mobile-stat-label">Mature available</div>
+                        <div className="admin-mobile-stat-value font-semibold">
+                          {formatMoney(Math.max(0, driver.matureAvailableBalance))}
+                        </div>
+                      </div>
                     </div>
                     {!driver.eligibleForDisbursement && driver.position === 'owed' ? (
                       <p className="mt-2 text-xs text-amber-700">{driver.ineligibilityReason}</p>
@@ -857,18 +908,26 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                         >
                           {selected ? 'Selected' : 'Select'}
                         </button>
-                      ) : <span />}
-                      <RowActionsMenu items={[
-                        {
-                          label: 'View driver',
-                          onSelect: () => navigate(`/drivers/${driver.driverId}`),
-                        },
-                        ...(canManage && driver.position === 'owed' ? [{
-                          label: 'Trigger Disbursement',
-                          disabled: !driver.eligibleForDisbursement,
-                          onSelect: () => setTargetedDrivers([driver]),
-                        }] : []),
-                      ]} />
+                      ) : (
+                        <span />
+                      )}
+                      <RowActionsMenu
+                        items={[
+                          {
+                            label: 'View driver',
+                            onSelect: () => navigate(`/drivers/${driver.driverId}`),
+                          },
+                          ...(canManage && driver.position === 'owed'
+                            ? [
+                                {
+                                  label: 'Trigger Disbursement',
+                                  disabled: !driver.eligibleForDisbursement,
+                                  onSelect: () => setTargetedDrivers([driver]),
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
                     </div>
                   </div>
                 );
@@ -908,29 +967,53 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                             </td>
                             <td className="px-4 py-2">
                               {driverNameLink(driver.driverId, driver.driverName)}
-                              <div className="truncate text-xs text-muted-foreground">{driver.email ?? driver.phone ?? '—'}</div>
+                              <div className="truncate text-xs text-muted-foreground">
+                                {driver.email ?? driver.phone ?? '—'}
+                              </div>
                             </td>
-                            <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>{driver.position[0].toUpperCase() + driver.position.slice(1).toLowerCase()}</span></td>
-                            <td className="px-4 py-2 text-right text-xs font-semibold">{formatMoney(Math.abs(driver.currentNetBalance))}</td>
-                            <td className="px-4 py-2 text-right text-xs font-semibold">{formatMoney(Math.max(0, driver.matureAvailableBalance))}</td>
-                            <td className="truncate px-4 py-2 text-xs capitalize text-muted-foreground">{driver.payoutMethodType ? `${formatStatus(driver.payoutMethodType)} ${driver.payoutMethodMasked ?? ''}` : '—'}</td>
+                            <td className="px-4 py-2">
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
+                              >
+                                {driver.position[0].toUpperCase() + driver.position.slice(1).toLowerCase()}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2 text-right text-xs font-semibold">
+                              {formatMoney(Math.abs(driver.currentNetBalance))}
+                            </td>
+                            <td className="px-4 py-2 text-right text-xs font-semibold">
+                              {formatMoney(Math.max(0, driver.matureAvailableBalance))}
+                            </td>
+                            <td className="truncate px-4 py-2 text-xs capitalize text-muted-foreground">
+                              {driver.payoutMethodType
+                                ? `${formatStatus(driver.payoutMethodType)} ${driver.payoutMethodMasked ?? ''}`
+                                : '—'}
+                            </td>
                             <td className="px-4 py-2 text-xs">
-                              {driver.eligibleForDisbursement
-                                ? <span className="font-semibold text-emerald-700">Eligible</span>
-                                : <span className="text-amber-700">{driver.ineligibilityReason ?? 'Not eligible'}</span>}
+                              {driver.eligibleForDisbursement ? (
+                                <span className="font-semibold text-emerald-700">Eligible</span>
+                              ) : (
+                                <span className="text-amber-700">{driver.ineligibilityReason ?? 'Not eligible'}</span>
+                              )}
                             </td>
                             <td className="sticky-actions-cell px-4 py-2 text-right">
-                              <RowActionsMenu items={[
-                                {
-                                  label: 'View driver',
-                                  onSelect: () => navigate(`/drivers/${driver.driverId}`),
-                                },
-                                ...(canManage && driver.position === 'owed' ? [{
-                                  label: 'Trigger Disbursement',
-                                  disabled: !driver.eligibleForDisbursement,
-                                  onSelect: () => setTargetedDrivers([driver]),
-                                }] : []),
-                              ]} />
+                              <RowActionsMenu
+                                items={[
+                                  {
+                                    label: 'View driver',
+                                    onSelect: () => navigate(`/drivers/${driver.driverId}`),
+                                  },
+                                  ...(canManage && driver.position === 'owed'
+                                    ? [
+                                        {
+                                          label: 'Trigger Disbursement',
+                                          disabled: !driver.eligibleForDisbursement,
+                                          onSelect: () => setTargetedDrivers([driver]),
+                                        },
+                                      ]
+                                    : []),
+                                ]}
+                              />
                             </td>
                           </LongPressTableRow>
                         );
@@ -947,7 +1030,11 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
             canPrev={positionPage > 1}
             canNext={positionPage < Math.max(1, Math.ceil((positionsQuery.data?.totalCount ?? 0) / PAGE_SIZE))}
             onPrev={() => setPositionPage((current) => Math.max(1, current - 1))}
-            onNext={() => setPositionPage((current) => Math.min(Math.max(1, Math.ceil((positionsQuery.data?.totalCount ?? 0) / PAGE_SIZE)), current + 1))}
+            onNext={() =>
+              setPositionPage((current) =>
+                Math.min(Math.max(1, Math.ceil((positionsQuery.data?.totalCount ?? 0) / PAGE_SIZE)), current + 1),
+              )
+            }
             summary={`${(positionsQuery.data?.totalCount ?? 0).toLocaleString()} positions`}
           />
         </DataCard>
@@ -958,7 +1045,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
           <DataCardHeader>
             <div>
               <h2 className="text-base font-semibold text-foreground">Payout batches</h2>
-              <p className="text-xs text-muted-foreground">Scheduled windows, reserved totals, and verified outcomes.</p>
+              <p className="text-xs text-muted-foreground">
+                Scheduled windows, reserved totals, and verified outcomes.
+              </p>
             </div>
           </DataCardHeader>
           {batchesQuery.isLoading ? (
@@ -987,9 +1076,18 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     </span>
                   </div>
                   <div className="mt-3 grid grid-cols-3 gap-2">
-                    <div><div className="admin-mobile-stat-label">Drivers</div><div className="admin-mobile-stat-value">{batch.eligibleDriverCount}</div></div>
-                    <div><div className="admin-mobile-stat-label">Paid</div><div className="admin-mobile-stat-value">{formatMoney(batch.totalSucceededMwk)}</div></div>
-                    <div><div className="admin-mobile-stat-label">Failed</div><div className="admin-mobile-stat-value">{formatMoney(batch.totalFailedMwk)}</div></div>
+                    <div>
+                      <div className="admin-mobile-stat-label">Drivers</div>
+                      <div className="admin-mobile-stat-value">{batch.eligibleDriverCount}</div>
+                    </div>
+                    <div>
+                      <div className="admin-mobile-stat-label">Paid</div>
+                      <div className="admin-mobile-stat-value">{formatMoney(batch.totalSucceededMwk)}</div>
+                    </div>
+                    <div>
+                      <div className="admin-mobile-stat-label">Failed</div>
+                      <div className="admin-mobile-stat-value">{formatMoney(batch.totalFailedMwk)}</div>
+                    </div>
                   </div>
                 </button>
               ))}
@@ -1011,16 +1109,32 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       {batches.map((batch) => (
                         <tr key={batch.id} className="hover:bg-muted/40">
                           <td className="px-4 py-2">
-                            <div className="text-xs font-mono font-semibold text-foreground">{formatDate(batch.windowStartUtc)} – {formatDate(batch.windowEndUtc)}</div>
-                            <div className="text-xs text-muted-foreground">{batch.timeZone} · delay {batch.settlementDelayDaysSnapshot} days</div>
+                            <div className="text-xs font-mono font-semibold text-foreground">
+                              {formatDate(batch.windowStartUtc)} – {formatDate(batch.windowEndUtc)}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {batch.timeZone} · delay {batch.settlementDelayDaysSnapshot} days
+                            </div>
                           </td>
                           <td className="px-4 py-2 text-xs capitalize text-muted-foreground">{batch.cadence}</td>
-                          <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(batch.status)}`}>{formatStatus(batch.status)}</span></td>
+                          <td className="px-4 py-2">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(batch.status)}`}
+                            >
+                              {formatStatus(batch.status)}
+                            </span>
+                          </td>
                           <td className="px-4 py-2 text-right text-sm font-semibold">{batch.eligibleDriverCount}</td>
-                          <td className="px-4 py-2 text-right text-sm font-semibold text-emerald-700">{formatMoney(batch.totalSucceededMwk)}</td>
-                          <td className="px-4 py-2 text-right text-sm font-semibold text-red-700">{formatMoney(batch.totalFailedMwk)}</td>
+                          <td className="px-4 py-2 text-right text-sm font-semibold text-emerald-700">
+                            {formatMoney(batch.totalSucceededMwk)}
+                          </td>
+                          <td className="px-4 py-2 text-right text-sm font-semibold text-red-700">
+                            {formatMoney(batch.totalFailedMwk)}
+                          </td>
                           <td className="sticky-actions-cell px-4 py-2 text-right">
-                            <RowActionsMenu items={[{ label: 'View batch', onSelect: () => loadBatchMutation.mutate(batch.id) }]} />
+                            <RowActionsMenu
+                              items={[{ label: 'View batch', onSelect: () => loadBatchMutation.mutate(batch.id) }]}
+                            />
                           </td>
                         </tr>
                       ))}
@@ -1040,10 +1154,16 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
               <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div>
                   <h2 className="text-base font-semibold text-foreground">Manual bank disbursement CSV</h2>
-                  <p className="text-xs text-muted-foreground">Download the versioned template, validate the upload, then complete independent approval.</p>
+                  <p className="text-xs text-muted-foreground">
+                    Download the versioned template, validate the upload, then complete independent approval.
+                  </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" className="btn-secondary" onClick={() => void downloadManualDisbursementTemplate()}>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => void downloadManualDisbursementTemplate()}
+                  >
                     Download template
                   </button>
                   {canManage ? (
@@ -1066,9 +1186,24 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
               </div>
             </DataCardHeader>
             <div className="grid gap-3 md:grid-cols-3">
-              <div className="admin-panel-muted p-3"><div className="text-xs font-semibold text-foreground">1. Validate</div><div className="mt-1 text-xs text-muted-foreground">Uploading previews rows without changing balances.</div></div>
-              <div className="admin-panel-muted p-3"><div className="text-xs font-semibold text-foreground">2. Submit</div><div className="mt-1 text-xs text-muted-foreground">Only a fully valid import can enter the approval queue.</div></div>
-              <div className="admin-panel-muted p-3"><div className="text-xs font-semibold text-foreground">3. Approve</div><div className="mt-1 text-xs text-muted-foreground">A separate super administrator posts ledger debits.</div></div>
+              <div className="admin-panel-muted p-3">
+                <div className="text-xs font-semibold text-foreground">1. Validate</div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  Uploading previews rows without changing balances.
+                </div>
+              </div>
+              <div className="admin-panel-muted p-3">
+                <div className="text-xs font-semibold text-foreground">2. Submit</div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  Only a fully valid import can enter the approval queue.
+                </div>
+              </div>
+              <div className="admin-panel-muted p-3">
+                <div className="text-xs font-semibold text-foreground">3. Approve</div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  A separate super administrator posts ledger debits.
+                </div>
+              </div>
             </div>
           </DataCard>
 
@@ -1079,10 +1214,15 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-semibold text-foreground">{selectedImport.fileName}</h3>
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(selectedImport.status)}`}>{formatStatus(selectedImport.status)}</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(selectedImport.status)}`}
+                      >
+                        {formatStatus(selectedImport.status)}
+                      </span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {selectedImport.validRows} valid · {selectedImport.invalidRows} invalid · {formatMoney(selectedImport.totalAmountMwk)}
+                      {selectedImport.validRows} valid · {selectedImport.invalidRows} invalid ·{' '}
+                      {formatMoney(selectedImport.totalAmountMwk)}
                     </p>
                   </div>
                   {canManage ? (
@@ -1099,15 +1239,25 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       ) : null}
                       {selectedImport.status === 'submitted' ? (
                         <>
-                          <button type="button" className="btn-green" onClick={() => approveMutation.mutate(selectedImport.id)}>
+                          <button
+                            type="button"
+                            className="btn-green"
+                            onClick={() => approveMutation.mutate(selectedImport.id)}
+                          >
                             Approve and post
                           </button>
-                          <button type="button" className="btn-secondary text-red-700" onClick={() => setActionDialog({ kind: 'reject-import', id: selectedImport.id })}>
+                          <button
+                            type="button"
+                            className="btn-secondary text-red-700"
+                            onClick={() => setActionDialog({ kind: 'reject-import', id: selectedImport.id })}
+                          >
                             Reject
                           </button>
                         </>
                       ) : null}
-                      <button type="button" className="btn-secondary" onClick={() => setSelectedImport(null)}>Close preview</button>
+                      <button type="button" className="btn-secondary" onClick={() => setSelectedImport(null)}>
+                        Close preview
+                      </button>
                     </div>
                   ) : null}
                 </div>
@@ -1129,13 +1279,17 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                         <td className="px-4 py-2 text-xs text-muted-foreground">{row.rowNumber}</td>
                         <td className="px-4 py-2">
                           {driverNameLink(row.driverId, row.driverName ?? row.driverId ?? 'Unresolved driver')}
-                          <div className="text-xs text-muted-foreground">{row.bankName} · {row.maskedAccountNumber}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {row.bankName} · {row.maskedAccountNumber}
+                          </div>
                         </td>
                         <td className="px-4 py-2 text-xs text-muted-foreground">{row.bankTransactionReference}</td>
                         <td className="px-4 py-2 text-xs">
-                          {row.isValid
-                            ? <span className="font-semibold text-emerald-700">Valid</span>
-                            : <span className="text-red-700">{row.validationErrors.join('; ')}</span>}
+                          {row.isValid ? (
+                            <span className="font-semibold text-emerald-700">Valid</span>
+                          ) : (
+                            <span className="text-red-700">{row.validationErrors.join('; ')}</span>
+                          )}
                         </td>
                         <td className="px-4 py-2 text-right text-sm font-semibold">{formatMoney(row.amountMwk)}</td>
                       </tr>
@@ -1150,7 +1304,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
             <DataCardHeader>
               <div>
                 <h2 className="text-base font-semibold text-foreground">Import history</h2>
-                <p className="text-xs text-muted-foreground">Validation, submission, approval, and rejection history for manual records.</p>
+                <p className="text-xs text-muted-foreground">
+                  Validation, submission, approval, and rejection history for manual records.
+                </p>
               </div>
             </DataCardHeader>
             {importsQuery.isLoading ? (
@@ -1164,12 +1320,21 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                 mobile={imports.map((item) => (
                   <div key={item.id} className="admin-mobile-data-card">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0"><p className="truncate text-sm font-semibold">{item.fileName}</p><p className="text-xs font-mono text-muted-foreground">{formatDate(item.createdAt)}</p></div>
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>{formatStatus(item.status)}</span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{item.fileName}</p>
+                        <p className="text-xs font-mono text-muted-foreground">{formatDate(item.createdAt)}</p>
+                      </div>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>
+                        {formatStatus(item.status)}
+                      </span>
                     </div>
                     <div className="mt-3 flex items-end justify-between gap-3">
-                      <div className="text-xs text-muted-foreground">{item.totalRows} rows · {formatMoney(item.totalAmountMwk)}</div>
-                      <RowActionsMenu items={[{ label: 'View import', onSelect: () => loadImportMutation.mutate(item.id) }]} />
+                      <div className="text-xs text-muted-foreground">
+                        {item.totalRows} rows · {formatMoney(item.totalAmountMwk)}
+                      </div>
+                      <RowActionsMenu
+                        items={[{ label: 'View import', onSelect: () => loadImportMutation.mutate(item.id) }]}
+                      />
                     </div>
                   </div>
                 ))}
@@ -1183,18 +1348,37 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                           <StandardHeadCell className="w-[120px] text-right">Rows</StandardHeadCell>
                           <StandardHeadCell className="w-[170px] text-right">Amount</StandardHeadCell>
                           <StandardHeadCell className="w-[220px]">Uploaded by</StandardHeadCell>
-                          <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
+                          <StandardHeadCell className="sticky-actions-head w-[80px] text-right">
+                            Actions
+                          </StandardHeadCell>
                         </tr>
                       </StandardTableHead>
                       <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                         {imports.map((item) => (
                           <tr key={item.id} className="hover:bg-muted/40">
-                            <td className="px-4 py-2"><div className="text-sm font-semibold">{item.fileName}</div><div className="text-xs font-mono text-muted-foreground">{formatDate(item.createdAt)}</div></td>
-                            <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>{formatStatus(item.status)}</span></td>
+                            <td className="px-4 py-2">
+                              <div className="text-sm font-semibold">{item.fileName}</div>
+                              <div className="text-xs font-mono text-muted-foreground">
+                                {formatDate(item.createdAt)}
+                              </div>
+                            </td>
+                            <td className="px-4 py-2">
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}
+                              >
+                                {formatStatus(item.status)}
+                              </span>
+                            </td>
                             <td className="px-4 py-2 text-right text-sm">{item.totalRows}</td>
-                            <td className="px-4 py-2 text-right text-sm font-semibold">{formatMoney(item.totalAmountMwk)}</td>
+                            <td className="px-4 py-2 text-right text-sm font-semibold">
+                              {formatMoney(item.totalAmountMwk)}
+                            </td>
                             <td className="px-4 py-2 text-xs text-muted-foreground">{item.uploadedBy}</td>
-                            <td className="sticky-actions-cell px-4 py-2 text-right"><RowActionsMenu items={[{ label: 'View import', onSelect: () => loadImportMutation.mutate(item.id) }]} /></td>
+                            <td className="sticky-actions-cell px-4 py-2 text-right">
+                              <RowActionsMenu
+                                items={[{ label: 'View import', onSelect: () => loadImportMutation.mutate(item.id) }]}
+                              />
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1207,49 +1391,80 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
         </div>
       ) : null}
 
-      {runPreview ? createPortal(
-        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setRunPreview(null)}>
-          <div className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-slate-950" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-start justify-between gap-3 border-b border-border p-5">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payout run preview</p>
-                <h3 className="mt-1 text-lg font-semibold text-foreground">{runPreview.eligibleDriverCount} eligible drivers · {formatMoney(runPreview.proposedTotalMwk)}</h3>
-                <p className="mt-1 text-xs text-muted-foreground">{runPreview.cadence} at {runPreview.runLocalTime} · {runPreview.timeZone} · {runPreview.settlementDelayDays}-day delay</p>
+      {runPreview
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+              onClick={() => setRunPreview(null)}
+            >
+              <div
+                className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-slate-950"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-3 border-b border-border p-5">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Payout run preview
+                    </p>
+                    <h3 className="mt-1 text-lg font-semibold text-foreground">
+                      {runPreview.eligibleDriverCount} eligible drivers · {formatMoney(runPreview.proposedTotalMwk)}
+                    </h3>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {runPreview.cadence} at {runPreview.runLocalTime} · {runPreview.timeZone} ·{' '}
+                      {runPreview.settlementDelayDays}-day delay
+                    </p>
+                  </div>
+                  <button type="button" className="btn-secondary" onClick={() => setRunPreview(null)}>
+                    Close
+                  </button>
+                </div>
+                <div className="p-5">
+                  <div
+                    className={`mb-4 rounded-md border px-3 py-2 text-xs ${runPreview.dryRun ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-red-200 bg-red-50 text-red-700'}`}
+                  >
+                    {runPreview.dryRun
+                      ? 'Dry-run mode is active. Executing will not contact PayChangu.'
+                      : 'Live provider submission is enabled. Review candidates and configured limits carefully.'}
+                  </div>
+                  <TableSurface>
+                    <StandardTable>
+                      <StandardTableHead>
+                        <tr>
+                          <StandardHeadCell className="w-[280px]">Driver</StandardHeadCell>
+                          <StandardHeadCell className="w-[170px] text-right">Mature balance</StandardHeadCell>
+                          <StandardHeadCell className="w-[170px] text-right">Reserved</StandardHeadCell>
+                          <StandardHeadCell className="w-[170px] text-right">Proposed payout</StandardHeadCell>
+                        </tr>
+                      </StandardTableHead>
+                      <tbody className="divide-y divide-border">
+                        {previewEligibleCandidates.map((candidate) => (
+                          <tr key={candidate.id}>
+                            <td className="px-4 py-2">
+                              {driverNameLink(candidate.id, candidate.name, 'text-sm font-semibold')}
+                            </td>
+                            <td className="px-4 py-2 text-right text-sm">
+                              {formatMoney(candidate.matureAvailableBalance)}
+                            </td>
+                            <td className="px-4 py-2 text-right text-sm">
+                              {formatMoney(candidate.pendingReservedAmount)}
+                            </td>
+                            <td className="px-4 py-2 text-right text-sm font-semibold">
+                              {formatMoney(candidate.proposedAmountMwk)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </StandardTable>
+                  </TableSurface>
+                  {previewEligibleCandidates.length === 0 ? (
+                    <p className="py-8 text-center text-sm text-muted-foreground">No drivers are currently eligible.</p>
+                  ) : null}
+                </div>
               </div>
-              <button type="button" className="btn-secondary" onClick={() => setRunPreview(null)}>Close</button>
-            </div>
-            <div className="p-5">
-              <div className={`mb-4 rounded-md border px-3 py-2 text-xs ${runPreview.dryRun ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
-                {runPreview.dryRun ? 'Dry-run mode is active. Executing will not contact PayChangu.' : 'Live provider submission is enabled. Review candidates and configured limits carefully.'}
-              </div>
-              <TableSurface>
-                <StandardTable>
-                  <StandardTableHead>
-                    <tr>
-                      <StandardHeadCell className="w-[280px]">Driver</StandardHeadCell>
-                      <StandardHeadCell className="w-[170px] text-right">Mature balance</StandardHeadCell>
-                      <StandardHeadCell className="w-[170px] text-right">Reserved</StandardHeadCell>
-                      <StandardHeadCell className="w-[170px] text-right">Proposed payout</StandardHeadCell>
-                    </tr>
-                  </StandardTableHead>
-                  <tbody className="divide-y divide-border">
-                    {previewEligibleCandidates.map((candidate) => (
-                      <tr key={candidate.id}>
-                        <td className="px-4 py-2">{driverNameLink(candidate.id, candidate.name, 'text-sm font-semibold')}</td>
-                        <td className="px-4 py-2 text-right text-sm">{formatMoney(candidate.matureAvailableBalance)}</td>
-                        <td className="px-4 py-2 text-right text-sm">{formatMoney(candidate.pendingReservedAmount)}</td>
-                        <td className="px-4 py-2 text-right text-sm font-semibold">{formatMoney(candidate.proposedAmountMwk)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </StandardTable>
-              </TableSurface>
-              {previewEligibleCandidates.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No drivers are currently eligible.</p> : null}
-            </div>
-          </div>
-        </div>,
-        document.body,
-      ) : null}
+            </div>,
+            document.body,
+          )
+        : null}
 
       {targetedDrivers ? (
         <TargetedDisbursementDialog
@@ -1262,166 +1477,301 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
         />
       ) : null}
 
-      {selectedDisbursement ? createPortal(
-        <div className="fixed inset-0 z-[1200] flex justify-end bg-black/40 backdrop-blur-sm" onClick={() => setSelectedDisbursement(null)}>
-          <aside className="h-full w-full max-w-xl overflow-y-auto bg-white p-5 shadow-2xl dark:bg-slate-950" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Disbursement detail</p>
-                <h3 className="mt-1">{driverNameLink(selectedDisbursement.driverId, selectedDisbursement.driverName, 'text-lg font-semibold')}</h3>
-                <p className="text-sm text-muted-foreground">{selectedDisbursement.maskedAccountNumber} · {formatStatus(selectedDisbursement.methodType)}</p>
-              </div>
-              <button type="button" className="btn-secondary" onClick={() => setSelectedDisbursement(null)}>Close</button>
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <MetricCard label="Amount" value={formatMoney(selectedDisbursement.amountMwk)} />
-              <MetricCard label="Status" value={<span className="capitalize">{formatStatus(selectedDisbursement.status)}</span>} />
-              <MetricCard label="Source" value={<span className="capitalize">{formatStatus(selectedDisbursement.source)}</span>} />
-              <MetricCard label="Reference" value={<span className="break-all text-sm">{selectedDisbursement.bankTransactionReference ?? selectedDisbursement.providerReference ?? '—'}</span>} />
-            </div>
-            {selectedDisbursement.failureCode || selectedDisbursement.failureMessage ? (
-              <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                <div className="font-semibold">{selectedDisbursement.failureCode ? formatStatus(selectedDisbursement.failureCode) : 'Provider update'}</div>
-                {selectedDisbursement.failureMessage ? (
-                  <div className="mt-1 text-xs leading-relaxed">{selectedDisbursement.failureMessage}</div>
-                ) : null}
-              </div>
-            ) : null}
-            {canManage ? (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {['submitted', 'processing', 'unknown', 'requires_review'].includes(selectedDisbursement.status) ? (
-                  <button type="button" className="btn-secondary" onClick={() => disbursementActionMutation.mutate({ action: 'reconcile', id: selectedDisbursement.id })}>Reconcile now</button>
-                ) : null}
-                {selectedDisbursement.status === 'failed' ? (
-                  <button type="button" className="btn-blue" onClick={() => disbursementActionMutation.mutate({ action: 'retry', id: selectedDisbursement.id })}>Retry payout</button>
-                ) : null}
-                {selectedDisbursement.status === 'requires_review' ? (
-                  <button type="button" className="btn-blue" onClick={() => setActionDialog({ kind: 'resolve', id: selectedDisbursement.id })}>Resolve review</button>
-                ) : null}
-                {selectedDisbursement.status === 'succeeded' ? (
-                  <button type="button" className="btn-secondary text-red-700" onClick={() => setActionDialog({ kind: 'reverse', id: selectedDisbursement.id })}>Reverse payout</button>
-                ) : null}
-              </div>
-            ) : null}
-            <h4 className="mt-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Provider attempts</h4>
-            <div className="mt-2 space-y-2">
-              {selectedDisbursement.attempts.map((attempt) => (
-                <div key={attempt.id} className="admin-panel-muted p-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold">Attempt {attempt.attemptNumber}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(attempt.status)}`}>{formatStatus(attempt.status)}</span>
-                  </div>
-                  <div className="mt-1 break-all text-xs text-muted-foreground">{attempt.providerChargeId}</div>
-                  {attempt.errorCode ? <div className="mt-1 text-xs font-medium text-amber-700">{formatStatus(attempt.errorCode)}</div> : null}
-                  {attempt.sanitizedErrorMessage ? <div className="mt-2 text-xs text-red-700">{attempt.sanitizedErrorMessage}</div> : null}
-                </div>
-              ))}
-              {selectedDisbursement.attempts.length === 0 ? <p className="text-sm text-muted-foreground">No provider attempts. This may be a manual bank payment.</p> : null}
-            </div>
-          </aside>
-        </div>,
-        document.body,
-      ) : null}
-
-      {selectedBatch ? createPortal(
-        <div className="fixed inset-0 z-[1200] flex justify-end bg-black/40 backdrop-blur-sm" onClick={() => setSelectedBatch(null)}>
-          <aside className="h-full w-full max-w-2xl overflow-y-auto bg-white p-5 shadow-2xl dark:bg-slate-950" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-start justify-between gap-3">
-              <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payout batch</p><h3 className="mt-1 text-lg font-semibold">{selectedBatch.scheduleKey}</h3></div>
-              <button type="button" className="btn-secondary" onClick={() => setSelectedBatch(null)}>Close</button>
-            </div>
-            <div className="mt-5 space-y-2">
-              {selectedBatch.disbursements.map((item) => (
-                <button
-                  type="button"
-                  key={item.id}
-                  className="admin-panel-muted flex w-full items-center justify-between gap-4 p-3 text-left hover:bg-muted"
-                  onClick={() => {
-                    setSelectedBatch(null);
-                    loadDisbursementMutation.mutate(item.id);
-                  }}
-                >
+      {selectedDisbursement
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-[1200] flex justify-end bg-black/40 backdrop-blur-sm"
+              onClick={() => setSelectedDisbursement(null)}
+            >
+              <aside
+                className="h-full w-full max-w-xl overflow-y-auto bg-white p-5 shadow-2xl dark:bg-slate-950"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div>{driverNameLink(item.driverId, item.driverName, 'text-sm font-semibold')}</div>
-                    <div className="text-xs capitalize text-muted-foreground">{formatStatus(item.source)} · {formatStatus(item.methodType)}</div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Disbursement detail
+                    </p>
+                    <h3 className="mt-1">
+                      {driverNameLink(
+                        selectedDisbursement.driverId,
+                        selectedDisbursement.driverName,
+                        'text-lg font-semibold',
+                      )}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {selectedDisbursement.maskedAccountNumber} · {formatStatus(selectedDisbursement.methodType)}
+                    </p>
                   </div>
-                  <div className="text-right"><div className="text-sm font-semibold">{formatMoney(item.amountMwk)}</div><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>{formatStatus(item.status)}</span></div>
-                </button>
-              ))}
-            </div>
-          </aside>
-        </div>,
-        document.body,
-      ) : null}
-
-      {actionDialog ? createPortal(
-        <div className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={closeActionDialog}>
-          <div className="w-full max-w-lg rounded-xl bg-white shadow-2xl dark:bg-slate-950" onClick={(event) => event.stopPropagation()}>
-            <div className="border-b border-border p-5">
-              <h3 className="text-base font-semibold text-foreground">
-                {actionDialog.kind === 'execute' ? 'Execute payout run'
-                  : actionDialog.kind === 'resolve' ? 'Resolve provider review'
-                    : actionDialog.kind === 'reverse' ? 'Reverse successful payout'
-                      : 'Reject manual import'}
-              </h3>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {actionDialog.kind === 'execute'
-                  ? 'The active system configuration still determines dry-run versus live provider submission.'
-                  : 'This financial action is audited. Record enough evidence for a later reconciliation review.'}
-              </p>
-            </div>
-            <div className="space-y-4 p-5">
-              {actionDialog.kind === 'resolve' ? (
-                <div>
-                  <label className="mb-2 block text-xs font-semibold text-gray-700">Resolution</label>
-                  <SelectorMenu
-                    menuRef={resolutionMenu.menuRef}
-                    isOpen={resolutionMenu.isOpen}
-                    selectedLabel={selectorLabel(resolutionOptions, actionStatus)}
-                    options={resolutionOptions}
-                    onToggle={resolutionMenu.toggleMenu}
-                    onSelect={(value) => {
-                      setActionStatus(value as 'succeeded' | 'failed');
-                      resolutionMenu.closeMenu();
-                    }}
-                    showDescriptions
-                    wrapperClassName="w-full"
+                  <button type="button" className="btn-secondary" onClick={() => setSelectedDisbursement(null)}>
+                    Close
+                  </button>
+                </div>
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  <MetricCard label="Amount" value={formatMoney(selectedDisbursement.amountMwk)} />
+                  <MetricCard
+                    label="Status"
+                    value={<span className="capitalize">{formatStatus(selectedDisbursement.status)}</span>}
+                  />
+                  <MetricCard
+                    label="Source"
+                    value={<span className="capitalize">{formatStatus(selectedDisbursement.source)}</span>}
+                  />
+                  <MetricCard
+                    label="Reference"
+                    value={
+                      <span className="break-all text-sm">
+                        {selectedDisbursement.bankTransactionReference ?? selectedDisbursement.providerReference ?? '—'}
+                      </span>
+                    }
                   />
                 </div>
-              ) : null}
-              {actionDialog.kind !== 'execute' ? (
-                <>
-                  <div>
-                    <label className="mb-2 block text-xs font-semibold text-gray-700">Evidence and reason</label>
-                    <TextAreaControl className="input-corporate min-h-28 py-2" value={actionReason} onChange={(event) => setActionReason(event.target.value)} placeholder="Describe the provider evidence, bank record, or correction reason." />
+                {selectedDisbursement.failureCode || selectedDisbursement.failureMessage ? (
+                  <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                    <div className="font-semibold">
+                      {selectedDisbursement.failureCode
+                        ? formatStatus(selectedDisbursement.failureCode)
+                        : 'Provider update'}
+                    </div>
+                    {selectedDisbursement.failureMessage ? (
+                      <div className="mt-1 text-xs leading-relaxed">{selectedDisbursement.failureMessage}</div>
+                    ) : null}
                   </div>
+                ) : null}
+                {canManage ? (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {['submitted', 'processing', 'unknown', 'requires_review'].includes(selectedDisbursement.status) ? (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() =>
+                          disbursementActionMutation.mutate({ action: 'reconcile', id: selectedDisbursement.id })
+                        }
+                      >
+                        Reconcile now
+                      </button>
+                    ) : null}
+                    {selectedDisbursement.status === 'failed' ? (
+                      <button
+                        type="button"
+                        className="btn-blue"
+                        onClick={() =>
+                          disbursementActionMutation.mutate({ action: 'retry', id: selectedDisbursement.id })
+                        }
+                      >
+                        Retry payout
+                      </button>
+                    ) : null}
+                    {selectedDisbursement.status === 'requires_review' ? (
+                      <button
+                        type="button"
+                        className="btn-blue"
+                        onClick={() => setActionDialog({ kind: 'resolve', id: selectedDisbursement.id })}
+                      >
+                        Resolve review
+                      </button>
+                    ) : null}
+                    {selectedDisbursement.status === 'succeeded' ? (
+                      <button
+                        type="button"
+                        className="btn-secondary text-red-700"
+                        onClick={() => setActionDialog({ kind: 'reverse', id: selectedDisbursement.id })}
+                      >
+                        Reverse payout
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+                <h4 className="mt-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Provider attempts
+                </h4>
+                <div className="mt-2 space-y-2">
+                  {selectedDisbursement.attempts.map((attempt) => (
+                    <div key={attempt.id} className="admin-panel-muted p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-sm font-semibold">Attempt {attempt.attemptNumber}</span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(attempt.status)}`}
+                        >
+                          {formatStatus(attempt.status)}
+                        </span>
+                      </div>
+                      <div className="mt-1 break-all text-xs text-muted-foreground">{attempt.providerChargeId}</div>
+                      {attempt.errorCode ? (
+                        <div className="mt-1 text-xs font-medium text-amber-700">{formatStatus(attempt.errorCode)}</div>
+                      ) : null}
+                      {attempt.sanitizedErrorMessage ? (
+                        <div className="mt-2 text-xs text-red-700">{attempt.sanitizedErrorMessage}</div>
+                      ) : null}
+                    </div>
+                  ))}
+                  {selectedDisbursement.attempts.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No provider attempts. This may be a manual bank payment.
+                    </p>
+                  ) : null}
+                </div>
+              </aside>
+            </div>,
+            document.body,
+          )
+        : null}
+
+      {selectedBatch
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-[1200] flex justify-end bg-black/40 backdrop-blur-sm"
+              onClick={() => setSelectedBatch(null)}
+            >
+              <aside
+                className="h-full w-full max-w-2xl overflow-y-auto bg-white p-5 shadow-2xl dark:bg-slate-950"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payout batch</p>
+                    <h3 className="mt-1 text-lg font-semibold">{selectedBatch.scheduleKey}</h3>
+                  </div>
+                  <button type="button" className="btn-secondary" onClick={() => setSelectedBatch(null)}>
+                    Close
+                  </button>
+                </div>
+                <div className="mt-5 space-y-2">
+                  {selectedBatch.disbursements.map((item) => (
+                    <button
+                      type="button"
+                      key={item.id}
+                      className="admin-panel-muted flex w-full items-center justify-between gap-4 p-3 text-left hover:bg-muted"
+                      onClick={() => {
+                        setSelectedBatch(null);
+                        loadDisbursementMutation.mutate(item.id);
+                      }}
+                    >
+                      <div>
+                        <div>{driverNameLink(item.driverId, item.driverName, 'text-sm font-semibold')}</div>
+                        <div className="text-xs capitalize text-muted-foreground">
+                          {formatStatus(item.source)} · {formatStatus(item.methodType)}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-sm font-semibold">{formatMoney(item.amountMwk)}</div>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}
+                        >
+                          {formatStatus(item.status)}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </aside>
+            </div>,
+            document.body,
+          )
+        : null}
+
+      {actionDialog
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+              onClick={closeActionDialog}
+            >
+              <div
+                className="w-full max-w-lg rounded-xl bg-white shadow-2xl dark:bg-slate-950"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="border-b border-border p-5">
+                  <h3 className="text-base font-semibold text-foreground">
+                    {actionDialog.kind === 'execute'
+                      ? 'Execute payout run'
+                      : actionDialog.kind === 'resolve'
+                        ? 'Resolve provider review'
+                        : actionDialog.kind === 'reverse'
+                          ? 'Reverse successful payout'
+                          : 'Reject manual import'}
+                  </h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {actionDialog.kind === 'execute'
+                      ? 'The active system configuration still determines dry-run versus live provider submission.'
+                      : 'This financial action is audited. Record enough evidence for a later reconciliation review.'}
+                  </p>
+                </div>
+                <div className="space-y-4 p-5">
                   {actionDialog.kind === 'resolve' ? (
                     <div>
-                      <label className="mb-2 block text-xs font-semibold text-gray-700">Provider reference (optional)</label>
-                      <InputControl className="input-corporate" value={actionReference} onChange={(event) => setActionReference(event.target.value)} />
+                      <label className="mb-2 block text-xs font-semibold text-gray-700">Resolution</label>
+                      <SelectorMenu
+                        menuRef={resolutionMenu.menuRef}
+                        isOpen={resolutionMenu.isOpen}
+                        selectedLabel={selectorLabel(resolutionOptions, actionStatus)}
+                        options={resolutionOptions}
+                        onToggle={resolutionMenu.toggleMenu}
+                        onSelect={(value) => {
+                          setActionStatus(value as 'succeeded' | 'failed');
+                          resolutionMenu.closeMenu();
+                        }}
+                        showDescriptions
+                        wrapperClassName="w-full"
+                      />
                     </div>
                   ) : null}
-                </>
-              ) : null}
-            </div>
-            <div className="flex flex-row-reverse gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900">
-              <button
-                type="button"
-                className={actionDialog.kind === 'execute' || actionDialog.kind === 'reverse' ? 'btn-red' : 'btn-green'}
-                disabled={(actionDialog.kind !== 'execute' && !actionReason.trim()) || executeRunMutation.isPending || disbursementActionMutation.isPending || rejectMutation.isPending}
-                onClick={submitActionDialog}
-              >
-                {actionDialog.kind === 'execute' ? 'Execute run'
-                  : actionDialog.kind === 'resolve' ? 'Apply resolution'
-                    : actionDialog.kind === 'reverse' ? 'Reverse payout'
-                      : 'Reject import'}
-              </button>
-              <button type="button" className="btn-secondary" onClick={closeActionDialog}>Cancel</button>
-            </div>
-          </div>
-        </div>,
-        document.body,
-      ) : null}
+                  {actionDialog.kind !== 'execute' ? (
+                    <>
+                      <div>
+                        <label className="mb-2 block text-xs font-semibold text-gray-700">Evidence and reason</label>
+                        <TextAreaControl
+                          className="input-corporate min-h-28 py-2"
+                          value={actionReason}
+                          onChange={(event) => setActionReason(event.target.value)}
+                          placeholder="Describe the provider evidence, bank record, or correction reason."
+                        />
+                      </div>
+                      {actionDialog.kind === 'resolve' ? (
+                        <div>
+                          <label className="mb-2 block text-xs font-semibold text-gray-700">
+                            Provider reference (optional)
+                          </label>
+                          <InputControl
+                            className="input-corporate"
+                            value={actionReference}
+                            onChange={(event) => setActionReference(event.target.value)}
+                          />
+                        </div>
+                      ) : null}
+                    </>
+                  ) : null}
+                </div>
+                <div className="flex flex-row-reverse gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900">
+                  <button
+                    type="button"
+                    className={
+                      actionDialog.kind === 'execute' || actionDialog.kind === 'reverse' ? 'btn-red' : 'btn-green'
+                    }
+                    disabled={
+                      (actionDialog.kind !== 'execute' && !actionReason.trim()) ||
+                      executeRunMutation.isPending ||
+                      disbursementActionMutation.isPending ||
+                      rejectMutation.isPending
+                    }
+                    onClick={submitActionDialog}
+                  >
+                    {actionDialog.kind === 'execute'
+                      ? 'Execute run'
+                      : actionDialog.kind === 'resolve'
+                        ? 'Apply resolution'
+                        : actionDialog.kind === 'reverse'
+                          ? 'Reverse payout'
+                          : 'Reject import'}
+                  </button>
+                  <button type="button" className="btn-secondary" onClick={closeActionDialog}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

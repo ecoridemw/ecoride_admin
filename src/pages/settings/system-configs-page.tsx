@@ -111,7 +111,10 @@ function ConfigValueInput({
         ariaLabel="Configuration value"
         value={value}
         onChange={onChange}
-        options={[{ value: 'daily', label: 'daily' }, { value: 'weekly', label: 'weekly' }]}
+        options={[
+          { value: 'daily', label: 'daily' },
+          { value: 'weekly', label: 'weekly' },
+        ]}
       />
     );
   }
@@ -122,7 +125,10 @@ function ConfigValueInput({
         ariaLabel="Configuration value"
         value={value}
         onChange={onChange}
-        options={['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => ({ value: day, label: day }))}
+        options={['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => ({
+          value: day,
+          label: day,
+        }))}
       />
     );
   }
@@ -146,7 +152,10 @@ function ConfigValueInput({
         ariaLabel="Configuration value"
         value={value}
         onChange={onChange}
-        options={[{ value: 'true', label: 'true' }, { value: 'false', label: 'false' }]}
+        options={[
+          { value: 'true', label: 'true' },
+          { value: 'false', label: 'false' },
+        ]}
       />
     );
   }
@@ -288,7 +297,11 @@ export default function SystemConfigsPage() {
   ];
 
   const configuredKeys = useMemo(
-    () => new Set([...configs.map((config) => config.key), ...pendingConfigChanges.filter((change) => change.operation === 'create').map((change) => change.key)]),
+    () =>
+      new Set([
+        ...configs.map((config) => config.key),
+        ...pendingConfigChanges.filter((change) => change.operation === 'create').map((change) => change.key),
+      ]),
     [configs, pendingConfigChanges],
   );
 
@@ -296,9 +309,9 @@ export default function SystemConfigsPage() {
     .filter((entry) => !configuredKeys.has(entry.key))
     .filter((entry) => isSuperAdmin || !requiresSuperAdminConfig(entry.key, entry.category))
     .map((entry) => ({
-    value: entry.key,
-    label: `${entry.category} · ${entry.label}`,
-    description: `${entry.key} · ${entry.dataType} · default ${entry.defaultValue}`,
+      value: entry.key,
+      label: `${entry.category} · ${entry.label}`,
+      description: `${entry.key} · ${entry.dataType} · default ${entry.defaultValue}`,
     }));
 
   const selectedCatalogueEntry = configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
@@ -463,7 +476,9 @@ export default function SystemConfigsPage() {
     // Declare by key to store a mapped object
     // new Map each config to an array built like this:
     // key: config.key, value: { shallow spread (shallow copied the original config object) => config.value, description: config.description, dataType: config.dataType, isActive: config.isActive, createdAt: config.createdAt, updatedAt: config.updatedAt, pendingOperation: null or any 3 of valid values }
-    const byKey = new Map(configs.map((c) => [c.key, { ...c, pendingOperation: null as null | 'create' | 'update' | 'delete' }]));
+    const byKey = new Map(
+      configs.map((c) => [c.key, { ...c, pendingOperation: null as null | 'create' | 'update' | 'delete' }]),
+    );
 
     // Loop through the pending changes and apply them to the byKey map
     for (const pending of pendingConfigChanges) {
@@ -502,10 +517,7 @@ export default function SystemConfigsPage() {
     return Array.from(byKey.values()).sort((a, b) => a.key.localeCompare(b.key));
   }, [configs, pendingConfigChanges]);
 
-  const catalogueByKey = useMemo(
-    () => new Map(configCatalogue.map((entry) => [entry.key, entry])),
-    [configCatalogue],
-  );
+  const catalogueByKey = useMemo(() => new Map(configCatalogue.map((entry) => [entry.key, entry])), [configCatalogue]);
 
   const configCategories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -532,26 +544,32 @@ export default function SystemConfigsPage() {
     ...configCategories.map(({ category, count }) => ({
       value: category,
       label: `${category} (${count})`,
-      description: category === 'Disbursements'
-        ? 'Driver payout master switches, schedule, limits, and safeguards.'
-        : `Configurations in the ${category} category.`,
+      description:
+        category === 'Disbursements'
+          ? 'Driver payout master switches, schedule, limits, and safeguards.'
+          : `Configurations in the ${category} category.`,
     })),
   ];
 
-  const selectedCategoryLabel = selectedConfigCategory === 'all'
-    ? `All categories (${displayConfigs.length})`
-    : `${selectedConfigCategory} (${configCategories.find(({ category }) => category === selectedConfigCategory)?.count ?? 0})`;
+  const selectedCategoryLabel =
+    selectedConfigCategory === 'all'
+      ? `All categories (${displayConfigs.length})`
+      : `${selectedConfigCategory} (${configCategories.find(({ category }) => category === selectedConfigCategory)?.count ?? 0})`;
 
   const filteredDisplayConfigs = useMemo(
-    () => displayConfigs.filter((config) => (
-      selectedConfigCategory === 'all'
-      || (config.category ?? catalogueByKey.get(config.key)?.category ?? 'Other') === selectedConfigCategory
-    )),
+    () =>
+      displayConfigs.filter(
+        (config) =>
+          selectedConfigCategory === 'all' ||
+          (config.category ?? catalogueByKey.get(config.key)?.category ?? 'Other') === selectedConfigCategory,
+      ),
     [catalogueByKey, displayConfigs, selectedConfigCategory],
   );
 
   const displayPricingRules = useMemo(() => {
-    const byId = new Map(pricingRules.map((r) => [r.id, { ...r, pendingOperation: null as null | 'create' | 'update' | 'delete' }]));
+    const byId = new Map(
+      pricingRules.map((r) => [r.id, { ...r, pendingOperation: null as null | 'create' | 'update' | 'delete' }]),
+    );
 
     for (const pending of pendingPricingChanges) {
       if (pending.operation === 'create') {
@@ -606,23 +624,14 @@ export default function SystemConfigsPage() {
 
   return (
     <div className="space-y-4">
-
       <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
-        <ScrollableTabNav 
-          className="px-5" 
-          items={tabs} 
-          activeValue={activeTab} 
-          onChange={setActiveTab} 
-        />
+        <ScrollableTabNav className="px-5" items={tabs} activeValue={activeTab} onChange={setActiveTab} />
       </div>
 
       {/* <div className="mb-4 flex items-start justify-between gap-4"> */}
-        <PageHeader
-          title="System Configurations"
-          subtitle="Manage system-wide settings and pricing rules."
-        />
-        {/* <div className="flex flex-col items-end gap-3"> */}
-        {/* </div> */}
+      <PageHeader title="System Configurations" subtitle="Manage system-wide settings and pricing rules." />
+      {/* <div className="flex flex-col items-end gap-3"> */}
+      {/* </div> */}
       {/* </div> */}
 
       {/* <div className="mb-4 rounded-2xl border border-slate-200 bg-white/80 px-4 py-2 text-xs text-slate-600 shadow-sm">
@@ -637,8 +646,11 @@ export default function SystemConfigsPage() {
 
       {confirmChangesMutation.isSuccess && confirmChangesMutation.data ? (
         <div className="mb-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">
-          Applied {confirmChangesMutation.data.appliedSummaries.length} staged change{confirmChangesMutation.data.appliedSummaries.length === 1 ? '' : 's'}.
-          {confirmChangesMutation.data.adminHubNotificationSent ? ' Admin notification sent.' : ' Admin notification could not be sent.'}
+          Applied {confirmChangesMutation.data.appliedSummaries.length} staged change
+          {confirmChangesMutation.data.appliedSummaries.length === 1 ? '' : 's'}.
+          {confirmChangesMutation.data.adminHubNotificationSent
+            ? ' Admin notification sent.'
+            : ' Admin notification could not be sent.'}
           {confirmChangesMutation.data.emailNotificationRequested
             ? confirmChangesMutation.data.emailNotificationSent
               ? ` Email sent to ${confirmChangesMutation.data.emailRecipients.length} recipient${confirmChangesMutation.data.emailRecipients.length === 1 ? '' : 's'}.`
@@ -769,111 +781,53 @@ export default function SystemConfigsPage() {
               mobile={filteredDisplayConfigs.map((config) => {
                 const catalogueEntry = catalogueByKey.get(config.key);
                 return (
-                <div key={config.id} className="admin-mobile-data-card">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-foreground">{config.label ?? catalogueEntry?.label ?? config.key}</p>
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{config.key}</p>
-                      <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-semibold text-gray-500">{config.value}</p>
-                      {!config.isActive && config.effectiveValue ? (
-                        <p className="mt-1 text-xs font-medium text-blue-700">Effective fallback: {config.effectiveValue}</p>
-                      ) : null}
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <span className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}>
-                        {config.isActive ? 'Database override' : `${config.effectiveSource ?? 'environment'} fallback`}
-                      </span>
-                      {config.pendingOperation ? (
-                        <span className={`inline-flex rounded-full px-2 py-0.5 text-xs ${pendingBadge(config.pendingOperation)}`}>
-                          Pending {config.pendingOperation}
+                  <div key={config.id} className="admin-mobile-data-card">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-foreground">
+                          {config.label ?? catalogueEntry?.label ?? config.key}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">{config.key}</p>
+                        <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-semibold text-gray-500">
+                          {config.value}
+                        </p>
+                        {!config.isActive && config.effectiveValue ? (
+                          <p className="mt-1 text-xs font-medium text-blue-700">
+                            Effective fallback: {config.effectiveValue}
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-col items-end gap-1">
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}
+                        >
+                          {config.isActive
+                            ? 'Database override'
+                            : `${config.effectiveSource ?? 'environment'} fallback`}
                         </span>
-                      ) : null}
+                        {config.pendingOperation ? (
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 text-xs ${pendingBadge(config.pendingOperation)}`}
+                          >
+                            Pending {config.pendingOperation}
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
 
-                  {config.description ? <p className="mt-3 text-xs text-gray-500">{config.description}</p> : null}
+                    {config.description ? <p className="mt-3 text-xs text-gray-500">{config.description}</p> : null}
 
-                  <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
-                    <RowActionsMenu
-                      items={[
-                        {
-                          label: 'Changelog',
-                          onSelect: () => setChangelogTarget({ type: 'config', key: config.key, title: config.key }),
-                        },
-                        ...(!requiresSuperAdminConfig(config.key, config.category ?? catalogueEntry?.category) || isSuperAdmin ? [{
-                          label: 'Edit',
-                          onSelect: () => {
-                            setEditingConfig(config);
-                            setConfigForm({
-                              key: config.key,
-                              value: config.value,
-                              description: config.description,
-                              dataType: config.dataType,
-                              isActive: config.isActive,
-                            });
-                            setIsConfigModalOpen(true);
+                    <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
+                      <RowActionsMenu
+                        items={[
+                          {
+                            label: 'Changelog',
+                            onSelect: () => setChangelogTarget({ type: 'config', key: config.key, title: config.key }),
                           },
-                        } as const,
-                        {
-                          label: 'Stage Delete',
-                          tone: 'danger',
-                          onSelect: () => handleStageConfigDelete(config),
-                        } as const] : []),
-                      ]}
-                    />
-                  </div>
-                </div>
-                );
-              })}
-              desktop={
-                <TableSurface id="table-system-configs-keys">
-                  <StandardTable>
-                    <StandardTableHead>
-                      <tr>
-                        <StandardHeadCell className="w-[300px]">Key</StandardHeadCell>
-                        <StandardHeadCell className="w-[120px]">Value</StandardHeadCell>
-                        <StandardHeadCell className="w-[360px]">Description</StandardHeadCell>
-                        <StandardHeadCell className="w-[180px]">Status</StandardHeadCell>
-                        <StandardHeadCell className="sticky-actions-head w-[100px] text-right">Actions</StandardHeadCell>
-                      </tr>
-                    </StandardTableHead>
-                    <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
-                      {filteredDisplayConfigs.map((config) => {
-                        const catalogueEntry = catalogueByKey.get(config.key);
-                        return (
-                        <tr key={config.id} className="hover:bg-muted/40">
-                          <td className="px-4 py-2 text-xs text-foreground">
-                            <div className="font-semibold text-sm">{config.label ?? catalogueEntry?.label ?? config.key}</div>
-                            <div className="whitespace-nowrap text-xs text-muted-foreground">{config.key}</div>
-                          </td>
-                          <td className="px-4 py-2 text-xs text-muted-foreground">
-                            <div>{config.value}</div>
-                            {!config.isActive && config.effectiveValue ? (
-                              <div className="mt-1 whitespace-nowrap text-xs font-medium text-blue-700">Effective: {config.effectiveValue}</div>
-                            ) : null}
-                          </td>
-                          <td className="px-4 py-2 whitespace-normal text-xs text-muted-foreground">{config.description}</td>
-                          {/* Status pill */}
-                          <td className="px-4 py-2 whitespace-nowrap text-xs">
-                            <div className="flex items-center gap-2">
-                              <span className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}>
-                                {config.isActive ? 'Database override' : `${config.effectiveSource ?? 'environment'} fallback`}
-                              </span>
-                              {config.pendingOperation ? (
-                                <span className={`inline-flex rounded-full px-2 py-0.5 text-xs badge-primary ${pendingBadge(config.pendingOperation)}`}>
-                                  Pending {config.pendingOperation}
-                                </span>
-                              ) : null}
-                            </div>
-                          </td>
-                          <td className="sticky-actions-cell whitespace-nowrap px-4 py-2 text-right text-xs font-semibold">
-                            <RowActionsMenu
-                              items={[
+                          ...(!requiresSuperAdminConfig(config.key, config.category ?? catalogueEntry?.category) ||
+                          isSuperAdmin
+                            ? [
                                 {
-                                  label: 'Changelog',
-                                  onSelect: () => setChangelogTarget({ type: 'config', key: config.key, title: config.key }),
-                                },
-                                ...(!requiresSuperAdminConfig(config.key, config.category ?? catalogueEntry?.category) || isSuperAdmin ? [{
                                   label: 'Edit',
                                   onSelect: () => {
                                     setEditingConfig(config);
@@ -891,11 +845,108 @@ export default function SystemConfigsPage() {
                                   label: 'Stage Delete',
                                   tone: 'danger',
                                   onSelect: () => handleStageConfigDelete(config),
-                                } as const] : []),
-                              ]}
-                            />
-                          </td>
-                        </tr>
+                                } as const,
+                              ]
+                            : []),
+                        ]}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+              desktop={
+                <TableSurface id="table-system-configs-keys">
+                  <StandardTable>
+                    <StandardTableHead>
+                      <tr>
+                        <StandardHeadCell className="w-[300px]">Key</StandardHeadCell>
+                        <StandardHeadCell className="w-[120px]">Value</StandardHeadCell>
+                        <StandardHeadCell className="w-[360px]">Description</StandardHeadCell>
+                        <StandardHeadCell className="w-[180px]">Status</StandardHeadCell>
+                        <StandardHeadCell className="sticky-actions-head w-[100px] text-right">
+                          Actions
+                        </StandardHeadCell>
+                      </tr>
+                    </StandardTableHead>
+                    <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
+                      {filteredDisplayConfigs.map((config) => {
+                        const catalogueEntry = catalogueByKey.get(config.key);
+                        return (
+                          <tr key={config.id} className="hover:bg-muted/40">
+                            <td className="px-4 py-2 text-xs text-foreground">
+                              <div className="font-semibold text-sm">
+                                {config.label ?? catalogueEntry?.label ?? config.key}
+                              </div>
+                              <div className="whitespace-nowrap text-xs text-muted-foreground">{config.key}</div>
+                            </td>
+                            <td className="px-4 py-2 text-xs text-muted-foreground">
+                              <div>{config.value}</div>
+                              {!config.isActive && config.effectiveValue ? (
+                                <div className="mt-1 whitespace-nowrap text-xs font-medium text-blue-700">
+                                  Effective: {config.effectiveValue}
+                                </div>
+                              ) : null}
+                            </td>
+                            <td className="px-4 py-2 whitespace-normal text-xs text-muted-foreground">
+                              {config.description}
+                            </td>
+                            {/* Status pill */}
+                            <td className="px-4 py-2 whitespace-nowrap text-xs">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}
+                                >
+                                  {config.isActive
+                                    ? 'Database override'
+                                    : `${config.effectiveSource ?? 'environment'} fallback`}
+                                </span>
+                                {config.pendingOperation ? (
+                                  <span
+                                    className={`inline-flex rounded-full px-2 py-0.5 text-xs badge-primary ${pendingBadge(config.pendingOperation)}`}
+                                  >
+                                    Pending {config.pendingOperation}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </td>
+                            <td className="sticky-actions-cell whitespace-nowrap px-4 py-2 text-right text-xs font-semibold">
+                              <RowActionsMenu
+                                items={[
+                                  {
+                                    label: 'Changelog',
+                                    onSelect: () =>
+                                      setChangelogTarget({ type: 'config', key: config.key, title: config.key }),
+                                  },
+                                  ...(!requiresSuperAdminConfig(
+                                    config.key,
+                                    config.category ?? catalogueEntry?.category,
+                                  ) || isSuperAdmin
+                                    ? [
+                                        {
+                                          label: 'Edit',
+                                          onSelect: () => {
+                                            setEditingConfig(config);
+                                            setConfigForm({
+                                              key: config.key,
+                                              value: config.value,
+                                              description: config.description,
+                                              dataType: config.dataType,
+                                              isActive: config.isActive,
+                                            });
+                                            setIsConfigModalOpen(true);
+                                          },
+                                        } as const,
+                                        {
+                                          label: 'Stage Delete',
+                                          tone: 'danger',
+                                          onSelect: () => handleStageConfigDelete(config),
+                                        } as const,
+                                      ]
+                                    : []),
+                                ]}
+                              />
+                            </td>
+                          </tr>
                         );
                       })}
                     </tbody>
@@ -939,16 +990,25 @@ export default function SystemConfigsPage() {
           ) : !displayPricingRules.length ? (
             <div className="admin-panel p-8 text-center">
               <p className="text-gray-500">No pricing rules configured yet.</p>
-              <p className="mt-1 text-xs text-muted-foreground">Add a pricing rule to set base fare, per km rate, etc.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Add a pricing rule to set base fare, per km rate, etc.
+              </p>
             </div>
           ) : (
             <div className="space-y-4">
               {displayPricingRules.map((rule) => (
-                <div key={rule.id} className={`admin-panel border p-5 ${rule.isActive ? 'border-green-600' : 'border-border'}`}>
+                <div
+                  key={rule.id}
+                  className={`admin-panel border p-5 ${rule.isActive ? 'border-green-600' : 'border-border'}`}
+                >
                   <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <h3 className="text-sm font-semibold text-foreground">{RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}</h3>
-                      <span className={`rounded-full px-2 py-0.5 text-xs ${rule.isActive ? 'badge-green' : 'badge-yellow'}`}>
+                      <h3 className="text-sm font-semibold text-foreground">
+                        {RIDE_TYPE_LABELS[rule.rideType] || rule.rideType}
+                      </h3>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs ${rule.isActive ? 'badge-green' : 'badge-yellow'}`}
+                      >
                         {rule.isActive ? 'Active' : 'Inactive'}
                       </span>
                       {rule.pendingOperation ? (
@@ -961,7 +1021,17 @@ export default function SystemConfigsPage() {
                       <RowActionsMenu
                         items={[
                           ...(!rule.id.startsWith('create:')
-                            ? [{ label: 'Changelog', onSelect: () => setChangelogTarget({ type: 'pricing', id: rule.id, title: RIDE_TYPE_LABELS[rule.rideType] || rule.rideType }) }]
+                            ? [
+                                {
+                                  label: 'Changelog',
+                                  onSelect: () =>
+                                    setChangelogTarget({
+                                      type: 'pricing',
+                                      id: rule.id,
+                                      title: RIDE_TYPE_LABELS[rule.rideType] || rule.rideType,
+                                    }),
+                                },
+                              ]
                             : []),
                           {
                             label: 'Edit',
@@ -993,16 +1063,47 @@ export default function SystemConfigsPage() {
                   </div>
 
                   <div className="grid grid-cols-2 gap-4 md:grid-cols-4 mb-3">
-                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Base Fare</p><p className="text-base font-semibold text-foreground">MWK {rule.baseFare.toLocaleString()}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Per Km Rate</p><p className="text-base font-semibold text-foreground">MWK {rule.perKmRate.toLocaleString()}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Per Minute Rate</p><p className="text-base font-semibold text-foreground">MWK {rule.perMinuteRate.toLocaleString()}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Minimum Fare</p><p className="text-base font-semibold text-foreground">MWK {rule.minimumFare.toLocaleString()}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Surge Multiplier</p><p className="text-base font-semibold text-foreground">{rule.surgeMultiplier}x</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Luxury Markup</p><p className="text-base font-semibold text-foreground">{rule.luxuryMarkupPercent}%</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Effective From</p><p className="text-base font-mono font-medium text-foreground">{formatDate(rule.effectiveFrom)}</p></div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4"><p className="text-xs text-muted-foreground">Effective Until</p><p className="text-base font-mono font-medium text-foreground">{formatDate(rule.effectiveUntil, { emptyText: 'No end date' })}</p></div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4">
+                      <p className="text-xs text-muted-foreground">Base Fare</p>
+                      <p className="text-base font-semibold text-foreground">MWK {rule.baseFare.toLocaleString()}</p>
+                    </div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4">
+                      <p className="text-xs text-muted-foreground">Per Km Rate</p>
+                      <p className="text-base font-semibold text-foreground">MWK {rule.perKmRate.toLocaleString()}</p>
+                    </div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4">
+                      <p className="text-xs text-muted-foreground">Per Minute Rate</p>
+                      <p className="text-base font-semibold text-foreground">
+                        MWK {rule.perMinuteRate.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4">
+                      <p className="text-xs text-muted-foreground">Minimum Fare</p>
+                      <p className="text-base font-semibold text-foreground">MWK {rule.minimumFare.toLocaleString()}</p>
+                    </div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4">
+                      <p className="text-xs text-muted-foreground">Surge Multiplier</p>
+                      <p className="text-base font-semibold text-foreground">{rule.surgeMultiplier}x</p>
+                    </div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4">
+                      <p className="text-xs text-muted-foreground">Luxury Markup</p>
+                      <p className="text-base font-semibold text-foreground">{rule.luxuryMarkupPercent}%</p>
+                    </div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4">
+                      <p className="text-xs text-muted-foreground">Effective From</p>
+                      <p className="text-base font-mono font-medium text-foreground">
+                        {formatDate(rule.effectiveFrom)}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-border bg-muted/50 p-4">
+                      <p className="text-xs text-muted-foreground">Effective Until</p>
+                      <p className="text-base font-mono font-medium text-foreground">
+                        {formatDate(rule.effectiveUntil, { emptyText: 'No end date' })}
+                      </p>
+                    </div>
                   </div>
-                  <span className="mt-3 text-xs">Last updated:</span><span className="mt-3 text-xs font-mono text-muted-foreground">  {formatDate(rule.updatedAt)}</span>
+                  <span className="mt-3 text-xs">Last updated:</span>
+                  <span className="mt-3 text-xs font-mono text-muted-foreground"> {formatDate(rule.updatedAt)}</span>
                 </div>
               ))}
             </div>
@@ -1015,9 +1116,15 @@ export default function SystemConfigsPage() {
           <div className="-mx-5 flex items-start justify-between gap-4 border-t border-border px-5 pt-5">
             <div>
               <h2 className="text-sm font-semibold text-foreground">Mobile Money Providers</h2>
-              <p className="mt-0 text-xs text-gray-500">Enable or disable supported mobile money operators used for rider payments and collections.</p>
+              <p className="mt-0 text-xs text-gray-500">
+                Enable or disable supported mobile money operators used for rider payments and collections.
+              </p>
             </div>
-            {toggleProviderMutation.isPending ? <span role="status" className="shrink-0 text-xs text-muted-foreground">Updating…</span> : null}
+            {toggleProviderMutation.isPending ? (
+              <span role="status" className="shrink-0 text-xs text-muted-foreground">
+                Updating…
+              </span>
+            ) : null}
           </div>
 
           <TableSurface id="table-mobile-money-providers">
@@ -1049,7 +1156,9 @@ export default function SystemConfigsPage() {
                     <tr key={provider.code} className="hover:bg-muted/40">
                       <td className="px-4 py-3 font-bold text-xs text-foreground">{provider.name}</td>
                       <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{provider.code}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{provider.phonePrefix || '—'}</td>
+                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                        {provider.phonePrefix || '—'}
+                      </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{provider.operatorId || '—'}</td>
                       <td className="px-4 py-3">
                         <label className="flex items-center justify-end gap-3">
@@ -1059,7 +1168,9 @@ export default function SystemConfigsPage() {
                           <InputControl
                             type="checkbox"
                             checked={provider.isActive}
-                            onChange={(event) => toggleProviderMutation.mutate({ code: provider.code, isActive: event.target.checked })}
+                            onChange={(event) =>
+                              toggleProviderMutation.mutate({ code: provider.code, isActive: event.target.checked })
+                            }
                             aria-label={`Toggle ${provider.name} active`}
                           />
                         </label>
@@ -1075,189 +1186,337 @@ export default function SystemConfigsPage() {
 
       {activeTab === 'app_version' && <DriverAppVersionPolicySection />}
 
-      {isConfigModalOpen && createPortal(
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setIsConfigModalOpen(false)}>
-          <div className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white text-left shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <form onSubmit={handleSubmitConfig}>
-              <div className="bg-white p-4 sm:p-5">
-                <h3 className="mb-2 text-base font-semibold text-foreground">{editingConfig ? 'Edit Configuration' : 'Add Configuration'}</h3>
-                {configFormError ? <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{configFormError}</div> : null}
-                <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-foreground">Key</label>
-                  {editingConfig ? (
-                    <InputControl aria-label="Configuration key" type="text" className="input-corporate" value={configForm.key} required disabled />
-                  ) : (
-                    <SelectorMenu
-                      menuRef={configKeyMenu.menuRef}
-                      isOpen={configKeyMenu.isOpen}
-                      selectedLabel={selectedCatalogueEntry ? `${selectedCatalogueEntry.category} · ${selectedCatalogueEntry.label}` : (configCatalogueLoading ? 'Loading configuration catalogue...' : 'Select a configuration key')}
-                      options={configCatalogueOptions}
-                      onToggle={configKeyMenu.toggleMenu}
-                      onSelect={(value) => {
-                        const entry = configCatalogue.find((item) => item.key === value);
-                        if (entry) {
-                          setConfigFormError('');
-                          setConfigForm((current) => ({
-                            ...current,
-                            key: entry.key,
-                            description: entry.description,
-                            dataType: entry.dataType,
-                            value: editingConfig ? current.value : entry.defaultValue,
-                          }));
-                        }
-                        configKeyMenu.closeMenu();
-                      }}
-                      showDescriptions
-                      wrapperClassName="w-full"
-                      menuClassName="max-h-72 overflow-y-auto"
-                      disabled={configCatalogueLoading || configCatalogueOptions.length === 0}
-                    />
-                  )}
-                </div>
-                <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-foreground">Value</label>
-                  <ConfigValueInput configKey={configForm.key} dataType={configForm.dataType} value={configForm.value} onChange={(value) => setConfigForm({ ...configForm, value })} />
-                </div>
-                <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-foreground">Description</label>
-                  <InputControl
-                    aria-label="Configuration description"
-                    type="text"
-                    className="input-corporate"
-                    value={configForm.description}
-                    onChange={(e) => setConfigForm({ ...configForm, description: e.target.value })}
-                    required
-                  />
-                </div>
-                <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-foreground">Data Type</label>
-                  <InputControl aria-label="Configuration data type" type="text" className="input-corporate" value={configForm.dataType} disabled />
-                </div>
-                <div className="flex items-center">
-                  <InputControl
-                    aria-label="Configuration active"
-                    type="checkbox"
-                    className="mr-2 leading-tight"
-                    checked={configForm.isActive}
-                    onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })}
-                  />
-                  <label className="text-xs font-semibold text-foreground">Active</label>
-                </div>
-              </div>
-              <div className="flex gap-3 bg-gray-50 px-4 py-4 sm:flex-row-reverse sm:px-5">
-                <button type="submit" className="btn-green">Stage</button>
-                <button type="button" onClick={() => setIsConfigModalOpen(false)} className="btn-outline">Cancel</button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {isPricingModalOpen && createPortal(
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setIsPricingModalOpen(false)}>
-          <div className="relative w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white text-left shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <form onSubmit={handleSubmitPricing}>
-              <div className="bg-white p-4 sm:p-5">
-                <h3 className="mb-4 text-base font-semibold text-foreground">{editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}</h3>
-
-                <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-foreground">Ride Type</label>
-                  <SelectorMenu
-                    menuRef={pricingRideTypeMenu.menuRef}
-                    isOpen={pricingRideTypeMenu.isOpen}
-                    selectedLabel={RIDE_TYPE_LABELS[pricingForm.rideType] ?? 'Ecoride Fast'}
-                    options={pricingRideTypeOptions}
-                    onToggle={pricingRideTypeMenu.toggleMenu}
-                    onSelect={(value) => {
-                      setPricingForm({ ...pricingForm, rideType: value });
-                      pricingRideTypeMenu.closeMenu();
-                    }}
-                    wrapperClassName="w-full"
-                  />
-                </div>
-
-                <div className="mb-4 grid grid-cols-2 gap-4">
-                  <div><label className="mb-2 block text-xs font-semibold text-foreground">Base Fare (MWK)</label><InputControl aria-label="Base fare" type="number" className="input-corporate" value={pricingForm.baseFare} onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-semibold text-foreground">Per KM Rate (MWK)</label><InputControl aria-label="Per kilometre rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perKmRate} onChange={(e) => setPricingForm({ ...pricingForm, perKmRate: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-semibold text-foreground">Per Minute Rate (MWK)</label><InputControl aria-label="Per minute rate" type="number" step="0.01" className="input-corporate" value={pricingForm.perMinuteRate} onChange={(e) => setPricingForm({ ...pricingForm, perMinuteRate: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-semibold text-foreground">Minimum Fare (MWK)</label><InputControl aria-label="Minimum fare" type="number" step="0.01" className="input-corporate" value={pricingForm.minimumFare} onChange={(e) => setPricingForm({ ...pricingForm, minimumFare: parseFloat(e.target.value) || 0 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-semibold text-foreground">Surge Multiplier</label><InputControl aria-label="Surge multiplier" type="number" step="0.01" className="input-corporate" value={pricingForm.surgeMultiplier} onChange={(e) => setPricingForm({ ...pricingForm, surgeMultiplier: parseFloat(e.target.value) || 1 })} required /></div>
-                  <div><label className="mb-2 block text-xs font-semibold text-foreground">Luxury Markup %</label><InputControl aria-label="Luxury markup percent" type="number" step="0.01" className="input-corporate" value={pricingForm.luxuryMarkupPercent} onChange={(e) => setPricingForm({ ...pricingForm, luxuryMarkupPercent: parseFloat(e.target.value) || 0 })} required /></div>
-                </div>
-
-                <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <DateInputField
-                    label="Effective From"
-                    value={pricingForm.effectiveFrom || ''}
-                    onChange={(value) => setPricingForm({ ...pricingForm, effectiveFrom: value || null })}
-                    helperText="Leave blank for immediate effect"
-                    labelClassName="mb-2 text-xs font-semibold text-foreground"
-                    inputClassName="input-corporate"
-                  />
-                  <DateInputField
-                    label="Effective Until"
-                    value={pricingForm.effectiveUntil || ''}
-                    onChange={(value) => setPricingForm({ ...pricingForm, effectiveUntil: value || null })}
-                    helperText="Leave blank for no end date"
-                    labelClassName="mb-2 text-xs font-semibold text-foreground"
-                    inputClassName="input-corporate"
-                  />
-                </div>
-
-                <div className="mb-4 flex items-center">
-                  <InputControl
-                    aria-label="Pricing rule active"
-                    type="checkbox"
-                    className="mr-2 leading-tight"
-                    checked={pricingForm.isActive}
-                    onChange={(e) => setPricingForm({ ...pricingForm, isActive: e.target.checked })}
-                  />
-                  <label className="text-xs font-semibold text-foreground">Active</label>
-                </div>
-              </div>
-
-              <div className="bg-gray-50 px-4 pb-4 pt-2 sm:flex sm:flex-row-reverse">
-                <button type="submit" className="w-full rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-xs">Stage</button>
-                <button type="button" onClick={() => setIsPricingModalOpen(false)} className="mt-3 w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-gray-50 sm:ml-3 sm:mt-0 sm:w-auto sm:text-xs">Cancel</button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {changelogTarget && createPortal(
-        <div className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setChangelogTarget(null)}>
-          <div className="relative w-full max-w-2xl max-h-[85dvh] overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-border px-5 py-3">
-              <h3 className="text-sm font-semibold text-foreground">Changelog: {changelogTarget.title}</h3>
-              <button className="text-sm text-muted-foreground hover:text-foreground" onClick={() => setChangelogTarget(null)}>Close</button>
-            </div>
-            <div className="max-h-[70dvh] overflow-y-auto p-5">
-              {changelogLoading ? (
-                <p className="text-sm text-muted-foreground">Loading changelog...</p>
-              ) : changelogEntries.length === 0 ? (
-                <p className="text-sm text-gray-500">No changelog entries found.</p>
-              ) : (
-                <div className="space-y-3">
-                  {changelogEntries.map((entry) => (
-                    <div key={entry.auditId} className="">
-                      <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>{entry.actorName || entry.actorEmail || 'system'}</span>
-                        <span className="font-mono">{formatDate(entry.createdAt)}</span>
-                      </div>
-                      <p className="mt-2 text-xs font-semibold text-foreground">{entry.description || formatChangelogLine(entry)}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{formatChangelogLine(entry)}</p>
+      {isConfigModalOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={() => setIsConfigModalOpen(false)}
+          >
+            <div
+              className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white text-left shadow-2xl"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <form onSubmit={handleSubmitConfig}>
+                <div className="bg-white p-4 sm:p-5">
+                  <h3 className="mb-2 text-base font-semibold text-foreground">
+                    {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
+                  </h3>
+                  {configFormError ? (
+                    <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                      {configFormError}
                     </div>
-                  ))}
+                  ) : null}
+                  <div className="mb-4">
+                    <label className="mb-2 block text-xs font-semibold text-foreground">Key</label>
+                    {editingConfig ? (
+                      <InputControl
+                        aria-label="Configuration key"
+                        type="text"
+                        className="input-corporate"
+                        value={configForm.key}
+                        required
+                        disabled
+                      />
+                    ) : (
+                      <SelectorMenu
+                        menuRef={configKeyMenu.menuRef}
+                        isOpen={configKeyMenu.isOpen}
+                        selectedLabel={
+                          selectedCatalogueEntry
+                            ? `${selectedCatalogueEntry.category} · ${selectedCatalogueEntry.label}`
+                            : configCatalogueLoading
+                              ? 'Loading configuration catalogue...'
+                              : 'Select a configuration key'
+                        }
+                        options={configCatalogueOptions}
+                        onToggle={configKeyMenu.toggleMenu}
+                        onSelect={(value) => {
+                          const entry = configCatalogue.find((item) => item.key === value);
+                          if (entry) {
+                            setConfigFormError('');
+                            setConfigForm((current) => ({
+                              ...current,
+                              key: entry.key,
+                              description: entry.description,
+                              dataType: entry.dataType,
+                              value: editingConfig ? current.value : entry.defaultValue,
+                            }));
+                          }
+                          configKeyMenu.closeMenu();
+                        }}
+                        showDescriptions
+                        wrapperClassName="w-full"
+                        menuClassName="max-h-72 overflow-y-auto"
+                        disabled={configCatalogueLoading || configCatalogueOptions.length === 0}
+                      />
+                    )}
+                  </div>
+                  <div className="mb-4">
+                    <label className="mb-2 block text-xs font-semibold text-foreground">Value</label>
+                    <ConfigValueInput
+                      configKey={configForm.key}
+                      dataType={configForm.dataType}
+                      value={configForm.value}
+                      onChange={(value) => setConfigForm({ ...configForm, value })}
+                    />
+                  </div>
+                  <div className="mb-4">
+                    <label className="mb-2 block text-xs font-semibold text-foreground">Description</label>
+                    <InputControl
+                      aria-label="Configuration description"
+                      type="text"
+                      className="input-corporate"
+                      value={configForm.description}
+                      onChange={(e) => setConfigForm({ ...configForm, description: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="mb-4">
+                    <label className="mb-2 block text-xs font-semibold text-foreground">Data Type</label>
+                    <InputControl
+                      aria-label="Configuration data type"
+                      type="text"
+                      className="input-corporate"
+                      value={configForm.dataType}
+                      disabled
+                    />
+                  </div>
+                  <div className="flex items-center">
+                    <InputControl
+                      aria-label="Configuration active"
+                      type="checkbox"
+                      className="mr-2 leading-tight"
+                      checked={configForm.isActive}
+                      onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })}
+                    />
+                    <label className="text-xs font-semibold text-foreground">Active</label>
+                  </div>
                 </div>
-              )}
+                <div className="flex gap-3 bg-gray-50 px-4 py-4 sm:flex-row-reverse sm:px-5">
+                  <button type="submit" className="btn-green">
+                    Stage
+                  </button>
+                  <button type="button" onClick={() => setIsConfigModalOpen(false)} className="btn-outline">
+                    Cancel
+                  </button>
+                </div>
+              </form>
             </div>
-          </div>
-        </div>,
-        document.body
-      )}
+          </div>,
+          document.body,
+        )}
+
+      {isPricingModalOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={() => setIsPricingModalOpen(false)}
+          >
+            <div
+              className="relative w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white text-left shadow-2xl"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <form onSubmit={handleSubmitPricing}>
+                <div className="bg-white p-4 sm:p-5">
+                  <h3 className="mb-4 text-base font-semibold text-foreground">
+                    {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
+                  </h3>
+
+                  <div className="mb-4">
+                    <label className="mb-2 block text-xs font-semibold text-foreground">Ride Type</label>
+                    <SelectorMenu
+                      menuRef={pricingRideTypeMenu.menuRef}
+                      isOpen={pricingRideTypeMenu.isOpen}
+                      selectedLabel={RIDE_TYPE_LABELS[pricingForm.rideType] ?? 'Ecoride Fast'}
+                      options={pricingRideTypeOptions}
+                      onToggle={pricingRideTypeMenu.toggleMenu}
+                      onSelect={(value) => {
+                        setPricingForm({ ...pricingForm, rideType: value });
+                        pricingRideTypeMenu.closeMenu();
+                      }}
+                      wrapperClassName="w-full"
+                    />
+                  </div>
+
+                  <div className="mb-4 grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="mb-2 block text-xs font-semibold text-foreground">Base Fare (MWK)</label>
+                      <InputControl
+                        aria-label="Base fare"
+                        type="number"
+                        className="input-corporate"
+                        value={pricingForm.baseFare}
+                        onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-2 block text-xs font-semibold text-foreground">Per KM Rate (MWK)</label>
+                      <InputControl
+                        aria-label="Per kilometre rate"
+                        type="number"
+                        step="0.01"
+                        className="input-corporate"
+                        value={pricingForm.perKmRate}
+                        onChange={(e) => setPricingForm({ ...pricingForm, perKmRate: parseFloat(e.target.value) || 0 })}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-2 block text-xs font-semibold text-foreground">Per Minute Rate (MWK)</label>
+                      <InputControl
+                        aria-label="Per minute rate"
+                        type="number"
+                        step="0.01"
+                        className="input-corporate"
+                        value={pricingForm.perMinuteRate}
+                        onChange={(e) =>
+                          setPricingForm({ ...pricingForm, perMinuteRate: parseFloat(e.target.value) || 0 })
+                        }
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-2 block text-xs font-semibold text-foreground">Minimum Fare (MWK)</label>
+                      <InputControl
+                        aria-label="Minimum fare"
+                        type="number"
+                        step="0.01"
+                        className="input-corporate"
+                        value={pricingForm.minimumFare}
+                        onChange={(e) =>
+                          setPricingForm({ ...pricingForm, minimumFare: parseFloat(e.target.value) || 0 })
+                        }
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-2 block text-xs font-semibold text-foreground">Surge Multiplier</label>
+                      <InputControl
+                        aria-label="Surge multiplier"
+                        type="number"
+                        step="0.01"
+                        className="input-corporate"
+                        value={pricingForm.surgeMultiplier}
+                        onChange={(e) =>
+                          setPricingForm({ ...pricingForm, surgeMultiplier: parseFloat(e.target.value) || 1 })
+                        }
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-2 block text-xs font-semibold text-foreground">Luxury Markup %</label>
+                      <InputControl
+                        aria-label="Luxury markup percent"
+                        type="number"
+                        step="0.01"
+                        className="input-corporate"
+                        value={pricingForm.luxuryMarkupPercent}
+                        onChange={(e) =>
+                          setPricingForm({ ...pricingForm, luxuryMarkupPercent: parseFloat(e.target.value) || 0 })
+                        }
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <DateInputField
+                      label="Effective From"
+                      value={pricingForm.effectiveFrom || ''}
+                      onChange={(value) => setPricingForm({ ...pricingForm, effectiveFrom: value || null })}
+                      helperText="Leave blank for immediate effect"
+                      labelClassName="mb-2 text-xs font-semibold text-foreground"
+                      inputClassName="input-corporate"
+                    />
+                    <DateInputField
+                      label="Effective Until"
+                      value={pricingForm.effectiveUntil || ''}
+                      onChange={(value) => setPricingForm({ ...pricingForm, effectiveUntil: value || null })}
+                      helperText="Leave blank for no end date"
+                      labelClassName="mb-2 text-xs font-semibold text-foreground"
+                      inputClassName="input-corporate"
+                    />
+                  </div>
+
+                  <div className="mb-4 flex items-center">
+                    <InputControl
+                      aria-label="Pricing rule active"
+                      type="checkbox"
+                      className="mr-2 leading-tight"
+                      checked={pricingForm.isActive}
+                      onChange={(e) => setPricingForm({ ...pricingForm, isActive: e.target.checked })}
+                    />
+                    <label className="text-xs font-semibold text-foreground">Active</label>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 px-4 pb-4 pt-2 sm:flex sm:flex-row-reverse">
+                  <button
+                    type="submit"
+                    className="w-full rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-xs"
+                  >
+                    Stage
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsPricingModalOpen(false)}
+                    className="mt-3 w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-gray-50 sm:ml-3 sm:mt-0 sm:w-auto sm:text-xs"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {changelogTarget &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={() => setChangelogTarget(null)}
+          >
+            <div
+              className="relative w-full max-w-2xl max-h-[85dvh] overflow-hidden rounded-xl bg-white shadow-2xl"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-border px-5 py-3">
+                <h3 className="text-sm font-semibold text-foreground">Changelog: {changelogTarget.title}</h3>
+                <button
+                  className="text-sm text-muted-foreground hover:text-foreground"
+                  onClick={() => setChangelogTarget(null)}
+                >
+                  Close
+                </button>
+              </div>
+              <div className="max-h-[70dvh] overflow-y-auto p-5">
+                {changelogLoading ? (
+                  <p className="text-sm text-muted-foreground">Loading changelog...</p>
+                ) : changelogEntries.length === 0 ? (
+                  <p className="text-sm text-gray-500">No changelog entries found.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {changelogEntries.map((entry) => (
+                      <div key={entry.auditId} className="">
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span>{entry.actorName || entry.actorEmail || 'system'}</span>
+                          <span className="font-mono">{formatDate(entry.createdAt)}</span>
+                        </div>
+                        <p className="mt-2 text-xs font-semibold text-foreground">
+                          {entry.description || formatChangelogLine(entry)}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">{formatChangelogLine(entry)}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -1309,7 +1568,9 @@ function DriverAppVersionPolicySection() {
           <div>
             <h3 className="text-xsm font-semibold text-foreground">Driver App Version Control & Enforcement</h3>
             <p className="text-xs text-muted-foreground">
-              Define standard release version reference (<span className="font-mono font-semibold text-primary">{DEFAULT_CURRENT_DRIVER_VERSION}</span>), platform minimum required versions, and SMS download links.
+              Define standard release version reference (
+              <span className="font-mono font-semibold text-primary">{DEFAULT_CURRENT_DRIVER_VERSION}</span>), platform
+              minimum required versions, and SMS download links.
             </p>
           </div>
           <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium badge-blue self-start sm:self-auto">
@@ -1373,7 +1634,7 @@ function DriverAppVersionPolicySection() {
                 className="input w-full font-mono text-xs"
                 placeholder="https://ecoride.co.za/download/driver/android"
               />
-              <span className="text-xs text-muted-foreground mt-1 block">Appended to SMS for Android drivers</span> 
+              <span className="text-xs text-muted-foreground mt-1 block">Appended to SMS for Android drivers</span>
             </div>
 
             <div>
@@ -1411,23 +1672,19 @@ function DriverAppVersionPolicySection() {
             <label htmlFor="enforceMin" className="cursor-pointer">
               <span className="font-semibold block text-foreground">Strict Version Gate Enforcement</span>
               <span className="text-muted-foreground text-[11px]">
-                When checked, drivers on outdated versions will be automatically blocked from going online or receiving ride requests.
+                When checked, drivers on outdated versions will be automatically blocked from going online or receiving
+                ride requests.
               </span>
             </label>
           </div>
 
           <div className="flex justify-end pt-0">
-            <button
-              type="submit"
-              disabled={updateMutation.isPending}
-              className="btn-primary"
-            >
+            <button type="submit" disabled={updateMutation.isPending} className="btn-primary">
               {updateMutation.isPending ? 'Saving Policy...' : 'Save App Version Policy'}
             </button>
           </div>
         </form>
       </div>
-
     </div>
   );
 }
@@ -1436,7 +1693,12 @@ function GoogleMapsLimitsSettings() {
   const [serviceFilter, setServiceFilter] = useState<string>('all');
   const serviceFilterMenu = useDropdownMenu();
 
-  const { data: mapsLimits, isLoading, refetch, isRefetching } = useQuery({
+  const {
+    data: mapsLimits,
+    isLoading,
+    refetch,
+    isRefetching,
+  } = useQuery({
     queryKey: adminQueryKeys.configs.mapsLimits,
     queryFn: getGoogleMapsPlatformLimits,
   });
@@ -1474,37 +1736,59 @@ function GoogleMapsLimitsSettings() {
       {/* Top Metrics Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="admin-panel p-4 space-y-1">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Google Cloud Project ID</div>
-          <div className="text-base font-semibold font-mono text-foreground truncate">{mapsLimits?.projectId || 'Not Configured'}</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Google Cloud Project ID
+          </div>
+          <div className="text-base font-semibold font-mono text-foreground truncate">
+            {mapsLimits?.projectId || 'Not Configured'}
+          </div>
           <div className="mt-1">
-            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${mapsLimits?.isProjectIdConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800'}`}>
+            <span
+              className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${mapsLimits?.isProjectIdConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800'}`}
+            >
               {mapsLimits?.isProjectIdConfigured ? '✓ GCP Project Linked' : '⚠ Default Project Fallback'}
             </span>
           </div>
         </div>
 
         <div className="admin-panel p-4 space-y-1">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Service Usage Credential</div>
-          <div className="text-sm font-semibold text-foreground truncate">{mapsLimits?.isServiceAccountConfigured ? 'Service Account Active' : 'Pending ENVs'}</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Service Usage Credential
+          </div>
+          <div className="text-sm font-semibold text-foreground truncate">
+            {mapsLimits?.isServiceAccountConfigured ? 'Service Account Active' : 'Pending ENVs'}
+          </div>
           <div className="mt-1">
-            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${mapsLimits?.isServiceAccountConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800'}`}>
-              {mapsLimits?.isServiceAccountConfigured ? '✓ Service Usage Consumer' : '⚠ Requires GOOGLE_APPLICATION_CREDENTIALS'}
+            <span
+              className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${mapsLimits?.isServiceAccountConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800'}`}
+            >
+              {mapsLimits?.isServiceAccountConfigured
+                ? '✓ Service Usage Consumer'
+                : '⚠ Requires GOOGLE_APPLICATION_CREDENTIALS'}
             </span>
           </div>
         </div>
 
         <div className="admin-panel p-4 space-y-1">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Maps Platform API Key</div>
-          <div className="text-sm font-semibold text-foreground truncate">{mapsLimits?.apiKeyStatus || 'Configured'}</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Maps Platform API Key
+          </div>
+          <div className="text-sm font-semibold text-foreground truncate">
+            {mapsLimits?.apiKeyStatus || 'Configured'}
+          </div>
           <div className="mt-1">
-            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${mapsLimits?.isApiKeyConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-800'}`}>
+            <span
+              className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${mapsLimits?.isApiKeyConfigured ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-800'}`}
+            >
               {mapsLimits?.isApiKeyConfigured ? '✓ API Key Validated' : '❌ GOOGLE_MAPS_API_KEY Missing'}
             </span>
           </div>
         </div>
 
         <div className="admin-panel p-4 space-y-1">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Monitored Maps Quotas</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Monitored Maps Quotas
+          </div>
           <div className="text-xl font-semibold text-foreground">{mapsLimits?.limits?.length || 0} API Ceilings</div>
           <div className="text-xs text-muted-foreground">Geocoding, Directions, Places, Maps</div>
         </div>
@@ -1518,7 +1802,8 @@ function GoogleMapsLimitsSettings() {
               <span>Google Cloud Service Usage API & Maps ENVs Configuration</span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Configure these environment variables on your backend API host to pull live quota ceilings (`services.consumerQuotaMetrics.limits`) without logging in to Google Cloud Console manually.
+              Configure these environment variables on your backend API host to pull live quota ceilings
+              (`services.consumerQuotaMetrics.limits`) without logging in to Google Cloud Console manually.
             </p>
           </div>
           <button
@@ -1531,15 +1816,38 @@ function GoogleMapsLimitsSettings() {
         </div>
 
         <div className="rounded-lg border border-border bg-gray-950 p-4 font-mono text-xs text-emerald-400 overflow-x-auto space-y-1">
-          <div className="text-muted-foreground mb-1"># Required Google Cloud Service Usage API Environment Variables</div>
-          <div>GOOGLE_CLOUD_PROJECT_ID=<span className="text-amber-300">ecoride-malawi-prod</span></div>
-          <div>GOOGLE_APPLICATION_CREDENTIALS=<span className="text-amber-300">/etc/ecoride/gcp-service-account.json</span></div>
-          <div>GOOGLE_CLOUD_SA_KEY_JSON=<span className="text-amber-300">&#123;&quot;type&quot;:&quot;service_account&quot;,&quot;project_id&quot;:&quot;ecoride-malawi-prod&quot;,...&#125;</span></div>
-          <div>GOOGLE_MAPS_API_KEY=<span className="text-amber-300">AIzaSyB...</span></div>
+          <div className="text-muted-foreground mb-1">
+            # Required Google Cloud Service Usage API Environment Variables
+          </div>
+          <div>
+            GOOGLE_CLOUD_PROJECT_ID=<span className="text-amber-300">ecoride-malawi-prod</span>
+          </div>
+          <div>
+            GOOGLE_APPLICATION_CREDENTIALS=<span className="text-amber-300">/etc/ecoride/gcp-service-account.json</span>
+          </div>
+          <div>
+            GOOGLE_CLOUD_SA_KEY_JSON=
+            <span className="text-amber-300">
+              &#123;&quot;type&quot;:&quot;service_account&quot;,&quot;project_id&quot;:&quot;ecoride-malawi-prod&quot;,...&#125;
+            </span>
+          </div>
+          <div>
+            GOOGLE_MAPS_API_KEY=<span className="text-amber-300">AIzaSyB...</span>
+          </div>
         </div>
 
         <div className="text-xs text-muted-foreground space-y-1">
-          <p><strong className="text-foreground">Required GCP Role:</strong> Ensure the Service Account has <code className="px-1.5 py-0.5 rounded bg-muted font-mono text-[11px]">roles/serviceusage.serviceUsageViewer</code> or <code className="px-1.5 py-0.5 rounded bg-muted font-mono text-[11px]">roles/serviceusage.serviceUsageConsumer</code> on your target GCP project.</p>
+          <p>
+            <strong className="text-foreground">Required GCP Role:</strong> Ensure the Service Account has{' '}
+            <code className="px-1.5 py-0.5 rounded bg-muted font-mono text-[11px]">
+              roles/serviceusage.serviceUsageViewer
+            </code>{' '}
+            or{' '}
+            <code className="px-1.5 py-0.5 rounded bg-muted font-mono text-[11px]">
+              roles/serviceusage.serviceUsageConsumer
+            </code>{' '}
+            on your target GCP project.
+          </p>
         </div>
       </div>
 
@@ -1591,17 +1899,13 @@ function GoogleMapsLimitsSettings() {
                           {item.maxLimit.toLocaleString()} {item.unit}
                         </div>
                       </td>
-                      <td className="px-4 py-3 align-top text-xs text-foreground font-medium">
-                        {item.duration}
-                      </td>
+                      <td className="px-4 py-3 align-top text-xs text-foreground font-medium">{item.duration}</td>
                       <td className="px-4 py-3 align-top">
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                           {item.status}
                         </span>
                       </td>
-                      <td className="px-4 py-3 align-top text-xs text-muted-foreground">
-                        {item.policyNotes}
-                      </td>
+                      <td className="px-4 py-3 align-top text-xs text-muted-foreground">{item.policyNotes}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1621,7 +1925,9 @@ function GoogleMapsLimitsSettings() {
                   <div className="text-xs font-medium text-foreground">{item.limitDisplayName}</div>
                   <div className="flex items-center justify-between text-xs pt-1 border-t border-border">
                     <span className="text-muted-foreground">Limit Ceiling:</span>
-                    <span className="font-semibold font-mono text-primary">{item.maxLimit.toLocaleString()} {item.unit} / {item.duration}</span>
+                    <span className="font-semibold font-mono text-primary">
+                      {item.maxLimit.toLocaleString()} {item.unit} / {item.duration}
+                    </span>
                   </div>
                   <p className="text-xs text-muted-foreground pt-1">{item.policyNotes}</p>
                 </div>

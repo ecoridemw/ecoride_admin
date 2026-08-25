@@ -181,9 +181,7 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
 
   const toggleWatcher = (adminId: string) => {
     setWatcherAdminIds((current) =>
-      current.includes(adminId)
-        ? current.filter((watcherId) => watcherId !== adminId)
-        : [...current, adminId],
+      current.includes(adminId) ? current.filter((watcherId) => watcherId !== adminId) : [...current, adminId],
     );
   };
 
@@ -250,7 +248,10 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
           ) : null}
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="calendar-task-title">
+            <label
+              className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
+              htmlFor="calendar-task-title"
+            >
               Title <span className="text-red-500">*</span>
             </label>
             <InputControl
@@ -266,7 +267,10 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="calendar-task-description">
+            <label
+              className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
+              htmlFor="calendar-task-description"
+            >
               Description
             </label>
             <TextAreaControl
@@ -281,42 +285,45 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <DateInputField
-                id="calendar-task-start"
-                type="datetime-local"
-                label="Start *"
-                required
-                value={startAt}
-                onChange={setStartAt}
-                inputClassName="w-full"
+              id="calendar-task-start"
+              type="datetime-local"
+              label="Start *"
+              required
+              value={startAt}
+              onChange={setStartAt}
+              inputClassName="w-full"
             />
             <DateInputField
-                id="calendar-task-end"
-                type="datetime-local"
-                label="End *"
-                required
-                value={endAt}
-                onChange={setEndAt}
-                inputClassName="w-full"
+              id="calendar-task-end"
+              type="datetime-local"
+              label="End *"
+              required
+              value={endAt}
+              onChange={setEndAt}
+              inputClassName="w-full"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <DataSelector
-                label="Owner *"
-                placeholder="Select an owner"
-                value={ownerAdminId}
-                onChange={(value) => {
-                  setOwnerAdminId(value);
-                  setWatcherAdminIds((current) => current.filter((watcherId) => watcherId !== value));
-                }}
-                options={assignableAdmins.map((admin) => ({ value: admin.id, label: `${admin.fullName} · ${admin.adminRole}` }))}
+              label="Owner *"
+              placeholder="Select an owner"
+              value={ownerAdminId}
+              onChange={(value) => {
+                setOwnerAdminId(value);
+                setWatcherAdminIds((current) => current.filter((watcherId) => watcherId !== value));
+              }}
+              options={assignableAdmins.map((admin) => ({
+                value: admin.id,
+                label: `${admin.fullName} · ${admin.adminRole}`,
+              }))}
             />
 
             <DataSelector
-                label="Status *"
-                value={status}
-                onChange={(value) => setStatus(value as TaskStatus)}
-                options={taskStatusOptions.map(({ value, label }) => ({ value, label }))}
+              label="Status *"
+              value={status}
+              onChange={(value) => setStatus(value as TaskStatus)}
+              options={taskStatusOptions.map(({ value, label }) => ({ value, label }))}
             />
           </div>
 
@@ -324,7 +331,9 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
             <div className="mb-2 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-gray-700 dark:text-gray-300">Watchers</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Optional collaborators who should see this task in their calendar feed.</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Optional collaborators who should see this task in their calendar feed.
+                </p>
               </div>
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-white/5 dark:text-white/70">
                 {watcherAdminIds.length} selected
@@ -333,7 +342,9 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
 
             <div className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-border bg-slate-50/70 p-3 dark:border-gray-700 dark:bg-gray-800/60">
               {availableWatchers.length === 0 ? (
-                <p className="text-xs text-gray-500 dark:text-gray-400">No additional admin or super admin users available.</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  No additional admin or super admin users available.
+                </p>
               ) : (
                 availableWatchers.map((admin) => {
                   const checked = watcherAdminIds.includes(admin.id);
@@ -349,8 +360,12 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
                         className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                       />
                       <span className="min-w-0">
-                        <span className="block text-xs font-medium text-gray-900 dark:text-gray-100">{admin.fullName}</span>
-                        <span className="block text-xs text-gray-500 dark:text-gray-400">{admin.email} · {admin.adminRole}</span>
+                        <span className="block text-xs font-medium text-gray-900 dark:text-gray-100">
+                          {admin.fullName}
+                        </span>
+                        <span className="block text-xs text-gray-500 dark:text-gray-400">
+                          {admin.email} · {admin.adminRole}
+                        </span>
                       </span>
                     </label>
                   );
@@ -369,7 +384,9 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
             </button>
             <button
               type="submit"
-              disabled={mutation.isPending || assignableAdminsQuery.isLoading || (mode === 'edit' && taskQuery.isLoading)}
+              disabled={
+                mutation.isPending || assignableAdminsQuery.isLoading || (mode === 'edit' && taskQuery.isLoading)
+              }
               className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
               {mutation.isPending ? 'Saving…' : mode === 'edit' ? 'Save Task' : 'Create Task'}

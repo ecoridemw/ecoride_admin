@@ -13,17 +13,35 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { adminCancelRide, adminReassignRide, getCharts, getGrowthFinance, getLiveRides, getPulse, getPromoStats, getStats } from '../../api';
+import {
+  adminCancelRide,
+  adminReassignRide,
+  getCharts,
+  getGrowthFinance,
+  getLiveRides,
+  getPulse,
+  getPromoStats,
+  getStats,
+} from '../../api';
 import type { DailyMetricPoint } from '../../types';
 import HotspotHeatmap from '../../components/hotspot-heatmap';
-import { MetricCard, MetricsGridFive, PageHeader, RowActionsMenu, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from '../../components';
+import {
+  MetricCard,
+  MetricsGridFive,
+  PageHeader,
+  RowActionsMenu,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+} from '../../components';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMK } from '../../utils/formatters';
 import { EcorideArrowRightIcon } from '@/icons-barrel';
 
 const dayOptions = [365, 180, 90, 30, 14, 7, 3] as const;
 const DASHBOARD_LIVE_ACTIVITY_LIMIT = 20;
-const TOP_STATS_CLASS = "text-sm font-semibold text-foreground mb-1";
+const TOP_STATS_CLASS = 'text-sm font-semibold text-foreground mb-1';
 
 // Data interfaces
 type DashboardDayOption = (typeof dayOptions)[number];
@@ -62,7 +80,11 @@ function formatCompactMetricValue(value: number): string {
   }).format(value);
 }
 
-function formatDashboardMetricValue(metric: DashboardChartMetric, value: number, mode: 'full' | 'compact' = 'full'): string {
+function formatDashboardMetricValue(
+  metric: DashboardChartMetric,
+  value: number,
+  mode: 'full' | 'compact' = 'full',
+): string {
   const safeValue = Number.isFinite(value) ? value : 0;
 
   if (metric === 'earnings') {
@@ -113,8 +135,6 @@ function getDashboardChartAxis(series: DailyMetricPoint[]) {
 
 const formatDateTime = formatDate;
 
-
-
 // Reusable function to format ride types
 function formatRideType(value: string | null | undefined): string {
   if (!value) {
@@ -136,7 +156,6 @@ function formatDistance(distanceMeters: number | null | undefined): string {
 }
 
 export default function DashboardPage() {
-
   const queryClient = useQueryClient();
   const chartMetricMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -182,7 +201,11 @@ export default function DashboardPage() {
     };
   }, [isChartMetricMenuOpen]);
 
-  const { data: stats, isLoading, error } = useQuery({
+  const {
+    data: stats,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: adminQueryKeys.stats.all,
     queryFn: getStats,
     refetchInterval: adminPollingTiers.frequent,
@@ -190,7 +213,8 @@ export default function DashboardPage() {
 
   const { data: liveRides } = useQuery({
     queryKey: adminQueryKeys.dashboard.liveRides,
-    queryFn: () => getLiveRides({ limit: DASHBOARD_LIVE_ACTIVITY_LIMIT, pageSize: DASHBOARD_LIVE_ACTIVITY_LIMIT, liveOnly: true }),
+    queryFn: () =>
+      getLiveRides({ limit: DASHBOARD_LIVE_ACTIVITY_LIMIT, pageSize: DASHBOARD_LIVE_ACTIVITY_LIMIT, liveOnly: true }),
     refetchInterval: adminPollingTiers.realtime,
   });
 
@@ -244,7 +268,7 @@ export default function DashboardPage() {
 
   const chartDayWindows = useMemo(
     () => Array.from(new Set([14, chartDays, ridesSummaryDays, earningsSummaryDays])),
-    [chartDays, ridesSummaryDays, earningsSummaryDays]
+    [chartDays, ridesSummaryDays, earningsSummaryDays],
   );
 
   const chartQueries = useQueries({
@@ -348,12 +372,15 @@ export default function DashboardPage() {
 
   const chartAxis = useMemo(() => getDashboardChartAxis(chartMetricConfig.series), [chartMetricConfig.series]);
   const chartTotalLabel = formatDashboardMetricValue(chartMetric, chartMetricConfig.total);
-  const activeChartMetric = dashboardChartMetrics.find((metricOption) => metricOption.key === chartMetric) ?? dashboardChartMetrics[0];
+  const activeChartMetric =
+    dashboardChartMetrics.find((metricOption) => metricOption.key === chartMetric) ?? dashboardChartMetrics[0];
 
   const ridesSummarySeries = ridesSummaryCharts?.ridesPerDay ?? [];
   const ridesToday = stats?.totalRidesToday ?? 0;
-  const ridesYesterday = ridesSummarySeries.length >= 2 ? ridesSummarySeries[ridesSummarySeries.length - 2].value : null;
-  const ridesTodayValue = ridesSummarySeries.length >= 1 ? ridesSummarySeries[ridesSummarySeries.length - 1].value : null;
+  const ridesYesterday =
+    ridesSummarySeries.length >= 2 ? ridesSummarySeries[ridesSummarySeries.length - 2].value : null;
+  const ridesTodayValue =
+    ridesSummarySeries.length >= 1 ? ridesSummarySeries[ridesSummarySeries.length - 1].value : null;
   const ridesTrendPct =
     ridesYesterday !== null && ridesYesterday > 0 && ridesTodayValue !== null
       ? ((ridesTodayValue - ridesYesterday) / ridesYesterday) * 100
@@ -362,8 +389,10 @@ export default function DashboardPage() {
 
   const earningsSummarySeries = earningsSummaryCharts?.earningsPerDay ?? [];
   const earningsToday = stats?.totalEarningsToday ?? 0;
-  const earningsYesterday = earningsSummarySeries.length >= 2 ? earningsSummarySeries[earningsSummarySeries.length - 2].value : null;
-  const earningsTodayValue = earningsSummarySeries.length >= 1 ? earningsSummarySeries[earningsSummarySeries.length - 1].value : null;
+  const earningsYesterday =
+    earningsSummarySeries.length >= 2 ? earningsSummarySeries[earningsSummarySeries.length - 2].value : null;
+  const earningsTodayValue =
+    earningsSummarySeries.length >= 1 ? earningsSummarySeries[earningsSummarySeries.length - 1].value : null;
   const earningsTrendPct =
     earningsYesterday !== null && earningsYesterday > 0 && earningsTodayValue !== null
       ? ((earningsTodayValue - earningsYesterday) / earningsYesterday) * 100
@@ -376,14 +405,17 @@ export default function DashboardPage() {
 
   const approvalBreakdown = charts?.driversByApprovalStatus ?? [];
   const approvalTotal = approvalBreakdown.reduce((sum, p) => sum + (p.value ?? 0), 0);
-  const approvedCount = approvalBreakdown.find((p) => String(p.category).toLowerCase().includes('approved'))?.value ?? 0;
+  const approvedCount =
+    approvalBreakdown.find((p) => String(p.category).toLowerCase().includes('approved'))?.value ?? 0;
   const approvedPct: number = approvalTotal > 0 ? parseFloat(((approvedCount / approvalTotal) * 100).toFixed(1)) : 0;
 
   const feeBreakdown = charts?.driversByRegistrationFeeStatus ?? [];
   const feeTotal = feeBreakdown.reduce((sum, p) => sum + (p.value ?? 0), 0);
   const totalDrivers = stats?.totalDrivers ?? 0;
-  const paidCountNumber: number = Math.trunc((feeBreakdown.find((p) => String(p.category).toLowerCase().includes('paid'))?.value ?? 0) * totalDrivers / 100);
-  const paidCount: number = (feeBreakdown.find((p) => String(p.category).toLowerCase().includes('paid'))?.value ?? 0);
+  const paidCountNumber: number = Math.trunc(
+    ((feeBreakdown.find((p) => String(p.category).toLowerCase().includes('paid'))?.value ?? 0) * totalDrivers) / 100,
+  );
+  const paidCount: number = feeBreakdown.find((p) => String(p.category).toLowerCase().includes('paid'))?.value ?? 0;
   const paidPct: number = feeTotal > 0 ? parseFloat(((paidCount / feeTotal) * 100).toFixed(1)) : 0;
 
   if (isLoading) {
@@ -404,10 +436,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Dashboard"
-        subtitle="Visualise and monitor driver activity and performance."
-      />
+      <PageHeader title="Dashboard" subtitle="Visualise and monitor driver activity and performance." />
 
       {/* Operational Health */}
       {/* <div className="mb-4">
@@ -438,7 +467,7 @@ export default function DashboardPage() {
             </div>
             <div className="text-xs text-muted-foreground">Trend window: last {ridesSummaryDays} days</div>
           </div>
-              
+
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
               <p className="text-2xl font-semibold text-gray-900 leading-tight">{ridesToday}</p>
@@ -481,9 +510,7 @@ export default function DashboardPage() {
 
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-2xl font-semibold text-gray-900 leading-tight">
-                {formatMK(earningsToday)}
-              </p>
+              <p className="text-2xl font-semibold text-gray-900 leading-tight">{formatMK(earningsToday)}</p>
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
                 <small className={`text-xs font-medium ${earningsTrendIsUp ? 'text-green-600' : 'text-[#FF0000]'}`}>
                   {earningsTrendPct === null
@@ -503,7 +530,7 @@ export default function DashboardPage() {
           <div className="flex flex-col justify-center">
             <h3 className={TOP_STATS_CLASS}>Drivers Approved</h3>
             {/* <div className="text-[11px] text-gray-400 mb-2">Approval rate breakdown</div> */}
-            
+
             <div className="mt-0 space-y-1">
               <div className="text-xs font-medium text-gray-700">
                 Total: <span className="font-semibold text-gray-900">{stats?.totalDrivers ?? 0}</span>
@@ -513,7 +540,7 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
-          
+
           <div className="relative h-[80px] w-[80px] shrink-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -532,7 +559,7 @@ export default function DashboardPage() {
                 <Pie
                   data={[
                     { name: 'Approved', value: approvedPct },
-                    { name: 'Pending', value: Math.max(0, 100 - approvedPct) }
+                    { name: 'Pending', value: Math.max(0, 100 - approvedPct) },
                   ]}
                   dataKey="value"
                   cx="50%"
@@ -558,7 +585,7 @@ export default function DashboardPage() {
           <div className="flex flex-col justify-center">
             <h3 className={TOP_STATS_CLASS}>Registrations Paid</h3>
             {/* <div className="text-[11px] text-gray-400 mb-2">Fee payment rate</div> */}
-            
+
             <div className="mt-0 space-y-1">
               <div className="text-xs font-medium text-gray-700">
                 Total: <span className="font-semibold text-gray-900">{stats?.totalDrivers ?? 0}</span>
@@ -568,7 +595,7 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
-          
+
           <div className="relative h-[80px] w-[80px] shrink-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -587,7 +614,7 @@ export default function DashboardPage() {
                 <Pie
                   data={[
                     { name: 'Paid', value: paidPct },
-                    { name: 'Unpaid', value: Math.max(0, 100 - paidPct) }
+                    { name: 'Unpaid', value: Math.max(0, 100 - paidPct) },
                   ]}
                   dataKey="value"
                   cx="50%"
@@ -624,8 +651,8 @@ export default function DashboardPage() {
                     className="inline-flex min-w-[240px] max-w-full items-center justify-between gap-3 rounded-full border border-border bg-[var(--metric-bg)] px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[var(--metric-bg-hover)]"
                     style={
                       {
-                        "--metric-bg": activeChartMetric.color,
-                        "--metric-bg-hover": `color-mix(in srgb, ${activeChartMetric.color} 88%, black)`,
+                        '--metric-bg': activeChartMetric.color,
+                        '--metric-bg-hover': `color-mix(in srgb, ${activeChartMetric.color} 88%, black)`,
                       } as React.CSSProperties
                     }
                   >
@@ -661,7 +688,14 @@ export default function DashboardPage() {
                                 setIsChartMetricMenuOpen(false);
                               }}
                               className="flex w-full items-center justify-between gap-2 rounded-[16px] px-4 py-1.5 text-left text-xs font-medium text-gray-700 hover:bg-gray-50"
-                              style={isActive ? { backgroundColor: `color-mix(in srgb, ${metricOption.color} 12%, white)`, color: metricOption.color } : undefined}
+                              style={
+                                isActive
+                                  ? {
+                                      backgroundColor: `color-mix(in srgb, ${metricOption.color} 12%, white)`,
+                                      color: metricOption.color,
+                                    }
+                                  : undefined
+                              }
                             >
                               <span>{metricOption.label}</span>
                               <span
@@ -733,7 +767,10 @@ export default function DashboardPage() {
                   />
                   <Tooltip
                     labelFormatter={(label) => formatDashboardChartDate(String(label))}
-                    formatter={(value: number) => [formatDashboardMetricValue(chartMetric, Number(value)), chartMetricConfig.tooltipLabel]}
+                    formatter={(value: number) => [
+                      formatDashboardMetricValue(chartMetric, Number(value)),
+                      chartMetricConfig.tooltipLabel,
+                    ]}
                     contentStyle={{
                       borderRadius: 20,
                       border: '1px solid #e5e7eb',
@@ -753,7 +790,6 @@ export default function DashboardPage() {
               </ResponsiveContainer>
             </div>
           </div>
-
         )}
 
         {/* <div className="bg-white border border-border p-4 lg:col-span-8">
@@ -793,27 +829,36 @@ export default function DashboardPage() {
 
       {/* Hotspot Heatmap */}
       <div>
-        <HotspotHeatmap 
-          defaultCenter={mapCenters[mapCity]} 
-          defaultZoom={12} 
-        />
+        {/* Hotspot Heatmap */}
+        <HotspotHeatmap defaultCenter={mapCenters[mapCity]} defaultZoom={12} />
 
+        {/* Other KPIs */}
         <MetricsGridFive>
           <MetricCard
             label="Rider : Driver Ratio"
-            value={pulse?.riderToDriverRatio === null || pulse?.riderToDriverRatio === undefined ? '—' : `${pulse.riderToDriverRatio.toFixed(2)}x`}
+            value={
+              pulse?.riderToDriverRatio === null || pulse?.riderToDriverRatio === undefined
+                ? '—'
+                : `${pulse.riderToDriverRatio.toFixed(2)}x`
+            }
             note={pulse ? `${pulse.activeRidersToday} riders / ${pulse.onlineDrivers} online drivers` : '—'}
           />
 
           <MetricCard
             label="Fulfillment Rate Today"
             value={pulse ? `${pulse.fulfillmentRateTodayPercent.toFixed(0)}%` : '—'}
-            note={pulse ? `${pulse.totalRidesCompletedToday} completed / ${pulse.totalRidesRequestedToday} requested` : '—'}
+            note={
+              pulse ? `${pulse.totalRidesCompletedToday} completed / ${pulse.totalRidesRequestedToday} requested` : '—'
+            }
           />
 
           <MetricCard
             label="Average Wait Time (ETA)"
-            value={pulse?.averageWaitTimeMinutesToday === null || pulse?.averageWaitTimeMinutesToday === undefined ? '—' : `${pulse.averageWaitTimeMinutesToday.toFixed(0)} mins`}
+            value={
+              pulse?.averageWaitTimeMinutesToday === null || pulse?.averageWaitTimeMinutesToday === undefined
+                ? '—'
+                : `${pulse.averageWaitTimeMinutesToday.toFixed(0)} mins`
+            }
             note={pulse ? `Online drivers: ${pulse.onlineDrivers}` : '—'}
           />
 
@@ -994,19 +1039,17 @@ export default function DashboardPage() {
 
         {/* Top Promos Table */}
         {promoStats?.topPromos && promoStats.topPromos.length > 0 && (
-          <div className="admin-table-shell py-4">
+          <div className="py-4">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">Promotional Usage</h2>
-                <p className="text-xs text-muted-foreground">
-                  Monitor top promos
-                </p>
+                <p className="text-xs text-muted-foreground">Monitor top promos</p>
               </div>
               <button
                 type="button"
                 className="btn-secondary"
                 onClick={async () => {
-                  handleClick("/promotions")
+                  handleClick('/promotions');
                 }}
               >
                 Manage Promotions
@@ -1040,13 +1083,11 @@ export default function DashboardPage() {
       </div>
 
       {/* Live Activity */}
-      <div className="admin-table-shell pb-4">
+      <div className="pb-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-foreground">Rides Activity</h2>
-            <p className="text-xs text-muted-foreground">
-              Monitor the latest rides activity
-            </p>
+            <p className="text-xs text-muted-foreground">Monitor the latest rides activity</p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -1111,13 +1152,22 @@ export default function DashboardPage() {
                         >
                           <td className="py-3 pr-4 text-gray-900 font-medium whitespace-nowrap">{r.riderName}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{r.driverName ?? '—'}</td>
-                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatLiveRideStatus(r.status)}</td>
+                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
+                            {formatLiveRideStatus(r.status)}
+                          </td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatDateTime(r.requestedAt)}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatDateTime(r.acceptedAt)}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatRideType(r.rideType)}</td>
-                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{r.fare == null ? '—' : formatMK(r.fare)}</td>
-                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{r.etaMinutes == null ? '—' : `${r.etaMinutes}m`}</td>
-                          <td className="sticky-actions-cell py-3 pr-4 whitespace-nowrap" onClick={(event) => event.stopPropagation()}>
+                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
+                            {r.fare == null ? '—' : formatMK(r.fare)}
+                          </td>
+                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
+                            {r.etaMinutes == null ? '—' : `${r.etaMinutes}m`}
+                          </td>
+                          <td
+                            className="sticky-actions-cell py-3 pr-4 whitespace-nowrap"
+                            onClick={(event) => event.stopPropagation()}
+                          >
                             <RowActionsMenu
                               items={[
                                 {
@@ -1140,27 +1190,41 @@ export default function DashboardPage() {
                             <td className="px-3 py-3 text-xs text-gray-700" colSpan={9}>
                               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                                 <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Pickup</p>
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                                    Pickup
+                                  </p>
                                   <p className="mt-1 text-xs text-gray-900">{r.pickupLabel || '—'}</p>
                                 </div>
                                 <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Destination</p>
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                                    Destination
+                                  </p>
                                   <p className="mt-1 text-xs text-gray-900">{r.destinationLabel || '—'}</p>
                                 </div>
                                 <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Distance</p>
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                                    Distance
+                                  </p>
                                   <p className="mt-1 text-xs text-gray-900">{formatDistance(r.distanceMeters)}</p>
                                 </div>
                                 <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Fare</p>
-                                  <p className="mt-1 text-xs text-gray-900">{r.fare == null ? '—' : formatMK(r.fare)}</p>
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                                    Fare
+                                  </p>
+                                  <p className="mt-1 text-xs text-gray-900">
+                                    {r.fare == null ? '—' : formatMK(r.fare)}
+                                  </p>
                                 </div>
                                 <div>
                                   <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">ETA</p>
-                                  <p className="mt-1 text-xs text-gray-900">{r.etaMinutes == null ? '—' : `${r.etaMinutes} min`}</p>
+                                  <p className="mt-1 text-xs text-gray-900">
+                                    {r.etaMinutes == null ? '—' : `${r.etaMinutes} min`}
+                                  </p>
                                 </div>
                                 <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Driver</p>
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                                    Driver
+                                  </p>
                                   <p className="mt-1 text-xs text-gray-900">{r.driverName || 'Unassigned'}</p>
                                 </div>
                               </div>
@@ -1173,7 +1237,6 @@ export default function DashboardPage() {
                 </tbody>
               </StandardTable>
             </div>
-
           </>
         ) : (
           <p className="text-gray-500 text-xs">No live rides</p>
@@ -1206,7 +1269,14 @@ function Sparkline({ values }: { values: number[] }) {
 
   return (
     <svg viewBox="0 0 112 40" className="w-full h-full" aria-hidden="true">
-      <polyline fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" points={points} />
+      <polyline
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        points={points}
+      />
     </svg>
   );
 }

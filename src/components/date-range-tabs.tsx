@@ -48,16 +48,9 @@ export function DateRangeTabs<Value extends string>({
   };
 
   return (
-    <div
-      className="date-range-tabs flex min-w-0 max-w-full items-center gap-2"
-      aria-label={label}
-    >
+    <div className="date-range-tabs flex min-w-0 max-w-full items-center gap-2" aria-label={label}>
       <div className="date-range-tabs-scroll min-w-0 flex-1">
-        <div
-          className="date-range-tabs-list"
-          role="tablist"
-          aria-label={label}
-        >
+        <div className="date-range-tabs-list" role="tablist" aria-label={label}>
           {tabs.map((tab) => {
             const active = activeValue === tab.value;
 
@@ -67,9 +60,7 @@ export function DateRangeTabs<Value extends string>({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                className={`date-range-tab ${
-                  active ? 'date-range-tab-active' : ''
-                }`}
+                className={`date-range-tab ${active ? 'date-range-tab-active' : ''}`}
                 onClick={() => selectTab(tab.value)}
               >
                 {tab.label}
@@ -80,10 +71,7 @@ export function DateRangeTabs<Value extends string>({
       </div>
 
       {/* {activeValue === customValue ? ( */}
-      <div
-        ref={calendar.menuRef}
-        className="relative w-[180px] shrink-0"
-      >
+      <div ref={calendar.menuRef} className="relative w-[180px] shrink-0">
         <button
           type="button"
           className="date-range-summary selector-trigger w-full"
@@ -91,17 +79,11 @@ export function DateRangeTabs<Value extends string>({
           aria-expanded={calendar.isOpen}
           aria-haspopup="dialog"
         >
-          <span className="truncate">
-            {from && to ? `${from} – ${to}` : 'Choose a date range'}
-          </span>
+          <span className="truncate">{from && to ? `${from} – ${to}` : 'Choose a date range'}</span>
         </button>
 
         {calendar.isOpen ? (
-          <div
-            className="date-range-calendar"
-            role="dialog"
-            aria-label="Choose a custom date range"
-          >
+          <div className="date-range-calendar" role="dialog" aria-label="Choose a custom date range">
             <DayPicker
               mode="range"
               selected={draftRange}

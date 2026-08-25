@@ -12,9 +12,7 @@ function normalizeAdminTier(value: unknown): AdminTier | null {
   }
 
   const normalized = value.trim().toLowerCase();
-  return (ADMIN_TIERS as readonly string[]).includes(normalized)
-    ? (normalized as AdminTier)
-    : null;
+  return (ADMIN_TIERS as readonly string[]).includes(normalized) ? (normalized as AdminTier) : null;
 }
 
 export function getAdminRoles(user?: Partial<AdminAccessUser> | null): AdminTier[] {

@@ -12,8 +12,8 @@ export interface VehicleMake {
 }
 
 export interface VehicleModel {
-  fullName: string;       // Full name e.g., "Toyota Corolla Sedan"
-  displayName: string;    // Just the model part e.g., "Corolla Sedan"
+  fullName: string; // Full name e.g., "Toyota Corolla Sedan"
+  displayName: string; // Just the model part e.g., "Corolla Sedan"
   vehicleType: string;
   capacity: number;
 }
@@ -31,7 +31,7 @@ const makesData: Record<string, VehicleModelData> = Object.fromEntries(
     const fileName = path.split('/').pop() ?? '';
     const makeName = fileName.replace(/\.json$/i, '');
     return [makeName, data];
-  })
+  }),
 );
 
 /**
@@ -60,9 +60,7 @@ export function getModelsForMake(makeId: string): VehicleModel[] {
       // Extract just the model name by removing the make prefix
       // e.g., "Toyota Corolla Sedan" -> "Corolla Sedan"
       const makePrefix = `${makeId} `;
-      const displayName = fullName.startsWith(makePrefix)
-        ? fullName.slice(makePrefix.length)
-        : fullName;
+      const displayName = fullName.startsWith(makePrefix) ? fullName.slice(makePrefix.length) : fullName;
 
       return {
         fullName,
@@ -77,10 +75,7 @@ export function getModelsForMake(makeId: string): VehicleModel[] {
 /**
  * Find a model spec by make and model name
  */
-export function findModelSpec(
-  makeId: string,
-  modelInput: string
-): { vehicleType: string; capacity: number } | null {
+export function findModelSpec(makeId: string, modelInput: string): { vehicleType: string; capacity: number } | null {
   const models = getModelsForMake(makeId);
   const inputLower = modelInput.trim().toLowerCase();
   const fullNameLower = `${makeId} ${modelInput}`.toLowerCase();
@@ -89,7 +84,7 @@ export function findModelSpec(
     (m) =>
       m.displayName.toLowerCase() === inputLower ||
       m.fullName.toLowerCase() === inputLower ||
-      m.fullName.toLowerCase() === fullNameLower
+      m.fullName.toLowerCase() === fullNameLower,
   );
 
   if (match) {

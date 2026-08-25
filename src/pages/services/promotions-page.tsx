@@ -90,7 +90,7 @@ function hasPromotionDraftContent(form: PromotionFormData): boolean {
     form.maxUsesPerUser.trim() ||
     form.totalMaxUses.trim() ||
     form.expiresAt.trim() ||
-    form.isReferralPromo
+    form.isReferralPromo,
   );
 }
 
@@ -123,7 +123,7 @@ function writeCreatePromotionDraft(formData: PromotionFormData): boolean {
         formData,
         version: CREATE_PROMOTION_DRAFT_VERSION,
         savedAt: new Date().toISOString(),
-      })
+      }),
     );
     return true;
   } catch {
@@ -175,10 +175,9 @@ const discountTypeOptions: Array<{ value: PromotionDiscountType; label: string }
   { value: 'upgrade', label: 'Free Upgrade' },
 ];
 
-// Helper function to format promotion expiry dates in a user-friendly way, 
+// Helper function to format promotion expiry dates in a user-friendly way,
 // showing "No expiry" if there is no expiry date set
-const formatPromotionDate = (dateStr: string | undefined) =>
-  formatDate(dateStr, { emptyText: 'No expiry' });
+const formatPromotionDate = (dateStr: string | undefined) => formatDate(dateStr, { emptyText: 'No expiry' });
 
 function splitLocalDateTime(value: string): { date: string; time: string } {
   if (!value) return { date: '', time: '' };
@@ -194,16 +193,12 @@ function mergeLocalDateTime(date: string, time: string): string {
 
 function derivePromoStatsDays(fromDate: string, toDate: string): number {
   const today = new Date();
-  const end = toDate
-    ? new Date(`${toDate}T23:59:59.999`)
-    : today;
+  const end = toDate ? new Date(`${toDate}T23:59:59.999`) : today;
 
   const fallbackStart = new Date(end);
   fallbackStart.setDate(fallbackStart.getDate() - 29);
 
-  const start = fromDate
-    ? new Date(`${fromDate}T00:00:00`)
-    : fallbackStart;
+  const start = fromDate ? new Date(`${fromDate}T00:00:00`) : fallbackStart;
 
   const millisecondsPerDay = 24 * 60 * 60 * 1000;
   const diffDays = Math.floor((end.getTime() - start.getTime()) / millisecondsPerDay) + 1;
@@ -262,7 +257,7 @@ export default function PromotionsPage() {
   // State for controlling which modal is open (create, edit, view, or closed)
   const [modalMode, setModalMode] = useState<ModalMode>('closed');
 
-  // State for the currently selected promotion when viewing or editing, 
+  // State for the currently selected promotion when viewing or editing,
   // the form data for the create/edit form, and whether to include inactive promotions in the list
   const [selectedPromotion, setSelectedPromotion] = useState<Promotion | null>(null);
   const [formData, setFormData] = useState<PromotionFormData>(defaultFormData);
@@ -291,19 +286,22 @@ export default function PromotionsPage() {
   }, [formData, modalMode]);
 
   // Derive labels for the currently selected options to display in the UI
-  const rideTypeLabel = rideTypeOptions.find((option) => option.value === formData.eligibleRideTypes)?.label ?? 'All ride types';
-  const discountTypeLabel = discountTypeOptions.find((option) => option.value === formData.discountType)?.label ?? 'Percentage (%)';
+  const rideTypeLabel =
+    rideTypeOptions.find((option) => option.value === formData.eligibleRideTypes)?.label ?? 'All ride types';
+  const discountTypeLabel =
+    discountTypeOptions.find((option) => option.value === formData.discountType)?.label ?? 'Percentage (%)';
 
   // Fetch promotions from the server, including inactive ones based on the filter state
-  const { data: promotions = [], isLoading, error } = useQuery({
+  const {
+    data: promotions = [],
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ['promotions'],
     queryFn: () => getPromotions(true),
   });
 
-  const promoStatsDays = useMemo(
-    () => derivePromoStatsDays(fromDate, toDate),
-    [fromDate, toDate],
-  );
+  const promoStatsDays = useMemo(() => derivePromoStatsDays(fromDate, toDate), [fromDate, toDate]);
 
   const promoStatsQuery = useQuery({
     queryKey: adminQueryKeys.dashboard.promoStats(promoStatsDays),
@@ -325,10 +323,7 @@ export default function PromotionsPage() {
       }
 
       if (normalizedSearch) {
-        const searchableText = [promo.code, promo.title, promo.description]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
+        const searchableText = [promo.code, promo.title, promo.description].filter(Boolean).join(' ').toLowerCase();
         if (!searchableText.includes(normalizedSearch)) return false;
       }
 
@@ -372,11 +367,10 @@ export default function PromotionsPage() {
     },
   });
 
-  // Mutation for updating a promotion, which takes the promotion ID and the updated data, 
+  // Mutation for updating a promotion, which takes the promotion ID and the updated data,
   // and invalidates the promotions query on success to refresh the list
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdatePromotionRequest }) =>
-      updatePromotion(id, data),
+    mutationFn: ({ id, data }: { id: string; data: UpdatePromotionRequest }) => updatePromotion(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['promotions'] });
       closeModal();
@@ -386,7 +380,7 @@ export default function PromotionsPage() {
     },
   });
 
-  // Mutation for deleting (deactivating) a promotion, which takes the promotion 
+  // Mutation for deleting (deactivating) a promotion, which takes the promotion
   // ID and invalidates the promotions query on success
   const deleteMutation = useMutation({
     mutationFn: deletePromotion,
@@ -460,14 +454,8 @@ export default function PromotionsPage() {
       return;
     }
 
-    const minCompletedRidesForPush = parseInt(
-      formData.minCompletedRidesForPush,
-      10,
-    );
-    if (
-      Number.isNaN(minCompletedRidesForPush) ||
-      minCompletedRidesForPush < 0
-    ) {
+    const minCompletedRidesForPush = parseInt(formData.minCompletedRidesForPush, 10);
+    if (Number.isNaN(minCompletedRidesForPush) || minCompletedRidesForPush < 0) {
       setFormError('Minimum completed rides for push must be zero or greater');
       return;
     }
@@ -489,9 +477,7 @@ export default function PromotionsPage() {
         expiresAt: formData.expiresAt ? new Date(formData.expiresAt).toISOString() : undefined,
         eligibleRideTypes: formData.eligibleRideTypes,
         isReferralPromo: formData.isReferralPromo,
-        sendRiderPushOverride: formData.isReferralPromo
-          ? false
-          : formData.sendRiderPushOverride,
+        sendRiderPushOverride: formData.isReferralPromo ? false : formData.sendRiderPushOverride,
       };
       createMutation.mutate(request);
     } else if (modalMode === 'edit' && selectedPromotion) {
@@ -516,9 +502,7 @@ export default function PromotionsPage() {
 
   const handleToggleActive = async (promo: Promotion) => {
     if (!promo.isActive) {
-      const confirmed = window.confirm(
-        `Activate promotion "${promo.title}"?`,
-      );
+      const confirmed = window.confirm(`Activate promotion "${promo.title}"?`);
       if (!confirmed) {
         return;
       }
@@ -563,10 +547,7 @@ export default function PromotionsPage() {
     <div className="space-y-4">
       {/* Header */}
       <div className="mb-4">
-        <PageHeader
-          title="Promotions & Discounts"
-          subtitle="Manage promotional codes and discount programs."
-        />
+        <PageHeader title="Promotions & Discounts" subtitle="Manage promotional codes and discount programs." />
       </div>
 
       <MetricsGrid>
@@ -589,14 +570,25 @@ export default function PromotionsPage() {
                   className="input-corporate rounded-full"
                   style={{ paddingLeft: '2.6rem' }}
                 />
-                <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <EcorideSearchIcon
+                  sx={{ fontSize: 16 }}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                />
               </div>
 
               <div>
                 <SelectorMenu
                   menuRef={statusFilterMenu.menuRef}
                   isOpen={statusFilterMenu.isOpen}
-                  selectedLabel={{ all: 'All statuses', active: 'Active', inactive: 'Inactive', expired: 'Expired', scheduled: 'Scheduled' }[statusFilter]}
+                  selectedLabel={
+                    {
+                      all: 'All statuses',
+                      active: 'Active',
+                      inactive: 'Inactive',
+                      expired: 'Expired',
+                      scheduled: 'Scheduled',
+                    }[statusFilter]
+                  }
                   options={[
                     { value: 'all', label: 'All statuses' },
                     { value: 'active', label: 'Active' },
@@ -655,153 +647,153 @@ export default function PromotionsPage() {
           </div>
         </DataCardHeader>
 
-      {/* Promotions Table */}
-      {isLoading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
-        </div>
-      ) : filteredPromotions.length === 0 ? (
-        <div className="card text-center py-12">
-          <div className="text-4xl mb-4">🎉</div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">No promotions yet</h3>
-          <p className="text-gray-500 mb-4">Create your first promotional code to get started</p>
-          <button onClick={openCreateModal} className="btn-green flex items-center gap-2">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-            Create New Promotion
-          </button>
-        </div>
-      ) : (
-        <ResponsiveDataSurface
-          mobile={filteredPromotions.map((promo) => {
-            const status = getStatusBadge(promo);
-            return (
-              <div
-                key={promo.id}
-                className="admin-mobile-data-card cursor-pointer"
-                onClick={() => openViewModal(promo)}
-                onKeyDown={(e) => {
-                  if (isInteractiveTarget(e.target)) {
-                    return;
-                  }
+        {/* Promotions Table */}
+        {isLoading ? (
+          <div className="flex justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+          </div>
+        ) : filteredPromotions.length === 0 ? (
+          <div className="card text-center py-12">
+            <div className="text-4xl mb-4">🎉</div>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No promotions yet</h3>
+            <p className="text-gray-500 mb-4">Create your first promotional code to get started</p>
+            <button onClick={openCreateModal} className="btn-green flex items-center gap-2">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+              Create New Promotion
+            </button>
+          </div>
+        ) : (
+          <ResponsiveDataSurface
+            mobile={filteredPromotions.map((promo) => {
+              const status = getStatusBadge(promo);
+              return (
+                <div
+                  key={promo.id}
+                  className="admin-mobile-data-card cursor-pointer"
+                  onClick={() => openViewModal(promo)}
+                  onKeyDown={(e) => {
+                    if (isInteractiveTarget(e.target)) {
+                      return;
+                    }
 
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    openViewModal(promo);
-                  }
-                }}
-                tabIndex={0}
-                role="button"
-                aria-label={`View promotion ${promo.title}`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span className="text-2xl">{promo.icon || '🎉'}</span>
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-gray-900">{promo.title}</div>
-                      <div className="mt-1 truncate text-xs text-gray-500">{promo.description}</div>
-                      <code className="mt-2 inline-flex rounded bg-gray-700 px-2 py-0.5 font-mono text-xs text-gray-700">{promo.code}</code>
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openViewModal(promo);
+                    }
+                  }}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`View promotion ${promo.title}`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="text-2xl">{promo.icon || '🎉'}</span>
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-medium text-gray-900">{promo.title}</div>
+                        <div className="mt-1 truncate text-xs text-gray-500">{promo.description}</div>
+                        <code className="mt-2 inline-flex rounded bg-gray-700 px-2 py-0.5 font-mono text-xs text-gray-700">
+                          {promo.code}
+                        </code>
+                      </div>
+                    </div>
+                    {/* Status */}
+                    <span className={`badge ${status.className}`}>{status.text}</span>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="admin-mobile-stat-label">Discount</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {getDiscountBadge(promo.discountType, promo.discountValue)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="admin-mobile-stat-label">Valid Until</p>
+                      <p className="admin-mobile-stat-value font-mono">{formatPromotionDate(promo.expiresAt)}</p>
                     </div>
                   </div>
-                  {/* Status */}
-                  <span className={`badge ${status.className}`}>
-                    {status.text}
-                  </span>
-                </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  <div>
-                    <p className="admin-mobile-stat-label">Discount</p>
-                    <p className="admin-mobile-stat-value font-medium">{getDiscountBadge(promo.discountType, promo.discountValue)}</p>
-                  </div>
-                  <div>
-                    <p className="admin-mobile-stat-label">Valid Until</p>
-                    <p className="admin-mobile-stat-value font-mono">{formatPromotionDate(promo.expiresAt)}</p>
+                  <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
+                    <RowActionsMenu
+                      items={[
+                        { label: 'View details', onSelect: () => openViewModal(promo) },
+                        { label: 'Edit', onSelect: () => openEditModal(promo) },
+                        {
+                          label: promo.isActive ? 'Deactivate' : 'Activate',
+                          onSelect: () => {
+                            void handleToggleActive(promo);
+                          },
+                        },
+                        {
+                          label: 'Delete',
+                          tone: 'danger',
+                          onSelect: () => {
+                            void handleDelete(promo);
+                          },
+                        },
+                      ]}
+                    />
                   </div>
                 </div>
-
-                <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
-                  <RowActionsMenu
-                    items={[
-                      { label: 'View details', onSelect: () => openViewModal(promo) },
-                      { label: 'Edit', onSelect: () => openEditModal(promo) },
-                      {
-                        label: promo.isActive ? 'Deactivate' : 'Activate',
-                        onSelect: () => {
-                          void handleToggleActive(promo);
-                        },
-                      },
-                      {
-                        label: 'Delete',
-                        tone: 'danger',
-                        onSelect: () => {
-                          void handleDelete(promo);
-                        },
-                      },
-                    ]}
-                  />
-                </div>
-              </div>
-            );
-          })}
-          desktop={
-            <TableSurface id="table-promotions-list">
-              <StandardTable>
-                <StandardTableHead>
-                  <tr>
-                    <StandardHeadCell className="w-[320px]">Promotion</StandardHeadCell>
-                    <StandardHeadCell className="w-[150px]">Code</StandardHeadCell>
-                  {/* <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              );
+            })}
+            desktop={
+              <TableSurface id="table-promotions-list">
+                <StandardTable>
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell className="w-[320px]">Promotion</StandardHeadCell>
+                      <StandardHeadCell className="w-[150px]">Code</StandardHeadCell>
+                      {/* <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Discount
                   </th>
                   <th className="px-4 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Usage
                   </th> */}
-                    <StandardHeadCell className="w-[140px]">Status</StandardHeadCell>
-                    <StandardHeadCell className="w-[150px]">Valid Until</StandardHeadCell>
-                    <StandardHeadCell className="sticky-actions-head w-[170px] text-right">Actions</StandardHeadCell>
-                  </tr>
-                </StandardTableHead>
-                <tbody className="divide-y divide-border">
-                {filteredPromotions.map((promo) => {
-                  const status = getStatusBadge(promo);
-                  return (
-                    <tr
-                      key={promo.id}
-                      className="cursor-pointer hover:bg-gray-50"
-                      onClick={() => openViewModal(promo)}
-                      onKeyDown={(e) => {
-                        if (isInteractiveTarget(e.target)) {
-                          return;
-                        }
+                      <StandardHeadCell className="w-[140px]">Status</StandardHeadCell>
+                      <StandardHeadCell className="w-[150px]">Valid Until</StandardHeadCell>
+                      <StandardHeadCell className="sticky-actions-head w-[170px] text-right">Actions</StandardHeadCell>
+                    </tr>
+                  </StandardTableHead>
+                  <tbody className="divide-y divide-border">
+                    {filteredPromotions.map((promo) => {
+                      const status = getStatusBadge(promo);
+                      return (
+                        <tr
+                          key={promo.id}
+                          className="cursor-pointer hover:bg-gray-50"
+                          onClick={() => openViewModal(promo)}
+                          onKeyDown={(e) => {
+                            if (isInteractiveTarget(e.target)) {
+                              return;
+                            }
 
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          openViewModal(promo);
-                        }
-                      }}
-                      tabIndex={0}
-                      role="button"
-                      aria-label={`View promotion ${promo.title}`}
-                    >
-                      <td className="px-4 py-2 whitespace-nowrap">
-                        <div className="flex items-center">
-                          <span className="text-2xl mr-3">{promo.icon || '🎉'}</span>
-                          <div>
-                            <div className="font-medium text-gray-900">{promo.title}</div>
-                            <div className="text-xs text-gray-500 max-w-xs truncate">
-                              {promo.description}
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              openViewModal(promo);
+                            }
+                          }}
+                          tabIndex={0}
+                          role="button"
+                          aria-label={`View promotion ${promo.title}`}
+                        >
+                          <td className="px-4 py-2 whitespace-nowrap">
+                            <div className="flex items-center">
+                              <span className="text-2xl mr-3">{promo.icon || '🎉'}</span>
+                              <div>
+                                <div className="font-medium text-gray-900">{promo.title}</div>
+                                <div className="text-xs text-gray-500 max-w-xs truncate">{promo.description}</div>
+                              </div>
                             </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2 whitespace-nowrap">
-                        <code className="px-2 py-0.5 bg-muted rounded text-xs font-mono text-foreground">
-                          {promo.code}
-                        </code>
-                      </td>
-                      {/* <td className="px-4 py-2 whitespace-nowrap">
+                          </td>
+                          <td className="px-4 py-2 whitespace-nowrap">
+                            <code className="px-2 py-0.5 bg-muted rounded text-xs font-mono text-foreground">
+                              {promo.code}
+                            </code>
+                          </td>
+                          {/* <td className="px-4 py-2 whitespace-nowrap">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
                           {getDiscountBadge(promo.discountType, promo.discountValue)}
                         </span>
@@ -812,51 +804,56 @@ export default function PromotionsPage() {
                           <span className="text-gray-500">/{promo.totalMaxUses}</span>
                         )}
                       </td> */}
-                      {/* Status pill */}
-                      <td className="px-4 py-2 whitespace-nowrap">
-                        <span className={`badge ${status.className}`}>
-                          {status.text}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground">
-                        {formatPromotionDate(promo.expiresAt)}
-                      </td>
-                      <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
-                        <RowActionsMenu
-                          items={[
-                            { label: 'View details', onSelect: () => openViewModal(promo) },
-                            { label: 'Edit', onSelect: () => openEditModal(promo) },
-                            {
-                              label: promo.isActive ? 'Deactivate' : 'Activate',
-                              onSelect: () => {
-                                void handleToggleActive(promo);
-                              },
-                            },
-                            {
-                              label: 'Delete',
-                              tone: 'danger',
-                              onSelect: () => {
-                                void handleDelete(promo);
-                              },
-                            },
-                          ]}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-                </tbody>
-              </StandardTable>
-            </TableSurface>
-          }
-        />
-      )}
+                          {/* Status pill */}
+                          <td className="px-4 py-2 whitespace-nowrap">
+                            <span className={`badge ${status.className}`}>{status.text}</span>
+                          </td>
+                          <td className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground">
+                            {formatPromotionDate(promo.expiresAt)}
+                          </td>
+                          <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
+                            <RowActionsMenu
+                              items={[
+                                { label: 'View details', onSelect: () => openViewModal(promo) },
+                                { label: 'Edit', onSelect: () => openEditModal(promo) },
+                                {
+                                  label: promo.isActive ? 'Deactivate' : 'Activate',
+                                  onSelect: () => {
+                                    void handleToggleActive(promo);
+                                  },
+                                },
+                                {
+                                  label: 'Delete',
+                                  tone: 'danger',
+                                  onSelect: () => {
+                                    void handleDelete(promo);
+                                  },
+                                },
+                              ]}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+            }
+          />
+        )}
       </DataCard>
 
       {/* Modal/Edit or Add Promotion Overlay */}
-      {modalMode !== 'closed' && createPortal(
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={closeModal}>
-            <div className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+      {modalMode !== 'closed' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            onClick={closeModal}
+          >
+            <div
+              className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl"
+              onClick={(event) => event.stopPropagation()}
+            >
               {/* Modal Header */}
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
@@ -871,11 +868,7 @@ export default function PromotionsPage() {
                     </span>
                   )}
                 </div>
-                <button
-                  onClick={closeModal}
-                  aria-label="Close"
-                  className="text-gray-400 hover:text-gray-600"
-                >
+                <button onClick={closeModal} aria-label="Close" className="text-gray-400 hover:text-gray-600">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                   </svg>
@@ -889,7 +882,9 @@ export default function PromotionsPage() {
                     <span className="text-4xl">{selectedPromotion.icon || '🎉'}</span>
                     <div>
                       <h4 className="text-xl font-semibold text-gray-900">{selectedPromotion.title}</h4>
-                      <code className="text-xs bg-gray-700 text-gray-700 px-2 py-0.5 rounded">{selectedPromotion.code}</code>
+                      <code className="text-xs bg-gray-700 text-gray-700 px-2 py-0.5 rounded">
+                        {selectedPromotion.code}
+                      </code>
                     </div>
                     <span className={`badge ${getStatusBadge(selectedPromotion).className} ml-auto`}>
                       {getStatusBadge(selectedPromotion).text}
@@ -899,7 +894,9 @@ export default function PromotionsPage() {
                   <div className="grid grid-cols-2 gap-2 pt-4 border-t">
                     <div>
                       <div className="text-xs text-gray-500">Discount</div>
-                      <div className="font-medium">{getDiscountBadge(selectedPromotion.discountType, selectedPromotion.discountValue)}</div>
+                      <div className="font-medium">
+                        {getDiscountBadge(selectedPromotion.discountType, selectedPromotion.discountValue)}
+                      </div>
                     </div>
                     {selectedPromotion.maxDiscount && (
                       <div>
@@ -936,7 +933,9 @@ export default function PromotionsPage() {
                     </div>
                     <div>
                       <div className="text-xs text-gray-500">Eligible Ride Types</div>
-                      <div className="font-medium capitalize">{(selectedPromotion.eligibleRideTypes || 'all_normal').replace(/_/g, ' ')}</div>
+                      <div className="font-medium capitalize">
+                        {(selectedPromotion.eligibleRideTypes || 'all_normal').replace(/_/g, ' ')}
+                      </div>
                     </div>
                     <div>
                       <div className="text-xs text-gray-500">Min Completed Rides For Push</div>
@@ -986,9 +985,7 @@ export default function PromotionsPage() {
 
                     {/* Icon */}
                     <div className="text-xs">
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
-                        Icon
-                      </label>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Icon</label>
                       <InputControl
                         type="text"
                         value={formData.icon}
@@ -1016,9 +1013,7 @@ export default function PromotionsPage() {
 
                   {/* Description */}
                   <div className="text-xs">
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Description
-                    </label>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Description</label>
                     <TextAreaControl
                       value={formData.description}
                       onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -1068,9 +1063,7 @@ export default function PromotionsPage() {
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     {/* Max Discount */}
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
-                        Max Discount (K)
-                      </label>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Max Discount (K)</label>
                       <InputControl
                         type="number"
                         value={formData.maxDiscount}
@@ -1083,9 +1076,7 @@ export default function PromotionsPage() {
 
                     {/* Min Ride Fare */}
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
-                        Min Ride Fare (K)
-                      </label>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Min Ride Fare (K)</label>
                       <InputControl
                         type="number"
                         value={formData.minRideFare}
@@ -1100,9 +1091,7 @@ export default function PromotionsPage() {
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     {/* Max Uses Per User */}
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
-                        Uses Per User
-                      </label>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Uses Per User</label>
                       <InputControl
                         type="number"
                         value={formData.maxUsesPerUser}
@@ -1113,15 +1102,11 @@ export default function PromotionsPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
-                        Total Max Uses
-                      </label>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Total Max Uses</label>
                       <InputControl
                         type="number"
                         value={formData.totalMaxUses}
-                        onChange={(e) =>
-                          setFormData({ ...formData, totalMaxUses: e.target.value })
-                        }
+                        onChange={(e) => setFormData({ ...formData, totalMaxUses: e.target.value })}
                         className="input-promotion"
                         placeholder="1000"
                         min="1"
@@ -1162,17 +1147,14 @@ export default function PromotionsPage() {
                           disabled={formData.isReferralPromo}
                           className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                         />
-                        <label
-                          htmlFor="sendRiderPushOverride"
-                          className="text-xs text-gray-700"
-                        >
+                        <label htmlFor="sendRiderPushOverride" className="text-xs text-gray-700">
                           {modalMode === 'create'
                             ? 'Notify eligible riders after creating this promo'
                             : 'Send rider push with this save'}
                         </label>
                       </div>
                     </div>
-{/* 
+                    {/* 
                     <div className="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
 
                     </div> */}
@@ -1217,7 +1199,11 @@ export default function PromotionsPage() {
                       helperText="Leave blank for no expiry"
                       dateInputClassName="input-promotion"
                       timeInputClassName="input-promotion"
-                      timeInputProps={{ step: 60, 'aria-label': 'Expires at time', disabled: !splitLocalDateTime(formData.expiresAt).date }}
+                      timeInputProps={{
+                        step: 60,
+                        'aria-label': 'Expires at time',
+                        disabled: !splitLocalDateTime(formData.expiresAt).date,
+                      }}
                     />
                   </div>
 
@@ -1242,7 +1228,8 @@ export default function PromotionsPage() {
                       />
                     </div>
                     <p className="text-xs text-gray-500 mt-1">
-                      &quot;All Normal&quot; excludes corporate rides. Use &quot;Corporate Only&quot; for corporate-exclusive promos.
+                      &quot;All Normal&quot; excludes corporate rides. Use &quot;Corporate Only&quot; for
+                      corporate-exclusive promos.
                     </p>
                   </div>
 
@@ -1257,9 +1244,7 @@ export default function PromotionsPage() {
                           setFormData({
                             ...formData,
                             isReferralPromo: e.target.checked,
-                            sendRiderPushOverride: e.target.checked
-                              ? false
-                              : formData.sendRiderPushOverride,
+                            sendRiderPushOverride: e.target.checked ? false : formData.sendRiderPushOverride,
                           })
                         }
                         className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
@@ -1304,9 +1289,24 @@ export default function PromotionsPage() {
                         className="btn-green"
                       >
                         {(createMutation.isPending || updateMutation.isPending) && (
-                          <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          <svg
+                            className="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                          >
+                            <circle
+                              className="opacity-25"
+                              cx="12"
+                              cy="12"
+                              r="10"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                            ></circle>
+                            <path
+                              className="opacity-75"
+                              fill="currentColor"
+                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                            ></path>
                           </svg>
                         )}
                         {modalMode === 'create' ? 'Create New Promotion' : 'Save Changes'}
@@ -1316,9 +1316,9 @@ export default function PromotionsPage() {
                 </form>
               )}
             </div>
-        </div>,
-        document.body
-      )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

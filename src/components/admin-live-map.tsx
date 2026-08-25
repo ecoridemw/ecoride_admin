@@ -215,11 +215,14 @@ export default function AdminLiveMap({
 
   return (
     <div className="admin-live-map isolate relative w-full h-[320px] md:h-[360px] lg:h-[380px] overflow-hidden border border-border">
-      <MapContainer center={center} zoom={zoom} scrollWheelZoom className="w-full h-full" style={{ background: tileConfig.background }}>
-        <TileLayer
-          attribution={tileConfig.attribution}
-          url={tileConfig.url}
-        />
+      <MapContainer
+        center={center}
+        zoom={zoom}
+        scrollWheelZoom
+        className="w-full h-full"
+        style={{ background: tileConfig.background }}
+      >
+        <TileLayer attribution={tileConfig.attribution} url={tileConfig.url} />
 
         <SetView center={center} zoom={zoom} />
         {autoFit && <FitToMarkers bounds={bounds} />}

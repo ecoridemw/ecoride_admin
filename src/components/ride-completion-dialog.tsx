@@ -2,11 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation } from '@tanstack/react-query';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
-import {
-  adminCompleteRide,
-  type AdminCompleteRideResponse,
-  type AdminLiveRide,
-} from '../api';
+import { adminCompleteRide, type AdminCompleteRideResponse, type AdminLiveRide } from '../api';
 import { NumberInputField, TextAreaField } from './form-controls';
 
 type ApiError = {
@@ -40,10 +36,11 @@ export function RideCompletionDialog({
   const isCash = !ride.paymentType || ride.paymentType.toLowerCase() === 'cash';
 
   const mutation = useMutation({
-    mutationFn: () => adminCompleteRide(ride.id, {
-      reason: reason.trim(),
-      ...(isCash && cashReceived !== undefined ? { cashReceived } : {}),
-    }),
+    mutationFn: () =>
+      adminCompleteRide(ride.id, {
+        reason: reason.trim(),
+        ...(isCash && cashReceived !== undefined ? { cashReceived } : {}),
+      }),
     onSuccess: onCompleted,
     onError: (mutationError) => setError(getErrorMessage(mutationError)),
   });
@@ -74,21 +71,35 @@ export function RideCompletionDialog({
             <TaskAltOutlinedIcon sx={{ fontSize: 22 }} />
           </span>
           <div>
-            <h2 id="complete-ride-title" className="text-base font-semibold">Complete ride</h2>
+            <h2 id="complete-ride-title" className="text-base font-semibold">
+              Complete ride
+            </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              This emergency action finalizes the normal ride ledger, waives pending additional fare,
-              releases the driver, and records your identity and reason in the audit trail.
+              This emergency action finalizes the normal ride ledger, waives pending additional fare, releases the
+              driver, and records your identity and reason in the audit trail.
             </p>
           </div>
         </div>
 
         <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
-          <p><span className="font-semibold">Ride:</span> <span className="font-mono">{ride.id}</span></p>
-          <p><span className="font-semibold">Driver:</span> {ride.driverName || 'Unassigned'}</p>
-          <p><span className="font-semibold">Status:</span> {ride.status.replace(/_/g, ' ')}</p>
-          <p><span className="font-semibold">Payment:</span> {ride.paymentType.replace(/_/g, ' ')}</p>
-          <p><span className="font-semibold">Current fare:</span> {formatMoney(ride.actualFare ?? ride.fare)}</p>
-          <p><span className="font-semibold">Pending additional:</span> {formatMoney(ride.pendingAdditionalFare)}</p>
+          <p>
+            <span className="font-semibold">Ride:</span> <span className="font-mono">{ride.id}</span>
+          </p>
+          <p>
+            <span className="font-semibold">Driver:</span> {ride.driverName || 'Unassigned'}
+          </p>
+          <p>
+            <span className="font-semibold">Status:</span> {ride.status.replace(/_/g, ' ')}
+          </p>
+          <p>
+            <span className="font-semibold">Payment:</span> {ride.paymentType.replace(/_/g, ' ')}
+          </p>
+          <p>
+            <span className="font-semibold">Current fare:</span> {formatMoney(ride.actualFare ?? ride.fare)}
+          </p>
+          <p>
+            <span className="font-semibold">Pending additional:</span> {formatMoney(ride.pendingAdditionalFare)}
+          </p>
         </div>
 
         <TextAreaField
@@ -125,7 +136,9 @@ export function RideCompletionDialog({
         ) : null}
 
         {error ? (
-          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>
+          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+            {error}
+          </p>
         ) : null}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

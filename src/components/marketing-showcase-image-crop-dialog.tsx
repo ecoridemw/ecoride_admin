@@ -89,14 +89,15 @@ export function MarketingShowcaseImageCropDialog({
   }, [onCancel, processing]);
 
   const imageScale = viewport.width > 0 ? viewport.width / crop.width : 0;
-  const imageStyle = imageScale > 0
-    ? {
-        width: source.width * imageScale,
-        height: source.height * imageScale,
-        left: -crop.x * imageScale,
-        top: -crop.y * imageScale,
-      }
-    : undefined;
+  const imageStyle =
+    imageScale > 0
+      ? {
+          width: source.width * imageScale,
+          height: source.height * imageScale,
+          left: -crop.x * imageScale,
+          top: -crop.y * imageScale,
+        }
+      : undefined;
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (processing) return;
@@ -118,12 +119,14 @@ export function MarketingShowcaseImageCropDialog({
     const sourceDeltaY = (event.clientY - start.clientY) / imageScale;
     setPosition((current) => ({
       ...current,
-      x: horizontalTravel > 0
-        ? Math.max(-100, Math.min(100, start.position.x + sourceDeltaX / horizontalTravel * 100))
-        : 0,
-      y: verticalTravel > 0
-        ? Math.max(-100, Math.min(100, start.position.y + sourceDeltaY / verticalTravel * 100))
-        : 0,
+      x:
+        horizontalTravel > 0
+          ? Math.max(-100, Math.min(100, start.position.x + (sourceDeltaX / horizontalTravel) * 100))
+          : 0,
+      y:
+        verticalTravel > 0
+          ? Math.max(-100, Math.min(100, start.position.y + (sourceDeltaY / verticalTravel) * 100))
+          : 0,
     }));
   };
 
@@ -260,7 +263,9 @@ export function MarketingShowcaseImageCropDialog({
         <div className="grid gap-2 rounded-xl border border-border bg-muted/30 p-3 text-xs sm:grid-cols-3">
           <div>
             <span className="block text-muted-foreground">Source</span>
-            <span className="font-semibold text-foreground">{source.width}×{source.height} px</span>
+            <span className="font-semibold text-foreground">
+              {source.width}×{source.height} px
+            </span>
           </div>
           <div>
             <span className="block text-muted-foreground">Source size</span>
@@ -280,7 +285,10 @@ export function MarketingShowcaseImageCropDialog({
         </p>
 
         {error ? (
-          <p className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+          <p
+            className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
+            role="alert"
+          >
             {error}
           </p>
         ) : null}

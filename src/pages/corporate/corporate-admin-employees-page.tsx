@@ -127,7 +127,10 @@ function EmployeeEditor({
     setForm((current) => ({ ...current, [key]: value }));
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -145,19 +148,24 @@ function EmployeeEditor({
                 : 'The phone number is used to link the employee to their Ecoride rider account.'}
             </p>
           </div>
-          <button
-            type="button"
-            className="admin-icon-button"
-            aria-label="Close employee editor"
-            onClick={onClose}
-          >
+          <button type="button" className="admin-icon-button" aria-label="Close employee editor" onClick={onClose}>
             ×
           </button>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextInputField label="First name" required value={form.firstName} onChange={(value) => update('firstName', value)} />
-          <TextInputField label="Last name" required value={form.lastName} onChange={(value) => update('lastName', value)} />
+          <TextInputField
+            label="First name"
+            required
+            value={form.firstName}
+            onChange={(value) => update('firstName', value)}
+          />
+          <TextInputField
+            label="Last name"
+            required
+            value={form.lastName}
+            onChange={(value) => update('lastName', value)}
+          />
           <DataSelector
             label="Link account by"
             value={form.linkingMethod}
@@ -170,9 +178,25 @@ function EmployeeEditor({
             }}
             className="sm:col-span-2"
           />
-          <TextInputField label="Phone" type="tel" required={form.linkingMethod === 'phone'} value={form.phone} onChange={(value) => update('phone', value)} />
-          <TextInputField label="Email" type="email" required={form.linkingMethod === 'email'} value={form.email} onChange={(value) => update('email', value)} />
-          <TextInputField label="Employee ID" value={form.employeeId} onChange={(value) => update('employeeId', value)} />
+          <TextInputField
+            label="Phone"
+            type="tel"
+            required={form.linkingMethod === 'phone'}
+            value={form.phone}
+            onChange={(value) => update('phone', value)}
+          />
+          <TextInputField
+            label="Email"
+            type="email"
+            required={form.linkingMethod === 'email'}
+            value={form.email}
+            onChange={(value) => update('email', value)}
+          />
+          <TextInputField
+            label="Employee ID"
+            value={form.employeeId}
+            onChange={(value) => update('employeeId', value)}
+          />
 
           {/* Upgraded Department Selector Primitive with Preloaded Scope */}
           <DepartmentSelector
@@ -189,7 +213,12 @@ function EmployeeEditor({
             containerClassName="sm:col-span-2"
           />
 
-          <CheckboxField className="sm:col-span-2 pt-1 text-sm font-medium" label="Eligible for corporate rides" checked={form.isActive} onChange={(checked) => update('isActive', checked)} />
+          <CheckboxField
+            className="sm:col-span-2 pt-1 text-sm font-medium"
+            label="Eligible for corporate rides"
+            checked={form.isActive}
+            onChange={(checked) => update('isActive', checked)}
+          />
         </div>
 
         {mutation.error ? (
@@ -262,8 +291,7 @@ export default function CorporateAdminEmployeesPage() {
   });
 
   const employees = employeesQuery.data?.users ?? [];
-  const setFilter = (values: Partial<EmployeeFilters>) =>
-    setFilters((current) => ({ ...current, ...values, page: 1 }));
+  const setFilter = (values: Partial<EmployeeFilters>) => setFilters((current) => ({ ...current, ...values, page: 1 }));
 
   return (
     <div className="space-y-4">
@@ -348,9 +376,7 @@ export default function CorporateAdminEmployeesPage() {
               { value: 'true', label: 'Linked' },
               { value: 'false', label: 'Unlinked' },
             ]}
-            onChange={(val) =>
-              setFilter({ isMatched: val === '' ? undefined : val === 'true' })
-            }
+            onChange={(val) => setFilter({ isMatched: val === '' ? undefined : val === 'true' })}
           />
 
           <DataSelector
@@ -361,9 +387,7 @@ export default function CorporateAdminEmployeesPage() {
               { value: 'true', label: 'Eligible' },
               { value: 'false', label: 'Inactive' },
             ]}
-            onChange={(val) =>
-              setFilter({ isActive: val === '' ? undefined : val === 'true' })
-            }
+            onChange={(val) => setFilter({ isActive: val === '' ? undefined : val === 'true' })}
           />
         </div>
 
@@ -372,7 +396,9 @@ export default function CorporateAdminEmployeesPage() {
         ) : null}
 
         <p className="mt-3 text-xs text-muted-foreground">
-          Set <span className="font-mono">linking_method</span> to <span className="font-mono">phone</span> or <span className="font-mono">email</span> per imported row. Older files default to phone; email-linked rows may leave phone blank.
+          Set <span className="font-mono">linking_method</span> to <span className="font-mono">phone</span> or{' '}
+          <span className="font-mono">email</span> per imported row. Older files default to phone; email-linked rows may
+          leave phone blank.
         </p>
 
         {employeesQuery.isLoading ? (
@@ -401,7 +427,9 @@ export default function CorporateAdminEmployeesPage() {
                 {employees.map((employee) => (
                   <tr key={employee.id} className="hover:bg-muted/40 transition-colors">
                     <td className="px-4 py-2">
-                      <p className="text-xs font-semibold">{employee.firstName} {employee.lastName}</p>
+                      <p className="text-xs font-semibold">
+                        {employee.firstName} {employee.lastName}
+                      </p>
                       <p className="text-xs text-muted-foreground">{employee.employeeId ?? 'No employee ID'}</p>
                     </td>
                     <td className="px-4 py-2 text-xs font-semibold">{employee.department ?? 'Unassigned'}</td>
@@ -447,12 +475,10 @@ export default function CorporateAdminEmployeesPage() {
         />
       </DataCard>
 
-      <DataCard className='border-t border-border -mx-5 px-5 pt-5'>
+      <DataCard className="border-t border-border -mx-5 px-5 pt-5">
         <div>
           <h2 className="text-sm font-semibold">Roster import history</h2>
-          <p className="mt-0 text-xs text-foreground">
-            Most recent CSV and XLSX employee roster uploads.
-          </p>
+          <p className="mt-0 text-xs text-foreground">Most recent CSV and XLSX employee roster uploads.</p>
         </div>
         {importsQuery.isLoading ? (
           <p className="py-5 text-sm text-muted-foreground">Loading imports...</p>
@@ -474,9 +500,7 @@ export default function CorporateAdminEmployeesPage() {
                   </p>
                 </div>
                 <StatusPill status={item.status} className="w-fit" />
-                <span className="font-mono text-xs text-muted-foreground">
-                  {formatDate(item.createdAt)}
-                </span>
+                <span className="font-mono text-xs text-muted-foreground">{formatDate(item.createdAt)}</span>
                 <span className="text-right text-muted-foreground">{item.totalRows} rows</span>
               </div>
             ))}
@@ -493,11 +517,7 @@ export default function CorporateAdminEmployeesPage() {
         />
       ) : null}
 
-      <CorporateHelpPortal
-        topic={helpTopic}
-        isOpen={Boolean(helpTopic)}
-        onClose={() => setHelpTopic(null)}
-      />
+      <CorporateHelpPortal topic={helpTopic} isOpen={Boolean(helpTopic)} onClose={() => setHelpTopic(null)} />
     </div>
   );
 }

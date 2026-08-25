@@ -30,14 +30,18 @@ export function CorporateReportingProvider({ children }: { children: ReactNode }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(period));
   }, [period]);
 
-  const value = useMemo<CorporateReportingContextValue>(() => ({
-    ...period,
-    setPreset: (preset) => setPeriod((current) => ({
-      preset,
-      query: preset === 'custom' ? current.query : getCorporatePeriodQuery(preset),
-    })),
-    setQuery: (query) => setPeriod((current) => ({ ...current, query })),
-  }), [period]);
+  const value = useMemo<CorporateReportingContextValue>(
+    () => ({
+      ...period,
+      setPreset: (preset) =>
+        setPeriod((current) => ({
+          preset,
+          query: preset === 'custom' ? current.query : getCorporatePeriodQuery(preset),
+        })),
+      setQuery: (query) => setPeriod((current) => ({ ...current, query })),
+    }),
+    [period],
+  );
 
   return <CorporateReportingContext.Provider value={value}>{children}</CorporateReportingContext.Provider>;
 }

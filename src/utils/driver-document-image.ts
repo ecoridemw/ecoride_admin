@@ -153,9 +153,7 @@ export function calculateEffectiveDimensions(
   height: number,
   rotation: DocumentRotation,
 ): { width: number; height: number } {
-  return rotation === 90 || rotation === 270
-    ? { width: height, height: width }
-    : { width, height };
+  return rotation === 90 || rotation === 270 ? { width: height, height: width } : { width, height };
 }
 
 export function calculateDocumentCropRect(
@@ -168,9 +166,7 @@ export function calculateDocumentCropRect(
   const effective = calculateEffectiveDimensions(width, height, rotation);
   const sourceRatio = effective.width / effective.height;
 
-  const baseWidth = sourceRatio >= aspectRatio
-    ? effective.height * aspectRatio
-    : effective.width;
+  const baseWidth = sourceRatio >= aspectRatio ? effective.height * aspectRatio : effective.width;
   const baseHeight = baseWidth / aspectRatio;
 
   const maxZoom = maximumDocumentCropZoom(effective.width, effective.height);
@@ -208,13 +204,7 @@ export async function exportDriverDocumentCrop(
   rotation: DocumentRotation = 0,
 ): Promise<ProcessedDocumentImage> {
   const preset = DRIVER_DOCUMENT_PRESETS[presetKey];
-  const crop = calculateDocumentCropRect(
-    source.width,
-    source.height,
-    position,
-    preset.aspectRatio,
-    rotation,
-  );
+  const crop = calculateDocumentCropRect(source.width, source.height, position, preset.aspectRatio, rotation);
 
   const targetWidth = Math.min(preset.targetWidth, Math.max(800, Math.round(crop.width)));
   const targetHeight = Math.round(targetWidth / preset.aspectRatio);
@@ -260,17 +250,7 @@ export async function exportDriverDocumentCrop(
   rotCtx.restore();
 
   // Draw cropped slice onto destination canvas
-  ctx.drawImage(
-    rotatedCanvas,
-    crop.x,
-    crop.y,
-    crop.width,
-    crop.height,
-    0,
-    0,
-    targetWidth,
-    targetHeight,
-  );
+  ctx.drawImage(rotatedCanvas, crop.x, crop.y, crop.width, crop.height, 0, 0, targetWidth, targetHeight);
 
   // Attempt JPEG export first with high quality
   const quality = 0.92;
@@ -280,7 +260,7 @@ export async function exportDriverDocumentCrop(
   // Compress if larger than preset maxBytes (2MB)
   if (blob.size > preset.maxBytes) {
     compressed = true;
-    const qualitySteps = [0.85, 0.76, 0.68, 0.60, 0.50];
+    const qualitySteps = [0.85, 0.76, 0.68, 0.6, 0.5];
     for (const q of qualitySteps) {
       blob = await canvasToBlob(canvas, 'image/jpeg', q);
       if (blob.size <= preset.maxBytes) break;
@@ -288,7 +268,9 @@ export async function exportDriverDocumentCrop(
   }
 
   if (blob.size > preset.maxBytes) {
-    throw new Error(`The cropped document could not be compressed under ${formatDocumentBytes(preset.maxBytes)}. Try zooming into the badge or license.`);
+    throw new Error(
+      `The cropped document could not be compressed under ${formatDocumentBytes(preset.maxBytes)}. Try zooming into the badge or license.`,
+    );
   }
 
   const baseName = source.file.name.replace(/\.[^.]+$/, '') || `driver-${presetKey}`;

@@ -26,9 +26,7 @@ export function MarketingShowcaseDeleteDialog({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !isDeleting) onCancel();
       if (event.key !== 'Tab' || !dialogRef.current) return;
-      const buttons = Array.from(
-        dialogRef.current.querySelectorAll<HTMLButtonElement>('button:not([disabled])'),
-      );
+      const buttons = Array.from(dialogRef.current.querySelectorAll<HTMLButtonElement>('button:not([disabled])'));
       if (buttons.length === 0) return;
       const first = buttons[0];
       const last = buttons[buttons.length - 1];
@@ -80,14 +78,15 @@ export function MarketingShowcaseDeleteDialog({
 
         <div className="rounded-lg border border-border bg-muted/40 p-3">
           <p className="text-xs font-semibold text-muted-foreground">Showcase</p>
-          <p className="mt-1 text-sm font-semibold text-foreground">
-            {card.badgeText?.trim() || card.heroText}
-          </p>
+          <p className="mt-1 text-sm font-semibold text-foreground">{card.badgeText?.trim() || card.heroText}</p>
           <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{card.supportingText}</p>
         </div>
 
         {error ? (
-          <p className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+          <p
+            className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
+            role="alert"
+          >
             {error}
           </p>
         ) : null}

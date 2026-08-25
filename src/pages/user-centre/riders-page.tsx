@@ -66,7 +66,10 @@ function PlatformValue({ platform, appVersion }: { platform?: string; appVersion
   if (!Icon) return <span className="text-sm text-muted-foreground">—</span>;
 
   return (
-    <div className="inline-flex items-center gap-1.5 text-sm text-foreground" title={`${normalizedPlatform}${appVersion ? ` ${appVersion}` : ''}`}>
+    <div
+      className="inline-flex items-center gap-1.5 text-sm text-foreground"
+      title={`${normalizedPlatform}${appVersion ? ` ${appVersion}` : ''}`}
+    >
       {appVersion ? <span className="font-medium">v{appVersion.replace(/^v/i, '')}</span> : null}
       <Icon sx={{ fontSize: 16 }} className="text-muted-foreground" aria-label={normalizedPlatform} />
     </div>
@@ -180,16 +183,24 @@ export default function RidersPage() {
                     }));
                   }}
                   placeholder="Search riders by name, email, or phone"
-                className="input-corporate rounded-full"
-                style={{ paddingLeft: '2.6rem' }}
-            />
-            <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  className="input-corporate rounded-full"
+                  style={{ paddingLeft: '2.6rem' }}
+                />
+                <EcorideSearchIcon
+                  sx={{ fontSize: 16 }}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                />
               </div>
 
               <SelectorMenu
                 menuRef={statusMenu.menuRef}
                 isOpen={statusMenu.isOpen}
-                selectedLabel={riderStatusOptions.find((option) => option.value === (query.isActive === undefined ? 'all' : query.isActive ? 'active' : 'inactive'))?.label ?? 'All riders'}
+                selectedLabel={
+                  riderStatusOptions.find(
+                    (option) =>
+                      option.value === (query.isActive === undefined ? 'all' : query.isActive ? 'active' : 'inactive'),
+                  )?.label ?? 'All riders'
+                }
                 options={riderStatusOptions}
                 onToggle={statusMenu.toggleMenu}
                 onSelect={(value) => {
@@ -206,7 +217,10 @@ export default function RidersPage() {
               <SelectorMenu
                 menuRef={sortMenu.menuRef}
                 isOpen={sortMenu.isOpen}
-                selectedLabel={riderSortOptions.find((option) => option.value === (query.sortBy ?? 'created_at'))?.label ?? 'Newest first'}
+                selectedLabel={
+                  riderSortOptions.find((option) => option.value === (query.sortBy ?? 'created_at'))?.label ??
+                  'Newest first'
+                }
                 options={riderSortOptions}
                 onToggle={sortMenu.toggleMenu}
                 onSelect={(selectedValue) => {
@@ -269,7 +283,11 @@ export default function RidersPage() {
                               onClick={() => setProfilePicture({ url: rider.profilePictureUrl!, name: rider.fullName })}
                               aria-label={`View ${rider.fullName}'s profile picture`}
                             >
-                              <img src={rider.profilePictureUrl} alt="" className="h-10 w-10 rounded-full object-cover" />
+                              <img
+                                src={rider.profilePictureUrl}
+                                alt=""
+                                className="h-10 w-10 rounded-full object-cover"
+                              />
                             </button>
                           ) : (
                             <button
@@ -300,19 +318,33 @@ export default function RidersPage() {
                         </div>
                       </td>
                       <td className="px-4 py-2">
-                        <span className={getRiderStatusBadge(rider.isActive)}>{rider.isActive ? 'Active' : 'Inactive'}</span>
+                        <span className={getRiderStatusBadge(rider.isActive)}>
+                          {rider.isActive ? 'Active' : 'Inactive'}
+                        </span>
                       </td>
                       <td className="px-4 py-2">
                         <PlatformValue platform={rider.platform} appVersion={rider.appVersion} />
                       </td>
-                      <td className="px-4 py-2 text-right text-xs text-foreground">{rider.totalRides.toLocaleString()}</td>
-                      <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">{formatMoney(rider.totalAmountSpent)}</td>
-                      <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(rider.createdAt)}</td>
-                      <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(rider.lastRideAt)}</td>
+                      <td className="px-4 py-2 text-right text-xs text-foreground">
+                        {rider.totalRides.toLocaleString()}
+                      </td>
+                      <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                        {formatMoney(rider.totalAmountSpent)}
+                      </td>
+                      <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
+                        {formatDate(rider.createdAt)}
+                      </td>
+                      <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
+                        {formatDate(rider.lastRideAt)}
+                      </td>
                       <td className="sticky-actions-cell px-4 py-2 text-right">
                         <RowActionsMenu
                           open={openActionsRiderId === rider.id}
-                          onOpenChange={(open) => setOpenActionsRiderId((current) => (open ? rider.id : current === rider.id ? null : current))}
+                          onOpenChange={(open) =>
+                            setOpenActionsRiderId((current) =>
+                              open ? rider.id : current === rider.id ? null : current,
+                            )
+                          }
                           items={[{ label: 'View Details', onSelect: () => setSelectedRiderId(rider.id) }]}
                         />
                       </td>
@@ -338,7 +370,9 @@ export default function RidersPage() {
         </DataCard>
       </div>
 
-      {selectedRiderId ? <RiderDetailsDialog riderId={selectedRiderId} onClose={() => setSelectedRiderId(null)} /> : null}
+      {selectedRiderId ? (
+        <RiderDetailsDialog riderId={selectedRiderId} onClose={() => setSelectedRiderId(null)} />
+      ) : null}
       <ProfilePicturePortal
         imageUrl={profilePicture?.url ?? null}
         alt={profilePicture?.name ?? 'Rider'}

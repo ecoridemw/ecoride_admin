@@ -81,7 +81,8 @@ function toIsoFromDatetimeLocal(value: string): string | undefined {
 
 function getInitialDateRange() {
   const pad = (n: number) => String(n).padStart(2, '0');
-  const fmt = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const fmt = (d: Date) =>
+    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   const end = new Date();
   const start = new Date(end);
   start.setMonth(start.getMonth() - 1);
@@ -134,7 +135,9 @@ function DetailItem({ label, value, mono = false }: { label: string; value: Reac
   return (
     <div className="min-w-0">
       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
-      <div className={`mt-1 break-words text-xs text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}>{value || '—'}</div>
+      <div className={`mt-1 break-words text-xs text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}>
+        {value || '—'}
+      </div>
     </div>
   );
 }
@@ -195,10 +198,18 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
         ) : null}
         <DetailItem label="Pickup Label" value={ride.pickupLabel || '—'} />
         <DetailItem label="Pickup Address" value={ride.pickupAddress || '—'} />
-        <DetailItem label="Pickup Coordinates" value={formatCoordinates(ride.originLatitude, ride.originLongitude)} mono />
+        <DetailItem
+          label="Pickup Coordinates"
+          value={formatCoordinates(ride.originLatitude, ride.originLongitude)}
+          mono
+        />
         <DetailItem label="Destination Label" value={ride.destinationLabel || '—'} />
         <DetailItem label="Destination Address" value={ride.destinationAddress || '—'} />
-        <DetailItem label="Destination Coordinates" value={formatCoordinates(ride.destinationLatitude, ride.destinationLongitude)} mono />
+        <DetailItem
+          label="Destination Coordinates"
+          value={formatCoordinates(ride.destinationLatitude, ride.destinationLongitude)}
+          mono
+        />
         <DetailItem label="Estimated Distance" value={formatDistance(ride.estimatedDistanceMeters)} />
         <DetailItem label="Actual Distance" value={formatDistance(ride.actualDistanceMeters)} />
         <DetailItem label="Estimated Duration" value={formatDuration(ride.estimatedDurationSeconds)} />
@@ -286,8 +297,14 @@ export default function RidesActivityPage() {
   const totalCount = query.data?.totalCount ?? rides.length;
   const totalPages = query.data?.totalPages ?? (Math.ceil(totalCount / pageSize) || 1);
   const totalSpend = useMemo(() => rides.reduce((sum, ride) => sum + (ride.fare ?? 0), 0), [rides]);
-  const inProgressCount = useMemo(() => rides.filter((ride) => ride.status?.toLowerCase() === 'in_progress').length, [rides]);
-  const completedCount = useMemo(() => rides.filter((ride) => ride.status?.toLowerCase() === 'completed').length, [rides]);
+  const inProgressCount = useMemo(
+    () => rides.filter((ride) => ride.status?.toLowerCase() === 'in_progress').length,
+    [rides],
+  );
+  const completedCount = useMemo(
+    () => rides.filter((ride) => ride.status?.toLowerCase() === 'completed').length,
+    [rides],
+  );
   const normalizedSearchTerm = searchTerm.trim().toLowerCase();
 
   const displayedRides = useMemo(() => {
@@ -318,16 +335,39 @@ export default function RidesActivityPage() {
       />
 
       {deletionNotice ? (
-        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800" role="status">
+        <div
+          className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800"
+          role="status"
+        >
           {deletionNotice}
         </div>
       ) : null}
 
       <MetricsGrid>
-        <MetricCard icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />} label="Total Rides" value={totalCount.toLocaleString()} note="across all pages matching filters" />
-        <MetricCard icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />} label="Total Spend" value={formatMK(totalSpend)} note="fare total for loaded rides" />
-        <MetricCard icon={<TimeToLeaveOutlinedIcon sx={{ fontSize: 16 }} />} label="In Progress" value={inProgressCount.toLocaleString()} note="ongoing rides in current batch" />
-        <MetricCard icon={<TaskAltOutlinedIcon sx={{ fontSize: 16 }} />} label="Completed" value={completedCount.toLocaleString()} note="completed rides in current batch" />
+        <MetricCard
+          icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />}
+          label="Total Rides"
+          value={totalCount.toLocaleString()}
+          note="across all pages matching filters"
+        />
+        <MetricCard
+          icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
+          label="Total Spend"
+          value={formatMK(totalSpend)}
+          note="fare total for loaded rides"
+        />
+        <MetricCard
+          icon={<TimeToLeaveOutlinedIcon sx={{ fontSize: 16 }} />}
+          label="In Progress"
+          value={inProgressCount.toLocaleString()}
+          note="ongoing rides in current batch"
+        />
+        <MetricCard
+          icon={<TaskAltOutlinedIcon sx={{ fontSize: 16 }} />}
+          label="Completed"
+          value={completedCount.toLocaleString()}
+          note="completed rides in current batch"
+        />
       </MetricsGrid>
 
       <DataCard>
@@ -362,7 +402,10 @@ export default function RidesActivityPage() {
                 className="input-corporate rounded-full"
                 style={{ paddingLeft: '2.6rem' }}
               />
-              <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <EcorideSearchIcon
+                sx={{ fontSize: 16 }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              />
             </div>
 
             <DateInputField
@@ -414,7 +457,9 @@ export default function RidesActivityPage() {
         ) : query.isError ? (
           <div className="p-6 text-xs text-red-600">Failed to load rides activity.</div>
         ) : displayedRides.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">No ride activity found for this filter set.</div>
+          <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">
+            No ride activity found for this filter set.
+          </div>
         ) : (
           <TableSurface id="table-rides-activity-log">
             <StandardTable>
@@ -435,13 +480,14 @@ export default function RidesActivityPage() {
               <tbody className="divide-y divide-border">
                 {displayedRides.map((ride) => {
                   const isExpanded = expandedRideId === ride.id;
-                  const canCompleteRide = canCompleteRides
-                    && Boolean(ride.driverId)
-                    && ['in_progress', 'awaiting_payment', 'awaiting_additional_payment']
-                      .includes(ride.status.toLowerCase());
-                  const displayedStatus = ride.completionOutcome === 'ended_early'
-                    ? 'Ended Early'
-                    : formatStatus(ride.status);
+                  const canCompleteRide =
+                    canCompleteRides &&
+                    Boolean(ride.driverId) &&
+                    ['in_progress', 'awaiting_payment', 'awaiting_additional_payment'].includes(
+                      ride.status.toLowerCase(),
+                    );
+                  const displayedStatus =
+                    ride.completionOutcome === 'ended_early' ? 'Ended Early' : formatStatus(ride.status);
 
                   return (
                     <Fragment key={ride.id}>
@@ -474,13 +520,27 @@ export default function RidesActivityPage() {
                             '—'
                           )}
                         </td>
-                        <td className="px-4 py-2"><span className={statusPill(ride.status)}>{displayedStatus}</span></td>
-                        <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(ride.requestedAt)}</td>
-                        <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(ride.acceptedAt)}</td>
+                        <td className="px-4 py-2">
+                          <span className={statusPill(ride.status)}>{displayedStatus}</span>
+                        </td>
+                        <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
+                          {formatDate(ride.requestedAt)}
+                        </td>
+                        <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
+                          {formatDate(ride.acceptedAt)}
+                        </td>
                         <td className="px-4 py-2 text-muted-foreground">{formatRideType(ride.rideType)}</td>
-                        <td className="px-4 py-2 font-semibold text-foreground">{ride.fare == null ? '—' : formatMK(ride.fare)}</td>
-                        <td className="px-4 py-2 text-foreground">{ride.actualDistanceMeters == null ? formatDistance(ride.estimatedDistanceMeters) : formatDistance(ride.actualDistanceMeters)}</td>
-                        <td className="px-4 py-2 text-muted-foreground">{ride.etaMinutes == null ? '—' : `${ride.etaMinutes}m`}</td>
+                        <td className="px-4 py-2 font-semibold text-foreground">
+                          {ride.fare == null ? '—' : formatMK(ride.fare)}
+                        </td>
+                        <td className="px-4 py-2 text-foreground">
+                          {ride.actualDistanceMeters == null
+                            ? formatDistance(ride.estimatedDistanceMeters)
+                            : formatDistance(ride.actualDistanceMeters)}
+                        </td>
+                        <td className="px-4 py-2 text-muted-foreground">
+                          {ride.etaMinutes == null ? '—' : `${ride.etaMinutes}m`}
+                        </td>
                         <td className="sticky-actions-cell px-4 py-2 text-right">
                           <RowActionsMenu
                             items={[
@@ -489,23 +549,27 @@ export default function RidesActivityPage() {
                                 onSelect: () => setExpandedRideId((current) => (current === ride.id ? null : ride.id)),
                               },
                               ...(canCompleteRide
-                                ? [{
-                                    label: 'Complete ride',
-                                    onSelect: () => {
-                                      setDeletionNotice('');
-                                      setRidePendingCompletion(ride);
+                                ? [
+                                    {
+                                      label: 'Complete ride',
+                                      onSelect: () => {
+                                        setDeletionNotice('');
+                                        setRidePendingCompletion(ride);
+                                      },
                                     },
-                                  }]
+                                  ]
                                 : []),
                               ...(canDeleteRides
-                                ? [{
-                                    label: 'Delete ride',
-                                    tone: 'danger' as const,
-                                    onSelect: () => {
-                                      setDeletionNotice('');
-                                      setRidePendingDeletion(ride);
+                                ? [
+                                    {
+                                      label: 'Delete ride',
+                                      tone: 'danger' as const,
+                                      onSelect: () => {
+                                        setDeletionNotice('');
+                                        setRidePendingDeletion(ride);
+                                      },
                                     },
-                                  }]
+                                  ]
                                 : []),
                             ]}
                           />
@@ -575,9 +639,8 @@ export default function RidesActivityPage() {
           onCompleted={(response) => {
             setRidePendingCompletion(null);
             setExpandedRideId(null);
-            const debtNotice = response.resultingDebt > 0
-              ? ` Rider RideHub debt is now ${formatMK(response.resultingDebt)}.`
-              : '';
+            const debtNotice =
+              response.resultingDebt > 0 ? ` Rider RideHub debt is now ${formatMK(response.resultingDebt)}.` : '';
             setDeletionNotice(`Ride completed successfully.${debtNotice}`);
             void queryClient.invalidateQueries({ queryKey: ['adminRidesActivity'] });
           }}

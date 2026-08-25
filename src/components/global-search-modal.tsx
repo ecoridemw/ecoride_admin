@@ -152,21 +152,21 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                   onClick={() => handleSelectResult(item)}
                   onMouseEnter={() => setSelectedIndex(index)}
                   className={`group flex items-center justify-between gap-3 rounded-lg p-3 cursor-pointer transition-colors ${
-                    isSelected
-                      ? 'bg-primary/10 text-primary border'
-                      : 'hover:bg-muted/60 text-foreground'
+                    isSelected ? 'bg-primary/10 text-primary border' : 'hover:bg-muted/60 text-foreground'
                   } ${
                     item.category === 'table'
-                        ? 'border-blue-600 dark:border-blue-400'
-                        : 'border-teal-600 dark:border-teal-400'
+                      ? 'border-blue-600 dark:border-blue-400'
+                      : 'border-teal-600 dark:border-teal-400'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className={`flex h-9 w-9 items-center justify-center rounded-lg flex-shrink-0 ${
-                      item.category === 'table'
-                        ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
-                        : 'bg-teal-500/10 text-teal-600 dark:text-teal-400'
-                    }`}>
+                    <div
+                      className={`flex h-9 w-9 items-center justify-center rounded-lg flex-shrink-0 ${
+                        item.category === 'table'
+                          ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                          : 'bg-teal-500/10 text-teal-600 dark:text-teal-400'
+                      }`}
+                    >
                       {item.category === 'table' ? (
                         <TableChartOutlinedIcon sx={{ fontSize: 20 }} />
                       ) : (
@@ -176,22 +176,20 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-sm truncate">{item.title}</span>
-                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-                          item.category === 'table'
-                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300'
-                            : 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300'
-                        }`}>
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                            item.category === 'table'
+                              ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300'
+                              : 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300'
+                          }`}
+                        >
                           {item.category === 'table' ? 'Table' : 'Page'}
                         </span>
                       </div>
-                      <p className="text-xs text-muted-foreground truncate mt-0.5">
-                        {item.description}
-                      </p>
+                      <p className="text-xs text-muted-foreground truncate mt-0.5">{item.description}</p>
                     </div>
                   </div>
-                  <span className="text-[11px] font-mono text-muted-foreground/70 hidden sm:inline">
-                    {item.path}
-                  </span>
+                  <span className="text-[11px] font-mono text-muted-foreground/70 hidden sm:inline">{item.path}</span>
                 </div>
               );
             })
@@ -201,9 +199,15 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
         {/* Modal Footer Controls */}
         <div className="flex items-center justify-between border-t border-border p-3 bg-muted/20 text-xs text-muted-foreground">
           <div className="flex items-center gap-3">
-            <span><kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">↑↓</kbd> Navigate</span>
-            <span><kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">↵</kbd> Select</span>
-            <span><kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">ESC</kbd> Close</span>
+            <span>
+              <kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">↑↓</kbd> Navigate
+            </span>
+            <span>
+              <kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">↵</kbd> Select
+            </span>
+            <span>
+              <kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">ESC</kbd> Close
+            </span>
           </div>
           <span className="font-semibold text-[11px]">Ecoride Command Search</span>
         </div>

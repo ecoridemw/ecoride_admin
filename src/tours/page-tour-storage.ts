@@ -8,10 +8,10 @@ export interface PageTourStorageRecord {
   firstShownAt: string;
   lastShownAt: string;
   lastOutcome: PageTourOutcome;
-  appVersion: '0.9.9.96';
+  appVersion: '0.9.9.97';
 }
 
-const APP_VERSION = '0.9.9.96' as const;
+const APP_VERSION = '0.9.9.97' as const;
 const memoryFallback = new Map<string, string>();
 
 function encodeKeyPart(value: string): string {
@@ -25,13 +25,17 @@ export function buildPageTourStorageKey(userId: string, pageId: string): string 
 function isPageTourStorageRecord(value: unknown): value is PageTourStorageRecord {
   if (!value || typeof value !== 'object') return false;
   const candidate = value as Partial<PageTourStorageRecord>;
-  return candidate.shown === true
-    && typeof candidate.revision === 'number'
-    && Number.isInteger(candidate.revision)
-    && candidate.revision > 0
-    && typeof candidate.firstShownAt === 'string'
-    && typeof candidate.lastShownAt === 'string'
-    && (candidate.lastOutcome === 'started' || candidate.lastOutcome === 'completed' || candidate.lastOutcome === 'skipped');
+  return (
+    candidate.shown === true &&
+    typeof candidate.revision === 'number' &&
+    Number.isInteger(candidate.revision) &&
+    candidate.revision > 0 &&
+    typeof candidate.firstShownAt === 'string' &&
+    typeof candidate.lastShownAt === 'string' &&
+    (candidate.lastOutcome === 'started' ||
+      candidate.lastOutcome === 'completed' ||
+      candidate.lastOutcome === 'skipped')
+  );
 }
 
 function readRaw(key: string): string | null {
@@ -69,12 +73,7 @@ export function hasShownPageTour(userId: string, pageId: string, revision: numbe
   return Boolean(record?.shown && record.revision >= revision);
 }
 
-export function markPageTourShown(
-  userId: string,
-  pageId: string,
-  revision: number,
-  outcome: PageTourOutcome,
-): void {
+export function markPageTourShown(userId: string, pageId: string, revision: number, outcome: PageTourOutcome): void {
   const now = new Date().toISOString();
   const existing = readPageTourRecord(userId, pageId);
   const next: PageTourStorageRecord = {

@@ -1,15 +1,12 @@
 import { InputControl } from '../../components/form-controls';
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { PageHeader, RootFeatureItem } from "../../components";
-import OtpCodeInput, {
-  OTP_LENGTH,
-  formatOtpCountdown,
-} from "../../components/otp-code-input";
-import { isCorporatePortal } from "../../config/portal-scope";
-import { useAuth } from "../../context/auth-context";
-import type { AdminLoginChallenge } from "../../types";
-import logo from "@/assets/ecoride.svg";
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { PageHeader, RootFeatureItem } from '../../components';
+import OtpCodeInput, { OTP_LENGTH, formatOtpCountdown } from '../../components/otp-code-input';
+import { isCorporatePortal } from '../../config/portal-scope';
+import { useAuth } from '../../context/auth-context';
+import type { AdminLoginChallenge } from '../../types';
+import logo from '@/assets/ecoride.svg';
 import {
   EcorideNotificationsActiveIcon,
   EcorideFieldOnIcon,
@@ -17,22 +14,18 @@ import {
   EcorideForwardIcon,
   EcorideDashboardIcon,
   EcorideChargeIcon,
-} from "@/icons-barrel";
+} from '@/icons-barrel';
 
 // Icons as Image components
-const EcorideIcon = () => (
-  <img src={logo} alt="Ecoride" className="w-12 h-12 object-contain" />
-);
+const EcorideIcon = () => <img src={logo} alt="Ecoride" className="w-12 h-12 object-contain" />;
 
-const INPUT_LABEL_CLASS = "block text-xs mb-1";
+const INPUT_LABEL_CLASS = 'block text-xs mb-1';
 
 // const EmailIcon = (props: any) => (
 //   <EcorideEmailIcon sx={{ color: 'gray', fontSize: 16 }} {...props} />
 // );
 
-const ForwardIcon = () => (
-  <EcorideForwardIcon sx={{ color: "white", fontSize: 16 }} />
-);
+const ForwardIcon = () => <EcorideForwardIcon sx={{ color: 'white', fontSize: 16 }} />;
 
 // const LockIcon = (props: any) => (
 //   <EcoridePasswordIcon sx={{ color: 'gray', fontSize: 16 }} {...props} />
@@ -41,26 +34,22 @@ const ForwardIcon = () => (
 const EyeIcon = ({ open }: { open: boolean }) => (
   <>
     {open ? (
-      <EcorideFieldOnIcon sx={{ color: "gray", fontSize: 16 }} />
+      <EcorideFieldOnIcon sx={{ color: 'gray', fontSize: 16 }} />
     ) : (
-      <EcorideFieldOffIcon sx={{ color: "gray", fontSize: 16 }} />
+      <EcorideFieldOffIcon sx={{ color: 'gray', fontSize: 16 }} />
     )}
   </>
 );
 
 export default function LoginPage() {
-  const portalName = isCorporatePortal ? "Corporate" : "Admin";
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const portalName = isCorporatePortal ? 'Corporate' : 'Admin';
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [otpDigits, setOtpDigits] = useState<string[]>(() =>
-    Array(OTP_LENGTH).fill(""),
-  );
-  const [loginChallenge, setLoginChallenge] =
-    useState<AdminLoginChallenge | null>(null);
-  const [pendingExistingChallenge, setPendingExistingChallenge] =
-    useState<AdminLoginChallenge | null>(null);
-  const [error, setError] = useState("");
+  const [otpDigits, setOtpDigits] = useState<string[]>(() => Array(OTP_LENGTH).fill(''));
+  const [loginChallenge, setLoginChallenge] = useState<AdminLoginChallenge | null>(null);
+  const [pendingExistingChallenge, setPendingExistingChallenge] = useState<AdminLoginChallenge | null>(null);
+  const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [currentTime, setCurrentTime] = useState(() => Date.now());
@@ -69,7 +58,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate("/", { replace: true });
+      navigate('/', { replace: true });
     }
   }, [isAuthenticated, navigate]);
 
@@ -92,37 +81,24 @@ export default function LoginPage() {
     return null;
   }
 
-  const otpValue = otpDigits.join("");
+  const otpValue = otpDigits.join('');
   const resendAvailableInSeconds = activeChallenge
-    ? Math.max(
-        0,
-        Math.ceil(
-          (new Date(activeChallenge.resendAvailableAt).getTime() -
-            currentTime) /
-            1000,
-        ),
-      )
+    ? Math.max(0, Math.ceil((new Date(activeChallenge.resendAvailableAt).getTime() - currentTime) / 1000))
     : 0;
   const challengeExpiresInSeconds = activeChallenge
-    ? Math.max(
-        0,
-        Math.ceil(
-          (new Date(activeChallenge.expiresAt).getTime() - currentTime) / 1000,
-        ),
-      )
+    ? Math.max(0, Math.ceil((new Date(activeChallenge.expiresAt).getTime() - currentTime) / 1000))
     : 0;
-  const challengeDestination =
-    activeChallenge?.deliveryDestination ?? email.trim();
+  const challengeDestination = activeChallenge?.deliveryDestination ?? email.trim();
 
   const resetOtpDigits = () => {
-    setOtpDigits(Array(OTP_LENGTH).fill(""));
+    setOtpDigits(Array(OTP_LENGTH).fill(''));
   };
 
   const resetLoginChallenge = () => {
     setLoginChallenge(null);
     setPendingExistingChallenge(null);
     resetOtpDigits();
-    setPassword("");
+    setPassword('');
     setShowPassword(false);
     setIsLoading(false);
     setIsResending(false);
@@ -131,12 +107,12 @@ export default function LoginPage() {
 
   const handleCredentialSubmit = async () => {
     if (!email.trim()) {
-      setError("Please enter your email");
+      setError('Please enter your email');
       return;
     }
 
     if (!password) {
-      setError("Please enter your password");
+      setError('Please enter your password');
       return;
     }
 
@@ -145,8 +121,8 @@ export default function LoginPage() {
     try {
       const result = await login(email.trim(), password);
 
-      if (result.status === "authenticated") {
-        navigate("/");
+      if (result.status === 'authenticated') {
+        navigate('/');
         return;
       }
 
@@ -158,15 +134,15 @@ export default function LoginPage() {
         setPendingExistingChallenge(null);
       }
       resetOtpDigits();
-      setPassword("");
+      setPassword('');
       setShowPassword(false);
       setCurrentTime(Date.now());
-      setError("");
+      setError('');
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError("Login failed. Please check your credentials");
+        setError('Login failed. Please check your credentials');
       }
     } finally {
       setIsLoading(false);
@@ -179,12 +155,12 @@ export default function LoginPage() {
     }
 
     if (challengeExpiresInSeconds <= 0) {
-      setError("This OTP has expired. Sign in again to request a new code");
+      setError('This OTP has expired. Sign in again to request a new code');
       return;
     }
 
     if (otpValue.length !== OTP_LENGTH) {
-      setError("Enter the full 6-digit OTP");
+      setError('Enter the full 6-digit OTP');
       return;
     }
 
@@ -192,12 +168,12 @@ export default function LoginPage() {
 
     try {
       await verifyLoginOtp(loginChallenge.challengeToken, otpValue);
-      navigate("/");
+      navigate('/');
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError("OTP verification failed. Please try again");
+        setError('OTP verification failed. Please try again');
       }
     } finally {
       setIsLoading(false);
@@ -211,7 +187,7 @@ export default function LoginPage() {
 
     setLoginChallenge(pendingExistingChallenge);
     setPendingExistingChallenge(null);
-    setError("");
+    setError('');
     setCurrentTime(Date.now());
   };
 
@@ -221,12 +197,10 @@ export default function LoginPage() {
     }
 
     setIsResending(true);
-    setError("");
+    setError('');
 
     try {
-      const refreshedChallenge = await resendLoginOtp(
-        loginChallenge.challengeToken,
-      );
+      const refreshedChallenge = await resendLoginOtp(loginChallenge.challengeToken);
       setLoginChallenge(refreshedChallenge);
       resetOtpDigits();
       setCurrentTime(Date.now());
@@ -234,7 +208,7 @@ export default function LoginPage() {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError("Unable to resend the OTP right now");
+        setError('Unable to resend the OTP right now');
       }
     } finally {
       setIsResending(false);
@@ -243,7 +217,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
+    setError('');
 
     if (loginChallenge) {
       await handleOtpSubmit();
@@ -257,10 +231,7 @@ export default function LoginPage() {
   return (
     <div className="relative isolate min-h-screen lg:flex flex">
       {isCorporatePortal && (
-        <div
-          className="pointer-events-none absolute inset-0 z-0 bg-[#2197F3]/45"
-          aria-hidden="true"
-        />
+        <div className="pointer-events-none absolute inset-0 z-0 bg-[#2197F3]/45" aria-hidden="true" />
       )}
 
       {/* Left Panel - Branding */}
@@ -268,7 +239,7 @@ export default function LoginPage() {
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-0">
             <EcorideIcon />
-            <div className='mb-0.5'>
+            <div className="mb-0.5">
               <span className="text-3xl font-semibold text-white font-poppins">ecoride</span>
               <span className="text-white text-3xl ml-2">{portalName.toLowerCase()} portal</span>
             </div>
@@ -278,28 +249,26 @@ export default function LoginPage() {
 
         <div className="relative z-10 space-y-6">
           <RootFeatureItem
-            icon={<EcorideChargeIcon sx={{ color: "white", fontSize: 24 }} />}
+            icon={<EcorideChargeIcon sx={{ color: 'white', fontSize: 24 }} />}
             title="Driver Management"
             description="Approve, monitor, and manage drivers"
           />
 
           <RootFeatureItem
-            icon={<EcorideDashboardIcon sx={{ color: "white", fontSize: 24 }} />}
+            icon={<EcorideDashboardIcon sx={{ color: 'white', fontSize: 24 }} />}
             title="Analytics Dashboard"
             description="Real-time insights and reports on driver behavior"
           />
 
           <RootFeatureItem
-            icon={<EcorideNotificationsActiveIcon sx={{ color: "white", fontSize: 24 }} />}
+            icon={<EcorideNotificationsActiveIcon sx={{ color: 'white', fontSize: 24 }} />}
             title="Real-time Notifications"
             description="Instant alerts for pending approvals of new registrants"
           />
         </div>
 
         <div className="relative z-10">
-          <p className="text-red-100 text-sm">
-            © 2026 Ecoride - {portalName} Portal v0.9.9.96. All rights reserved.
-          </p>
+          <p className="text-red-100 text-sm">© 2026 Ecoride - {portalName} Portal v0.9.9.97. All rights reserved.</p>
         </div>
       </div>
 
@@ -308,15 +277,9 @@ export default function LoginPage() {
         <div className="w-full max-w-md">
           {/* Mobile Logo */}
           <div className="relative z-10 lg:hidden flex flex-row items-center justify-center mb-6 backdrop-blur-md">
-            <img
-              src={logo}
-              alt="Ecoride"
-              className="w-16 h-16 object-contain"
-            />
+            <img src={logo} alt="Ecoride" className="w-16 h-16 object-contain" />
             <div className="text-start ml-4">
-              <span className="text-2xl font-semibold text-white block font-poppins">
-                Ecoride
-              </span>
+              <span className="text-2xl font-semibold text-white block font-poppins">Ecoride</span>
               <span className="text-white/80 text-2xl block">{portalName}</span>
             </div>
           </div>
@@ -324,23 +287,17 @@ export default function LoginPage() {
           <div className="border border-white/70 bg-white/95 rounded-[12px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
             <div className="mb-4">
               {!loginChallenge ? (
+                <PageHeader title="Login" subtitle="Sign in to manage your ecoride account" />
+              ) : (
                 <PageHeader
                   title="Login"
-                  subtitle="Sign in to manage your ecoride account"
+                  subtitle={`Verify your login attempt by entering the OTP we sent to ${challengeDestination}`}
                 />
-                ) : (
-                  <PageHeader
-                    title="Login"
-                    subtitle={`Verify your login attempt by entering the OTP we sent to ${challengeDestination}`}
-                  />                
-                )
-              }
+              )}
             </div>
 
             {pendingExistingChallenge && (
-              <div
-                className="mb-4 rounded-[12px] border border-red-100 bg-red-50 p-4"
-              >
+              <div className="mb-4 rounded-[12px] border border-red-100 bg-red-50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-red-100">
@@ -360,14 +317,12 @@ export default function LoginPage() {
                       </svg>
                     </div>
                     <p className="text-sm text-red-700">
-                      An OTP has already been sent.{" "}
+                      An OTP has already been sent.{' '}
                       {resendAvailableInSeconds > 0
                         ? `You can request a new code in ${resendAvailableInSeconds} ${
-                            resendAvailableInSeconds === 1
-                              ? "second"
-                              : "seconds"
+                            resendAvailableInSeconds === 1 ? 'second' : 'seconds'
                           }.`
-                        : "You can request a new code now."}
+                        : 'You can request a new code now.'}
                     </p>
                   </div>
                   <button
@@ -387,12 +342,7 @@ export default function LoginPage() {
               <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-[12px]">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-red-100 rounded-[12px] flex items-center justify-center flex-shrink-0">
-                    <svg
-                      className="w-5 h-5 text-red-600"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
+                    <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -436,7 +386,7 @@ export default function LoginPage() {
                       <div className="text-slate-500 text-center">
                         {challengeExpiresInSeconds > 0
                           ? `This code expires in ${formatOtpCountdown(challengeExpiresInSeconds)}`
-                          : "This code has expired. Sign in again to request a new one"}
+                          : 'This code has expired. Sign in again to request a new one'}
                       </div>
                       <button
                         type="button"
@@ -445,10 +395,10 @@ export default function LoginPage() {
                         className="btn-blue inline-flex items-center rounded-[12px] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {isResending
-                          ? "Resending..."
+                          ? 'Resending...'
                           : resendAvailableInSeconds > 0
                             ? `Resend in ${formatOtpCountdown(resendAvailableInSeconds)}`
-                            : "Resend OTP"}
+                            : 'Resend OTP'}
                       </button>
                     </div>
                   </div>
@@ -461,14 +411,11 @@ export default function LoginPage() {
                     >
                       {isLoading ? (
                         <>
-                          <div
-                            className="spinner"
-                            style={{ width: 20, height: 20, borderWidth: 2 }}
-                          ></div>
+                          <div className="spinner" style={{ width: 20, height: 20, borderWidth: 2 }}></div>
                           <span>Verifying OTP...</span>
                         </>
                       ) : (
-                        "Verify OTP"
+                        'Verify OTP'
                       )}
                     </button>
 
@@ -484,9 +431,7 @@ export default function LoginPage() {
               ) : (
                 <>
                   <div>
-                    <label className={INPUT_LABEL_CLASS}>
-                      Email Address
-                    </label>
+                    <label className={INPUT_LABEL_CLASS}>Email Address</label>
                     <div className="relative">
                       <InputControl
                         title="email"
@@ -494,7 +439,7 @@ export default function LoginPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className="input-login"
-                        style={{ paddingLeft: "0.7rem" }}
+                        style={{ paddingLeft: '0.7rem' }}
                         placeholder=""
                         autoComplete="email"
                       />
@@ -505,26 +450,22 @@ export default function LoginPage() {
                   </div>
 
                   <div>
-                    <label className={INPUT_LABEL_CLASS}>
-                      Password
-                    </label>
+                    <label className={INPUT_LABEL_CLASS}>Password</label>
                     <div className="relative">
                       <InputControl
                         title="password"
-                        type={showPassword ? "text" : "password"}
+                        type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className="input-login"
-                        style={{ paddingLeft: "0.7rem" }}
+                        style={{ paddingLeft: '0.7rem' }}
                         placeholder=""
                         autoComplete="current-password"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        aria-label={
-                          showPassword ? "Hide password" : "Show password"
-                        }
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
                         className="absolute inset-y-0 right-0 pr-3 flex items-center hover:opacity-70 transition"
                       >
                         <EyeIcon open={showPassword} />
@@ -556,10 +497,7 @@ export default function LoginPage() {
                   >
                     {isLoading ? (
                       <>
-                        <div
-                          className="spinner"
-                          style={{ width: 20, height: 20, borderWidth: 2 }}
-                        ></div>
+                        <div className="spinner" style={{ width: 20, height: 20, borderWidth: 2 }}></div>
                         <span>Signing in...</span>
                       </>
                     ) : (

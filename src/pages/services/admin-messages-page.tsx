@@ -15,13 +15,7 @@ import {
   type AdminMessageItem,
   type AdminMessagesResponse,
 } from '../../api';
-import {
-  DataCard,
-  DataCardHeader,
-  MetricCard,
-  MetricsGrid,
-  PageHeader,
-} from '../../components';
+import { DataCard, DataCardHeader, MetricCard, MetricsGrid, PageHeader } from '../../components';
 import { useAuth } from '../../context/auth-context';
 import { useSignalR } from '../../context/signal-r-context';
 import { getPrimaryAdminRole, hasAnyAdminTier } from '../../utils/admin-access';
@@ -177,7 +171,7 @@ export default function AdminMessagesPage() {
     },
   });
 
-  const apiMessages = canUseAdminMessageApi ? messagesQuery.data?.items ?? [] : [];
+  const apiMessages = canUseAdminMessageApi ? (messagesQuery.data?.items ?? []) : [];
   const fallbackMessages = useMemo<AdminMessageItem[]>(
     () =>
       notifications.map((notification) => ({
@@ -231,33 +225,36 @@ export default function AdminMessagesPage() {
     if (isCorporateAdmin && user?.companyId) {
       const companyIdLower = user.companyId.toLowerCase();
       const companyNameLower = (user.companyName ?? '').toLowerCase();
-      
+
       result = messages.filter((msg) => {
         const titleLower = (msg.title ?? '').toLowerCase();
         const bodyLower = (msg.message ?? '').toLowerCase();
         const routeLower = (msg.route ?? '').toLowerCase();
         const metadataStr = JSON.stringify(msg.metadata || {}).toLowerCase();
-        
+
         // 1. Must be corporate/ride/admin related
-        const isCorporateRelated = 
-          titleLower.includes('corporate') || 
-          titleLower.includes('company') || 
-          titleLower.includes('ride') || 
-          titleLower.includes('trip') || 
-          titleLower.includes('booking') || 
+        const isCorporateRelated =
+          titleLower.includes('corporate') ||
+          titleLower.includes('company') ||
+          titleLower.includes('ride') ||
+          titleLower.includes('trip') ||
+          titleLower.includes('booking') ||
           titleLower.includes('admin') ||
-          bodyLower.includes('corporate') || 
-          bodyLower.includes('company') || 
-          bodyLower.includes('ride') || 
-          bodyLower.includes('trip') || 
-          bodyLower.includes('booking') || 
+          bodyLower.includes('corporate') ||
+          bodyLower.includes('company') ||
+          bodyLower.includes('ride') ||
+          bodyLower.includes('trip') ||
+          bodyLower.includes('booking') ||
           bodyLower.includes('admin');
 
         if (!isCorporateRelated) return false;
-        
+
         // 2. Must be scoped to this organisation
-        const isScopedToCompany = 
-          (companyNameLower && (titleLower.includes(companyNameLower) || bodyLower.includes(companyNameLower) || metadataStr.includes(companyNameLower))) ||
+        const isScopedToCompany =
+          (companyNameLower &&
+            (titleLower.includes(companyNameLower) ||
+              bodyLower.includes(companyNameLower) ||
+              metadataStr.includes(companyNameLower))) ||
           titleLower.includes(companyIdLower) ||
           bodyLower.includes(companyIdLower) ||
           routeLower.includes(companyIdLower) ||
@@ -266,16 +263,20 @@ export default function AdminMessagesPage() {
           routeLower.includes('company-spending') ||
           routeLower.includes('company-employees') ||
           routeLower.includes('company-drivers');
-          
+
         return isScopedToCompany;
       });
     }
     return result;
   }, [messages, isCorporateAdmin, user]);
 
-  const unreadCount = useMemo(() => scopedMessages.reduce((count, item) => count + (item.isReadByMe ? 0 : 1), 0), [scopedMessages]);
+  const unreadCount = useMemo(
+    () => scopedMessages.reduce((count, item) => count + (item.isReadByMe ? 0 : 1), 0),
+    [scopedMessages],
+  );
   const urgentCount = useMemo(
-    () => scopedMessages.filter((message) => ['high', 'critical'].includes((message.severity ?? '').toLowerCase())).length,
+    () =>
+      scopedMessages.filter((message) => ['high', 'critical'].includes((message.severity ?? '').toLowerCase())).length,
     [scopedMessages],
   );
   const systemCount = useMemo(
@@ -286,7 +287,8 @@ export default function AdminMessagesPage() {
 
   const filteredMessages = useMemo(() => {
     if (filter === 'unread') return scopedMessages.filter((message) => !message.isReadByMe);
-    if (filter === 'system') return scopedMessages.filter((message) => (message.postedByName ?? '').toLowerCase() === 'system');
+    if (filter === 'system')
+      return scopedMessages.filter((message) => (message.postedByName ?? '').toLowerCase() === 'system');
     return scopedMessages;
   }, [filter, scopedMessages]);
 
@@ -309,7 +311,9 @@ export default function AdminMessagesPage() {
                 markAllNotificationsRead();
               }
             }}
-            disabled={messages.length === 0 || unreadCount === 0 || (apiMessages.length > 0 && markAllReadMutation.isPending)}
+            disabled={
+              messages.length === 0 || unreadCount === 0 || (apiMessages.length > 0 && markAllReadMutation.isPending)
+            }
             className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-teal-100 px-3 text-xs font-medium text-teal-800 hover:bg-teal-200 disabled:opacity-50"
           >
             <DoneAllOutlinedIcon sx={{ fontSize: 16 }} />
@@ -319,9 +323,21 @@ export default function AdminMessagesPage() {
       />
 
       <MetricsGrid>
-        <MetricCard icon={<MailOutlineOutlinedIcon sx={{ fontSize: 16 }} />} label="Unread Messages" value={unreadCount} />
-        <MetricCard icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />} label="Urgent Alerts" value={urgentCount} />
-        <MetricCard icon={<NotificationsNoneOutlinedIcon sx={{ fontSize: 16 }} />} label="System Notifications" value={systemCount} />
+        <MetricCard
+          icon={<MailOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+          label="Unread Messages"
+          value={unreadCount}
+        />
+        <MetricCard
+          icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+          label="Urgent Alerts"
+          value={urgentCount}
+        />
+        <MetricCard
+          icon={<NotificationsNoneOutlinedIcon sx={{ fontSize: 16 }} />}
+          label="System Notifications"
+          value={systemCount}
+        />
         <MetricCard icon={<CheckOutlinedIcon sx={{ fontSize: 16 }} />} label="Resolved Issues" value={resolvedCount} />
       </MetricsGrid>
 
@@ -366,7 +382,9 @@ export default function AdminMessagesPage() {
         ) : null}
 
         {messagesQuery.isLoading ? (
-          <div className="rounded-md border border-border bg-background p-6 text-sm text-muted-foreground">Loading messages...</div>
+          <div className="rounded-md border border-border bg-background p-6 text-sm text-muted-foreground">
+            Loading messages...
+          </div>
         ) : filteredMessages.length === 0 ? (
           <div className="rounded-md border border-dashed border-border p-10 text-center">
             <p className="text-sm font-medium text-foreground">No messages yet</p>
@@ -392,11 +410,14 @@ export default function AdminMessagesPage() {
                         </div>
                         <p className="mt-1 text-sm text-muted-foreground">Posted by {postedBy}</p>
                         <p className="mt-2 text-xs text-muted-foreground">
-                          Read by {message.readByOtherAdminsCount} other admin{message.readByOtherAdminsCount === 1 ? '' : 's'}
+                          Read by {message.readByOtherAdminsCount} other admin
+                          {message.readByOtherAdminsCount === 1 ? '' : 's'}
                           {message.recipientCount > 0 ? ` · ${message.readCount}/${message.recipientCount} total` : ''}
                         </p>
                       </div>
-                      <p className="shrink-0 text-xs font-mono text-muted-foreground">{formatDateTime(message.createdAt)}</p>
+                      <p className="shrink-0 text-xs font-mono text-muted-foreground">
+                        {formatDateTime(message.createdAt)}
+                      </p>
                     </div>
                   </button>
 
@@ -409,7 +430,10 @@ export default function AdminMessagesPage() {
               );
             })}
 
-            <button type="button" className="w-full border-t border-border bg-background py-3 text-sm font-medium text-teal-700 hover:bg-muted">
+            <button
+              type="button"
+              className="w-full border-t border-border bg-background py-3 text-sm font-medium text-teal-700 hover:bg-muted"
+            >
               Load More
             </button>
           </div>

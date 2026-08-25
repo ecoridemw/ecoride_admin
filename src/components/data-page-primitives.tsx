@@ -1,4 +1,15 @@
-import { Children, cloneElement, createContext, Fragment, isValidElement, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Children,
+  cloneElement,
+  createContext,
+  Fragment,
+  isValidElement,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { ReactNode } from 'react';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
@@ -46,9 +57,12 @@ function sortableRowValue(row: ReactNode, column: number): string | null {
   // Some tables use a row component for touch interactions, while expandable
   // tables group a primary row and its detail row in a Fragment. Sort the
   // visible primary row while keeping its wrapper/group intact.
-  const sortableRow = row.type === Fragment
-    ? Children.toArray(row.props.children).find((child) => isValidElement<{ children?: ReactNode }>(child) && child.type === 'tr')
-    : row;
+  const sortableRow =
+    row.type === Fragment
+      ? Children.toArray(row.props.children).find(
+          (child) => isValidElement<{ children?: ReactNode }>(child) && child.type === 'tr',
+        )
+      : row;
   if (!isValidElement<{ children?: ReactNode }>(sortableRow)) return null;
 
   const cells = Children.toArray(sortableRow.props.children);
@@ -72,15 +86,32 @@ const AlignmentMap = {
   center: 'items-center justify-center',
   left: 'items-start justify-start',
   right: 'items-end justify-end',
-}
+};
 
 export const toTitleCase = (str: string): string => {
-  if (!str) return "";
+  if (!str) return '';
 
   // List of standard minor words to keep lowercase
   const minorWords = new Set([
-    "a", "an", "the", "and", "but", "or", "for", "nor", "on", "in", 
-    "at", "to", "by", "of", "up", "as", "is", "with", "from"
+    'a',
+    'an',
+    'the',
+    'and',
+    'but',
+    'or',
+    'for',
+    'nor',
+    'on',
+    'in',
+    'at',
+    'to',
+    'by',
+    'of',
+    'up',
+    'as',
+    'is',
+    'with',
+    'from',
   ]);
 
   return str
@@ -93,32 +124,72 @@ export const toTitleCase = (str: string): string => {
       }
       return word.charAt(0).toUpperCase() + word.slice(1);
     })
-    .join(" ");
+    .join(' ');
 };
 
 // Page header
-export function PageHeader({ title, subtitle, right, align='left' }: { title: string; subtitle?: string; right?: ReactNode, align?: 'left' | 'center' | 'right'}) {
+export function PageHeader({
+  title,
+  subtitle,
+  right,
+  align = 'left',
+}: {
+  title: string;
+  subtitle?: string;
+  right?: ReactNode;
+  align?: 'left' | 'center' | 'right';
+}) {
   const textAlignment = align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
   return (
-    <div data-tour="page-header" className={`flex min-w-0 flex-col gap-4 mb-2 sm:flex-row sm:justify-between ${AlignmentMap[align]}`}>
+    <div
+      data-tour="page-header"
+      className={`flex min-w-0 flex-col gap-4 mb-2 sm:flex-row sm:justify-between ${AlignmentMap[align]}`}
+    >
       <div className={`min-w-0 ${textAlignment}`}>
         <h1 className="text-base font-semibold tracking-tight text-foreground">{title}</h1>
         {subtitle ? <p className="text-xs">{subtitle}</p> : null}
       </div>
-      {right ? <div data-tour="page-primary-action" className="min-w-0 max-w-full">{right}</div> : null}
+      {right ? (
+        <div data-tour="page-primary-action" className="min-w-0 max-w-full">
+          {right}
+        </div>
+      ) : null}
     </div>
   );
 }
 
 export function MetricsGrid({ children }: { children: ReactNode }) {
-  return <div data-tour="page-metrics" className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4 border-t border-border pt-4 -mx-5 px-5">{children}</div>;
+  return (
+    <div
+      data-tour="page-metrics"
+      className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4 border-t border-border pt-4 -mx-5 px-5"
+    >
+      {children}
+    </div>
+  );
 }
 
 export function MetricsGridFive({ children }: { children: ReactNode }) {
-  return <div data-tour="page-metrics" className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-5 border-t border-border pt-4 -mx-5 px-5">{children}</div>;
+  return (
+    <div
+      data-tour="page-metrics"
+      className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-5 border-t border-border pt-4 -mx-5 px-5"
+    >
+      {children}
+    </div>
+  );
 }
 
-export function MetricCard({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode; icon?: ReactNode }) {
+export function MetricCard({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: ReactNode;
+  note?: ReactNode;
+  icon?: ReactNode;
+}) {
   return (
     <div className="bg-card flex flex-col shadow-0 space-y-0 pb-0.5 border-l-4 border-teal-600 pl-3">
       {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
@@ -132,27 +203,66 @@ export function MetricCard({ label, value, note }: { label: string; value: React
 }
 
 export function DataCard({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
-  return <section id={id} data-tour="page-data" className={`min-w-0 space-y-4 pb-4 shadow-0 ${className}`}>{children}</section>;
+  return (
+    <section id={id} data-tour="page-data" className={`min-w-0 space-y-4 pb-4 shadow-0 ${className}`}>
+      {children}
+    </section>
+  );
 }
 
 export function DataCardHeader({ children }: { children: ReactNode }) {
-  return <div data-tour="page-filters" className="space-y-3">{children}</div>;
+  return (
+    <div data-tour="page-filters" className="space-y-3">
+      {children}
+    </div>
+  );
 }
 
-export function TableSurface({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
-  return <div id={id} data-tour="page-table" className={`admin-table-surface overflow-x-auto rounded-md border border-border ${className}`}>{children}</div>;
+export function TableSurface({
+  children,
+  className = '',
+  id,
+}: {
+  children: ReactNode;
+  className?: string;
+  id?: string;
+}) {
+  return (
+    <div
+      id={id}
+      data-tour="page-table"
+      className={`admin-table-surface overflow-x-auto rounded-md border border-border ${className}`}
+    >
+      {children}
+    </div>
+  );
 }
 
-export function StandardTable({ children, className = 'w-full min-w-[980px] table-fixed text-sm', id }: { children: ReactNode; className?: string; id?: string }) {
+export function StandardTable({
+  children,
+  className = 'w-full min-w-[980px] table-fixed text-sm',
+  id,
+}: {
+  children: ReactNode;
+  className?: string;
+  id?: string;
+}) {
   const headerSignature = useMemo(() => {
-    const thead = Children.toArray(children).find((child) => isValidElement<{ children?: ReactNode }>(child) && child.type === StandardTableHead);
+    const thead = Children.toArray(children).find(
+      (child) => isValidElement<{ children?: ReactNode }>(child) && child.type === StandardTableHead,
+    );
     return textContent(thead).replace(/\s+/g, ' ').trim().toLowerCase() || 'table';
   }, [children]);
   const storageKey = `admin-table-sort:${window.location.pathname}:${headerSignature}`;
   const storedSort = useMemo(() => {
     try {
-      const parsed = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as { column?: unknown; direction?: unknown } | null;
-      return parsed && typeof parsed.column === 'number' && (parsed.direction === 'ascending' || parsed.direction === 'descending')
+      const parsed = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as {
+        column?: unknown;
+        direction?: unknown;
+      } | null;
+      return parsed &&
+        typeof parsed.column === 'number' &&
+        (parsed.direction === 'ascending' || parsed.direction === 'descending')
         ? { column: parsed.column, direction: parsed.direction as SortDirection }
         : null;
     } catch {
@@ -169,24 +279,37 @@ export function StandardTable({ children, className = 'w-full min-w-[980px] tabl
     if (sortColumn === null) return;
     sessionStorage.setItem(storageKey, JSON.stringify({ column: sortColumn, direction: sortDirection }));
   }, [sortColumn, sortDirection, storageKey]);
-  const sortedChildren = useMemo(() => Children.map(children, (child) => {
-    if (sortColumn === null || !isValidElement<{ children?: ReactNode }>(child) || child.type !== 'tbody') return child;
-    return cloneElement(child, undefined, sortTableRows(child.props.children, sortColumn, sortDirection));
-  }), [children, sortColumn, sortDirection]);
+  const sortedChildren = useMemo(
+    () =>
+      Children.map(children, (child) => {
+        if (sortColumn === null || !isValidElement<{ children?: ReactNode }>(child) || child.type !== 'tbody')
+          return child;
+        return cloneElement(child, undefined, sortTableRows(child.props.children, sortColumn, sortDirection));
+      }),
+    [children, sortColumn, sortDirection],
+  );
   const toggleColumn = (column: number) => {
     if (sortColumn === column) {
-      setSortDirection((current) => current === 'ascending' ? 'descending' : 'ascending');
+      setSortDirection((current) => (current === 'ascending' ? 'descending' : 'ascending'));
       return;
     }
     setSortColumn(column);
     setSortDirection('ascending');
   };
 
-  return <TableSortContext.Provider value={{ column: sortColumn, direction: sortDirection, toggleColumn }}><table id={id} className={`standard-data-table w-full table-fixed ${className}`}>{sortedChildren}</table></TableSortContext.Provider>;
+  return (
+    <TableSortContext.Provider value={{ column: sortColumn, direction: sortDirection, toggleColumn }}>
+      <table id={id} className={`standard-data-table w-full table-fixed ${className}`}>
+        {sortedChildren}
+      </table>
+    </TableSortContext.Provider>
+  );
 }
 
 export function StandardTableHead({ children }: { children: ReactNode }) {
-  return <thead className="sticky top-0 z-10 bg-muted-fg-bg-color text-foreground border-b border-border">{children}</thead>;
+  return (
+    <thead className="sticky top-0 z-10 bg-muted-fg-bg-color text-foreground border-b border-border">{children}</thead>
+  );
 }
 
 export function StandardHeadCell({
@@ -204,19 +327,39 @@ export function StandardHeadCell({
   const isSorted = column !== null && sorting?.column === column;
   const direction = isSorted ? sorting.direction : null;
 
-  const justifyClass = className.includes('text-right') ? 'justify-end text-right' : className.includes('text-center') ? 'justify-center text-center' : 'justify-start text-left';
-  return <th ref={headerRef} scope="col" aria-sort={direction ?? 'none'} className={`px-4 py-2 text-xs font-medium uppercase tracking-wider ${className}`}>
-    <button type="button" onClick={() => {
-      onClick?.();
-      const cellIndex = headerRef.current?.cellIndex;
-      if (cellIndex !== undefined) sorting?.toggleColumn(cellIndex);
-    }} className={`inline-flex w-full items-center gap-1 text-inherit hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${justifyClass}`}>
-      <span>{children}</span>
-      {!onClick && (
-        <span aria-hidden="true" className={`text-sm normal-case ${isSorted ? 'text-primary' : 'text-muted-foreground/60'}`}>{direction === 'ascending' ? '↑' : direction === 'descending' ? '↓' : '↕'}</span>
-      )}
-    </button>
-  </th>;
+  const justifyClass = className.includes('text-right')
+    ? 'justify-end text-right'
+    : className.includes('text-center')
+      ? 'justify-center text-center'
+      : 'justify-start text-left';
+  return (
+    <th
+      ref={headerRef}
+      scope="col"
+      aria-sort={direction ?? 'none'}
+      className={`px-4 py-2 text-xs font-medium uppercase tracking-wider ${className}`}
+    >
+      <button
+        type="button"
+        onClick={() => {
+          onClick?.();
+          const cellIndex = headerRef.current?.cellIndex;
+          if (cellIndex !== undefined) sorting?.toggleColumn(cellIndex);
+        }}
+        className={`inline-flex w-full items-center gap-1 text-inherit hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${justifyClass}`}
+      >
+        <span>{children}</span>
+        {!onClick && (
+          <span
+            aria-hidden="true"
+            className={`text-sm normal-case ${isSorted ? 'text-primary' : 'text-muted-foreground/60'}`}
+          >
+            {direction === 'ascending' ? '↑' : direction === 'descending' ? '↓' : '↕'}
+          </span>
+        )}
+      </button>
+    </th>
+  );
 }
 
 export function DataPagination({
