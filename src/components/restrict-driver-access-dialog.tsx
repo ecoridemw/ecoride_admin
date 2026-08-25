@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { restrictDriverAccess, liftDriverRestriction, sendDriverAppUpdateSms } from '../api';
 import type { DriverCapability, DriverRestrictionReasonType, RestrictDriverAccessRequest } from '../types';
-import { DEFAULT_CURRENT_DRIVER_VERSION, buildVersionUpdateSmsText } from '../utils/version-utils';
+import { buildVersionUpdateSmsText, isDriverVersionOutdated } from '../utils/version-utils';
 import { InputControl, TextAreaControl } from './form-controls';
 import { DataSelector } from './data-selector';
 import { DateInputField } from './date-controls';
@@ -14,6 +14,7 @@ export function RestrictDriverAccessDialog({
   phoneNumber,
   platform,
   currentAppVersion,
+  requiredAppVersion,
   isCurrentlyRestricted,
   existingReason,
   onClose,
@@ -24,6 +25,7 @@ export function RestrictDriverAccessDialog({
   phoneNumber?: string;
   platform?: string;
   currentAppVersion?: string;
+  requiredAppVersion?: string;
   isCurrentlyRestricted?: boolean;
   existingReason?: string;
   onClose: () => void;
@@ -31,9 +33,10 @@ export function RestrictDriverAccessDialog({
 }) {
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<'restrict' | 'lift'>(isCurrentlyRestricted ? 'lift' : 'restrict');
+  const normalizedRequiredVersion = requiredAppVersion?.trim() || null;
 
   const [reasonType, setReasonType] = useState<DriverRestrictionReasonType>(
-    currentAppVersion && currentAppVersion !== DEFAULT_CURRENT_DRIVER_VERSION
+    normalizedRequiredVersion && isDriverVersionOutdated(currentAppVersion, normalizedRequiredVersion)
       ? 'outdated_app_version'
       : 'arbitrary_block',
   );
@@ -47,6 +50,11 @@ export function RestrictDriverAccessDialog({
 
   const restrictMutation = useMutation({
     mutationFn: async () => {
+      const shouldSendVersionSms = reasonType === 'outdated_app_version' && sendSmsNotice && Boolean(phoneNumber);
+      if (shouldSendVersionSms && !normalizedRequiredVersion) {
+        throw new Error('The current driver app-version policy is unavailable. Reload the page before sending SMS.');
+      }
+
       const payload: RestrictDriverAccessRequest = {
         driverId,
         isRestricted: true,
@@ -59,17 +67,17 @@ export function RestrictDriverAccessDialog({
 
       const updated = await restrictDriverAccess(driverId, payload);
 
-      if (sendSmsNotice && phoneNumber) {
+      if (shouldSendVersionSms && phoneNumber && normalizedRequiredVersion) {
         const smsText = buildVersionUpdateSmsText({
           driverName,
           currentVersion: currentAppVersion,
-          requiredVersion: DEFAULT_CURRENT_DRIVER_VERSION,
+          requiredVersion: normalizedRequiredVersion,
           platform,
         });
         await sendDriverAppUpdateSms({
           driverIds: [driverId],
           messageText: smsText,
-          targetVersion: DEFAULT_CURRENT_DRIVER_VERSION,
+          targetVersion: normalizedRequiredVersion,
         });
       }
 
@@ -179,7 +187,7 @@ export function RestrictDriverAccessDialog({
                 <TextAreaControl
                   value={restrictionNotes}
                   onChange={(e) => setRestrictionNotes(e.target.value)}
-                  placeholder="Reason for lifting restriction (e.g. Driver updated app version to v1.0.25.77 or compliance verified)..."
+                  placeholder="Reason for lifting restriction (e.g. Driver updated to the configured current version or compliance verified)..."
                   className="input w-full h-24 text-xs"
                 />
               </div>
@@ -212,7 +220,7 @@ export function RestrictDriverAccessDialog({
                   onChange={(e) => setCustomReason(e.target.value)}
                   placeholder={
                     reasonType === 'outdated_app_version'
-                      ? `Driver app version ${currentAppVersion || ''} is below required ${DEFAULT_CURRENT_DRIVER_VERSION}`
+                      ? `Driver app version ${currentAppVersion || ''} is below required ${normalizedRequiredVersion || 'the configured current version'}`
                       : 'Enter custom reason for restricting access...'
                   }
                   className="input w-full text-xs"

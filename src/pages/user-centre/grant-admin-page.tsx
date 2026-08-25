@@ -334,7 +334,7 @@ export default function GrantAdminPage() {
               <button
                 type="button"
                 onClick={() => setIsUnlockedManually(!isUnlockedManually)}
-                className="btn-secondary text-xs px-2.5 py-1 flex items-center gap-1.5 font-semibold text-amber-900 border-amber-300 bg-amber-100 hover:bg-amber-200"
+                className="btn-secondary text-xs px-2 py-0.5 flex items-center gap-1.5 font-semibold text-amber-900 border-amber-300 bg-amber-100 hover:bg-amber-200"
               >
                 {isUnlockedManually ? '🔒 Relock Consumer Identity Fields' : '🔓 Unlock Fields to Edit'}
               </button>

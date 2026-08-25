@@ -67,7 +67,7 @@ export function EmailListField({
             {emails.map((email) => (
               <span
                 key={email}
-                className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+                className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
               >
                 <span className="truncate">{email}</span>
                 <button

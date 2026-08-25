@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import {
   Area,
@@ -157,6 +157,7 @@ function formatDistance(distanceMeters: number | null | undefined): string {
 
 export default function DashboardPage() {
   const queryClient = useQueryClient();
+  const { hash } = useLocation();
   const chartMetricMenuRef = useRef<HTMLDivElement | null>(null);
 
   const mapCenters = {
@@ -200,6 +201,20 @@ export default function DashboardPage() {
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isChartMetricMenuOpen]);
+
+  useEffect(() => {
+    if (hash !== '#live-driver-map') return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById('live-driver-map')?.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash]);
 
   const {
     data: stats,
@@ -828,7 +843,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Hotspot Heatmap */}
-      <div>
+      <div id="live-driver-map" className="scroll-mt-4">
         {/* Hotspot Heatmap */}
         <HotspotHeatmap defaultCenter={mapCenters[mapCity]} defaultZoom={12} />
 
@@ -1216,7 +1231,9 @@ export default function DashboardPage() {
                                   </p>
                                 </div>
                                 <div>
-                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">ETA</p>
+                                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                                    ETA
+                                  </p>
                                   <p className="mt-1 text-xs text-foreground">
                                     {r.etaMinutes == null ? '—' : `${r.etaMinutes} min`}
                                   </p>

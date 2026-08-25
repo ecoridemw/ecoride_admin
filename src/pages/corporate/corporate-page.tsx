@@ -1171,7 +1171,7 @@ export default function CorporatePage() {
                           Administrator {index + 1}
                         </legend>
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                          <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                          <span className="inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                             {draft.email}
                           </span>
                           <StatusPill

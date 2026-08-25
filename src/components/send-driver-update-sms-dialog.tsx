@@ -3,12 +3,7 @@ import { createPortal } from 'react-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { sendDriverAppUpdateSms } from '../api';
 import type { SendDriverUpdateSmsResponse } from '../types';
-import {
-  DEFAULT_CURRENT_DRIVER_VERSION,
-  buildVersionUpdateSmsText,
-  getAppDownloadUrlForPlatform,
-  formatAppVersion,
-} from '../utils/version-utils';
+import { buildVersionUpdateSmsText, getAppDownloadUrlForPlatform, formatAppVersion } from '../utils/version-utils';
 import { InputControl, TextAreaControl } from './form-controls';
 
 export type DriverSmsTarget = {
@@ -64,6 +59,7 @@ export function SendDriverUpdateSmsDialog({
   phoneNumber,
   platform,
   currentAppVersion,
+  defaultTargetVersion,
   bulkDrivers,
   driverOptions,
   onClose,
@@ -74,6 +70,7 @@ export function SendDriverUpdateSmsDialog({
   phoneNumber?: string;
   platform?: string;
   currentAppVersion?: string;
+  defaultTargetVersion?: string;
   bulkDrivers?: DriverSmsTarget[];
   driverOptions?: DriverSmsTarget[];
   onClose: () => void;
@@ -125,21 +122,27 @@ export function SendDriverUpdateSmsDialog({
       ? 'iOS'
       : 'Android';
   const downloadUrl = getAppDownloadUrlForPlatform(primaryPlatform);
+  const initialTargetVersion = defaultTargetVersion?.trim() || '';
 
-  const [targetVersion, setTargetVersion] = useState(DEFAULT_CURRENT_DRIVER_VERSION);
+  const [targetVersion, setTargetVersion] = useState(initialTargetVersion);
   const [smsText, setSmsText] = useState(() =>
-    buildVersionUpdateSmsText({
-      driverName: '{FirstName}',
-      currentVersion: isBulk ? undefined : currentAppVersion,
-      requiredVersion: DEFAULT_CURRENT_DRIVER_VERSION,
-      platform: primaryPlatform,
-      customLink: isBulk ? DOWNLOAD_URL_TOKEN : undefined,
-    }),
+    initialTargetVersion
+      ? buildVersionUpdateSmsText({
+          driverName: '{FirstName}',
+          currentVersion: isBulk ? undefined : currentAppVersion,
+          requiredVersion: initialTargetVersion,
+          platform: primaryPlatform,
+          customLink: isBulk ? DOWNLOAD_URL_TOKEN : undefined,
+        })
+      : '',
   );
   const [errorMsg, setErrorMsg] = useState('');
 
   const sendMutation = useMutation({
     mutationFn: async () => {
+      if (!targetVersion.trim()) {
+        throw new Error('Enter the target driver app version before sending the update SMS.');
+      }
       if (selectedDrivers.length === 0) {
         throw new Error('Select at least one driver with a phone number.');
       }
@@ -297,7 +300,7 @@ export function SendDriverUpdateSmsDialog({
               value={targetVersion}
               onChange={(e) => handleResetTemplate(e.target.value)}
               className="input w-full text-xs"
-              placeholder="e.g. 1.0.25.77"
+              placeholder="e.g. configured current version"
             />
           </div>
 
@@ -362,7 +365,9 @@ export function SendDriverUpdateSmsDialog({
           <button
             type="button"
             onClick={() => sendMutation.mutate()}
-            disabled={sendMutation.isPending || !smsText.trim() || selectedDrivers.length === 0}
+            disabled={
+              sendMutation.isPending || !targetVersion.trim() || !smsText.trim() || selectedDrivers.length === 0
+            }
             className="btn-blue"
           >
             {sendMutation.isPending ? 'Sending SMS...' : 'Send Update SMS'}

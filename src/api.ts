@@ -3151,7 +3151,12 @@ export async function getDriverAppVersionPolicy(): Promise<DriverAppVersionPolic
   } catch {
     // Fallback if dedicated endpoint is pending backend update
     const configs = await getSystemConfigurations();
-    const current = configs.find((c) => c.key === 'current_driver_app_version')?.value || '1.0.25.77';
+    const current =
+      configs.find((c) => c.key === 'CurrentDriverAppVersion')?.value ||
+      configs.find((c) => c.key === 'current_driver_app_version')?.value;
+    if (!current?.trim()) {
+      throw new Error('CurrentDriverAppVersion is not configured.');
+    }
     const minAndroid = configs.find((c) => c.key === 'min_driver_app_version_android')?.value || current;
     const minIos = configs.find((c) => c.key === 'min_driver_app_version_ios')?.value || current;
     const latestAndroid = configs.find((c) => c.key === 'latest_driver_app_version_android')?.value || current;
@@ -3187,9 +3192,9 @@ export async function updateDriverAppVersionPolicy(policy: DriverAppVersionPolic
     return res.data;
   } catch {
     // Fallback by updating system configuration key-values
-    await updateSystemConfiguration('current_driver_app_version', {
-      key: 'current_driver_app_version',
-      value: policy.currentVersion || '1.0.25.77',
+    await updateSystemConfiguration('CurrentDriverAppVersion', {
+      key: 'CurrentDriverAppVersion',
+      value: policy.currentVersion,
       description: 'Current standard driver app release version reference',
       dataType: 'string',
       isActive: true,

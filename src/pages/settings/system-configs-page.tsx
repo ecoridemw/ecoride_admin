@@ -43,7 +43,6 @@ import { useAuth } from '../../context/auth-context';
 import { hasAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate } from '../../utils/formatters';
-import { DEFAULT_CURRENT_DRIVER_VERSION } from '../../utils/version-utils';
 import type { DriverAppVersionPolicy, GoogleMapsQuotaLimit } from '../../types';
 import { EcorideAddIcon } from '@/icons-barrel';
 
@@ -815,7 +814,9 @@ export default function SystemConfigsPage() {
                       </div>
                     </div>
 
-                    {config.description ? <p className="mt-3 text-xs text-muted-foreground">{config.description}</p> : null}
+                    {config.description ? (
+                      <p className="mt-3 text-xs text-muted-foreground">{config.description}</p>
+                    ) : null}
 
                     <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
                       <RowActionsMenu
@@ -1524,7 +1525,7 @@ export default function SystemConfigsPage() {
 function DriverAppVersionPolicySection() {
   const queryClient = useQueryClient();
   const { data: policy, isLoading } = useQuery({
-    queryKey: ['driverAppVersionPolicy'],
+    queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
     queryFn: getDriverAppVersionPolicy,
   });
 
@@ -1542,7 +1543,7 @@ function DriverAppVersionPolicySection() {
     onSuccess: (updated) => {
       setForm(updated);
       setSaveSuccess(true);
-      queryClient.invalidateQueries({ queryKey: ['driverAppVersionPolicy'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.configs.driverAppVersionPolicy });
       queryClient.invalidateQueries({ queryKey: ['system-configurations'] });
       setTimeout(() => setSaveSuccess(false), 4000);
     },
@@ -1552,7 +1553,7 @@ function DriverAppVersionPolicySection() {
     return <div className="p-12 text-center text-xs text-muted-foreground">Loading driver app version policy...</div>;
   }
 
-  const currentRef = form.currentVersion || DEFAULT_CURRENT_DRIVER_VERSION;
+  const currentRef = form.currentVersion.trim() || 'Not configured';
 
   return (
     <div className="space-y-4">
@@ -1569,8 +1570,8 @@ function DriverAppVersionPolicySection() {
             <h3 className="text-xsm font-semibold text-foreground">Driver App Version Control & Enforcement</h3>
             <p className="text-xs text-muted-foreground">
               Define standard release version reference (
-              <span className="font-mono font-semibold text-primary">{DEFAULT_CURRENT_DRIVER_VERSION}</span>), platform
-              minimum required versions, and SMS download links.
+              <span className="font-mono font-semibold text-primary">{currentRef}</span>), platform minimum required
+              versions, and SMS download links.
             </p>
           </div>
           <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium badge-blue self-start sm:self-auto">

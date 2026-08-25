@@ -12,21 +12,22 @@ Diff Baseline
 
 - Previous documented release and annotated tag: `0.9.9.97`; tag object
   `0416ffa`, resolving to commit `e26c2cb`.
-- Current branch and `HEAD`: `main` at `e26c2cb`. All `0.9.9.98` release
-  changes remain in the working tree.
+- Current branch and release tag: `main` at `01254b7`; tag `0.9.9.98` points
+  to this release-note commit. The version-policy and quick-map corrections
+  documented below remain in the working tree after that tag.
 - Release scope commands: `git diff 0.9.9.97 -- .
   ':(exclude).commits/**'`, `git diff --numstat 0.9.9.97 -- .
   ':(exclude).commits/**'`, `git diff --name-status 0.9.9.97 -- .
   ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- .
   ':(exclude).commits/**'`, and `git status --short`.
-- Effective scope excluding `.commits/**`: 48 files, 3,324 insertions, and
-  654 deletions. This comprises 41 modified tracked files with 1,042 insertions
-  and 654 deletions, plus seven new untracked files with 2,282 lines.
+- Effective scope excluding `.commits/**`: 52 tracked files, 3,510 insertions,
+  and 737 deletions, comprising 45 modified and seven added files. There are no
+  untracked runtime/specification files outside `.commits/**`.
 - Version progression: `0.9.9.97` -> `0.9.9.98`.
 - `package.json`, `package-lock.json`, README badge/release reference, login and
   forgot-password footers, and guided-tour storage identify `0.9.9.98`.
-- Tag `0.9.9.98` does not exist. No commit, tag, push, pull request, privileged
-  external action, or production deployment was created.
+- No additional commit, tag, push, pull request, privileged external action,
+  or production deployment was created for the post-tag corrections.
 
 Live Driver Layer on the Existing Hotspot Heatmap
 =================================================
@@ -101,6 +102,46 @@ Full-Viewport Map and Ride Audit Context
 - Existing driver detail and ride activity pages are reused as audit paths.
   The ride link initialises the existing activity search through a `search`
   query parameter rather than adding a new ride administration page.
+
+Drivers-Page Live Map Quick Route
+=================================
+
+- Added **View Live Driver Map** beside the existing **Register Driver** action
+  in `drivers-page.tsx`. The button navigates to `/#live-driver-map`, keeping
+  the existing role-based dashboard and hotspot implementation as the single
+  fleet-map surface.
+- `DashboardPage` now observes the location hash and scrolls the existing
+  `HotspotHeatmap` wrapper into view on the next animation frame. The behavior
+  respects `prefers-reduced-motion`, supplies `scroll-mt-4` for shell spacing,
+  and does not duplicate the map component, tiling procedure, or driver query.
+
+Authoritative Driver App Version Compliance
+===========================================
+
+- Removed `DEFAULT_CURRENT_DRIVER_VERSION` and every `1.0.25.77` comparison
+  fallback from the drivers list, driver detail, access restriction, and
+  driver-update SMS paths.
+- `drivers-page.tsx` and `driver-detail-page.tsx` now load
+  `getDriverAppVersionPolicy` through the shared
+  `adminQueryKeys.configs.driverAppVersionPolicy` React Query key. Current and
+  outdated labels, version filters, reference copy, restriction reasons, and
+  target update versions are derived from the active API policy at runtime.
+- The System Configs policy editor uses and invalidates that same shared query
+  key, so saving a new current release immediately refreshes the drivers list
+  and detail compliance consumers rather than leaving a parallel stale cache.
+- If the policy is unavailable, the list displays a visible operational status
+  and pauses version labels/filters instead of comparing against an embedded
+  release. Driver detail renders `Policy unavailable`; dialogs receive no
+  invented target version and cannot send a version-update SMS without an
+  explicit target.
+- `getDriverAppVersionPolicy` fallback resolution prefers
+  `CurrentDriverAppVersion`, accepts `current_driver_app_version` only for
+  mixed API/database deployment, and throws when neither has an active value.
+  The fallback update path writes only `CurrentDriverAppVersion`.
+- The System Configs policy description now displays the fetched current
+  version, so a database value such as `1.0.34.86` remains visible instead of
+  stale hardcoded copy. Muted and normal text continue to use
+  `text-muted-foreground` and `text-foreground`.
 
 SignalR Context and State Ownership Cleanup
 ==========================================
@@ -211,6 +252,17 @@ Super-admin force approval:
 - `src/api.ts`
 - `src/types.ts`
 
+Post-tag driver-version and quick-map corrections:
+
+- `src/api.ts`
+- `src/components/restrict-driver-access-dialog.tsx`
+- `src/components/send-driver-update-sms-dialog.tsx`
+- `src/pages/root/dashboard-page.tsx`
+- `src/pages/settings/system-configs-page.tsx`
+- `src/pages/user-centre/driver-detail-page.tsx`
+- `src/pages/user-centre/drivers-page.tsx`
+- `src/utils/version-utils.ts`
+
 Version and release identity:
 
 - `package.json`
@@ -256,6 +308,10 @@ Compatibility and Deployment Notes
 - Requires API `0.99.998-alpha` to be deployed first and migration
   `145_AddDriverCurrentLocationUpdatedAt.sql` to be applied before persisted
   off-ride timestamps can be treated as authoritative.
+- Apply API migration `146_RenameCurrentDriverAppVersionConfiguration.sql`
+  before removing legacy database aliases. The admin does not require a
+  version environment variable: its compliance reference comes from the API's
+  active database-backed driver app-version policy.
 - Force approval also requires API `0.99.998-alpha`, which owns the super-admin
   authorization, configured fee amount, idempotent ledger deferral, audit log,
   and approval transition. The browser never supplies a price or settlement
@@ -285,11 +341,12 @@ Validation Performed
 - `npm install`: passed; dependencies are current and audit reports 0
   vulnerabilities.
 - `npm run lint`: passed with 0 warnings and 0 errors.
-- `npm run build`: passed (`tsc && vite build`), transforming 2,282 modules and
+- Latest `npm run build`: passed (`tsc && vite build`), transforming 2,282 modules and
   producing the production bundle without TypeScript errors. Vite reports only
   the existing advisory for a minified chunk larger than 500 kB.
-- Targeted Prettier check for all live-tracking source, integration, CSS, API,
-  route, type, query, SignalR, and force-approval files: passed.
+- Targeted Prettier checks for the live-tracking source and the post-tag API,
+  dialogs, dashboard, system-config, driver-list/detail, and version utility
+  corrections: passed.
 - Whole-source `npm run format:check` is not green because 12 concurrently
   token-aligned pages require mechanical formatting. They were not bulk
   rewritten as part of the focused live-map implementation.
@@ -303,7 +360,9 @@ Validation Performed
 - This repository has no configured `test` or standalone `typecheck` script.
   Type checking was performed by the configured production build; no test
   harness was introduced outside scope.
-- Companion API validation: both projects build with zero warnings/errors and
-  all 31 focused live-driver tracking and force-approval tests pass. The broader
-  API suite has 588/612 passing tests, with 24 failures outside the focused test
-  set.
+- Companion API validation: the API builds with zero warnings/errors; the
+  latest post-tag geography/config/overdrive filter passes 37/37 tests, and the
+  earlier live-driver tracking/force-approval release filter passed 31/31. The
+  latest broad API filter has 539/578 passing tests; its 39 failures are outside
+  the focused map/config set and predominantly require unavailable
+  Docker/Testcontainers or exercise unrelated legacy ride/payment expectations.
