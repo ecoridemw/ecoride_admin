@@ -24,6 +24,7 @@ import {
   approveDriver,
   rejectDriver,
   approveDocument,
+  getDriverAppVersionPolicy,
   getInsuranceCompanies,
   uploadVehicleComplianceDocument,
 } from '../../api';
@@ -52,12 +53,7 @@ import {
 } from '../../utils/selector-options';
 import { VEHICLE_COLORS } from '../../utils/vehicle-colors';
 import { formatDate, formatMK } from '../../utils/formatters';
-import {
-  DEFAULT_CURRENT_DRIVER_VERSION,
-  isDriverVersionOutdated,
-  formatAppVersion,
-  getAppDownloadUrlForPlatform,
-} from '../../utils/version-utils';
+import { isDriverVersionOutdated, formatAppVersion, getAppDownloadUrlForPlatform } from '../../utils/version-utils';
 import { EcorideStarIcon } from '@/icons-barrel';
 
 const DRIVER_POSITION_THRESHOLD_MWK = 100;
@@ -255,6 +251,12 @@ export default function DriverDetailPage() {
     queryFn: () => getDriver(id!),
     enabled: !!id,
   });
+
+  const { data: driverAppVersionPolicy } = useQuery({
+    queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
+    queryFn: getDriverAppVersionPolicy,
+  });
+  const currentDriverAppVersion = driverAppVersionPolicy?.currentVersion.trim() || null;
 
   useEffect(() => {
     setLicensePreviewFailed(false);
@@ -524,11 +526,19 @@ export default function DriverDetailPage() {
                 </span>
                 {/* App version pill */}
                 {(() => {
-                  const isOutdated = isDriverVersionOutdated(driver.appVersion, DEFAULT_CURRENT_DRIVER_VERSION);
+                  const isOutdated = currentDriverAppVersion
+                    ? isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion)
+                    : null;
                   return (
-                    <span className={`badge ${isOutdated ? 'badge-red font-mono' : 'badge-green font-mono'}`}>
+                    <span
+                      className={`badge font-mono ${isOutdated === null ? 'badge-gray' : isOutdated ? 'badge-red' : 'badge-green'}`}
+                    >
                       App {formatAppVersion(driver.appVersion)}{' '}
-                      {isOutdated ? `(Outdated < v${DEFAULT_CURRENT_DRIVER_VERSION})` : '(Current)'}
+                      {isOutdated === null
+                        ? '(Policy unavailable)'
+                        : isOutdated
+                          ? `(Outdated < v${currentDriverAppVersion})`
+                          : '(Current)'}
                     </span>
                   );
                 })()}
@@ -1186,16 +1196,20 @@ export default function DriverDetailPage() {
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Reference Current Version</dt>
-              {/* <dd className="font-mono font-semibold text-emerald-700">v{DEFAULT_CURRENT_DRIVER_VERSION}</dd> */}
-              <span className="badge badge-blue">
+              <dd className="text-xs font-mono font-semibold text-foreground">
+                {currentDriverAppVersion ? formatAppVersion(currentDriverAppVersion) : 'Policy unavailable'}
+              </dd>
+              <span className="mt-1 badge badge-blue">
                 {(driver.platform || 'Android').toLowerCase().includes('ios') ? 'iOS Platform' : 'Android Platform'}
               </span>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Version Compliance Status</dt>
               <dd className="mt-1">
-                {isDriverVersionOutdated(driver.appVersion, DEFAULT_CURRENT_DRIVER_VERSION) ? (
-                  <span className="badge badge-red">Outdated &lt; v{DEFAULT_CURRENT_DRIVER_VERSION}</span>
+                {!currentDriverAppVersion ? (
+                  <span className="badge badge-gray">Policy unavailable</span>
+                ) : isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion) ? (
+                  <span className="badge badge-red">Outdated &lt; v{currentDriverAppVersion}</span>
                 ) : (
                   <span className="badge badge-green">Up to Date</span>
                 )}
@@ -1238,7 +1252,6 @@ export default function DriverDetailPage() {
           <dl className="space-y-2">
             <div>
               <dt className="text-xs text-muted-foreground">Access Status</dt>
-              {/* <dd className="font-mono font-semibold text-emerald-700">v{DEFAULT_CURRENT_DRIVER_VERSION}</dd> */}
               <span className={`badge ${driver.isAccessRestricted ? 'badge-green' : 'badge-red'}`}>
                 {driver.isAccessRestricted ? 'Access Restricted' : 'Unrestricted Access'}
               </span>
@@ -1433,6 +1446,7 @@ export default function DriverDetailPage() {
             phoneNumber={driver.phone}
             platform={driver.platform}
             currentAppVersion={driver.appVersion}
+            requiredAppVersion={currentDriverAppVersion ?? undefined}
             isCurrentlyRestricted={driver.isAccessRestricted}
             existingReason={driver.restrictionReason}
             onClose={() => setShowRestrictDialog(false)}
@@ -1446,6 +1460,7 @@ export default function DriverDetailPage() {
             phoneNumber={driver.phone}
             platform={driver.platform}
             currentAppVersion={driver.appVersion}
+            defaultTargetVersion={currentDriverAppVersion ?? undefined}
             onClose={() => setShowSmsDialog(false)}
             onSuccess={(msg) => setToastMsg(msg)}
           />
@@ -2431,7 +2446,9 @@ function AddVehicleModal({
                   wrapperClassName="w-full"
                   disabled={!selectedMake}
                 />
-                {!selectedMake ? <p className="mt-1 text-xs text-muted-foreground">Select a make first to see models</p> : null}
+                {!selectedMake ? (
+                  <p className="mt-1 text-xs text-muted-foreground">Select a make first to see models</p>
+                ) : null}
               </div>
 
               <div>

@@ -8,7 +8,14 @@ import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccount
 import OnlinePredictionOutlinedIcon from '@mui/icons-material/OnlinePredictionOutlined';
 import AndroidIcon from '@mui/icons-material/Android';
 import AppleIcon from '@mui/icons-material/Apple';
-import { activateDriver, deactivateDriver, getDrivers, getStats, releaseStaleOnTripDriver } from '../../api';
+import {
+  activateDriver,
+  deactivateDriver,
+  getDriverAppVersionPolicy,
+  getDrivers,
+  getStats,
+  releaseStaleOnTripDriver,
+} from '../../api';
 import {
   ContactCell,
   DataPagination,
@@ -36,7 +43,7 @@ import type { DriverFinancialPositionCandidate, DriverSummary, ListDriversQuery 
 import { hasAdminTier } from '../../utils/admin-access';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatMK } from '../../utils/formatters';
-import { compareVersions, DEFAULT_CURRENT_DRIVER_VERSION, isDriverVersionOutdated } from '../../utils/version-utils';
+import { compareVersions, isDriverVersionOutdated } from '../../utils/version-utils';
 import { EcorideSearchIcon } from '@/icons-barrel';
 
 const driverStatusFilterOptions = [
@@ -71,11 +78,17 @@ const corporateFilterOptions = [
   { value: 'false', label: 'Individual' },
 ];
 
-const versionComplianceFilterOptions = [
-  { value: 'all', label: 'All App Versions' },
-  { value: 'up_to_date', label: `Current (v${DEFAULT_CURRENT_DRIVER_VERSION}+)` },
-  { value: 'outdated', label: `Outdated Version (< v${DEFAULT_CURRENT_DRIVER_VERSION})` },
-];
+function buildVersionComplianceFilterOptions(currentVersion: string | null) {
+  if (!currentVersion) {
+    return [{ value: 'all', label: 'All App Versions' }];
+  }
+
+  return [
+    { value: 'all', label: 'All App Versions' },
+    { value: 'up_to_date', label: `Current (v${currentVersion}+)` },
+    { value: 'outdated', label: `Outdated Version (< v${currentVersion})` },
+  ];
+}
 
 const platformFilterOptions = [
   { value: '', label: 'All Platforms' },
@@ -194,6 +207,17 @@ export default function DriversPage() {
     refetchInterval: adminPollingTiers.frequent,
   });
 
+  const { data: driverAppVersionPolicy, error: driverAppVersionPolicyError } = useQuery({
+    queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
+    queryFn: getDriverAppVersionPolicy,
+    staleTime: adminPollingTiers.slow,
+  });
+  const currentDriverAppVersion = driverAppVersionPolicy?.currentVersion.trim() || null;
+  const versionComplianceFilterOptions = useMemo(
+    () => buildVersionComplianceFilterOptions(currentDriverAppVersion),
+    [currentDriverAppVersion],
+  );
+
   const deactivateMutation = useMutation({
     mutationFn: deactivateDriver,
     onSuccess: () => {
@@ -257,10 +281,10 @@ export default function DriversPage() {
       list = list.filter((driver) => normalizeDriverPlatform(driver.platform) === query.platform);
     }
 
-    if (query.versionStatus === 'outdated') {
-      list = list.filter((driver) => isDriverVersionOutdated(driver.appVersion, DEFAULT_CURRENT_DRIVER_VERSION));
-    } else if (query.versionStatus === 'up_to_date') {
-      list = list.filter((driver) => !isDriverVersionOutdated(driver.appVersion, DEFAULT_CURRENT_DRIVER_VERSION));
+    if (currentDriverAppVersion && query.versionStatus === 'outdated') {
+      list = list.filter((driver) => isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion));
+    } else if (currentDriverAppVersion && query.versionStatus === 'up_to_date') {
+      list = list.filter((driver) => !isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion));
     }
 
     if (query.isRestricted === true) {
@@ -301,6 +325,7 @@ export default function DriversPage() {
     query.isRestricted,
     query.sortBy,
     query.sortOrder,
+    currentDriverAppVersion,
   ]);
   const statusValue = query.status ?? '';
   const sortValue = query.sortBy ?? 'created_at';
@@ -375,15 +400,27 @@ export default function DriversPage() {
         title="Drivers"
         subtitle="Operational view of onboarding, availability, and account health."
         right={
-          <button
-            className="btn btn-secondary text-xs"
-            onClick={() => navigate('/drivers/new')}
-            // disabled={detect.isPending}
-          >
-            Register Driver
-          </button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button type="button" className="btn btn-secondary text-xs" onClick={() => navigate('/#live-driver-map')}>
+              View Live Driver Map
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary text-xs"
+              onClick={() => navigate('/drivers/new')}
+              // disabled={detect.isPending}
+            >
+              Register Driver
+            </button>
+          </div>
         }
       />
+
+      {driverAppVersionPolicyError ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800" role="status">
+          Driver app-version policy is unavailable. Version compliance labels and filters are paused until it reloads.
+        </div>
+      ) : null}
 
       {/* </div> */}
 
@@ -756,7 +793,11 @@ export default function DriversPage() {
                       </td>
                       {/* App Version Cell */}
                       <td className="px-4 py-2">
-                        <DriverPlatformValue platform={driver.platform} appVersion={driver.appVersion} />
+                        <DriverPlatformValue
+                          platform={driver.platform}
+                          appVersion={driver.appVersion}
+                          referenceVersion={currentDriverAppVersion}
+                        />
                       </td>
                       {/* Access Status Cell */}
                       <td className="px-4 py-2">
@@ -906,6 +947,7 @@ export default function DriversPage() {
           phoneNumber={restrictTarget.phone}
           platform={restrictTarget.platform}
           currentAppVersion={restrictTarget.appVersion}
+          requiredAppVersion={currentDriverAppVersion ?? undefined}
           isCurrentlyRestricted={restrictTarget.isAccessRestricted}
           existingReason={restrictTarget.restrictionReason}
           onClose={() => setRestrictTarget(null)}
@@ -919,6 +961,7 @@ export default function DriversPage() {
           phoneNumber={smsTarget.phone}
           platform={smsTarget.platform}
           currentAppVersion={smsTarget.appVersion}
+          defaultTargetVersion={currentDriverAppVersion ?? undefined}
           onClose={() => setSmsTarget(null)}
           onSuccess={(msg) => setToastMsg(msg)}
         />
@@ -927,6 +970,7 @@ export default function DriversPage() {
         <SendDriverUpdateSmsDialog
           bulkDrivers={bulkSmsDrivers}
           driverOptions={displayedDrivers}
+          defaultTargetVersion={currentDriverAppVersion ?? undefined}
           onClose={() => setBulkSmsDrivers(null)}
           onSuccess={(msg) => {
             setToastMsg(msg);
@@ -981,11 +1025,19 @@ function getStatusBadge(status: string) {
   return badges[status] ?? 'badge-gray';
 }
 
-function DriverPlatformValue({ platform, appVersion }: { platform?: string; appVersion?: string }) {
+function DriverPlatformValue({
+  platform,
+  appVersion,
+  referenceVersion,
+}: {
+  platform?: string;
+  appVersion?: string;
+  referenceVersion: string | null;
+}) {
   const normPlatform = (platform || '').toLowerCase();
   const Icon = normPlatform.includes('ios') || normPlatform.includes('apple') ? AppleIcon : AndroidIcon;
   const platformLabel = normPlatform.includes('ios') || normPlatform.includes('apple') ? 'iOS' : 'Android';
-  const isOutdated = isDriverVersionOutdated(appVersion, DEFAULT_CURRENT_DRIVER_VERSION);
+  const isOutdated = referenceVersion ? isDriverVersionOutdated(appVersion, referenceVersion) : null;
 
   return (
     <div className="flex flex-col gap-0.5">
@@ -999,14 +1051,16 @@ function DriverPlatformValue({ platform, appVersion }: { platform?: string; appV
         )}
         <Icon sx={{ fontSize: 16 }} className="text-muted-foreground" aria-label={platformLabel} />
       </div>
-      {appVersion ? (
+      {appVersion && referenceVersion ? (
         isOutdated ? (
           <span className="inline-flex items-center gap-1 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700 w-max">
-            Outdated (&lt; v{DEFAULT_CURRENT_DRIVER_VERSION})
+            Outdated (&lt; v{referenceVersion})
           </span>
         ) : (
           <span className="text-[10px] font-medium text-emerald-600">Current</span>
         )
+      ) : appVersion ? (
+        <span className="text-[10px] font-medium text-muted-foreground">Policy unavailable</span>
       ) : null}
     </div>
   );

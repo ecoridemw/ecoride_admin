@@ -224,6 +224,14 @@ export default function HotspotHeatmap({
           </div>
           <div className="flex items-center gap-2">
             <button
+              type="button"
+              className={showDrivers ? 'btn-green text-xs' : 'btn-secondary text-xs'}
+              aria-pressed={showDrivers}
+              onClick={() => setShowDrivers((current) => !current)}
+            >
+              Live Driver Map: {showDrivers ? 'On' : 'Off'}
+            </button>
+            <button
               onClick={handleBuildHotspots}
               disabled={isLoading || isBuildingHotspots}
               className="btn-secondary flex items-center gap-2 text-xs"
@@ -348,21 +356,13 @@ export default function HotspotHeatmap({
       <div className="-mx-5 border-y border-border bg-card px-5 py-3 text-card-foreground">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className={showDrivers ? 'btn-primary text-xs' : 'btn-secondary text-xs'}
-              aria-pressed={showDrivers}
-              onClick={() => setShowDrivers((current) => !current)}
-            >
-              Live drivers {showDrivers ? 'on' : 'off'}
-            </button>
             {driverStatusOptions.map((option) => {
               const isSelected = driverStatuses.includes(option.value);
               return (
                 <button
                   key={option.value}
                   type="button"
-                  className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`rounded-full border px-2 py-0.5 text-xs font-medium transition-colors ${
                     isSelected
                       ? 'border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-200'
                       : 'border-border bg-background text-muted-foreground hover:text-foreground'
