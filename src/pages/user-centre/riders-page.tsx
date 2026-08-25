@@ -31,6 +31,7 @@ import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type { ListRidersQuery, RidersListResponse } from '../../types';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMoney } from '../../utils/formatters';
+import { compareVersions } from '../../utils/version-utils';
 import { EcorideSearchIcon } from '@/icons-barrel';
 
 const riderStatusOptions = [
@@ -44,6 +45,7 @@ const riderSortOptions = [
   { value: 'name', label: 'Name' },
   { value: 'rides', label: 'Most rides' },
   { value: 'spent', label: 'Highest spend' },
+  { value: 'app_version', label: 'App Version' },
 ];
 
 function getInitials(name: string) {
@@ -111,6 +113,15 @@ export default function RidersPage() {
 
   const riders = ridersQuery.data?.riders ?? [];
   const totalPages = ridersQuery.data?.totalPages ?? 1;
+  const displayedRiders = useMemo(() => {
+    if (query.sortBy !== 'app_version') return riders;
+
+    const isAscending = query.sortOrder === 'asc';
+    return [...riders].sort((left, right) => {
+      const comparison = compareVersions(left.appVersion, right.appVersion);
+      return isAscending ? comparison : -comparison;
+    });
+  }, [query.sortBy, query.sortOrder, riders]);
 
   const pageTotals = useMemo(() => {
     return riders.reduce(
@@ -230,6 +241,7 @@ export default function RidersPage() {
                     name: 'asc',
                     rides: 'desc',
                     spent: 'desc',
+                    app_version: 'desc',
                   };
                   setQuery((current) => ({
                     ...current,
@@ -259,7 +271,24 @@ export default function RidersPage() {
                   <tr>
                     <StandardHeadCell className="w-[224px]">Rider</StandardHeadCell>
                     <StandardHeadCell className="w-[100px] text-left">Status</StandardHeadCell>
-                    <StandardHeadCell className="w-[100px]">Platform</StandardHeadCell>
+                    <StandardHeadCell
+                      className="w-[120px] cursor-pointer select-none hover:text-foreground"
+                      onClick={() => {
+                        setQuery((current) => ({
+                          ...current,
+                          sortBy: 'app_version',
+                          sortOrder: current.sortBy === 'app_version' && current.sortOrder === 'desc' ? 'asc' : 'desc',
+                          page: 1,
+                        }));
+                      }}
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        App Version
+                        <span className="text-[10px]">
+                          {query.sortBy === 'app_version' ? (query.sortOrder === 'desc' ? '▼' : '▲') : '↕'}
+                        </span>
+                      </span>
+                    </StandardHeadCell>
                     <StandardHeadCell className="w-[100px] text-right">Total Rides</StandardHeadCell>
                     <StandardHeadCell className="w-[120px] text-right">Total Spent</StandardHeadCell>
                     <StandardHeadCell className="w-[140px]">Joined</StandardHeadCell>
@@ -268,7 +297,7 @@ export default function RidersPage() {
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border">
-                  {riders.map((rider) => (
+                  {displayedRiders.map((rider) => (
                     <LongPressTableRow
                       key={rider.id}
                       className="hover:bg-muted/40"
