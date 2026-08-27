@@ -1,6 +1,6 @@
 # Ecoride Admin Portal README
 
-[![Version](https://img.shields.io/badge/version-0.9.9.98-blue)](https://github.com/computemore/ecoride/releases/tag/0.9.9.98)
+[![Version](https://img.shields.io/badge/version-0.9.9.99-blue)](https://github.com/computemore/ecoride/releases/tag/0.9.9.99)
 [![TypeScript](https://img.shields.io/badge/TypeScript-4.9-blue)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-blue)](https://reactjs.org/)
 [![Vite](https://img.shields.io/badge/Vite-4.0-blue)](https://vitejs.dev/)
@@ -165,4 +165,4 @@ Only authorised portal roles can access admin API endpoints. Exact live-driver l
 
 Check the [CHANGELOG.md](./CHANGELOG.md) for the latest updates and release notes. The current version of the Ecoride Driver Admin Portal is:
 
-- **v0.9.9.98** (August 25, 2026) from [CHANGELOG.md](./CHANGELOG.md).
+- **v0.9.9.99** (August 25, 2026) from [CHANGELOG.md](./CHANGELOG.md).

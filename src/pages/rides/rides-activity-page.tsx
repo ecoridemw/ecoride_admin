@@ -7,7 +7,8 @@ import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
 // import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import TimeToLeaveOutlinedIcon from '@mui/icons-material/TimeToLeaveOutlined';
-import { getLiveRides, type AdminLiveRide } from '../../api';
+import PercentOutlinedIcon from '@mui/icons-material/PercentOutlined';
+import { getRideActivity, type AdminEstimateActivity, type AdminLiveRide } from '../../api';
 import {
   DataCard,
   DataCardHeader,
@@ -15,6 +16,7 @@ import {
   DateInputField,
   MetricCard,
   MetricsGrid,
+  MetricsGridFive,
   PageHeader,
   RowActionsMenu,
   RiderDetailsDialog,
@@ -35,6 +37,7 @@ import { hasAdminTier, hasAnyAdminTier } from '../../utils/admin-access';
 
 type RideStatusFilter =
   | 'all'
+  | 'estimated'
   | 'requested'
   | 'scheduled'
   | 'matching'
@@ -47,6 +50,7 @@ type RideStatusFilter =
 
 const statusOptions: Array<{ value: RideStatusFilter; label: string }> = [
   { value: 'all', label: 'All statuses' },
+  { value: 'estimated', label: 'Estimated' },
   { value: 'requested', label: 'Requested' },
   { value: 'scheduled', label: 'Scheduled' },
   { value: 'matching', label: 'Matching' },
@@ -67,7 +71,7 @@ function statusPill(status: string | null | undefined) {
   const value = (status ?? '').toLowerCase();
   if (value === 'completed') return 'badge badge-green';
   if (value === 'cancelled') return 'badge badge-red';
-  if (value === 'in_progress') return 'badge badge-blue';
+  if (value === 'in_progress' || value === 'estimated') return 'badge badge-blue';
   if (value === 'requested' || value === 'matching' || value === 'accepted') return 'badge badge-yellow';
   return 'badge badge-gray';
 }
@@ -254,6 +258,31 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
   );
 }
 
+function EstimateDetailsPanel({ estimate }: { estimate: AdminEstimateActivity }) {
+  return (
+    <div className="space-y-5 bg-background/80 p-4">
+      <DetailSection title="Estimate Intent">
+        <DetailItem label="Estimate ID" value={estimate.id} mono />
+        <DetailItem label="Rider ID" value={estimate.riderId ?? '—'} mono />
+        <DetailItem label="Recorded At" value={formatDate(estimate.createdAt)} />
+        <DetailItem label="Source" value={formatRideType(estimate.source || 'legacy')} />
+      </DetailSection>
+      <DetailSection title="Destination">
+        <DetailItem label="Destination Label" value={estimate.destinationLabel || '—'} />
+        <DetailItem
+          label="Destination Coordinates"
+          value={formatCoordinates(estimate.destinationLatitude, estimate.destinationLongitude)}
+          mono
+        />
+      </DetailSection>
+      <p className="text-xs text-muted-foreground">
+        Released rider apps persist the destination and timestamp for estimate intents. Pickup, fare, ride type, and a
+        direct ride-request link are not available for this activity record.
+      </p>
+    </div>
+  );
+}
+
 export default function RidesActivityPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -261,12 +290,13 @@ export default function RidesActivityPage() {
   const canCompleteRides = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const [searchParams] = useSearchParams();
   const scope = searchParams.get('scope') || 'normal'; // normal or corporate
+  const isCorporateScope = scope === 'corporate';
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(100);
   const [status, setStatus] = useState<RideStatusFilter>('all');
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') ?? '');
   const [dateRange, setDateRange] = useState(getInitialDateRange);
-  const [expandedRideId, setExpandedRideId] = useState<string | null>(null);
+  const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
   const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
   const [ridePendingDeletion, setRidePendingDeletion] = useState<AdminLiveRide | null>(null);
   const [ridePendingCompletion, setRidePendingCompletion] = useState<AdminLiveRide | null>(null);
@@ -275,26 +305,33 @@ export default function RidesActivityPage() {
 
   const fromUtc = useMemo(() => toIsoFromDatetimeLocal(dateRange.start), [dateRange.start]);
   const toUtc = useMemo(() => toIsoFromDatetimeLocal(dateRange.end), [dateRange.end]);
+  const availableStatusOptions = useMemo(
+    () => (isCorporateScope ? statusOptions.filter((option) => option.value !== 'estimated') : statusOptions),
+    [isCorporateScope],
+  );
+  const effectiveStatus = isCorporateScope && status === 'estimated' ? 'all' : status;
 
   const query = useQuery({
-    queryKey: ['adminRidesActivity', page, pageSize, status, fromUtc, toUtc, scope],
+    queryKey: ['adminRidesActivity', page, pageSize, effectiveStatus, fromUtc, toUtc, scope],
     queryFn: () =>
-      getLiveRides({
+      getRideActivity({
         page,
         pageSize,
-        status: status === 'all' ? undefined : status,
+        status: effectiveStatus,
         fromUtc,
         toUtc,
-        liveOnly: false,
-        scope: scope === 'corporate' ? 'corporate' : 'normal',
+        scope: isCorporateScope ? 'corporate' : 'normal',
       }),
     refetchInterval: adminPollingTiers.standard,
   });
 
-  const allFetchedRides = query.data?.rides ?? [];
-  const rides = allFetchedRides;
-
-  const totalCount = query.data?.totalCount ?? rides.length;
+  const activityItems = query.data?.items ?? [];
+  const rides = useMemo(
+    () => activityItems.flatMap((item) => (item.activityType === 'ride' && item.ride ? [item.ride] : [])),
+    [activityItems],
+  );
+  const metrics = query.data?.metrics;
+  const totalCount = query.data?.totalCount ?? activityItems.length;
   const totalPages = query.data?.totalPages ?? (Math.ceil(totalCount / pageSize) || 1);
   const totalSpend = useMemo(() => rides.reduce((sum, ride) => sum + (ride.fare ?? 0), 0), [rides]);
   const inProgressCount = useMemo(
@@ -307,25 +344,66 @@ export default function RidesActivityPage() {
   );
   const normalizedSearchTerm = searchTerm.trim().toLowerCase();
 
-  const displayedRides = useMemo(() => {
-    if (!normalizedSearchTerm) return rides;
-    return rides.filter((ride) => {
-      const riderName = (ride.riderName ?? '').toLowerCase();
-      const driverName = (ride.driverName ?? '').toLowerCase();
-      const rideId = (ride.id ?? '').toLowerCase();
-      const paymentId = (ride.paymentId ?? '').toLowerCase();
-      const pickup = (ride.pickupLabel ?? '').toLowerCase();
-      const destination = (ride.destinationLabel ?? '').toLowerCase();
+  const displayedActivity = useMemo(() => {
+    if (!normalizedSearchTerm) return activityItems;
+    return activityItems.filter((item) => {
+      if (item.activityType === 'estimate') {
+        const estimate = item.estimate;
+        return (
+          (estimate.riderName ?? '').toLowerCase().includes(normalizedSearchTerm) ||
+          estimate.id.toLowerCase().includes(normalizedSearchTerm) ||
+          (estimate.destinationLabel ?? '').toLowerCase().includes(normalizedSearchTerm)
+        );
+      }
+
+      const ride = item.ride;
       return (
-        riderName.includes(normalizedSearchTerm) ||
-        driverName.includes(normalizedSearchTerm) ||
-        rideId.includes(normalizedSearchTerm) ||
-        paymentId.includes(normalizedSearchTerm) ||
-        pickup.includes(normalizedSearchTerm) ||
-        destination.includes(normalizedSearchTerm)
+        (ride.riderName ?? '').toLowerCase().includes(normalizedSearchTerm) ||
+        (ride.driverName ?? '').toLowerCase().includes(normalizedSearchTerm) ||
+        ride.id.toLowerCase().includes(normalizedSearchTerm) ||
+        (ride.paymentId ?? '').toLowerCase().includes(normalizedSearchTerm) ||
+        (ride.pickupLabel ?? '').toLowerCase().includes(normalizedSearchTerm) ||
+        (ride.destinationLabel ?? '').toLowerCase().includes(normalizedSearchTerm)
       );
     });
-  }, [normalizedSearchTerm, rides]);
+  }, [activityItems, normalizedSearchTerm]);
+
+  const metricCards = (
+    <>
+      <MetricCard
+        icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />}
+        label="Ride Requests"
+        value={(metrics?.requestedRideCount ?? 0).toLocaleString()}
+        note="all persisted ride requests in this window"
+      />
+      <MetricCard
+        icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
+        label="Total Spend"
+        value={formatMK(totalSpend)}
+        note="fare total for loaded ride rows"
+      />
+      <MetricCard
+        icon={<TimeToLeaveOutlinedIcon sx={{ fontSize: 16 }} />}
+        label="In Progress"
+        value={inProgressCount.toLocaleString()}
+        note="ongoing rides in current batch"
+      />
+      <MetricCard
+        icon={<TaskAltOutlinedIcon sx={{ fontSize: 16 }} />}
+        label="Completed"
+        value={completedCount.toLocaleString()}
+        note="completed rides in current batch"
+      />
+      {!isCorporateScope ? (
+        <MetricCard
+          icon={<PercentOutlinedIcon sx={{ fontSize: 16 }} />}
+          label="Conversion Rate"
+          value={metrics?.conversionRatePercent == null ? '—' : `${metrics.conversionRatePercent.toFixed(1)}%`}
+          note={`${metrics?.requestedRideCount ?? 0} requested / ${metrics?.estimatedIntentCount ?? 0} estimated`}
+        />
+      ) : null}
+    </>
+  );
 
   return (
     <div className="space-y-4">
@@ -343,32 +421,7 @@ export default function RidesActivityPage() {
         </div>
       ) : null}
 
-      <MetricsGrid>
-        <MetricCard
-          icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />}
-          label="Total Rides"
-          value={totalCount.toLocaleString()}
-          note="across all pages matching filters"
-        />
-        <MetricCard
-          icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
-          label="Total Spend"
-          value={formatMK(totalSpend)}
-          note="fare total for loaded rides"
-        />
-        <MetricCard
-          icon={<TimeToLeaveOutlinedIcon sx={{ fontSize: 16 }} />}
-          label="In Progress"
-          value={inProgressCount.toLocaleString()}
-          note="ongoing rides in current batch"
-        />
-        <MetricCard
-          icon={<TaskAltOutlinedIcon sx={{ fontSize: 16 }} />}
-          label="Completed"
-          value={completedCount.toLocaleString()}
-          note="completed rides in current batch"
-        />
-      </MetricsGrid>
+      {isCorporateScope ? <MetricsGrid>{metricCards}</MetricsGrid> : <MetricsGridFive>{metricCards}</MetricsGridFive>}
 
       <DataCard>
         <DataCardHeader>
@@ -376,13 +429,15 @@ export default function RidesActivityPage() {
             <SelectorMenu
               menuRef={statusMenu.menuRef}
               isOpen={statusMenu.isOpen}
-              selectedLabel={statusOptions.find((option) => option.value === status)?.label ?? 'All statuses'}
-              options={statusOptions}
+              selectedLabel={
+                availableStatusOptions.find((option) => option.value === effectiveStatus)?.label ?? 'All statuses'
+              }
+              options={availableStatusOptions}
               onToggle={statusMenu.toggleMenu}
               onSelect={(value) => {
                 setStatus(value as RideStatusFilter);
                 setPage(1);
-                setExpandedRideId(null);
+                setExpandedActivityId(null);
                 statusMenu.closeMenu();
               }}
               wrapperClassName="w-full"
@@ -396,9 +451,9 @@ export default function RidesActivityPage() {
                 onChange={(event) => {
                   setSearchTerm(event.target.value);
                   setPage(1);
-                  setExpandedRideId(null);
+                  setExpandedActivityId(null);
                 }}
-                placeholder="Search rider or driver"
+                placeholder="Search rider, driver, or destination"
                 className="input-corporate rounded-full"
                 style={{ paddingLeft: '2.6rem' }}
               />
@@ -415,7 +470,7 @@ export default function RidesActivityPage() {
               onChange={(value) => {
                 setDateRange((current) => ({ ...current, start: value }));
                 setPage(1);
-                setExpandedRideId(null);
+                setExpandedActivityId(null);
               }}
               max={dateRange.end || undefined}
               labelClassName="sr-only"
@@ -429,7 +484,7 @@ export default function RidesActivityPage() {
               onChange={(value) => {
                 setDateRange((current) => ({ ...current, end: value }));
                 setPage(1);
-                setExpandedRideId(null);
+                setExpandedActivityId(null);
               }}
               min={dateRange.start || undefined}
               labelClassName="sr-only"
@@ -439,11 +494,11 @@ export default function RidesActivityPage() {
             <button
               type="button"
               onClick={() => {
-                setStatus('completed');
+                setStatus('all');
                 setSearchTerm('');
                 setDateRange(getInitialDateRange());
                 setPage(1);
-                setExpandedRideId(null);
+                setExpandedActivityId(null);
               }}
               className="h-9 rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground hover:bg-muted"
             >
@@ -456,7 +511,7 @@ export default function RidesActivityPage() {
           <div className="p-6 text-xs text-muted-foreground">Loading rides activity...</div>
         ) : query.isError ? (
           <div className="p-6 text-xs text-red-600">Failed to load rides activity.</div>
-        ) : displayedRides.length === 0 ? (
+        ) : displayedActivity.length === 0 ? (
           <div className="rounded-md border border-dashed border-border p-10 text-center text-xs text-muted-foreground">
             No ride activity found for this filter set.
           </div>
@@ -468,7 +523,7 @@ export default function RidesActivityPage() {
                   <StandardHeadCell className="w-[150px]">Rider</StandardHeadCell>
                   <StandardHeadCell className="w-[150px]">Driver</StandardHeadCell>
                   <StandardHeadCell className="w-[160px]">Status</StandardHeadCell>
-                  <StandardHeadCell className="w-[160px]">Ordered At</StandardHeadCell>
+                  <StandardHeadCell className="w-[160px]">Activity At</StandardHeadCell>
                   <StandardHeadCell className="w-[160px]">Accepted At</StandardHeadCell>
                   <StandardHeadCell className="w-[120px]">Ride Type</StandardHeadCell>
                   <StandardHeadCell className="w-[120px]">Fare</StandardHeadCell>
@@ -478,8 +533,73 @@ export default function RidesActivityPage() {
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border">
-                {displayedRides.map((ride) => {
-                  const isExpanded = expandedRideId === ride.id;
+                {displayedActivity.map((item) => {
+                  const entityId = item.activityType === 'ride' ? item.ride.id : item.estimate.id;
+                  const activityId = `${item.activityType}:${entityId}`;
+                  const isExpanded = expandedActivityId === activityId;
+
+                  if (item.activityType === 'estimate') {
+                    const estimate = item.estimate;
+                    return (
+                      <Fragment key={activityId}>
+                        <tr
+                          className="cursor-pointer text-xs hover:bg-muted/40"
+                          onClick={() =>
+                            setExpandedActivityId((current) => (current === activityId ? null : activityId))
+                          }
+                        >
+                          <td className="px-4 py-2 text-foreground">
+                            {estimate.riderId ? (
+                              <button
+                                type="button"
+                                className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setSelectedRiderId(estimate.riderId);
+                                }}
+                              >
+                                {estimate.riderName || 'Unknown rider'}
+                              </button>
+                            ) : (
+                              estimate.riderName || 'Unknown rider'
+                            )}
+                          </td>
+                          <td className="px-4 py-2 text-muted-foreground">—</td>
+                          <td className="px-4 py-2">
+                            <span className={statusPill('estimated')}>Estimated</span>
+                          </td>
+                          <td className="px-4 py-2 font-mono text-xs text-muted-foreground">
+                            {formatDate(item.occurredAt)}
+                          </td>
+                          <td className="px-4 py-2 text-muted-foreground">—</td>
+                          <td className="px-4 py-2 text-muted-foreground">—</td>
+                          <td className="px-4 py-2 text-muted-foreground">—</td>
+                          <td className="px-4 py-2 text-muted-foreground">—</td>
+                          <td className="px-4 py-2 text-muted-foreground">—</td>
+                          <td className="sticky-actions-cell px-4 py-2 text-right">
+                            <RowActionsMenu
+                              items={[
+                                {
+                                  label: isExpanded ? 'Hide Details' : 'View Details',
+                                  onSelect: () =>
+                                    setExpandedActivityId((current) => (current === activityId ? null : activityId)),
+                                },
+                              ]}
+                            />
+                          </td>
+                        </tr>
+                        {isExpanded ? (
+                          <tr className="bg-muted/30">
+                            <td className="p-0 text-xs text-muted-foreground" colSpan={10}>
+                              <EstimateDetailsPanel estimate={estimate} />
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  }
+
+                  const ride = item.ride;
                   const canCompleteRide =
                     canCompleteRides &&
                     Boolean(ride.driverId) &&
@@ -490,10 +610,10 @@ export default function RidesActivityPage() {
                     ride.completionOutcome === 'ended_early' ? 'Ended Early' : formatStatus(ride.status);
 
                   return (
-                    <Fragment key={ride.id}>
+                    <Fragment key={activityId}>
                       <tr
-                        className="cursor-pointer hover:bg-muted/40 text-xs"
-                        onClick={() => setExpandedRideId((current) => (current === ride.id ? null : ride.id))}
+                        className="cursor-pointer text-xs hover:bg-muted/40"
+                        onClick={() => setExpandedActivityId((current) => (current === activityId ? null : activityId))}
                       >
                         <td className="px-4 py-2 text-foreground">
                           <button
@@ -523,10 +643,10 @@ export default function RidesActivityPage() {
                         <td className="px-4 py-2">
                           <span className={statusPill(ride.status)}>{displayedStatus}</span>
                         </td>
-                        <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
-                          {formatDate(ride.requestedAt)}
+                        <td className="px-4 py-2 font-mono text-xs text-muted-foreground">
+                          {formatDate(item.occurredAt)}
                         </td>
-                        <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
+                        <td className="px-4 py-2 font-mono text-xs text-muted-foreground">
                           {formatDate(ride.acceptedAt)}
                         </td>
                         <td className="px-4 py-2 text-muted-foreground">{formatRideType(ride.rideType)}</td>
@@ -546,7 +666,8 @@ export default function RidesActivityPage() {
                             items={[
                               {
                                 label: isExpanded ? 'Hide Details' : 'View Details',
-                                onSelect: () => setExpandedRideId((current) => (current === ride.id ? null : ride.id)),
+                                onSelect: () =>
+                                  setExpandedActivityId((current) => (current === activityId ? null : activityId)),
                               },
                               ...(canCompleteRide
                                 ? [
@@ -576,7 +697,7 @@ export default function RidesActivityPage() {
                         </td>
                       </tr>
                       {isExpanded ? (
-                        <tr key={`${ride.id}-detail`} className="bg-muted/30">
+                        <tr className="bg-muted/30">
                           <td className="p-0 text-xs text-muted-foreground" colSpan={10}>
                             <RideDetailsPanel ride={ride} />
                           </td>
@@ -597,17 +718,17 @@ export default function RidesActivityPage() {
           canNext={page < totalPages}
           onPrev={() => {
             setPage((current) => Math.max(1, current - 1));
-            setExpandedRideId(null);
+            setExpandedActivityId(null);
           }}
           onNext={() => {
             setPage((current) => Math.min(totalPages, current + 1));
-            setExpandedRideId(null);
+            setExpandedActivityId(null);
           }}
           pageSize={pageSize}
           onPageSizeChange={(size) => {
             setPageSize(size);
             setPage(1);
-            setExpandedRideId(null);
+            setExpandedActivityId(null);
           }}
           pageSizeOptions={[10, 20, 50, 100]}
           totalCount={totalCount}
@@ -620,7 +741,7 @@ export default function RidesActivityPage() {
           onClose={() => setRidePendingDeletion(null)}
           onDeleted={(driverReleased) => {
             setRidePendingDeletion(null);
-            setExpandedRideId(null);
+            setExpandedActivityId(null);
             setDeletionNotice(
               driverReleased
                 ? 'Ride deleted. The driver was also returned from On Trip to Online.'
@@ -638,7 +759,7 @@ export default function RidesActivityPage() {
           onClose={() => setRidePendingCompletion(null)}
           onCompleted={(response) => {
             setRidePendingCompletion(null);
-            setExpandedRideId(null);
+            setExpandedActivityId(null);
             const debtNotice =
               response.resultingDebt > 0 ? ` Rider RideHub debt is now ${formatMK(response.resultingDebt)}.` : '';
             setDeletionNotice(`Ride completed successfully.${debtNotice}`);

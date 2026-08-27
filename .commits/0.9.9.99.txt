@@ -1,0 +1,176 @@
+Ecoride Admin v0.9.9.99 Release Notes
+Release Date: August 27, 2026
+=====================================
+
+MAJOR CHANGES
+=============
+
+## [0.9.9.99] - 2026-08-27
+
+Diff Baseline
+=============
+
+- Previous documented release and annotated tag: `0.9.9.98`; tag object
+  `cf30a29`, resolving to commit `8e4d0a6`.
+- Current branch and `HEAD`: `main` at `8e4d0a6`. There are no commits after the
+  previous tag, so this release scope is the ride-activity implementation in
+  the working tree on top of that tag.
+- Release scope commands: `git diff 0.9.9.98 -- .
+  ':(exclude).commits/**'`, `git diff --numstat 0.9.9.98 -- .
+  ':(exclude).commits/**'`, `git diff --name-status 0.9.9.98 -- .
+  ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- .
+  ':(exclude).commits/**'`, and `git status --short`.
+- Effective release scope excluding this release note: eight modified files,
+  292 insertions, and 89 deletions. Two files implement the ride-activity
+  feature; six established release surfaces carry the version progression.
+- Version progression: `0.9.9.98` -> `0.9.9.99`. `package.json`,
+  `package-lock.json`, the README release references, authentication-page
+  footers, and guided-tour storage now identify `0.9.9.99`.
+- No release commit, `0.9.9.99` tag, push, pull request, deployment, or external
+  administrative action was created by this task.
+
+Estimated Status in Ride Activity
+=================================
+
+- Changed `rides-activity-page.tsx` from the ride-only `getLiveRides(...)`
+  query to the additive `getRideActivity(...)` API client, preserving the
+  existing React Query key, polling tier, page controls, UTC date window, scope
+  selection, and invalidation behavior.
+- Added `Estimated` to the normal-rides status menu. `All statuses` now receives
+  the chronological union of persisted rides and organic estimate intents,
+  while selecting `Estimated` returns only estimate activity.
+- Corporate scope removes `Estimated` from the selector and normalizes a stale
+  estimated selection to `all`, matching the backend's ride-only corporate
+  semantics.
+- Added the blue `badge badge-blue` status treatment for `Estimated`, reusing
+  the established semantic badge system rather than adding an ad-hoc colour.
+- Renamed the table's `Ordered At` heading to `Activity At`, allowing the same
+  column to display `Ride.RequestTime` and estimate `CreatedAt` without implying
+  an estimate was booked.
+
+Estimate Activity Rows and Details
+==================================
+
+- Added discriminated rendering for `ride` and `estimate` activity items.
+  Composite expansion keys (`ride:{id}` and `estimate:{id}`) prevent identifier
+  collisions across the two source tables.
+- Estimate rows display the existing rider identity, the blue Estimated pill,
+  and recorded activity time. Driver, acceptance time, ride type, fare,
+  distance, and ETA render as `—` because released clients did not persist
+  those fields on estimate intents.
+- Estimate rider names open the existing `RiderDetailsDialog` when a rider ID is
+  available. Anonymous/legacy rows remain readable without creating an invalid
+  rider navigation action.
+- Added `EstimateDetailsPanel` using the same `DetailSection` and `DetailItem`
+  primitives as ride details. It exposes estimate ID, optional rider ID,
+  recorded time, source, destination label, and destination coordinates.
+- The detail panel explicitly explains the released-client data boundary:
+  pickup, fare, ride type, and a direct ride-request link are unavailable.
+- Estimate actions contain only View/Hide Details. Complete and Delete actions
+  remain exclusive to true rides and retain existing admin-tier checks.
+
+Conversion Rate Metric
+======================
+
+- Added a fifth `Conversion Rate` metric card to the normal-rides view through
+  the existing `MetricsGridFive` layout. Corporate scope retains the established
+  four-card `MetricsGrid` because it has no estimate denominator.
+- The card renders the backend-calculated aggregate percentage to one decimal
+  place and includes explicit `{requested} requested / {estimated} estimated`
+  context.
+- A missing/zero estimate denominator displays `—` instead of a fabricated 0%
+  value. Values above 100% remain visible because the metric is aggregate and
+  current released clients do not correlate each estimate to one ride.
+- The first metric is now `Ride Requests` and uses the server's all-status
+  requested count for the selected date/scope, rather than the currently
+  filtered page's union count.
+- Existing spend, in-progress, and completed cards remain page-level ride-row
+  summaries and exclude estimate rows from fare/status arithmetic.
+
+Typed API Contract
+==================
+
+- Added `AdminEstimateActivity`, discriminated `AdminRideActivityItem`,
+  `AdminRideActivityMetrics`, `AdminRideActivityResponse`, and
+  `GetRideActivityQuery` types in the central API module.
+- Added `getRideActivity(...)` for `GET /admin/rides/activity` with page,
+  page-size, status, UTC range, and scope serialization through
+  `URLSearchParams`.
+- Ride items retain the existing `AdminLiveRide` contract. Route snapshot URLs
+  continue through `resolveApiAssetUrl(...)`, preserving authenticated/local
+  asset URL behavior used by the original ride feed.
+- The established `getLiveRides(...)` client remains unchanged for dashboard,
+  driver, and map consumers.
+
+Search, Pagination, and Interaction Continuity
+==============================================
+
+- Page-local search now covers estimate rider names, estimate IDs, and
+  destination labels in addition to existing ride rider, driver, ride ID,
+  payment ID, pickup, and destination fields.
+- Loading, error, empty, pagination, date-range, reset, row expansion, rider
+  detail, ride completion, and ride deletion states continue through the
+  existing page primitives.
+- Reset now returns to `All statuses`, ensuring estimate activity is not hidden
+  after an operator clears filters.
+- Page changes, page-size changes, filters, date changes, completion, and
+  deletion clear the shared activity expansion state so a detail panel cannot
+  remain attached to a different page.
+- All new muted and primary text uses `text-muted-foreground` and
+  `text-foreground`; no `text-gray-*` or nonstandard foreground utility was
+  introduced.
+
+Code Files Touched
+==================
+
+Central API types and request mapping:
+
+- `src/api.ts`
+
+Ride activity presentation and interaction:
+
+- `src/pages/rides/rides-activity-page.tsx`
+
+Release identifier injection:
+
+- `README.md`
+- `package.json`
+- `package-lock.json`
+- `src/pages/root/forgot-password-page.tsx`
+- `src/pages/root/login-page.tsx`
+- `src/tours/page-tour-storage.ts`
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy Ecoride API `1.00.002-beta` before Admin `0.9.9.99`. The page requires
+  the additive `GET /api/admin/rides/activity` route and its discriminated
+  response contract.
+- No Rider or Driver app release is required. This admin version visualizes
+  estimate records already created by released Rider clients.
+- No admin environment variable, browser secret, database migration, provider
+  key, dependency, router entry, state library, or styling system was added.
+- Existing live-rides consumers are unaffected because `getLiveRides(...)` and
+  `/api/admin/rides/live` remain available.
+- Conversion is intentionally an aggregate operational ratio. It must not be
+  interpreted as exact per-rider attribution until a future mobile/API contract
+  persists a shared estimate-to-request identifier.
+
+Validation Performed
+====================
+
+- `npm run build`: passed (`tsc && vite build`), transforming 2,283 modules and
+  producing the production bundle without TypeScript errors. Vite reports only
+  the existing advisory for a minified chunk larger than 500 kB.
+- `npm run lint`: passed with zero warnings and zero errors under
+  `--report-unused-disable-directives --max-warnings 0`.
+- `npx prettier --check src/api.ts
+  src/pages/rides/rides-activity-page.tsx`: passed for both changed runtime
+  files.
+- `git diff --check -- src/api.ts
+  src/pages/rides/rides-activity-page.tsx`: passed.
+- The admin repository has no configured unit-test script. Contract type
+  checking is covered by the production build, while the companion API service
+  has four focused passing funnel tests.
+- No browser deployment, production API request, release tag, commit, push, or
+  publication was performed.
