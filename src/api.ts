@@ -1543,6 +1543,55 @@ export type AdminLiveRidesResponse = {
   totalPages: number;
 };
 
+export type AdminEstimateActivity = {
+  id: string;
+  riderId: string | null;
+  riderName: string;
+  destinationLabel: string;
+  destinationLatitude: number;
+  destinationLongitude: number;
+  createdAt: string;
+  source: string | null;
+};
+
+export type AdminRideActivityItem =
+  | {
+      activityType: 'ride';
+      occurredAt: string;
+      ride: AdminLiveRide;
+      estimate: null;
+    }
+  | {
+      activityType: 'estimate';
+      occurredAt: string;
+      ride: null;
+      estimate: AdminEstimateActivity;
+    };
+
+export type AdminRideActivityMetrics = {
+  requestedRideCount: number;
+  estimatedIntentCount: number;
+  conversionRatePercent: number | null;
+};
+
+export type AdminRideActivityResponse = {
+  items: AdminRideActivityItem[];
+  metrics: AdminRideActivityMetrics;
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+};
+
+export type GetRideActivityQuery = {
+  page?: number;
+  pageSize?: number;
+  status?: string;
+  fromUtc?: string;
+  toUtc?: string;
+  scope?: 'all' | 'normal' | 'corporate';
+};
+
 export type GetLiveRidesQuery = {
   limit?: number;
   page?: number;
@@ -1605,6 +1654,39 @@ export async function getLiveRides(query: GetLiveRidesQuery = {}): Promise<Admin
       ...ride,
       routeSnapshotUrl: resolveApiAssetUrl(ride.routeSnapshotUrl),
     })),
+  };
+}
+
+export async function getRideActivity(query: GetRideActivityQuery = {}): Promise<AdminRideActivityResponse> {
+  const { page = 1, pageSize = 50, status, fromUtc, toUtc, scope = 'all' } = query;
+  const params = new URLSearchParams();
+  params.set('page', String(page));
+  params.set('pageSize', String(pageSize));
+  params.set('scope', scope);
+  if (status && status.trim().length > 0) {
+    params.set('status', status.trim());
+  }
+  if (fromUtc && fromUtc.trim().length > 0) {
+    params.set('fromUtc', fromUtc.trim());
+  }
+  if (toUtc && toUtc.trim().length > 0) {
+    params.set('toUtc', toUtc.trim());
+  }
+
+  const response = await api.get<AdminRideActivityResponse>(`/admin/rides/activity?${params.toString()}`);
+  return {
+    ...response.data,
+    items: response.data.items.map((item) =>
+      item.activityType === 'ride'
+        ? {
+            ...item,
+            ride: {
+              ...item.ride,
+              routeSnapshotUrl: resolveApiAssetUrl(item.ride.routeSnapshotUrl),
+            },
+          }
+        : item,
+    ),
   };
 }
 
