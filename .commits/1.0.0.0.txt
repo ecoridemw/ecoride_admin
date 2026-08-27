@@ -1,0 +1,119 @@
+Ecoride Admin v1.0.0.0 Release Notes
+Release Date: August 27, 2026
+===================================
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.0] - 2026-08-27
+
+Diff Baseline
+=============
+
+- Previous documented release and annotated tag: `0.9.9.99`; tag object
+  `e20c93c`, resolving to commit `e7aea4f`.
+- Current branch and `HEAD`: `main` at `e7aea4f`. There are no commits after
+  the previous tag, so this release scope is the estimate pricing presentation
+  preserved in the working tree on top of that tag.
+- Release scope commands: `git diff 0.9.9.99 -- .
+  ':(exclude).commits/**'`, `git diff --numstat 0.9.9.99 -- .
+  ':(exclude).commits/**'`, `git diff --name-status 0.9.9.99 -- .
+  ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- .
+  ':(exclude).commits/**'`, and `git status --short`.
+- Effective runtime scope excluding this release note: two modified files, 20
+  insertions, and five deletions.
+- Version progression: `0.9.9.99` -> `1.0.0.0`. Runtime package and visible
+  version injection remain a separate release step before publication.
+- No commit, `1.0.0.0` tag, push, pull request, deployment, or external action
+  was created by this task.
+
+Estimated Distance and Ecoride Fast Fare
+========================================
+
+- Extended the central `AdminEstimateActivity` type with nullable
+  `originLatitude`, `originLongitude`, `estimatedDistanceMeters`, and
+  `ecorideFastFare` fields from API `1.00.003-beta`.
+- Estimated rows now populate the existing Fare column with the Ecoride Fast
+  option returned to the rider and the existing Distance column with the
+  authoritative route distance.
+- The Ride Type column displays `Ecoride Fast` for enriched estimate rows,
+  clearly identifying which pricing tier the amount represents without
+  treating the estimate as a booked ride.
+- Fare uses the established `formatMoney(...)`/`formatMK(...)` path and distance
+  uses `formatDistance(...)`, preserving MWK and kilometre formatting used by
+  true ride rows.
+- Null historical values render as `—`. The client does not estimate distance,
+  synthesize fare, or call pricing/maps APIs while rendering the activity feed.
+
+Expanded Estimate Audit Detail
+==============================
+
+- `EstimateDetailsPanel` now shows route origin coordinates alongside the
+  already displayed destination label and coordinates.
+- Added `Estimated Distance` and `Ecoride Fast Fare` detail items through the
+  existing `DetailItem`, `formatDistance`, and `formatMoney` primitives.
+- Updated the provenance copy to state that both values come from the
+  authoritative route estimate shown to the rider.
+- The detail panel continues explaining that exact per-row conversion linkage
+  is unavailable because released clients do not persist a shared
+  estimate-to-request identifier.
+- Estimate rows remain read-only. Complete and Delete actions continue to apply
+  only to persisted rides under the existing admin-tier rules.
+
+Design-System and Contract Continuity
+=====================================
+
+- No new table column, metric component, dialog, CSS utility, colour token, or
+  formatting dependency was introduced.
+- Monetary values use `text-foreground` with the same semibold treatment as
+  ride fares; unavailable and supporting data retain
+  `text-muted-foreground`.
+- The discriminated `ride`/`estimate` activity contract, Estimated badge,
+  conversion metric, search, pagination, UTC range, polling, and corporate
+  ride-only behavior remain unchanged from Admin `0.9.9.99`.
+- `getRideActivity(...)` remains the single request owner and requires no
+  additional browser request for fare or distance.
+
+Code Files Touched
+==================
+
+Central API transport type:
+
+- `src/api.ts`
+
+Ride activity table and details:
+
+- `src/pages/rides/rides-activity-page.tsx`
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy API `1.00.003-beta` and apply
+  `153_AddEstimateIntentPricingSnapshot.sql` before Admin `1.0.0.0`.
+- API `1.00.002-beta` responses do not contain the new properties; JavaScript
+  would treat them as undefined and the UI would safely render `—`, but full
+  functionality requires the newer backend.
+- No Rider or Driver app release is required.
+- No Admin environment variable, browser secret, package, route, state library,
+  map provider, or styling system was added.
+- Historical estimate intents remain null because their origin, route distance,
+  and quoted Fast amount were not stored. New values appear for estimates
+  observed after the backend rollout.
+
+Validation Performed
+====================
+
+- `npm run build`: passed (`tsc && vite build`), transforming 2,283 modules and
+  producing the production bundle without TypeScript errors. Vite reports only
+  the existing advisory for a minified chunk larger than 500 kB.
+- `npm run lint`: passed with zero warnings and zero errors under
+  `--report-unused-disable-directives --max-warnings 0`.
+- `npx prettier --check src/api.ts
+  src/pages/rides/rides-activity-page.tsx`: passed for both changed files.
+- `git diff --check -- src/api.ts
+  src/pages/rides/rides-activity-page.tsx`: passed.
+- The repository has no configured unit-test script; production TypeScript
+  compilation and the companion API's 12 focused tests cover this additive
+  contract path.
+- No browser deployment, production API request, migration execution, release
+  tag, commit, push, or publication was performed.

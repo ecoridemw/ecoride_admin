@@ -268,16 +268,23 @@ function EstimateDetailsPanel({ estimate }: { estimate: AdminEstimateActivity })
         <DetailItem label="Source" value={formatRideType(estimate.source || 'legacy')} />
       </DetailSection>
       <DetailSection title="Destination">
+        <DetailItem
+          label="Origin Coordinates"
+          value={formatCoordinates(estimate.originLatitude, estimate.originLongitude)}
+          mono
+        />
         <DetailItem label="Destination Label" value={estimate.destinationLabel || '—'} />
         <DetailItem
           label="Destination Coordinates"
           value={formatCoordinates(estimate.destinationLatitude, estimate.destinationLongitude)}
           mono
         />
+        <DetailItem label="Estimated Distance" value={formatDistance(estimate.estimatedDistanceMeters)} />
+        <DetailItem label="Ecoride Fast Fare" value={formatMoney(estimate.ecorideFastFare)} />
       </DetailSection>
       <p className="text-xs text-muted-foreground">
-        Released rider apps persist the destination and timestamp for estimate intents. Pickup, fare, ride type, and a
-        direct ride-request link are not available for this activity record.
+        Distance and Ecoride Fast fare come from the authoritative route estimate shown to the rider. A direct
+        ride-request link is not available because released clients do not persist a shared conversion identifier.
       </p>
     </div>
   );
@@ -572,9 +579,13 @@ export default function RidesActivityPage() {
                             {formatDate(item.occurredAt)}
                           </td>
                           <td className="px-4 py-2 text-muted-foreground">—</td>
-                          <td className="px-4 py-2 text-muted-foreground">—</td>
-                          <td className="px-4 py-2 text-muted-foreground">—</td>
-                          <td className="px-4 py-2 text-muted-foreground">—</td>
+                          <td className="px-4 py-2 text-muted-foreground">Ecoride Fast</td>
+                          <td className="px-4 py-2 font-semibold text-foreground">
+                            {formatMoney(estimate.ecorideFastFare)}
+                          </td>
+                          <td className="px-4 py-2 text-foreground">
+                            {formatDistance(estimate.estimatedDistanceMeters)}
+                          </td>
                           <td className="px-4 py-2 text-muted-foreground">—</td>
                           <td className="sticky-actions-cell px-4 py-2 text-right">
                             <RowActionsMenu

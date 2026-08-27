@@ -1548,8 +1548,12 @@ export type AdminEstimateActivity = {
   riderId: string | null;
   riderName: string;
   destinationLabel: string;
+  originLatitude: number | null;
+  originLongitude: number | null;
   destinationLatitude: number;
   destinationLongitude: number;
+  estimatedDistanceMeters: number | null;
+  ecorideFastFare: number | null;
   createdAt: string;
   source: string | null;
 };
