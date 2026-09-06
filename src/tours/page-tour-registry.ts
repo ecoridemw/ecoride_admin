@@ -12,6 +12,7 @@ export const PAGE_TOUR_ROUTE_MANIFEST = [
   { pageId: 'drivers-directory', canonicalPath: '/drivers', aliases: ['/drivers/deactivated'] },
   { pageId: 'driver-register', canonicalPath: '/drivers/new', aliases: [] },
   { pageId: 'driver-detail', canonicalPath: '/drivers/:id', aliases: [] },
+  { pageId: 'driver-live-tracking', canonicalPath: '/drivers/:id/live-tracking', aliases: [] },
   { pageId: 'riders-directory', canonicalPath: '/riders', aliases: [] },
   { pageId: 'rides-activity', canonicalPath: '/rides-activity', aliases: [] },
   { pageId: 'finances', canonicalPath: '/finances', aliases: [] },
@@ -440,6 +441,36 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
       firstAvailableTarget('#table-driver-vehicles', PAGE_TABLE, PAGE_DATA, PAGE_CONTENT),
       'Vehicles',
       'Inspect linked vehicles and their compliance documents before adding or changing records.',
+    ),
+  ]),
+  'driver-live-tracking': definition('driver-live-tracking', [
+    step(
+      'driver-live-tracking',
+      'welcome',
+      PAGE_HEADER,
+      'Live driver tracking',
+      'Follow the latest privileged location snapshot, connection state, and active-ride context for this driver.',
+    ),
+    step(
+      'driver-live-tracking',
+      'controls',
+      firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_HEADER, PAGE_CONTENT),
+      'Tracking controls',
+      'Pause or resume automatic map following, and resync when you need a fresh server snapshot.',
+    ),
+    step(
+      'driver-live-tracking',
+      'map',
+      firstAvailableTarget('#driver-live-tracking-map', PAGE_DATA, PAGE_CONTENT),
+      'Location and route context',
+      'Use the map and breadcrumbs to understand recent movement without treating an old location as live.',
+    ),
+    step(
+      'driver-live-tracking',
+      'state',
+      firstAvailableTarget('#driver-live-tracking-state', PAGE_DATA, PAGE_CONTENT),
+      'Operational state',
+      'Review location age, reporting source, driver status, and active-ride context together.',
     ),
   ]),
   'riders-directory': definition('riders-directory', [
@@ -1058,7 +1089,18 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
   ]),
 };
 
-function matchesDynamicPath(pathname: string, pattern: '/drivers/:id' | '/corporate/:companyId'): boolean {
+function matchesDynamicPath(
+  pathname: string,
+  pattern: '/drivers/:id' | '/drivers/:id/live-tracking' | '/corporate/:companyId',
+): boolean {
+  if (pattern === '/drivers/:id/live-tracking') {
+    const prefix = '/drivers/';
+    const suffix = pathname.slice(prefix.length);
+    const segments = suffix.split('/');
+    return (
+      pathname.startsWith(prefix) && segments.length === 2 && segments[0].length > 0 && segments[1] === 'live-tracking'
+    );
+  }
   const prefix = pattern === '/drivers/:id' ? '/drivers/' : '/corporate/';
   const suffix = pathname.slice(prefix.length);
   return pathname.startsWith(prefix) && suffix.length > 0 && !suffix.includes('/');
@@ -1068,6 +1110,7 @@ export function resolvePageTour(pathname: string, user: User): PageTourDefinitio
   if (pathname === '/') return dashboardDefinition(user);
   if (pathname === '/drivers/new') return DEFINITIONS['driver-register'];
   if (pathname === '/drivers/deactivated') return DEFINITIONS['drivers-directory'];
+  if (matchesDynamicPath(pathname, '/drivers/:id/live-tracking')) return DEFINITIONS['driver-live-tracking'];
   if (matchesDynamicPath(pathname, '/drivers/:id')) return DEFINITIONS['driver-detail'];
   if (matchesDynamicPath(pathname, '/corporate/:companyId')) return DEFINITIONS['corporate-company-detail'];
 

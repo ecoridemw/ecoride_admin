@@ -83,6 +83,10 @@ export const adminQueryKeys = {
     all: ['adminMessages'] as const,
     list: (limit: number, offset: number) => ['adminMessages', 'list', limit, offset] as const,
     unreadCount: ['adminMessages', 'unreadCount'] as const,
+    campaigns: (page: number, pageSize: number) => ['adminMessages', 'campaigns', page, pageSize] as const,
+    campaign: (campaignId: string | null) => ['adminMessages', 'campaign', campaignId] as const,
+    recipients: (audience: string, search: string, includeInactive: boolean, page: number) =>
+      ['adminMessages', 'recipients', audience, search, includeInactive, page] as const,
   },
   finances: {
     overview: (fromUtc: string | undefined, toUtc: string | undefined) => ['financeOverview', fromUtc, toUtc] as const,

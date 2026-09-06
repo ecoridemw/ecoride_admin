@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
@@ -9,13 +9,28 @@ import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNone
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import {
   getAdminMessages,
+  getAdminMessageCampaign,
+  getAdminMessageCampaigns,
   markAdminMessageRead,
   markAllAdminMessagesRead,
   type AdminCountResponse,
   type AdminMessageItem,
+  type AdminMessageCampaign,
   type AdminMessagesResponse,
 } from '../../api';
-import { DataCard, DataCardHeader, MetricCard, MetricsGrid, PageHeader } from '../../components';
+import {
+  DataCard,
+  DataCardHeader,
+  DataPagination,
+  MetricCard,
+  MetricsGrid,
+  PageHeader,
+  SendCustomMessageDialog,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+} from '../../components';
 import { useAuth } from '../../context/auth-context';
 import { useSignalR } from '../../context/signal-r-context';
 import { getPrimaryAdminRole, hasAnyAdminTier } from '../../utils/admin-access';
@@ -52,6 +67,172 @@ function mergeMessages(apiMessages: AdminMessageItem[], liveMessages: AdminMessa
   );
 }
 
+function campaignStatusPill(status: string) {
+  if (status === 'completed') return 'badge badge-green';
+  if (status === 'failed' || status === 'failed_to_queue') return 'badge badge-red';
+  if (status === 'partially_failed') return 'badge badge-yellow';
+  return 'badge badge-blue';
+}
+
+function SentCampaigns() {
+  const [page, setPage] = useState(1);
+  const [expandedCampaignId, setExpandedCampaignId] = useState<string | null>(null);
+  const pageSize = 50;
+  const campaignsQuery = useQuery({
+    queryKey: adminQueryKeys.messages.campaigns(page, pageSize),
+    queryFn: () => getAdminMessageCampaigns(page, pageSize),
+    refetchInterval: adminPollingTiers.standard,
+  });
+  const detailQuery = useQuery({
+    queryKey: adminQueryKeys.messages.campaign(expandedCampaignId),
+    queryFn: () => getAdminMessageCampaign(expandedCampaignId!),
+    enabled: Boolean(expandedCampaignId),
+    refetchInterval: (query) =>
+      query.state.data && ['queued', 'processing'].includes(query.state.data.status)
+        ? adminPollingTiers.standard
+        : false,
+  });
+  const campaigns = campaignsQuery.data?.items ?? [];
+  const totalPages = Math.max(1, Math.ceil((campaignsQuery.data?.total ?? 0) / pageSize));
+
+  return (
+    <DataCard>
+      {campaignsQuery.isLoading ? (
+        <div className="rounded-md border border-border bg-background p-6 text-sm text-muted-foreground">
+          Loading sent messages...
+        </div>
+      ) : campaignsQuery.isError ? (
+        <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          Unable to load sent messages.
+        </div>
+      ) : campaigns.length === 0 ? (
+        <div className="rounded-md border border-dashed border-border p-10 text-center">
+          <p className="text-sm font-medium text-foreground">No custom messages sent yet</p>
+          <p className="mt-1 text-xs text-muted-foreground">Compose a message to selected drivers or riders.</p>
+        </div>
+      ) : (
+        <TableSurface id="table-admin-sent-messages">
+          <StandardTable>
+            <StandardTableHead>
+              <tr>
+                <StandardHeadCell className="w-[155px]">Created</StandardHeadCell>
+                <StandardHeadCell>Message</StandardHeadCell>
+                <StandardHeadCell className="w-[105px]">Recipients</StandardHeadCell>
+                <StandardHeadCell className="w-[150px]">Channels</StandardHeadCell>
+                <StandardHeadCell className="w-[155px]">Delivery</StandardHeadCell>
+                <StandardHeadCell className="w-[130px]">Status</StandardHeadCell>
+                <StandardHeadCell className="w-[150px]">Sent By</StandardHeadCell>
+              </tr>
+            </StandardTableHead>
+            <tbody className="divide-y divide-border">
+              {campaigns.map((campaign: AdminMessageCampaign) => {
+                const expanded = expandedCampaignId === campaign.id;
+                return (
+                  <Fragment key={campaign.id}>
+                    <tr
+                      className="cursor-pointer text-xs hover:bg-muted/40"
+                      onClick={() => setExpandedCampaignId((current) => (current === campaign.id ? null : campaign.id))}
+                    >
+                      <td className="px-4 py-2 font-mono text-muted-foreground">
+                        {formatDateTime(campaign.createdAt)}
+                      </td>
+                      <td className="px-4 py-2">
+                        <p className="truncate font-semibold text-foreground">{campaign.title}</p>
+                        <p className="truncate text-[11px] text-muted-foreground">{campaign.body}</p>
+                      </td>
+                      <td className="px-4 py-2 text-foreground">{campaign.recipientCount}</td>
+                      <td className="px-4 py-2 uppercase text-muted-foreground">{campaign.channels.join(', ')}</td>
+                      <td className="px-4 py-2 text-muted-foreground">
+                        {campaign.queuedCount + campaign.acceptedCount} sent · {campaign.skippedCount} skipped ·{' '}
+                        {campaign.failedCount} failed
+                      </td>
+                      <td className="px-4 py-2">
+                        <span className={campaignStatusPill(campaign.status)}>
+                          {campaign.status.replace(/_/g, ' ')}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2 text-muted-foreground">{campaign.createdByName}</td>
+                    </tr>
+                    {expanded ? (
+                      <tr className="bg-muted/30">
+                        <td colSpan={7} className="p-4">
+                          <div className="space-y-3">
+                            <div className="rounded-md border border-border bg-background p-3">
+                              <p className="text-xs font-semibold text-foreground">{campaign.title}</p>
+                              <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">{campaign.body}</p>
+                            </div>
+                            {detailQuery.isLoading ? (
+                              <p className="text-xs text-muted-foreground">Loading delivery history...</p>
+                            ) : detailQuery.data ? (
+                              <TableSurface>
+                                <StandardTable className="w-full min-w-[800px] table-fixed text-xs">
+                                  <StandardTableHead>
+                                    <tr>
+                                      <StandardHeadCell>Recipient</StandardHeadCell>
+                                      <StandardHeadCell className="w-[90px]">Audience</StandardHeadCell>
+                                      <StandardHeadCell className="w-[90px]">Channel</StandardHeadCell>
+                                      <StandardHeadCell className="w-[170px]">Destination</StandardHeadCell>
+                                      <StandardHeadCell className="w-[120px]">Status</StandardHeadCell>
+                                      <StandardHeadCell className="w-[160px]">Attempted</StandardHeadCell>
+                                    </tr>
+                                  </StandardTableHead>
+                                  <tbody className="divide-y divide-border">
+                                    {detailQuery.data.deliveries.map((delivery) => (
+                                      <tr key={delivery.id}>
+                                        <td className="px-4 py-2 text-foreground">{delivery.recipientName}</td>
+                                        <td className="px-4 py-2 capitalize text-muted-foreground">
+                                          {delivery.audience}
+                                        </td>
+                                        <td className="px-4 py-2 uppercase text-muted-foreground">
+                                          {delivery.channel}
+                                        </td>
+                                        <td className="px-4 py-2 font-mono text-muted-foreground">
+                                          {delivery.destinationMasked ?? '—'}
+                                        </td>
+                                        <td className="px-4 py-2">
+                                          <span className={campaignStatusPill(delivery.status)}>
+                                            {delivery.status.replace(/_/g, ' ')}
+                                          </span>
+                                          {delivery.failureCode ? (
+                                            <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                                              {delivery.failureCode.replace(/_/g, ' ')}
+                                            </span>
+                                          ) : null}
+                                        </td>
+                                        <td className="px-4 py-2 font-mono text-muted-foreground">
+                                          {delivery.attemptedAt ? formatDateTime(delivery.attemptedAt) : '—'}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </StandardTable>
+                              </TableSurface>
+                            ) : detailQuery.isError ? (
+                              <p className="text-xs text-red-600">Unable to load delivery history.</p>
+                            ) : null}
+                          </div>
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </StandardTable>
+        </TableSurface>
+      )}
+      <DataPagination
+        page={page}
+        totalPages={totalPages}
+        canPrev={page > 1}
+        canNext={page < totalPages}
+        onPrev={() => setPage((current) => Math.max(1, current - 1))}
+        onNext={() => setPage((current) => Math.min(totalPages, current + 1))}
+      />
+    </DataCard>
+  );
+}
+
 type MessageFilter = 'all' | 'unread' | 'system';
 
 export default function AdminMessagesPage() {
@@ -65,6 +246,9 @@ export default function AdminMessagesPage() {
   const focusedMessageId = searchParams.get('messageId');
   const [expandedMessageId, setExpandedMessageId] = useState<string | null>(focusedMessageId);
   const [filter, setFilter] = useState<MessageFilter>('all');
+  const [view, setView] = useState<'inbox' | 'sent'>('inbox');
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
   const { notifications, markNotificationRead, markAllNotificationsRead } = useSignalR();
   const messageQueryKey = adminQueryKeys.messages.list(PAGE_LIMIT, 0);
   const unreadCountQueryKey = adminQueryKeys.messages.unreadCount;
@@ -302,143 +486,201 @@ export default function AdminMessagesPage() {
         title="Messages"
         subtitle="View and manage system communications and admin alerts."
         right={
-          <button
-            type="button"
-            onClick={() => {
-              if (apiMessages.length > 0) {
-                markAllReadMutation.mutate();
-              } else if (fallbackMessages.length > 0) {
-                markAllNotificationsRead();
-              }
-            }}
-            disabled={
-              messages.length === 0 || unreadCount === 0 || (apiMessages.length > 0 && markAllReadMutation.isPending)
-            }
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-teal-100 px-3 text-xs font-medium text-teal-800 hover:bg-teal-200 disabled:opacity-50"
-          >
-            <DoneAllOutlinedIcon sx={{ fontSize: 16 }} />
-            {apiMessages.length > 0 && markAllReadMutation.isPending ? 'Marking...' : 'Mark All Read'}
-          </button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {view === 'inbox' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (apiMessages.length > 0) {
+                    markAllReadMutation.mutate();
+                  } else if (fallbackMessages.length > 0) {
+                    markAllNotificationsRead();
+                  }
+                }}
+                disabled={
+                  messages.length === 0 ||
+                  unreadCount === 0 ||
+                  (apiMessages.length > 0 && markAllReadMutation.isPending)
+                }
+                className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-teal-100 px-3 text-xs font-medium text-teal-800 hover:bg-teal-200 disabled:opacity-50"
+              >
+                <DoneAllOutlinedIcon sx={{ fontSize: 16 }} />
+                {apiMessages.length > 0 && markAllReadMutation.isPending ? 'Marking...' : 'Mark All Read'}
+              </button>
+            ) : null}
+            {canUseAdminMessageApi ? (
+              <button type="button" className="btn-blue" onClick={() => setComposeOpen(true)}>
+                Compose Message
+              </button>
+            ) : null}
+          </div>
         }
       />
 
-      <MetricsGrid>
-        <MetricCard
-          icon={<MailOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
-          label="Unread Messages"
-          value={unreadCount}
-        />
-        <MetricCard
-          icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
-          label="Urgent Alerts"
-          value={urgentCount}
-        />
-        <MetricCard
-          icon={<NotificationsNoneOutlinedIcon sx={{ fontSize: 16 }} />}
-          label="System Notifications"
-          value={systemCount}
-        />
-        <MetricCard icon={<CheckOutlinedIcon sx={{ fontSize: 16 }} />} label="Resolved Issues" value={resolvedCount} />
-      </MetricsGrid>
+      {successMessage ? (
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
+          {successMessage}
+        </div>
+      ) : null}
 
-      <DataCard>
-        <DataCardHeader>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="inline-flex w-fit items-center rounded-md border border-border bg-muted-fg-bg-color p-1.5 text-xs">
-              <button
-                type="button"
-                onClick={() => setFilter('all')}
-                className={`rounded-sm px-3 h-5 ${filter === 'all' ? 'bg-background text-foreground' : 'text-foreground'}`}
-              >
-                All
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilter('unread')}
-                className={`rounded-sm px-3 h-5 ${filter === 'unread' ? 'bg-background text-foreground' : 'text-foreground'}`}
-              >
-                Unread
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilter('system')}
-                className={`rounded-sm px-3 h-5 ${filter === 'system' ? 'bg-background text-foreground' : 'text-foreground'}`}
-              >
-                System
-              </button>
-            </div>
+      {canUseAdminMessageApi ? (
+        <div className="inline-flex w-fit items-center rounded-md border border-border bg-muted-fg-bg-color p-1.5 text-xs">
+          <button
+            type="button"
+            onClick={() => setView('inbox')}
+            className={`h-6 rounded-sm px-4 ${view === 'inbox' ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
+          >
+            Inbox
+          </button>
+          <button
+            type="button"
+            onClick={() => setView('sent')}
+            className={`h-6 rounded-sm px-4 ${view === 'sent' ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
+          >
+            Sent
+          </button>
+        </div>
+      ) : null}
 
-            <button type="button" className="btn-secondary">
-              <TuneOutlinedIcon sx={{ fontSize: 16 }} />
-              Newest First
-            </button>
-          </div>
-        </DataCardHeader>
+      {view === 'sent' && canUseAdminMessageApi ? (
+        <SentCampaigns />
+      ) : (
+        <>
+          <MetricsGrid>
+            <MetricCard
+              icon={<MailOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+              label="Unread Messages"
+              value={unreadCount}
+            />
+            <MetricCard
+              icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+              label="Urgent Alerts"
+              value={urgentCount}
+            />
+            <MetricCard
+              icon={<NotificationsNoneOutlinedIcon sx={{ fontSize: 16 }} />}
+              label="System Notifications"
+              value={systemCount}
+            />
+            <MetricCard
+              icon={<CheckOutlinedIcon sx={{ fontSize: 16 }} />}
+              label="Resolved Issues"
+              value={resolvedCount}
+            />
+          </MetricsGrid>
 
-        {messagesQuery.isError ? (
-          <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
-            Unable to load archived messages. Showing live session notifications when available.
-          </div>
-        ) : null}
-
-        {messagesQuery.isLoading ? (
-          <div className="rounded-md border border-border bg-background p-6 text-sm text-muted-foreground">
-            Loading messages...
-          </div>
-        ) : filteredMessages.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-10 text-center">
-            <p className="text-sm font-medium text-foreground">No messages yet</p>
-            <p className="mt-1 text-xs text-muted-foreground">Messages posted to admins will appear here.</p>
-          </div>
-        ) : (
-          <div id="table-admin-messages" className="overflow-hidden rounded-md border border-border">
-            {filteredMessages.map((message) => {
-              const isExpanded = expandedMessageId === message.messageId;
-              const postedBy = resolveInitiator(message);
-
-              return (
-                <article
-                  key={message.messageId}
-                  className={`border-b border-border bg-white dark:bg-slate-950 p-4 last:border-b-0 ${!message.isReadByMe ? 'bg-muted/30' : ''}`}
-                >
-                  <button type="button" onClick={() => onSelectMessage(message)} className="w-full text-left">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          {!message.isReadByMe ? <span className="h-2.5 w-2.5 rounded-full bg-teal-600" /> : null}
-                          <p className="truncate text-sm font-semibold text-foreground">{message.title}</p>
-                        </div>
-                        <p className="mt-1 text-sm text-muted-foreground">Posted by {postedBy}</p>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          Read by {message.readByOtherAdminsCount} other admin
-                          {message.readByOtherAdminsCount === 1 ? '' : 's'}
-                          {message.recipientCount > 0 ? ` · ${message.readCount}/${message.recipientCount} total` : ''}
-                        </p>
-                      </div>
-                      <p className="shrink-0 text-xs font-mono text-muted-foreground">
-                        {formatDateTime(message.createdAt)}
-                      </p>
-                    </div>
+          <DataCard>
+            <DataCardHeader>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="inline-flex w-fit items-center rounded-md border border-border bg-muted-fg-bg-color p-1.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setFilter('all')}
+                    className={`rounded-sm px-3 h-5 ${filter === 'all' ? 'bg-background text-foreground' : 'text-foreground'}`}
+                  >
+                    All
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilter('unread')}
+                    className={`rounded-sm px-3 h-5 ${filter === 'unread' ? 'bg-background text-foreground' : 'text-foreground'}`}
+                  >
+                    Unread
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilter('system')}
+                    className={`rounded-sm px-3 h-5 ${filter === 'system' ? 'bg-background text-foreground' : 'text-foreground'}`}
+                  >
+                    System
+                  </button>
+                </div>
 
-                  {isExpanded ? (
-                    <div className="mt-3 rounded-md border border-border bg-background p-3 text-sm text-foreground">
-                      {message.message}
-                    </div>
-                  ) : null}
-                </article>
-              );
-            })}
+                <button type="button" className="btn-secondary">
+                  <TuneOutlinedIcon sx={{ fontSize: 16 }} />
+                  Newest First
+                </button>
+              </div>
+            </DataCardHeader>
 
-            <button
-              type="button"
-              className="w-full border-t border-border bg-background py-3 text-sm font-medium text-teal-700 hover:bg-muted"
-            >
-              Load More
-            </button>
-          </div>
-        )}
-      </DataCard>
+            {messagesQuery.isError ? (
+              <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
+                Unable to load archived messages. Showing live session notifications when available.
+              </div>
+            ) : null}
+
+            {messagesQuery.isLoading ? (
+              <div className="rounded-md border border-border bg-background p-6 text-sm text-muted-foreground">
+                Loading messages...
+              </div>
+            ) : filteredMessages.length === 0 ? (
+              <div className="rounded-md border border-dashed border-border p-10 text-center">
+                <p className="text-sm font-medium text-foreground">No messages yet</p>
+                <p className="mt-1 text-xs text-muted-foreground">Messages posted to admins will appear here.</p>
+              </div>
+            ) : (
+              <div id="table-admin-messages" className="overflow-hidden rounded-md border border-border">
+                {filteredMessages.map((message) => {
+                  const isExpanded = expandedMessageId === message.messageId;
+                  const postedBy = resolveInitiator(message);
+
+                  return (
+                    <article
+                      key={message.messageId}
+                      className={`border-b border-border bg-white dark:bg-slate-950 p-4 last:border-b-0 ${!message.isReadByMe ? 'bg-muted/30' : ''}`}
+                    >
+                      <button type="button" onClick={() => onSelectMessage(message)} className="w-full text-left">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              {!message.isReadByMe ? <span className="h-2.5 w-2.5 rounded-full bg-teal-600" /> : null}
+                              <p className="truncate text-sm font-semibold text-foreground">{message.title}</p>
+                            </div>
+                            <p className="mt-1 text-sm text-muted-foreground">Posted by {postedBy}</p>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              Read by {message.readByOtherAdminsCount} other admin
+                              {message.readByOtherAdminsCount === 1 ? '' : 's'}
+                              {message.recipientCount > 0
+                                ? ` · ${message.readCount}/${message.recipientCount} total`
+                                : ''}
+                            </p>
+                          </div>
+                          <p className="shrink-0 text-xs font-mono text-muted-foreground">
+                            {formatDateTime(message.createdAt)}
+                          </p>
+                        </div>
+                      </button>
+
+                      {isExpanded ? (
+                        <div className="mt-3 rounded-md border border-border bg-background p-3 text-sm text-foreground">
+                          {message.message}
+                        </div>
+                      ) : null}
+                    </article>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  className="w-full border-t border-border bg-background py-3 text-sm font-medium text-teal-700 hover:bg-muted"
+                >
+                  Load More
+                </button>
+              </div>
+            )}
+          </DataCard>
+        </>
+      )}
+
+      {composeOpen ? (
+        <SendCustomMessageDialog
+          onClose={() => setComposeOpen(false)}
+          onSuccess={(message) => {
+            setSuccessMessage(message);
+            setView('sent');
+          }}
+        />
+      ) : null}
     </div>
   );
 }

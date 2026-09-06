@@ -6,7 +6,13 @@ const registryPath = 'src/tours/page-tour-registry.ts';
 const appSourceText = readFileSync(appPath, 'utf8');
 const registrySourceText = readFileSync(registryPath, 'utf8');
 const appSource = ts.createSourceFile(appPath, appSourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const registrySource = ts.createSourceFile(registryPath, registrySourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const registrySource = ts.createSourceFile(
+  registryPath,
+  registrySourceText,
+  ts.ScriptTarget.Latest,
+  true,
+  ts.ScriptKind.TS,
+);
 
 const publicRoutes = new Set(['/login', '/forgot-password']);
 const applicationRoutes = new Set(['/']);
@@ -36,7 +42,10 @@ function findVariable(sourceFile, variableName) {
 
 function unwrapExpression(node) {
   let current = node;
-  while (current && (ts.isAsExpression(current) || ts.isSatisfiesExpression(current) || ts.isParenthesizedExpression(current))) {
+  while (
+    current &&
+    (ts.isAsExpression(current) || ts.isSatisfiesExpression(current) || ts.isParenthesizedExpression(current))
+  ) {
     current = current.expression;
   }
   return current;
@@ -84,22 +93,33 @@ if (!definitionsInitializer || !ts.isObjectLiteralExpression(definitionsInitiali
     if (!ts.isPropertyAssignment(property)) continue;
     const key = propertyName(property.name);
     const call = unwrapExpression(property.initializer);
-    if (!key || !call || !ts.isCallExpression(call) || call.expression.getText(registrySource) !== 'definition') continue;
+    if (!key || !call || !ts.isCallExpression(call) || call.expression.getText(registrySource) !== 'definition')
+      continue;
     const pageId = stringLiteralValue(call.arguments[0]);
     const steps = unwrapExpression(call.arguments[1]);
     const stepCount = steps && ts.isArrayLiteralExpression(steps) ? steps.elements.length : 0;
-    if (pageId !== key) violations.push(`${registryPath}: definition key '${key}' declares pageId '${pageId ?? 'unknown'}'.`);
-    if (stepCount < 3) violations.push(`${registryPath}: page '${key}' must have at least three guide steps; found ${stepCount}.`);
+    if (pageId !== key)
+      violations.push(`${registryPath}: definition key '${key}' declares pageId '${pageId ?? 'unknown'}'.`);
+    if (stepCount < 3)
+      violations.push(`${registryPath}: page '${key}' must have at least three guide steps; found ${stepCount}.`);
     definitionPageIds.set(key, stepCount);
   }
 }
 
 const visitApp = (node) => {
-  if ((ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) && node.tagName.getText(appSource) === 'Route') {
+  if (
+    (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) &&
+    node.tagName.getText(appSource) === 'Route'
+  ) {
     const pathAttribute = node.attributes.properties.find(
       (attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(appSource) === 'path',
     );
-    if (pathAttribute && ts.isJsxAttribute(pathAttribute) && pathAttribute.initializer && ts.isStringLiteral(pathAttribute.initializer)) {
+    if (
+      pathAttribute &&
+      ts.isJsxAttribute(pathAttribute) &&
+      pathAttribute.initializer &&
+      ts.isStringLiteral(pathAttribute.initializer)
+    ) {
       const rawPath = pathAttribute.initializer.text;
       if (rawPath !== '*') applicationRoutes.add(rawPath.startsWith('/') ? rawPath : `/${rawPath}`);
     }
@@ -110,26 +130,32 @@ visitApp(appSource);
 
 for (const route of applicationRoutes) {
   if (publicRoutes.has(route)) continue;
-  if (!manifestRoutes.has(route)) violations.push(`${appPath}: authenticated route '${route}' has no page-tour manifest entry.`);
+  if (!manifestRoutes.has(route))
+    violations.push(`${appPath}: authenticated route '${route}' has no page-tour manifest entry.`);
 }
 
 for (const route of manifestRoutes) {
-  if (!applicationRoutes.has(route)) violations.push(`${registryPath}: tour route '${route}' is not an active route in ${appPath}.`);
+  if (!applicationRoutes.has(route))
+    violations.push(`${registryPath}: tour route '${route}' is not an active route in ${appPath}.`);
 }
 
 for (const pageId of manifestPageIds) {
   if (pageId === 'dashboard') continue;
-  if (!definitionPageIds.has(pageId)) violations.push(`${registryPath}: manifest page '${pageId}' has no guide definition.`);
+  if (!definitionPageIds.has(pageId))
+    violations.push(`${registryPath}: manifest page '${pageId}' has no guide definition.`);
 }
 
-if (manifestPageIds.size !== 30) {
-  violations.push(`${registryPath}: expected 30 canonical authenticated page keys; found ${manifestPageIds.size}.`);
+if (manifestPageIds.size !== 31) {
+  violations.push(`${registryPath}: expected 31 canonical authenticated page keys; found ${manifestPageIds.size}.`);
 }
 
 if (violations.length > 0) {
-  process.stderr.write(`Page tour audit failed (${violations.length} violation${violations.length === 1 ? '' : 's'}):\n${violations.join('\n')}\n`);
+  process.stderr.write(
+    `Page tour audit failed (${violations.length} violation${violations.length === 1 ? '' : 's'}):\n${violations.join('\n')}\n`,
+  );
   process.exitCode = 1;
 } else {
-  process.stdout.write(`Page tour audit passed: ${manifestPageIds.size} canonical page keys cover ${applicationRoutes.size - publicRoutes.size} authenticated route entries.\n`);
+  process.stdout.write(
+    `Page tour audit passed: ${manifestPageIds.size} canonical page keys cover ${applicationRoutes.size - publicRoutes.size} authenticated route entries.\n`,
+  );
 }
-

@@ -1473,6 +1473,9 @@ export type AdminLiveRide = {
   riderName: string;
   driverId: string | null;
   driverName: string | null;
+  lastAssignedDriverId: string | null;
+  lastAssignedDriverName: string | null;
+  dispatchOffers: AdminRideDispatchOffer[];
   status: LiveRideStatus | string;
   completionOutcome: 'completed' | 'ended_early' | string;
   rideType: string;
@@ -1533,6 +1536,23 @@ export type AdminLiveRide = {
   corporateUserId: string | null;
   vehicleId: string | null;
   routeSnapshotUrl: string | null;
+};
+
+export type AdminRideDispatchOffer = {
+  offerId: string;
+  driverUserId: string;
+  driverId: string | null;
+  driverName: string | null;
+  offeredAt: string;
+  expiresAt: string | null;
+  etaSeconds: number | null;
+  pickupDistanceMeters: number | null;
+  radiusMeters: number | null;
+  offerIndex: number | null;
+  dispatchTier: string;
+  driverStatusAtOffer: string | null;
+  driverLocationUpdatedAt: string | null;
+  outcome: string;
 };
 
 export type AdminLiveRidesResponse = {
@@ -3121,6 +3141,81 @@ export interface AdminMessageReadAllResult {
   seenAt: string;
 }
 
+export interface AdminMessageRecipient {
+  userId: string;
+  entityId: string;
+  audience: 'driver' | 'rider';
+  fullName: string;
+  isActive: boolean;
+  driverStatus?: string | null;
+  hasPushDevice: boolean;
+  hasSmsDestination: boolean;
+  hasEmailDestination: boolean;
+  maskedPhone?: string | null;
+  maskedEmail?: string | null;
+}
+
+export interface AdminMessageRecipientsResponse {
+  items: AdminMessageRecipient[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface AdminMessageCampaign {
+  id: string;
+  clientRequestId: string;
+  createdByAdminUserId: string;
+  createdByName: string;
+  title: string;
+  body: string;
+  channels: Array<'push' | 'sms' | 'email'>;
+  status: string;
+  recipientCount: number;
+  deliveryCount: number;
+  queuedCount: number;
+  acceptedCount: number;
+  skippedCount: number;
+  failedCount: number;
+  createdAt: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
+}
+
+export interface AdminMessageDelivery {
+  id: string;
+  userId: string | null;
+  audience: 'driver' | 'rider';
+  channel: 'push' | 'sms' | 'email';
+  recipientName: string;
+  destinationMasked?: string | null;
+  status: string;
+  failureCode?: string | null;
+  createdAt: string;
+  attemptedAt?: string | null;
+  completedAt?: string | null;
+}
+
+export interface AdminMessageCampaignDetail extends AdminMessageCampaign {
+  deliveries: AdminMessageDelivery[];
+}
+
+export interface AdminMessageCampaignListResponse {
+  items: AdminMessageCampaign[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface CreateAdminMessageCampaignRequest {
+  clientRequestId: string;
+  title: string;
+  body: string;
+  channels: Array<'push' | 'sms' | 'email'>;
+  recipients: Array<{ userId: string; audience: 'driver' | 'rider' }>;
+  acknowledgeInactiveRecipients: boolean;
+}
+
 function toObjectRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
@@ -3412,6 +3507,40 @@ export async function markAdminMessageRead(messageId: string): Promise<AdminMess
 export async function markAllAdminMessagesRead(): Promise<AdminMessageReadAllResult> {
   const res = await api.post<AdminMessageReadAllResult>('/admin/messages/read-all');
   return res.data;
+}
+
+export async function getAdminMessageRecipients(params: {
+  audience: 'driver' | 'rider';
+  search?: string;
+  includeInactive?: boolean;
+  page?: number;
+  pageSize?: number;
+}): Promise<AdminMessageRecipientsResponse> {
+  const res = await api.get<AdminMessageRecipientsResponse>('/admin/messages/recipients', { params });
+  return res.data;
+}
+
+export async function getAdminMessageCampaigns(page = 1, pageSize = 50): Promise<AdminMessageCampaignListResponse> {
+  const res = await api.get<AdminMessageCampaignListResponse>('/admin/messages/campaigns', {
+    params: { page, pageSize },
+  });
+  return res.data;
+}
+
+export async function getAdminMessageCampaign(campaignId: string): Promise<AdminMessageCampaignDetail> {
+  const res = await api.get<AdminMessageCampaignDetail>(`/admin/messages/campaigns/${encodeURIComponent(campaignId)}`);
+  return res.data;
+}
+
+export async function createAdminMessageCampaign(
+  request: CreateAdminMessageCampaignRequest,
+): Promise<AdminMessageCampaign> {
+  try {
+    const res = await api.post<AdminMessageCampaign>('/admin/messages/campaigns', request);
+    return res.data;
+  } catch (error) {
+    throw toApiError(error, 'Unable to queue this message campaign.');
+  }
 }
 
 // =====================================================

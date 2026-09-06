@@ -1,0 +1,295 @@
+Ecoride Admin v1.0.0.01 Release Notes
+Release Date: September 5, 2026
+====================================
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.01] - 2026-09-05
+
+Diff Baseline
+=============
+
+- Previous documented version and annotated release tag: `1.0.0.0`; tag
+  object `0b2bc2e18fb4bb24d7071d5919b9bfe31366298d`, resolving to commit
+  `ad1de8d67c26bb5951de52aff76ebd8faa3a198e`.
+- Current branch and `HEAD`: `main` at
+  `1b2c3a997dff6bca7243def917798ebb9a710d86`. One existing commit after the
+  tag propagates the prior `1.0.0.0` identity through package/README/login/
+  tour-storage files; the new activity, messaging, and live-tracking guide
+  work remains in the reviewed working tree.
+- Auditable scope commands: `git diff 1.0.0.0 -- .
+  ':(exclude).commits/**'`, `git diff 1.0.0.0 --numstat -- .
+  ':(exclude).commits/**'`, `git diff 1.0.0.0 --name-status -- .
+  ':(exclude).commits/**'`, `git ls-files --others --exclude-standard -- .
+  ':(exclude).commits/**'`, and `git status --short`.
+- Effective release scope excluding `.commits/**`: 15 text files, 1,118
+  inserted/new lines, and 168 deleted lines. This comprises 14 modified files
+  (+711/-168) and one new 407-line component. No runtime file was deleted or
+  renamed.
+- The scope includes the already-committed `1.0.0.0` identity substitutions
+  because they occurred after the previous tag. They are documented
+  separately below and are not claimed as part of the new dispatch/message
+  implementation.
+- No commit, tag, push, API mutation, notification send, migration execution,
+  or deployment was performed by this notes task.
+
+Custom Admin Version Progression
+================================
+
+- The requested Admin release advances from `1.0.0.0` to `1.0.0.01` using
+  Ecoride's custom four-component version sequence with a zero-padded final
+  component.
+- This note records that target release identity. `package.json`,
+  `package-lock.json`, README badges, authentication footers, and
+  `page-tour-storage.ts` currently remain at `1.0.0.0` until the separate
+  release-identity propagation step is performed.
+- The post-tag `1b2c3a9` commit advanced those files from `0.9.9.99` to
+  `1.0.0.0`. No dependency, script, authentication, or tour-storage algorithm
+  changed in those substitutions.
+
+Ride Activity Driver Attribution
+================================
+
+- Extended `AdminLiveRide` with nullable `lastAssignedDriverId` and
+  `lastAssignedDriverName` plus `dispatchOffers:
+  AdminRideDispatchOffer[]`.
+- Added `AdminRideDispatchOffer` with `offerId`, `driverUserId`,
+  nullable driver identity, offered/expiry timestamps, ETA, pickup distance,
+  radius, offer index, dispatch tier, driver status/location timestamp at
+  offer, and resolved outcome.
+- Added `resolvedDriver(ride: AdminLiveRide)`. It prioritises the current
+  `driverId`/`driverName` relationship and falls back to the last assigned
+  driver returned by the API.
+- Cancelled rides whose Driver relationship was cleared now retain a linked
+  driver name/ID in the expanded Identity section and main activity table.
+  Fallback rows receive the visible `Previous assignment` qualifier so
+  historical attribution is not confused with a current assignment.
+- Search now includes `lastAssignedDriverName` in addition to rider, current
+  driver, ride ID, and existing route fields.
+- `RideDetailsPanel` adds a dispatch queue using the existing
+  `TableSurface`, `StandardTable`, `StandardTableHead`, and
+  `StandardHeadCell` primitives. Each offer shows driver identity, tier,
+  offered/expiry context, pickup distance/ETA/radius, status/location age
+  context, and accepted/declined/active/expired outcome.
+- Historical rides without offer telemetry preserve the existing details
+  layout and render no synthetic queue entries.
+
+Custom Message Composer
+=======================
+
+- Added `SendCustomMessageDialog` as a portal-based modal following the
+  existing `send-driver-update-sms-dialog.tsx` shell, overlay, card, spacing,
+  typography, close behaviour, and shared form controls.
+- State is explicit and local:
+  `audience`, `search`, `includeInactive`, `page`, persistent
+  `Map<string, AdminMessageRecipient> selected`, selected channel `Set`,
+  `title`, `body`, `confirming`, `acknowledgeInactive`, `errorMessage`, and a
+  stable per-dialog `clientRequestId` from `crypto.randomUUID()`.
+- Driver and Rider audience tabs share the same selected-recipient map, so
+  an administrator can build a mixed campaign while paging or changing
+  searches.
+- Recipient lookup calls
+  `getAdminMessageRecipients({ audience, search, includeInactive, page,
+  pageSize: 50 })` through TanStack Query. Active accounts are the default;
+  inactive accounts are opt-in and visibly badged.
+- Each row displays current driver status where applicable and server-masked
+  phone/email destinations plus push availability. The UI never receives or
+  submits clear-text destination values for recipient selection.
+- Selection persists across pages and audiences and is capped at 500 before
+  the request reaches the server. The dialog exposes `selected.size/500` and
+  prevents an additional selection with an established inline operation
+  message.
+- Administrators may select any combination of Push, SMS, and Email. The
+  preview calculates how many selected recipients lack each selected channel
+  and does not silently reinterpret an unavailable destination as another
+  channel.
+- Title/body use the shared `InputControl` and `TextAreaControl` components.
+  The copy documents `{FirstName}` personalisation, and all recipients receive
+  the same administrator-authored title/body template.
+- `canReview` requires at least one recipient/channel and nonblank title/body.
+  `canSend` additionally requires explicit acknowledgement when any selected
+  account is inactive.
+- The confirmation step shows final audience, channel, inactive-recipient,
+  and message context before mutation. The request contains only
+  `clientRequestId`, title, body, channel names,
+  `{ userId, audience }` targets, and
+  `acknowledgeInactiveRecipients`.
+- `useMutation` invalidates both campaign list and detail queries after a
+  successful queue operation and surfaces the API's safe error text without
+  exposing provider exceptions.
+
+Messages Hub and Delivery History
+=================================
+
+- `AdminMessagesPage` preserves the existing Inbox behaviour and adds an
+  admin-tier-only `Compose Message` action plus Inbox/Sent view tabs.
+- `hasAnyAdminTier(user, ['admin', 'super_admin'])` remains the client-side
+  visibility gate; the API authorization policy remains authoritative.
+- `SentCampaigns` owns `page` and `expandedCampaignId` state and loads
+  paginated campaign summaries with
+  `getAdminMessageCampaigns(page, pageSize)`.
+- Active `queued`/`processing` campaign details poll using
+  `adminPollingTiers.standard`. Terminal campaign details stop polling.
+- The summary `StandardTable` displays creation time, full message identity,
+  recipient count, requested channels, sent/skipped/failed totals, status, and
+  creating administrator.
+- Expanded rows load `getAdminMessageCampaign(campaignId)` and show the full
+  whitespace-preserved message plus a per-delivery table containing recipient,
+  audience, channel, masked destination, status/failure code, and attempt time.
+- Campaign and delivery state use existing badge styling through
+  `campaignStatusPill(...)`. Empty, loading, and operation-error states reuse
+  existing card/border/text roles rather than introducing a new CSS system.
+- A successful queue returns the administrator to the hub with a concise
+  operation-level success message while leaving the original Inbox unread/
+  read state flow unchanged.
+
+Admin API Transport Contracts
+=============================
+
+- Added TypeScript interfaces `AdminMessageRecipient`,
+  `AdminMessageRecipientsResponse`, `AdminMessageCampaign`,
+  `AdminMessageDelivery`, `AdminMessageCampaignDetail`,
+  `AdminMessageCampaignListResponse`, and
+  `CreateAdminMessageCampaignRequest`.
+- Added transport functions:
+  - `getAdminMessageRecipients(params)` ->
+    `GET /admin/messages/recipients`;
+  - `getAdminMessageCampaigns(page, pageSize)` ->
+    `GET /admin/messages/campaigns`;
+  - `getAdminMessageCampaign(campaignId)` ->
+    `GET /admin/messages/campaigns/{id}`; and
+  - `createAdminMessageCampaign(request)` ->
+    `POST /admin/messages/campaigns`.
+- `createAdminMessageCampaign(...)` routes Axios errors through the existing
+  `toApiError(...)` normaliser with the safe fallback
+  `Unable to queue this message campaign.`.
+- `adminQueryKeys.messages` now includes stable recipient, campaign-list, and
+  campaign-detail keys so selection searches and Sent history invalidate
+  independently of the existing Inbox cache.
+- `src/components/index.ts` exports `SendCustomMessageDialog` through the
+  established shared-component barrel.
+
+Live Driver Tracking Guide Coverage
+===================================
+
+- Added `driver-live-tracking` to `PAGE_TOUR_ROUTE_MANIFEST` with canonical
+  route `/drivers/:id/live-tracking`.
+- Added a four-step `PageTourDefinition` for the page header, tracking
+  controls, map/breadcrumb surface, and operational-state panel.
+- `matchesDynamicPath(...)` now recognises the exact
+  `/drivers/{id}/live-tracking` two-segment suffix separately from the
+  existing `/drivers/{id}` profile pattern. Resolution checks live tracking
+  before the profile route.
+- `DriverLiveTrackingPage` adds nonvisual `data-tour` targets for
+  `page-content`, `page-header`, and `page-primary-action` plus stable
+  `driver-live-tracking-map` and `driver-live-tracking-state` IDs.
+- The map remains absolutely filled inside the existing relative surface;
+  the state panel preserves its z-index, dimensions, scroll behaviour,
+  backdrop, and privileged tracking content.
+- `check-page-tours.mjs` now expects 31 canonical authenticated page keys.
+  The accompanying formatting changes are Prettier-only expansion of existing
+  TypeScript AST audit expressions; route extraction and validation logic are
+  otherwise unchanged.
+
+Design-System and Reference Continuity
+======================================
+
+- The custom composer uses the named driver-update SMS dialog as its design
+  contract and retains its portal/modal hierarchy, click-away guard, shared
+  input controls, card surface, border roles, text hierarchy, and action
+  placement.
+- Message history and ride dispatch history use the repository's existing
+  `DataCard`, `TableSurface`, `StandardTable`, `StandardTableHead`,
+  `StandardHeadCell`, `DataPagination`, badges, button classes, and theme
+  tokens.
+- The existing Inbox remains the default Messages view. The Sent tab and
+  Compose action are additive; no alternate colour palette, raw HTML input,
+  independent notification toast system, or duplicate table primitive was
+  introduced.
+- No deliberate visual deviation was made from the referenced Admin dialog
+  shell. Content density is increased only where the new multi-audience,
+  multi-channel, and confirmation requirements require it.
+
+Code Files Touched
+==================
+
+Existing post-tag release-identity files:
+
+- `README.md` (+2/-2): prior `1.0.0.0` badge/footer propagation.
+- `package.json` (+1/-1): prior package version propagation.
+- `package-lock.json` (+2/-2): prior root package/lock version propagation.
+- `src/pages/root/forgot-password-page.tsx` (+1/-1): prior authentication
+  footer version.
+- `src/pages/root/login-page.tsx` (+1/-1): prior portal footer version.
+- `src/tours/page-tour-storage.ts` (+2/-2): prior persisted tour app-version
+  discriminator.
+
+Admin implementation files:
+
+- `scripts/check-page-tours.mjs` (+41/-15): 31-page audit expectation and
+  Prettier formatting.
+- `src/api.ts` (+129/-0): ride dispatch/last-assignment contract, messaging
+  contracts, and four campaign transport functions.
+- `src/components/index.ts` (+1/-0): custom-message dialog export.
+- `src/components/send-custom-message-dialog.tsx` (new, 407): selected-user,
+  channel, template, preview, acknowledgement, and confirmation workflow.
+- `src/pages/rides/rides-activity-page.tsx` (+91/-4): previous assignment
+  fallback, dispatch queue, and search integration.
+- `src/pages/services/admin-messages-page.tsx` (+371/-129): retained Inbox
+  plus Compose and Sent campaign/delivery history.
+- `src/pages/user-centre/driver-live-tracking-page.tsx` (+21/-10): stable
+  guide targets around the existing tracking surface.
+- `src/tours/page-tour-registry.ts` (+44/-1): live-tracking manifest,
+  definition, and dynamic-route resolver.
+- `src/utils/admin-query.ts` (+4/-0): recipient/campaign query keys.
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy API `1.00.010-beta` and apply
+  `157_SecondaryDispatchAndAdminMessageCampaigns.sql` before exposing the
+  Admin `1.0.0.01` Compose/Sent workflow.
+- Mixed deployment against an older API leaves existing Inbox and ride
+  activity behaviour available, but campaign calls and the new dispatch
+  fields will be unavailable. Coordinated backend-first rollout is required
+  for full functionality.
+- Secondary dispatch remains disabled after migration until an operator
+  enables `Dispatch:SecondaryDispatchEnabled` in System Config.
+- Campaign delivery additionally requires configured Hangfire web-client and
+  worker-server roles plus the existing push/SMS/email providers. Channel
+  availability is an informational preview; final authority remains the API's
+  server-side validation and delivery ledger.
+- Admin and super-admin roles can access the workflow. Other portal roles do
+  not receive the Compose action or Sent view, and the backend AdminOnly policy
+  prevents direct API use.
+- The Rider companion workspace recognises foreground
+  `admin_custom_message` pushes. Driver foreground handling already displays
+  notification payloads with a title/body.
+- The new contracts are additive. Existing inbox endpoints, live-driver
+  tracking data, driver-update SMS flow, ride actions, pagination, and query
+  polling remain compatible.
+- Runtime package/README/login/tour-storage version strings still require the
+  separate `1.0.0.01` release-identity sweep before publication.
+
+Validation Performed
+====================
+
+- `npm run lint` passed with zero warnings and zero errors under
+  `--report-unused-disable-directives --max-warnings 0`.
+- `npm run build` passed (`tsc && vite build`), transforming 2,284 modules
+  and producing the production bundle without TypeScript errors. Vite emitted
+  only the existing advisory for a minified chunk larger than 500 kB.
+- `npm run qa:page-primitives` passed for 37 TSX pages and 45 shared
+  components.
+- `npm run qa:page-tours` passed: 31 canonical page keys cover 37
+  authenticated route entries.
+- Companion API build completed with zero warnings/errors and its
+  feature-focused test run passed 47/47.
+- Companion Rider full Flutter testing passed 233 tests with two skipped and
+  zero failed; targeted static analysis reported no issues.
+- `git diff --check` passed for Admin, API, and Rider after the final
+  implementation and regression cleanup.
+- No authenticated browser screenshot session, live campaign send, provider
+  acceptance check, migration execution, deployment, release-identity sweep,
+  commit, tag, push, or publication was performed.

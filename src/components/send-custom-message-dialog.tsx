@@ -1,0 +1,407 @@
+import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  createAdminMessageCampaign,
+  getAdminMessageRecipients,
+  type AdminMessageRecipient,
+  type CreateAdminMessageCampaignRequest,
+} from '../api';
+import { adminQueryKeys } from '../utils/admin-query';
+import { InputControl, TextAreaControl } from './form-controls';
+
+type Audience = 'driver' | 'rider';
+type Channel = 'push' | 'sms' | 'email';
+
+const CHANNELS: Array<{ value: Channel; label: string }> = [
+  { value: 'push', label: 'Push notification' },
+  { value: 'sms', label: 'SMS' },
+  { value: 'email', label: 'Email' },
+];
+
+function recipientKey(recipient: Pick<AdminMessageRecipient, 'audience' | 'userId'>) {
+  return `${recipient.audience}:${recipient.userId}`;
+}
+
+function channelAvailable(recipient: AdminMessageRecipient, channel: Channel) {
+  if (channel === 'push') return recipient.hasPushDevice;
+  if (channel === 'sms') return recipient.hasSmsDestination;
+  return recipient.hasEmailDestination;
+}
+
+export function SendCustomMessageDialog({
+  onClose,
+  onSuccess,
+}: {
+  onClose: () => void;
+  onSuccess?: (message: string) => void;
+}) {
+  const queryClient = useQueryClient();
+  const [audience, setAudience] = useState<Audience>('driver');
+  const [search, setSearch] = useState('');
+  const [includeInactive, setIncludeInactive] = useState(false);
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<Map<string, AdminMessageRecipient>>(new Map());
+  const [channels, setChannels] = useState<Set<Channel>>(new Set(['push']));
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [acknowledgeInactive, setAcknowledgeInactive] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [clientRequestId] = useState(() => crypto.randomUUID());
+
+  const recipientsQuery = useQuery({
+    queryKey: adminQueryKeys.messages.recipients(audience, search.trim(), includeInactive, page),
+    queryFn: () =>
+      getAdminMessageRecipients({ audience, search: search.trim() || undefined, includeInactive, page, pageSize: 50 }),
+  });
+  const recipients = recipientsQuery.data?.items ?? [];
+  const totalPages = Math.max(1, Math.ceil((recipientsQuery.data?.total ?? 0) / 50));
+  const selectedRecipients = useMemo(() => [...selected.values()], [selected]);
+  const selectedChannels = useMemo(() => [...channels], [channels]);
+  const inactiveCount = selectedRecipients.filter((recipient) => !recipient.isActive).length;
+  const unavailableCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        selectedChannels.map((channel) => [
+          channel,
+          selectedRecipients.filter((recipient) => !channelAvailable(recipient, channel)).length,
+        ]),
+      ) as Record<Channel, number>,
+    [selectedChannels, selectedRecipients],
+  );
+
+  const sendMutation = useMutation({
+    mutationFn: () => {
+      const request: CreateAdminMessageCampaignRequest = {
+        clientRequestId,
+        title: title.trim(),
+        body: body.trim(),
+        channels: selectedChannels,
+        recipients: selectedRecipients.map((recipient) => ({
+          userId: recipient.userId,
+          audience: recipient.audience,
+        })),
+        acknowledgeInactiveRecipients: acknowledgeInactive,
+      };
+      return createAdminMessageCampaign(request);
+    },
+    onSuccess: (campaign) => {
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.messages.all });
+      onSuccess?.(
+        `Message queued for ${campaign.recipientCount} recipient${campaign.recipientCount === 1 ? '' : 's'} across ${campaign.channels.length} channel${campaign.channels.length === 1 ? '' : 's'}.`,
+      );
+      onClose();
+    },
+    onError: (error: Error) => setErrorMessage(error.message || 'Unable to queue this message.'),
+  });
+
+  const toggleRecipient = (recipient: AdminMessageRecipient, checked: boolean) => {
+    setSelected((current) => {
+      const next = new Map(current);
+      const key = recipientKey(recipient);
+      if (checked) {
+        if (next.size >= 500 && !next.has(key)) {
+          setErrorMessage('A message campaign can include up to 500 recipients.');
+          return current;
+        }
+        next.set(key, recipient);
+      } else {
+        next.delete(key);
+      }
+      return next;
+    });
+  };
+
+  const canReview = selectedRecipients.length > 0 && selectedChannels.length > 0 && title.trim() && body.trim();
+  const canSend = canReview && (inactiveCount === 0 || acknowledgeInactive);
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      onClick={() => !sendMutation.isPending && onClose()}
+    >
+      <section
+        className="max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="custom-message-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="border-b border-border pb-4">
+          <h3 id="custom-message-title" className="text-base font-semibold text-foreground">
+            {confirming ? 'Confirm Custom Message' : 'Compose Custom Message'}
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Send one shared message to selected drivers and riders using their contact details on file.
+          </p>
+        </div>
+
+        {errorMessage ? (
+          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">{errorMessage}</div>
+        ) : null}
+
+        {!confirming ? (
+          <>
+            <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="inline-flex items-center rounded-md border border-border bg-muted-fg-bg-color p-1.5 text-xs">
+                    {(['driver', 'rider'] as Audience[]).map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => {
+                          setAudience(option);
+                          setPage(1);
+                        }}
+                        className={`h-6 rounded-sm px-3 capitalize ${audience === option ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
+                      >
+                        {option}s
+                      </button>
+                    ))}
+                  </div>
+                  <span className="text-xs font-semibold text-foreground">{selected.size}/500 selected</span>
+                </div>
+
+                <InputControl
+                  value={search}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    setPage(1);
+                  }}
+                  onClear={() => {
+                    setSearch('');
+                    setPage(1);
+                  }}
+                  placeholder={`Search ${audience}s by name, phone, or email`}
+                  className="w-full text-xs"
+                />
+
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
+                  <InputControl
+                    type="checkbox"
+                    checked={includeInactive}
+                    onChange={(event) => {
+                      setIncludeInactive(event.target.checked);
+                      setPage(1);
+                    }}
+                  />
+                  Include inactive accounts
+                </label>
+
+                <div className="max-h-[330px] space-y-2 overflow-y-auto rounded-md border border-border p-2">
+                  {recipientsQuery.isLoading ? (
+                    <p className="p-4 text-xs text-muted-foreground">Loading recipients...</p>
+                  ) : recipientsQuery.isError ? (
+                    <p className="p-4 text-xs text-red-600">Unable to load recipients.</p>
+                  ) : recipients.length === 0 ? (
+                    <p className="p-4 text-xs text-muted-foreground">No recipients match this search.</p>
+                  ) : (
+                    recipients.map((recipient) => {
+                      const key = recipientKey(recipient);
+                      return (
+                        <label
+                          key={key}
+                          className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 hover:bg-muted/40"
+                        >
+                          <InputControl
+                            type="checkbox"
+                            checked={selected.has(key)}
+                            onChange={(event) => toggleRecipient(recipient, event.target.checked)}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="flex flex-wrap items-center gap-2">
+                              <span className="truncate text-xs font-semibold text-foreground">
+                                {recipient.fullName}
+                              </span>
+                              {!recipient.isActive ? <span className="badge badge-yellow">Inactive</span> : null}
+                              {recipient.driverStatus ? (
+                                <span className="badge badge-gray capitalize">
+                                  {recipient.driverStatus.replace(/_/g, ' ')}
+                                </span>
+                              ) : null}
+                            </span>
+                            <span className="mt-1 block text-[11px] text-muted-foreground">
+                              Push {recipient.hasPushDevice ? 'available' : 'unavailable'} · SMS{' '}
+                              {recipient.maskedPhone ?? 'unavailable'} · Email {recipient.maskedEmail ?? 'unavailable'}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between text-xs">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={page <= 1}
+                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                  >
+                    Previous
+                  </button>
+                  <span className="text-muted-foreground">
+                    Page {page} of {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <p className="mb-2 text-xs font-medium text-foreground">Delivery channels</p>
+                  <div className="space-y-2">
+                    {CHANNELS.map((channel) => (
+                      <label
+                        key={channel.value}
+                        className="flex cursor-pointer items-center gap-2 text-xs text-foreground"
+                      >
+                        <InputControl
+                          type="checkbox"
+                          checked={channels.has(channel.value)}
+                          onChange={(event) =>
+                            setChannels((current) => {
+                              const next = new Set(current);
+                              if (event.target.checked) next.add(channel.value);
+                              else next.delete(channel.value);
+                              return next;
+                            })
+                          }
+                        />
+                        {channel.label}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <label className="block">
+                  <span className="mb-1 block text-xs font-medium text-foreground">Title</span>
+                  <InputControl
+                    value={title}
+                    maxLength={120}
+                    onChange={(event) => setTitle(event.target.value)}
+                    className="w-full text-xs"
+                    placeholder="Important update"
+                  />
+                  <span className="mt-1 block text-right text-[11px] text-muted-foreground">{title.length}/120</span>
+                </label>
+
+                <label className="block">
+                  <span className="mb-1 block text-xs font-medium text-foreground">Message</span>
+                  <TextAreaControl
+                    value={body}
+                    maxLength={1000}
+                    rows={9}
+                    onChange={(event) => setBody(event.target.value)}
+                    className="w-full text-xs"
+                    placeholder="Write the message recipients should receive..."
+                  />
+                  <span className="mt-1 flex justify-between text-[11px] text-muted-foreground">
+                    <span>Use {'{FirstName}'} to personalize each delivery.</span>
+                    <span>{body.length}/1000</span>
+                  </span>
+                </label>
+
+                <div className="admin-panel-muted space-y-1 p-3 text-xs">
+                  <p className="font-semibold text-foreground">Delivery preview</p>
+                  <p className="text-muted-foreground">
+                    {selectedRecipients.length} recipient{selectedRecipients.length === 1 ? '' : 's'} ·{' '}
+                    {selectedChannels.length} channel{selectedChannels.length === 1 ? '' : 's'} ·{' '}
+                    {selectedRecipients.length * selectedChannels.length} delivery attempts
+                  </p>
+                  {selectedChannels.map((channel) =>
+                    unavailableCounts[channel] > 0 ? (
+                      <p key={channel} className="text-amber-700">
+                        {unavailableCounts[channel]} recipient{unavailableCounts[channel] === 1 ? '' : 's'} cannot
+                        receive {channel.toUpperCase()} and will be recorded as skipped.
+                      </p>
+                    ) : null,
+                  )}
+                </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+              <div className="admin-panel-muted p-3">
+                <p className="text-[10px] uppercase text-muted-foreground">Recipients</p>
+                <p className="font-semibold text-foreground">{selectedRecipients.length}</p>
+              </div>
+              <div className="admin-panel-muted p-3">
+                <p className="text-[10px] uppercase text-muted-foreground">Channels</p>
+                <p className="font-semibold uppercase text-foreground">{selectedChannels.join(', ')}</p>
+              </div>
+              <div className="admin-panel-muted p-3">
+                <p className="text-[10px] uppercase text-muted-foreground">Attempts</p>
+                <p className="font-semibold text-foreground">{selectedRecipients.length * selectedChannels.length}</p>
+              </div>
+              <div className="admin-panel-muted p-3">
+                <p className="text-[10px] uppercase text-muted-foreground">Inactive</p>
+                <p className="font-semibold text-foreground">{inactiveCount}</p>
+              </div>
+            </div>
+            <div className="rounded-md border border-border bg-background p-4">
+              <p className="text-sm font-semibold text-foreground">{title}</p>
+              <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{body}</p>
+            </div>
+            {inactiveCount > 0 ? (
+              <label className="flex cursor-pointer items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <InputControl
+                  type="checkbox"
+                  checked={acknowledgeInactive}
+                  onChange={(event) => setAcknowledgeInactive(event.target.checked)}
+                />
+                I understand that {inactiveCount} inactive account{inactiveCount === 1 ? '' : 's'} are included in this
+                campaign.
+              </label>
+            ) : null}
+          </div>
+        )}
+
+        <div className="flex flex-row-reverse gap-2 border-t border-border pt-4">
+          {confirming ? (
+            <button
+              type="button"
+              className="btn-blue"
+              disabled={!canSend || sendMutation.isPending}
+              onClick={() => sendMutation.mutate()}
+            >
+              {sendMutation.isPending ? 'Queuing Message...' : 'Send Message Now'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn-blue"
+              disabled={!canReview}
+              onClick={() => {
+                setErrorMessage('');
+                setConfirming(true);
+              }}
+            >
+              Review Message
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn-outline"
+            disabled={sendMutation.isPending}
+            onClick={() => (confirming ? setConfirming(false) : onClose())}
+          >
+            {confirming ? 'Back' : 'Cancel'}
+          </button>
+        </div>
+      </section>
+    </div>,
+    document.body,
+  );
+}
