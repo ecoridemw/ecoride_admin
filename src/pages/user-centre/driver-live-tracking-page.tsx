@@ -89,8 +89,14 @@ export default function DriverLiveTrackingPage() {
   const connectionLabel = formatStatus(tracking.connectionStatus);
 
   return (
-    <section className="-m-4 flex h-[calc(100dvh-4rem)] min-h-[640px] flex-col overflow-hidden bg-background lg:-m-5">
-      <header className="z-30 flex flex-col gap-3 border-b border-border bg-card px-4 py-3 text-card-foreground lg:flex-row lg:items-center lg:justify-between lg:px-5">
+    <section
+      className="-m-4 flex h-[calc(100dvh-4rem)] min-h-[640px] flex-col overflow-hidden bg-background lg:-m-5"
+      data-tour="page-content"
+    >
+      <header
+        className="z-30 flex flex-col gap-3 border-b border-border bg-card px-4 py-3 text-card-foreground lg:flex-row lg:items-center lg:justify-between lg:px-5"
+        data-tour="page-header"
+      >
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <Link to="/" className="font-medium text-foreground hover:underline">
@@ -114,7 +120,7 @@ export default function DriverLiveTrackingPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" data-tour="page-primary-action">
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1.5 text-xs text-foreground">
             <span
               className={`admin-tracking-connection-dot admin-tracking-connection-dot--${tracking.connectionStatus}`}
@@ -142,14 +148,19 @@ export default function DriverLiveTrackingPage() {
       </header>
 
       <div className="relative min-h-0 flex-1">
-        <DriverTrackingMap
-          snapshot={snapshot}
-          breadcrumbs={tracking.breadcrumbs}
-          followDriver={followDriver}
-          onManualMapInteraction={handleManualMapInteraction}
-        />
+        <div id="driver-live-tracking-map" className="absolute inset-0" data-tour="page-data">
+          <DriverTrackingMap
+            snapshot={snapshot}
+            breadcrumbs={tracking.breadcrumbs}
+            followDriver={followDriver}
+            onManualMapInteraction={handleManualMapInteraction}
+          />
+        </div>
 
-        <aside className="absolute left-3 top-3 z-[1000] max-h-[calc(100%-1.5rem)] w-[min(360px,calc(100%-1.5rem))] overflow-y-auto rounded-xl border border-border bg-card/95 p-4 text-card-foreground shadow-xl backdrop-blur-sm">
+        <aside
+          id="driver-live-tracking-state"
+          className="absolute left-3 top-3 z-[1000] max-h-[calc(100%-1.5rem)] w-[min(360px,calc(100%-1.5rem))] overflow-y-auto rounded-xl border border-border bg-card/95 p-4 text-card-foreground shadow-xl backdrop-blur-sm"
+        >
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Current state</p>

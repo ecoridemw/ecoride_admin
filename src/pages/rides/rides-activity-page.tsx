@@ -155,18 +155,100 @@ function DetailSection({ title, children }: { title: string; children: ReactNode
   );
 }
 
+function resolvedDriver(ride: AdminLiveRide) {
+  return {
+    id: ride.driverId ?? ride.lastAssignedDriverId,
+    name: ride.driverName ?? ride.lastAssignedDriverName,
+    isPrevious: !ride.driverId && Boolean(ride.lastAssignedDriverId),
+  };
+}
+
 function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
+  const driver = resolvedDriver(ride);
   return (
     <div className="space-y-5 bg-background/80 p-4">
       <DetailSection title="Identity">
         <DetailItem label="Ride ID" value={ride.id} mono />
         <DetailItem label="Rider ID" value={ride.riderId} mono />
-        <DetailItem label="Driver ID" value={ride.driverId ?? '—'} mono />
+        <DetailItem
+          label={driver.isPrevious ? 'Last Assigned Driver' : 'Driver Name'}
+          value={
+            driver.id && driver.name ? (
+              <Link
+                to={`/drivers/${driver.id}`}
+                className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+              >
+                {driver.name}
+              </Link>
+            ) : (
+              '—'
+            )
+          }
+        />
+        <DetailItem label={driver.isPrevious ? 'Last Assigned Driver ID' : 'Driver ID'} value={driver.id ?? '—'} mono />
         <DetailItem label="Vehicle ID" value={ride.vehicleId ?? '—'} mono />
         <DetailItem label="Corporate User ID" value={ride.corporateUserId ?? '—'} mono />
         <DetailItem label="Selection Mode" value={formatRideType(ride.driverSelectionMode)} />
         <DetailItem label="Completion Outcome" value={formatStatus(ride.completionOutcome)} />
       </DetailSection>
+
+      <div className="space-y-3">
+        <div>
+          <p className="text-xs font-semibold text-foreground">Dispatch Queue</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            Drivers who received this ride request, in offer order.
+          </p>
+        </div>
+        {ride.dispatchOffers?.length ? (
+          <TableSurface>
+            <StandardTable className="w-full min-w-[820px] table-fixed text-xs">
+              <StandardTableHead>
+                <tr>
+                  <StandardHeadCell>Driver</StandardHeadCell>
+                  <StandardHeadCell className="w-[95px]">Tier</StandardHeadCell>
+                  <StandardHeadCell className="w-[145px]">Offered</StandardHeadCell>
+                  <StandardHeadCell className="w-[100px]">Outcome</StandardHeadCell>
+                  <StandardHeadCell className="w-[95px]">Distance</StandardHeadCell>
+                  <StandardHeadCell className="w-[85px]">ETA</StandardHeadCell>
+                  <StandardHeadCell className="w-[110px]">Driver State</StandardHeadCell>
+                </tr>
+              </StandardTableHead>
+              <tbody className="divide-y divide-border">
+                {ride.dispatchOffers.map((offer) => (
+                  <tr key={offer.offerId}>
+                    <td className="px-4 py-2 text-foreground">
+                      {offer.driverId && offer.driverName ? (
+                        <Link
+                          to={`/drivers/${offer.driverId}`}
+                          className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                        >
+                          {offer.driverName}
+                        </Link>
+                      ) : (
+                        offer.driverName || offer.driverUserId
+                      )}
+                    </td>
+                    <td className="px-4 py-2 text-muted-foreground">
+                      {offer.dispatchTier === 'secondary_offline' ? 'Secondary' : 'Primary'}
+                    </td>
+                    <td className="px-4 py-2 font-mono text-muted-foreground">{formatDate(offer.offeredAt)}</td>
+                    <td className="px-4 py-2">
+                      <span className={statusPill(offer.outcome)}>{formatStatus(offer.outcome)}</span>
+                    </td>
+                    <td className="px-4 py-2 text-muted-foreground">{formatDistance(offer.pickupDistanceMeters)}</td>
+                    <td className="px-4 py-2 text-muted-foreground">{formatDuration(offer.etaSeconds)}</td>
+                    <td className="px-4 py-2 text-muted-foreground">{formatStatus(offer.driverStatusAtOffer)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </StandardTable>
+          </TableSurface>
+        ) : (
+          <div className="rounded-md border border-dashed border-border p-4 text-xs text-muted-foreground">
+            No dispatch offers were recorded for this ride.
+          </div>
+        )}
+      </div>
 
       <DetailSection title="Timeline">
         <DetailItem label="Requested" value={formatDate(ride.requestedAt)} />
@@ -367,6 +449,7 @@ export default function RidesActivityPage() {
       return (
         (ride.riderName ?? '').toLowerCase().includes(normalizedSearchTerm) ||
         (ride.driverName ?? '').toLowerCase().includes(normalizedSearchTerm) ||
+        (ride.lastAssignedDriverName ?? '').toLowerCase().includes(normalizedSearchTerm) ||
         ride.id.toLowerCase().includes(normalizedSearchTerm) ||
         (ride.paymentId ?? '').toLowerCase().includes(normalizedSearchTerm) ||
         (ride.pickupLabel ?? '').toLowerCase().includes(normalizedSearchTerm) ||
@@ -611,6 +694,7 @@ export default function RidesActivityPage() {
                   }
 
                   const ride = item.ride;
+                  const driver = resolvedDriver(ride);
                   const canCompleteRide =
                     canCompleteRides &&
                     Boolean(ride.driverId) &&
@@ -639,17 +723,20 @@ export default function RidesActivityPage() {
                           </button>
                         </td>
                         <td className="px-4 py-2 text-muted-foreground">
-                          {ride.driverId && ride.driverName ? (
+                          {driver.id && driver.name ? (
                             <Link
-                              to={`/drivers/${ride.driverId}`}
+                              to={`/drivers/${driver.id}`}
                               className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                               onClick={(event) => event.stopPropagation()}
                             >
-                              {ride.driverName}
+                              {driver.name}
                             </Link>
                           ) : (
                             '—'
                           )}
+                          {driver.isPrevious ? (
+                            <span className="mt-0.5 block text-[10px] text-amber-700">Previous assignment</span>
+                          ) : null}
                         </td>
                         <td className="px-4 py-2">
                           <span className={statusPill(ride.status)}>{displayedStatus}</span>

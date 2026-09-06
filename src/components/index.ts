@@ -29,6 +29,7 @@ export { TargetedDisbursementDialog } from './targeted-disbursement-dialog';
 export { WalletAuditDrawer } from './wallet-audit-drawer';
 export { RestrictDriverAccessDialog } from './restrict-driver-access-dialog';
 export { SendDriverUpdateSmsDialog } from './send-driver-update-sms-dialog';
+export { SendCustomMessageDialog } from './send-custom-message-dialog';
 export { default as OtpCodeInput, OTP_LENGTH, formatOtpCountdown } from './otp-code-input';
 export { CorporatePeriodControls } from './corporate-period-controls';
 export { DateRangeTabs } from './date-range-tabs';
