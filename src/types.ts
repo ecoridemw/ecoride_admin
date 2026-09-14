@@ -285,6 +285,8 @@ export interface DriverAppVersionPolicy {
 }
 
 export interface GoogleMapsQuotaLimit {
+  defaultLimit?: number | null;
+  dimensions?: Record<string, string>;
   serviceName: string;
   serviceTitle: string;
   metricName: string;
@@ -299,6 +301,14 @@ export interface GoogleMapsQuotaLimit {
 }
 
 export interface GoogleMapsPlatformLimitsResponse {
+  dataStatus?: 'live' | 'partial' | 'unavailable';
+  credentialStatus?: string;
+  credentialSource?: string;
+  windowStartUtc?: string;
+  windowEndUtc?: string;
+  isCached?: boolean;
+  usage?: GoogleMapsServiceUsage[];
+  issues?: Array<{ scope: string; code: string; message: string }>;
   projectId: string;
   isProjectIdConfigured: boolean;
   isServiceAccountConfigured: boolean;
@@ -309,6 +319,17 @@ export interface GoogleMapsPlatformLimitsResponse {
   limits: GoogleMapsQuotaLimit[];
   policyGuidelines: string[];
   checkedAtUtc: string;
+}
+
+export interface GoogleMapsServiceUsage {
+  serviceName: string;
+  serviceTitle: string;
+  quotaStatus: string;
+  usageStatus: string;
+  requests: number | null;
+  errorRequests: number | null;
+  lastSampleUtc: string | null;
+  metricSource: string | null;
 }
 
 export interface Driver {
