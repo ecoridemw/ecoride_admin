@@ -1,3 +1,4 @@
+import { RouteSnapshotImage } from './route-snapshot-image';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -154,13 +155,7 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                             <td className="px-4 py-4">
                               <div className="flex items-start gap-3">
                                 {ride.routeSnapshotUrl ? (
-                                  <img
-                                    src={ride.routeSnapshotUrl}
-                                    alt="Ride route snapshot"
-                                    referrerPolicy="no-referrer"
-                                    className="h-16 w-16 rounded-md border border-border object-cover"
-                                    loading="lazy"
-                                  />
+                                  <RouteSnapshotImage src={ride.routeSnapshotUrl} className="h-16 w-16 rounded-md border border-border object-cover" />
                                 ) : (
                                   <div className="flex h-16 w-16 items-center justify-center rounded-md border border-dashed border-border bg-muted text-[11px] text-muted-foreground">
                                     No map
