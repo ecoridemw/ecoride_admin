@@ -12,7 +12,7 @@ import {
   uploadAdminMyProfilePicture,
 } from '../../api';
 import { PageHeader } from '../../components';
-import OtpCodeInput, { formatOtpCountdown } from '../../components/otp-code-input';
+import OtpCodeInput, { OTP_LENGTH, formatOtpCountdown } from '../../components/otp-code-input';
 import { useAuth } from '../../context/auth-context';
 import type { User } from '../../types';
 import { hasAdminTier, getPrimaryAdminRole } from '../../utils/admin-access';
@@ -21,7 +21,6 @@ import { MAX_ADMIN_PROFILE_PICTURE_LABEL, validateAdminProfileImageFile } from '
 import { EcorideBackButtonIcon, EcorideExitButtonIcon } from '@/icons-barrel';
 
 const PRIVACY_MASK_KEY = 'ecoride_admin_privacy_mask_my_details';
-const OTP_LENGTH = 6;
 
 function maskEmail(email: string) {
   const atIndex = email.indexOf('@');
@@ -105,7 +104,6 @@ export default function AccountSettingsPage() {
   const [confirmingContactOtp, setConfirmingContactOtp] = useState(false);
   const [contactError, setContactError] = useState('');
   const [contactSuccess, setContactSuccess] = useState('');
-  const contactOtpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -175,13 +173,6 @@ export default function AccountSettingsPage() {
     const refreshed = (await refetchMe()).data ?? (await getAdminMe());
     applyAdminUser(refreshed);
     return refreshed;
-  };
-
-  const focusContactOtpInput = (index: number) => {
-    window.requestAnimationFrame(() => {
-      contactOtpInputRefs.current[index]?.focus();
-      contactOtpInputRefs.current[index]?.select();
-    });
   };
 
   const resetContactOtpDigits = () => {
@@ -299,68 +290,6 @@ export default function AccountSettingsPage() {
     setContactSuccess('');
   };
 
-  const applyContactOtpString = (value: string) => {
-    const digits = value.replace(/\D/g, '').slice(0, OTP_LENGTH).split('');
-    const nextDigits = Array.from({ length: OTP_LENGTH }, (_, index) => digits[index] ?? '');
-    setContactOtpDigits(nextDigits);
-
-    const nextFocusIndex = Math.min(digits.length, OTP_LENGTH - 1);
-    focusContactOtpInput(nextFocusIndex);
-  };
-
-  const handleContactOtpChange = (index: number, value: string) => {
-    const digitsOnly = value.replace(/\D/g, '');
-
-    if (digitsOnly.length > 1) {
-      applyContactOtpString(digitsOnly);
-      return;
-    }
-
-    const nextDigits = [...contactOtpDigits];
-    nextDigits[index] = digitsOnly;
-    setContactOtpDigits(nextDigits);
-
-    if (digitsOnly && index < OTP_LENGTH - 1) {
-      focusContactOtpInput(index + 1);
-    }
-  };
-
-  const handleContactOtpKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Backspace') {
-      event.preventDefault();
-      const nextDigits = [...contactOtpDigits];
-
-      if (nextDigits[index]) {
-        nextDigits[index] = '';
-        setContactOtpDigits(nextDigits);
-        return;
-      }
-
-      if (index > 0) {
-        nextDigits[index - 1] = '';
-        setContactOtpDigits(nextDigits);
-        focusContactOtpInput(index - 1);
-      }
-      return;
-    }
-
-    if (event.key === 'ArrowLeft' && index > 0) {
-      event.preventDefault();
-      focusContactOtpInput(index - 1);
-      return;
-    }
-
-    if (event.key === 'ArrowRight' && index < OTP_LENGTH - 1) {
-      event.preventDefault();
-      focusContactOtpInput(index + 1);
-    }
-  };
-
-  const handleContactOtpPaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
-    event.preventDefault();
-    applyContactOtpString(event.clipboardData.getData('text'));
-  };
-
   const handleProfilePictureSelection = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
     event.target.value = '';
@@ -457,7 +386,6 @@ export default function AccountSettingsPage() {
       setContactOtpSentTo(response.otpSentTo ?? nextValue);
       resetContactOtpDigits();
       setContactSuccess(`Verification code sent to ${response.otpSentTo ?? nextValue}.`);
-      focusContactOtpInput(0);
     } catch (err) {
       setContactError(getErrorMessage(err, `Failed to start ${contactFieldLabel} change`));
     } finally {
@@ -1000,25 +928,13 @@ export default function AccountSettingsPage() {
                   <>
                     <p className="mt-4 text-xs text-muted-foreground">Code sent to {contactOtpSentTo}.</p>
 
-                    <div className="mt-4 grid grid-cols-6 gap-2 sm:gap-3">
-                      {contactOtpDigits.map((digit, index) => (
-                        <InputControl
-                          key={index}
-                          ref={(node) => {
-                            contactOtpInputRefs.current[index] = node;
-                          }}
-                          type="text"
-                          inputMode="numeric"
-                          autoComplete="one-time-code"
-                          maxLength={OTP_LENGTH}
-                          value={digit}
-                          onChange={(event) => handleContactOtpChange(index, event.target.value)}
-                          onKeyDown={(event) => handleContactOtpKeyDown(index, event)}
-                          onPaste={handleContactOtpPaste}
-                          className="h-12 w-full min-w-0 rounded-[18px] border border-slate-200 bg-white px-0 text-center text-lg font-semibold text-slate-900 outline-none transition focus:border-primary-500 focus:bg-primary-50/40 focus:shadow-[0_0_0_4px_rgba(239,68,68,0.12)] sm:h-16 sm:rounded-[20px] sm:text-xl"
-                          aria-label={`OTP digit ${index + 1}`}
-                        />
-                      ))}
+                    <div className="mt-4">
+                      <OtpCodeInput
+                        digits={contactOtpDigits}
+                        onDigitsChange={setContactOtpDigits}
+                        autoFocusKey={contactOtpSentTo}
+                        disabled={requestingContactOtp || confirmingContactOtp}
+                      />
                     </div>
 
                     <div className="mt-4 flex flex-wrap justify-end gap-2">

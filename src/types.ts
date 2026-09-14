@@ -562,15 +562,61 @@ export interface Vehicle {
   color: string;
   licensePlate: string;
   licensePlateColor: 'blackyellow' | 'redwhite' | 'blackwhite' | 'bluewhite';
-  vehicleType: 'sedan' | 'suv' | 'van' | 'luxury' | 'compact' | 'truck' | 'other';
+  vehicleType: 'sedan' | 'suv' | 'van' | 'luxury' | 'compact' | 'truck' | 'other' | 'hatchback';
   capacity: number;
   isActive: boolean;
   createdAt: string;
+  totalRides?: number | null;
+  completedRides?: number | null;
   // Compliance documents
   documents?: VehicleDocument[];
   complianceStatus?: 'compliant' | 'documents_expiring' | 'documents_expired' | 'pending_documents';
   hasValidCof?: boolean;
   hasValidInsurance?: boolean;
+}
+
+export interface VehicleActivityPage<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+export interface VehicleRide {
+  id: string;
+  status: string;
+  requestedAt: string;
+  completedAt?: string | null;
+  totalFare?: number | null;
+  actualDistanceMeters?: number | null;
+}
+
+export interface VehicleAuditEntry {
+  id: string;
+  action: string;
+  actorName?: string | null;
+  actorType?: string | null;
+  createdAt: string;
+  changes: Array<{ field: string; before: string | null; after: string | null }>;
+}
+
+export interface VehicleActivity {
+  vehicleId: string;
+  driverId: string;
+  updatedAt: string;
+  isPreferred: boolean;
+  isLuxuryEnabled: boolean;
+  isFleetVehicle: boolean;
+  fleetId?: string | null;
+  vehicleCode?: string | null;
+  totalRides: number;
+  completedRides: number;
+  cancelledRides: number;
+  completedFareTotal: number;
+  lastRideAt?: string | null;
+  rides: VehicleActivityPage<VehicleRide>;
+  audit: VehicleActivityPage<VehicleAuditEntry>;
 }
 
 export interface VehicleDocument {
@@ -871,7 +917,7 @@ export interface VehicleRequest {
   color: string;
   licensePlate: string;
   licensePlateColor: 'blackyellow' | 'redwhite' | 'blackwhite' | 'bluewhite';
-  vehicleType: 'sedan' | 'suv' | 'van' | 'luxury' | 'compact' | 'truck' | 'other';
+  vehicleType: 'sedan' | 'suv' | 'van' | 'luxury' | 'compact' | 'truck' | 'other' | 'hatchback';
   capacity: number;
   // Compliance documents (optional at registration)
   cofDocument?: VehicleDocumentRequest;
@@ -1625,6 +1671,7 @@ export interface CorporateAnomaly {
 }
 
 export interface CorporateRideHistoryItem {
+  adminBookingId?: string | null;
   rideId: string;
   requestedAt: string;
   completedAt?: string;

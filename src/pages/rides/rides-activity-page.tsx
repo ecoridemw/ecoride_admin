@@ -1,3 +1,4 @@
+import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
 import { InputControl } from '../../components/form-controls';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -373,6 +374,8 @@ function EstimateDetailsPanel({ estimate }: { estimate: AdminEstimateActivity })
 }
 
 export default function RidesActivityPage() {
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [viewBookingId, setViewBookingId] = useState<string>();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const canDeleteRides = hasAdminTier(user, 'super_admin');
@@ -497,7 +500,9 @@ export default function RidesActivityPage() {
 
   return (
     <div className="space-y-4">
+      {(bookingOpen || viewBookingId) && <AdminRideBookingDialog bookingId={viewBookingId} onClose={() => { setBookingOpen(false); setViewBookingId(undefined); }} />}
       <PageHeader
+        right={canCompleteRides ? <button type="button" className="btn-primary" onClick={() => setBookingOpen(true)}>Book a ride</button> : undefined}
         title={scope === 'corporate' ? 'Corporate Rides' : 'Normal & Fast Rides'}
         subtitle={`Monitoring window: ${formatDate(dateRange.start)} - ${formatDate(dateRange.end)}`}
       />
@@ -767,6 +772,7 @@ export default function RidesActivityPage() {
                                 onSelect: () =>
                                   setExpandedActivityId((current) => (current === activityId ? null : activityId)),
                               },
+                              ...(ride.adminBookingId && canCompleteRides ? [{ label: 'Booking and SMS links', onSelect: () => setViewBookingId(ride.adminBookingId!) }] : []),
                               ...(canCompleteRide
                                 ? [
                                     {

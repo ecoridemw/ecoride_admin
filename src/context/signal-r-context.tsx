@@ -3,6 +3,8 @@ import * as signalR from '@microsoft/signalr';
 import { useQueryClient } from '@tanstack/react-query';
 import { adminQueryKeys } from '../utils/admin-query';
 import { useAuth } from './auth-context';
+import { getValidAdminAccessToken } from '../api';
+import { createAdminRealtimeRecovery } from '../utils/admin-realtime-recovery';
 
 const MAX_ADMIN_NOTIFICATIONS = 100;
 
@@ -222,19 +224,15 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
 
   // Set up SignalR connection
   useEffect(() => {
-    const token = localStorage.getItem('admin_token');
-    if (!token) return;
-
-    let isDisposed = false;
+    if (!user?.id) return;
 
     const hubBaseUrl = resolveHubBaseUrl();
 
     const newConnection = new signalR.HubConnectionBuilder()
       .withUrl(`${hubBaseUrl}/admin`, {
-        accessTokenFactory: () => token,
+        accessTokenFactory: () => getValidAdminAccessToken(),
       })
-      .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
-      .configureLogging(signalR.LogLevel.Information)
+      .configureLogging(signalR.LogLevel.Warning)
       .build();
 
     const raiseNotification = (
@@ -253,28 +251,6 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       if (options?.showToast !== false) {
         showToast({ title: notification.title, message: notification.message });
       }
-    };
-
-    const joinAdminRoom = async () => {
-      if (newConnection.state !== signalR.HubConnectionState.Connected) {
-        return false;
-      }
-
-      return await new Promise<boolean>((resolve) => {
-        const handleJoinedAdminRoom = () => {
-          newConnection.off('JoinedAdminRoom', handleJoinedAdminRoom);
-          resolve(true);
-        };
-
-        const handleJoinFailure = (error: unknown) => {
-          newConnection.off('JoinedAdminRoom', handleJoinedAdminRoom);
-          console.error('Failed to join admin room:', error);
-          resolve(false);
-        };
-
-        newConnection.on('JoinedAdminRoom', handleJoinedAdminRoom);
-        newConnection.invoke('JoinAdminRoom').catch(handleJoinFailure);
-      });
     };
 
     // Set up event handlers
@@ -436,55 +412,30 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       raiseNotification(payload as AdminNotificationEvent & { title: string; message: string });
     });
 
-    // Connection state change handlers
-    newConnection.onclose(() => {
-      setConnectionState(signalR.HubConnectionState.Disconnected);
-    });
-
-    newConnection.onreconnecting(() => {
-      setConnectionState(signalR.HubConnectionState.Reconnecting);
-    });
-
-    newConnection.onreconnected(() => {
-      setConnectionState(signalR.HubConnectionState.Connected);
-      void joinAdminRoom();
-    });
-
-    // Start connection
-    newConnection
-      .start()
-      .then(() => {
-        if (isDisposed) {
-          return;
-        }
-
-        console.log('SignalR Connected to Admin Hub');
-        setConnectionState(signalR.HubConnectionState.Connected);
-        void joinAdminRoom();
-      })
-      .catch((err: Error) => {
-        if (isDisposed && err.name === 'AbortError') {
-          return;
-        }
-
-        console.error('SignalR Connection Error:', err);
-        setConnectionState(signalR.HubConnectionState.Disconnected);
-      });
-
+    const recovery = createAdminRealtimeRecovery(newConnection, setConnectionState);
+    const recover = () => {
+      void recovery.recover();
+    };
+    const recoverWhenVisible = () => {
+      if (document.visibilityState === 'visible') recover();
+    };
+    window.addEventListener('online', recover);
+    document.addEventListener('visibilitychange', recoverWhenVisible);
     setConnection(newConnection);
+    recover();
 
     // Cleanup on unmount
     return () => {
-      isDisposed = true;
+      window.removeEventListener('online', recover);
+      document.removeEventListener('visibilitychange', recoverWhenVisible);
+      recovery.dispose();
       if (toastTimeoutRef.current) {
         window.clearTimeout(toastTimeoutRef.current);
       }
-      if (newConnection) {
-        setConnection(null);
-        void newConnection.stop();
-      }
+      setConnection(null);
+      setConnectionState(signalR.HubConnectionState.Disconnected);
     };
-  }, [queryClient]);
+  }, [queryClient, user?.id]);
 
   return (
     <SignalRContext.Provider

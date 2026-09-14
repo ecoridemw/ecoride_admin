@@ -1,0 +1,339 @@
+Ecoride Admin v1.0.0.02 Release Notes
+Release Date: September 14, 2026
+======================================
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.02] - 2026-09-14
+
+Diff Baseline
+=============
+
+- Previous available release tag: 1.0.0.01; tag object
+  3b716d035de96707e3cd3d6dff02c1338acc174a, resolving to commit
+  851bd6bf67b5708c0af592a483cfbeafaedd4261.
+- Current branch: main; HEAD:
+  851bd6bf67b5708c0af592a483cfbeafaedd4261.
+- The tag resolves to HEAD; this scope is the existing working tree on top
+  of that release. There are no intervening commits.
+- Auditable scope commands, run from this repository:
+  git diff 1.0.0.01 -- . ':(exclude).commits/**'
+  git diff 1.0.0.01 --numstat -- . ':(exclude).commits/**'
+  git diff 1.0.0.01 --name-status -- . ':(exclude).commits/**'
+  git diff HEAD --numstat -- . ':(exclude).commits/**'
+  git ls-files --others --exclude-standard -- . ':(exclude).commits/**'
+  git status --short
+- Raw tracked tag-relative scope excluding .commits/**: 13 files,
+  +285/-258. Untracked scope: 12 files, including 10
+  text files with 2,537 new lines and 2 binary PNGs
+  totaling 3,107,869 bytes.
+- Effective source/test/platform/documentation/reference scope after the
+  explicitly listed local/generated exclusions: 25 files,
+  23 text files, +2,822
+  inserted/new lines and -258 deleted lines.
+  Binary bytes are counted separately and are not treated as text lines.
+- Untracked files do not appear in git diff; their new line/byte counts are
+  measured from the working tree. Per-file accounting is listed below.
+  No source file is deleted or renamed in this scope.
+- Existing release notes are excluded from all scope totals and preserved.
+  This file is a working-tree release record, not a published release.
+  No commit, tag, push, migration execution or deployment was performed by
+  this documentation task.
+- src/ runtime/contract scope: 18 files,
+  +1,852/-258; tests and native/configuration files are listed separately.
+
+Custom Admin Version Progression
+================================
+
+- Documented version progression is 1.0.0.01 -> 1.0.0.02, preserving the
+  repository's zero-padded final component. The 1.0.0.01 tag resolves to HEAD.
+  No 1.0.0.02 release tag exists.
+- package.json and package-lock.json remain at 1.0.0.0; no package, visible
+  footer, tour-storage version, dependency or script version was bumped by
+  this notes task. Release identity propagation remains a separate step.
+
+Assisted Ride Booking API and Entry Points
+==========================================
+
+- Add src/admin-bookings-api.ts over the shared authenticated Axios client.
+  BookingPassenger has optional userId/phone/name/createAccount;
+  BookingRider has userId/name/phone/isCorporate; BookingLocation includes
+  coordinates, address and optional placeId/name.
+- BookingRequest carries an idempotencyKey, kind
+  (individual|group|corporate), leadPassenger, passengers, optional
+  corporatePayerUserId/maximumFare and the existing ride payload: origin,
+  destination, stops, rideType, paymentType, optional mobile-money details,
+  schedule, driverSelectionMode/selectedDriverId, corporate purpose/cost
+  centre and autoApplyRideHubBalance.
+- searchBookingRiders(...) and searchBookingDrivers(...) GET
+  /admin/ride-bookings/riders and /drivers. Driver parameters include search,
+  partySize, corporatePayerUserId and rideType; optional AbortSignal supports
+  stale search cancellation. estimateAdminBooking(...) POSTs /estimate,
+  createAdminBooking(...) POSTs the base resource, getAdminBooking(id) GETs
+  /{id}, and resendBookingInvitation(id, invitationId) POSTs
+  /{id}/invitations/{invitationId}/resend. The Axios base adds /api.
+- searchBookingPlaces(...) and getBookingPlace(...) reuse
+  /places/autocomplete and /places/details/{id}. Selected place details
+  supply authoritative coordinates; the dialog does not submit plain
+  address text as an invented location.
+- BookingResult models bookingId/rideId/kind/status/fare/paymentType and
+  masked invitation statuses. BookingEstimate models server quote expiry
+  and options[].pricing.totalFare. AdminLiveRide and
+  CorporateRideHistoryItem add nullable adminBookingId.
+- rides-activity-page.tsx exposes booking creation for admin/super_admin via
+  the existing admin-tier helper and lets operators reopen a ride's booking
+  details. corporate-admin-rides-page.tsx uses the same dialog constrained
+  to corporate booking. Server PortalAdmin and company scope remain the
+  authorization boundary.
+
+AdminRideBookingDialog and Existing UX Primitives
+=================================================
+
+- Add AdminRideBookingDialog in src/components. Its modal reference is
+  src/components/ride-completion-dialog.tsx:
+  portal overlay, card, scrolling, dismissal, close/action placement and
+  keyboard focus conventions remain the reference.
+- Reuse TextInputField and CheckboxField from form-controls, DateInputField,
+  DataSelector (which uses SelectorMenu), StatusPill, theme classes,
+  and .btn-primary/.btn-secondary from the shared CSS. There is no new
+  primitive library, booking-only CSS system or deliberate visual deviation.
+- Explicit local state covers kind, lead, keyed passengers, payer, origin,
+  destination, keyed stops, rideType, payment, schedule, driver/driverSearch,
+  purpose, costCentre, applyWallet, error, validating, busy, review, result
+  and submitted. The dialog ref supports focus containment/return.
+- Lead and additional passenger controls search existing riders by name or
+  phone, or accept only a phone number. Guest name is optional (100-character
+  maximum); the account-setup toggle requests secure setup rather than a
+  generated password. One lead plus at most nine additional passengers
+  creates one ride, not several booking legs.
+- Corporate booking chooses an eligible sponsor separately from the lead
+  and captures existing purpose/cost-centre metadata. Cash and mobile-money
+  remain the personal methods; corporate uses company billing. Mobile-money
+  payment details are completed in the rider's existing app flow.
+- Pickup, destination and up to three stops use existing place search.
+  Optional scheduling converts the local selected time to an offset-aware
+  API value. Fast/Luxury/Corporate and an optional preferred driver reuse
+  server availability, capacity and entitlement filtering. Driver
+  availability refreshes every 15 seconds while its query is enabled.
+- Review obtains the server estimate and stores the reviewed quote as the
+  request maximumFare. A changed quote cannot silently exceed that cap.
+  Required/invalid fields use adjacent feedback; safe operation failures
+  retain entered values. Raw HTTP/provider details are not shown.
+- A submitted request retains its exact idempotency key and payload after
+  an ambiguous network/server failure. Retry cannot accidentally create a
+  second ride from a newly generated key or changed form state.
+- Success displays the persisted ride/fare/status, masked recipient phones
+  and pending/sent/failed/claimed invitation state using StatusPill.
+  Booking status polls every five seconds and authorized resend rotates the
+  backend link without ordering another ride. Existing bookingId permits
+  reopening the same status view from activity/history.
+- Escape/backdrop dismissal, focus trapping, focus return, scroll containment
+  and responsive fields follow the modal reference. Browser QA inspected
+  desktop and 390-pixel layouts; no extra visual variant was introduced.
+
+Live Feed Recovery and Correct Session Credentials
+===================================================
+
+- api.ts exports getValidAdminAccessToken(forceRefresh = false), reading the
+  actual portal-scoped access/refresh credentials and refreshing within a
+  60-second expiry margin. HTTP 401 recovery and SignalR use one shared
+  refreshPromise so concurrent consumers do not rotate credentials twice.
+- A refresh response may update storage only while the originating session
+  still matches. Logout or account/credential replacement during the request
+  cannot resurrect the old session. Only actual 401/403 rejection clears
+  credentials; transient network/5xx failures preserve them.
+- signal-r-context.tsx replaces the legacy admin_token lookup and finite
+  automatic reconnect with the shared fresh-token factory and a single
+  managed recovery controller. Its effect is keyed to user identity; browser
+  online and visible-foreground events request recovery. Cleanup removes
+  listeners, timers and the old connection. Logging uses Warning level.
+- createAdminRealtimeRecovery(connection, onState,
+  delays = [0, 2000, 5000, 10000, 30000]) owns connection.start(), retry timing
+  and JoinAdminRoom. Only a completed room join publishes Connected.
+  Initial start failure, join failure and later onclose all recover.
+- Retry frequency is bounded, but extended outages do not exhaust a finite
+  attempt list. One connecting operation coalesces overlapping network and
+  foreground triggers. Explicit 401/403/session rejection stops automatic
+  retry; dispose cancels timers and prevents a late connection from becoming
+  active after logout/unmount.
+- use-admin-driver-tracking.ts retries a failed driver subscription at a
+  30-second interval with one in-flight request, except permanent access or
+  not-found errors. Initial/resubscription success refetches a snapshot;
+  manual resync invokes the current subscription ref. Cleanup drops stale
+  subscriptions/timers, and timestamp-based event/breadcrumb ordering stays
+  intact. User errors use stable access/unavailable messages.
+- hotspot-heatmap.tsx changes visible fleet polling from five minutes to
+  the existing 15-second tier, with focus and reconnect refetch. Hidden
+  pages stop periodic polling. Last-known map data stays visible with delayed
+  status copy while transport recovery is pending; connection loss is not
+  reinterpreted as a driver's offline status.
+
+Earlier Vehicle Management and OTP Scope
+=========================================
+
+- These changes were already present before the booking implementation and
+  remain part of the cumulative release diff.
+- VehicleDetailDialog adds overview/rides/audit/edit/cof/insurance views.
+  It reuses the SchedulingPanel shell, DataSelector/SelectorMenu,
+  InputControl, DateInputField, ScrollableTabNav, MetricCard, StandardTable,
+  DataPagination and StatusPill. VehicleEditForm preserves activation state;
+  VehicleDocumentForm replaces COF/insurance and returns to review.
+- Driver-detail VehicleCard now uses a responsive one-column/two-column grid,
+  RowActionsMenu, Details/rides/audit access, edit and compliance-aware
+  reactivation/deactivation. Full document images use object-contain; dates
+  use the shared formatter. Counts and expiry/reviewer details reflect the
+  backend vehicle read model.
+- api.ts adds activateVehicle(...) and getVehicleActivity(...).
+  VehicleActivity, VehicleActivityPage<T>, VehicleRide and VehicleAuditEntry
+  model independent ride/audit pagination and allowlisted field changes.
+  Vehicle/VehicleRequest and VEHICLE_TYPE_OPTIONS include hatchback.
+  adminQueryKeys.vehicles.activity/activityPage support targeted invalidation.
+- vehicleEditRequest(vehicle) builds the existing update contract;
+  vehicleActionError(error, fallback) maps stable domain feedback. Mutations
+  invalidate driver detail/list, vehicle history, pending documents,
+  statistics and shell queries. Admin-tier controls remain separate from
+  existing super-admin document-approval privileges.
+- OtpCodeInput replaces page-specific rectangular styling with the shared
+  .otp-code-input/.otp-code-digit classes. The grid derives its columns from
+  length, digits remain square/circular, and focus/disabled states use
+  existing semantic tokens. The global input radius rule excludes OTP digits.
+- Account settings imports OTP_LENGTH and OtpCodeInput, removing duplicate
+  input refs, paste/change/arrow/backspace handlers. autoFocusKey follows the
+  destination; request/confirmation pending state disables the shared input.
+- docs/vehicle-management.md and isolated vehicle/OTP browser scripts belong
+  to the earlier work. Two bugs/ PNGs are reference screenshots, not bundled
+  application code. Their bytes are reported separately in this note.
+
+Code Files Touched
+===================
+
+Counts are relative to the tagged baseline, including earlier work described
+above. 'New' means currently untracked; a tracked addition after the tag is
+identified separately. No local configuration values are reproduced.
+
+API contracts, controllers and response types
+---------------------------------------------
+
+- src/api.ts
+  tracked modification; +45/-9.
+- src/types.ts
+  tracked modification; +49/-2.
+- src/admin-bookings-api.ts
+  new/untracked; 86 new lines.
+
+UI, routing, lifecycle and shared presentation
+----------------------------------------------
+
+- src/components/hotspot-heatmap.tsx
+  tracked modification; +10/-5.
+- src/components/otp-code-input.tsx
+  tracked modification; +2/-2.
+- src/context/signal-r-context.tsx
+  tracked modification; +21/-70.
+- src/hooks/use-admin-driver-tracking.ts
+  tracked modification; +33/-22.
+- src/index.css
+  tracked modification; +20/-1.
+- src/pages/corporate/corporate-admin-rides-page.tsx
+  tracked modification; +7/-0.
+- src/pages/rides/rides-activity-page.tsx
+  tracked modification; +6/-0.
+- src/pages/settings/account-settings-page.tsx
+  tracked modification; +8/-92.
+- src/pages/user-centre/driver-detail-page.tsx
+  tracked modification; +81/-55.
+- src/utils/admin-query.ts
+  tracked modification; +2/-0.
+- src/utils/selector-options.ts
+  tracked modification; +1/-0.
+- src/components/admin-ride-booking-dialog.tsx
+  new/untracked; 721 new lines.
+- src/components/vehicle-detail-dialog.tsx
+  new/untracked; 657 new lines.
+- src/utils/admin-realtime-recovery.ts
+  new/untracked; 72 new lines.
+- src/utils/admin-vehicle.ts
+  new/untracked; 31 new lines.
+
+Existing binary design/bug references (not runtime code)
+--------------------------------------------------------
+
+- bugs/table-not-useiing-standard-table.png
+  new/untracked; 1,157,496 bytes; binary PNG.
+- bugs/unable-edit-or-reactivate-vehicle.png
+  new/untracked; 1,950,373 bytes; binary PNG.
+
+Earlier supporting documentation
+--------------------------------
+
+- docs/vehicle-management.md
+  new/untracked; 41 new lines.
+
+Tests and local validation tools
+--------------------------------
+
+- scripts/check-admin-booking.mjs
+  new/untracked; 254 new lines.
+- scripts/check-otp-code-input.mjs
+  new/untracked; 184 new lines.
+- scripts/check-realtime-recovery.mjs
+  new/untracked; 92 new lines.
+- scripts/check-vehicle-management.mjs
+  new/untracked; 399 new lines.
+
+Compatibility and Deployment Notes
+===================================
+
+- Deploy the companion API booking/auth services and migration
+  158_AdminAssistedRideBookings.sql before this portal. The booking UI needs
+  API 1.00.012-beta behavior; earlier vehicle functionality also requires the
+  API vehicle endpoints documented in 1.00.011-beta.
+- Publish Rider 1.0.47+89/web and configure verified /open/bookings
+  associations before enabling SMS-based booking. Existing installations may
+  need an update/store handoff. No website repository change is included.
+- Personal/corporate payment rules, server actor/company permissions and
+  driver acceptance remain authoritative. A preferred driver is an offer
+  preference; corporate booking remains one ride with one lead and an
+  existing authorized payer.
+- The SignalR context continues using the existing hub endpoint and
+  JoinAdminRoom; the driver subscription protocol and query cache remain
+  compatible. No new npm dependency, CSS framework or environment variable
+  was added.
+- Staging must verify prolonged network loss/recovery, credential expiry,
+  real scoped corporate access, SMS delivery/resend and driver decline/
+  fallback. Local fixtures did not send messages or execute payments.
+
+Validation Performed
+=====================
+
+- Evidence below is from the completed implementation on September 14,
+  verified from saved logs during this documentation-only task.
+- npm run build (tsc && vite build) passed: 2,289 modules transformed,
+  production output built. Vite reported its existing large-chunk advisory.
+  Evidence: /tmp/ecoride-booking-admin-build.log.
+- npm run lint passed with the configured --max-warnings 0 policy.
+  Evidence: /tmp/ecoride-booking-admin-lint.log.
+- npm run qa:page-primitives passed for 37 TSX pages and 47 shared components.
+  Evidence: /tmp/ecoride-booking-admin-primitives.log.
+- node --experimental-strip-types scripts/check-realtime-recovery.mjs:
+  seven tests passed for initial failure, outages beyond the former retry
+  window, failed room join, later socket closure, authentication rejection,
+  disposal and overlapping recovery triggers.
+  Evidence: /tmp/ecoride-realtime-tests.log.
+- node scripts/check-admin-booking.mjs passed against the actual React dialog
+  served by temporary Vite/Puppeteer with external traffic blocked.
+  Coverage: phone-only guest with optional name, server fare cap, identical
+  key/payload after ambiguous failure, SMS resend, corporate sponsor/payment,
+  390px layout and safe errors. It also verifies credential rotation,
+  coalesced refresh, transient refresh failure and logout-during-refresh.
+  Evidence: /tmp/ecoride-booking-browser.log.
+- Desktop and mobile screenshots /tmp/ecoride-booking-desktop.png and
+  /tmp/ecoride-booking-mobile.png were visually reviewed. The modal and
+  shared component types were compared against ride-completion-dialog.tsx.
+- check-vehicle-management.mjs and check-otp-code-input.mjs are earlier
+  supplied regression artifacts, included in the inventory. Their presence
+  is not a claim that this notes task reran them. Prior vehicle validation is
+  recorded in docs/vehicle-management.md.
+- Notes creation adds documentation only. No live API write, real SMS send,
+  payment, commit, push, release build upload or deployment was performed.

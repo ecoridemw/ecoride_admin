@@ -21,6 +21,7 @@ import {
   activateDriver,
   addVehicle,
   deactivateVehicle,
+  activateVehicle,
   approveDriver,
   rejectDriver,
   approveDocument,
@@ -40,7 +41,7 @@ import type {
   InsuranceCompany,
 } from '../../types';
 import { useAuth } from '../../context/auth-context';
-import { hasAdminTier } from '../../utils/admin-access';
+import { hasAdminTier, hasAnyAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { getCarMakes, getModelsForMake, findModelSpec } from '../../utils/car-makes-loader';
@@ -54,6 +55,9 @@ import {
 import { VEHICLE_COLORS } from '../../utils/vehicle-colors';
 import { formatDate, formatMK } from '../../utils/formatters';
 import { isDriverVersionOutdated, formatAppVersion, getAppDownloadUrlForPlatform } from '../../utils/version-utils';
+import { VehicleDetailDialog, type VehicleDialogView } from '../../components/vehicle-detail-dialog';
+import { RowActionsMenu } from '../../components/row-actions-menu';
+import { vehicleActionError } from '../../utils/admin-vehicle';
 import { EcorideStarIcon } from '@/icons-barrel';
 
 const DRIVER_POSITION_THRESHOLD_MWK = 100;
@@ -1409,15 +1413,12 @@ export default function DriverDetailPage() {
         </div>
 
         {driver.vehicles.length > 0 ? (
-          <div className="grid grid-cols-2 gap-4 space-y-4">
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
             {driver.vehicles.map((vehicle) => (
               <VehicleCard
                 key={vehicle.id}
                 vehicle={vehicle}
                 driverId={driver.id}
-                onDeactivate={() => {
-                  queryClient.invalidateQueries({ queryKey: ['driver', id] });
-                }}
               />
             ))}
           </div>
@@ -1539,15 +1540,17 @@ function DocumentPreview({
 function VehicleCard({
   vehicle,
   driverId,
-  onDeactivate,
 }: {
   vehicle: Vehicle;
   driverId: string;
-  onDeactivate: () => void;
 }) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
+  const canManage = hasAnyAdminTier(user, ['admin', 'super_admin']);
+  const [dialogView, setDialogView] = useState<VehicleDialogView | null>(null);
+  const vehicleCardRef = useRef<HTMLElement>(null);
+  const [actionMessage, setActionMessage] = useState('');
 
   // Document rejection state
   const [rejectingDocId, setRejectingDocId] = useState<string | null>(null);
@@ -1555,24 +1558,46 @@ function VehicleCard({
   const [docError, setDocError] = useState('');
   const [documentPreviewFailures, setDocumentPreviewFailures] = useState<Record<string, boolean>>({});
 
-  const deactivateMutation = useMutation({
-    mutationFn: () => deactivateVehicle(vehicle.id),
-    onSuccess: onDeactivate,
+  const refreshVehicle = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(driverId) }),
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all }),
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.activity(vehicle.id) }),
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.compliance.pendingDocuments }),
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all }),
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all }),
+    ]);
+  };
+  const statusMutation = useMutation({
+    mutationFn: async (active: boolean) => {
+      if (active) await activateVehicle(vehicle.id);
+      else await deactivateVehicle(vehicle.id);
+    },
+    onSuccess: async (_, active) => {
+      await refreshVehicle();
+      setActionMessage(active ? 'Vehicle reactivated.' : 'Vehicle deactivated.');
+    },
   });
+  const changeStatus = () => {
+    if (!canManage) return;
+    const active = !vehicle.isActive;
+    if (confirm(`${active ? 'Reactivate' : 'Deactivate'} vehicle ${vehicle.licensePlate}?${active ? ' Valid, reviewed COF and insurance documents are required.' : ''}`)) {
+      setActionMessage('');
+      statusMutation.mutate(active);
+    }
+  };
 
   // Document approval / rejection mutation
   const approveDocMutation = useMutation({
     mutationFn: (variables: { id: string; approved: boolean; rejectionReason?: string }) =>
       approveDocument(variables.id, { approved: variables.approved, rejectionReason: variables.rejectionReason }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['driver', driverId] });
-      queryClient.invalidateQueries({ queryKey: ['pendingDocuments'] });
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
+    onSuccess: async () => {
+      await refreshVehicle();
       setRejectingDocId(null);
       setRejectReason('');
       setDocError('');
     },
-    onError: (err: Error) => setDocError(err.message),
+    onError: (err: Error) => setDocError(vehicleActionError(err, 'The document review could not be saved. Please try again.')),
   });
 
   const handleApproveDoc = (docId: string) => {
@@ -1594,7 +1619,8 @@ function VehicleCard({
   };
 
   // Helper function to get compliance status badge
-  const getStatusBadge = (status: string | undefined) => {
+  const getStatusBadge = (doc: VehicleDocument | undefined) => {
+    const status = doc?.isExpired || (doc?.daysUntilExpiry != null && doc.daysUntilExpiry < 0) ? 'expired' : doc?.status;
     switch (status) {
       case 'valid':
         return <span className="badge badge-green text-xs">Valid</span>;
@@ -1683,36 +1709,32 @@ function VehicleCard({
     insuranceDoc?.insuranceProviderDisplayName?.trim() || getInsuranceDisplayName(insuranceDoc?.insuranceProvider);
 
   return (
-    <div className={``}>
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-3">
+    <article ref={vehicleCardRef} aria-label={`Vehicle ${vehicle.licensePlate}`} className="min-w-0 rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <LicensePlateDisplay licensePlate={vehicle.licensePlate} licensePlateColor={vehicle.licensePlateColor} />
-          <div>
-            <p className="text-sm font-semibold text-foreground">
-              {vehicle.year} {vehicle.make} {vehicle.model}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {vehicle.color} • {vehicle.vehicleType.charAt(0).toUpperCase() + vehicle.vehicleType.slice(1)}
-            </p>
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-foreground break-words">{vehicle.year} {vehicle.make} {vehicle.model}</h3>
+            <p className="text-xs text-muted-foreground">{vehicle.color} · {vehicle.vehicleType} · {vehicle.capacity} passengers</p>
+            <span className={`badge mt-2 ${vehicle.isActive ? 'badge-green' : 'badge-red'}`}>{vehicle.isActive ? 'Active' : 'Inactive'}</span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          {!vehicle.isActive && <span className="badge badge-red">Inactive</span>}
-          {vehicle.isActive && (
-            <button
-              onClick={() => {
-                if (confirm('Are you sure you want to deactivate this vehicle?')) {
-                  deactivateMutation.mutate();
-                }
-              }}
-              className="text-xs text-red-600 hover:text-red-800 underline"
-              disabled={deactivateMutation.isPending}
-            >
-              Deactivate
-            </button>
-          )}
-        </div>
+        {canManage && <RowActionsMenu items={[
+          { label: 'Edit vehicle', onSelect: () => { vehicleCardRef.current?.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')?.focus(); setDialogView('edit'); }, disabled: statusMutation.isPending },
+          { label: vehicle.isActive ? 'Deactivate vehicle' : 'Reactivate vehicle', onSelect: changeStatus, disabled: statusMutation.isPending, tone: vehicle.isActive ? 'danger' : 'default' },
+        ]} />}
       </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-3">
+        <div className="flex flex-wrap gap-4 text-xs">
+          <span><strong className="text-foreground">{vehicle.totalRides ?? '—'}</strong> rides</span>
+          <span><strong className="text-foreground">{vehicle.completedRides ?? '—'}</strong> completed</span>
+        </div>
+        <button type="button" className="btn-secondary text-xs" disabled={statusMutation.isPending} onClick={() => setDialogView('overview')}>Details, rides &amp; audit</button>
+      </div>
+      {statusMutation.isPending && <p role="status" className="text-xs text-muted-foreground">Updating vehicle status…</p>}
+      {actionMessage && <p role="status" className="text-xs text-green-600">{actionMessage}</p>}
+      {statusMutation.isError && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">{vehicleActionError(statusMutation.error, 'Vehicle status could not be updated. Please try again.')}</p>}
+      {docError && <p role="alert" className="text-xs text-red-600">{docError}</p>}
 
       {/* Compliance Status Banner */}
       {vehicle.complianceStatus && vehicle.complianceStatus !== 'compliant' && (
@@ -1725,7 +1747,7 @@ function VehicleCard({
                 : 'bg-red-100 text-red-700'
           }`}
         >
-          {vehicle.complianceStatus === 'documents_expired' && 'Documents expired - Driver cannot go online'}
+          {vehicle.complianceStatus === 'documents_expired' && 'Documents expired — this vehicle is not eligible for rides'}
           {vehicle.complianceStatus === 'documents_expiring' && 'Documents expiring soon - Renewal required'}
           {vehicle.complianceStatus === 'pending_documents' && 'Documents pending review or missing'}
         </div>
@@ -1740,15 +1762,16 @@ function VehicleCard({
 
       {/* Compliance Documents Section */}
       <div>
-        <div className="grid grid-cols-2 gap-2 pt-1">
+        <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
           {/* COF Document */}
-          <div className="px-4 pt-3 pb-4 bg-gray-50 rounded-lg">
+          <div className="p-3 bg-muted/50 rounded-lg min-w-0">
             {/* Title */}
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-semibold text-muted-foreground">Certificate of Fitness</span>
             </div>
             {/* Status Badge */}
-            {getStatusBadge(cofDoc?.status)}
+            <div className="flex flex-wrap items-center gap-2">{getStatusBadge(cofDoc)}</div>
+            {canManage && <button type="button" className="btn-secondary mt-2 text-xs" onClick={() => setDialogView('cof')}>Update COF</button>}
             {/* Document Details */}
             {cofDoc ? (
               <div className="flex flex-col items-start gap-2 pt-2">
@@ -1763,7 +1786,7 @@ function VehicleCard({
                     <p className="text-red-600 font-semibold">Rejected: {cofDoc.rejectionReason}</p>
                   )}
                   <p>Number: {cofDoc.cofNumber || 'N/A'}</p>
-                  <p>Expires: {cofDoc.cofExpiryDateFormatted || 'N/A'}</p>
+                  <p>Expires: {formatDate(cofDoc.cofExpiryDate).split(',')[0]}</p>
                   {cofDoc.daysUntilExpiry !== undefined && cofDoc.daysUntilExpiry !== null && (
                     <p
                       className={
@@ -1774,7 +1797,7 @@ function VehicleCard({
                             : ''
                       }
                     >
-                      {cofDoc.daysUntilExpiry > 0 ? `${cofDoc.daysUntilExpiry} days remaining` : 'Expired'}
+                      {cofDoc.isExpired ? 'Expired' : cofDoc.daysUntilExpiry === 0 ? 'Expires today' : `${cofDoc.daysUntilExpiry} days remaining`}
                     </p>
                   )}
                 </div>
@@ -1786,7 +1809,7 @@ function VehicleCard({
                     onError={() => markPreviewFailed(cofDoc.id)}
                     frameClassName="w-full"
                     aspectClassName="aspect-square"
-                    imageClassName="h-full w-full object-cover object-center"
+                    imageClassName="h-full w-full object-contain object-center"
                   />
                   <div className="flex flex-wrap items-center gap-2">
                     {cofDoc.cofPictureUrl && (
@@ -1809,16 +1832,17 @@ function VehicleCard({
           </div>
 
           {/* Insurance Document */}
-          <div className="p-3 bg-gray-50 rounded-lg">
+          <div className="p-3 bg-muted/50 rounded-lg min-w-0">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-semibold text-muted-foreground">Insurance Badge</span>
             </div>
-            <div className="flex flex-row items-center justify-start gap-2">
-              {getStatusBadge(insuranceDoc?.status)}
+            <div className="flex flex-wrap items-center justify-start gap-2">
+              {getStatusBadge(insuranceDoc)}
               {insuranceDoc ? (
                 <span className="badge badge-gray text-xs">Provider: {insuranceProviderName}</span>
               ) : null}
             </div>
+            {canManage && <button type="button" className="btn-secondary mt-2 text-xs" onClick={() => setDialogView('insurance')}>Update insurance</button>}
             {insuranceDoc ? (
               <div className="flex flex-col items-start gap-2 pt-2">
                 <div className="min-w-0 flex-1 text-xs text-muted-foreground space-y-2">
@@ -1832,7 +1856,7 @@ function VehicleCard({
                     <p className="text-red-600 font-semibold">Rejected: {insuranceDoc.rejectionReason}</p>
                   )}
                   <p>Number: {insuranceDoc.insuranceNumber || 'N/A'}</p>
-                  <p>Expires: {insuranceDoc.insuranceExpiryDateFormatted || 'N/A'}</p>
+                  <p>Expires: {formatDate(insuranceDoc.insuranceExpiryDate).split(',')[0]}</p>
                   {insuranceDoc.daysUntilExpiry !== undefined && insuranceDoc.daysUntilExpiry !== null && (
                     <p
                       className={
@@ -1843,7 +1867,7 @@ function VehicleCard({
                             : ''
                       }
                     >
-                      {insuranceDoc.daysUntilExpiry > 0 ? `${insuranceDoc.daysUntilExpiry} days remaining` : 'Expired'}
+                      {insuranceDoc.isExpired ? 'Expired' : insuranceDoc.daysUntilExpiry === 0 ? 'Expires today' : `${insuranceDoc.daysUntilExpiry} days remaining`}
                     </p>
                   )}
                 </div>
@@ -1855,7 +1879,7 @@ function VehicleCard({
                     onError={() => markPreviewFailed(insuranceDoc.id)}
                     frameClassName="w-full"
                     aspectClassName="aspect-square"
-                    imageClassName="h-full w-full object-cover object-center"
+                    imageClassName="h-full w-full object-contain object-center"
                   />
                   <div className="flex flex-wrap items-center gap-2">
                     {insuranceDoc.insurancePictureUrl && (
@@ -1878,7 +1902,9 @@ function VehicleCard({
           </div>
         </div>
       </div>
-    </div>
+      {!vehicle.isActive && (!vehicle.hasValidCof || !vehicle.hasValidInsurance) && <p className="text-xs text-muted-foreground">To reactivate, update any expired or missing documents above and have them approved.</p>}
+      {dialogView && <VehicleDetailDialog vehicle={vehicle} initialView={dialogView} onClose={() => setDialogView(null)} onUpdated={refreshVehicle} />}
+    </article>
   );
 }
 

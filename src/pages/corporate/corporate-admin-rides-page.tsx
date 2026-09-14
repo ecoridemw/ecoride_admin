@@ -1,3 +1,4 @@
+import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
@@ -92,8 +93,11 @@ function DetailSection({ title, children }: { title: string; children: ReactNode
 }
 
 function CorporateRideDetailsPanel({ ride }: { ride: CorporateRideHistoryItem }) {
+  const [bookingOpen, setBookingOpen] = useState(false);
   return (
     <div className="space-y-4 rounded-md border border-border bg-background/80 p-4">
+      {bookingOpen && ride.adminBookingId && <AdminRideBookingDialog corporateOnly bookingId={ride.adminBookingId} onClose={() => setBookingOpen(false)} />}
+      {ride.adminBookingId && <button type="button" className="btn-secondary" onClick={() => setBookingOpen(true)}>Booking and SMS links</button>}
       <DetailSection title="Identity">
         <DetailItem label="Ride ID" value={ride.rideId} mono />
         <DetailItem label="Rider Name" value={ride.riderName} />
@@ -181,6 +185,7 @@ function CorporateRideDetailsPanel({ ride }: { ride: CorporateRideHistoryItem })
 }
 
 export default function CorporateAdminRidesPage() {
+  const [bookingOpen, setBookingOpen] = useState(false);
   const [searchParams] = useSearchParams();
   const {
     preset: periodPreset,
@@ -247,6 +252,7 @@ export default function CorporateAdminRidesPage() {
 
   return (
     <div className="space-y-4">
+      {bookingOpen && <AdminRideBookingDialog corporateOnly onClose={() => setBookingOpen(false)} />}
       {/* Header */}
       <div>
         <PageHeader
@@ -263,6 +269,7 @@ export default function CorporateAdminRidesPage() {
                   setExpandedRideId(null);
                 }}
               />
+              <button type="button" className="btn-primary" onClick={() => setBookingOpen(true)}>Book a ride</button>
               <CorporateHelpButton onClick={() => setHelpTopic('travel_policy')} label="Policy Guidance" />
               <button
                 type="button"
