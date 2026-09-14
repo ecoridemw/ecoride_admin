@@ -8,6 +8,7 @@ export const LICENSE_PLATE_COLOR_OPTIONS: SelectorMenuOption[] = [
 ];
 
 export const VEHICLE_TYPE_OPTIONS: SelectorMenuOption[] = [
+  { value: 'hatchback', label: 'Hatchback' },
   { value: 'compact', label: 'Compact' },
   { value: 'sedan', label: 'Sedan' },
   { value: 'suv', label: 'SUV' },

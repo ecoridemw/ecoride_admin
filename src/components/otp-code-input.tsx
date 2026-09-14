@@ -106,7 +106,7 @@ export default function OtpCodeInput({
   };
 
   return (
-    <div className="grid grid-cols-6 gap-1 sm:gap-2">
+    <div className="otp-code-input" style={{ gridTemplateColumns: `repeat(${length}, minmax(0, 4rem))` }}>
       {safeDigits.map((digit, index) => (
         <input
           key={index}
@@ -122,7 +122,7 @@ export default function OtpCodeInput({
           onChange={(event) => handleChange(index, event.target.value)}
           onKeyDown={(event) => handleKeyDown(index, event)}
           onPaste={handlePaste}
-          className="h-12 w-full min-w-0 rounded-[18px] border border-slate-200 bg-white px-0 text-center text-lg font-semibold text-slate-900 outline-none transition focus:border-primary-500 focus:bg-primary-50/40 focus:shadow-[0_0_0_4px_rgba(239,68,68,0.12)] disabled:cursor-not-allowed disabled:bg-slate-100 sm:h-16 sm:rounded-[20px] sm:text-xl"
+          className="otp-code-digit"
           aria-label={`OTP digit ${index + 1}`}
         />
       ))}

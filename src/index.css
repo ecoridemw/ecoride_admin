@@ -672,10 +672,29 @@ button:not(.leaflet-control-zoom-in):not(.leaflet-control-zoom-out) {
     transform 180ms ease;
 }
 
-input:not([type='checkbox']):not([type='radio']),
+input:not([type='checkbox']):not([type='radio']):not(.otp-code-digit),
 select,
 textarea {
   border-radius: var(--admin-radius);
+}
+
+/* Code digits keep a circular shape at every available width. */
+.otp-code-input {
+  @apply grid w-full justify-center gap-1 sm:gap-2;
+}
+
+.otp-code-digit {
+  @apply aspect-square w-full min-h-0 min-w-0 border border-border bg-card p-0 text-center text-lg font-semibold text-foreground outline-none sm:text-xl;
+  border-radius: 50%;
+}
+
+.otp-code-digit:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.otp-code-digit:disabled {
+  @apply cursor-not-allowed bg-muted text-muted-foreground;
 }
 
 input[type='date'],

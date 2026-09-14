@@ -57,6 +57,8 @@ export const adminQueryKeys = {
     pendingRequestsCount: ['corporateDriverRequestsCount', 'pending'] as const,
   },
   vehicles: {
+    activity: (id: string) => ['vehicleActivity', id] as const,
+    activityPage: (id: string, pages: unknown) => ['vehicleActivity', id, pages] as const,
     requests: ['vehicleRequests'] as const,
     requestsByScope: (scope: string) => ['vehicleRequests', scope] as const,
   },

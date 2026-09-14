@@ -29,7 +29,10 @@ interface UseAdminDriverTrackingResult {
 }
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error && error.message.trim() ? error.message : 'Live tracking is temporarily unavailable.';
+  const message = error instanceof Error ? error.message : '';
+  return /Forbidden|Unauthorized/i.test(message)
+    ? 'You do not have access to this driver’s live tracking.'
+    : 'Live tracking is temporarily unavailable. Reconnecting automatically.';
 }
 
 function getConnectionStatus(
@@ -90,7 +93,7 @@ export function useAdminDriverTracking(driverId: string | undefined): UseAdminDr
   const [ignoredEventCount, setIgnoredEventCount] = useState(0);
   const lastTimestampRef = useRef(0);
   const activeRideIdRef = useRef<string | null>(null);
-  const hasSubscribedOnceRef = useRef(false);
+  const subscribeRef = useRef<(() => Promise<void>) | null>(null);
 
   const query = useQuery({
     queryKey: adminQueryKeys.drivers.trackingSnapshot(driverId),
@@ -109,7 +112,6 @@ export function useAdminDriverTracking(driverId: string | undefined): UseAdminDr
     setIgnoredEventCount(0);
     lastTimestampRef.current = 0;
     activeRideIdRef.current = null;
-    hasSubscribedOnceRef.current = false;
   }, [driverId]);
 
   useEffect(() => {
@@ -132,6 +134,8 @@ export function useAdminDriverTracking(driverId: string | undefined): UseAdminDr
     }
 
     let disposed = false;
+    let subscribing = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     setSubscriptionError(null);
 
     const handleLocationUpdated = (payload: unknown) => {
@@ -182,25 +186,40 @@ export function useAdminDriverTracking(driverId: string | undefined): UseAdminDr
 
     connection.on('AdminDriverLocationUpdated', handleLocationUpdated);
     connection.on('AdminDriverTrackingStateChanged', handleTrackingStateChanged);
-    void connection
-      .invoke('SubscribeDriverTracking', driverId)
-      .then(() => {
+    const subscribe = async () => {
+      if (disposed || subscribing || connection.state !== HubConnectionState.Connected) return;
+      if (retryTimer !== undefined) clearTimeout(retryTimer);
+      subscribing = true;
+      try {
+        await connection.invoke('SubscribeDriverTracking', driverId);
         if (!disposed) {
-          const isReconnect = hasSubscribedOnceRef.current;
-          hasSubscribedOnceRef.current = true;
           setSubscribed(true);
-          if (isReconnect) void query.refetch();
+          setSubscriptionError(null);
+          // Close the snapshot/subscription gap on both first join and recovery.
+          void query.refetch();
         }
-      })
-      .catch((error: unknown) => {
+      } catch (error) {
         if (!disposed) {
           setSubscribed(false);
           setSubscriptionError(getErrorMessage(error));
+          const message = error instanceof Error ? error.message : '';
+          if (!/Forbidden|Unauthorized|not found|Invalid driver/i.test(message)) {
+            retryTimer = setTimeout(() => {
+              void subscribe();
+            }, 30_000);
+          }
         }
-      });
+      } finally {
+        subscribing = false;
+      }
+    };
+    subscribeRef.current = subscribe;
+    void subscribe();
 
     return () => {
       disposed = true;
+      if (retryTimer !== undefined) clearTimeout(retryTimer);
+      if (subscribeRef.current === subscribe) subscribeRef.current = null;
       connection.off('AdminDriverLocationUpdated', handleLocationUpdated);
       connection.off('AdminDriverTrackingStateChanged', handleTrackingStateChanged);
       setSubscribed(false);
@@ -213,16 +232,8 @@ export function useAdminDriverTracking(driverId: string | undefined): UseAdminDr
   const resync = useCallback(async () => {
     setSubscriptionError(null);
     await query.refetch();
-    if (connection && isConnected && driverId) {
-      try {
-        await connection.invoke('SubscribeDriverTracking', driverId);
-        setSubscribed(true);
-      } catch (error) {
-        setSubscribed(false);
-        setSubscriptionError(getErrorMessage(error));
-      }
-    }
-  }, [connection, driverId, isConnected, query]);
+    await subscribeRef.current?.();
+  }, [query]);
 
   return {
     snapshot: useMemo(() => mergeLiveEvent(query.data, latestEvent), [latestEvent, query.data]),

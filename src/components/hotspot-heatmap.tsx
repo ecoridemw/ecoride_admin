@@ -149,10 +149,11 @@ export default function HotspotHeatmap({
     queryKey: adminQueryKeys.drivers.mapLocations(driverMapQuery),
     queryFn: () => getAdminDriverMapLocations(driverMapQuery),
     enabled: showDrivers && driverStatuses.length > 0,
-    staleTime: adminPollingTiers.slow,
-    refetchInterval: showDrivers && driverStatuses.length > 0 ? adminPollingTiers.slow : false,
+    staleTime: adminPollingTiers.realtime,
+    refetchInterval: showDrivers && driverStatuses.length > 0 ? adminPollingTiers.realtime : false,
     refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
     retry: shouldRetryAdminQuery,
   });
 
@@ -464,8 +465,12 @@ export default function HotspotHeatmap({
 
         {driverLocationsQuery.error instanceof Error && showDrivers && (
           <div className="absolute right-3 top-3 z-[1000] max-w-sm rounded-lg border border-border bg-card p-3 shadow-lg">
-            <p className="text-sm font-medium text-foreground">Driver layer unavailable</p>
-            <p className="mt-1 text-xs text-muted-foreground">{driverLocationsQuery.error.message}</p>
+            <p className="text-sm font-medium text-foreground">
+              {driverLocationsQuery.data ? 'Driver updates delayed' : 'Driver layer unavailable'}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {driverLocationsQuery.data ? 'Showing last-known positions. Retrying automatically.' : 'Unable to load driver positions. Please try again.'}
+            </p>
             <button
               type="button"
               className="btn-secondary mt-3 text-xs"

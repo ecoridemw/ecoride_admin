@@ -20,6 +20,7 @@ import type {
   UpdateDriverRequest,
   VehicleRequest,
   Vehicle,
+  VehicleActivity,
   ListDriversQuery,
   ListRidersQuery,
   PendingDriversResponse,
@@ -319,12 +320,37 @@ export async function refreshAdminSession(refreshToken: string): Promise<AuthRes
       },
     );
 
+    if (getStoredAdminRefreshToken() !== refreshToken) {
+      throw new Error('The session changed while refreshing.');
+    }
     assertAdminUser(response.data.user);
     persistAdminSession(response.data);
     return response.data;
   } catch (error) {
-    clearAdminSessionStorage();
-    throw toApiError(error, 'Your session expired. Please sign in again.');
+    if (getStoredAdminRefreshToken() === refreshToken && axios.isAxiosError(error)
+      && (error.response?.status === 401 || error.response?.status === 403)) {
+      clearAdminSessionStorage();
+    }
+    throw toApiError(error, 'Unable to refresh your session. Please try again.');
+  }
+}
+
+/** Shares credential refresh between HTTP requests and real-time reconnects. */
+export async function getValidAdminAccessToken(forceRefresh = false): Promise<string> {
+  const token = getStoredAdminToken();
+  const refreshToken = getStoredAdminRefreshToken();
+  if (!token || !refreshToken) throw new Error('Your session expired. Please sign in again.');
+  const expiresAt = Date.parse(getStoredAdminExpiresAt() ?? '');
+  if (!forceRefresh && Number.isFinite(expiresAt) && expiresAt > Date.now() + 60_000) return token;
+  refreshPromise ??= refreshAdminSession(refreshToken).finally(() => { refreshPromise = null; });
+  try {
+    return (await refreshPromise).accessToken;
+  } catch (error) {
+    if (!getStoredAdminToken()) {
+      notifyAdminSessionExpired();
+      throw new Error('Your session expired. Please sign in again.');
+    }
+    throw error;
   }
 }
 
@@ -390,15 +416,11 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        refreshPromise ??= refreshAdminSession(getStoredAdminRefreshToken()!).finally(() => {
-          refreshPromise = null;
-        });
-
-        const refreshed = await refreshPromise;
-        setAuthorizationHeader(originalRequest, refreshed.accessToken);
+        const accessToken = await getValidAdminAccessToken(true);
+        setAuthorizationHeader(originalRequest, accessToken);
         return api(originalRequest);
       } catch (refreshError) {
-        notifyAdminSessionExpired();
+        if (!getStoredAdminToken()) notifyAdminSessionExpired();
         return Promise.reject(refreshError);
       }
     }
@@ -1441,6 +1463,19 @@ export async function deactivateVehicle(vehicleId: string): Promise<void> {
   await api.delete(`/admin/vehicles/${vehicleId}`);
 }
 
+export async function activateVehicle(vehicleId: string): Promise<Vehicle> {
+  const response = await api.post<Vehicle>(`/admin/vehicles/${encodeURIComponent(vehicleId)}/activate`);
+  return response.data;
+}
+
+export async function getVehicleActivity(
+  vehicleId: string,
+  params: { ridePage: number; auditPage: number; pageSize: number },
+): Promise<VehicleActivity> {
+  const response = await api.get<VehicleActivity>(`/admin/vehicles/${encodeURIComponent(vehicleId)}/activity`, { params });
+  return response.data;
+}
+
 export type LiveRideStatus =
   | 'requested'
   | 'matching'
@@ -1468,6 +1503,7 @@ export type AdminRideMapPositionsResponse = {
 };
 
 export type AdminLiveRide = {
+  adminBookingId?: string | null;
   id: string;
   riderId: string;
   riderName: string;
