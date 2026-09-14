@@ -3528,8 +3528,8 @@ export async function updateDriverAppVersionPolicy(policy: DriverAppVersionPolic
   }
 }
 
-export async function getGoogleMapsPlatformLimits(): Promise<GoogleMapsPlatformLimitsResponse> {
-  const res = await api.get<GoogleMapsPlatformLimitsResponse>('/admin/system-configurations/google-maps-limits');
+export async function getGoogleMapsPlatformLimits(refresh = false, signal?: AbortSignal): Promise<GoogleMapsPlatformLimitsResponse> {
+  const res = await api.get<GoogleMapsPlatformLimitsResponse>('/admin/system-configurations/google-maps-limits', { params: { refresh }, signal });
   return res.data;
 }
 

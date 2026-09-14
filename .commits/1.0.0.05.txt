@@ -1,0 +1,47 @@
+Ecoride Admin v1.0.0.05 Release Notes
+Release Date: September 14, 2026
+========================================
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.05] - 2026-09-14
+
+Diff Baseline
+=============
+Previous documented version/tag: 1.0.0.04; baseline HEAD 27b222ac75d99f526f5e689e3c73dec56e161706; branch main.
+Pending release-note progression: 1.0.0.04 -> 1.0.0.05. No runtime version bump, commit or tag created.
+Scope: git diff 1.0.0.04 -- . ':(exclude).commits/**'; git status --short. New files included separately because ordinary git diff omits them.
+4 source/config/test/operational-document files; complete patch +194/-269. Generated notes/work summaries are excluded from their own patch.
+
+Detailed Technical Changes
+==========================
+Replace static Maps limits with shared metric cards, actual usage/limits, service filtering and explicit data/access states.
+
+`GoogleMapsLimitsSettings` is extracted into src/pages/settings/google-maps-limits-settings.tsx and remains mounted by the existing settings tab. React Query uses adminQueryKeys.configs.mapsLimits, a 60-second stale time, no focus refetch, request cancellation and explicit server refresh. The refresh button disables during a read; retained data remains dated when a refresh fails. Responses without dataStatus are rejected as legacy static data. The hardcoded tab count of seven is removed.
+
+MetricsGrid/MetricCard display verified project, authenticated credential source, measured 24-hour requests and reported errors. The actual service-account identity and snapshot/window dates are shown. SelectorMenu/useDropdownMenu filter both usage and quota surfaces. Per-service request/error totals, last sample and status stay distinct from effective/default quota values, units and dimension buckets. Missing samples are not converted to zero. Unlimited (-1), disabled (0), partial, unavailable and no-sample states use shared StatusPill treatments.
+
+The page reuses DataCard/DataCardHeader, StandardTable/StandardTableHead/StandardHeadCell, TableSurface, ResponsiveDataSurface and DetailItem for desktop/mobile. The reference shared metric and status implementations are src/components/data-page-primitives.tsx and src/components/status-pill.tsx; comparable call sites are src/pages/user-centre/drivers-page.tsx and src/pages/finances/admin-wallet-audit-page.tsx. No shared CSS or primitive API was changed and no custom visual variant was introduced. Header cells retain valid tr wrappers. The previously concurrent status-column change to 240px is preserved.
+
+The former infrastructure example block and guessed policy/ceilings are replaced with the requested usage/limits view and concise read-access instructions. The complete shared-file patch includes the earlier primitive alignment; its historical substream05 document remains. User screenshot files are preserved and excluded from agent scope.
+
+Code Files Touched
+==================
+src/api.ts: Pass explicit refresh and AbortSignal through the existing Maps monitoring request.
+src/types.ts: Add typed usage, issue, quota dimension/default and snapshot metadata fields.
+src/pages/settings/system-configs-page.tsx: Mount the extracted monitoring view and remove the fabricated seven-count tab badge.
+src/pages/settings/google-maps-limits-settings.tsx: Render shared metrics, per-service usage, effective quotas, filter, refresh and truthful error/empty states.
+
+Compatibility and Deployment Notes
+==================================
+Companion API 1.00.015-beta supplies actual quotas/usage. Deploy API first, then admin; older API responses show an update-required state instead of fabricated limits. Existing response fields remain in the backend; older admin versions cannot display the new usage/error metadata. No CSS, dependencies, migrations or mobile changes. Production Google reads were not exercised locally.
+
+Validation Performed
+====================
+npm run build: passed, TypeScript plus Vite production build; existing large-chunk advisory remains.
+npm run lint: passed with zero warnings permitted.
+Browser QA rendered the actual new component with React Query and the project's CSS/primitives. Passed shared four metrics/status pills, effective/default values, unlimited/zero quotas, dimensions, measured requests vs missing samples, common service filter affecting both tables, partial/unavailable states, rejection of legacy static responses, 375px layout without horizontal overflow, dark mode and manual refresh forcing refresh=true and replacing counts. No browser exceptions. Actual outbound network was blocked or intercepted with fixture responses.
+Harness /tmp/ecoride-maps-monitoring-qa.mjs and log /tmp/ecoride-maps-monitoring-qa.log. Inspected screenshots /tmp/ecoride-maps-monitoring-desktop.png, /tmp/ecoride-maps-monitoring-mobile.png, /tmp/ecoride-maps-monitoring-dark.png and /tmp/ecoride-maps-monitoring-full.png. This validates rendering and request wiring, not deployed Google credentials.
+git diff --check and isolated-index full-patch apply verification passed. No commit, push or deployment performed.
+Full literal patch: docs/work/14sep26-substream06-work-to-ecoride_admin-main.md.
