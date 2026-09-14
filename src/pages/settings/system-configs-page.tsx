@@ -64,6 +64,13 @@ function requiresSuperAdminConfig(key: string, category?: string | null): boolea
 }
 
 function validateConfigValue(configKey: string, dataType: string, value: string): string | null {
+  if (configKey === 'DriverPresence:OnlineDurationHours') {
+    const hours = Number(value);
+    if (!/^\d+$/.test(value.trim()) || !Number.isInteger(hours) || hours < 1 || hours > 168) {
+      return 'Driver online duration must be a whole number of hours from 1 to 168.';
+    }
+  }
+
   if (configKey === 'Safety:DistressPhoneNumber' && !/^\+[1-9][0-9 ()-]{7,20}$/.test(value)) {
     return 'Enter the distress number in international format, for example +265 893 236 026.';
   }

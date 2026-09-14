@@ -1,3 +1,4 @@
+import { RouteSnapshotImage } from '../../components/route-snapshot-image';
 import { InputControl } from '../../components/form-controls';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
@@ -1339,13 +1340,7 @@ export default function FinancesPage() {
                                   <td className={`px-4 py-2 text-xs ${subTextClassName}`}>
                                     <div className="flex items-start gap-3">
                                       {ride.routeSnapshotUrl ? (
-                                        <img
-                                          src={ride.routeSnapshotUrl}
-                                          alt="Ride route snapshot"
-                                          referrerPolicy="no-referrer"
-                                          className="h-14 w-14 rounded-2xl border border-border object-cover"
-                                          loading="lazy"
-                                        />
+                                        <RouteSnapshotImage src={ride.routeSnapshotUrl} className="h-14 w-14 rounded-2xl border border-border object-cover" />
                                       ) : (
                                         <div
                                           className={`flex h-14 w-14 items-center justify-center rounded-2xl border border-dashed ${isCorporateRide ? 'border-white/40 bg-white/10 text-white/70' : 'border-gray-200 bg-gray-50 text-muted-foreground'}`}

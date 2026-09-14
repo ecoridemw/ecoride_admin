@@ -1,0 +1,68 @@
+Ecoride Admin v1.0.0.03 Release Notes
+Release Date: September 14, 2026
+========================================
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.03] - 2026-09-14
+
+Diff Baseline
+=============
+
+Previous available tag: 1.0.0.02, commit d1fb01673da6b2d7df83b994ce5228e0b7df1ab4.
+Current HEAD: d1fb01673da6b2d7df83b994ce5228e0b7df1ab4; branch main.
+Release-note progression: 1.0.0.02 -> 1.0.0.03.
+This is a pending release record. No runtime version bump, commit, tag, push or deployment was performed.
+
+Scope commands:
+  git diff 1.0.0.02 -- . ':(exclude).commits/**'
+  git status --short
+  git diff --full-index --binary HEAD -- <every path listed below>
+  git diff --no-index --full-index --binary /dev/null <each new path>
+
+Effective agent-owned scope: 7 runtime/config/test files, +130/-48, including 2 new files.
+Independent user native/dependency changes and local configuration are not included in those totals or attributed to this feature. Earlier agent-owned overlapping hunks remain in full. The full patch in docs/work/14sep26-substream03-work-to-ecoride_admin-main.md was verified with an isolated Git index and a SHA-256 content check.
+
+Detailed Technical Changes
+==========================
+
+Administrative snapshot rendering
+---------------------------------
+RouteSnapshotImage is a shared behavior wrapper around the exact existing route image/anchor implementation. It retains the route image className, lazy loading, no-referrer policy, alternate text, new-tab link treatment and existing max-w-sm border/surface shell. On image failure it uses text-xs/text-muted-foreground, role=alert and the existing btn-secondary primitive for Retry route snapshot. Retrying preserves the signed query and adds a retry counter to allow another asset request; it does not poll. Retry buttons are outside anchors. Failure is scoped to the attempted URL, so another ride's image is not hidden by an earlier failure.
+
+RidesActivityPage and CorporateRideDetailsPanel use the component inside their existing DetailSection Route block; missing recorded route URLs receive an explicit unavailable message. RiderDetailsDialog and the finance ledger use the same component while preserving their original thumbnail dimensions/classes and surrounding data-page/table primitives. No additional visual design system, CSS file, colors, typography or modal shell was introduced. Source references: rides-activity-page.tsx and corporate-admin-rides-page.tsx route sections; rider-details-dialog.tsx and finances-page.tsx thumbnail call sites; shared form-controls/data-page-primitives and existing btn-secondary feedback patterns.
+
+The API companion supplies a signed generation URL before a snapshot is persisted. Thus opening admin ride details can generate the image independently of the rider or driver apps. Existing API asset resolution remains in api.ts; there is no additional privileged browser API or stored token.
+
+Admin-managed driver duration
+----------------------------
+The existing System Configurations catalogue/table/editor displays the backend Driver App entry, DriverPresence:OnlineDurationHours, with a seeded/default value of 12. validateConfigValue adds whole-decimal-hour validation from 1 to 168 and renders it through existing field validation. No separate settings panel was needed. Existing InputControl, DataSelector, pending-change confirmation and audit UI remain authoritative.
+
+scripts/test-route-snapshot.mjs compiles the actual shared component, uses headless Puppeteer with mocked image responses, and verifies failed load, explicit retry, recovery, preserved signature, no nested button/link and ride change behavior. It also extracts and executes the real settings validation function with valid/invalid boundaries. Test traffic is intercepted; no production requests or messages are sent.
+
+Code Files Touched
+==================
+
+- scripts/test-route-snapshot.mjs: new; +71/-0.
+- src/components/rider-details-dialog.tsx: modified; +2/-7.
+- src/components/route-snapshot-image.tsx: new; +42/-0.
+- src/pages/corporate/corporate-admin-rides-page.tsx: modified; +3/-17.
+- src/pages/finances/finances-page.tsx: modified; +2/-7.
+- src/pages/rides/rides-activity-page.tsx: modified; +3/-17.
+- src/pages/settings/system-configs-page.tsx: modified; +7/-0.
+
+Compatibility and Deployment Notes
+==================================
+
+Deploy the API with ordered migration 159_DriverOnlineDuration.sql and the updated admin/driver clients. Existing authorized image URLs and client-config JSON fields remain compatible with older clients. The new key is DriverPresence:OnlineDurationHours, seeded 12, valid whole hours 1..168, fallback 12. Missing route data is not synthesized. Existing completed rides with recorded polylines can be audited immediately on first view; no duplicate ride is required. No production migration, configuration mutation, notification, image-provider charge, store upload or deployment was performed.
+
+Validation Performed
+====================
+
+- npm run build passed (TypeScript and Vite production build); existing bundle-size advisories remain. Log: /tmp/ecoride-snapshot-presence-admin-build-final.log.
+- npm run lint passed with the repository's zero-warning policy. Log: /tmp/ecoride-snapshot-presence-admin-lint-final.log.
+- node scripts/test-route-snapshot.mjs passed actual-component browser checks and real configuration validation boundaries. Log: /tmp/ecoride-admin-route-snapshot-browser.log.
+- Shared component shells/classes/feedback were compared at code level against their original call sites. Only the requested unavailable/retry states were added. No new CSS primitives were necessary.
+- Full signed-image generation is covered by the API's mocked-storage/Maps admin-first integration of service calls; no authenticated production browser audit or real Maps charge was performed.
+

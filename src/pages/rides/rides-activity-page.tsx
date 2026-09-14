@@ -1,3 +1,4 @@
+import { RouteSnapshotImage } from '../../components/route-snapshot-image';
 import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
 import { InputControl } from '../../components/form-controls';
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
@@ -265,24 +266,9 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
       <DetailSection title="Route">
         {ride.routeSnapshotUrl ? (
           <div className="sm:col-span-2 xl:col-span-3">
-            <a
-              href={ride.routeSnapshotUrl}
-              target="_blank"
-              rel="noreferrer"
-              referrerPolicy="no-referrer"
-              className="block max-w-sm overflow-hidden rounded-md border border-border bg-muted"
-              aria-label="Open route snapshot"
-            >
-              <img
-                src={ride.routeSnapshotUrl}
-                alt="Ride route snapshot"
-                referrerPolicy="no-referrer"
-                className="aspect-square w-full object-cover"
-                loading="lazy"
-              />
-            </a>
+            <RouteSnapshotImage src={ride.routeSnapshotUrl} openOnClick className="aspect-square w-full object-cover" />
           </div>
-        ) : null}
+        ) : <p className="text-xs text-muted-foreground">No recorded route snapshot is available.</p>}
         <DetailItem label="Pickup Label" value={ride.pickupLabel || '—'} />
         <DetailItem label="Pickup Address" value={ride.pickupAddress || '—'} />
         <DetailItem
