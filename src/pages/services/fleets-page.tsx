@@ -287,7 +287,9 @@ export default function FleetsPage() {
                   <div className="min-w-0">
                     <h3 className="truncate text-xs font-semibold text-foreground">{fleet.fleetName}</h3>
                     <p className="text-xs text-muted-foreground">Code: {fleet.fleetCode}</p>
-                    {fleet.ownerName ? <p className="mt-1 text-xs text-muted-foreground">Owner: {fleet.ownerName}</p> : null}
+                    {fleet.ownerName ? (
+                      <p className="mt-1 text-xs text-muted-foreground">Owner: {fleet.ownerName}</p>
+                    ) : null}
                   </div>
                   <span className={`badge ${fleet.isActive ? 'badge-green' : 'badge-red'}`}>
                     {fleet.isActive ? 'Active' : 'Inactive'}
@@ -378,7 +380,9 @@ export default function FleetsPage() {
                           {fleet.totalDrivers}{' '}
                           <span className="text-muted-foreground">({fleet.activeDrivers ?? 0} active)</span>
                         </td>
-                        <td className="px-4 py-2 text-xs text-foreground">{formatCurrency(fleet.totalEarnings ?? 0)}</td>
+                        <td className="px-4 py-2 text-xs text-foreground">
+                          {formatCurrency(fleet.totalEarnings ?? 0)}
+                        </td>
                         <td className="px-4 py-2 text-xs text-foreground">
                           {formatCurrency((fleet.totalEarnings ?? 0) * 0.1)}
                         </td>

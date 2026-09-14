@@ -155,7 +155,10 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                             <td className="px-4 py-4">
                               <div className="flex items-start gap-3">
                                 {ride.routeSnapshotUrl ? (
-                                  <RouteSnapshotImage src={ride.routeSnapshotUrl} className="h-16 w-16 rounded-md border border-border object-cover" />
+                                  <RouteSnapshotImage
+                                    src={ride.routeSnapshotUrl}
+                                    className="h-16 w-16 rounded-md border border-border object-cover"
+                                  />
                                 ) : (
                                   <div className="flex h-16 w-16 items-center justify-center rounded-md border border-dashed border-border bg-muted text-[11px] text-muted-foreground">
                                     No map

@@ -258,8 +258,12 @@ export default function FleetManagerDashboardPage() {
                         <td className="px-4 py-4 whitespace-nowrap text-sm font-medium text-foreground">
                           {ride.driverName}
                         </td>
-                        <td className="px-4 py-4 text-sm text-muted-foreground max-w-xs truncate">{ride.pickupAddress}</td>
-                        <td className="px-4 py-4 text-sm text-muted-foreground max-w-xs truncate">{ride.dropoffAddress}</td>
+                        <td className="px-4 py-4 text-sm text-muted-foreground max-w-xs truncate">
+                          {ride.pickupAddress}
+                        </td>
+                        <td className="px-4 py-4 text-sm text-muted-foreground max-w-xs truncate">
+                          {ride.dropoffAddress}
+                        </td>
                         <td className="px-4 py-4 whitespace-nowrap text-sm text-foreground">
                           MWK {ride.fare.toLocaleString()}
                         </td>

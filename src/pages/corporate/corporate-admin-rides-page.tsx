@@ -88,8 +88,14 @@ function CorporateRideDetailsPanel({ ride }: { ride: CorporateRideHistoryItem })
   const [bookingOpen, setBookingOpen] = useState(false);
   return (
     <div className="space-y-4 rounded-md border border-border bg-background/80 p-4">
-      {bookingOpen && ride.adminBookingId && <AdminRideBookingDialog corporateOnly bookingId={ride.adminBookingId} onClose={() => setBookingOpen(false)} />}
-      {ride.adminBookingId && <button type="button" className="btn-secondary" onClick={() => setBookingOpen(true)}>Booking and SMS links</button>}
+      {bookingOpen && ride.adminBookingId && (
+        <AdminRideBookingDialog corporateOnly bookingId={ride.adminBookingId} onClose={() => setBookingOpen(false)} />
+      )}
+      {ride.adminBookingId && (
+        <button type="button" className="btn-secondary" onClick={() => setBookingOpen(true)}>
+          Booking and SMS links
+        </button>
+      )}
       <DetailSection title="Identity">
         <DetailItem label="Ride ID" value={ride.rideId} mono />
         <DetailItem label="Rider Name" value={ride.riderName} />
@@ -108,7 +114,9 @@ function CorporateRideDetailsPanel({ ride }: { ride: CorporateRideHistoryItem })
           <div className="sm:col-span-2 xl:col-span-3">
             <RouteSnapshotImage src={ride.routeSnapshotUrl} openOnClick className="aspect-square w-full object-cover" />
           </div>
-        ) : <p className="text-xs text-muted-foreground">No recorded route snapshot is available.</p>}
+        ) : (
+          <p className="text-xs text-muted-foreground">No recorded route snapshot is available.</p>
+        )}
         <DetailItem label="Pickup Label" value={ride.pickupLabel || '—'} />
         <DetailItem label="Pickup Address" value={ride.pickupAddress || '—'} />
         <DetailItem
@@ -247,7 +255,9 @@ export default function CorporateAdminRidesPage() {
                   setExpandedRideId(null);
                 }}
               />
-              <button type="button" className="btn-primary" onClick={() => setBookingOpen(true)}>Book a ride</button>
+              <button type="button" className="btn-primary" onClick={() => setBookingOpen(true)}>
+                Book a ride
+              </button>
               <CorporateHelpButton onClick={() => setHelpTopic('travel_policy')} label="Policy Guidance" />
               <button
                 type="button"

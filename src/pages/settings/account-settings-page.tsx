@@ -482,7 +482,9 @@ export default function AccountSettingsPage() {
             <div className="flex-1 space-y-2 p-4">
               <div>
                 <div className="text-xs text-foreground">Profile picture</div>
-                <div className="mt-1 text-xs text-muted-foreground">Upload one PNG or JPEG image for your admin profile.</div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  Upload one PNG or JPEG image for your admin profile.
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -508,7 +510,9 @@ export default function AccountSettingsPage() {
                       ? 'Replace picture'
                       : 'Upload picture'}
                 </button>
-                <span className="text-xs text-muted-foreground">Single file only. Max {MAX_ADMIN_PROFILE_PICTURE_LABEL}.</span>
+                <span className="text-xs text-muted-foreground">
+                  Single file only. Max {MAX_ADMIN_PROFILE_PICTURE_LABEL}.
+                </span>
               </div>
             </div>
           </div>

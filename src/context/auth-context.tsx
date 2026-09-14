@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { useContext, useState, useEffect, ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   clearAdminSessionStorage,
@@ -14,23 +14,12 @@ import {
   resendAdminLoginOtp as apiResendAdminLoginOtp,
   verifyAdminLoginOtp as apiVerifyAdminLoginOtp,
 } from '../api';
-import type { AdminLoginChallenge, AuthResponse, LoginResult, User } from '../types';
+import type { AuthResponse, LoginResult, User } from '../types';
 import { isAdminPortalUser } from '../utils/admin-access';
 import { isPortalCompatibleUser } from '../config/portal-scope';
 
-interface AuthContextType {
-  user: User | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  login: (email: string, password: string) => Promise<LoginResult>;
-  verifyLoginOtp: (challengeToken: string, otpCode: string) => Promise<void>;
-  resendLoginOtp: (challengeToken: string) => Promise<AdminLoginChallenge>;
-  logout: () => void;
-  updateUser: (user: User) => void;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+// Keep context identity outside the provider module so hot reloads cannot split providers and consumers.
+import { AuthContext } from './auth-context-state';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();

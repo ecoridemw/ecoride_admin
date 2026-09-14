@@ -1,0 +1,41 @@
+Ecoride Admin v1.0.0.06 Release Notes
+Release Date: September 14, 2026
+========================================
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.06] - 2026-09-14
+
+Diff Baseline
+=============
+Previous documented release 1.0.0.05; HEAD a9181d720f2de07eb1918198d482f9beb18fdd1b; branch main. Scope: git diff 1.0.0.05 -- . ':(exclude).commits/**'; git status --short. This substream covers only the paths listed below, including untracked additions. No commit, tag, push or runtime version bump.
+
+Detailed Technical Changes and Compatibility
+============================================
+The supplied development stack contained AuthProvider while useAuth reported a missing provider. Browser reproduction retained useAuth from one provider-module evaluation and rendered AuthProvider from a fresh module evaluation. Before this change the reproduction threw the same missing-provider error; afterward it rendered Signed out.
+
+AuthContext and its existing value interface move to src/context/auth-context-state.ts. AuthProvider and useAuth retain their public import path and consume the same context object even when the provider module is freshly evaluated. Login, OTP, storage, authorization, logout and the real missing-provider guard remain unchanged. No global session singleton or weakened authentication fallback is introduced.
+
+SignalRProvider registers the server's JoinedAdminRoom acknowledgement before connecting. The existing recovery helper continues to mark the connection live only after the JoinAdminRoom invocation succeeds. The acknowledgement handler intentionally has no state transition, eliminating the unhandled-event warning without changing reconnect or membership semantics. The separate stopped-during-negotiation message is consistent with StrictMode/hot-reload/unmount cleanup stopping a pending start; it was not the Maps HTTP 500 cause and connection cleanup is retained.
+
+scripts/check-auth-context-reload.mjs is a reusable browser regression check for fresh-provider/retained-consumer, retained-provider/fresh-consumer and the real missing-provider guard. It uses a temporary isolated Vite cache/env directory and blocks outbound network. Earlier temporary reproduction harness setup needed alias/virtual-entry fixes; only the corrected runs establish the before/after result. Reusing the live dev server's dependency cache is avoided by the persistent check.
+
+No visual primitives, layout, login flow or permission changes. Refresh the browser after installing this fix so an already mixed development module graph is rebuilt. The many pre-existing admin working-tree changes belong to other work and are not included or attributed here.
+
+Code Files Touched
+==================
+src/context/auth-context.tsx
+src/context/auth-context-state.ts
+src/context/signal-r-context.tsx
+scripts/check-auth-context-reload.mjs
+
+Validation Performed
+====================
+Browser regression: node scripts/check-auth-context-reload.mjs passed all three scenarios. Before-fix reproduction: /tmp/ecoride-auth-context-before.log; after-fix: /tmp/ecoride-auth-reload-check.log. The deliberate missing-provider negative case logs a caught React error as expected.
+Realtime regression: node --experimental-strip-types scripts/check-realtime-recovery.mjs passed 7/7 tests.
+Build: npm run build passed; existing Vite large-chunk advisory. Initial build/lint caught a now-unused moved type import; it was removed before the successful rerun.
+Lint: npm run lint passed.
+No outbound production requests, deployment or user-session changes. No UX deviation; existing provider and recovery behavior retained apart from the described corrections.
+git diff --check and isolated-index complete patch verification passed. Unrelated pending work preserved.
+Full literal diff: docs/work/14sep26-substream07-work-to-ecoride_admin-main.md.

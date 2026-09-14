@@ -363,22 +363,24 @@ export function VehicleDetailDialog({
                           <tr key={entry.id} className="hover:bg-muted/40">
                             <td className="px-4 py-2">
                               <span className="block font-semibold">{formatStatus(entry.action)}</span>
-                              <span className="block font-mono text-muted-foreground">{formatDate(entry.createdAt)}</span>
+                              <span className="block font-mono text-muted-foreground">
+                                {formatDate(entry.createdAt)}
+                              </span>
                             </td>
                             <td className="px-4 py-2 text-muted-foreground">
                               {entry.actorName || formatStatus(entry.actorType, 'Unknown actor')}
                             </td>
                             <td className="px-4 py-2">
-                              {entry.changes.length ? (
-                                entry.changes.map((change) => (
-                                  <p key={change.field} className="break-words">
-                                    <span className="font-medium">
-                                      {change.field.replace(/([a-z])([A-Z])/g, '$1 $2')}:{' '}
-                                    </span>
-                                    {change.before ?? '—'} → {change.after ?? '—'}
-                                  </p>
-                                ))
-                              ) : '—'}
+                              {entry.changes.length
+                                ? entry.changes.map((change) => (
+                                    <p key={change.field} className="break-words">
+                                      <span className="font-medium">
+                                        {change.field.replace(/([a-z])([A-Z])/g, '$1 $2')}:{' '}
+                                      </span>
+                                      {change.before ?? '—'} → {change.after ?? '—'}
+                                    </p>
+                                  ))
+                                : '—'}
                             </td>
                           </tr>
                         ))}

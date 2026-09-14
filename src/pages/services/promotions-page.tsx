@@ -784,7 +784,9 @@ export default function PromotionsPage() {
                               <span className="text-2xl mr-3">{promo.icon || '🎉'}</span>
                               <div>
                                 <div className="font-medium text-foreground">{promo.title}</div>
-                                <div className="text-xs text-muted-foreground max-w-xs truncate">{promo.description}</div>
+                                <div className="text-xs text-muted-foreground max-w-xs truncate">
+                                  {promo.description}
+                                </div>
                               </div>
                             </div>
                           </td>
@@ -868,7 +870,11 @@ export default function PromotionsPage() {
                     </span>
                   )}
                 </div>
-                <button onClick={closeModal} aria-label="Close" className="text-muted-foreground hover:text-muted-foreground">
+                <button
+                  onClick={closeModal}
+                  aria-label="Close"
+                  className="text-muted-foreground hover:text-muted-foreground"
+                >
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                   </svg>

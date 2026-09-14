@@ -1413,7 +1413,9 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                               <p className="font-medium text-foreground">
                                 {user.firstName} {user.lastName}
                               </p>
-                              {user.employeeId && <p className="text-xs text-muted-foreground">ID: {user.employeeId}</p>}
+                              {user.employeeId && (
+                                <p className="text-xs text-muted-foreground">ID: {user.employeeId}</p>
+                              )}
                             </div>
                           </td>
                           <td className="px-4 py-2">
