@@ -254,6 +254,10 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     };
 
     // Set up event handlers
+    newConnection.on('JoinedAdminRoom', () => {
+      // The server sends this acknowledgement before completing JoinAdminRoom.
+      // Recovery owns the connected state after the invocation succeeds.
+    });
     newConnection.on('DriverRegistered', (driver: DriverEvent) => {
       console.log('New driver registered:', driver);
       raiseNotification({

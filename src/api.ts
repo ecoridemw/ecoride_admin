@@ -327,8 +327,11 @@ export async function refreshAdminSession(refreshToken: string): Promise<AuthRes
     persistAdminSession(response.data);
     return response.data;
   } catch (error) {
-    if (getStoredAdminRefreshToken() === refreshToken && axios.isAxiosError(error)
-      && (error.response?.status === 401 || error.response?.status === 403)) {
+    if (
+      getStoredAdminRefreshToken() === refreshToken &&
+      axios.isAxiosError(error) &&
+      (error.response?.status === 401 || error.response?.status === 403)
+    ) {
       clearAdminSessionStorage();
     }
     throw toApiError(error, 'Unable to refresh your session. Please try again.');
@@ -342,7 +345,9 @@ export async function getValidAdminAccessToken(forceRefresh = false): Promise<st
   if (!token || !refreshToken) throw new Error('Your session expired. Please sign in again.');
   const expiresAt = Date.parse(getStoredAdminExpiresAt() ?? '');
   if (!forceRefresh && Number.isFinite(expiresAt) && expiresAt > Date.now() + 60_000) return token;
-  refreshPromise ??= refreshAdminSession(refreshToken).finally(() => { refreshPromise = null; });
+  refreshPromise ??= refreshAdminSession(refreshToken).finally(() => {
+    refreshPromise = null;
+  });
   try {
     return (await refreshPromise).accessToken;
   } catch (error) {
@@ -1472,7 +1477,9 @@ export async function getVehicleActivity(
   vehicleId: string,
   params: { ridePage: number; auditPage: number; pageSize: number },
 ): Promise<VehicleActivity> {
-  const response = await api.get<VehicleActivity>(`/admin/vehicles/${encodeURIComponent(vehicleId)}/activity`, { params });
+  const response = await api.get<VehicleActivity>(`/admin/vehicles/${encodeURIComponent(vehicleId)}/activity`, {
+    params,
+  });
   return response.data;
 }
 
@@ -1608,7 +1615,11 @@ export type ReverseGeocodedLocation = {
   poiNameCity?: string | null;
 };
 
-export async function reverseGeocodeLocation(latitude: number, longitude: number, signal?: AbortSignal): Promise<ReverseGeocodedLocation> {
+export async function reverseGeocodeLocation(
+  latitude: number,
+  longitude: number,
+  signal?: AbortSignal,
+): Promise<ReverseGeocodedLocation> {
   const response = await api.get<ReverseGeocodedLocation>('/places/reverse-geocode', {
     params: { lat: latitude, lng: longitude },
     signal,
@@ -3528,8 +3539,14 @@ export async function updateDriverAppVersionPolicy(policy: DriverAppVersionPolic
   }
 }
 
-export async function getGoogleMapsPlatformLimits(refresh = false, signal?: AbortSignal): Promise<GoogleMapsPlatformLimitsResponse> {
-  const res = await api.get<GoogleMapsPlatformLimitsResponse>('/admin/system-configurations/google-maps-limits', { params: { refresh }, signal });
+export async function getGoogleMapsPlatformLimits(
+  refresh = false,
+  signal?: AbortSignal,
+): Promise<GoogleMapsPlatformLimitsResponse> {
+  const res = await api.get<GoogleMapsPlatformLimitsResponse>('/admin/system-configurations/google-maps-limits', {
+    params: { refresh },
+    signal,
+  });
   return res.data;
 }
 

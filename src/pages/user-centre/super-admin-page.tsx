@@ -363,7 +363,9 @@ export default function SuperAdminPage() {
                         fallbackText="-"
                       />
                       <p className="mt-2 text-xs text-muted-foreground">{getScopeLabel(adminUser)}</p>
-                      <p className="mt-2 text-xs text-muted-foreground">{getApprovalPrivilegeLabels(adminUser).join(', ')}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {getApprovalPrivilegeLabels(adminUser).join(', ')}
+                      </p>
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}>
                           {adminUser.isActive ? 'Active' : 'Inactive'}
@@ -466,7 +468,12 @@ export default function SuperAdminPage() {
 
             {filteredUsers.length === 0 && (
               <div className="text-center py-12">
-                <svg className="mx-auto h-12 w-12 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg
+                  className="mx-auto h-12 w-12 text-muted-foreground"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -551,7 +558,9 @@ export default function SuperAdminPage() {
               </div>
 
               <div className="mt-4 rounded-lg border border-border bg-gray-50 p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Approval Privileges</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Approval Privileges
+                </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {getApprovalPrivilegeLabels(selectedAdminUser).map((label) => (
                     <span key={label} className="badge badge-blue">
@@ -598,7 +607,9 @@ export default function SuperAdminPage() {
               onClick={(event) => event.stopPropagation()}
             >
               <div className="mb-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Edit Approval Privileges</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Edit Approval Privileges
+                </p>
                 <h3 className="text-lg font-semibold text-foreground">
                   {editingAdminUser.fullName || editingAdminUser.email}
                 </h3>

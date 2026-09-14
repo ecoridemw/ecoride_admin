@@ -866,7 +866,9 @@ export default function CalendarPage() {
             <div className="border-b border-gray-100 pb-4 dark:border-[var(--admin-dark-border)]">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground dark:text-white/50">{selectedPanelCopy.heading}</p>
+                  <p className="text-xs font-semibold text-muted-foreground dark:text-white/50">
+                    {selectedPanelCopy.heading}
+                  </p>
                   <h3 className="mt-1 mb-2 text-xs font-semibold text-foreground dark:text-white">
                     {selectedEvent?.title ?? 'Choose an event'}
                   </h3>
@@ -929,7 +931,9 @@ export default function CalendarPage() {
                       <div>
                         <p>Owner: {selectedEvent.locationName}</p>
                         {selectedEvent.subtitle ? (
-                          <p className="mt-1 text-xs text-muted-foreground dark:text-white/55">{selectedEvent.subtitle}</p>
+                          <p className="mt-1 text-xs text-muted-foreground dark:text-white/55">
+                            {selectedEvent.subtitle}
+                          </p>
                         ) : null}
                       </div>
                     </div>

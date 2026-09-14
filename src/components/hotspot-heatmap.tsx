@@ -240,7 +240,10 @@ export default function HotspotHeatmap({
               className="btn-secondary flex items-center gap-2 text-xs"
               title="Build hotspot aggregates for the selected date range"
             >
-              <RefreshIcon sx={{ fontSize: 16 }} className={isLoading || isBuildingHotspots ? 'animate-spin text-primary' : ''} />
+              <RefreshIcon
+                sx={{ fontSize: 16 }}
+                className={isLoading || isBuildingHotspots ? 'animate-spin text-primary' : ''}
+              />
               Build hotspots
             </button>
 
@@ -367,7 +370,14 @@ export default function HotspotHeatmap({
               disabled={!showDrivers || driverStatuses.length === 0 || driverLocationsQuery.isFetching}
               onClick={() => void driverLocationsQuery.refetch()}
             >
-              <RefreshIcon sx={{ fontSize: 16 }} className={!showDrivers || driverStatuses.length === 0 || driverLocationsQuery.isFetching ? 'animate-spin text-primary' : ''} />
+              <RefreshIcon
+                sx={{ fontSize: 16 }}
+                className={
+                  !showDrivers || driverStatuses.length === 0 || driverLocationsQuery.isFetching
+                    ? 'animate-spin text-primary'
+                    : ''
+                }
+              />
               {driverLocationsQuery.isFetching ? 'Refreshing drivers…' : 'Refresh drivers'}
             </button>
           </div>
@@ -469,7 +479,9 @@ export default function HotspotHeatmap({
               {driverLocationsQuery.data ? 'Driver updates delayed' : 'Driver layer unavailable'}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {driverLocationsQuery.data ? 'Showing last-known positions. Retrying automatically.' : 'Unable to load driver positions. Please try again.'}
+              {driverLocationsQuery.data
+                ? 'Showing last-known positions. Retrying automatically.'
+                : 'Unable to load driver positions. Please try again.'}
             </p>
             <button
               type="button"

@@ -259,7 +259,9 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
           <div className="sm:col-span-2 xl:col-span-3">
             <RouteSnapshotImage src={ride.routeSnapshotUrl} openOnClick className="aspect-square w-full object-cover" />
           </div>
-        ) : <p className="text-xs text-muted-foreground">No recorded route snapshot is available.</p>}
+        ) : (
+          <p className="text-xs text-muted-foreground">No recorded route snapshot is available.</p>
+        )}
         <DetailItem label="Pickup Label" value={ride.pickupLabel || '—'} />
         <DetailItem label="Pickup Address" value={ride.pickupAddress || '—'} />
         <DetailItem
@@ -478,9 +480,23 @@ export default function RidesActivityPage() {
 
   return (
     <div className="space-y-4">
-      {(bookingOpen || viewBookingId) && <AdminRideBookingDialog bookingId={viewBookingId} onClose={() => { setBookingOpen(false); setViewBookingId(undefined); }} />}
+      {(bookingOpen || viewBookingId) && (
+        <AdminRideBookingDialog
+          bookingId={viewBookingId}
+          onClose={() => {
+            setBookingOpen(false);
+            setViewBookingId(undefined);
+          }}
+        />
+      )}
       <PageHeader
-        right={canCompleteRides ? <button type="button" className="btn-primary" onClick={() => setBookingOpen(true)}>Book a ride</button> : undefined}
+        right={
+          canCompleteRides ? (
+            <button type="button" className="btn-red" onClick={() => setBookingOpen(true)}>
+              Book a ride
+            </button>
+          ) : undefined
+        }
         title={scope === 'corporate' ? 'Corporate Rides' : 'Normal & Fast Rides'}
         subtitle={`Monitoring window: ${formatDate(dateRange.start)} - ${formatDate(dateRange.end)}`}
       />
@@ -750,7 +766,14 @@ export default function RidesActivityPage() {
                                 onSelect: () =>
                                   setExpandedActivityId((current) => (current === activityId ? null : activityId)),
                               },
-                              ...(ride.adminBookingId && canCompleteRides ? [{ label: 'Booking and SMS links', onSelect: () => setViewBookingId(ride.adminBookingId!) }] : []),
+                              ...(ride.adminBookingId && canCompleteRides
+                                ? [
+                                    {
+                                      label: 'Booking and SMS links',
+                                      onSelect: () => setViewBookingId(ride.adminBookingId!),
+                                    },
+                                  ]
+                                : []),
                               ...(canCompleteRide
                                 ? [
                                     {

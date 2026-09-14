@@ -1415,11 +1415,7 @@ export default function DriverDetailPage() {
         {driver.vehicles.length > 0 ? (
           <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
             {driver.vehicles.map((vehicle) => (
-              <VehicleCard
-                key={vehicle.id}
-                vehicle={vehicle}
-                driverId={driver.id}
-              />
+              <VehicleCard key={vehicle.id} vehicle={vehicle} driverId={driver.id} />
             ))}
           </div>
         ) : (
@@ -1537,13 +1533,7 @@ function DocumentPreview({
 }
 
 // Vehicle Card Component with Compliance Documents & Approval Buttons
-function VehicleCard({
-  vehicle,
-  driverId,
-}: {
-  vehicle: Vehicle;
-  driverId: string;
-}) {
+function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string }) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
@@ -1581,7 +1571,11 @@ function VehicleCard({
   const changeStatus = () => {
     if (!canManage) return;
     const active = !vehicle.isActive;
-    if (confirm(`${active ? 'Reactivate' : 'Deactivate'} vehicle ${vehicle.licensePlate}?${active ? ' Valid, reviewed COF and insurance documents are required.' : ''}`)) {
+    if (
+      confirm(
+        `${active ? 'Reactivate' : 'Deactivate'} vehicle ${vehicle.licensePlate}?${active ? ' Valid, reviewed COF and insurance documents are required.' : ''}`,
+      )
+    ) {
       setActionMessage('');
       statusMutation.mutate(active);
     }
@@ -1597,7 +1591,8 @@ function VehicleCard({
       setRejectReason('');
       setDocError('');
     },
-    onError: (err: Error) => setDocError(vehicleActionError(err, 'The document review could not be saved. Please try again.')),
+    onError: (err: Error) =>
+      setDocError(vehicleActionError(err, 'The document review could not be saved. Please try again.')),
   });
 
   const handleApproveDoc = (docId: string) => {
@@ -1620,7 +1615,8 @@ function VehicleCard({
 
   // Helper function to get compliance status badge
   const getStatusBadge = (doc: VehicleDocument | undefined) => {
-    const status = doc?.isExpired || (doc?.daysUntilExpiry != null && doc.daysUntilExpiry < 0) ? 'expired' : doc?.status;
+    const status =
+      doc?.isExpired || (doc?.daysUntilExpiry != null && doc.daysUntilExpiry < 0) ? 'expired' : doc?.status;
     switch (status) {
       case 'valid':
         return <span className="badge badge-green text-xs">Valid</span>;
@@ -1709,32 +1705,87 @@ function VehicleCard({
     insuranceDoc?.insuranceProviderDisplayName?.trim() || getInsuranceDisplayName(insuranceDoc?.insuranceProvider);
 
   return (
-    <article ref={vehicleCardRef} aria-label={`Vehicle ${vehicle.licensePlate}`} className="min-w-0 rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
+    <article
+      ref={vehicleCardRef}
+      aria-label={`Vehicle ${vehicle.licensePlate}`}
+      className="min-w-0 rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <LicensePlateDisplay licensePlate={vehicle.licensePlate} licensePlateColor={vehicle.licensePlateColor} />
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-foreground break-words">{vehicle.year} {vehicle.make} {vehicle.model}</h3>
-            <p className="text-xs text-muted-foreground">{vehicle.color} · {vehicle.vehicleType} · {vehicle.capacity} passengers</p>
-            <span className={`badge mt-2 ${vehicle.isActive ? 'badge-green' : 'badge-red'}`}>{vehicle.isActive ? 'Active' : 'Inactive'}</span>
+            <h3 className="text-sm font-semibold text-foreground break-words">
+              {vehicle.year} {vehicle.make} {vehicle.model}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {vehicle.color} · {vehicle.vehicleType} · {vehicle.capacity} passengers
+            </p>
+            <span className={`badge mt-2 ${vehicle.isActive ? 'badge-green' : 'badge-red'}`}>
+              {vehicle.isActive ? 'Active' : 'Inactive'}
+            </span>
           </div>
         </div>
-        {canManage && <RowActionsMenu items={[
-          { label: 'Edit vehicle', onSelect: () => { vehicleCardRef.current?.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')?.focus(); setDialogView('edit'); }, disabled: statusMutation.isPending },
-          { label: vehicle.isActive ? 'Deactivate vehicle' : 'Reactivate vehicle', onSelect: changeStatus, disabled: statusMutation.isPending, tone: vehicle.isActive ? 'danger' : 'default' },
-        ]} />}
+        {canManage && (
+          <RowActionsMenu
+            items={[
+              {
+                label: 'Edit vehicle',
+                onSelect: () => {
+                  vehicleCardRef.current
+                    ?.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')
+                    ?.focus();
+                  setDialogView('edit');
+                },
+                disabled: statusMutation.isPending,
+              },
+              {
+                label: vehicle.isActive ? 'Deactivate vehicle' : 'Reactivate vehicle',
+                onSelect: changeStatus,
+                disabled: statusMutation.isPending,
+                tone: vehicle.isActive ? 'danger' : 'default',
+              },
+            ]}
+          />
+        )}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-3">
         <div className="flex flex-wrap gap-4 text-xs">
-          <span><strong className="text-foreground">{vehicle.totalRides ?? '—'}</strong> rides</span>
-          <span><strong className="text-foreground">{vehicle.completedRides ?? '—'}</strong> completed</span>
+          <span>
+            <strong className="text-foreground">{vehicle.totalRides ?? '—'}</strong> rides
+          </span>
+          <span>
+            <strong className="text-foreground">{vehicle.completedRides ?? '—'}</strong> completed
+          </span>
         </div>
-        <button type="button" className="btn-secondary text-xs" disabled={statusMutation.isPending} onClick={() => setDialogView('overview')}>Details, rides &amp; audit</button>
+        <button
+          type="button"
+          className="btn-secondary text-xs"
+          disabled={statusMutation.isPending}
+          onClick={() => setDialogView('overview')}
+        >
+          Details, rides &amp; audit
+        </button>
       </div>
-      {statusMutation.isPending && <p role="status" className="text-xs text-muted-foreground">Updating vehicle status…</p>}
-      {actionMessage && <p role="status" className="text-xs text-green-600">{actionMessage}</p>}
-      {statusMutation.isError && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">{vehicleActionError(statusMutation.error, 'Vehicle status could not be updated. Please try again.')}</p>}
-      {docError && <p role="alert" className="text-xs text-red-600">{docError}</p>}
+      {statusMutation.isPending && (
+        <p role="status" className="text-xs text-muted-foreground">
+          Updating vehicle status…
+        </p>
+      )}
+      {actionMessage && (
+        <p role="status" className="text-xs text-green-600">
+          {actionMessage}
+        </p>
+      )}
+      {statusMutation.isError && (
+        <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          {vehicleActionError(statusMutation.error, 'Vehicle status could not be updated. Please try again.')}
+        </p>
+      )}
+      {docError && (
+        <p role="alert" className="text-xs text-red-600">
+          {docError}
+        </p>
+      )}
 
       {/* Compliance Status Banner */}
       {vehicle.complianceStatus && vehicle.complianceStatus !== 'compliant' && (
@@ -1747,7 +1798,8 @@ function VehicleCard({
                 : 'bg-red-100 text-red-700'
           }`}
         >
-          {vehicle.complianceStatus === 'documents_expired' && 'Documents expired — this vehicle is not eligible for rides'}
+          {vehicle.complianceStatus === 'documents_expired' &&
+            'Documents expired — this vehicle is not eligible for rides'}
           {vehicle.complianceStatus === 'documents_expiring' && 'Documents expiring soon - Renewal required'}
           {vehicle.complianceStatus === 'pending_documents' && 'Documents pending review or missing'}
         </div>
@@ -1771,7 +1823,11 @@ function VehicleCard({
             </div>
             {/* Status Badge */}
             <div className="flex flex-wrap items-center gap-2">{getStatusBadge(cofDoc)}</div>
-            {canManage && <button type="button" className="btn-secondary mt-2 text-xs" onClick={() => setDialogView('cof')}>Update COF</button>}
+            {canManage && (
+              <button type="button" className="btn-secondary mt-2 text-xs" onClick={() => setDialogView('cof')}>
+                Update COF
+              </button>
+            )}
             {/* Document Details */}
             {cofDoc ? (
               <div className="flex flex-col items-start gap-2 pt-2">
@@ -1797,7 +1853,11 @@ function VehicleCard({
                             : ''
                       }
                     >
-                      {cofDoc.isExpired ? 'Expired' : cofDoc.daysUntilExpiry === 0 ? 'Expires today' : `${cofDoc.daysUntilExpiry} days remaining`}
+                      {cofDoc.isExpired
+                        ? 'Expired'
+                        : cofDoc.daysUntilExpiry === 0
+                          ? 'Expires today'
+                          : `${cofDoc.daysUntilExpiry} days remaining`}
                     </p>
                   )}
                 </div>
@@ -1842,7 +1902,11 @@ function VehicleCard({
                 <span className="badge badge-gray text-xs">Provider: {insuranceProviderName}</span>
               ) : null}
             </div>
-            {canManage && <button type="button" className="btn-secondary mt-2 text-xs" onClick={() => setDialogView('insurance')}>Update insurance</button>}
+            {canManage && (
+              <button type="button" className="btn-secondary mt-2 text-xs" onClick={() => setDialogView('insurance')}>
+                Update insurance
+              </button>
+            )}
             {insuranceDoc ? (
               <div className="flex flex-col items-start gap-2 pt-2">
                 <div className="min-w-0 flex-1 text-xs text-muted-foreground space-y-2">
@@ -1867,7 +1931,11 @@ function VehicleCard({
                             : ''
                       }
                     >
-                      {insuranceDoc.isExpired ? 'Expired' : insuranceDoc.daysUntilExpiry === 0 ? 'Expires today' : `${insuranceDoc.daysUntilExpiry} days remaining`}
+                      {insuranceDoc.isExpired
+                        ? 'Expired'
+                        : insuranceDoc.daysUntilExpiry === 0
+                          ? 'Expires today'
+                          : `${insuranceDoc.daysUntilExpiry} days remaining`}
                     </p>
                   )}
                 </div>
@@ -1902,8 +1970,19 @@ function VehicleCard({
           </div>
         </div>
       </div>
-      {!vehicle.isActive && (!vehicle.hasValidCof || !vehicle.hasValidInsurance) && <p className="text-xs text-muted-foreground">To reactivate, update any expired or missing documents above and have them approved.</p>}
-      {dialogView && <VehicleDetailDialog vehicle={vehicle} initialView={dialogView} onClose={() => setDialogView(null)} onUpdated={refreshVehicle} />}
+      {!vehicle.isActive && (!vehicle.hasValidCof || !vehicle.hasValidInsurance) && (
+        <p className="text-xs text-muted-foreground">
+          To reactivate, update any expired or missing documents above and have them approved.
+        </p>
+      )}
+      {dialogView && (
+        <VehicleDetailDialog
+          vehicle={vehicle}
+          initialView={dialogView}
+          onClose={() => setDialogView(null)}
+          onUpdated={refreshVehicle}
+        />
+      )}
     </article>
   );
 }

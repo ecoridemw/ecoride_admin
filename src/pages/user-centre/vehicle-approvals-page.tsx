@@ -451,7 +451,12 @@ export default function VehicleApprovalsPage() {
       {/* Empty state */}
       {!pendingLoading && filteredRequests.length === 0 && (
         <div className="text-center py-12">
-          <svg className="mx-auto h-12 w-12 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg
+            className="mx-auto h-12 w-12 text-muted-foreground"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -945,7 +950,9 @@ export default function VehicleApprovalsPage() {
                     </div>
                     <div className="rounded-lg border border-border bg-gray-50 p-3">
                       <p className="text-xs text-muted-foreground">Total Rides (Driver)</p>
-                      <p className="text-sm font-semibold text-foreground">{contextDriver.totalTrips.toLocaleString()}</p>
+                      <p className="text-sm font-semibold text-foreground">
+                        {contextDriver.totalTrips.toLocaleString()}
+                      </p>
                     </div>
                     <div className="rounded-lg border border-border bg-gray-50 p-3">
                       <p className="text-xs text-muted-foreground">Cars Owned/Driven</p>
