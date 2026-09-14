@@ -1503,6 +1503,8 @@ export type AdminRideMapPositionsResponse = {
 };
 
 export type AdminLiveRide = {
+  actualDropoffLatitude?: number | null;
+  actualDropoffLongitude?: number | null;
   adminBookingId?: string | null;
   id: string;
   riderId: string;
@@ -1598,6 +1600,21 @@ export type AdminLiveRidesResponse = {
   pageSize: number;
   totalPages: number;
 };
+
+export type ReverseGeocodedLocation = {
+  formattedAddress?: string | null;
+  name?: string | null;
+  poiName?: string | null;
+  poiNameCity?: string | null;
+};
+
+export async function reverseGeocodeLocation(latitude: number, longitude: number, signal?: AbortSignal): Promise<ReverseGeocodedLocation> {
+  const response = await api.get<ReverseGeocodedLocation>('/places/reverse-geocode', {
+    params: { lat: latitude, lng: longitude },
+    signal,
+  });
+  return response.data;
+}
 
 export type AdminEstimateActivity = {
   id: string;
