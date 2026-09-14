@@ -1,0 +1,49 @@
+Ecoride Admin v1.0.0.04 Release Notes
+Release Date: September 14, 2026
+========================================
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.04] - 2026-09-14
+
+Diff Baseline
+=============
+Previous documented version/tag: 1.0.0.03; HEAD 7894e96105c77fdcaec3b009dde0d30f145dbef5; branch main.
+Pending release progression: 1.0.0.03 -> 1.0.0.04. No runtime version bump, commit, tag, push or deployment performed.
+Scope: git diff 1.0.0.03 -- . ':(exclude).commits/**'; git status --short.
+The pre-existing Offered/Outcome column-width changes in rides-activity-page.tsx belong to the user. They are preserved and included in full in that shared file’s patch, not attributed to this task.
+
+Detailed Technical Changes
+==========================
+Admin and corporate ride Route sections now show Actual Drop-off Label, Actual Drop-off Address and Actual Drop-off Coordinates immediately after the requested destination fields. Both reuse ActualDropoffDetails, which fetches /places/reverse-geocode through the centralized Axios client and React Query only for valid supplied coordinates. Query cancellation, coordinate-based cache keys, a 24-hour stale time, one automatic retry and explicit retry are provided.
+
+The POI/city, POI, name and formatted address form the label preference order. Recorded coordinates are never replaced by reverse-geocoder coordinates or the planned destination. Missing/invalid evidence displays Not recorded without a request. Lookup loading and failure remain beside the fields; coordinates stay visible after lookup failure and raw errors are not rendered. The explanatory text identifies the last recorded completed-route point and that label/address are resolved from it.
+
+DetailItem was extracted verbatim from the two reference pages to src/components/detail-item.tsx. Field typography, semantic colors, monospace treatment and layout are unchanged. Retry reuses RouteSnapshotImage's space-y-2, muted text, role=alert and btn-secondary treatment. No deliberate visual deviations from these references. No new CSS/dependency changes.
+
+Backend companion: additive nullable actualDropoffLatitude / actualDropoffLongitude on admin live/activity and corporate history DTOs. The central TypeScript contracts allow null/absence for mixed deployments. No rider or driver repository edits.
+
+Code Files Touched
+==================
+src/api.ts
+src/types.ts
+src/components/detail-item.tsx
+src/components/actual-dropoff-details.tsx
+src/pages/rides/rides-activity-page.tsx
+src/pages/corporate/corporate-admin-rides-page.tsx
+
+Compatibility and Deployment Notes
+==================================
+Deploy with the companion backend DTO additions for recorded drop-off data. Older responses display Not recorded. Existing scopes and authentication remain intact; no schema migration or mobile deployment required.
+
+Validation Performed
+====================
+npm run lint: passed, zero warnings permitted.
+npm run build: passed (TypeScript and Vite production build; 2,292 modules, Vite build 34.54 seconds). Existing large-chunk advisory remains.
+Browser QA used the actual ActualDropoffDetails component with intercepted maps responses: successful label/address lookup; original route coordinates preserved despite different geocoder coordinates; missing evidence makes no request; lookup failure retains coordinates and hides raw error details; retry recovers; valid zero coordinates render; 375px viewport has no horizontal overflow. Desktop and narrow screenshots were inspected.
+Harness: /tmp/ecoride-dropoff-ui-qa.mjs; log: /tmp/ecoride-dropoff-ui-qa.log; screenshots: /tmp/ecoride-dropoff-desktop.png and /tmp/ecoride-dropoff-mobile.png. An initial harness run used the wrong Tailwind working directory; corrected before the successful run. No production requests were sent by browser QA.
+git diff --check: passed. Full source patch verified against the working tree and with git apply --cached --check using an isolated temporary index.
+Source references: rides-activity-page.tsx and corporate-admin-rides-page.tsx DetailItem implementations were identical and extracted verbatim. Feedback reference: components/route-snapshot-image.tsx. No deliberate visual deviations.
+No deployment, commit or push performed.
+Full source diff: docs/work/14sep26-substream04-work-to-ecoride_admin-main.md.

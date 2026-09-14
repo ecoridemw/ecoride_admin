@@ -1671,6 +1671,8 @@ export interface CorporateAnomaly {
 }
 
 export interface CorporateRideHistoryItem {
+  actualDropoffLatitude?: number | null;
+  actualDropoffLongitude?: number | null;
   adminBookingId?: string | null;
   rideId: string;
   requestedAt: string;

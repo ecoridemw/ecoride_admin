@@ -1,3 +1,5 @@
+import { ActualDropoffDetails } from '../../components/actual-dropoff-details';
+import { DetailItem } from '../../components/detail-item';
 import { RouteSnapshotImage } from '../../components/route-snapshot-image';
 import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
@@ -73,17 +75,6 @@ function formatYesNo(val?: boolean) {
   return val ? 'Yes' : 'No';
 }
 
-function DetailItem({ label, value, mono = false }: { label: string; value: ReactNode; mono?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
-      <div className={`mt-1 break-words text-xs text-foreground ${mono ? 'font-mono text-[12px]' : ''}`}>
-        {value || '—'}
-      </div>
-    </div>
-  );
-}
-
 function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-3">
@@ -132,6 +123,7 @@ function CorporateRideDetailsPanel({ ride }: { ride: CorporateRideHistoryItem })
           value={formatCoordinates(ride.destinationLatitude, ride.destinationLongitude)}
           mono
         />
+        <ActualDropoffDetails latitude={ride.actualDropoffLatitude} longitude={ride.actualDropoffLongitude} />
         <DetailItem label="Estimated Distance" value={formatDistance(ride.estimatedDistanceMeters)} />
         <DetailItem label="Actual Distance" value={formatDistance(ride.actualDistanceMeters)} />
         <DetailItem label="Estimated Duration" value={formatDuration(ride.estimatedDurationSeconds)} />
