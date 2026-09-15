@@ -740,7 +740,7 @@ export interface ListRidersQuery {
   pageSize?: number;
   search?: string;
   isActive?: boolean;
-  sortBy?: 'created_at' | 'name' | 'rides' | 'spent' | 'app_version';
+  sortBy?: 'created_at' | 'name' | 'rides' | 'spent' | 'app_version' | 'last_session';
   sortOrder?: 'asc' | 'desc';
 }
 
@@ -759,12 +759,22 @@ export interface RiderSummary {
   createdAtSAST: string;
   lastRideAt?: string;
   lastRideAtSAST?: string;
+  lastSessionAt?: string | null;
   platform?: 'ios' | 'android';
   appVersion?: string;
 }
 
 export interface RidersListResponse {
   riders: RiderSummary[];
+  sessionMetrics?: {
+    activityWindowDays: number;
+    recentlyActiveRiders: number;
+    activeRiderPercentage: number;
+    enabledRiders: number;
+    androidRiders: number;
+    iosRiders: number;
+    otherOrUnknownRiders: number;
+  };
   totalCount: number;
   page: number;
   pageSize: number;
