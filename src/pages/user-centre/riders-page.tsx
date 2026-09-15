@@ -6,7 +6,7 @@ import AndroidIcon from '@mui/icons-material/Android';
 import AppleIcon from '@mui/icons-material/Apple';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
-import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 // import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
 import { getRiders } from '../../api';
 import {
@@ -16,7 +16,7 @@ import {
   DataPagination,
   LongPressTableRow,
   MetricCard,
-  MetricsGrid,
+  MetricsGridFive,
   PageHeader,
   ProfilePicturePortal,
   RiderDetailsDialog,
@@ -41,6 +41,7 @@ const riderStatusOptions = [
 ];
 
 const riderSortOptions = [
+  { value: 'last_session', label: 'Most recent session' },
   { value: 'created_at', label: 'Newest first' },
   { value: 'name', label: 'Name' },
   { value: 'rides', label: 'Most rides' },
@@ -63,7 +64,7 @@ function getRiderStatusBadge(isActive: boolean) {
 
 function PlatformValue({ platform, appVersion }: { platform?: string; appVersion?: string }) {
   const normalizedPlatform = platform?.toLowerCase();
-  const Icon = normalizedPlatform === 'android' ? AndroidIcon : normalizedPlatform === 'ios' ? AppleIcon : AndroidIcon;
+  const Icon = normalizedPlatform === 'android' ? AndroidIcon : normalizedPlatform === 'ios' ? AppleIcon : null;
 
   if (!Icon) return <span className="text-sm text-muted-foreground">—</span>;
 
@@ -126,13 +127,14 @@ export default function RidersPage() {
   const pageTotals = useMemo(() => {
     return riders.reduce(
       (acc, rider) => {
-        acc.totalRides += rider.totalRides;
         acc.totalSpent += rider.totalAmountSpent;
         return acc;
       },
-      { totalRides: 0, totalSpent: 0 },
+      { totalSpent: 0 },
     );
   }, [riders]);
+
+  const sessionMetrics = ridersQuery.data?.sessionMetrics;
 
   if (ridersQuery.isError) {
     return (
@@ -150,7 +152,7 @@ export default function RidersPage() {
           subtitle="Consumer account operations with ride frequency, spend, and lifecycle context."
         />
 
-        <MetricsGrid>
+        <MetricsGridFive>
           <MetricCard
             icon={<PersonOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
             label="Total Riders"
@@ -158,10 +160,12 @@ export default function RidersPage() {
             note="all accounts in current filter scope"
           />
           <MetricCard
-            icon={<ReceiptLongOutlinedIcon sx={{ fontSize: 16 }} />}
-            label="Rides On Page"
-            value={pageTotals.totalRides.toLocaleString()}
-            note="sum of visible riders"
+            icon={<HistoryOutlinedIcon sx={{ fontSize: 16 }} />}
+            label="Active Rider %"
+            value={sessionMetrics ? `${sessionMetrics.activeRiderPercentage.toFixed(1)}%` : '—'}
+            note={sessionMetrics
+              ? `${sessionMetrics.recentlyActiveRiders.toLocaleString()} with session updates in the last ${sessionMetrics.activityWindowDays} days · all filtered riders`
+              : 'Session activity unavailable'}
           />
           <MetricCard
             icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
@@ -171,11 +175,20 @@ export default function RidersPage() {
           />
           <MetricCard
             icon={<PersonOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
-            label="Active Riders"
-            value={riders.filter((rider) => rider.isActive).length.toLocaleString()}
-            note="status marked active"
+            label="Active Accounts"
+            value={sessionMetrics?.enabledRiders.toLocaleString() ?? '—'}
+            note="status marked active · all filtered riders"
           />
-        </MetricsGrid>
+          <MetricCard
+            label="Android / iOS Riders"
+            value={sessionMetrics
+              ? `${sessionMetrics.androidRiders.toLocaleString()} / ${sessionMetrics.iosRiders.toLocaleString()}`
+              : '—'}
+            note={sessionMetrics
+              ? `Latest recorded rider session · ${sessionMetrics.otherOrUnknownRiders.toLocaleString()} other / unknown · all filtered riders`
+              : 'Platform split unavailable'}
+          />
+        </MetricsGridFive>
 
         <DataCard>
           <DataCardHeader>
@@ -242,6 +255,7 @@ export default function RidersPage() {
                     rides: 'desc',
                     spent: 'desc',
                     app_version: 'desc',
+                    last_session: 'desc',
                   };
                   setQuery((current) => ({
                     ...current,
@@ -266,7 +280,7 @@ export default function RidersPage() {
             </div>
           ) : (
             <TableSurface id="table-riders-directory">
-              <StandardTable>
+              <StandardTable className="min-w-[1320px]">
                 <StandardTableHead>
                   <tr>
                     <StandardHeadCell className="w-[224px]">Rider</StandardHeadCell>
@@ -293,6 +307,7 @@ export default function RidersPage() {
                     <StandardHeadCell className="w-[120px] text-right">Total Spent</StandardHeadCell>
                     <StandardHeadCell className="w-[140px]">Joined</StandardHeadCell>
                     <StandardHeadCell className="w-[160px]">Last Ride</StandardHeadCell>
+                    <StandardHeadCell className="w-[180px]">Last Session</StandardHeadCell>
                     <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                   </tr>
                 </StandardTableHead>
@@ -365,6 +380,9 @@ export default function RidersPage() {
                       </td>
                       <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
                         {formatDate(rider.lastRideAt)}
+                      </td>
+                      <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
+                        {formatDate(rider.lastSessionAt)}
                       </td>
                       <td className="sticky-actions-cell px-4 py-2 text-right">
                         <RowActionsMenu

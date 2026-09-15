@@ -1,0 +1,45 @@
+Ecoride Admin v1.0.0.07 Release Notes
+Release Date: September 15, 2026
+========================================
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.07] - 2026-09-15
+
+Diff Baseline
+-------------
+Previous documented version/tag: 1.0.0.06
+Baseline HEAD: dac321d60134b68aba00f90a5a842a84b6b8e11b
+Branch: main
+Working tree was clean at the start of this substream.
+Planned notes progression: 1.0.0.06 -> 1.0.0.07; runtime/package metadata unchanged.
+Scope: git diff --full-index --binary HEAD -- src/types.ts src/pages/user-centre/riders-page.tsx
+Source/test files: 2
+Insertions / deletions / path:
+33	15	src/pages/user-centre/riders-page.tsx
+11	1	src/types.ts
+
+Technical Changes
+-----------------
+RidersPage replaces Rides On Page with Active Rider %, using the backend 30-day percentage and recent-rider count across the filtered cohort. Active Accounts keeps account-enabled status separate and fixes the former page-only count. Spend On Page retains its existing visible-row meaning. Android / iOS Riders displays distinct rider counts, one platform per latest recorded rider session, with an explicit other/unknown count.
+
+The existing getRiders API method forwards last_session through its existing sortBy parameter; the response contract in src/types.ts is additive and optional for mixed deployment. Missing aggregate/session fields render unavailable or an em dash rather than invented zero activity or Android devices. PlatformValue no longer substitutes Android for unknown platforms.
+
+Reuse references: src/pages/user-centre/drivers-page.tsx metric cards; src/pages/root/dashboard-page.tsx MetricsGridFive; existing riders-page.tsx table, dates and selectors; src/pages/finances/all-transactions-page.tsx table minimum-width pattern. Components: MetricCard, MetricsGridFive, StandardTable/StandardTableHead/StandardHeadCell, TableSurface, SelectorMenu and existing formatDate. The table has min-w-[1320px] inside the existing horizontal scroll surface. No new CSS, components, colors or dependency changes. Visual changes are the requested fifth metric, metric content, added column and supporting sort option/width.
+
+Code Files Touched
+------------------
+- src/types.ts: Add optional sessionMetrics and lastSessionAt fields; extend sortBy union.
+- src/pages/user-centre/riders-page.tsx: Reuse five-card metrics layout, show 30-day activity and platform counts, add Last Session and recent-session sort.
+
+Compatibility and Deployment
+----------------------------
+Deploy API 1.00.019-beta and admin 1.0.0.07 together, preferably API first. Old admin clients ignore the additional API fields. New admin against old API shows unavailable metrics and missing dates until API deployment. No migrations, new environment variables, rider/driver app changes, runtime version bumps, commits or pushes.
+
+Validation Performed
+--------------------
+PASS: npm run build (TypeScript and Vite). Existing large-bundle warning remains.
+PASS: npm run lint and scoped ESLint; git diff --check.
+PASS: temporary Puppeteer fixture check against the built preview: five metric cards, 210 / 45 platform split, Last Session header, last_session sort request, responsive screenshots, and older-API unavailable state. All API traffic mocked and nonlocal external traffic blocked; no production credentials or requests used.
+Screenshots inspected at /tmp/ecoride-rider-metrics-desktop.png and /tmp/ecoride-rider-metrics-mobile.png. This is fixture-based UI verification, not a live API integration test.
