@@ -1557,6 +1557,7 @@ export type AdminLiveRide = {
   dropoffTime: string | null;
   createdAt: string;
   updatedAt: string;
+  cancelledAt: string | null;
   originLatitude: number;
   originLongitude: number;
   destinationLatitude: number;
@@ -1631,7 +1632,10 @@ export type AdminEstimateActivity = {
   id: string;
   riderId: string | null;
   riderName: string;
+  pickupLabel: string;
+  pickupAddress: string;
   destinationLabel: string;
+  destinationAddress: string;
   originLatitude: number | null;
   originLongitude: number | null;
   destinationLatitude: number;
@@ -1640,6 +1644,16 @@ export type AdminEstimateActivity = {
   ecorideFastFare: number | null;
   createdAt: string;
   source: string | null;
+  nearbyDrivers: AdminEstimateDriverProximity[];
+};
+
+export type AdminEstimateDriverProximity = {
+  driverId: string | null;
+  driverName: string;
+  driverStatusAtEstimate: string;
+  distanceMeters: number;
+  driverLocationUpdatedAt: string | null;
+  capturedAt: string;
 };
 
 export type AdminRideActivityItem =

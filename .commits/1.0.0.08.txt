@@ -1,0 +1,51 @@
+Ecoride Admin v1.0.0.08 Release Notes
+Release Date: September 19, 2026
+========================================
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.08] - 2026-09-19
+
+Diff Baseline
+-------------
+Previous documented version/tag: 1.0.0.07
+Baseline HEAD: 0db03b53eac08e6e7f821f179f95831c2f3f06b7
+Branch: main
+Working tree was clean at the start of this substream.
+Planned notes progression: 1.0.0.07 -> 1.0.0.08; runtime/package metadata unchanged.
+Scope: git diff --full-index --binary HEAD -- src/api.ts src/pages/rides/rides-activity-page.tsx
+Source files: 2
+Insertions / deletions / path:
+75	5	src/pages/rides/rides-activity-page.tsx
+14	0	src/api.ts
+Effective delta: 89 insertions / 5 deletions.
+
+Technical Changes
+-----------------
+The admin ride activity API contract now consumes additive estimate audit data from API 1.00.020-beta. AdminLiveRide adds nullable cancelledAt. AdminEstimateActivity adds pickupLabel, pickupAddress, destinationAddress and nearbyDrivers. Each nearbyDrivers item carries driverId, driverName, driverStatusAtEstimate, distanceMeters, driverLocationUpdatedAt and capturedAt. Existing fields remain intact for mixed-version responses.
+
+RidesActivityPage adds a Cancelled At column to the existing Rider / Driver / Status / Activity At / Accepted At / Ride Type / Fare / Distance / ETA / Actions table. Estimate rows show the count of nearby drivers in the Driver column; ride rows show formatDate(ride.cancelledAt). Expanded ride details add Cancelled At to the existing timeline.
+
+EstimateDetailsPanel now uses the existing DetailSection and DetailItem shell to show Pickup Label, Pickup Address, Pickup Coordinates, Destination Label, Destination Address, Destination Coordinates, Estimated Distance and Ecoride Fast Fare. A Nearby Drivers At Estimate Time section uses the existing TableSurface, StandardTable, StandardTableHead and StandardHeadCell components. It lists driver links, captured distance, snapshot driver state, location freshness and capture time, with the established dashed empty-state treatment when no online drivers were captured. Estimate search also includes pickup label and pickup address.
+
+The 15 km audit-radius explanation is displayed as supporting copy; the page does not make nearby-driver rows live or re-query driver availability. Dates continue to use the existing formatDate formatter and all links use the established /drivers/:id route. No new CSS, color tokens, UI primitives, dependencies or rider-facing screens were introduced.
+
+Reference and shared components reused: the existing RideDetailsPanel dispatch/timeline/route hierarchy in src/pages/rides/rides-activity-page.tsx; DetailSection, DetailItem, TableSurface, StandardTable, StandardTableHead, StandardHeadCell, RowActionsMenu, Link and formatDate. The only deliberate visual deviations are the requested Cancelled At field and estimate route/proximity audit section within that existing shell.
+
+Code Files Touched
+------------------
+- src/api.ts: Extend AdminLiveRide and AdminEstimateActivity transport types with cancellation, route and nearby-driver audit fields.
+- src/pages/rides/rides-activity-page.tsx: Add Cancelled At table/detail rendering, estimate route metadata, nearby-driver audit table/count and pickup search terms.
+
+Compatibility and Deployment
+----------------------------
+Deploy API 1.00.020-beta before or together with admin 1.0.0.08 so cancelledAt, estimate route metadata and nearbyDrivers are populated. Older API responses remain structurally tolerable at runtime; missing values render em dashes or the existing no-nearby-driver empty state. No Rider app version is required because the API derives metadata from existing route-estimate requests. No new environment variables, dependencies, runtime version changes, commits or pushes were performed.
+
+Validation Performed
+--------------------
+PASS: npm run lint (ESLint, --max-warnings 0).
+PASS: npm run build (TypeScript compiler and Vite production build).
+Vite retained the existing large-chunk warning for the generated bundle; the build completed successfully.
+PASS: git diff --check.
+NOT PERFORMED: live API integration, browser production deployment or production data validation.
