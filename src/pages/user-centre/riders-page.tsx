@@ -33,6 +33,8 @@ import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMoney } from '../../utils/formatters';
 import { compareVersions } from '../../utils/version-utils';
 import { EcorideSearchIcon } from '@/icons-barrel';
+import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
+import type { BookingPassenger } from '../../admin-bookings-api';
 
 const riderStatusOptions = [
   { value: 'all', label: 'All riders' },
@@ -60,6 +62,13 @@ function getInitials(name: string) {
 
 function getRiderStatusBadge(isActive: boolean) {
   return isActive ? 'badge badge-green' : 'badge badge-red';
+}
+
+function formatPlatformRatio(androidRiders: number, iosRiders: number) {
+  if (iosRiders === 0) return androidRiders === 0 ? '—' : '∞ : 1';
+
+  const ratio = (androidRiders / iosRiders).toFixed(1).replace(/\.0$/, '');
+  return `${ratio} : 1`;
 }
 
 function PlatformValue({ platform, appVersion }: { platform?: string; appVersion?: string }) {
@@ -92,6 +101,7 @@ export default function RidersPage() {
   const sortMenu = useDropdownMenu();
   const [profilePicture, setProfilePicture] = useState<{ url: string; name: string } | null>(null);
   const [openActionsRiderId, setOpenActionsRiderId] = useState<string | null>(null);
+  const [bookingRider, setBookingRider] = useState<BookingPassenger | null>(null);
   const selectedRiderId = searchParams.get('riderId');
 
   const setSelectedRiderId = (riderId: string | null) => {
@@ -123,6 +133,9 @@ export default function RidersPage() {
       return isAscending ? comparison : -comparison;
     });
   }, [query.sortBy, query.sortOrder, riders]);
+  const sessionMetrics = ridersQuery.data?.sessionMetrics;
+  const androidRiders = sessionMetrics?.androidRiders ?? 0;
+  const iosRiders = sessionMetrics?.iosRiders ?? 0;
 
   const pageTotals = useMemo(() => {
     return riders.reduce(
@@ -133,8 +146,6 @@ export default function RidersPage() {
       { totalSpent: 0 },
     );
   }, [riders]);
-
-  const sessionMetrics = ridersQuery.data?.sessionMetrics;
 
   if (ridersQuery.isError) {
     return (
@@ -180,13 +191,11 @@ export default function RidersPage() {
             note="status marked active · all filtered riders"
           />
           <MetricCard
-            label="Android / iOS Riders"
-            value={sessionMetrics
-              ? `${sessionMetrics.androidRiders.toLocaleString()} / ${sessionMetrics.iosRiders.toLocaleString()}`
-              : '—'}
+            label="Android / iOS in Riders"
+            value={sessionMetrics ? formatPlatformRatio(androidRiders, iosRiders) : '—'}
             note={sessionMetrics
-              ? `Latest recorded rider session · ${sessionMetrics.otherOrUnknownRiders.toLocaleString()} other / unknown · all filtered riders`
-              : 'Platform split unavailable'}
+              ? `Android : iOS rider ratio · ${androidRiders.toLocaleString()} Android / ${iosRiders.toLocaleString()} iOS · ${sessionMetrics.otherOrUnknownRiders.toLocaleString()} other / unknown`
+              : 'Platform ratio unavailable'}
           />
         </MetricsGridFive>
 
@@ -392,7 +401,18 @@ export default function RidersPage() {
                               open ? rider.id : current === rider.id ? null : current,
                             )
                           }
-                          items={[{ label: 'View Details', onSelect: () => setSelectedRiderId(rider.id) }]}
+                          items={[
+                            {
+                              label: 'Book a ride',
+                              onSelect: () =>
+                                setBookingRider({
+                                  userId: rider.id,
+                                  name: rider.fullName,
+                                  phone: rider.phone,
+                                }),
+                            },
+                            { label: 'View Details', onSelect: () => setSelectedRiderId(rider.id) },
+                          ]}
                         />
                       </td>
                     </LongPressTableRow>
@@ -417,6 +437,13 @@ export default function RidersPage() {
         </DataCard>
       </div>
 
+      {bookingRider ? (
+        <AdminRideBookingDialog
+          key={bookingRider.userId}
+          initialLeadPassenger={bookingRider}
+          onClose={() => setBookingRider(null)}
+        />
+      ) : null}
       {selectedRiderId ? (
         <RiderDetailsDialog riderId={selectedRiderId} onClose={() => setSelectedRiderId(null)} />
       ) : null}
