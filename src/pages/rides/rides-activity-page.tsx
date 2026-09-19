@@ -188,22 +188,22 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
       <div className="space-y-3">
         <div>
           <p className="text-xs font-semibold text-foreground">Dispatch Queue</p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Drivers who received this ride request, in offer order.
           </p>
         </div>
         {ride.dispatchOffers?.length ? (
           <TableSurface>
-            <StandardTable className="w-full min-w-[820px] table-fixed text-xs">
+            <StandardTable className="w-full min-w-[720px] table-fixed text-xs">
               <StandardTableHead>
                 <tr>
-                  <StandardHeadCell>Driver</StandardHeadCell>
-                  <StandardHeadCell className="w-[95px]">Tier</StandardHeadCell>
-                  <StandardHeadCell className="w-[220px]">Offered</StandardHeadCell>
-                  <StandardHeadCell className="w-[140px]">Outcome</StandardHeadCell>
-                  <StandardHeadCell className="w-[95px]">Distance</StandardHeadCell>
-                  <StandardHeadCell className="w-[85px]">ETA</StandardHeadCell>
-                  <StandardHeadCell className="w-[110px]">Driver State</StandardHeadCell>
+                  <StandardHeadCell className="w-[120px]">Driver</StandardHeadCell>
+                  <StandardHeadCell className="w-[84px]">Tier</StandardHeadCell>
+                  <StandardHeadCell className="w-[132px]">Offered</StandardHeadCell>
+                  <StandardHeadCell className="w-[72px]">Outcome</StandardHeadCell>
+                  <StandardHeadCell className="w-[72px]">Distance</StandardHeadCell>
+                  <StandardHeadCell className="w-[72px]">ETA</StandardHeadCell>
+                  <StandardHeadCell className="w-[72px]">Driver State</StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border">
@@ -325,7 +325,7 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
 function EstimateDetailsPanel({ estimate }: { estimate: AdminEstimateActivity }) {
   const nearbyDrivers = estimate.nearbyDrivers ?? [];
   return (
-    <div className="space-y-5 bg-background/80 p-4">
+    <div className="space-y-5 p-4">
       <DetailSection title="Estimate Intent">
         <DetailItem label="Estimate ID" value={estimate.id} mono />
         <DetailItem label="Rider ID" value={estimate.riderId ?? '—'} mono />
@@ -353,20 +353,31 @@ function EstimateDetailsPanel({ estimate }: { estimate: AdminEstimateActivity })
       <div className="space-y-3">
         <div>
           <p className="text-xs font-semibold text-foreground">Nearby Drivers At Estimate Time</p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Online drivers within the 15 km estimate-audit radius, ordered by distance.
           </p>
         </div>
         {nearbyDrivers.length ? (
           <TableSurface>
-            <StandardTable className="w-full min-w-[700px] table-fixed text-xs">
+            <StandardTable className="w-full min-w-[720px] table-fixed text-xs">
+              {/* <StandardTableHead>
+                <tr>
+                  <StandardHeadCell className="w-[120px]">Driver</StandardHeadCell>
+                  <StandardHeadCell className="w-[84px]">Tier</StandardHeadCell>
+                  <StandardHeadCell className="w-[132px]">Offered</StandardHeadCell>
+                  <StandardHeadCell className="w-[72px]">Outcome</StandardHeadCell>
+                  <StandardHeadCell className="w-[72px]">Distance</StandardHeadCell>
+                  <StandardHeadCell className="w-[72px]">ETA</StandardHeadCell>
+                  <StandardHeadCell className="w-[72px]">Driver State</StandardHeadCell>
+                </tr>
+              </StandardTableHead> */}
               <StandardTableHead>
                 <tr>
-                  <StandardHeadCell>Driver</StandardHeadCell>
-                  <StandardHeadCell className="w-[110px]">Distance</StandardHeadCell>
+                  <StandardHeadCell className="w-[120px]">Driver</StandardHeadCell>
+                  <StandardHeadCell className="w-[104px]">Distance</StandardHeadCell>
                   <StandardHeadCell className="w-[120px]">Driver State</StandardHeadCell>
-                  <StandardHeadCell className="w-[190px]">Location Updated</StandardHeadCell>
-                  <StandardHeadCell className="w-[190px]">Captured</StandardHeadCell>
+                  <StandardHeadCell className="w-[132px]">Location Updated</StandardHeadCell>
+                  <StandardHeadCell className="w-[132px]">State Captured</StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border">
@@ -745,7 +756,7 @@ export default function RidesActivityPage() {
                         </tr>
                         {isExpanded ? (
                           <tr className="bg-muted/30">
-                            <td className="p-0 text-xs text-muted-foreground" colSpan={11}>
+                            <td className="p-0 text-xs text-muted-foreground" colSpan={10}>
                               <EstimateDetailsPanel estimate={estimate} />
                             </td>
                           </tr>
@@ -868,7 +879,7 @@ export default function RidesActivityPage() {
                       </tr>
                       {isExpanded ? (
                         <tr className="bg-muted/30">
-                          <td className="p-0 text-xs text-muted-foreground" colSpan={11}>
+                          <td className="p-0 text-xs text-muted-foreground" colSpan={10}>
                             <RideDetailsPanel ride={ride} />
                           </td>
                         </tr>

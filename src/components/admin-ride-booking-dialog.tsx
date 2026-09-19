@@ -36,6 +36,25 @@ function operationError(error: unknown) {
     : 'The booking service is temporarily unavailable. Retry to check this request safely.';
 }
 
+function createClientUuid() {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === 'function') return cryptoApi.randomUUID();
+
+  if (typeof cryptoApi?.getRandomValues === 'function') {
+    const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
+    const random = Math.floor(Math.random() * 16);
+    const value = character === 'x' ? random : (random & 0x3) | 0x8;
+    return value.toString(16);
+  });
+}
+
 function PassengerField({
   label,
   value,
@@ -89,7 +108,8 @@ function PassengerField({
       {value.userId ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span>
-            {value.name} · {value.phone}
+            {value.name}
+            {value.phone ? ` · ${value.phone}` : ''}
           </span>
           <button className="btn-secondary" type="button" onClick={() => onChange({})}>
             Change rider
@@ -224,14 +244,16 @@ export function AdminRideBookingDialog({
   onClose,
   corporateOnly = false,
   bookingId,
+  initialLeadPassenger,
 }: {
   onClose: () => void;
   corporateOnly?: boolean;
   bookingId?: string;
+  initialLeadPassenger?: BookingPassenger;
 }) {
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<BookingRequest['kind']>(corporateOnly ? 'corporate' : 'individual');
-  const [lead, setLead] = useState<BookingPassenger>({});
+  const [lead, setLead] = useState<BookingPassenger>(() => initialLeadPassenger ?? {});
   const [passengers, setPassengers] = useState<{ key: string; value: BookingPassenger }[]>([]);
   const [payer, setPayer] = useState<BookingPassenger>({});
   const [origin, setOrigin] = useState<BookingLocation>();
@@ -298,7 +320,7 @@ export function AdminRideBookingDialog({
       return;
     }
     const request: BookingRequest = {
-      idempotencyKey: crypto.randomUUID(),
+      idempotencyKey: createClientUuid(),
       kind,
       leadPassenger: lead,
       passengers: passengers.map((item) => item.value),
@@ -541,7 +563,7 @@ export function AdminRideBookingDialog({
                 type="button"
                 className="btn-secondary"
                 onClick={() => {
-                  setPassengers((items) => [...items, { key: crypto.randomUUID(), value: {} }]);
+                  setPassengers((items) => [...items, { key: createClientUuid(), value: {} }]);
                   setDriver('');
                 }}
               >
@@ -572,7 +594,7 @@ export function AdminRideBookingDialog({
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={() => setStops((items) => [...items, { key: crypto.randomUUID() }])}
+                onClick={() => setStops((items) => [...items, { key: createClientUuid() }])}
               >
                 Add stop
               </button>

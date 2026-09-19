@@ -1,0 +1,78 @@
+Ecoride Admin v1.0.0.09 Release Notes
+Release Date: September 19, 2026
+========================================
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.09] - 2026-09-19
+
+Diff Baseline
+-------------
+Previous documented version/tag: 1.0.0.08
+Baseline HEAD: 3a82728f55d5aeb0a705a81e59cb1cb48aee9c45
+Branch: main
+Working tree contained uncommitted source changes at the start of this release-note task.
+Release scope command: git diff 1.0.0.08 -- . ':(exclude).commits/**'
+Status command: git status --short
+Planned notes progression: 1.0.0.08 -> 1.0.0.09; runtime and package metadata unchanged.
+Effective source scope before adding this note: 3 modified files, 92 insertions and 32 deletions.
+Diff paths before adding this note:
+- src/components/admin-ride-booking-dialog.tsx
+- src/pages/rides/rides-activity-page.tsx
+- src/pages/user-centre/riders-page.tsx
+
+Technical Changes
+-----------------
+Admin rider-directory booking entry point:
+- RidersPage imports AdminRideBookingDialog and the central BookingPassenger type from admin-bookings-api.ts.
+- Each rider RowActionsMenu now exposes a Book a ride action alongside View Details.
+- The action stores the selected rider as bookingRider with the rider id, full name and phone number, then renders the shared portal dialog with initialLeadPassenger.
+- The dialog key is tied to the selected rider id so switching between rider bookings always initializes a fresh lead-passenger state.
+- Existing admin authorization and routing boundaries remain unchanged; this is an ecoride_admin-only entry point and does not add a new route.
+
+Shared admin booking dialog prefill and route handling:
+- AdminRideBookingDialog accepts the optional initialLeadPassenger?: BookingPassenger prop while preserving existing standalone, corporateOnly and bookingId call sites.
+- The lead state is initialized from the supplied userId, name and phone, allowing the selected rider to bypass a second rider search while retaining the existing Change rider action.
+- Selected passenger rendering now omits the separator when a registered rider has no phone value instead of displaying an undefined value.
+- The existing LocationField and BookingRequest.ride.stops path remains the single stop implementation for rider-directory, rides activity and corporate booking flows. It supports up to three searchable stops, validates every selected stop, renders them in the review state and sends them through estimateAdminBooking and createAdminBooking.
+- A createClientUuid helper now uses crypto.randomUUID when available, crypto.getRandomValues for HTTP/LAN contexts where randomUUID is unavailable, and a UUID-shaped fallback when Web Crypto is not exposed. It is used for the idempotency key and dynamic passenger/stop React keys.
+- No API endpoint, BookingRequest field, DTO, backend contract, dependency, environment variable or authentication rule changes were introduced.
+
+Rider platform mix metric:
+- RidersPage adds formatPlatformRatio(androidRiders: number, iosRiders: number), normalizing Android riders against iOS riders as the denominator: values render as N : 1.
+- Whole-number ratios omit a redundant decimal; fractional ratios retain one decimal place.
+- Zero-iOS handling renders — when both platform counts are zero and ∞ : 1 when Android riders exist without an iOS denominator.
+- sessionMetrics is initialized before androidRiders and iosRiders are derived, removing the temporal-dead-zone runtime failure previously raised at riders-page.tsx:129/150.
+- The Android / iOS in Riders MetricCard now shows the normalized ratio as its primary value and places the descriptor, exact Android/iOS counts and other/unknown count in the supporting note.
+
+Ride activity responsive density adjustments:
+- The existing uncommitted rides-activity-page.tsx changes reduce dispatch queue table minimum width and tighten Driver, Tier, Offered, Outcome, Distance, ETA and Driver State column widths.
+- Nearby-driver estimate detail copy and table columns use the current compact text sizing and adjusted widths.
+- Estimate and ride expanded detail rows use the current ten-column table span, matching the rendered activity tables.
+- These layout-only changes do not modify ride activity API data, query state, authorization, dispatch behavior or persistence.
+
+Code Files Touched
+------------------
+- src/components/admin-ride-booking-dialog.tsx: Add initial lead-passenger support, safe selected-rider display and browser-compatible UUID generation for idempotency, passenger keys and stop keys.
+- src/pages/user-centre/riders-page.tsx: Add rider-row Book a ride actions, selected-rider dialog state, shared booking dialog rendering, normalized Android/iOS ratio formatting and platform-count descriptor text.
+- src/pages/rides/rides-activity-page.tsx: Preserve the existing working-tree responsive table-density and expanded-row span adjustments.
+
+Compatibility and Deployment
+----------------------------
+This release is scoped to the ecoride_admin React/Vite portal. No sibling repository, database schema, server endpoint, API contract, route path, role policy, environment variable or package dependency changes are required.
+
+The rider booking action sends the existing selected rider userId as leadPassenger.userId, so the server remains authoritative for rider identity and booking authorization. The existing /admin/ride-bookings/estimate and /admin/ride-bookings endpoints continue to receive the established BookingRequest shape, including ordered origin, stops and destination locations.
+
+crypto.randomUUID is preferred in secure production contexts. The fallback keeps local development on an HTTP LAN origin functional and maintains UUID-shaped idempotency values. Live server-side idempotency behavior should still be verified against the deployed booking API.
+
+No commit, tag, push, deployment or generated-source change was performed. The release note itself is the only new file added for this version.
+
+Validation Performed
+--------------------
+PASS: npm run lint (ESLint, --max-warnings 0).
+PASS: npm run build (TypeScript compiler and Vite production build).
+PASS: npx prettier --check src/components/admin-ride-booking-dialog.tsx.
+PASS: git diff --check.
+Vite completed the production bundle and retained the existing large-chunk warning; no build failure occurred.
+NOT PERFORMED: live booking API submission, production browser verification or SignalR negotiation against the backend. A SignalR negotiation error observed on the HTTP LAN development origin remains an environment/connectivity concern separate from these UI changes.
