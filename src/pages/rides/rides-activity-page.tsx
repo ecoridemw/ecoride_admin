@@ -250,6 +250,7 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
         <DetailItem label="Driver Arrived" value={formatDate(ride.driverArrivedAt)} />
         <DetailItem label="Pickup Time" value={formatDate(ride.pickupTime)} />
         <DetailItem label="Dropoff Time" value={formatDate(ride.dropoffTime)} />
+        <DetailItem label="Cancelled At" value={formatDate(ride.cancelledAt)} />
         <DetailItem label="Created" value={formatDate(ride.createdAt)} />
         <DetailItem label="Updated" value={formatDate(ride.updatedAt)} />
       </DetailSection>
@@ -322,6 +323,7 @@ function RideDetailsPanel({ ride }: { ride: AdminLiveRide }) {
 }
 
 function EstimateDetailsPanel({ estimate }: { estimate: AdminEstimateActivity }) {
+  const nearbyDrivers = estimate.nearbyDrivers ?? [];
   return (
     <div className="space-y-5 bg-background/80 p-4">
       <DetailSection title="Estimate Intent">
@@ -330,13 +332,16 @@ function EstimateDetailsPanel({ estimate }: { estimate: AdminEstimateActivity })
         <DetailItem label="Recorded At" value={formatDate(estimate.createdAt)} />
         <DetailItem label="Source" value={formatRideType(estimate.source || 'legacy')} />
       </DetailSection>
-      <DetailSection title="Destination">
+      <DetailSection title="Route">
+        <DetailItem label="Pickup Label" value={estimate.pickupLabel || '—'} />
+        <DetailItem label="Pickup Address" value={estimate.pickupAddress || '—'} />
         <DetailItem
-          label="Origin Coordinates"
+          label="Pickup Coordinates"
           value={formatCoordinates(estimate.originLatitude, estimate.originLongitude)}
           mono
         />
         <DetailItem label="Destination Label" value={estimate.destinationLabel || '—'} />
+        <DetailItem label="Destination Address" value={estimate.destinationAddress || '—'} />
         <DetailItem
           label="Destination Coordinates"
           value={formatCoordinates(estimate.destinationLatitude, estimate.destinationLongitude)}
@@ -345,6 +350,57 @@ function EstimateDetailsPanel({ estimate }: { estimate: AdminEstimateActivity })
         <DetailItem label="Estimated Distance" value={formatDistance(estimate.estimatedDistanceMeters)} />
         <DetailItem label="Ecoride Fast Fare" value={formatMoney(estimate.ecorideFastFare)} />
       </DetailSection>
+      <div className="space-y-3">
+        <div>
+          <p className="text-xs font-semibold text-foreground">Nearby Drivers At Estimate Time</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            Online drivers within the 15 km estimate-audit radius, ordered by distance.
+          </p>
+        </div>
+        {nearbyDrivers.length ? (
+          <TableSurface>
+            <StandardTable className="w-full min-w-[700px] table-fixed text-xs">
+              <StandardTableHead>
+                <tr>
+                  <StandardHeadCell>Driver</StandardHeadCell>
+                  <StandardHeadCell className="w-[110px]">Distance</StandardHeadCell>
+                  <StandardHeadCell className="w-[120px]">Driver State</StandardHeadCell>
+                  <StandardHeadCell className="w-[190px]">Location Updated</StandardHeadCell>
+                  <StandardHeadCell className="w-[190px]">Captured</StandardHeadCell>
+                </tr>
+              </StandardTableHead>
+              <tbody className="divide-y divide-border">
+                {nearbyDrivers.map((driver) => (
+                  <tr key={`${driver.driverId ?? driver.driverName}:${driver.capturedAt}`}>
+                    <td className="px-4 py-2 text-foreground">
+                      {driver.driverId ? (
+                        <Link
+                          to={`/drivers/${driver.driverId}`}
+                          className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                        >
+                          {driver.driverName}
+                        </Link>
+                      ) : (
+                        driver.driverName || 'Unknown driver'
+                      )}
+                    </td>
+                    <td className="px-4 py-2 text-muted-foreground">{formatDistance(driver.distanceMeters)}</td>
+                    <td className="px-4 py-2 text-muted-foreground">{formatStatus(driver.driverStatusAtEstimate)}</td>
+                    <td className="px-4 py-2 font-mono text-muted-foreground">
+                      {formatDate(driver.driverLocationUpdatedAt)}
+                    </td>
+                    <td className="px-4 py-2 font-mono text-muted-foreground">{formatDate(driver.capturedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </StandardTable>
+          </TableSurface>
+        ) : (
+          <div className="rounded-md border border-dashed border-border p-4 text-xs text-muted-foreground">
+            No nearby online drivers were recorded for this estimate.
+          </div>
+        )}
+      </div>
       <p className="text-xs text-muted-foreground">
         Distance and Ecoride Fast fare come from the authoritative route estimate shown to the rider. A direct
         ride-request link is not available because released clients do not persist a shared conversion identifier.
@@ -424,6 +480,8 @@ export default function RidesActivityPage() {
         return (
           (estimate.riderName ?? '').toLowerCase().includes(normalizedSearchTerm) ||
           estimate.id.toLowerCase().includes(normalizedSearchTerm) ||
+          (estimate.pickupLabel ?? '').toLowerCase().includes(normalizedSearchTerm) ||
+          (estimate.pickupAddress ?? '').toLowerCase().includes(normalizedSearchTerm) ||
           (estimate.destinationLabel ?? '').toLowerCase().includes(normalizedSearchTerm)
         );
       }
@@ -614,6 +672,7 @@ export default function RidesActivityPage() {
                   <StandardHeadCell className="w-[160px]">Status</StandardHeadCell>
                   <StandardHeadCell className="w-[160px]">Activity At</StandardHeadCell>
                   <StandardHeadCell className="w-[160px]">Accepted At</StandardHeadCell>
+                  <StandardHeadCell className="w-[160px]">Cancelled At</StandardHeadCell>
                   <StandardHeadCell className="w-[120px]">Ride Type</StandardHeadCell>
                   <StandardHeadCell className="w-[120px]">Fare</StandardHeadCell>
                   <StandardHeadCell className="w-[100px]">Distance</StandardHeadCell>
@@ -653,13 +712,16 @@ export default function RidesActivityPage() {
                               estimate.riderName || 'Unknown rider'
                             )}
                           </td>
-                          <td className="px-4 py-2 text-muted-foreground">—</td>
+                          <td className="px-4 py-2 text-muted-foreground">
+                            {estimate.nearbyDrivers?.length ? `${estimate.nearbyDrivers.length} nearby` : '—'}
+                          </td>
                           <td className="px-4 py-2">
                             <span className={statusPill('estimated')}>Estimated</span>
                           </td>
                           <td className="px-4 py-2 font-mono text-xs text-muted-foreground">
                             {formatDate(item.occurredAt)}
                           </td>
+                          <td className="px-4 py-2 text-muted-foreground">—</td>
                           <td className="px-4 py-2 text-muted-foreground">—</td>
                           <td className="px-4 py-2 text-muted-foreground">Ecoride Fast</td>
                           <td className="px-4 py-2 font-semibold text-foreground">
@@ -683,7 +745,7 @@ export default function RidesActivityPage() {
                         </tr>
                         {isExpanded ? (
                           <tr className="bg-muted/30">
-                            <td className="p-0 text-xs text-muted-foreground" colSpan={10}>
+                            <td className="p-0 text-xs text-muted-foreground" colSpan={11}>
                               <EstimateDetailsPanel estimate={estimate} />
                             </td>
                           </tr>
@@ -746,6 +808,9 @@ export default function RidesActivityPage() {
                         <td className="px-4 py-2 font-mono text-xs text-muted-foreground">
                           {formatDate(ride.acceptedAt)}
                         </td>
+                        <td className="px-4 py-2 font-mono text-xs text-muted-foreground">
+                          {formatDate(ride.cancelledAt)}
+                        </td>
                         <td className="px-4 py-2 text-muted-foreground">{formatRideType(ride.rideType)}</td>
                         <td className="px-4 py-2 font-semibold text-foreground">
                           {ride.fare == null ? '—' : formatMK(ride.fare)}
@@ -803,7 +868,7 @@ export default function RidesActivityPage() {
                       </tr>
                       {isExpanded ? (
                         <tr className="bg-muted/30">
-                          <td className="p-0 text-xs text-muted-foreground" colSpan={10}>
+                          <td className="p-0 text-xs text-muted-foreground" colSpan={11}>
                             <RideDetailsPanel ride={ride} />
                           </td>
                         </tr>
