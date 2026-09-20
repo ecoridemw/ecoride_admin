@@ -1,0 +1,214 @@
+Ecoride Admin v1.0.0.10 Release Notes
+===================================
+
+**Release Date: September 20, 2026**
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.10] - 2026-09-20
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.01.txt`](1.0.0.01.txt), selected after inspecting later notes.
+  It supplies the repository's setext sections, descriptive technical bullets, version-progression,
+  compatibility and validation organization. Later plain-text inventories and undelimited technical
+  notation are not copied. This note uses linked file matrices as required by the commit-notes skill.
+- **Previous documented version and comparison tag:** `1.0.0.09`
+  ([previous notes](1.0.0.09.txt)), resolving to current `HEAD`,
+  `28a9d02076dc27d7d1da0388f867ae570ea2b5f4`, on branch `main`. There are no intervening commits.
+- **Tracked scope:** nine modified text files, `+119/-19`. Five untracked files add `+554/-0`.
+  **Effective scope:** fourteen text files, `+673/-19`. Runtime/UI: ten files, `+359/-19`;
+  configuration/types: two files, `+11/-0`; browser checks: one file, `+260/-0`;
+  operational documentation: one file, `+43/-0`. Whitespace-insensitive tracked totals also equal
+  `+119/-19`. No binaries, dependencies, deleted files or migrations are included.
+- Existing user badge styling in `src/index.css` and the status mappings in the shared rides page is
+  retained and included in this complete candidate. It is not attributed to the map/tracking-link
+  implementation. Other earlier work is already in the baseline and is not counted again.
+- Release notes, ignored `.env` credentials and generated build output are excluded. This documentation
+  task changes only this new note in the admin repository.
+
+**Scope commands, executed from the repository root:**
+
+```bash
+git diff 1.0.0.09 -- . ':(exclude).commits/**'
+git diff 1.0.0.09 --numstat -- . ':(exclude).commits/**'
+git diff -w 1.0.0.09 --numstat -- . ':(exclude).commits/**'
+git status --short
+git ls-files --others --exclude-standard
+```
+
+Custom Admin Version Progression
+================================
+
+- The requested note identity advances `1.0.0.09` -> `1.0.0.10`. The exact requested filename is
+  preserved; no extra padding or alternate release identity is introduced.
+- `package.json` remains at `1.0.0.0`. Package/lock/runtime versions were not changed to write notes,
+  and no tag, commit or deployment is created by this task.
+
+Selectable OpenStreetMap/CARTO and Google Basemaps
+================================================
+
+- `getMapTileProvider(): MapTileProvider | null` reads and normalizes `VITE_MAP_TILE_PROVIDER`.
+  Missing/blank values default to `openstreetmap`; supported values are `openstreetmap` and `google`.
+  An invalid value produces the basemap configuration error rather than a silent provider switch.
+- `openstreetmap` preserves the existing split: standard OpenStreetMap tiles in light mode and CARTO
+  Dark Matter in dark mode. `VITE_CARTO_BASEMAPS_API_KEY` is URL-encoded into CARTO's `key` parameter.
+  OSM light mode does not require that key; CARTO dark mode does. OSM/CARTO attribution includes the
+  corresponding copyright links.
+- `google` uses `VITE_GOOGLE_MAPS_TILES_API_KEY` for the official Google Map Tiles API. It is deliberately
+  separate from `VITE_GOOGLE_MAPS_API_KEY`, which already serves the booking Maps JavaScript interface.
+  Both keys may coexist in configuration; the unselected tile provider is not requested.
+- [`src/vite-env.d.ts`](../src/vite-env.d.ts) declares all three new variables and
+  [`.env.example`](../.env.example) supplies a safe default and blank key slots. No real `.env` or key
+  was read, edited or committed for this feature.
+
+Google Session and Attribution Lifecycle
+========================================
+
+- `createGoogleTileSession(isDarkMode, signal): Promise<GoogleTileSession>` sends a roadmap session
+  request with `language = "en-US"`, `region = "MW"` and theme-specific dark styles when applicable.
+  Responses must contain a nonempty session, finite string expiry more than `60` seconds ahead and
+  `256 × 256` tile dimensions. Provider errors become stable local errors, not raw response dumps.
+- `AdminBasemapLayer` shares sessions through the React Query key `['google-tile-session', isDarkMode]`.
+  Freshness and renewal derive from the returned expiry with a `60`-second margin; session errors use
+  a `60`-second refresh interval and one automatic retry. Previous query data remains available while
+  another theme session loads, avoiding a temporary tile-layer unmount.
+- `googleTileUrl(session)` builds the official `2dtiles` URL with encoded session and browser key.
+  `getGoogleViewportAttribution(session, viewport, signal)` fetches viewport metadata and escapes
+  HTML-significant characters in the returned copyright before passing it to Leaflet.
+- Viewport updates are scheduled on `moveend` with a `500`-millisecond throttle. Bounds are aligned to
+  tile boundaries and unchanged values retain their state object, avoiding a metadata request for every
+  telemetry render or sub-tile movement. Longitude wrapping and latitude limits bound the request.
+  Attribution queries use `60`-second freshness/garbage-collection windows and one retry.
+- Initial Google tile rendering waits for attribution. The compact attribution control identifies
+  Google Maps and the returned copyright. Last successful copyright remains visible while refreshed
+  metadata is pending; failure exposes the retry panel rather than claiming current metadata succeeded.
+- Tile settings use `keepBuffer = 0`, maximum zoom `22` for Google and `19` for OSM/CARTO. No offline
+  tile store or custom prefetch cache is added. Browser HTTP caching remains provider-header controlled.
+
+Live Map and Heat-Layer Continuity
+==================================
+
+- Fleet live maps, individual driver tracking and hotspot heatmaps now mount the shared
+  `AdminBasemapLayer` inside their existing `MapContainer`. Telemetry changes update overlays, not the
+  map instance. Theme changes update the retained tile layer; individual driver follow/manual-pan
+  behavior, route polylines, breadcrumbs and H3 polygons remain in their established components.
+- `HeatLayer` creates its Leaflet heat object once per map, retains it through `heatRef` and updates
+  points through `setLatLngs(points)`. Empty data clears the existing layer. The zoom-reactive radius
+  handler remains and is detached together with the layer on unmount.
+- Fleet `FitToMarkers` now fits once after the first usable bounds rather than resetting the viewport
+  on each GPS update. Explicit center/zoom changes still use the existing `SetView` path.
+- Missing keys, invalid provider selection and provider/tile errors show **Basemap unavailable** using
+  the existing hotspot error-panel treatment. Live overlays remain mounted. **Retry basemap** redraws
+  the retained layer and retries the failed session or attribution request without resetting the camera.
+
+Rides Activity External Tracking
+================================
+
+- `createAdminRideTrackingLink(rideId)` uses the centralized Axios client to call
+  `POST /admin/rides/{encodedRideId}/tracking-link` and exposes `trackingUrl`/`expiresAt` to the page.
+  The companion API remains authoritative for access, ride eligibility and token lifetime.
+- The existing `RowActionsMenu` adds **Open live tracking ↗** for `admin`/`super_admin` users when an
+  assigned ride is `accepted`, `driver_arriving`, `driver_arrived` or `in_progress`. Historical previous
+  assignment is not substituted for a missing current `driverId`.
+- `openingTrackingId` owns the loading label; `trackingRequestPending` immediately prevents duplicate
+  submissions before React state updates. Other tracking actions are disabled while one is pending.
+  `trackingError` presents operation failures using the existing ride-completion alert treatment.
+- `openExternalTrackingLink(requestLink)` synchronously opens a blank tab before awaiting the API,
+  clears `tab.opener`, accepts only absolute HTTPS destinations without embedded credentials and
+  navigates using `location.replace`. Popup blocking prevents an unused API request; request/URL
+  failures close the temporary tab and return safe retry guidance. A user-closed tab is not reopened.
+- The destination is the existing rider guest viewer, not an admin-authenticated tracking page.
+  The API creates an expiring `security_share`, audits the actual administrator and does not send SMS
+  or expose the rider hub pass. No new guest page or client-side authorization bypass is introduced.
+
+Preserved User Styling and Design References
+============================================
+
+- Existing user edits add deep success/info/danger foreground/background tokens and
+  `.badge-deep-green`, `.badge-deep-blue`, `.badge-deep-red`. The current rides page maps `completed`
+  to deep green and `in_progress` to deep blue; `estimated` retains the existing blue badge.
+  These changes are included in the scope totals but are separate from this feature's implementation.
+- Reference shells remain [`admin-live-map.tsx`](../src/components/admin-live-map.tsx),
+  [`hotspot-heatmap.tsx`](../src/components/hotspot-heatmap.tsx),
+  [`driver-tracking-map.tsx`](../src/components/maps/driver-tracking-map.tsx) and
+  [`rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx). The action uses the shared
+  `RowActionsMenu`; no replacement map container, table layout or independent toast system is added.
+- The intentional feature-visible differences are the selected provider imagery/attribution, basemap
+  configuration/retry feedback and the requested external-tracking action. Existing layout, overlays,
+  camera controls and shared feedback styles are retained.
+
+Code Files Touched
+==================
+
+| File | Category / status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`.env.example`](../.env.example) | Configuration / modified | `+8/-0` | Provider selector and blank restricted-browser-key settings. |
+| [`src/vite-env.d.ts`](../src/vite-env.d.ts) | Configuration/types / modified | `+3/-0` | Declare provider and dedicated Google/CARTO tile key variables. |
+| [`src/api.ts`](../src/api.ts) | Runtime / modified | `+5/-0` | Typed administrator tracking-link request. |
+| [`src/utils/map-tiles.ts`](../src/utils/map-tiles.ts) | Runtime / modified | `+14/-3` | Provider parsing, dedicated keys and authenticated CARTO URL/attribution. |
+| [`src/utils/google-map-tiles.ts`](../src/utils/google-map-tiles.ts) | Runtime / new, untracked | `+88/-0` | Validate Google sessions, construct tile URLs and escape viewport attribution. |
+| [`src/components/maps/admin-basemap-layer.tsx`](../src/components/maps/admin-basemap-layer.tsx) | Runtime / new, untracked | `+149/-0` | Shared provider/session lifecycle, retained tiles and retry feedback. |
+| [`src/components/admin-live-map.tsx`](../src/components/admin-live-map.tsx) | Runtime / modified | `+14/-8` | Shared basemap, once-only initial fit and persistent heat updates. |
+| [`src/components/hotspot-heatmap.tsx`](../src/components/hotspot-heatmap.tsx) | Runtime / modified | `+3/-2` | Use shared basemap without replacing heat polygons or driver overlays. |
+| [`src/components/maps/driver-tracking-map.tsx`](../src/components/maps/driver-tracking-map.tsx) | Runtime / modified | `+3/-2` | Use shared basemap while retaining route, breadcrumb and follow behavior. |
+| [`src/utils/external-tracking-link.ts`](../src/utils/external-tracking-link.ts) | Runtime / new, untracked | `+14/-0` | Popup-safe HTTPS guest-viewer navigation and failure cleanup. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Runtime / modified, shared user scope | `+45/-4` | External-tracking menu/state plus preserved user status-badge mappings. |
+| [`src/index.css`](../src/index.css) | Runtime styling / modified, user scope | `+24/-0` | Preserve deep badge color tokens and reusable classes. |
+| [`scripts/check-map-providers.mjs`](../scripts/check-map-providers.mjs) | Browser checks / new, untracked | `+260/-0` | Isolated mocked-provider, layer identity, heat and external-tab regressions. |
+| [`docs/map-providers-and-external-tracking.md`](../docs/map-providers-and-external-tracking.md) | Documentation / new, untracked | `+43/-0` | Environment, provider lifecycle, deployment, security and verification guidance. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy API `1.00.022-beta` before enabling this admin release's tracking action. Older APIs return
+  an unavailable-route failure; the blank tab is closed and existing page data/actions remain available.
+  No companion rider/driver release, database migration or dependency upgrade is required.
+- Supply the following public build-time variables in the admin environment; never use server/service
+  account credentials. Restrict dedicated browser keys to intended origins/APIs and set quota alerts.
+
+```dotenv
+VITE_MAP_TILE_PROVIDER=openstreetmap
+VITE_CARTO_BASEMAPS_API_KEY=your_browser_carto_basemaps_key
+VITE_GOOGLE_MAPS_TILES_API_KEY=your_browser_google_map_tiles_key
+```
+
+- Set `VITE_MAP_TILE_PROVIDER=google` to select Google. Enable Map Tiles API and billing for that key.
+  Use a CARTO **Basemaps** key, not a privileged CARTO data API token, for OSM/CARTO dark mode.
+- Restart Vite after local environment changes. Production requires rebuilding/redeploying the admin;
+  runtime-only Nginx environment changes cannot alter an already-built Vite bundle. The existing booking
+  Maps JavaScript key does not automatically serve as the new tile key.
+- Keep external links private: they are bearer access under existing backend expiry/revocation rules,
+  not permanently public URLs. No token is stored in client application state or sent in an admin
+  credential-bearing URL by this feature.
+- No release-identity sweep, real-key configuration, commit, tag, push or deployment is performed by
+  this documentation task. Live provider readiness remains separate from passing mocked checks.
+
+Validation Performed
+====================
+
+Evidence below belongs to the preceding September 20 implementation. This notes-only task inspected
+source and captured results; it did not rerun application checks or claim a fresh deployment.
+
+- **PASS:** `node scripts/check-map-providers.mjs`. Five configurations cover Google, OSM/CARTO,
+  missing Google key, missing CARTO key and invalid provider. Browser assertions cover key encoding,
+  provider isolation, session reuse across theme changes, escaped attribution, map/tile identity,
+  persistent heat updates/empty clearing, camera preservation, retry, blocked popups and unsafe URLs.
+  Provider responses use dummy keys and interception; this is not live Google/CARTO acceptance evidence.
+- **PASS:** `npm run build` (`tsc && vite build`) and `npm run lint` with zero allowed warnings.
+  The production build retains the existing large-chunk advisory. Captured build artifact:
+  `/tmp/ecoride-admin-map-build.log`.
+- **PASS:** scoped Prettier check of `src/utils/map-tiles.ts`, `src/utils/google-map-tiles.ts`,
+  `src/utils/external-tracking-link.ts`, `src/components/maps/admin-basemap-layer.tsx` and
+  `scripts/check-map-providers.mjs`. No whole-repository formatting pass is claimed.
+- **PASS:** implementation `git diff --check`; note-specific whitespace, local-link, inventory and
+  Markdown structure checks are performed for documentation handoff.
+- **COMPANION API:** `24` focused sharing/controller tests and `964` non-container tests passed.
+  API formatting debt and container-suite exclusions are recorded in
+  [`API 1.00.022-beta notes`](../../ecoride/.commits/1.00.022-beta.txt), not treated as admin test results.
+- **NOT RUN:** live provider credentials/billing/domain restrictions, deployed authenticated
+  admin-to-guest tracking flow, production SignalR/GPS soak, deployment or screenshot-based design
+  comparison. No claim of long-duration session-expiry or real-provider outage coverage is made.
+- **PRESENTATION LIMIT:** note syntax/link checks are not a visual preview in the release-note renderer.

@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Polygon, useMap, Popup } from 'react-leaflet';
+import { MapContainer, Polygon, useMap, Popup } from 'react-leaflet';
+import AdminBasemapLayer from './maps/admin-basemap-layer';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { buildHotspotsForRange, getAdminDriverMapLocations, getHotspotVisualization } from '../api';
@@ -499,7 +500,7 @@ export default function HotspotHeatmap({
           className="h-full w-[calc(100%+2.5rem)] -ml-5"
           style={{ background: tileConfig.background }}
         >
-          <TileLayer attribution={tileConfig.attribution} url={tileConfig.url} />
+          <AdminBasemapLayer isDarkMode={isDarkMode} />
           {/* Fly to city whenever selectedCity changes */}
           <FlyToCity city={cityConfigs.find((c) => c.key === selectedCity)!} />
 

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { MapContainer, Marker, useMap } from 'react-leaflet';
+import AdminBasemapLayer from './maps/admin-basemap-layer';
 import L, { type LatLngBoundsExpression } from 'leaflet';
 import 'leaflet.heat';
 import { useQuery } from '@tanstack/react-query';
@@ -37,9 +38,11 @@ const engagedIcon = L.divIcon({
 
 function FitToMarkers({ bounds }: { bounds: LatLngBoundsExpression | null }) {
   const map = useMap();
+  const fitted = useRef(false);
 
   useEffect(() => {
-    if (!bounds) return;
+    if (!bounds || fitted.current) return;
+    fitted.current = true;
     map.fitBounds(bounds, { padding: [24, 24], maxZoom: 13 });
   }, [bounds, map]);
 
@@ -58,10 +61,9 @@ function SetView({ center, zoom }: { center: [number, number]; zoom: number }) {
 
 function HeatLayer({ points }: { points: Array<[number, number, number]> }) {
   const map = useMap();
+  const heatRef = useRef<(L.Layer & { setLatLngs: (values: Array<[number, number, number]>) => void }) | null>(null);
 
   useEffect(() => {
-    if (!points || points.length === 0) return;
-
     // Zoom-reactive radius: smaller dots at higher zoom, larger at lower zoom
     const currentZoom = map.getZoom();
     const baseRadius = 26;
@@ -69,7 +71,7 @@ function HeatLayer({ points }: { points: Array<[number, number, number]> }) {
     const adjustedRadius = baseRadius * (1 + (12 - currentZoom) * zoomFactor);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const heat = (L as any).heatLayer(points, {
+    const heat = (L as any).heatLayer([], {
       radius: Math.max(10, Math.min(50, adjustedRadius)),
       blur: 18,
       maxZoom: 14,
@@ -84,6 +86,7 @@ function HeatLayer({ points }: { points: Array<[number, number, number]> }) {
     });
 
     heat.addTo(map);
+    heatRef.current = heat;
 
     // Update heatmap on zoom change
     const onZoom = () => {
@@ -98,8 +101,11 @@ function HeatLayer({ points }: { points: Array<[number, number, number]> }) {
     return () => {
       map.off('zoomend', onZoom);
       map.removeLayer(heat);
+      heatRef.current = null;
     };
-  }, [map, points]);
+  }, [map]);
+
+  useEffect(() => { heatRef.current?.setLatLngs(points); }, [points]);
 
   return null;
 }
@@ -222,7 +228,7 @@ export default function AdminLiveMap({
         className="w-full h-full"
         style={{ background: tileConfig.background }}
       >
-        <TileLayer attribution={tileConfig.attribution} url={tileConfig.url} />
+        <AdminBasemapLayer isDarkMode={isDarkMode} />
 
         <SetView center={center} zoom={zoom} />
         {autoFit && <FitToMarkers bounds={bounds} />}
