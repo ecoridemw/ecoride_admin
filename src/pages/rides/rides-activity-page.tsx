@@ -3,7 +3,7 @@ import { DetailItem } from '../../components/detail-item';
 import { RouteSnapshotImage } from '../../components/route-snapshot-image';
 import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
 import { InputControl } from '../../components/form-controls';
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
@@ -12,7 +12,13 @@ import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import TimeToLeaveOutlinedIcon from '@mui/icons-material/TimeToLeaveOutlined';
 import PercentOutlinedIcon from '@mui/icons-material/PercentOutlined';
-import { getRideActivity, type AdminEstimateActivity, type AdminLiveRide } from '../../api';
+import {
+  createAdminRideTrackingLink,
+  getRideActivity,
+  type AdminEstimateActivity,
+  type AdminLiveRide,
+} from '../../api';
+import { openExternalTrackingLink } from '../../utils/external-tracking-link';
 import {
   DataCard,
   DataCardHeader,
@@ -73,9 +79,10 @@ function formatStatus(value: string | null | undefined): string {
 
 function statusPill(status: string | null | undefined) {
   const value = (status ?? '').toLowerCase();
-  if (value === 'completed') return 'badge badge-green';
+  if (value === 'completed') return 'badge badge-deep-green';
   if (value === 'cancelled') return 'badge badge-red';
-  if (value === 'in_progress' || value === 'estimated') return 'badge badge-blue';
+  if (value === 'estimated') return 'badge badge-blue';
+  if (value === 'in_progress') return 'badge badge-deep-blue';
   if (value === 'requested' || value === 'matching' || value === 'accepted') return 'badge badge-yellow';
   return 'badge badge-gray';
 }
@@ -440,6 +447,23 @@ export default function RidesActivityPage() {
   const [ridePendingDeletion, setRidePendingDeletion] = useState<AdminLiveRide | null>(null);
   const [ridePendingCompletion, setRidePendingCompletion] = useState<AdminLiveRide | null>(null);
   const [deletionNotice, setDeletionNotice] = useState('');
+  const [trackingError, setTrackingError] = useState('');
+  const [openingTrackingId, setOpeningTrackingId] = useState<string | null>(null);
+  const trackingRequestPending = useRef(false);
+  const openTracking = async (rideId: string) => {
+    if (trackingRequestPending.current) return;
+    trackingRequestPending.current = true;
+    setOpeningTrackingId(rideId);
+    setTrackingError('');
+    try {
+      await openExternalTrackingLink(() => createAdminRideTrackingLink(rideId));
+    } catch (error) {
+      setTrackingError(error instanceof Error ? error.message : 'Could not open live tracking. Please try again.');
+    } finally {
+      trackingRequestPending.current = false;
+      setOpeningTrackingId(null);
+    }
+  };
   const statusMenu = useDropdownMenu();
 
   const fromUtc = useMemo(() => toIsoFromDatetimeLocal(dateRange.start), [dateRange.start]);
@@ -580,6 +604,12 @@ export default function RidesActivityPage() {
       ) : null}
 
       {isCorporateScope ? <MetricsGrid>{metricCards}</MetricsGrid> : <MetricsGridFive>{metricCards}</MetricsGridFive>}
+
+      {trackingError && (
+        <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          {trackingError}
+        </p>
+      )}
 
       <DataCard>
         <DataCardHeader>
@@ -842,6 +872,17 @@ export default function RidesActivityPage() {
                                 onSelect: () =>
                                   setExpandedActivityId((current) => (current === activityId ? null : activityId)),
                               },
+                              ...(canCompleteRides &&
+                              ride.driverId &&
+                              ['accepted', 'driver_arriving', 'driver_arrived', 'in_progress'].includes(ride.status.toLowerCase())
+                                ? [
+                                    {
+                                      label: openingTrackingId === ride.id ? 'Opening live tracking…' : 'Open live tracking ↗',
+                                      disabled: openingTrackingId !== null,
+                                      onSelect: () => { void openTracking(ride.id); },
+                                    },
+                                  ]
+                                : []),
                               ...(ride.adminBookingId && canCompleteRides
                                 ? [
                                     {

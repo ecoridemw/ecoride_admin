@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
-import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker, Polyline, Tooltip, useMapEvents } from 'react-leaflet';
+import AdminBasemapLayer from './admin-basemap-layer';
 import { useDarkMode } from '../../hooks/use-dark-mode';
 import type { AdminDriverTrackingSnapshot } from '../../types';
 import type { DriverBreadcrumbPoint } from '../../hooks/use-admin-driver-tracking';
@@ -117,7 +118,7 @@ function DriverTrackingMap({ snapshot, breadcrumbs, followDriver, onManualMapInt
       className="admin-driver-tracking-map admin-live-map h-full w-full"
       style={{ background: tileConfig.background }}
     >
-      <TileLayer attribution={tileConfig.attribution} url={tileConfig.url} />
+      <AdminBasemapLayer isDarkMode={isDarkMode} />
       <MapViewController
         currentPosition={currentPosition}
         followDriver={followDriver}

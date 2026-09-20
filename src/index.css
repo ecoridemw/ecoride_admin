@@ -27,12 +27,18 @@
   --chart-secondary: #2563eb;
   --status-success-bg: #dcfce7;
   --status-success-fg: #15803d;
+  --status-success-bg-deep: #0fcd51;
+  --status-success-fg-deep: #fcfcfc;
   --status-warning-bg: #fef3c7;
   --status-warning-fg: #b45309;
   --status-danger-bg: #fee2e2;
+  --status-danger-bg-deep: #bd0000;
   --status-danger-fg: #b91c1c;
+  --status-danger-fg-deep: #f9f9f9;
   --status-info-bg: #e0f2fe;
   --status-info-fg: #0369a1;
+  --status-info-bg-deep: #0072b3;
+  --status-info-fg-deep: #f9f9f9;
   --status-neutral-bg: #f1f5f9;
   --status-neutral-fg: #334155;
   --status-brand-bg: #ccfbf1;
@@ -1064,6 +1070,24 @@ input[type='datetime-local'] {
   border-color: transparent;
   background: var(--status-success-bg);
   color: var(--status-success-fg);
+}
+
+.badge-deep-green {
+  border-color: transparent;
+  background: var(--status-success-bg-deep);
+  color: var(--status-success-fg-deep);
+}
+
+.badge-deep-blue {
+  border-color: transparent;
+  background: var(--status-info-bg-deep);
+  color: var(--status-info-fg-deep);
+}
+
+.badge-deep-red {
+  border-color: transparent;
+  background: var(--status-danger-bg-deep);
+  color: var(--status-danger-fg-deep);
 }
 
 .badge-yellow {

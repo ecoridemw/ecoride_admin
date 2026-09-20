@@ -1792,6 +1792,11 @@ export async function getRideActivity(query: GetRideActivityQuery = {}): Promise
   };
 }
 
+export async function createAdminRideTrackingLink(rideId: string): Promise<{ trackingUrl: string; expiresAt: string }> {
+  const response = await api.post<{ trackingUrl: string; expiresAt: string }>(`/admin/rides/${encodeURIComponent(rideId)}/tracking-link`);
+  return response.data;
+}
+
 export async function adminCancelRide(rideId: string, body?: { reason?: string }): Promise<{ success: boolean }> {
   const response = await api.post<{ success: boolean }>(`/admin/rides/${rideId}/cancel`, body ?? {});
   return response.data;
