@@ -43,6 +43,7 @@ import { useAuth } from '../../context/auth-context';
 import { hasAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate } from '../../utils/formatters';
+import { formatConfigName } from '../../utils/system-config-display';
 import type { DriverAppVersionPolicy } from '../../types';
 import { EcorideAddIcon } from '@/icons-barrel';
 
@@ -159,8 +160,8 @@ function ConfigValueInput({
         value={value}
         onChange={onChange}
         options={[
-          { value: 'true', label: 'true' },
-          { value: 'false', label: 'false' },
+          { value: 'true', label: 'True' },
+          { value: 'false', label: 'False' },
         ]}
       />
     );
@@ -210,6 +211,18 @@ function pendingBadge(operation: 'create' | 'update' | 'delete') {
   if (operation === 'create') return 'badge-blue';
   if (operation === 'delete') return 'badge-red';
   return 'badge-gray';
+}
+
+function ConfigValue({ value }: { value: string }) {
+  const normalized = value.trim().toLowerCase();
+  if (normalized === 'true' || normalized === 'false') {
+    return (
+      <span className={`badge text-xs ${normalized === 'true' ? 'badge-deep-green' : 'badge-red'}`}>
+        {normalized === 'true' ? 'True' : 'False'}
+      </span>
+    );
+  }
+  return <>{value}</>;
 }
 
 function formatChangelogLine(entry: ConfigChangelogEntry) {
@@ -316,7 +329,7 @@ export default function SystemConfigsPage() {
     .filter((entry) => isSuperAdmin || !requiresSuperAdminConfig(entry.key, entry.category))
     .map((entry) => ({
       value: entry.key,
-      label: `${entry.category} · ${entry.label}`,
+      label: `${entry.category} · ${formatConfigName(entry.label || entry.key)}`,
       description: `${entry.key} · ${entry.dataType} · default ${entry.defaultValue}`,
     }));
 
@@ -762,7 +775,7 @@ export default function SystemConfigsPage() {
                         }}
                       >
                         <span className="block text-xs font-semibold text-muted-foreground dark:text-gray-300">
-                          {config.label ?? catalogueEntry?.label ?? config.key}
+                          {formatConfigName(config.label || catalogueEntry?.label || config.key)}
                         </span>
                         <span className={`mt-1 block text-xs font-semibold ${enabled ? 'text-green-700' : 'text-red-700'}`}>
                           {config.isActive ? config.value.toUpperCase() : 'INACTIVE · ENV FALLBACK'}
@@ -790,16 +803,15 @@ export default function SystemConfigsPage() {
                   <div key={config.id} className="admin-mobile-data-card">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {config.label ?? catalogueEntry?.label ?? config.key}
+                        <p className="truncate text-sm font-semibold text-foreground" title={config.key}>
+                          {formatConfigName(config.label || catalogueEntry?.label || config.key)}
                         </p>
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">{config.key}</p>
                         <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-semibold text-muted-foreground">
-                          {config.value}
+                          <ConfigValue value={config.value} />
                         </p>
                         {!config.isActive && config.effectiveValue ? (
                           <p className="mt-1 text-xs font-medium text-blue-700">
-                            Effective fallback: {config.effectiveValue}
+                            Effective fallback: <ConfigValue value={config.effectiveValue} />
                           </p>
                         ) : null}
                       </div>
@@ -830,7 +842,12 @@ export default function SystemConfigsPage() {
                         items={[
                           {
                             label: 'Changelog',
-                            onSelect: () => setChangelogTarget({ type: 'config', key: config.key, title: config.key }),
+                            onSelect: () =>
+                              setChangelogTarget({
+                                type: 'config',
+                                key: config.key,
+                                title: formatConfigName(config.label || catalogueEntry?.label || config.key),
+                              }),
                           },
                           ...(!requiresSuperAdminConfig(config.key, config.category ?? catalogueEntry?.category) ||
                           isSuperAdmin
@@ -882,16 +899,17 @@ export default function SystemConfigsPage() {
                         return (
                           <tr key={config.id} className="hover:bg-muted/40">
                             <td className="px-4 py-2 text-xs text-foreground">
-                              <div className="font-semibold text-sm">
-                                {config.label ?? catalogueEntry?.label ?? config.key}
+                              <div className="font-semibold text-sm" title={config.key}>
+                                {formatConfigName(config.label || catalogueEntry?.label || config.key)}
                               </div>
-                              <div className="whitespace-nowrap text-xs text-muted-foreground">{config.key}</div>
                             </td>
                             <td className="px-4 py-2 text-xs text-muted-foreground">
-                              <div>{config.value}</div>
+                              <div>
+                                <ConfigValue value={config.value} />
+                              </div>
                               {!config.isActive && config.effectiveValue ? (
                                 <div className="mt-1 whitespace-nowrap text-xs font-medium text-blue-700">
-                                  Effective: {config.effectiveValue}
+                                  Effective: <ConfigValue value={config.effectiveValue} />
                                 </div>
                               ) : null}
                             </td>
@@ -923,7 +941,11 @@ export default function SystemConfigsPage() {
                                   {
                                     label: 'Changelog',
                                     onSelect: () =>
-                                      setChangelogTarget({ type: 'config', key: config.key, title: config.key }),
+                                      setChangelogTarget({
+                                        type: 'config',
+                                        key: config.key,
+                                        title: formatConfigName(config.label || catalogueEntry?.label || config.key),
+                                      }),
                                   },
                                   ...(!requiresSuperAdminConfig(
                                     config.key,
@@ -1231,7 +1253,7 @@ export default function SystemConfigsPage() {
                         isOpen={configKeyMenu.isOpen}
                         selectedLabel={
                           selectedCatalogueEntry
-                            ? `${selectedCatalogueEntry.category} · ${selectedCatalogueEntry.label}`
+                            ? `${selectedCatalogueEntry.category} · ${formatConfigName(selectedCatalogueEntry.label || selectedCatalogueEntry.key)}`
                             : configCatalogueLoading
                               ? 'Loading configuration catalogue...'
                               : 'Select a configuration key'
