@@ -8,6 +8,7 @@ import {
   DocumentPreviewPortal,
   PageHeader,
   StandardTable,
+  StandardHeadCell,
   TargetedDisbursementDialog,
   RestrictDriverAccessDialog,
   SendDriverUpdateSmsDialog,
@@ -59,6 +60,7 @@ import { VehicleDetailDialog, type VehicleDialogView } from '../../components/ve
 import { RowActionsMenu } from '../../components/row-actions-menu';
 import { vehicleActionError } from '../../utils/admin-vehicle';
 import { EcorideStarIcon } from '@/icons-barrel';
+import { DriverPerformanceCards } from '../../components/driver-performance-cards';
 
 const DRIVER_POSITION_THRESHOLD_MWK = 100;
 const registrationCorrectionOptions = [
@@ -410,6 +412,16 @@ export default function DriverDetailPage() {
     return badges[status] || 'badge-gray';
   };
 
+  const getStatusLabel = (status: string) => {
+    const labels: Record<string, string> = {
+      online: 'Online',
+      offline: 'Offline',
+      busy: 'Busy',
+      on_trip: 'On Trip',
+    };
+    return labels[status] || status.charAt(0).toUpperCase() + status.slice(1);
+  };
+
   const getApprovalBadge = (status: string) => {
     const badges: Record<string, { class: string; label: string }> = {
       pending_approval: { class: 'badge-yellow', label: 'Pending Approval' },
@@ -514,7 +526,7 @@ export default function DriverDetailPage() {
               {/* Status and Approval Pills */}
               <div className="flex flex-wrap items-center gap-2 mt-1">
                 <span className={`badge ${getStatusBadge(driver.status)}`}>
-                  {driver.status.charAt(0).toUpperCase() + driver.status.slice(1)}
+                  {getStatusLabel(driver.status)}
                 </span>
                 <span className={`badge ${getApprovalBadge(driver.approvalStatus).class}`}>
                   {getApprovalBadge(driver.approvalStatus).label}
@@ -720,9 +732,7 @@ export default function DriverDetailPage() {
                           <th className="w-[110px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                             Status
                           </th>
-                          <th className="w-[155px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                            Ordered At
-                          </th>
+                          <StandardHeadCell className="w-[155px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Ordered At</StandardHeadCell>
                           <th className="w-[120px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                             Ride Type
                           </th>
@@ -748,7 +758,7 @@ export default function DriverDetailPage() {
                                 {ride.status?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}
                               </span>
                             </td>
-                            <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
+                            <td data-sort-type="date" data-sort-value={ride.requestedAt ?? ''} className="px-4 py-2 text-xs font-mono text-muted-foreground">
                               {formatDate(ride.requestedAt)}
                             </td>
                             <td className="px-4 py-2 text-muted-foreground">
@@ -881,6 +891,7 @@ export default function DriverDetailPage() {
       )}
 
       {/* Driver Info */}
+      <DriverPerformanceCards key={driver.id} driverId={driver.id} />
       <div className="grid grid-cols-2 md:grid-cols-3 gap-0 mb-4 -mx-5 border-t border-border">
         {/* Personal Info */}
         <div className="card">

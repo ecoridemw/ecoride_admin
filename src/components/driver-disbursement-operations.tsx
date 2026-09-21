@@ -729,7 +729,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                             className="cursor-pointer hover:bg-muted/40"
                             onClick={() => item.kind === 'driver_payout' && loadDisbursementMutation.mutate(id)}
                           >
-                            <td className="px-4 py-2">
+                            <td data-sort-type="text" data-sort-value={item.userName ?? ''} className="px-4 py-2">
                               {driverNameLink(item.driverId, item.userName)}
                               <div className="text-xs font-mono text-muted-foreground">
                                 {formatDate(item.createdAt)}
@@ -1108,7 +1108,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                       {batches.map((batch) => (
                         <tr key={batch.id} className="hover:bg-muted/40">
-                          <td className="px-4 py-2">
+                          <td data-sort-type="date" data-sort-value={batch.windowStartUtc ?? ''} className="px-4 py-2">
                             <div className="text-xs font-mono font-semibold text-foreground">
                               {formatDate(batch.windowStartUtc)} – {formatDate(batch.windowEndUtc)}
                             </div>
@@ -1356,7 +1356,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
                         {imports.map((item) => (
                           <tr key={item.id} className="hover:bg-muted/40">
-                            <td className="px-4 py-2">
+                            <td data-sort-type="text" data-sort-value={item.fileName} className="px-4 py-2">
                               <div className="text-sm font-semibold">{item.fileName}</div>
                               <div className="text-xs font-mono text-muted-foreground">
                                 {formatDate(item.createdAt)}

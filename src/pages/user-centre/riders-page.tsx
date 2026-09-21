@@ -134,6 +134,7 @@ export default function RidersPage() {
     });
   }, [query.sortBy, query.sortOrder, riders]);
   const sessionMetrics = ridersQuery.data?.sessionMetrics;
+  const lifecycleMetrics = ridersQuery.data?.lifecycleMetrics;
   const androidRiders = sessionMetrics?.androidRiders ?? 0;
   const iosRiders = sessionMetrics?.iosRiders ?? 0;
 
@@ -172,11 +173,27 @@ export default function RidersPage() {
           />
           <MetricCard
             icon={<HistoryOutlinedIcon sx={{ fontSize: 16 }} />}
-            label="Active Rider %"
-            value={sessionMetrics ? `${sessionMetrics.activeRiderPercentage.toFixed(1)}%` : '—'}
-            note={sessionMetrics
-              ? `${sessionMetrics.recentlyActiveRiders.toLocaleString()} with session updates in the last ${sessionMetrics.activityWindowDays} days · all filtered riders`
-              : 'Session activity unavailable'}
+            label="Active / Deleted Accounts %"
+            value={lifecycleMetrics ? (
+              <>
+                <span className="text-green-700" aria-label="Active accounts">{lifecycleMetrics.activePercentage.toFixed(1)}%</span>
+                {' / '}
+                <span className="text-red-600" aria-label="Permanently deleted accounts">{lifecycleMetrics.deletedPercentage.toFixed(1)}%</span>
+              </>
+            ) : '—'}
+            note={lifecycleMetrics ? (
+              <>
+                {lifecycleMetrics.recentlyActiveRiders.toLocaleString()} active / {lifecycleMetrics.permanentlyDeletedRiders.toLocaleString()} permanently deleted
+                {' · last '}{lifecycleMetrics.windowDays} days · global population {lifecycleMetrics.population.toLocaleString()}
+                {!lifecycleMetrics.hasFullDeletionWindow && (
+                  <span className="block">
+                    {lifecycleMetrics.deletionTrackingStartedAt
+                      ? `Partial deletion history · tracked since ${formatDate(lifecycleMetrics.deletionTrackingStartedAt)}`
+                      : 'Deletion history coverage unavailable'}
+                  </span>
+                )}
+              </>
+            ) : 'Account lifecycle metrics unavailable'}
           />
           <MetricCard
             icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
@@ -186,9 +203,12 @@ export default function RidersPage() {
           />
           <MetricCard
             icon={<PersonOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
-            label="Active Accounts"
-            value={sessionMetrics?.enabledRiders.toLocaleString() ?? '—'}
-            note="status marked active · all filtered riders"
+            label="Recent Acquisitions %"
+            value={sessionMetrics?.recentAcquisitionPercentage !== undefined
+              ? `${sessionMetrics.recentAcquisitionPercentage.toFixed(1)}%` : '—'}
+            note={sessionMetrics?.recentlyAcquiredRiders !== undefined
+              ? `${sessionMetrics.recentlyAcquiredRiders.toLocaleString()} joined in the last ${sessionMetrics.acquisitionWindowDays ?? 7} days · all filtered riders`
+              : 'Acquisition metrics unavailable'}
           />
           <MetricCard
             label="Android / iOS in Riders"
@@ -384,13 +404,13 @@ export default function RidersPage() {
                       <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
                         {formatMoney(rider.totalAmountSpent)}
                       </td>
-                      <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
+                      <td data-sort-type="date" data-sort-value={rider.createdAt ?? ''} className="px-4 py-2 text-xs font-mono text-muted-foreground">
                         {formatDate(rider.createdAt)}
                       </td>
-                      <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
+                      <td data-sort-type="date" data-sort-value={rider.lastRideAt ?? ''} className="px-4 py-2 text-xs font-mono text-muted-foreground">
                         {formatDate(rider.lastRideAt)}
                       </td>
-                      <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
+                      <td data-sort-type="date" data-sort-value={rider.lastSessionAt ?? ''} className="px-4 py-2 text-xs font-mono text-muted-foreground">
                         {formatDate(rider.lastSessionAt)}
                       </td>
                       <td className="sticky-actions-cell px-4 py-2 text-right">

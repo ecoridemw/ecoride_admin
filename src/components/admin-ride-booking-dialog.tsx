@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckboxField, TextInputField } from './form-controls';
@@ -28,6 +28,38 @@ function useDebounced(value: string) {
   }, [value]);
   return debounced;
 }
+// Shared interaction boundary for a search input and its existing DataSelector.
+// Opening results never moves focus; only an explicit ArrowDown enters the list.
+function useSearchResults() {
+  const [isOpen, setIsOpen] = useState(false);
+  const areaRef = useRef<HTMLDivElement>(null);
+  return {
+    isOpen,
+    setIsOpen,
+    areaRef,
+    boundaryProps: {
+      ref: areaRef,
+      onBlur: (event: FocusEvent<HTMLDivElement>) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+      },
+      onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => {
+        if (event.key === 'Escape' && isOpen) {
+          event.preventDefault();
+          event.stopPropagation();
+          setIsOpen(false);
+        }
+        if (event.key === 'ArrowDown' && event.target instanceof HTMLInputElement && isOpen) {
+          const option = areaRef.current?.querySelector<HTMLButtonElement>('[role="option"]:not(:disabled)');
+          if (option) {
+            event.preventDefault();
+            option.focus();
+          }
+        }
+      },
+    },
+  };
+}
+
 function operationError(error: unknown) {
   const failure = error as { response?: { status?: number; data?: { error?: string } } };
   const status = failure.response?.status;
@@ -69,6 +101,7 @@ function PassengerField({
   showValidation?: boolean;
 }) {
   const [search, setSearch] = useState('');
+  const results = useSearchResults();
   const term = useDebounced(search);
   const riders = useQuery({
     queryKey: ['bookingRiders', term],
@@ -79,32 +112,45 @@ function PassengerField({
   return (
     <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
       <h3 className="text-sm font-semibold">{label}</h3>
-      <TextInputField label="Search riders by name or phone" value={search} onChange={setSearch} />
-      {term.length >= 2 && (
-        <>
-          <DataSelector
-            label="Matching riders"
-            value={value.userId ?? ''}
-            placeholder={riders.isFetching ? 'Searching…' : 'Select a rider'}
-            options={options.map((rider) => ({ value: rider.userId, label: `${rider.name} · ${rider.phone}` }))}
-            onChange={(id) => {
-              const rider = options.find((item) => item.userId === id);
-              if (rider) onChange({ userId: id, name: rider.name, phone: rider.phone });
-            }}
-          />
-          {!riders.isFetching && !riders.isError && options.length === 0 && (
-            <p className="text-xs text-muted-foreground">No matching riders.</p>
-          )}
-          {riders.isError && (
-            <p className="text-xs text-red-700" role="alert">
-              Rider search is unavailable.{' '}
-              <button type="button" className="btn-secondary" onClick={() => void riders.refetch()}>
-                Retry search
-              </button>
-            </p>
-          )}
-        </>
-      )}
+      <div {...results.boundaryProps} className="space-y-3">
+        <TextInputField
+          label="Search riders by name or phone"
+          value={search}
+          onChange={(text) => {
+            setSearch(text);
+            results.setIsOpen(text.trim().length >= 2);
+          }}
+          onFocus={() => results.setIsOpen(search.trim().length >= 2)}
+        />
+        {search.trim().length >= 2 && term === search && (
+          <>
+            <DataSelector
+              label="Matching riders"
+              isOpen={results.isOpen && !riders.isFetching && options.length > 0}
+              onOpenChange={results.setIsOpen}
+              outsideRef={results.areaRef}
+              value={value.userId ?? ''}
+              placeholder={riders.isFetching ? 'Searching…' : 'Select a rider'}
+              options={options.map((rider) => ({ value: rider.userId, label: `${rider.name} · ${rider.phone}` }))}
+              onChange={(id) => {
+                const rider = options.find((item) => item.userId === id);
+                if (rider) onChange({ userId: id, name: rider.name, phone: rider.phone });
+              }}
+            />
+            {!riders.isFetching && !riders.isError && options.length === 0 && (
+              <p className="text-xs text-muted-foreground">No matching riders.</p>
+            )}
+            {riders.isError && (
+              <p className="text-xs text-red-700" role="alert">
+                Rider search is unavailable.{' '}
+                <button type="button" className="btn-secondary" onClick={() => void riders.refetch()}>
+                  Retry search
+                </button>
+              </p>
+            )}
+          </>
+        )}
+      </div>
       {value.userId ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span>
@@ -165,6 +211,7 @@ function LocationField({
   onChange: (value?: BookingLocation) => void;
 }) {
   const [search, setSearch] = useState(value?.address ?? '');
+  const results = useSearchResults();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const selection = useRef(0);
@@ -181,25 +228,30 @@ function LocationField({
     [],
   );
   return (
-    <div className="space-y-2">
+    <div {...results.boundaryProps} className="space-y-2">
       <TextInputField
         label={label}
         value={search}
         onChange={(text) => {
           selection.current++;
           setSearch(text);
+          results.setIsOpen(text.trim().length >= 3);
           onChange(undefined);
           setError('');
           setLoading(false);
         }}
+        onFocus={() => results.setIsOpen(!value && search.trim().length >= 3)}
         required
       />
-      {!value && term.length >= 3 && (
+      {!value && search.trim().length >= 3 && term === search && (
         <DataSelector
           label={`${label} search results`}
+          isOpen={results.isOpen && !loading && !places.isFetching && !places.isError && (places.data?.length ?? 0) > 0}
+          onOpenChange={results.setIsOpen}
+          outsideRef={results.areaRef}
           value=""
           placeholder={loading || places.isFetching ? 'Loading locations…' : 'Choose the exact location'}
-          disabled={loading}
+          disabled={loading || places.isFetching}
           options={(places.data ?? []).map((place) => ({ value: place.placeId, label: place.description }))}
           onChange={(id) => {
             const version = ++selection.current;
@@ -225,7 +277,7 @@ function LocationField({
         </p>
       )}
       {value && <p className="text-xs text-muted-foreground">Selected: {value.address}</p>}
-      {!value && !places.isFetching && term.length >= 3 && places.data?.length === 0 && (
+      {!value && term === search && search.trim().length >= 3 && !places.isFetching && !places.isError && places.data?.length === 0 && (
         <p className="text-xs text-muted-foreground">No locations found. Try a nearby landmark or fuller address.</p>
       )}
       {(error || places.isError) && (
@@ -264,6 +316,7 @@ export function AdminRideBookingDialog({
   const [schedule, setSchedule] = useState('');
   const [driver, setDriver] = useState('');
   const [driverSearch, setDriverSearch] = useState('');
+  const driverResults = useSearchResults();
   const [purpose, setPurpose] = useState('');
   const [costCentre, setCostCentre] = useState('');
   const [applyWallet, setApplyWallet] = useState(false);
@@ -631,28 +684,42 @@ export function AdminRideBookingDialog({
                 ]}
               />
             )}
-            <TextInputField
-              label="Search available drivers (optional)"
-              value={driverSearch}
-              onChange={setDriverSearch}
-            />
-            <DataSelector
-              label="Driver preference"
-              value={driver}
-              onChange={setDriver}
-              options={[
-                { value: '', label: 'Find a driver automatically' },
-                ...(drivers.data ?? []).map((item) => ({
-                  value: item.driverId,
-                  label: `${item.name} · ${item.vehicle} · ${item.capacity} seats`,
-                })),
-              ]}
-            />
-            {drivers.isError && (
-              <p className="text-xs text-muted-foreground">
-                Driver search is temporarily unavailable. Automatic matching remains available.
-              </p>
-            )}
+            <div {...driverResults.boundaryProps} className="space-y-4">
+              <TextInputField
+                label="Search available drivers (optional)"
+                value={driverSearch}
+                onChange={(text) => {
+                  setDriverSearch(text);
+                  driverResults.setIsOpen(text.trim().length > 0);
+                }}
+                onFocus={() => driverResults.setIsOpen(driverSearch.trim().length > 0)}
+              />
+              <DataSelector
+                label="Driver preference"
+                value={driver}
+                onChange={setDriver}
+                isOpen={driverResults.isOpen && driverTerm === driverSearch && !drivers.isFetching}
+                onOpenChange={driverResults.setIsOpen}
+                outsideRef={driverResults.areaRef}
+                disabled={drivers.isFetching || driverTerm !== driverSearch}
+                placeholder={drivers.isFetching ? 'Searching drivers…' : undefined}
+                options={[
+                  { value: '', label: 'Find a driver automatically' },
+                  ...(!drivers.isError && driverTerm === driverSearch ? drivers.data ?? [] : []).map((item) => ({
+                    value: item.driverId,
+                    label: `${item.name} · ${item.vehicle} · ${item.capacity} seats`,
+                  })),
+                ]}
+              />
+              {!drivers.isFetching && !drivers.isError && driverTerm === driverSearch && drivers.data?.length === 0 && (
+                <p className="text-xs text-muted-foreground">No matching available drivers. Automatic matching remains available.</p>
+              )}
+              {drivers.isError && (
+                <p className="text-xs text-muted-foreground">
+                  Driver search is temporarily unavailable. Automatic matching remains available.
+                </p>
+              )}
+            </div>
             <DataSelector
               label="Payment method"
               value={kind === 'corporate' ? 'corporate' : payment}

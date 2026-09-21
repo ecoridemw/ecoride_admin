@@ -8,7 +8,7 @@ import type { RiderDetails } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { formatContactValue } from './contact-cell';
-import { MetricCard, MetricsGrid, StandardTable } from './data-page-primitives';
+import { MetricCard, MetricsGrid, StandardTable, StandardHeadCell } from './data-page-primitives';
 
 function formatDistance(meters?: number) {
   if (!meters || meters <= 0) return '—';
@@ -144,7 +144,7 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                       <thead className="table-head-standard">
                         <tr>
                           <th>Ride</th>
-                          <th>Timeline</th>
+                          <StandardHeadCell>Timeline</StandardHeadCell>
                           <th>Route</th>
                           <th className="text-right">Fare</th>
                         </tr>
@@ -181,7 +181,7 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                                 </div>
                               </div>
                             </td>
-                            <td className="px-4 py-4 text-xs font-mono text-muted-foreground">
+                            <td data-sort-type="date" data-sort-value={ride.requestTime ?? ''} className="px-4 py-4 text-xs font-mono text-muted-foreground">
                               <div>Requested: {formatDate(ride.requestTime)}</div>
                               <div className="mt-1">Started: {formatDate(ride.startedAt)}</div>
                               <div className="mt-1">Ended: {formatDate(ride.completedAt)}</div>

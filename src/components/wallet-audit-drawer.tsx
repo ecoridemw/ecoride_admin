@@ -267,7 +267,7 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
                       <tbody className="divide-y divide-border">
                         {audit.transactions.map((transaction) => (
                           <tr key={transaction.id} className="hover:bg-muted/40">
-                            <td className="px-4 py-2 text-xs text-muted-foreground">
+                            <td data-sort-type="date" data-sort-value={transaction.createdAt ?? ''} className="px-4 py-2 text-xs text-muted-foreground">
                               {formatDate(transaction.createdAt)}
                             </td>
                             <td className="px-4 py-2">

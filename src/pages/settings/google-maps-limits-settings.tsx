@@ -230,7 +230,7 @@ export function GoogleMapsLimitsSettings() {
                         </td>
                         <td className="px-4 py-3 text-xs font-mono">{count(item.requests)}</td>
                         <td className="px-4 py-3 text-xs font-mono">{count(item.errorRequests)}</td>
-                        <td className="px-4 py-3 text-xs">{formatDate(item.lastSampleUtc)}</td>
+                        <td data-sort-type="date" data-sort-value={item.lastSampleUtc ?? ''} className="px-4 py-3 text-xs">{formatDate(item.lastSampleUtc)}</td>
                         <td className="px-4 py-3">
                           <MonitoringStatus status={item.usageStatus} />
                         </td>

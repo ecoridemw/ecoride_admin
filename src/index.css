@@ -31,6 +31,8 @@
   --status-success-fg-deep: #fcfcfc;
   --status-warning-bg: #fef3c7;
   --status-warning-fg: #b45309;
+  --status-warning-bg-deep: #f59e0b;
+  --status-warning-fg-deep: #f9f9f9;
   --status-danger-bg: #fee2e2;
   --status-danger-bg-deep: #bd0000;
   --status-danger-fg: #b91c1c;
@@ -1094,6 +1096,12 @@ input[type='datetime-local'] {
   border-color: transparent;
   background: var(--status-warning-bg);
   color: var(--status-warning-fg);
+}
+
+.badge-deep-yellow {
+  border-color: transparent;
+  background: var(--status-warning-bg-deep);
+  color: var(--status-warning-fg-deep);
 }
 
 .badge-red {

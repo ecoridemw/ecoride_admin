@@ -15,7 +15,7 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 
-type SortDirection = 'ascending' | 'descending';
+import { compareTableValues, type TableSortValue, type TableSortDirection as SortDirection } from '../utils/table-sort';
 
 type TableSortContextValue = {
   column: number | null;
@@ -32,26 +32,7 @@ function textContent(node: ReactNode): string {
   return '';
 }
 
-function compareCellValues(left: string, right: string): number {
-  const numericPattern = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?$/;
-  const normalizedLeft = left.replace(/^(?:MWK|MK|\$)\s*/i, '').trim();
-  const normalizedRight = right.replace(/^(?:MWK|MK|\$)\s*/i, '').trim();
-
-  if (numericPattern.test(normalizedLeft) && numericPattern.test(normalizedRight)) {
-    return Number(normalizedLeft.replace(/[,%]/g, '')) - Number(normalizedRight.replace(/[,%]/g, ''));
-  }
-
-  const hasDateShape = /\d{1,4}[/-]\d|\d{1,2}:\d{2}/;
-  if (hasDateShape.test(left) && hasDateShape.test(right)) {
-    const leftDate = Date.parse(left);
-    const rightDate = Date.parse(right);
-    if (!Number.isNaN(leftDate) && !Number.isNaN(rightDate)) return leftDate - rightDate;
-  }
-
-  return left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' });
-}
-
-function sortableRowValue(row: ReactNode, column: number): string | null {
+function sortableRowValue(row: ReactNode, column: number): TableSortValue | null {
   if (!isValidElement<{ children?: ReactNode }>(row)) return null;
 
   // Some tables use a row component for touch interactions, while expandable
@@ -66,7 +47,17 @@ function sortableRowValue(row: ReactNode, column: number): string | null {
   if (!isValidElement<{ children?: ReactNode }>(sortableRow)) return null;
 
   const cells = Children.toArray(sortableRow.props.children);
-  return cells[column] === undefined ? null : textContent(cells[column]);
+  const cell = cells[column];
+  if (
+    !isValidElement<{ children?: ReactNode; 'data-sort-value'?: string | number; 'data-sort-type'?: 'date' | 'text' }>(
+      cell,
+    )
+  )
+    return null;
+  return {
+    value: cell.props['data-sort-value'] !== undefined ? String(cell.props['data-sort-value']) : textContent(cell),
+    type: cell.props['data-sort-type'],
+  };
 }
 
 function sortTableRows(children: ReactNode, column: number, direction: SortDirection): ReactNode {
@@ -76,8 +67,8 @@ function sortTableRows(children: ReactNode, column: number, direction: SortDirec
 
   return sortableRows
     .sort((left, right) => {
-      const comparison = compareCellValues(left.value!, right.value!);
-      return comparison === 0 ? left.index - right.index : direction === 'ascending' ? comparison : -comparison;
+      const comparison = compareTableValues(left.value!, right.value!, direction);
+      return comparison === 0 ? left.index - right.index : comparison;
     })
     .map(({ row }) => row);
 }
@@ -249,7 +240,8 @@ export function StandardTable({
 }) {
   const headerSignature = useMemo(() => {
     const thead = Children.toArray(children).find(
-      (child) => isValidElement<{ children?: ReactNode }>(child) && child.type === StandardTableHead,
+      (child) =>
+        isValidElement<{ children?: ReactNode }>(child) && (child.type === StandardTableHead || child.type === 'thead'),
     );
     return textContent(thead).replace(/\s+/g, ' ').trim().toLowerCase() || 'table';
   }, [children]);

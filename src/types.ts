@@ -332,6 +332,36 @@ export interface GoogleMapsServiceUsage {
   metricSource: string | null;
 }
 
+export type DriverPerformancePeriod = 'today' | 'week' | 'month' | 'all';
+
+export interface DriverPerformance {
+  driverId: string;
+  period: DriverPerformancePeriod;
+  timezone: string;
+  periodStartUtc: string;
+  periodEndUtc: string;
+  earnings: number;
+  completedTrips: number;
+  onlineHoursAvailable: boolean;
+  relevantCancelledTrips: number;
+  onTimeTrips: number;
+  onTimeEligibleTrips: number;
+  metrics: {
+    averageRating: number;
+    acceptanceRate: number;
+    cancelRate: number;
+    effectivenessRate: number;
+    onTimeRate: number;
+    earningsPerHour: number;
+    drivenHours: number;
+    onlineHours: number;
+    offeredCount: number;
+    acceptedCount: number;
+    declinedCount: number;
+    driverCancelledCount: number;
+  };
+}
+
 export interface Driver {
   id: string;
   userId: string;
@@ -767,6 +797,9 @@ export interface RiderSummary {
 export interface RidersListResponse {
   riders: RiderSummary[];
   sessionMetrics?: {
+    acquisitionWindowDays?: number;
+    recentlyAcquiredRiders?: number;
+    recentAcquisitionPercentage?: number;
     activityWindowDays: number;
     recentlyActiveRiders: number;
     activeRiderPercentage: number;
@@ -774,6 +807,17 @@ export interface RidersListResponse {
     androidRiders: number;
     iosRiders: number;
     otherOrUnknownRiders: number;
+  };
+  lifecycleMetrics?: {
+    windowDays: number;
+    currentRiders: number;
+    recentlyActiveRiders: number;
+    permanentlyDeletedRiders: number;
+    population: number;
+    activePercentage: number;
+    deletedPercentage: number;
+    deletionTrackingStartedAt?: string | null;
+    hasFullDeletionWindow: boolean;
   };
   totalCount: number;
   page: number;

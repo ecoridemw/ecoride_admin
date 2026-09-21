@@ -100,7 +100,7 @@ export default function CorporateAdminDriversPage() {
                     <td className="px-4 py-2">
                       <StatusPill status={driver.complianceStatus}>{driver.complianceStatus}</StatusPill>
                     </td>
-                    <td className="px-4 py-2 text-xs font-mono">{formatDate(driver.licenseExpiry)}</td>
+                    <td data-sort-type="date" data-sort-value={driver.licenseExpiry ?? ''} className="px-4 py-2 text-xs font-mono">{formatDate(driver.licenseExpiry)}</td>
                     <td className="px-4 py-2 text-xs text-muted-foreground">{driver.notes || '—'}</td>
                   </tr>
                 ))}
