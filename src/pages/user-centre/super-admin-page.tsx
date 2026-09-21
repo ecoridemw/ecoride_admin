@@ -53,7 +53,6 @@ function getAdminRoleBadge(role: AdminUserSummary['adminRole']) {
   }
 }
 
-
 function getInitials(user: AdminUserSummary) {
   const firstInitial = user.firstName?.[0] ?? '';
   const lastInitial = user.lastName?.[0] ?? '';
@@ -64,7 +63,6 @@ function getInitials(user: AdminUserSummary) {
 function hasAdminRole(user: AdminUserSummary, role: AdminUserSummary['adminRole']) {
   return user.adminRole === role || user.adminRoles?.includes(role) === true;
 }
-
 
 export default function SuperAdminPage() {
   const { user } = useAuth();
@@ -412,7 +410,11 @@ export default function SuperAdminPage() {
                               {adminUser.isActive ? 'Active' : 'Inactive'}
                             </span>
                           </td>
-                          <td data-sort-type="date" data-sort-value={adminUser.createdAt ?? ''} className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground">
+                          <td
+                            data-sort-type="date"
+                            data-sort-value={adminUser.createdAt ?? ''}
+                            className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground"
+                          >
                             {formatDate(adminUser.createdAt)}
                           </td>
                           <td className="sticky-actions-cell px-4 py-2 text-right">
@@ -492,8 +494,14 @@ export default function SuperAdminPage() {
         )}
       </DataCard>
 
-      {selectedAdminUser && <AdminUserDetailsDialog key={selectedAdminUser.id} userId={selectedAdminUser.id} initialUser={selectedAdminUser}
-        onClose={() => setSelectedAdminUser(null)} actions={<>
+      {selectedAdminUser && (
+        <AdminUserDetailsDialog
+          key={selectedAdminUser.id}
+          userId={selectedAdminUser.id}
+          initialUser={selectedAdminUser}
+          onClose={() => setSelectedAdminUser(null)}
+          actions={
+            <>
               {canManageAdminUser(selectedAdminUser) && (
                 <div className="mt-4 flex flex-wrap justify-end gap-2">
                   <button
@@ -514,7 +522,10 @@ export default function SuperAdminPage() {
                   )}
                 </div>
               )}
-        </>} />}
+            </>
+          }
+        />
+      )}
 
       {editingAdminUser &&
         typeof document !== 'undefined' &&
@@ -593,8 +604,6 @@ export default function SuperAdminPage() {
     </div>
   );
 }
-
-
 
 function PrivilegeCheckbox({
   checked,

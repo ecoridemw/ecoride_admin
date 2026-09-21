@@ -1,3 +1,15 @@
+import type { SpecialRewardRequest, SpecialRewardCampaign } from './types';
+import type { PlatformFundingOptions, PlatformFundingRequest, PlatformFundingPayment } from './types';
+import type {
+  WalletAudienceFilter,
+  WalletAudienceMember,
+  WalletAllocation,
+  WalletAllocationPreviewRequest,
+  WalletAllocationRecipient,
+  WalletAllocationOtp,
+  AllocationPage,
+  WalletAllocationHistoryItem,
+} from './types';
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import type {
   AdminPasswordResetRequest,
@@ -835,17 +847,26 @@ export async function getDriverLedgerDetail(params: {
   };
 }
 
-export async function getDriverDisbursements(params?: {
-  status?: string;
-  methodType?: string;
-  providerCode?: string;
-  source?: string;
-  kind?: 'driver_payout' | 'ride_refund';
-  page?: number;
-  pageSize?: number;
-}): Promise<AdminDriverDisbursementsResponse> {
+export async function getDriverDisbursements(
+  params?: {
+    fromUtc?: string;
+    toUtc?: string;
+    dateBasis?: 'created' | 'disbursed';
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    status?: string;
+    methodType?: string;
+    providerCode?: string;
+    source?: string;
+    kind?: 'driver_payout' | 'ride_refund';
+    page?: number;
+    pageSize?: number;
+  },
+  signal?: AbortSignal,
+): Promise<AdminDriverDisbursementsResponse> {
   const response = await api.get<AdminDriverDisbursementsResponse>('/admin/finances/disbursements', {
     params,
+    signal,
   });
   return response.data;
 }
@@ -1703,6 +1724,10 @@ export type AdminRideActivityResponse = {
 };
 
 export type GetRideActivityQuery = {
+  search?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  toExclusive?: boolean;
   page?: number;
   pageSize?: number;
   status?: string;
@@ -1776,12 +1801,16 @@ export async function getLiveRides(query: GetLiveRidesQuery = {}): Promise<Admin
   };
 }
 
-export async function getRideActivity(query: GetRideActivityQuery = {}): Promise<AdminRideActivityResponse> {
+export async function getRideActivity(
+  query: GetRideActivityQuery = {},
+  signal?: AbortSignal,
+): Promise<AdminRideActivityResponse> {
   const { page = 1, pageSize = 50, status, fromUtc, toUtc, scope = 'all' } = query;
   const params = new URLSearchParams();
   params.set('page', String(page));
   params.set('pageSize', String(pageSize));
   params.set('scope', scope);
+  if (query.toExclusive) params.set('toExclusive', 'true');
   if (status && status.trim().length > 0) {
     params.set('status', status.trim());
   }
@@ -1792,7 +1821,7 @@ export async function getRideActivity(query: GetRideActivityQuery = {}): Promise
     params.set('toUtc', toUtc.trim());
   }
 
-  const response = await api.get<AdminRideActivityResponse>(`/admin/rides/activity?${params.toString()}`);
+  const response = await api.get<AdminRideActivityResponse>(`/admin/rides/activity?${params.toString()}`, { signal });
   return {
     ...response.data,
     items: response.data.items.map((item) =>
@@ -1810,7 +1839,9 @@ export async function getRideActivity(query: GetRideActivityQuery = {}): Promise
 }
 
 export async function createAdminRideTrackingLink(rideId: string): Promise<{ trackingUrl: string; expiresAt: string }> {
-  const response = await api.post<{ trackingUrl: string; expiresAt: string }>(`/admin/rides/${encodeURIComponent(rideId)}/tracking-link`);
+  const response = await api.post<{ trackingUrl: string; expiresAt: string }>(
+    `/admin/rides/${encodeURIComponent(rideId)}/tracking-link`,
+  );
   return response.data;
 }
 
@@ -1821,16 +1852,37 @@ export async function adminCancelRide(rideId: string, body?: { reason?: string }
 
 export type AdminRideReassignmentDriver = { driverId: string; name: string; vehicle: string; status: string };
 export type AdminRideReassignmentOtp = { challengeId: string; emailHint: string; expiresAt: string };
-export async function getRideReassignmentDrivers(rideId: string, search: string, signal?: AbortSignal): Promise<AdminRideReassignmentDriver[]> {
-  const response = await api.get<AdminRideReassignmentDriver[]>(`/admin/rides/${rideId}/reassignment-drivers`, { params: { search }, signal });
+export async function getRideReassignmentDrivers(
+  rideId: string,
+  search: string,
+  signal?: AbortSignal,
+): Promise<AdminRideReassignmentDriver[]> {
+  const response = await api.get<AdminRideReassignmentDriver[]>(`/admin/rides/${rideId}/reassignment-drivers`, {
+    params: { search },
+    signal,
+  });
   return response.data;
 }
-export async function requestRideReassignmentOtp(rideId: string, driverId: string, reason: string): Promise<AdminRideReassignmentOtp> {
-  const response = await api.post<AdminRideReassignmentOtp>(`/admin/rides/${rideId}/reassign-otp`, { driverId, reason });
+export async function requestRideReassignmentOtp(
+  rideId: string,
+  driverId: string,
+  reason: string,
+): Promise<AdminRideReassignmentOtp> {
+  const response = await api.post<AdminRideReassignmentOtp>(`/admin/rides/${rideId}/reassign-otp`, {
+    driverId,
+    reason,
+  });
   return response.data;
 }
-export async function adminReassignRide(rideId: string, challengeId: string, otpCode: string): Promise<{ success: boolean; driverId: string | null; status: string }> {
-  const response = await api.post<{ success: boolean; driverId: string; status: string }>(`/admin/rides/${rideId}/reassign`, { challengeId, otpCode });
+export async function adminReassignRide(
+  rideId: string,
+  challengeId: string,
+  otpCode: string,
+): Promise<{ success: boolean; driverId: string | null; status: string }> {
+  const response = await api.post<{ success: boolean; driverId: string; status: string }>(
+    `/admin/rides/${rideId}/reassign`,
+    { challengeId, otpCode },
+  );
   return response.data;
 }
 
@@ -4103,13 +4155,19 @@ export async function updateAdminCalendarTask(
   return res.data;
 }
 
-export async function searchAdminWallets(params: {
-  query?: string;
-  search?: string;
-  q?: string;
-  page?: number;
-  pageSize?: number;
-}): Promise<AdminWalletSearchResponse> {
+export async function searchAdminWallets(
+  params: {
+    query?: string;
+    search?: string;
+    q?: string;
+    page?: number;
+    pageSize?: number;
+    sortBy?: string;
+    fromUtc?: string;
+    toUtc?: string;
+  },
+  signal?: AbortSignal,
+): Promise<AdminWalletSearchResponse> {
   const queryVal = params.query ?? params.search ?? params.q;
   const cleanParams: Record<string, unknown> = {};
   if (queryVal !== undefined && queryVal !== '') {
@@ -4119,9 +4177,13 @@ export async function searchAdminWallets(params: {
   }
   if (params.page !== undefined) cleanParams.page = params.page;
   if (params.pageSize !== undefined) cleanParams.pageSize = params.pageSize;
+  if (params.sortBy !== undefined) cleanParams.sortBy = params.sortBy;
+  if (params.fromUtc !== undefined) cleanParams.fromUtc = params.fromUtc;
+  if (params.toUtc !== undefined) cleanParams.toUtc = params.toUtc;
 
   const response = await api.get<AdminWalletSearchResponse>('/admin/wallets/search', {
     params: cleanParams,
+    signal,
   });
   return response.data;
 }
@@ -4143,23 +4205,53 @@ export async function getAdminWalletAudit(
 export default api;
 
 export type AdminRideAdjustment = {
-  id: string; action: string; occurredAt: string; adminId?: string; adminName?: string;
-  reason?: string; previousDriverId?: string; driverId?: string; outcome: string;
+  id: string;
+  action: string;
+  occurredAt: string;
+  adminId?: string;
+  adminName?: string;
+  reason?: string;
+  previousDriverId?: string;
+  driverId?: string;
+  outcome: string;
 };
 export type AdminRideAuditEntry = {
-  id: string; eventType: string; occurredAt: string; description: string;
-  actorId?: string; actorName?: string; actorType?: string; driverId?: string;
-  relatedDriverId?: string; relatedDriverName?: string;
+  id: string;
+  eventType: string;
+  occurredAt: string;
+  description: string;
+  actorId?: string;
+  actorName?: string;
+  actorType?: string;
+  driverId?: string;
+  relatedDriverId?: string;
+  relatedDriverName?: string;
 };
 export type AdminUserActivity = {
-  user: AdminUserSummary; totalActions: number; recentActions: number; lastActionAt?: string;
-  page: number; pageSize: number; totalCount: number; canViewAllActions: boolean;
-  actions: { id: string; occurredAt: string; action: string; entityType: string; entityId: string; description: string }[];
+  user: AdminUserSummary;
+  totalActions: number;
+  recentActions: number;
+  lastActionAt?: string;
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  canViewAllActions: boolean;
+  actions: {
+    id: string;
+    occurredAt: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    description: string;
+  }[];
 };
 export async function getAdminUserActivity(id: string, page = 1): Promise<AdminUserActivity> {
   return (await api.get<AdminUserActivity>(`/admin/users/${id}/activity`, { params: { page, pageSize: 10 } })).data;
 }
-export async function getRideAuditHistory(id: string, signal?: AbortSignal): Promise<{ timeline: AdminRideAuditEntry[] }> {
+export async function getRideAuditHistory(
+  id: string,
+  signal?: AbortSignal,
+): Promise<{ timeline: AdminRideAuditEntry[] }> {
   return (await api.get<{ timeline: AdminRideAuditEntry[] }>(`/admin/rides/${id}/history`, { signal })).data;
 }
 export async function requestRideRedispatchOtp(id: string, reason: string): Promise<AdminRideReassignmentOtp> {
@@ -4167,4 +4259,98 @@ export async function requestRideRedispatchOtp(id: string, reason: string): Prom
 }
 export async function adminRedispatchRide(id: string, challengeId: string, otpCode: string): Promise<void> {
   await api.post(`/admin/rides/${id}/redispatch`, { challengeId, otpCode });
+}
+
+const walletAllocationsPath = '/admin/wallets/allocations';
+export async function searchWalletAllocationAudience(filter: WalletAudienceFilter, page = 1, signal?: AbortSignal) {
+  return (
+    await api.post<AllocationPage<WalletAudienceMember>>(`${walletAllocationsPath}/search`, filter, {
+      params: { page, pageSize: 20 },
+      signal,
+    })
+  ).data;
+}
+export async function previewWalletAllocation(request: WalletAllocationPreviewRequest) {
+  return (await api.post<WalletAllocation>(`${walletAllocationsPath}/preview`, request)).data;
+}
+export async function listWalletAllocations(page = 1, signal?: AbortSignal) {
+  return (
+    await api.get<AllocationPage<WalletAllocationHistoryItem>>(walletAllocationsPath, {
+      params: { page, pageSize: 20 },
+      signal,
+    })
+  ).data;
+}
+export async function getWalletAllocation(id: string, signal?: AbortSignal) {
+  return (await api.get<WalletAllocation>(`${walletAllocationsPath}/${encodeURIComponent(id)}`, { signal })).data;
+}
+export async function getWalletAllocationRecipients(id: string, page = 1, signal?: AbortSignal) {
+  return (
+    await api.get<AllocationPage<WalletAllocationRecipient>>(
+      `${walletAllocationsPath}/${encodeURIComponent(id)}/recipients`,
+      { params: { page, pageSize: 20 }, signal },
+    )
+  ).data;
+}
+export async function requestWalletAllocationOtp(id: string) {
+  return (await api.post<WalletAllocationOtp>(`${walletAllocationsPath}/${encodeURIComponent(id)}/otp`)).data;
+}
+export async function submitWalletAllocation(id: string, otpId: string, otpCode: string, snapshotHash: string) {
+  return (
+    await api.post<WalletAllocation>(`${walletAllocationsPath}/${encodeURIComponent(id)}/submit`, {
+      otpId,
+      otpCode,
+      snapshotHash,
+    })
+  ).data;
+}
+export async function approveWalletAllocation(id: string) {
+  return (await api.post<WalletAllocation>(`${walletAllocationsPath}/${encodeURIComponent(id)}/approve`)).data;
+}
+export async function resumeWalletAllocation(id: string) {
+  return (await api.post<WalletAllocation>(`${walletAllocationsPath}/${encodeURIComponent(id)}/execute`)).data;
+}
+
+export async function getPlatformFundingOptions(signal?: AbortSignal) {
+  return (await api.get<PlatformFundingOptions>('/admin/platform-funding/options', { signal })).data;
+}
+export async function initiatePlatformFunding(request: PlatformFundingRequest) {
+  return (await api.post<PlatformFundingPayment>('/admin/platform-funding/mobile-money', request)).data;
+}
+export async function getPlatformFunding(id: string, signal?: AbortSignal) {
+  return (await api.get<PlatformFundingPayment>(`/admin/platform-funding/${encodeURIComponent(id)}`, { signal })).data;
+}
+export async function verifyPlatformFunding(id: string) {
+  return (await api.post<PlatformFundingPayment>(`/admin/platform-funding/${encodeURIComponent(id)}/verify`)).data;
+}
+export async function listPlatformFunding(signal?: AbortSignal) {
+  return (await api.get<PlatformFundingPayment[]>('/admin/platform-funding', { signal })).data;
+}
+
+export async function getSpecialRewards(signal?: AbortSignal) {
+  return (await api.get<SpecialRewardCampaign[]>('/admin/promotions/special', { signal })).data;
+}
+export async function createSpecialReward(request: SpecialRewardRequest) {
+  return (await api.post<SpecialRewardCampaign>('/admin/promotions/special', request)).data;
+}
+export async function requestSpecialRewardOtp(id: string) {
+  return (await api.post<WalletAllocationOtp>(`/admin/promotions/special/${encodeURIComponent(id)}/otp`)).data;
+}
+export async function activateSpecialReward(id: string, otpId: string, otpCode: string, termsHash: string) {
+  return (
+    await api.post<SpecialRewardCampaign>(`/admin/promotions/special/${encodeURIComponent(id)}/activate`, {
+      otpId,
+      otpCode,
+      termsHash,
+    })
+  ).data;
+}
+export async function approveSpecialReward(id: string) {
+  return (await api.post<SpecialRewardCampaign>(`/admin/promotions/special/${encodeURIComponent(id)}/approve`)).data;
+}
+export async function pauseSpecialReward(id: string) {
+  return (await api.post<SpecialRewardCampaign>(`/admin/promotions/special/${encodeURIComponent(id)}/pause`)).data;
+}
+export async function drawSpecialReward(id: string) {
+  return (await api.post<WalletAllocation>(`/admin/promotions/special/${encodeURIComponent(id)}/draw`)).data;
 }

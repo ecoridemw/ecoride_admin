@@ -1,3 +1,6 @@
+import { PlatformFundingPanel } from './platform-funding-panel';
+import { AdminPeriodSelector, useAdminPeriod } from './admin-period-selector';
+import type { StandardTableSort } from './data-page-primitives';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
 import { useMemo, useRef, useState } from 'react';
@@ -158,6 +161,7 @@ function ErrorNotice({ error }: { error: unknown }) {
 }
 
 export function DriverDisbursementOperations({ canManage }: { canManage: boolean }) {
+  const [fundingOpen, setFundingOpen] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -169,6 +173,8 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('disbursements');
   const [status, setStatus] = useState('all');
+  const { period, setPeriod, bounds } = useAdminPeriod();
+  const [payoutSort, setPayoutSort] = useState<StandardTableSort>({ key: 'created_at', direction: 'descending' });
   const [method, setMethod] = useState('all');
   const [source, setSource] = useState('all');
   const [page, setPage] = useState(1);
@@ -189,16 +195,25 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
   const [actionReference, setActionReference] = useState('');
 
   const payoutsQuery = useQuery({
-    queryKey: operationQueryKeys.payouts(status, method, source, page),
-    queryFn: () =>
-      getDriverDisbursements({
-        status,
-        methodType: method,
-        source,
-        kind: 'driver_payout',
-        page,
-        pageSize: PAGE_SIZE,
-      }),
+    queryKey: [...operationQueryKeys.payouts(status, method, source, page), bounds.fromUtc, bounds.toUtc, payoutSort],
+    queryFn: ({ signal }) =>
+      getDriverDisbursements(
+        {
+          status,
+          methodType: method,
+          source,
+          kind: 'driver_payout',
+          dateBasis: 'disbursed',
+          fromUtc: bounds.fromUtc,
+          toUtc: bounds.toUtc,
+          sortBy: payoutSort.key,
+          sortOrder: payoutSort.direction === 'ascending' ? 'asc' : 'desc',
+          page,
+          pageSize: PAGE_SIZE,
+        },
+        signal,
+      ),
+    enabled: !bounds.error,
     staleTime: 15_000,
   });
   const batchesQuery = useQuery({
@@ -495,6 +510,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
         subtitle="Provider initiation only reserves funds. A verified provider success or independently approved manual bank record posts the ledger debit."
         right={
           <div className="flex flex-wrap gap-3">
+            <button type="button" className="btn-primary" onClick={() => setFundingOpen(true)}>
+              Deposit Into Wallet
+            </button>
             <Link to="/system-configs" className="btn-secondary inline-flex items-center justify-center">
               Disbursement settings
             </Link>
@@ -654,9 +672,17 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                 />
               </div>
             </div>
+            <AdminPeriodSelector
+              label="Date disbursed"
+              value={period}
+              onChange={(next) => {
+                setPeriod(next);
+                setPage(1);
+              }}
+            />
           </DataCardHeader>
 
-          {payoutsQuery.isLoading ? (
+          {bounds.error ? null : payoutsQuery.isLoading ? (
             <div className="py-12 text-center text-sm text-muted-foreground">Loading disbursements…</div>
           ) : payoutItems.length === 0 ? (
             <div className="rounded-md border border-dashed border-border py-12 text-center">
@@ -694,8 +720,8 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                         </div>
                       </div>
                       <div>
-                        <div className="admin-mobile-stat-label">Created</div>
-                        <div className="admin-mobile-stat-value font-mono">{formatDate(item.createdAt)}</div>
+                        <div className="admin-mobile-stat-label">Date disbursed</div>
+                        <div className="admin-mobile-stat-value font-mono">{formatDate(item.disbursedAt)}</div>
                       </div>
                     </div>
                     <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
@@ -709,14 +735,35 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
               })}
               desktop={
                 <TableSurface>
-                  <StandardTable>
+                  <StandardTable
+                    id="disbursement-feed"
+                    sortMode="server"
+                    sort={payoutSort}
+                    onSortChange={(next) => {
+                      setPayoutSort(next);
+                      setPage(1);
+                    }}
+                  >
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell className="w-[196px]">Driver</StandardHeadCell>
-                        <StandardHeadCell className="w-[120px]">Method</StandardHeadCell>
-                        <StandardHeadCell className="w-[120px]">Status</StandardHeadCell>
-                        <StandardHeadCell className="w-[224px]">Reference</StandardHeadCell>
-                        <StandardHeadCell className="w-[150px] text-right">Amount</StandardHeadCell>
+                        <StandardHeadCell sortKey="driver" className="w-[196px]">
+                          Driver
+                        </StandardHeadCell>
+                        <StandardHeadCell sortKey="method" className="w-[120px]">
+                          Method
+                        </StandardHeadCell>
+                        <StandardHeadCell sortKey="status" className="w-[120px]">
+                          Status
+                        </StandardHeadCell>
+                        <StandardHeadCell sortKey="reference" className="w-[224px]">
+                          Reference
+                        </StandardHeadCell>
+                        <StandardHeadCell sortKey="amount" className="w-[150px] text-right">
+                          Amount
+                        </StandardHeadCell>
+                        <StandardHeadCell sortKey="disbursed_at" className="w-[160px]">
+                          Date disbursed
+                        </StandardHeadCell>
                         <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                       </tr>
                     </StandardTableHead>
@@ -746,6 +793,13 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                             </td>
                             <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
                               {formatMoney(item.amount, item.currency)}
+                            </td>
+                            <td
+                              data-sort-type="date"
+                              data-sort-value={item.disbursedAt ?? ''}
+                              className="px-4 py-2 text-xs font-mono"
+                            >
+                              {formatDate(item.disbursedAt)}
                             </td>
                             <td className="sticky-actions-cell px-4 py-2 text-right">
                               <RowActionsMenu items={disbursementActions(id, item.status)} />
@@ -1772,6 +1826,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
             document.body,
           )
         : null}
+      {fundingOpen && <PlatformFundingPanel onClose={() => setFundingOpen(false)} />}
     </div>
   );
 }

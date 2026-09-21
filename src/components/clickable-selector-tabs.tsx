@@ -35,7 +35,10 @@ export function ClickableSelectorTab<Value extends string>({
     <div data-tour="page-tabs" className={joinClasses('min-w-0', className)}>
       <div className="admin-hide-scrollbar overflow-x-auto overscroll-x-contain">
         <div
-          className={joinClasses("inline-flex items-center border border-border bg-muted rounded-[16px] p-1 mb-1", tabsClassName)}
+          className={joinClasses(
+            'inline-flex items-center border border-border bg-muted rounded-[16px] p-1 mb-1',
+            tabsClassName,
+          )}
           role="tablist"
           aria-label={ariaLabel}
         >

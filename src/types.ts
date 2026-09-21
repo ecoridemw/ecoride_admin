@@ -770,7 +770,9 @@ export interface ListRidersQuery {
   pageSize?: number;
   search?: string;
   isActive?: boolean;
-  sortBy?: 'created_at' | 'name' | 'rides' | 'spent' | 'app_version' | 'last_session';
+  fromUtc?: string;
+  toUtc?: string;
+  sortBy?: 'created_at' | 'name' | 'status' | 'rides' | 'spent' | 'app_version' | 'last_ride' | 'last_session';
   sortOrder?: 'asc' | 'desc';
 }
 
@@ -2254,6 +2256,7 @@ export interface DriverLedgerDetailResponse {
 }
 
 export interface AdminDriverDisbursementItem {
+  disbursedAt?: string | null;
   id: string;
   kind: string;
   status: string;
@@ -2583,10 +2586,14 @@ export interface AdminWalletSearchItem {
   email?: string | null;
   phone?: string | null;
   rideHubBalance: number;
+  referralBalance?: number;
+  totalDisplayedBalance?: number;
   reservedBalance: number;
   availableBalance: number;
   isActive: boolean;
   lastTransactionAt?: string | null;
+  restrictedCreditBalance?: number;
+  restrictedCreditReservedBalance?: number;
 }
 
 export interface AdminWalletSearchResponse {
@@ -2632,6 +2639,8 @@ export interface AdminWalletAudit {
   rideHubAvailableBalance: number;
   referralBalance: number;
   referralReservedBalance: number;
+  restrictedCreditBalance?: number;
+  restrictedCreditReservedBalance?: number;
   totalDisplayedBalance: number;
   breakdown: AdminWalletBreakdown;
   latestLedgerBalance?: number | null;
@@ -2642,4 +2651,150 @@ export interface AdminWalletAudit {
   page: number;
   pageSize: number;
   totalPages: number;
+}
+
+export interface WalletAudienceFilter {
+  search?: string;
+  balanceBasis?: 'total' | 'cash_available' | 'restricted';
+  minBalance?: number;
+  maxBalance?: number;
+  minRating?: number;
+  maxRating?: number;
+  minSpend?: number;
+  maxSpend?: number;
+  minTrips?: number;
+  maxTrips?: number;
+  joinedFromUtc?: string;
+  joinedToUtc?: string;
+  activityFromUtc?: string;
+  activityToUtc?: string;
+  observationFromUtc?: string;
+  observationToUtc?: string;
+}
+export interface WalletAudienceMember {
+  userId: string;
+  name: string;
+  walletHandle?: string;
+  balance: number;
+  rating: number;
+  spend: number;
+  trips: number;
+  joinedAt: string;
+  lastTransactionAt?: string;
+}
+export interface WalletAllocation {
+  id: string;
+  actorId: string;
+  approverId?: string;
+  status: string;
+  reason: string;
+  amountPerUser: number;
+  budget: number;
+  totalAmount: number;
+  recipientCount: number;
+  creditedCount: number;
+  failedCount: number;
+  pushAcceptedCount: number;
+  pushPendingCount: number;
+  requiresApproval: boolean;
+  snapshotHash: string;
+  createdAt: string;
+  expiresAt: string;
+}
+export interface WalletAllocationPreviewRequest {
+  requestId: string;
+  amountPerUser: number;
+  budget: number;
+  reason: string;
+  userIds?: string[];
+  filter?: WalletAudienceFilter;
+}
+export interface WalletAllocationRecipient {
+  id: string;
+  userId: string;
+  name: string;
+  walletHandle?: string;
+  amount: number;
+  status: string;
+  ledgerId?: string;
+  pushStatus: string;
+  failureCode?: string;
+}
+export interface WalletAllocationOtp {
+  otpId: string;
+  destinationMasked: string;
+  expiresAt: string;
+}
+export interface AllocationPage<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+export interface WalletAllocationHistoryItem {
+  id: string;
+  actorId: string;
+  status: string;
+  reason: string;
+  totalAmount: number;
+  recipientCount: number;
+  createdAt: string;
+}
+
+export interface PlatformFundingOptions {
+  mobileMoneyEnabled: boolean;
+  bankDepositEnabled: boolean;
+  mockMode: boolean;
+  maxAmount: number;
+  bankDetails?: { bankName: string; accountName: string; accountNumber: string; reference?: string };
+  providers: Array<{ name: string; code: string; phonePrefix: string; logoUrl?: string }>;
+}
+export interface PlatformFundingRequest {
+  requestId: string;
+  amount: number;
+  providerCode: string;
+  phoneNumber: string;
+}
+export interface PlatformFundingPayment {
+  paymentId: string;
+  amount: number;
+  currency: string;
+  status: string;
+  reference?: string;
+  message: string;
+  mockMode: boolean;
+  createdAt: string;
+}
+
+export interface SpecialRewardRequest {
+  requestId: string;
+  name: string;
+  rewardType: 'signup' | 'raffle';
+  prize: number;
+  budget: number;
+  maxAwards: number;
+  startsAt: string;
+  endsAt: string;
+  audience?: WalletAudienceFilter;
+}
+export interface SpecialRewardCampaign {
+  id: string;
+  actorId: string;
+  approverId?: string;
+  name: string;
+  rewardType: 'signup' | 'raffle';
+  prize: number;
+  budget: number;
+  maxAwards: number;
+  reservedAmount: number;
+  reservedAwards: number;
+  creditedCount: number;
+  status: string;
+  requiresApproval: boolean;
+  termsHash: string;
+  drawBatchId?: string;
+  drawStatus?: string;
+  startsAt: string;
+  endsAt: string;
+  createdAt: string;
 }

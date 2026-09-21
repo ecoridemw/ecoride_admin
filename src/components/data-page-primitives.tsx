@@ -17,10 +17,23 @@ import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 
 import { compareTableValues, type TableSortValue, type TableSortDirection as SortDirection } from '../utils/table-sort';
 
-type TableSortContextValue = {
-  column: number | null;
+export type StandardTableSort = {
+  key: string;
   direction: SortDirection;
-  toggleColumn: (column: number) => void;
+};
+
+export type StandardTableSorting = {
+  sortMode?: 'client' | 'server' | 'none';
+  sort?: StandardTableSort;
+  onSortChange?: (sort: StandardTableSort) => void;
+};
+
+type TableSortContextValue = {
+  mode: 'client' | 'server' | 'none';
+  column: number | null;
+  key?: string;
+  direction: SortDirection;
+  toggleColumn: (column: number, key?: string) => void;
 };
 
 const TableSortContext = createContext<TableSortContextValue | null>(null);
@@ -74,9 +87,9 @@ function sortTableRows(children: ReactNode, column: number, direction: SortDirec
 }
 
 const AlignmentMap = {
-  center: 'items-center justify-center',
-  left: 'items-start justify-start',
-  right: 'items-end justify-end',
+  center: 'w-full items-center justify-center text-center sm:justify-center',
+  left: 'items-start justify-start sm:justify-between',
+  right: 'items-end justify-end sm:justify-between',
 };
 
 export const toTitleCase = (str: string): string => {
@@ -118,27 +131,29 @@ export const toTitleCase = (str: string): string => {
     .join(' ');
 };
 
-// Page header
-export function PageHeader({
-  title,
-  subtitle,
-  right,
-  align = 'left',
-}: {
+export type PageHeaderProps = {
   title: string;
   subtitle?: string;
   right?: ReactNode;
   align?: 'left' | 'center' | 'right';
-}) {
-  const textAlignment = align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
+  props?: React.HTMLAttributes<HTMLDivElement>;
+  microProps?: React.HTMLAttributes<HTMLDivElement>;
+};
+
+// Page header
+export function PageHeader({ title, subtitle, right, align = 'left', props: titleProps, microProps }: PageHeaderProps) {
+  const isCentered = align === 'center';
+  const textAlignment = isCentered ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
   return (
     <div
       data-tour="page-header"
-      className={`flex min-w-0 flex-col gap-4 mb-2 sm:flex-row sm:justify-between ${AlignmentMap[align]}`}
+      className={`flex min-w-0 flex-col gap-4 mb-2 ${
+        isCentered ? 'w-full items-center justify-center sm:justify-center' : 'sm:flex-row sm:justify-between'
+      } ${AlignmentMap[align]}`}
     >
-      <div className={`min-w-0 ${textAlignment}`}>
-        <h1 className="text-base font-semibold tracking-tight text-foreground">{title}</h1>
-        {subtitle ? <p className="text-xs">{subtitle}</p> : null}
+      <div className={`min-w-0 ${isCentered ? 'w-full' : ''} ${textAlignment}`}>
+        <h1 className={`text-base font-semibold tracking-tight ${titleProps?.className || ''}`}>{title}</h1>
+        {subtitle ? <p className={`${microProps?.className || 'text-xs'}`}>{subtitle}</p> : null}
       </div>
       {right ? (
         <div data-tour="page-primary-action" className="min-w-0 max-w-full">
@@ -233,54 +248,78 @@ export function StandardTable({
   children,
   className = 'w-full min-w-[980px] table-fixed text-sm',
   id,
+  sortMode = 'client',
+  sort,
+  onSortChange,
 }: {
   children: ReactNode;
   className?: string;
   id?: string;
-}) {
+} & StandardTableSorting) {
   const headerSignature = useMemo(() => {
     const thead = Children.toArray(children).find(
       (child) =>
-        isValidElement<{ children?: ReactNode }>(child) && (child.type === StandardTableHead || child.type === 'thead'),
+        isValidElement<{ children?: ReactNode }>(child) && (child.type === 'thead' || child.type === StandardTableHead),
     );
     return textContent(thead).replace(/\s+/g, ' ').trim().toLowerCase() || 'table';
   }, [children]);
-  const storageKey = `admin-table-sort:${window.location.pathname}:${headerSignature}`;
+  const storageKey = `admin-table-sort:${window.location.pathname}:${id ?? headerSignature}`;
   const storedSort = useMemo(() => {
     try {
       const parsed = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as {
-        column?: unknown;
-        direction?: unknown;
+        column?: number | null;
+        direction?: SortDirection;
       } | null;
-      return parsed &&
-        typeof parsed.column === 'number' &&
+      if (
+        parsed &&
+        (typeof parsed.column === 'number' || parsed.column === null) &&
         (parsed.direction === 'ascending' || parsed.direction === 'descending')
-        ? { column: parsed.column, direction: parsed.direction as SortDirection }
-        : null;
+      ) {
+        return { column: parsed.column, direction: parsed.direction };
+      }
     } catch {
-      return null;
+      // Storage unavailable or invalid payload.
     }
+    return null;
   }, [storageKey]);
-  const [sortColumn, setSortColumn] = useState<number | null>(storedSort?.column ?? null);
-  const [sortDirection, setSortDirection] = useState<SortDirection>(storedSort?.direction ?? 'ascending');
+  const [sortColumn, setSortColumn] = useState<number | null>(() => storedSort?.column ?? null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>(() => storedSort?.direction ?? 'ascending');
   useEffect(() => {
     setSortColumn(storedSort?.column ?? null);
     setSortDirection(storedSort?.direction ?? 'ascending');
   }, [storageKey, storedSort]);
   useEffect(() => {
-    if (sortColumn === null) return;
-    sessionStorage.setItem(storageKey, JSON.stringify({ column: sortColumn, direction: sortDirection }));
-  }, [sortColumn, sortDirection, storageKey]);
+    if (sortMode !== 'client' || sortColumn === null) return;
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify({ column: sortColumn, direction: sortDirection }));
+    } catch {
+      // Sorting remains usable when browser storage is disabled or full.
+    }
+  }, [sortColumn, sortDirection, storageKey, sortMode]);
   const sortedChildren = useMemo(
     () =>
       Children.map(children, (child) => {
-        if (sortColumn === null || !isValidElement<{ children?: ReactNode }>(child) || child.type !== 'tbody')
+        if (
+          sortMode !== 'client' ||
+          sortColumn === null ||
+          !isValidElement<{ children?: ReactNode }>(child) ||
+          child.type !== 'tbody'
+        )
           return child;
         return cloneElement(child, undefined, sortTableRows(child.props.children, sortColumn, sortDirection));
       }),
-    [children, sortColumn, sortDirection],
+    [children, sortColumn, sortDirection, sortMode],
   );
-  const toggleColumn = (column: number) => {
+  const toggleColumn = (column: number, key?: string) => {
+    if (sortMode === 'none') return;
+    if (sortMode === 'server') {
+      if (key)
+        onSortChange?.({
+          key,
+          direction: sort?.key === key && sort.direction === 'ascending' ? 'descending' : 'ascending',
+        });
+      return;
+    }
     if (sortColumn === column) {
       setSortDirection((current) => (current === 'ascending' ? 'descending' : 'ascending'));
       return;
@@ -290,7 +329,15 @@ export function StandardTable({
   };
 
   return (
-    <TableSortContext.Provider value={{ column: sortColumn, direction: sortDirection, toggleColumn }}>
+    <TableSortContext.Provider
+      value={{
+        mode: sortMode,
+        column: sortColumn,
+        key: sort?.key,
+        direction: sort?.direction ?? sortDirection,
+        toggleColumn,
+      }}
+    >
       <table id={id} className={`standard-data-table w-full table-fixed ${className}`}>
         {sortedChildren}
       </table>
@@ -308,48 +355,62 @@ export function StandardHeadCell({
   children,
   className = '',
   onClick,
+  sortKey,
+  sortable = true,
 }: {
   children: ReactNode;
   className?: string;
   onClick?: () => void;
+  sortKey?: string;
+  sortable?: boolean;
 }) {
   const headerRef = useRef<HTMLTableCellElement>(null);
   const sorting = useContext(TableSortContext);
   const column = headerRef.current?.cellIndex ?? null;
-  const isSorted = column !== null && sorting?.column === column;
-  const direction = isSorted ? sorting.direction : null;
+  const canSort =
+    sortable && (Boolean(onClick) || (sorting?.mode === 'server' ? Boolean(sortKey) : sorting?.mode === 'client'));
+  const isSorted =
+    canSort && (sorting?.mode === 'server' ? sorting.key === sortKey : column !== null && sorting?.column === column);
+  const direction = isSorted ? sorting?.direction : null;
 
   const justifyClass = className.includes('text-right')
     ? 'justify-end text-right'
     : className.includes('text-center')
       ? 'justify-center text-center'
       : 'justify-start text-left';
+
   return (
     <th
       ref={headerRef}
-      scope="col"
       aria-sort={direction ?? 'none'}
       className={`px-4 py-2 text-xs font-medium uppercase tracking-wider ${className}`}
     >
-      <button
-        type="button"
-        onClick={() => {
-          onClick?.();
-          const cellIndex = headerRef.current?.cellIndex;
-          if (cellIndex !== undefined) sorting?.toggleColumn(cellIndex);
-        }}
-        className={`inline-flex w-full items-center gap-1 text-inherit hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${justifyClass}`}
-      >
+      {canSort ? (
+        <button
+          type="button"
+          onClick={() => {
+            if (onClick) {
+              onClick();
+              return;
+            }
+            const cellIndex = headerRef.current?.cellIndex;
+            if (cellIndex !== undefined) sorting?.toggleColumn(cellIndex, sortKey);
+          }}
+          className={`inline-flex w-full items-center gap-1 text-inherit hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${justifyClass}`}
+        >
+          <span>{children}</span>
+          {!onClick && (
+            <span
+              aria-hidden="true"
+              className={`text-sm normal-case ${isSorted ? 'text-primary' : 'text-muted-foreground/60'}`}
+            >
+              {direction === 'ascending' ? '↑' : direction === 'descending' ? '↓' : '↕'}
+            </span>
+          )}
+        </button>
+      ) : (
         <span>{children}</span>
-        {!onClick && (
-          <span
-            aria-hidden="true"
-            className={`text-sm normal-case ${isSorted ? 'text-primary' : 'text-muted-foreground/60'}`}
-          >
-            {direction === 'ascending' ? '↑' : direction === 'descending' ? '↓' : '↕'}
-          </span>
-        )}
-      </button>
+      )}
     </th>
   );
 }

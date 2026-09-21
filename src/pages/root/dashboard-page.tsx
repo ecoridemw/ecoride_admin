@@ -447,10 +447,16 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-4">
-      {ridePendingReassignment && <RideReassignmentDialog ride={ridePendingReassignment}
-        onClose={() => setRidePendingReassignment(null)} onReassigned={() => {
-          setRidePendingReassignment(null); void queryClient.invalidateQueries();
-        }} />}
+      {ridePendingReassignment && (
+        <RideReassignmentDialog
+          ride={ridePendingReassignment}
+          onClose={() => setRidePendingReassignment(null)}
+          onReassigned={() => {
+            setRidePendingReassignment(null);
+            void queryClient.invalidateQueries();
+          }}
+        />
+      )}
       <PageHeader title="Dashboard" subtitle="Visualise and monitor driver activity and performance." />
 
       {/* Operational Health */}
@@ -1170,8 +1176,20 @@ export default function DashboardPage() {
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
                             {formatLiveRideStatus(r.status)}
                           </td>
-                          <td data-sort-type="date" data-sort-value={r.requestedAt ?? ''} className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatDateTime(r.requestedAt)}</td>
-                          <td data-sort-type="date" data-sort-value={r.acceptedAt ?? ''} className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatDateTime(r.acceptedAt)}</td>
+                          <td
+                            data-sort-type="date"
+                            data-sort-value={r.requestedAt ?? ''}
+                            className="py-3 pr-4 text-gray-700 whitespace-nowrap"
+                          >
+                            {formatDateTime(r.requestedAt)}
+                          </td>
+                          <td
+                            data-sort-type="date"
+                            data-sort-value={r.acceptedAt ?? ''}
+                            className="py-3 pr-4 text-gray-700 whitespace-nowrap"
+                          >
+                            {formatDateTime(r.acceptedAt)}
+                          </td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatRideType(r.rideType)}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
                             {r.fare == null ? '—' : formatMK(r.fare)}

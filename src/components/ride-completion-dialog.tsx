@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
+import { AdminSidePanel } from './admin-side-panel';
 import { useMutation } from '@tanstack/react-query';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import { adminCompleteRide, type AdminCompleteRideResponse, type AdminLiveRide } from '../api';
@@ -45,27 +45,9 @@ export function RideCompletionDialog({
     onError: (mutationError) => setError(getErrorMessage(mutationError)),
   });
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !mutation.isPending) onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [mutation.isPending, onClose]);
-
-  if (typeof document === 'undefined') return null;
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="complete-ride-title"
-      onMouseDown={(event) => {
-        if (event.currentTarget === event.target && !mutation.isPending) onClose();
-      }}
-    >
-      <div className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
+  return (
+    <AdminSidePanel labelledBy="complete-ride-title" onClose={onClose} closeDisabled={mutation.isPending} size="md">
+      <div className="space-y-4 p-6">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
             <TaskAltOutlinedIcon sx={{ fontSize: 22 }} />
@@ -155,7 +137,6 @@ export function RideCompletionDialog({
           </button>
         </div>
       </div>
-    </div>,
-    document.body,
+    </AdminSidePanel>
   );
 }

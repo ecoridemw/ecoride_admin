@@ -27,6 +27,8 @@ export { DocumentPreviewPortal } from './document-preview-portal';
 export { RiderDetailsDialog } from './rider-details-dialog';
 export { TargetedDisbursementDialog } from './targeted-disbursement-dialog';
 export { WalletAuditDrawer } from './wallet-audit-drawer';
+export { AdminSidePanel } from './admin-side-panel';
+export { AdminPeriodSelector, useAdminPeriod } from './admin-period-selector';
 export { RestrictDriverAccessDialog } from './restrict-driver-access-dialog';
 export { SendDriverUpdateSmsDialog } from './send-driver-update-sms-dialog';
 export { SendCustomMessageDialog } from './send-custom-message-dialog';

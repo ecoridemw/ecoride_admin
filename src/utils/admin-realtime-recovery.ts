@@ -7,6 +7,7 @@ export function createAdminRealtimeRecovery(
   connection: RecoveryConnection,
   onState: (state: HubConnectionState) => void,
   delays: readonly number[] = [0, 2_000, 5_000, 10_000, 30_000],
+  onJoined?: () => void,
 ) {
   let disposed = false;
   let connecting = false;
@@ -35,6 +36,7 @@ export function createAdminRealtimeRecovery(
       if (!disposed) {
         failures = 0;
         onState(HubConnectionState.Connected);
+        onJoined?.();
       }
     } catch (error) {
       // A failed room join must recover membership, not leave a falsely live socket.

@@ -324,7 +324,13 @@ export default function CriticalityCentrePage() {
                     onClick={() => setParams({ case: item.id })}
                     className="cursor-pointer border-t border-border hover:bg-muted/40"
                   >
-                    <td data-sort-type="date" data-sort-value={item.updatedAt ?? ''} className="px-4 py-2 text-xs font-mono">{formatDate(item.updatedAt)}</td>
+                    <td
+                      data-sort-type="date"
+                      data-sort-value={item.updatedAt ?? ''}
+                      className="px-4 py-2 text-xs font-mono"
+                    >
+                      {formatDate(item.updatedAt)}
+                    </td>
                     <td className="px-4 py-2 font-semibold">CR-{item.caseNumber}</td>
                     <td className="px-4 py-3 uppercase font-semibold text-red-600">{item.severity}</td>
                     <td className="px-4 py-2 capitalize">{item.category.split('_').join(' ')}</td>

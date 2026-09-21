@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { adminQueryKeys } from '../utils/admin-query';
 import { useAuth } from './auth-context';
 import { getValidAdminAccessToken } from '../api';
+import { createAdminInvalidationQueue } from '../utils/admin-invalidation-queue';
 import { createAdminRealtimeRecovery } from '../utils/admin-realtime-recovery';
 
 const MAX_ADMIN_NOTIFICATIONS = 100;
@@ -27,25 +28,6 @@ interface DriverEvent {
   notificationId?: string;
   fullName?: string;
   [key: string]: unknown;
-}
-
-interface CorporateRideEvent {
-  rideId: string;
-  status: string;
-  companyId: string;
-  timestamp: string;
-}
-
-interface CalendarChangeEvent {
-  entityType?: string;
-  action?: string;
-  id?: string;
-  startsAt?: string;
-  endsAt?: string;
-  previousStartsAt?: string;
-  previousEndsAt?: string;
-  status?: string;
-  eventType?: string;
 }
 
 interface AdminNotificationEvent {
@@ -253,13 +235,39 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       }
     };
 
+    const invalidations = createAdminInvalidationQueue((queryKey) => {
+      void queryClient.invalidateQueries({ queryKey, refetchType: 'active' });
+    });
+    const catchUp = () => invalidations.enqueue([]);
+    newConnection.on('AdminDataChanged', (payload: { domain?: string; entityId?: string }) => {
+      if (!payload || typeof payload.domain !== 'string') return;
+      const keys: Record<string, Array<readonly unknown[]>> = {
+        rides: [adminQueryKeys.rideActivity.all, ['adminLiveRides'], adminQueryKeys.stats.all],
+        riders: [adminQueryKeys.riders.all, adminQueryKeys.stats.all],
+        drivers: [
+          adminQueryKeys.drivers.all,
+          adminQueryKeys.drivers.pending,
+          adminQueryKeys.stats.all,
+          adminQueryKeys.shell.all,
+        ],
+        wallets: [adminQueryKeys.wallets.all],
+        disbursements: [
+          ['driverDisbursements'],
+          ['driverDisbursementBatches'],
+          ['payChanguAccountBalance'],
+          ['financeOverview'],
+        ],
+        promotions: [['promotions'], ['adminSpecialRewards']],
+      };
+      invalidations.enqueue(...(keys[payload.domain] ?? []));
+    });
+
     // Set up event handlers
     newConnection.on('JoinedAdminRoom', () => {
       // The server sends this acknowledgement before completing JoinAdminRoom.
       // Recovery owns the connected state after the invocation succeeds.
     });
     newConnection.on('DriverRegistered', (driver: DriverEvent) => {
-      console.log('New driver registered:', driver);
       raiseNotification({
         id: driver.notificationId?.trim() || createGeneratedNotificationId('driver_registered', driver.id),
         type: 'driver_registered',
@@ -268,14 +276,13 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
         severity: 'info',
         route: '/pending-approvals',
       });
-      // Invalidate queries to refresh data
+      invalidations.enqueue(adminQueryKeys.drivers.all);
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.pending });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
     });
 
     newConnection.on('DriverApproved', (driver: DriverEvent) => {
-      console.log('Driver approved:', driver);
       raiseNotification({
         id: driver.notificationId?.trim() || createGeneratedNotificationId('driver_approved', driver.id),
         type: 'driver_approved',
@@ -292,7 +299,6 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     });
 
     newConnection.on('DriverRejected', (driver: DriverEvent) => {
-      console.log('Driver rejected:', driver);
       raiseNotification({
         id: driver.notificationId?.trim() || createGeneratedNotificationId('driver_rejected', driver.id),
         type: 'driver_rejected',
@@ -309,7 +315,6 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     });
 
     newConnection.on('CorporateDriverRequestSubmitted', (payload: DriverEvent) => {
-      console.log('Corporate driver request submitted:', payload);
       raiseNotification({
         id:
           payload.notificationId?.trim() ||
@@ -326,7 +331,6 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     });
 
     newConnection.on('CorporateDriverRequestReviewed', (payload: DriverEvent) => {
-      console.log('Corporate driver request reviewed:', payload);
       raiseNotification({
         id:
           payload.notificationId?.trim() ||
@@ -349,7 +353,6 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     });
 
     newConnection.on('VehicleRequestSubmitted', (payload: DriverEvent) => {
-      console.log('Vehicle request submitted:', payload);
       raiseNotification({
         id:
           payload.notificationId?.trim() ||
@@ -367,7 +370,6 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     });
 
     newConnection.on('VehicleRequestReviewed', (payload: DriverEvent) => {
-      console.log('Vehicle request reviewed:', payload);
       raiseNotification({
         id:
           payload.notificationId?.trim() ||
@@ -390,25 +392,21 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     });
 
     newConnection.on('DriverStatusChanged', (data: DriverEvent) => {
-      console.log('Driver status changed:', data);
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(data.id) });
     });
 
-    newConnection.on('CorporateRideChanged', (data: CorporateRideEvent) => {
-      console.log('Corporate ride changed:', data);
+    newConnection.on('CorporateRideChanged', () => {
       queryClient.invalidateQueries({ queryKey: ['corporateAdmin'] });
     });
 
-    newConnection.on('CalendarChanged', (payload: CalendarChangeEvent) => {
-      console.log('Calendar changed:', payload);
+    newConnection.on('CalendarChanged', () => {
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
     });
 
     newConnection.on('AdminNotificationRaised', (payload: AdminNotificationEvent) => {
-      console.log('Admin notification raised:', payload);
       if (!payload.title || !payload.message) {
         return;
       }
@@ -416,8 +414,9 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
       raiseNotification(payload as AdminNotificationEvent & { title: string; message: string });
     });
 
-    const recovery = createAdminRealtimeRecovery(newConnection, setConnectionState);
+    const recovery = createAdminRealtimeRecovery(newConnection, setConnectionState, undefined, catchUp);
     const recover = () => {
+      catchUp();
       void recovery.recover();
     };
     const recoverWhenVisible = () => {
@@ -432,6 +431,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     return () => {
       window.removeEventListener('online', recover);
       document.removeEventListener('visibilitychange', recoverWhenVisible);
+      invalidations.dispose();
       recovery.dispose();
       if (toastTimeoutRef.current) {
         window.clearTimeout(toastTimeoutRef.current);

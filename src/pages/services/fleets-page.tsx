@@ -394,7 +394,11 @@ export default function FleetsPage() {
                             {fleet.isActive ? 'Active' : 'Inactive'}
                           </span>
                         </td>
-                        <td data-sort-type="date" data-sort-value={fleet.createdAt ?? ''} className="px-4 py-2 text-xs font-mono text-muted-foreground">
+                        <td
+                          data-sort-type="date"
+                          data-sort-value={fleet.createdAt ?? ''}
+                          className="px-4 py-2 text-xs font-mono text-muted-foreground"
+                        >
                           {formatDate(fleet.createdAt)}
                         </td>
                         <td className="sticky-actions-cell px-4 py-2 text-right">

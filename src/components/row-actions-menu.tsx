@@ -158,7 +158,14 @@ export function RowActionsMenu({
             }}
             className="z-[10000] rounded-md border border-border bg-white p-1 text-left shadow-lg dark:bg-slate-950"
             onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                setOpen(false);
+                triggerRef.current?.focus();
+              }
+            }}
           >
             {items.map((action) => (
               <button
@@ -175,7 +182,7 @@ export function RowActionsMenu({
               </button>
             ))}
           </div>,
-          document.body,
+          triggerRef.current?.closest('.admin-side-panel') ?? document.body,
         )
       : null;
 
@@ -183,7 +190,13 @@ export function RowActionsMenu({
     <span
       className="inline-block text-left"
       onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && isOpen) {
+          event.stopPropagation();
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
+      }}
     >
       <button
         ref={triggerRef}

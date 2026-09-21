@@ -277,9 +277,14 @@ function LocationField({
         </p>
       )}
       {value && <p className="text-xs text-muted-foreground">Selected: {value.address}</p>}
-      {!value && term === search && search.trim().length >= 3 && !places.isFetching && !places.isError && places.data?.length === 0 && (
-        <p className="text-xs text-muted-foreground">No locations found. Try a nearby landmark or fuller address.</p>
-      )}
+      {!value &&
+        term === search &&
+        search.trim().length >= 3 &&
+        !places.isFetching &&
+        !places.isError &&
+        places.data?.length === 0 && (
+          <p className="text-xs text-muted-foreground">No locations found. Try a nearby landmark or fuller address.</p>
+        )}
       {(error || places.isError) && (
         <p className="text-xs text-red-700" role="alert">
           {error || 'Location search is unavailable.'}{' '}
@@ -705,14 +710,16 @@ export function AdminRideBookingDialog({
                 placeholder={drivers.isFetching ? 'Searching drivers…' : undefined}
                 options={[
                   { value: '', label: 'Find a driver automatically' },
-                  ...(!drivers.isError && driverTerm === driverSearch ? drivers.data ?? [] : []).map((item) => ({
+                  ...(!drivers.isError && driverTerm === driverSearch ? (drivers.data ?? []) : []).map((item) => ({
                     value: item.driverId,
                     label: `${item.name} · ${item.vehicle} · ${item.capacity} seats`,
                   })),
                 ]}
               />
               {!drivers.isFetching && !drivers.isError && driverTerm === driverSearch && drivers.data?.length === 0 && (
-                <p className="text-xs text-muted-foreground">No matching available drivers. Automatic matching remains available.</p>
+                <p className="text-xs text-muted-foreground">
+                  No matching available drivers. Automatic matching remains available.
+                </p>
               )}
               {drivers.isError && (
                 <p className="text-xs text-muted-foreground">
