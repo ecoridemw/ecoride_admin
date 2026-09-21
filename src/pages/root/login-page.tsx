@@ -19,7 +19,7 @@ import {
 // Icons as Image components
 const EcorideIcon = () => <img src={logo} alt="Ecoride" className="w-12 h-12 object-contain" />;
 
-const INPUT_LABEL_CLASS = 'block text-xs mb-1';
+const INPUT_LABEL_CLASS = 'block flex flex-col text-xs text-white items-center justify-content mb-1';
 
 // const EmailIcon = (props: any) => (
 //   <EcorideEmailIcon sx={{ color: 'gray', fontSize: 16 }} {...props} />
@@ -284,14 +284,23 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="border border-white/70 bg-white/95 rounded-[12px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
-            <div className="mb-4">
+          <div className="rounded-[12px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
+            <div className="mb-4 flex flex-col items-center justify-center text-center [&>div]:w-full [&>div]:justify-center">
               {!loginChallenge ? (
-                <PageHeader title="Login" subtitle="Sign in to manage your ecoride account" />
+                <PageHeader
+                  title="Login"
+                  subtitle="Sign in to manage your ecoride account"
+                  props={{ className: 'text-white' }}
+                  microProps={{ className: 'text-white text-sm' }}
+                  align="center"
+                />
               ) : (
                 <PageHeader
                   title="Login"
                   subtitle={`Verify your login attempt by entering the OTP we sent to ${challengeDestination}`}
+                  props={{ className: 'text-white' }}
+                  microProps={{ className: 'text-white text-sm' }}
+                  align="center"
                 />
               )}
             </div>
@@ -457,7 +466,7 @@ export default function LoginPage() {
                         type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="input-login"
+                        className="input-login text-xs"
                         style={{ paddingLeft: '0.7rem' }}
                         placeholder=""
                         autoComplete="current-password"
@@ -481,10 +490,10 @@ export default function LoginPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end">
+                  <div className="flex items-center justify-center">
                     <Link
                       to="/forgot-password"
-                      className="text-xs font-medium text-primary-600 transition hover:text-primary-700"
+                      className="text-xs font-medium text-white transition hover:text-white/60 underline"
                     >
                       Forgot Password?
                     </Link>

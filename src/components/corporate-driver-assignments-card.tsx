@@ -166,7 +166,11 @@ export function CorporateDriverAssignmentsCard({ companyId }: { companyId: strin
                   <td className="px-4 py-2">
                     <StatusPill status={driver.corporateAccessStatus} />
                   </td>
-                  <td data-sort-type="date" data-sort-value={driver.assignmentStartedAt ?? ''} className="px-4 py-2 text-xs font-mono">
+                  <td
+                    data-sort-type="date"
+                    data-sort-value={driver.assignmentStartedAt ?? ''}
+                    className="px-4 py-2 text-xs font-mono"
+                  >
                     {driver.assignmentStartedAt ? formatDate(driver.assignmentStartedAt) : '—'}
                   </td>
                   <td className="max-w-[260px] px-4 py-2 text-xs">

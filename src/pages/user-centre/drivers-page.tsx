@@ -199,6 +199,7 @@ export default function DriversPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: adminQueryKeys.drivers.list(query),
     queryFn: () => getDrivers(query),
+    refetchInterval: adminPollingTiers.frequent,
   });
 
   const { data: stats } = useQuery({

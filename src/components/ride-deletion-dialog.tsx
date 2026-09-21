@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
+import { AdminSidePanel } from './admin-side-panel';
 import { useMutation } from '@tanstack/react-query';
 import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined';
 import { deleteAdminRide, requestAdminRideDeletionOtp, type AdminLiveRide } from '../api';
@@ -51,34 +51,9 @@ export function RideDeletionDialog({
   const isBusy = requestOtp.isPending || deleteRide.isPending;
   const otpCode = otpDigits.join('');
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !isBusy) {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isBusy, onClose]);
-
-  if (typeof document === 'undefined') {
-    return null;
-  }
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[10000] flex items-end justify-center p-0 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="delete-ride-title"
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        aria-label="Close permanent ride deletion dialog"
-        onClick={isBusy ? undefined : onClose}
-      />
-      <div className="relative z-10 w-full max-w-lg rounded-t-2xl bg-white p-6 shadow-2xl dark:bg-slate-950 sm:rounded-2xl">
+  return (
+    <AdminSidePanel labelledBy="delete-ride-title" onClose={onClose} closeDisabled={isBusy} size="sm">
+      <div className="p-6">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40">
             <DeleteForeverOutlinedIcon sx={{ fontSize: 22 }} />
@@ -150,7 +125,6 @@ export function RideDeletionDialog({
           )}
         </div>
       </div>
-    </div>,
-    document.body,
+    </AdminSidePanel>
   );
 }

@@ -181,7 +181,11 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                                 </div>
                               </div>
                             </td>
-                            <td data-sort-type="date" data-sort-value={ride.requestTime ?? ''} className="px-4 py-4 text-xs font-mono text-muted-foreground">
+                            <td
+                              data-sort-type="date"
+                              data-sort-value={ride.requestTime ?? ''}
+                              className="px-4 py-4 text-xs font-mono text-muted-foreground"
+                            >
                               <div>Requested: {formatDate(ride.requestTime)}</div>
                               <div className="mt-1">Started: {formatDate(ride.startedAt)}</div>
                               <div className="mt-1">Ended: {formatDate(ride.completedAt)}</div>

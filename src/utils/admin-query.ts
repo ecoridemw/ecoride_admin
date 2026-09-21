@@ -21,6 +21,10 @@ export function shouldRetryAdminQuery(failureCount: number, error: unknown): boo
 }
 
 export const adminQueryKeys = {
+  rideActivity: {
+    all: ['adminRidesActivity'] as const,
+    list: (query: unknown) => ['adminRidesActivity', query] as const,
+  },
   shell: {
     all: ['adminShell'] as const,
     summary: ['adminShell', 'summary'] as const,

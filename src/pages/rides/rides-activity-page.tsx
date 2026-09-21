@@ -1,3 +1,4 @@
+import { AdminPeriodSelector, useAdminPeriod } from '../../components/admin-period-selector';
 import { AdminUserDetailsDialog } from '../../components/admin-user-details-dialog';
 import { RideAuditTimeline } from '../../components/ride-audit-timeline';
 import { RideReassignmentDialog, canReassignRide } from '../../components/ride-reassignment-dialog';
@@ -26,7 +27,6 @@ import {
   DataCard,
   DataCardHeader,
   DataPagination,
-  DateInputField,
   MetricCard,
   MetricsGrid,
   MetricsGridFive,
@@ -39,9 +39,10 @@ import {
   StandardTableHead,
   TableSurface,
 } from '../../components';
+import type { StandardTableSort } from '../../components/data-page-primitives';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { formatDate, formatMK } from '../../utils/formatters';
-import { adminPollingTiers } from '../../utils/admin-query';
+import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { EcorideSearchIcon } from '@/icons-barrel';
 import { useAuth } from '../../context/auth-context';
 import { RideDeletionDialog } from '../../components/ride-deletion-dialog';
@@ -90,23 +91,6 @@ function statusPill(status: string | null | undefined) {
   if (value === 'requested' || value === 'matching') return 'badge badge-yellow';
   if (value === 'accepted') return 'badge badge-deep-yellow';
   return 'badge badge-gray';
-}
-
-function toIsoFromDatetimeLocal(value: string): string | undefined {
-  if (!value) return undefined;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return undefined;
-  return parsed.toISOString();
-}
-
-function getInitialDateRange() {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const fmt = (d: Date) =>
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  const end = new Date();
-  const start = new Date(end);
-  start.setMonth(start.getMonth() - 1);
-  return { start: fmt(start), end: fmt(end) };
 }
 
 function formatRideType(value: string | null | undefined): string {
@@ -170,74 +154,85 @@ function resolvedDriver(ride: AdminLiveRide) {
 
 function DispatchQueue({ ride }: { ride: AdminLiveRide }) {
   return (
-      <div className="space-y-3">
-        <div>
-          <p className="text-xs font-semibold text-foreground">Dispatch Queue</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Drivers who received this ride request, in offer order.
-          </p>
-        </div>
-        {ride.dispatchOffers?.length ? (
-          <TableSurface>
-            <StandardTable className="w-full min-w-[720px] table-fixed text-xs">
-              <StandardTableHead>
-                <tr>
-                  <StandardHeadCell className="w-[64px]">Round</StandardHeadCell>
-                  <StandardHeadCell className="w-[120px]">Driver</StandardHeadCell>
-                  <StandardHeadCell className="w-[84px]">Tier</StandardHeadCell>
-                  <StandardHeadCell className="w-[132px]">Offered</StandardHeadCell>
-                  <StandardHeadCell className="w-[72px]">Outcome</StandardHeadCell>
-                  <StandardHeadCell className="w-[72px]">Distance</StandardHeadCell>
-                  <StandardHeadCell className="w-[72px]">ETA</StandardHeadCell>
-                  <StandardHeadCell className="w-[72px]">Driver State</StandardHeadCell>
-                </tr>
-              </StandardTableHead>
-              <tbody className="divide-y divide-border">
-                {ride.dispatchOffers.map((offer) => (
-                  <tr key={offer.offerId}>
-                    <td className="px-4 py-2">{offer.dispatchRound ?? 1}</td>
-                    <td className="px-4 py-2 text-foreground">
-                      {offer.driverId && offer.driverName ? (
-                        <Link
-                          to={`/drivers/${offer.driverId}`}
-                          className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                        >
-                          {offer.driverName}
-                        </Link>
-                      ) : (
-                        offer.driverName || offer.driverUserId
-                      )}
-                    </td>
-                    <td className="px-4 py-2 text-muted-foreground">
-                      {offer.dispatchTier === 'secondary_offline' ? 'Secondary' : 'Primary'}
-                    </td>
-                    <td data-sort-type="date" data-sort-value={offer.offeredAt ?? ''} className="px-4 py-2 font-mono text-muted-foreground">{formatDate(offer.offeredAt)}</td>
-                    <td className="px-4 py-2">
-                      <span className={statusPill(offer.outcome)}>{formatStatus(offer.outcome)}</span>
-                    </td>
-                    <td className="px-4 py-2 text-muted-foreground">{formatDistance(offer.pickupDistanceMeters)}</td>
-                    <td className="px-4 py-2 text-muted-foreground">{formatDuration(offer.etaSeconds)}</td>
-                    <td className="px-4 py-2 text-muted-foreground">{formatStatus(offer.driverStatusAtOffer)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </StandardTable>
-          </TableSurface>
-        ) : (
-          <div className="rounded-md border border-dashed border-border p-4 text-xs text-muted-foreground">
-            No dispatch offers were recorded for this ride.
-          </div>
-        )}
+    <div className="space-y-3">
+      <div>
+        <p className="text-xs font-semibold text-foreground">Dispatch Queue</p>
+        <p className="mt-1 text-xs text-muted-foreground">Drivers who received this ride request, in offer order.</p>
       </div>
+      {ride.dispatchOffers?.length ? (
+        <TableSurface>
+          <StandardTable className="w-full min-w-[720px] table-fixed text-xs">
+            <StandardTableHead>
+              <tr>
+                <StandardHeadCell className="w-[64px]">Round</StandardHeadCell>
+                <StandardHeadCell className="w-[120px]">Driver</StandardHeadCell>
+                <StandardHeadCell className="w-[84px]">Tier</StandardHeadCell>
+                <StandardHeadCell className="w-[132px]">Offered</StandardHeadCell>
+                <StandardHeadCell className="w-[72px]">Outcome</StandardHeadCell>
+                <StandardHeadCell className="w-[72px]">Distance</StandardHeadCell>
+                <StandardHeadCell className="w-[72px]">ETA</StandardHeadCell>
+                <StandardHeadCell className="w-[72px]">Driver State</StandardHeadCell>
+              </tr>
+            </StandardTableHead>
+            <tbody className="divide-y divide-border">
+              {ride.dispatchOffers.map((offer) => (
+                <tr key={offer.offerId}>
+                  <td className="px-4 py-2">{offer.dispatchRound ?? 1}</td>
+                  <td className="px-4 py-2 text-foreground">
+                    {offer.driverId && offer.driverName ? (
+                      <Link
+                        to={`/drivers/${offer.driverId}`}
+                        className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                      >
+                        {offer.driverName}
+                      </Link>
+                    ) : (
+                      offer.driverName || offer.driverUserId
+                    )}
+                  </td>
+                  <td className="px-4 py-2 text-muted-foreground">
+                    {offer.dispatchTier === 'secondary_offline' ? 'Secondary' : 'Primary'}
+                  </td>
+                  <td
+                    data-sort-type="date"
+                    data-sort-value={offer.offeredAt ?? ''}
+                    className="px-4 py-2 font-mono text-muted-foreground"
+                  >
+                    {formatDate(offer.offeredAt)}
+                  </td>
+                  <td className="px-4 py-2">
+                    <span className={statusPill(offer.outcome)}>{formatStatus(offer.outcome)}</span>
+                  </td>
+                  <td className="px-4 py-2 text-muted-foreground">{formatDistance(offer.pickupDistanceMeters)}</td>
+                  <td className="px-4 py-2 text-muted-foreground">{formatDuration(offer.etaSeconds)}</td>
+                  <td className="px-4 py-2 text-muted-foreground">{formatStatus(offer.driverStatusAtOffer)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </StandardTable>
+        </TableSurface>
+      ) : (
+        <div className="rounded-md border border-dashed border-border p-4 text-xs text-muted-foreground">
+          No dispatch offers were recorded for this ride.
+        </div>
+      )}
+    </div>
   );
 }
 
 function RideDetailsPanel({ ride, logOnly = false }: { ride: AdminLiveRide; logOnly?: boolean }) {
   const [adminId, setAdminId] = useState<string>();
-  const modal = adminId && <AdminUserDetailsDialog key={adminId} userId={adminId} onClose={() => setAdminId(undefined)} />;
-  if (logOnly) return <div className="space-y-5 bg-background/80 p-4">
-    <DispatchQueue ride={ride} /><RideAuditTimeline rideId={ride.id} onAdminSelected={setAdminId} />{modal}
-  </div>;
+  const modal = adminId && (
+    <AdminUserDetailsDialog key={adminId} userId={adminId} onClose={() => setAdminId(undefined)} />
+  );
+  if (logOnly)
+    return (
+      <div className="space-y-5 bg-background/80 p-4">
+        <DispatchQueue ride={ride} />
+        <RideAuditTimeline rideId={ride.id} onAdminSelected={setAdminId} />
+        {modal}
+      </div>
+    );
   const driver = resolvedDriver(ride);
   return (
     <div className="space-y-5 bg-background/80 p-4">
@@ -328,18 +323,57 @@ function RideDetailsPanel({ ride, logOnly = false }: { ride: AdminLiveRide; logO
       </DetailSection>
 
       <DetailSection title="Adjustments And Exceptions">
-        {(ride.adjustments ?? []).filter((entry, index, entries) => entries.findIndex(other => other.action === entry.action) === index).map(entry => (
-          <Fragment key={entry.id}>
-            <DetailItem label={entry.action === 'admin_redispatch' ? 'Re-Dispatched At' : 'Re-Assigned At'} value={formatDate(entry.occurredAt)} />
-            <DetailItem label={entry.action === 'admin_redispatch' ? 'Re-Dispatched By' : 'Re-Assigned By'} value={entry.adminId
-              ? <button type="button" className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300" onClick={() => setAdminId(entry.adminId)}>{entry.adminName || 'Admin account'}</button>
-              : entry.adminName || 'Unavailable admin'} />
-            <DetailItem label="Dispatch Outcome" value={formatStatus(entry.outcome)} />
-            <DetailItem label="Reason" value={entry.reason || '—'} />
-            {entry.previousDriverId && <DetailItem label="Previous Driver" value={<Link className="text-blue-600 underline dark:text-blue-400" to={`/drivers/${entry.previousDriverId}`}>View previous driver</Link>} />}
-            {entry.driverId && <DetailItem label="Selected Replacement" value={<Link className="text-blue-600 underline dark:text-blue-400" to={`/drivers/${entry.driverId}`}>View selected driver</Link>} />}
-          </Fragment>
-        ))}
+        {(ride.adjustments ?? [])
+          .filter((entry, index, entries) => entries.findIndex((other) => other.action === entry.action) === index)
+          .map((entry) => (
+            <Fragment key={entry.id}>
+              <DetailItem
+                label={entry.action === 'admin_redispatch' ? 'Re-Dispatched At' : 'Re-Assigned At'}
+                value={formatDate(entry.occurredAt)}
+              />
+              <DetailItem
+                label={entry.action === 'admin_redispatch' ? 'Re-Dispatched By' : 'Re-Assigned By'}
+                value={
+                  entry.adminId ? (
+                    <button
+                      type="button"
+                      className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                      onClick={() => setAdminId(entry.adminId)}
+                    >
+                      {entry.adminName || 'Admin account'}
+                    </button>
+                  ) : (
+                    entry.adminName || 'Unavailable admin'
+                  )
+                }
+              />
+              <DetailItem label="Dispatch Outcome" value={formatStatus(entry.outcome)} />
+              <DetailItem label="Reason" value={entry.reason || '—'} />
+              {entry.previousDriverId && (
+                <DetailItem
+                  label="Previous Driver"
+                  value={
+                    <Link
+                      className="text-blue-600 underline dark:text-blue-400"
+                      to={`/drivers/${entry.previousDriverId}`}
+                    >
+                      View previous driver
+                    </Link>
+                  }
+                />
+              )}
+              {entry.driverId && (
+                <DetailItem
+                  label="Selected Replacement"
+                  value={
+                    <Link className="text-blue-600 underline dark:text-blue-400" to={`/drivers/${entry.driverId}`}>
+                      View selected driver
+                    </Link>
+                  }
+                />
+              )}
+            </Fragment>
+          ))}
         <DetailItem label="Promo Discount" value={formatMoney(ride.promoDiscount)} />
         <DetailItem label="Promotion ID" value={ride.appliedPromotionId ?? '—'} mono />
         <DetailItem label="Referral Balance Used" value={formatMoney(ride.referralBalanceUsed)} />
@@ -435,10 +469,20 @@ function EstimateDetailsPanel({ estimate }: { estimate: AdminEstimateActivity })
                     </td>
                     <td className="px-4 py-2 text-muted-foreground">{formatDistance(driver.distanceMeters)}</td>
                     <td className="px-4 py-2 text-muted-foreground">{formatStatus(driver.driverStatusAtEstimate)}</td>
-                    <td data-sort-type="date" data-sort-value={driver.driverLocationUpdatedAt ?? ''} className="px-4 py-2 font-mono text-muted-foreground">
+                    <td
+                      data-sort-type="date"
+                      data-sort-value={driver.driverLocationUpdatedAt ?? ''}
+                      className="px-4 py-2 font-mono text-muted-foreground"
+                    >
                       {formatDate(driver.driverLocationUpdatedAt)}
                     </td>
-                    <td data-sort-type="date" data-sort-value={driver.capturedAt ?? ''} className="px-4 py-2 font-mono text-muted-foreground">{formatDate(driver.capturedAt)}</td>
+                    <td
+                      data-sort-type="date"
+                      data-sort-value={driver.capturedAt ?? ''}
+                      className="px-4 py-2 font-mono text-muted-foreground"
+                    >
+                      {formatDate(driver.capturedAt)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -474,8 +518,9 @@ export default function RidesActivityPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(100);
   const [status, setStatus] = useState<RideStatusFilter>('all');
+  const [sort, setSort] = useState<StandardTableSort>({ key: 'activity', direction: 'descending' });
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') ?? '');
-  const [dateRange, setDateRange] = useState(getInitialDateRange);
+  const { period, setPeriod, bounds } = useAdminPeriod({ preset: 'month', from: '', to: '' });
   const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
   const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
   const [ridePendingDeletion, setRidePendingDeletion] = useState<AdminLiveRide | null>(null);
@@ -500,8 +545,7 @@ export default function RidesActivityPage() {
   };
   const statusMenu = useDropdownMenu();
 
-  const fromUtc = useMemo(() => toIsoFromDatetimeLocal(dateRange.start), [dateRange.start]);
-  const toUtc = useMemo(() => toIsoFromDatetimeLocal(dateRange.end), [dateRange.end]);
+  const { fromUtc, toUtc } = bounds;
   const availableStatusOptions = useMemo(
     () => (isCorporateScope ? statusOptions.filter((option) => option.value !== 'estimated') : statusOptions),
     [isCorporateScope],
@@ -509,17 +553,34 @@ export default function RidesActivityPage() {
   const effectiveStatus = isCorporateScope && status === 'estimated' ? 'all' : status;
 
   const query = useQuery({
-    queryKey: ['adminRidesActivity', page, pageSize, effectiveStatus, fromUtc, toUtc, scope],
-    queryFn: () =>
-      getRideActivity({
-        page,
-        pageSize,
-        status: effectiveStatus,
-        fromUtc,
-        toUtc,
-        scope: isCorporateScope ? 'corporate' : 'normal',
-      }),
-    refetchInterval: adminPollingTiers.standard,
+    queryKey: adminQueryKeys.rideActivity.list({
+      page,
+      pageSize,
+      status: effectiveStatus,
+      fromUtc,
+      toUtc,
+      scope,
+      search: searchTerm,
+      sort,
+    }),
+    queryFn: ({ signal }) =>
+      getRideActivity(
+        {
+          page,
+          pageSize,
+          status: effectiveStatus,
+          fromUtc,
+          toUtc,
+          scope: isCorporateScope ? 'corporate' : 'normal',
+          toExclusive: true,
+          search: searchTerm.trim() || undefined,
+          sortBy: sort.key,
+          sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
+        },
+        signal,
+      ),
+    enabled: !bounds.error,
+    refetchInterval: adminPollingTiers.realtime,
   });
 
   const activityItems = query.data?.items ?? [];
@@ -539,34 +600,7 @@ export default function RidesActivityPage() {
     () => rides.filter((ride) => ride.status?.toLowerCase() === 'completed').length,
     [rides],
   );
-  const normalizedSearchTerm = searchTerm.trim().toLowerCase();
-
-  const displayedActivity = useMemo(() => {
-    if (!normalizedSearchTerm) return activityItems;
-    return activityItems.filter((item) => {
-      if (item.activityType === 'estimate') {
-        const estimate = item.estimate;
-        return (
-          (estimate.riderName ?? '').toLowerCase().includes(normalizedSearchTerm) ||
-          estimate.id.toLowerCase().includes(normalizedSearchTerm) ||
-          (estimate.pickupLabel ?? '').toLowerCase().includes(normalizedSearchTerm) ||
-          (estimate.pickupAddress ?? '').toLowerCase().includes(normalizedSearchTerm) ||
-          (estimate.destinationLabel ?? '').toLowerCase().includes(normalizedSearchTerm)
-        );
-      }
-
-      const ride = item.ride;
-      return (
-        (ride.riderName ?? '').toLowerCase().includes(normalizedSearchTerm) ||
-        (ride.driverName ?? '').toLowerCase().includes(normalizedSearchTerm) ||
-        (ride.lastAssignedDriverName ?? '').toLowerCase().includes(normalizedSearchTerm) ||
-        ride.id.toLowerCase().includes(normalizedSearchTerm) ||
-        (ride.paymentId ?? '').toLowerCase().includes(normalizedSearchTerm) ||
-        (ride.pickupLabel ?? '').toLowerCase().includes(normalizedSearchTerm) ||
-        (ride.destinationLabel ?? '').toLowerCase().includes(normalizedSearchTerm)
-      );
-    });
-  }, [activityItems, normalizedSearchTerm]);
+  const displayedActivity = activityItems;
 
   const metricCards = (
     <>
@@ -625,7 +659,7 @@ export default function RidesActivityPage() {
           ) : undefined
         }
         title={scope === 'corporate' ? 'Corporate Rides' : 'Normal & Fast Rides'}
-        subtitle={`Monitoring window: ${formatDate(dateRange.start)} - ${formatDate(dateRange.end)}`}
+        subtitle="Ride requests and estimates in the selected Malawi business period."
       />
 
       {deletionNotice ? (
@@ -647,7 +681,7 @@ export default function RidesActivityPage() {
 
       <DataCard>
         <DataCardHeader>
-          <div className="grid grid-cols-1 gap-2 lg:grid-cols-[180px_minmax(0,2fr)_minmax(0,0.5fr)_minmax(0,0.5fr)_auto] lg:items-end">
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-[180px_minmax(0,1fr)_auto] lg:items-end">
             <SelectorMenu
               menuRef={statusMenu.menuRef}
               isOpen={statusMenu.isOpen}
@@ -685,40 +719,12 @@ export default function RidesActivityPage() {
               />
             </div>
 
-            <DateInputField
-              label="From date and time"
-              type="datetime-local"
-              value={dateRange.start}
-              onChange={(value) => {
-                setDateRange((current) => ({ ...current, start: value }));
-                setPage(1);
-                setExpandedActivityId(null);
-              }}
-              max={dateRange.end || undefined}
-              labelClassName="sr-only"
-              inputClassName="h-9 px-3"
-            />
-
-            <DateInputField
-              label="To date and time"
-              type="datetime-local"
-              value={dateRange.end}
-              onChange={(value) => {
-                setDateRange((current) => ({ ...current, end: value }));
-                setPage(1);
-                setExpandedActivityId(null);
-              }}
-              min={dateRange.start || undefined}
-              labelClassName="sr-only"
-              inputClassName="h-9 px-3"
-            />
-
             <button
               type="button"
               onClick={() => {
                 setStatus('all');
                 setSearchTerm('');
-                setDateRange(getInitialDateRange());
+                setPeriod({ preset: 'month', from: '', to: '' });
                 setPage(1);
                 setExpandedActivityId(null);
               }}
@@ -727,9 +733,18 @@ export default function RidesActivityPage() {
               Reset
             </button>
           </div>
+          <AdminPeriodSelector
+            label="Ride activity"
+            value={period}
+            onChange={(next) => {
+              setPeriod(next);
+              setPage(1);
+              setExpandedActivityId(null);
+            }}
+          />
         </DataCardHeader>
 
-        {query.isLoading ? (
+        {bounds.error ? null : query.isLoading ? (
           <div className="p-6 text-xs text-muted-foreground">Loading rides activity...</div>
         ) : query.isError ? (
           <div className="p-6 text-xs text-red-600">Failed to load rides activity.</div>
@@ -739,20 +754,50 @@ export default function RidesActivityPage() {
           </div>
         ) : (
           <TableSurface id="table-rides-activity-log">
-            <StandardTable>
+            <StandardTable
+              sortMode="server"
+              sort={sort}
+              onSortChange={(next) => {
+                setSort(next);
+                setPage(1);
+                setExpandedActivityId(null);
+              }}
+            >
               <StandardTableHead>
                 <tr>
-                  <StandardHeadCell className="w-[150px]">Rider</StandardHeadCell>
-                  <StandardHeadCell className="w-[150px]">Driver</StandardHeadCell>
-                  <StandardHeadCell className="w-[160px]">Status</StandardHeadCell>
-                  <StandardHeadCell className="w-[160px]">Activity At</StandardHeadCell>
-                  <StandardHeadCell className="w-[160px]">Accepted At</StandardHeadCell>
-                  <StandardHeadCell className="w-[160px]">Cancelled At</StandardHeadCell>
-                  <StandardHeadCell className="w-[120px]">Ride Type</StandardHeadCell>
-                  <StandardHeadCell className="w-[120px]">Fare</StandardHeadCell>
-                  <StandardHeadCell className="w-[100px]">Distance</StandardHeadCell>
-                  <StandardHeadCell className="w-[90px]">ETA</StandardHeadCell>
-                  <StandardHeadCell className="sticky-actions-head w-[90px] text-right">Actions</StandardHeadCell>
+                  <StandardHeadCell sortKey="rider" className="w-[150px]">
+                    Rider
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="driver" className="w-[150px]">
+                    Driver
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="status" className="w-[160px]">
+                    Status
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="activity" className="w-[160px]">
+                    Activity At
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="accepted" className="w-[160px]">
+                    Accepted At
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="cancelled" className="w-[160px]">
+                    Cancelled At
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="ride_type" className="w-[120px]">
+                    Ride Type
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="fare" className="w-[120px]">
+                    Fare
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="distance" className="w-[100px]">
+                    Distance
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="eta" className="w-[90px]">
+                    ETA
+                  </StandardHeadCell>
+                  <StandardHeadCell sortable={false} className="sticky-actions-head w-[90px] text-right">
+                    Actions
+                  </StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border">
@@ -793,7 +838,11 @@ export default function RidesActivityPage() {
                           <td className="px-4 py-2">
                             <span className={statusPill('estimated')}>Estimated</span>
                           </td>
-                          <td data-sort-type="date" data-sort-value={item.occurredAt ?? ''} className="px-4 py-2 font-mono text-xs text-muted-foreground">
+                          <td
+                            data-sort-type="date"
+                            data-sort-value={item.occurredAt ?? ''}
+                            className="px-4 py-2 font-mono text-xs text-muted-foreground"
+                          >
                             {formatDate(item.occurredAt)}
                           </td>
                           <td className="px-4 py-2 text-muted-foreground">—</td>
@@ -877,13 +926,25 @@ export default function RidesActivityPage() {
                         <td className="px-4 py-2">
                           <span className={statusPill(ride.status)}>{displayedStatus}</span>
                         </td>
-                        <td data-sort-type="date" data-sort-value={item.occurredAt ?? ''} className="px-4 py-2 font-mono text-xs text-muted-foreground">
+                        <td
+                          data-sort-type="date"
+                          data-sort-value={item.occurredAt ?? ''}
+                          className="px-4 py-2 font-mono text-xs text-muted-foreground"
+                        >
                           {formatDate(item.occurredAt)}
                         </td>
-                        <td data-sort-type="date" data-sort-value={ride.acceptedAt ?? ''} className="px-4 py-2 font-mono text-xs text-muted-foreground">
+                        <td
+                          data-sort-type="date"
+                          data-sort-value={ride.acceptedAt ?? ''}
+                          className="px-4 py-2 font-mono text-xs text-muted-foreground"
+                        >
                           {formatDate(ride.acceptedAt)}
                         </td>
-                        <td data-sort-type="date" data-sort-value={ride.cancelledAt ?? ''} className="px-4 py-2 font-mono text-xs text-muted-foreground">
+                        <td
+                          data-sort-type="date"
+                          data-sort-value={ride.cancelledAt ?? ''}
+                          className="px-4 py-2 font-mono text-xs text-muted-foreground"
+                        >
                           {formatDate(ride.cancelledAt)}
                         </td>
                         <td className="px-4 py-2 text-muted-foreground">{formatRideType(ride.rideType)}</td>
@@ -903,18 +964,37 @@ export default function RidesActivityPage() {
                             items={[
                               {
                                 label: isExpanded && !logOnly ? 'Hide Details' : 'View Details',
-                                onSelect: () => { setLogOnly(false); setExpandedActivityId(current => current === activityId && !logOnly ? null : activityId); },
+                                onSelect: () => {
+                                  setLogOnly(false);
+                                  setExpandedActivityId((current) =>
+                                    current === activityId && !logOnly ? null : activityId,
+                                  );
+                                },
                               },
-                              { label: isExpanded && logOnly ? 'Hide Ride Log' : 'View Ride Log',
-                                onSelect: () => { setLogOnly(true); setExpandedActivityId(current => current === activityId && logOnly ? null : activityId); } },
+                              {
+                                label: isExpanded && logOnly ? 'Hide Ride Log' : 'View Ride Log',
+                                onSelect: () => {
+                                  setLogOnly(true);
+                                  setExpandedActivityId((current) =>
+                                    current === activityId && logOnly ? null : activityId,
+                                  );
+                                },
+                              },
                               ...(canCompleteRides &&
                               ride.driverId &&
-                              ['accepted', 'driver_arriving', 'driver_arrived', 'in_progress'].includes(ride.status.toLowerCase())
+                              ['accepted', 'driver_arriving', 'driver_arrived', 'in_progress'].includes(
+                                ride.status.toLowerCase(),
+                              )
                                 ? [
                                     {
-                                      label: openingTrackingId === ride.id ? 'Opening live tracking…' : 'Open live tracking ↗',
+                                      label:
+                                        openingTrackingId === ride.id
+                                          ? 'Opening live tracking…'
+                                          : 'Open live tracking ↗',
                                       disabled: openingTrackingId !== null,
-                                      onSelect: () => { void openTracking(ride.id); },
+                                      onSelect: () => {
+                                        void openTracking(ride.id);
+                                      },
                                     },
                                   ]
                                 : []),
@@ -937,12 +1017,28 @@ export default function RidesActivityPage() {
                                     },
                                   ]
                                 : []),
-                              ...(canCompleteRides ? [{
-                                label: 'Reassign ride', disabled: !canReassignRide(ride.status, ride.pickupTime, ride.dropoffTime),
-                                onSelect: () => { setDeletionNotice(''); setDispatchMode('reassign'); setRidePendingReassignment(ride); },
-                              }, { label: 'Re-Dispatch Ride', disabled: !canReassignRide(ride.status, ride.pickupTime, ride.dropoffTime),
-                                onSelect: () => { setDeletionNotice(''); setDispatchMode('redispatch'); setRidePendingReassignment(ride); },
-                              }] : []),
+                              ...(canCompleteRides
+                                ? [
+                                    {
+                                      label: 'Reassign ride',
+                                      disabled: !canReassignRide(ride.status, ride.pickupTime, ride.dropoffTime),
+                                      onSelect: () => {
+                                        setDeletionNotice('');
+                                        setDispatchMode('reassign');
+                                        setRidePendingReassignment(ride);
+                                      },
+                                    },
+                                    {
+                                      label: 'Re-Dispatch Ride',
+                                      disabled: !canReassignRide(ride.status, ride.pickupTime, ride.dropoffTime),
+                                      onSelect: () => {
+                                        setDeletionNotice('');
+                                        setDispatchMode('redispatch');
+                                        setRidePendingReassignment(ride);
+                                      },
+                                    },
+                                  ]
+                                : []),
                               ...(canDeleteRides
                                 ? [
                                     {
@@ -998,11 +1094,23 @@ export default function RidesActivityPage() {
         />
       </DataCard>
 
-      {ridePendingReassignment && <RideReassignmentDialog mode={dispatchMode} ride={ridePendingReassignment}
-        onClose={() => setRidePendingReassignment(null)} onReassigned={() => {
-          setRidePendingReassignment(null); setExpandedActivityId(null); setDeletionNotice(dispatchMode === 'redispatch' ? 'Fresh dispatch started. Previous offers remain in the ride log.' : 'Replacement driver offer requested. Dispatch continues until a driver accepts.');
-          void queryClient.invalidateQueries();
-        }} />}
+      {ridePendingReassignment && (
+        <RideReassignmentDialog
+          mode={dispatchMode}
+          ride={ridePendingReassignment}
+          onClose={() => setRidePendingReassignment(null)}
+          onReassigned={() => {
+            setRidePendingReassignment(null);
+            setExpandedActivityId(null);
+            setDeletionNotice(
+              dispatchMode === 'redispatch'
+                ? 'Fresh dispatch started. Previous offers remain in the ride log.'
+                : 'Replacement driver offer requested. Dispatch continues until a driver accepts.',
+            );
+            void queryClient.invalidateQueries();
+          }}
+        />
+      )}
       {ridePendingDeletion ? (
         <RideDeletionDialog
           ride={ridePendingDeletion}

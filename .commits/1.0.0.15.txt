@@ -1,0 +1,224 @@
+Ecoride Admin v1.0.0.15 Release Notes
+===================================
+
+**Release Date: September 22, 2026 — unreleased candidate documentation**
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.15] - 2026-09-22
+
+Adds implemented platform funding, rider-credit allocation and Special reward controls,
+plus shared period, table and right-panel foundations. The full requested rollout is **not complete**.
+
+Diff Baseline
+=============
+
+- **Formatting reference and previous documented version:** [`1.0.0.14.txt`](1.0.0.14.txt), selected after also reading [`1.0.0.13.txt`](1.0.0.13.txt). Preserve its release header, technical sections, file matrix, compatibility and validation structure, with valid Markdown delimiters.
+- **Comparison commit / current HEAD:** `627d3dc8360f39a3571ca3587d13651366bd9ae1`, the peeled `1.0.0.14` tag, on `main`. The annotated tag object's ID is not substituted for the commit ID.
+- Existing OTP dispatch, administrator history and configuration-display work is already in that baseline. Formatting of those components in this candidate is not another implementation of those features.
+- **Tracked scope:** `48` paths, `+2,119/-1,054` raw text lines relative to the comparison commit. `git diff -w --ignore-blank-lines` reports `+1,773/-704`; line wrapping can still appear in that normalized diff.
+- **Untracked scope:** `15` paths, `+2,096/-0` text lines and `194,795` binary bytes. These additions are inspected separately because `git diff` omits them.
+- **Effective candidate:** `63` paths, `+4,215/-1,054` text lines plus `1` binary file, excluding all `.commits/` notes. Counts describe the entire current candidate, including inherited/concurrent work; they are not an exact incremental attribution to one task.
+
+**Scope commands executed for this documentation review:**
+
+```bash
+git status --short
+git rev-parse HEAD
+git rev-parse '1.0.0.14^{commit}'
+git diff 627d3dc8360f39a3571ca3587d13651366bd9ae1 -- . ':(exclude).commits/**'
+git diff 627d3dc8360f39a3571ca3587d13651366bd9ae1 --numstat -- . ':(exclude).commits/**'
+git diff -w --ignore-blank-lines HEAD --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+```
+
+Custom Admin Version Progression
+================================
+
+- Documentation advances `1.0.0.14` → `1.0.0.15`; `package.json` remains `1.0.0.0`. No dependency, package version, lockfile, tag or deployment is changed to write these notes.
+- Counts include preserved concurrent PageHeader/login styling, repository instructions and the binary login reference. Those edits are identified separately from wallet behavior.
+
+Platform Wallet Funding
+=======================
+
+- **Deposit Into Wallet** appears alongside the authoritative disbursement actions and opens `PlatformFundingPanel` in the shared right panel. This funds Ecoride's PayChangu merchant account, not a rider/admin personal wallet.
+- Mobile money uses existing provider choices, a number/amount entry and explicit review before initiation. The panel retains the immutable request ID after an ambiguous failure and reuses it on retry. A pending deposit directs the operator to status verification rather than silently starting another charge.
+- The panel can reopen recent persisted deposits and refresh provider verification. Existing `payChanguAccountBalance` queries display merchant main/collection balances; collection success is not labelled payout availability.
+- Bank instructions display only API-supplied static merchant details with copy controls. There is no temporary rider bank-account generation or fabricated successful bank transfer. Disabled/unconfigured capabilities and mock mode are explicit.
+- Centralized API methods/types carry options, requests and persisted status. Super-admin controls reflect server capabilities; the server remains the authorization boundary.
+
+Allocate User Wallet Funds
+==========================
+
+- Wallet Audit adds **Allocate User Wallet Funds**. `WalletAllocationPanel` supports a single rider, multiple riders selected across result pages, or the complete server-matched segment.
+- `WalletAudienceRanges` reuses form primitives for optional inclusive balance, rating, completed-trip spend and trip-count ranges. Empty upper bounds mean unlimited. Balance basis distinguishes total, available cash and restricted credit; joined/activity/observation periods reuse the shared selector.
+- Amount per rider, explicit budget and reason lead to a frozen server review. Confirmation submits the batch's snapshot hash and exact OTP challenge/code. Editing a search or selection cannot silently mutate that reviewed batch.
+- The acting admin verifies by registered-email OTP. Configured bulk approval is shown as a separate action for a different super administrator; the initiating actor cannot self-approve.
+- Persisted batch history, paginated recipients and five-second progress polling expose credited/ineligible results separately from mandatory push status. Accepted transport enqueue is not presented as confirmed handset receipt. Already-authorized paused work can use the server's resume boundary.
+- `initialBatchId` lets a Special raffle reuse this same review/OTP/progress UI instead of duplicating financial authorization.
+
+Wallet Totals, Periods and Global Table Queries
+==============================================
+
+- Wallet Audit main rows display the API's total, including restricted/referral/cash buckets and reservations, rather than available cash. Missing authoritative total is unavailable rather than silently guessed. The wallet detail panel separately labels restricted credit, its reservation and cash available to transfer/withdraw.
+- `AdminPeriodSelector` reuses `ClickableSelectorTab` and date inputs for Today, This week, This month, All time and Custom. Existing corporate calendar helpers produce Malawi `UTC+02:00` boundaries, Monday-start weeks, inclusive start/exclusive end and optional open custom bounds.
+- Periods target rides' activity time, wallets' latest transaction, settlements' actual disbursed time and riders' registration time. Invalid ranges block the query. Business-date bounds refresh each visible minute and when returning to the tab.
+- `StandardTable` now explicitly supports client, server and no-sort modes. Controlled server headers send `sortKey`/direction through the owning query and do not sort just the current DOM page. Existing handler-driven headers are not double-sorted; persistence is scoped to the table identity.
+- Main wallet, rider, disbursement and ride-activity tables use server ordering. Rider app-version sorting is delegated to numeric backend comparison. Ride activity search also moves to the backend, so matches beyond the currently loaded page remain reachable.
+- Sort/search/explicit-filter changes reset the relevant page. Remaining paginated tables still need migration, and automatic midnight-period rollover/page-reset behavior still needs final review. This is not a claim that every `StandardTable` now sorts globally.
+
+Right-Side Panels and Accessible Nested Controls
+================================================
+
+- `AdminSidePanel` wraps the existing MUI Drawer, opening from the right with shared theme tokens, responsive widths, full viewport height, reduced-motion support and `closeDisabled` handling.
+- MUI owns backdrop isolation, focus containment/restoration, nested Escape and scroll locking. Wallet audit, new funding/allocation/reward flows, ride completion and ride deletion use the shared surface. Busy financial/ride actions retain dismissal guards.
+- `RowActionsMenu` keeps its portal within the nearest side panel, restores menu-trigger focus and stops nested Escape. `SelectorMenu` also consumes menu Escape before it can dismiss its parent.
+- Anchored menus/calendars/popovers remain anchored. Many existing centered portals and native confirmations, including current reassignment/admin-detail surfaces, still require conversion. Repository guidance records the requested destination without implying migration is finished.
+
+Normal and Special Promotions
+==============================
+
+- Promotions now has **Normal** and **Special** selector tabs. Existing normal promotion behavior remains in its existing page implementation.
+- `SpecialRewards` creates immutable fixed-prize signup or raffle campaigns with explicit budget, maximum awards, active window and shared audience ranges. Prize is configurable from `MWK 5,000` through `MWK 10,000`; randomness chooses winners, not award values.
+- Signup review provides acting-admin OTP activation and independent approval when configured. Raffle draw freezes candidates/winners on the server and opens the existing allocation review. Reopening does not reroll the draw.
+- Campaign cards poll progress every ten seconds. **Stop further awards** preserves issued credit and outstanding pushes; restart is not offered. Server-side campaign/window/identity/budget checks remain authoritative.
+- Campaign audience terms need fuller read-only review presentation, and dedicated reward browser/error-state coverage remains outstanding. Successful TypeScript checks alone do not certify the complete reward journey.
+
+Admin State Recovery
+====================
+
+- `AdminDataChanged` maps rides, riders, drivers, wallets, disbursements and promotions to React Query prefixes. `createAdminInvalidationQueue` coalesces bursts over 300 ms while retaining distinct keys and disposing timers on session cleanup.
+- Successful admin-room join/rejoin triggers catch-up. Browser online and visible-tab recovery also invalidate active queries and rejoin as needed. Server state stays owned by React Query rather than duplicated into another local store.
+- Rides poll at 15 seconds; rider/driver directories use 30-second fallback polling. This supplements event delivery and reconnect recovery rather than guaranteeing every mutation publishes a hint.
+- Full producer coverage, detailed entity-cache mappings and all rapidly changing finance/estimate flows still require completion and verification.
+
+Preserved Concurrent Presentation and Formatting
+================================================
+
+- Concurrent `PageHeader` customization exposes title/subtitle presentation and alignment used by the login screen. Login labels, header, forgot-password link, input focus treatment and green button styling are preserved in this candidate.
+- Corporate/finance/directory surfaces, existing booking/audit/reassignment components and several tests also contain source reflow/formatting. Their presence in the matrix does not imply new functional behavior or a completed right-panel conversion.
+- `ANTIGRAVITY_INSTRUCTIONS.md` and the login-reference JPEG remain separate repository guidance/reference assets. No application edits were made while documenting them.
+
+Code Files Touched
+==================
+
+The matrix includes every current baseline-relative or untracked candidate path, excluding release notes. Binary bytes are not included in text-line totals.
+
+## Runtime and shared contracts
+
+`53` paths; `+3,852/-1,050` text lines.
+
+| File | Status | Baseline-relative lines / bytes | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+220/-34` | Centralize finance/reward/allocation contracts and additive server sort/date/search requests. |
+| [`src/components/admin-live-map.tsx`](../src/components/admin-live-map.tsx) | Modified | `+3/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/components/admin-period-selector.tsx`](../src/components/admin-period-selector.tsx) | New / untracked | `+81/-0` | Reuse selector tabs and date fields; refresh business-date bounds on visibility and every minute. |
+| [`src/components/admin-ride-booking-dialog.tsx`](../src/components/admin-ride-booking-dialog.tsx) | Modified | `+12/-5` | Preserve existing booking behavior with layout/formatting changes. |
+| [`src/components/admin-side-panel.tsx`](../src/components/admin-side-panel.tsx) | New / untracked | `+58/-0` | Shared right-side MUI Drawer with responsive width, focus management and reduced motion. |
+| [`src/components/admin-user-details-dialog.tsx`](../src/components/admin-user-details-dialog.tsx) | Modified | `+160/-57` | Preserve existing centered admin details and recorded-activity rendering; conversion remains outstanding. |
+| [`src/components/clickable-selector-tabs.tsx`](../src/components/clickable-selector-tabs.tsx) | Modified | `+4/-1` | Preserve existing reusable tab component and formatting. |
+| [`src/components/corporate-driver-assignments-card.tsx`](../src/components/corporate-driver-assignments-card.tsx) | Modified | `+5/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/components/data-page-primitives.tsx`](../src/components/data-page-primitives.tsx) | Modified | `+118/-57` | Add explicit client/server/none sorting; preserve concurrent PageHeader customization. |
+| [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx) | Modified | `+74/-19` | Add merchant deposit action, disbursed-date periods and controlled server sort. |
+| [`src/components/index.ts`](../src/components/index.ts) | Modified | `+2/-0` | Export period selector and shared side-panel primitives. |
+| [`src/components/platform-funding-panel.tsx`](../src/components/platform-funding-panel.tsx) | New / untracked | `+369/-0` | Review MoMo funding, reuse request identity and show static merchant bank instructions/status. |
+| [`src/components/ride-audit-timeline.tsx`](../src/components/ride-audit-timeline.tsx) | Modified | `+92/-22` | Preserve existing audit timeline with formatting changes. |
+| [`src/components/ride-completion-dialog.tsx`](../src/components/ride-completion-dialog.tsx) | Modified | `+6/-25` | Use shared right panel and retain pending-close protection. |
+| [`src/components/ride-deletion-dialog.tsx`](../src/components/ride-deletion-dialog.tsx) | Modified | `+6/-32` | Use shared right panel and retain OTP and pending-close protection. |
+| [`src/components/ride-reassignment-dialog.tsx`](../src/components/ride-reassignment-dialog.tsx) | Modified | `+239/-61` | Preserve existing centered OTP dispatch dialog with formatting changes; conversion remains outstanding. |
+| [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx) | Modified | `+5/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/components/row-actions-menu.tsx`](../src/components/row-actions-menu.tsx) | Modified | `+16/-3` | Keep panel menus inside the dialog subtree; stop nested Escape and restore focus. |
+| [`src/components/selector-menu.tsx`](../src/components/selector-menu.tsx) | Modified | `+7/-0` | Prevent menu Escape from dismissing its parent panel. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | New / untracked | `+487/-0` | Create/review fixed-prize signup and raffle campaigns; reuse allocation review for frozen winners. |
+| [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx) | New / untracked | `+677/-0` | Single/multi/segment selection, immutable budget review, OTP, approval and recipient/push progress. |
+| [`src/components/wallet-audience-ranges.tsx`](../src/components/wallet-audience-ranges.tsx) | New / untracked | `+41/-0` | Share inclusive optional balance/rating/spend/trip range controls. |
+| [`src/components/wallet-audit-drawer.tsx`](../src/components/wallet-audit-drawer.tsx) | Modified | `+234/-248` | Use shared right panel and display total, restricted credit and available cash separately. |
+| [`src/context/auth-context-state.ts`](../src/context/auth-context-state.ts) | Modified | `+0/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/context/signal-r-context.tsx`](../src/context/signal-r-context.tsx) | Modified | `+34/-34` | Coalesce domain invalidations and refresh active queries after reconnect, online and visibility recovery. |
+| [`src/index.css`](../src/index.css) | Modified | `+23/-6` | Preserve concurrent login button, input and focus styling changes. |
+| [`src/pages/corporate/corporate-admin-dashboard-page.tsx`](../src/pages/corporate/corporate-admin-dashboard-page.tsx) | Modified | `+7/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/pages/corporate/corporate-admin-drivers-page.tsx`](../src/pages/corporate/corporate-admin-drivers-page.tsx) | Modified | `+7/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/pages/corporate/corporate-admin-finance-page.tsx`](../src/pages/corporate/corporate-admin-finance-page.tsx) | Modified | `+10/-2` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/pages/corporate/corporate-admin-rides-page.tsx`](../src/pages/corporate/corporate-admin-rides-page.tsx) | Modified | `+10/-2` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/pages/finances/admin-wallet-audit-page.tsx`](../src/pages/finances/admin-wallet-audit-page.tsx) | Modified | `+68/-119` | Show authoritative total, latest-transaction periods, global sort and allocation action. |
+| [`src/pages/finances/all-transactions-page.tsx`](../src/pages/finances/all-transactions-page.tsx) | Modified | `+7/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/pages/finances/finances-page.tsx`](../src/pages/finances/finances-page.tsx) | Modified | `+10/-2` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+275/-202` | Add quick periods, polling and server search/sort across the full combined activity feed. |
+| [`src/pages/root/dashboard-page.tsx`](../src/pages/root/dashboard-page.tsx) | Modified | `+24/-6` | Preserve existing dashboard behavior and formatting. |
+| [`src/pages/root/login-page.tsx`](../src/pages/root/login-page.tsx) | Modified | `+16/-7` | Preserve concurrent centered white login labels/header, form and link styling. |
+| [`src/pages/services/admin-messages-page.tsx`](../src/pages/services/admin-messages-page.tsx) | Modified | `+10/-2` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/pages/services/criticality-centre-page.tsx`](../src/pages/services/criticality-centre-page.tsx) | Modified | `+7/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/pages/services/fleet-manager-dashboard-page.tsx`](../src/pages/services/fleet-manager-dashboard-page.tsx) | Modified | `+5/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/pages/services/fleets-page.tsx`](../src/pages/services/fleets-page.tsx) | Modified | `+5/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/pages/services/marketing-showcases-page.tsx`](../src/pages/services/marketing-showcases-page.tsx) | Modified | `+5/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Modified | `+30/-7` | Add Normal/Special tabs while retaining the existing normal-promotion flow. |
+| [`src/pages/settings/google-maps-limits-settings.tsx`](../src/pages/settings/google-maps-limits-settings.tsx) | Modified | `+7/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/pages/user-centre/driver-detail-page.tsx`](../src/pages/user-centre/driver-detail-page.tsx) | Modified | `+9/-5` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
+| [`src/pages/user-centre/drivers-page.tsx`](../src/pages/user-centre/drivers-page.tsx) | Modified | `+1/-0` | Add directory polling fallback; broad global-sort migration is not completed here. |
+| [`src/pages/user-centre/riders-page.tsx`](../src/pages/user-centre/riders-page.tsx) | Modified | `+120/-69` | Add joined-date periods, server ordering including app version, and directory polling. |
+| [`src/pages/user-centre/super-admin-page.tsx`](../src/pages/user-centre/super-admin-page.tsx) | Modified | `+17/-8` | Preserve existing shared administrator detail presentation with formatting. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+156/-1` | Add typed wallet, funding, audience, allocation and reward contracts. |
+| [`src/utils/admin-invalidation-queue.ts`](../src/utils/admin-invalidation-queue.ts) | New / untracked | `+24/-0` | Deduplicate query-prefix invalidations over a 300 ms window and clean up queued work. |
+| [`src/utils/admin-periods.ts`](../src/utils/admin-periods.ts) | New / untracked | `+41/-0` | Build inclusive-start/exclusive-end Malawi-time bounds with open custom limits. |
+| [`src/utils/admin-query.ts`](../src/utils/admin-query.ts) | Modified | `+4/-0` | Define canonical ride-activity query prefix for invalidation. |
+| [`src/utils/admin-realtime-recovery.ts`](../src/utils/admin-realtime-recovery.ts) | Modified | `+2/-0` | Run catch-up callback after each successful admin-room join. |
+| [`src/utils/corporate-reporting.ts`](../src/utils/corporate-reporting.ts) | Modified | `+2/-2` | Export existing Malawi calendar helpers for period-selector reuse. |
+
+## Tests and browser checks
+
+`7` paths; `+303/-1` text lines.
+
+| File | Status | Baseline-relative lines / bytes | Responsibility |
+| --- | --- | ---: | --- |
+| [`scripts/check-admin-invalidation.mjs`](../scripts/check-admin-invalidation.mjs) | New / untracked | `+23/-0` | Check burst coalescing, distinct query keys and disposal. |
+| [`scripts/check-admin-periods.mjs`](../scripts/check-admin-periods.mjs) | New / untracked | `+32/-0` | Check Malawi date boundaries, periods and invalid custom ranges. |
+| [`scripts/check-admin-side-panel.mjs`](../scripts/check-admin-side-panel.mjs) | New / untracked | `+102/-0` | Check focus containment/restoration, nested Escape, pending guards and narrow viewport. |
+| [`scripts/check-platform-funding.mjs`](../scripts/check-platform-funding.mjs) | New / untracked | `+42/-0` | Mock merchant funding review, ambiguous retry, pending guard and static bank details. |
+| [`scripts/check-realtime-recovery.mjs`](../scripts/check-realtime-recovery.mjs) | Modified | `+18/-0` | Extend connection recovery fixtures with successful-join catch-up behavior. |
+| [`scripts/check-table-date-sorting.mjs`](../scripts/check-table-date-sorting.mjs) | Modified | `+13/-1` | Verify controlled server sorting does not reorder only the loaded DOM rows. |
+| [`scripts/check-wallet-allocation.mjs`](../scripts/check-wallet-allocation.mjs) | New / untracked | `+73/-0` | Mock cross-page selection, immutable review, exact OTP binding and unbounded maxima. |
+
+## Configuration and repository guidance
+
+`2` paths; `+60/-3` text lines.
+
+| File | Status | Baseline-relative lines / bytes | Responsibility |
+| --- | --- | ---: | --- |
+| [`AGENTS.md`](../AGENTS.md) | Modified | `+14/-3` | Record right-panel conventions and preserve the workspace-specific edit safeguards. |
+| [`ANTIGRAVITY_INSTRUCTIONS.md`](../ANTIGRAVITY_INSTRUCTIONS.md) | New / untracked | `+46/-0` | Preserve repository workflow safeguards; documentation, not application behavior. |
+
+## Documentation and reference assets
+
+`1` paths; `+0/-0` text lines.
+
+| File | Status | Baseline-relative lines / bytes | Responsibility |
+| --- | --- | ---: | --- |
+| [`bugs/login-page-bugs.jpeg`](../bugs/login-page-bugs.jpeg) | New / untracked | `194,795` binary bytes | Preserve the existing binary login UI reference; not a runtime asset. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy with companion API candidate `1.00.027-beta` and its documented migration/worker rollout. New routes and search/sort/date contracts require the updated backend; the financial UI must not be treated as an authorization substitute.
+- API migrations `166`–`168` add restricted-credit/allocation/reward persistence; inherited `164`/`165` dispatch migrations must also be present where pending. Keep issuance and merchant funding capabilities disabled until API instances, jobs, provider configuration and companion rider clients are validated.
+- Static bank details and provider credentials stay server-owned. No real account details, OTPs, live charges, wallet issuance or deployed provider calls were used in the browser fixtures.
+- No admin dependency, routing framework or data-state library was added. The existing MUI, React Query, Axios, OTP, form, selector-tab and period helpers are reused.
+- **Remaining work:** all-table global sorting, all-modal right-panel conversion, complete realtime coverage, Special reward browser review, period rollover behavior and final cross-app/full regression checks. Existing centered admin details/reassignment and wallet-ledger page sorting are concrete remaining examples.
+- No commit, tag, push, publication or deployment was performed when preparing these notes.
+
+Validation Performed
+====================
+
+Application results are **earlier September 21 implementation evidence**, not fresh September 22 reruns. Historical `1.0.0.14` build results do not establish this candidate's readiness.
+
+- **Passed:** latest `npx tsc --noEmit` after activity sort and completion/deletion panel changes; targeted ESLint for those three files. Funding/allocation/Special panel type checks and focused lint also passed at their recorded revisions.
+- **Passed:** `node scripts/check-wallet-allocation.mjs` for cross-page selection, immutable financial review, OTP/hash binding, no self-approval and unbounded segment maxima (`/tmp/ecoride-allocation-ui-test.log`).
+- **Passed:** `node scripts/check-platform-funding.mjs` for explicit review, same-request retry after ambiguous response, pending-charge guard, static bank details and mobile panel (`/tmp/ecoride-funding-ui-test.log`).
+- **Passed:** `node scripts/check-admin-side-panel.mjs` for focus containment/restoration, background isolation, nested Escape, menus, pending guard and mobile width (`/tmp/ecoride-panel-regression.log`).
+- **Passed earlier:** invalidation queue (`2` checks), recovery (`8` checks), period and table fixtures. These verify shared mechanisms, not complete conversion of all their consumers.
+- **Historical limitation:** an earlier full admin lint run failed `react/prop-types` in concurrent `PageHeader` work (`/tmp/ecoride-admin-lint.log`). Targeted later lint passed; no fresh complete lint run is claimed here.
+- **Not established for the final candidate:** a new full `npm run lint` and `npm run build` after all money/reward/activity changes. Earlier successful production builds retain the existing large-chunk advisory and are not a final-candidate certification.
+- **Not run:** dedicated Special reward browser coverage, full remaining-table/modal regression, deployed multi-admin approval, real OTP/provider/push delivery and cross-app end-to-end flows.
+- **Documentation-only checks:** Markdown parsing, table structure, complete inventory/count reconciliation, local-link validation, scoped whitespace and non-note content preservation. No dedicated visual preview in the release-note renderer is claimed.
+
+Earlier commands referenced above are distinct from documentation validation; no application tests or builds were rerun merely to write this note.

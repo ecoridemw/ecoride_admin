@@ -869,9 +869,9 @@ input[type='datetime-local'] {
 }
 
 .btn-login {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-medium leading-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
-  background-color: var(--brand);
-  border-color: var(--brand-hover);
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-semibold leading-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm;
+  background-color: var(--green-card-bg);
+  border-color: var(--green-card-bg-hover);
   border-radius: var(--admin-radius);
 }
 
@@ -996,9 +996,9 @@ input[type='datetime-local'] {
 .input-login {
   @apply w-full px-3 h-10 border border-border outline-none 
          transition-all duration-300 ease-in-out
-         focus:ring-2 focus:ring-[#FF0000] focus:ring-offset-1 focus:ring-offset-white
-         text-sm bg-white text-foreground
-         dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700 dark:focus:ring-offset-gray-900;
+         focus:ring-2 focus:ring-[var(--status-success-bg-deep)] focus:ring-offset-1 focus:ring-offset-white focus:bg-white/10
+         text-sm bg-white/95 text-foreground
+         dark:bg-gray-900 text-white dark:border-gray-700 dark:focus:ring-offset-gray-900;
   border-radius: var(--admin-radius-lg);
   box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.02);
 }
@@ -1011,6 +1011,23 @@ input[type='datetime-local'] {
          dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700 dark:focus:ring-offset-gray-900;
   border-radius: var(--admin-radius);
   box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.02);
+}
+
+.input.input-login:focus,
+.input-login:focus {
+  border-color: var(--status-success-bg-deep);
+  box-shadow:
+    0 0 0 1px #ffffff,
+    0 0 0 1px var(--status-success-bg-deep),
+    inset 0 1px 1px rgba(80, 195, 18, 0.02);
+}
+
+html.dark .input.input-login:focus,
+html.dark .input-login:focus {
+  box-shadow:
+    0 0 0 1px #111827,
+    0 0 0 1px var(--status-success-bg-deep),
+    inset 0 1px 1px rgba(80, 195, 18, 0.02);
 }
 
 /* Input field with gray background - use for inputs WITHOUT icons */

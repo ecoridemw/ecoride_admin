@@ -1,3 +1,5 @@
+import { SpecialRewards } from '../../components/special-rewards';
+import { ClickableSelectorTab } from '../../components/clickable-selector-tabs';
 import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -251,7 +253,7 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
 }
 
 // The main promotions management page component
-export default function PromotionsPage() {
+function NormalPromotionsPage() {
   const queryClient = useQueryClient();
 
   // State for controlling which modal is open (create, edit, view, or closed)
@@ -545,11 +547,6 @@ export default function PromotionsPage() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="mb-4">
-        <PageHeader title="Promotions & Discounts" subtitle="Manage promotional codes and discount programs." />
-      </div>
-
       <MetricsGrid>
         <MetricCard label="Visible Promotions" value={filteredPromotions.length} note="based on current filters" />
         <MetricCard label="Active Promotions" value={activeCount} note="currently redeemable" />
@@ -810,7 +807,11 @@ export default function PromotionsPage() {
                           <td className="px-4 py-2 whitespace-nowrap">
                             <span className={`badge ${status.className}`}>{status.text}</span>
                           </td>
-                          <td data-sort-type="date" data-sort-value={promo.expiresAt ?? ''} className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground">
+                          <td
+                            data-sort-type="date"
+                            data-sort-value={promo.expiresAt ?? ''}
+                            className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground"
+                          >
                             {formatPromotionDate(promo.expiresAt)}
                           </td>
                           <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium">
@@ -1325,6 +1326,28 @@ export default function PromotionsPage() {
           </div>,
           document.body,
         )}
+    </div>
+  );
+}
+
+export default function PromotionsPage() {
+  const [section, setSection] = useState<'normal' | 'special'>('normal');
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Promotions & Discounts"
+        subtitle="Manage promotional codes, signup rewards and wallet raffles."
+      />
+      <ClickableSelectorTab
+        items={[
+          { value: 'normal', label: 'Normal' },
+          { value: 'special', label: 'Special' },
+        ]}
+        activeValue={section}
+        onChange={setSection}
+        ariaLabel="Promotion type"
+      />
+      {section === 'normal' ? <NormalPromotionsPage /> : <SpecialRewards />}
     </div>
   );
 }

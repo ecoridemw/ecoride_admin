@@ -103,7 +103,14 @@ function table(id,grouped=false){return h(StandardTable,{id},h(StandardTableHead
 const row=h(grouped?'tr':LongPressTableRow,{key,'data-row':key,...(grouped?{}:{onLongPress:()=>{}})},h('td',{'data-sort-type':'date','data-sort-value':date??''},'Requested: '+formatDate(date)));
 return grouped?h(React.Fragment,{key},row,h('tr',{'data-detail':key},h('td',null,key+' details'))):row;
 })));}
-createRoot(document.getElementById('root')).render(h(React.Fragment,null,table('normal'),table('grouped',true)));
+function Controlled(){
+ const [sort,setSort]=React.useState({key:'value',direction:'ascending'});
+ const [calls,setCalls]=React.useState(0);
+ return h(React.Fragment,null,h('output',{id:'sort-calls'},calls),h(StandardTable,{id:'server',sortMode:'server',sort,onSortChange:(next)=>{setSort(next);setCalls(c=>c+1);}},
+ h(StandardTableHead,null,h('tr',null,h(StandardHeadCell,{sortKey:'value'},'Value'),h(StandardHeadCell,null,'Actions'))),
+ h('tbody',null,[9,1,7].map(value=>h('tr',{key:value,'data-row':value},h('td',null,value))))));
+}
+createRoot(document.getElementById('root')).render(h(React.Fragment,null,table('normal'),table('grouped',true),h(Controlled)));
 </script></body></html>`;
 const server = await createServer({
   root,
@@ -153,6 +160,11 @@ try {
         ),
       );
   }
+  await page.click('#server th button');
+  assert.equal(await page.$eval('#sort-calls', el => el.textContent), '1');
+  assert.equal(await page.$eval('#server th', el => el.getAttribute('aria-sort')), 'descending');
+  assert.deepEqual(await page.$$eval('#server [data-row]', rows => rows.map(row => row.dataset.row)), ['9','1','7']);
+  assert.equal(await page.$$eval('#server th:nth-child(2) button', buttons => buttons.length), 0);
   await page.reload();
   await page.waitForSelector('#normal [data-row]');
   assert.deepEqual(await page.$$eval('#normal [data-row]', (rows) => rows.map((row) => row.dataset.row)), [

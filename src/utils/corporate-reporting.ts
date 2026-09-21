@@ -6,7 +6,7 @@ export type CorporatePeriodPreset =
 
 const BUSINESS_TIMEZONE = 'Africa/Blantyre';
 
-function dateInBusinessTimezone(date: Date) {
+export function dateInBusinessTimezone(date: Date) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: BUSINESS_TIMEZONE,
     year: 'numeric',
@@ -17,7 +17,7 @@ function dateInBusinessTimezone(date: Date) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-function addDays(value: string, days: number) {
+export function addDays(value: string, days: number) {
   const date = new Date(`${value}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);

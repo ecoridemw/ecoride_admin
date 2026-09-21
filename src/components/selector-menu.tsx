@@ -67,6 +67,12 @@ export function SelectorMenu({
   };
 
   const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'Escape' && isOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      onToggle();
+      return;
+    }
     if (!['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) return;
     event.preventDefault();
     if (!isOpen) onToggle();
@@ -76,6 +82,7 @@ export function SelectorMenu({
   const handleOptionKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number, value: string) => {
     if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       onToggle();
       triggerRef.current?.focus();
       return;

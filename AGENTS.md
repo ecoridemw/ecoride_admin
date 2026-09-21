@@ -1,5 +1,16 @@
 # AGENTS.md
 
+## CRITICAL: NON-NEGOTIABLE WORKFLOW RULES
+
+> **ALWAYS READ `ANTIGRAVITY_INSTRUCTIONS.md` BEFORE STARTING ANY WORK.**
+> 
+> 1. **NEVER USE `git checkout`, `git restore`, `git reset`, OR ANY DESTRUCTIVE GIT COMMANDS TO FIX ERRORS.**
+>    The developer works with active uncommitted changes across multiple files. Running `git checkout` or `git restore` destroys in-progress work. If an agent-introduced edit needs adjustment, edit the file directly with file editing tools—never touch git.
+> 2. **DO NOT JUDGE OR REFACTOR THE DEVELOPER'S CODE BASED ON TESTS OR LINTERS.**
+>    Do not second-guess, modify, or roll back working user code simply because a test, linter, or type-checker flagged something on in-progress code. Focus exclusively on the exact task requested.
+> 3. **STRICT EDIT BOUNDARIES:**
+>    Confine edits only to the specific file and block requested. Do not touch shared components or primitives unless explicitly directed.
+
 ## Purpose and precedence
 
 These instructions apply to every coding agent working in `ecoride_admin`, the privileged Ecoride Vite/React/TypeScript administration portal.
@@ -93,9 +104,9 @@ Preserve:
 - Responsive desktop/tablet behaviour and existing responsive data surfaces.
 
 ### Portal & Form Input Standardisation
-All detail entry portals and modal dialogs across all platform sections (including Corporate Admin portals) must strictly adhere to the `SchedulingPanel` / `Create Promotion` primitive standard:
-- **Modal Overlay Backdrop**: `fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm`
-- **Modal Container**: `max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4`
+All detail entry portals and modal dialogs across all platform sections (including Corporate Admin portals) must use `AdminSidePanel`, opening from the right. This supersedes the earlier centered-modal standard for the approved wallet and app-experience work:
+- **Modal surface**: reuse `src/components/admin-side-panel.tsx` for backdrop, responsive width, scroll locking, focus trapping/restoration, and nested Escape handling. Preserve the owning form's pending/dirty-close guards.
+- **Anchored controls**: menus, calendars, tooltips, and map popovers remain anchored controls. Portals inside a panel must remain in its DOM subtree so keyboard focus stays accessible.
 - **Form Inputs, Textareas, Selects**: Use central CSS primitives (`.input`, `.input-promotion`, `.input-corporate`) or `SelectorMenu` with `useDropdownMenu()`. Avoid ad-hoc unstyled elements.
 - **Labels**: `block text-xs font-semibold text-foreground mb-1`
 - **Action Buttons**: Use standard button primitives (`.btn-primary`, `.btn-secondary`, `.btn-green`, `.btn-danger`).

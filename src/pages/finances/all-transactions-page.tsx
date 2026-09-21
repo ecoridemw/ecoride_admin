@@ -201,7 +201,13 @@ export default function AllTransactionsPage() {
               <tbody className="divide-y divide-border">
                 {displayedItems.map((item) => (
                   <tr key={item.id} className="hover:bg-muted/40 align-top">
-                    <td data-sort-type="date" data-sort-value={item.occurredAt ?? ''} className="px-4 py-2 text-xs font-mono">{formatDate(item.occurredAt)}</td>
+                    <td
+                      data-sort-type="date"
+                      data-sort-value={item.occurredAt ?? ''}
+                      className="px-4 py-2 text-xs font-mono"
+                    >
+                      {formatDate(item.occurredAt)}
+                    </td>
                     <td className="px-4 py-2">
                       <div className="capitalize text-foreground">{item.intent.split('_').join(' ')}</div>
                       <div className="text-xs text-muted-foreground">

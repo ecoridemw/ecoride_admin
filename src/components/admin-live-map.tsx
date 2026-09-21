@@ -105,7 +105,9 @@ function HeatLayer({ points }: { points: Array<[number, number, number]> }) {
     };
   }, [map]);
 
-  useEffect(() => { heatRef.current?.setLatLngs(points); }, [points]);
+  useEffect(() => {
+    heatRef.current?.setLatLngs(points);
+  }, [points]);
 
   return null;
 }

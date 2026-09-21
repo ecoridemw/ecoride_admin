@@ -31,6 +31,24 @@ function fixture({ failures = 0, joinFailures = 0, error = new Error('Network un
   return { connection, states, recovery: createAdminRealtimeRecovery(connection, (state) => states.push(state), [1]) };
 }
 
+test('catch-up runs after every successful room join, including reconnect', async () => {
+  let closed;
+  let caughtUp = 0;
+  const connection = {
+    state: State.Disconnected,
+    onclose(callback) { closed = callback; },
+    async start() { this.state = State.Connected; },
+    async invoke() { assert.equal(this.state, State.Connected); },
+    async stop() { this.state = State.Disconnected; closed?.(); },
+  };
+  const recovery = createAdminRealtimeRecovery(connection, () => {}, [1], () => caughtUp++);
+  await recovery.recover();
+  assert.equal(caughtUp, 1);
+  await connection.stop();
+  await until(() => caughtUp === 2);
+  recovery.dispose();
+});
+
 test('initial failures recover and only report live after joining the room', async () => {
   const { connection, states, recovery } = fixture({ failures: 2 });
   await recovery.recover();
