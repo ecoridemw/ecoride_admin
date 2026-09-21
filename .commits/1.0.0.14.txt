@@ -1,0 +1,101 @@
+Ecoride Admin v1.0.0.14 Release Notes
+=====================================
+
+**Release Date: September 21, 2026**
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.14] - 2026-09-21
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.10.txt`](1.0.0.10.txt). **Previous documented version:** [`1.0.0.13.txt`](1.0.0.13.txt).
+- **Task-entry baseline:** `1b764781e68dcd75d7b5a3821c241a02d9c88aac` on `main`. Source snapshots under `/tmp/ecoride-dispatch-audit-baseline/ecoride_admin` preserve pre-existing dirty work and establish the incremental matrix below.
+- **Current Git HEAD:** `37af5d0ce7e0c99bef336ffa93bb2633bd942675`. Notes and generated output are excluded from source counts. File statuses and untracked additions were inspected separately; ordinary Git diffs do not include untracked files.
+
+- **Task scope:** 13 text paths, `+410/-169` against task-entry copies. During this task the workspace advanced to commit `37af5d0ce7e0c99bef336ffa93bb2633bd942675`, incorporating the ride UI work. The remaining HEAD-relative scope is two config files, `+49/-17` including the new helper. These are different baselines, not competing counts of the same diff.
+- Earlier booking/search, metrics, date-sort and OTP work is preserved. The matrix documents only paths changed by this task; pre-existing edits in shared files are not counted as new incremental work.
+
+**Scope commands used:**
+
+```bash
+git status --short
+git diff HEAD --numstat -- src scripts
+git ls-files --others --exclude-standard
+git diff --check
+```
+
+Task-entry comparison uses saved source copies and `git diff --no-index --numstat`; task-created paths use `/dev/null`.
+
+Custom Admin Version Progression
+================================
+
+- Notes advance `1.0.0.13` → `1.0.0.14`. `package.json` remains `1.0.0.0`; no application version, dependency, commit, tag or deployment is changed to write these notes.
+
+Pre-Pickup Reassignment and Re-Dispatch
+======================================
+
+- The existing reassignment dialog now describes driver offers and automatic fallback. Eligibility checks include recorded pickup/drop-off timestamps on both rides activity and dashboard callers. Closed/travelling rides cannot start either action.
+- **Re-Dispatch Ride** reuses the same reason, acting-admin email OTP, validation, confirmation and feedback flow. Its mode omits driver selection and calls the dedicated API routes. Reassignment continues to search for the chosen replacement and uses the established selector behavior.
+- Success feedback reports dispatch starting rather than claiming the target driver has accepted. The backend remains authoritative for OTP, permissions, candidate eligibility and ride lifecycle.
+
+Ride Details, Dispatch Queue and Audit Timeline
+===============================================
+
+- Adjustments and Exceptions show **Re-Assigned At/By** and **Re-Dispatched At/By**, reason, previous/selected driver and resulting outcome. Admin names open the shared administrator details dialog; driver references link to existing driver detail routes.
+- **View Ride Log** expands the existing ride details area in log-only mode: the preserved Dispatch Queue plus the Ride Audit Timeline. Full details remain available through **View Details**.
+- Queue history retains earlier dispatch rounds and outcomes. The timeline uses API-provided chronological events, raw timestamps for date sorting, readable stage names, actor links and descriptions for dispatch duration, acceptance, recorded coordinates, edits and administrative actions.
+- The shared `RowActionsMenu` ignores hidden responsive instances when handling mouse/keyboard dismissal, preventing the hidden mobile menu from closing the visible desktop menu before its action runs.
+
+Shared Administrator Details and Recorded Activity
+==================================================
+
+- `admin-user-details-dialog.tsx` reuses the exact modal shell from `src/pages/user-centre/super-admin-page.tsx`: backdrop, sizing, scroll container, title, privileges and footer actions. `MetricCard`/`MetricsGrid` replace the requested legacy data/stat tiles.
+- Cards expose administrator tier, status, scope, creation date and recorded-action metrics. The action history uses `StandardTable` and `DataPagination`, preserving data during page fetches; failures use existing error/retry styling.
+- Role/scope/privilege labels are extracted into `admin-user-display.ts` and reused by the super-admin page and ride-linked dialog. Existing administration permissions/actions remain intact. Focus is trapped/restored and Escape dismissal is supported.
+
+Readable System Configuration Labels and Boolean Badges
+=======================================================
+
+- `formatConfigName(name: string)` takes the final colon-delimited segment, separates Pascal/camel-case and acronym boundaries, normalizes underscore/hyphen separators and capitalizes words. `Features:GroupRidesV1Enabled` becomes **Group Rides V1 Enabled**; `GroupRides:EnforceVehicleCapacity` becomes **Enforce Vehicle Capacity**. Acronyms and version digits are retained.
+- Desktop rows and mobile cards show one readable name instead of duplicate raw keys. The unchanged technical key remains in the label's hover title and configuration editor, and is still used for requests, staging and persistence. Catalogue labels and changelog titles use the same formatter.
+- Displayed boolean values, including inactive overrides' effective fallbacks, use existing `badge` styles: **True** with `badge-deep-green`, **False** with `badge-red`. Case and surrounding whitespace are normalized only for display; numeric/string values remain plain and unchanged. Boolean selector labels use title case while their submitted values remain lowercase.
+- Design references are the existing `system-configs-page.tsx`, the badge pattern in `rider-details-dialog.tsx`, and semantic classes in `src/index.css`. Existing `ResponsiveDataSurface`, `StandardTable`, `TableSurface` and selectors remain in place. The only intentional visual changes are the requested readable labels/badges and requested admin metrics/history/ride-log content.
+
+Code Files Touched
+==================
+
+| File | State at documentation | Task-entry lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`scripts/check-ride-audit.mjs`](../scripts/check-ride-audit.mjs) | New in task; committed during work | `+62/-0` | Intercepted desktop/mobile ride log, admin details and OTP redispatch checks. |
+| [`scripts/check-ride-reassignment.mjs`](../scripts/check-ride-reassignment.mjs) | Modified in task; committed during work | `+4/-3` | Pre-pickup eligibility and offer-based reassignment browser checks. |
+| [`src/api.ts`](../src/api.ts) | Modified in task; committed during work | `+31/-1` | Typed dispatch, history and admin activity requests/responses. |
+| [`src/components/admin-user-details-dialog.tsx`](../src/components/admin-user-details-dialog.tsx) | New in task; committed during work | `+93/-0` | Shared reference dialog with metric cards and paginated recorded actions. |
+| [`src/components/ride-audit-timeline.tsx`](../src/components/ride-audit-timeline.tsx) | New in task; committed during work | `+35/-0` | Chronological lifecycle table with linked actors and descriptions. |
+| [`src/components/ride-reassignment-dialog.tsx`](../src/components/ride-reassignment-dialog.tsx) | Modified in task; committed during work | `+19/-18` | Shared reason/email-OTP flow for reassignment and re-dispatch. |
+| [`src/components/row-actions-menu.tsx`](../src/components/row-actions-menu.tsx) | Modified in task; committed during work | `+3/-0` | Ignore hidden responsive menu instances when processing dismissal events. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified in task; committed during work | `+70/-37` | Ride log action, preserved dispatch queue, adjustments and linked admin details. |
+| [`src/pages/root/dashboard-page.tsx`](../src/pages/root/dashboard-page.tsx) | Modified in task; committed during work | `+1/-1` | Apply pickup/dropoff timestamp eligibility to dashboard reassignment. |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified in task | `+39/-17` | Readable labels and shared semantic boolean badges in desktop/mobile configurations. |
+| [`src/pages/user-centre/super-admin-page.tsx`](../src/pages/user-centre/super-admin-page.tsx) | Modified in task; committed during work | `+6/-92` | Reuse shared metric-card administrator details without replacing page actions. |
+| [`src/utils/admin-user-display.ts`](../src/utils/admin-user-display.ts) | New in task; committed during work | `+37/-0` | Reuse administrator role, scope and privilege labels. |
+| [`src/utils/system-config-display.ts`](../src/utils/system-config-display.ts) | New in task; untracked | `+10/-0` | Namespace stripping and acronym/version-aware readable configuration names. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Ride dispatch/history requires companion API `1.00.026-beta` and its documented migrations/worker rollout. Config formatting is display-only and requires no migration or API contract change. No driver/rider app versioning code is added.
+- No real ride, admin account, OTP email or system configuration was changed during browser verification. Requests were intercepted against local fixtures. No deployment, commit, tag or push was performed by this task.
+
+Validation Performed
+====================
+
+- **PASS:** `npm run lint`, including the configuration display changes.
+- **PASS:** final `npm run build` (`tsc && vite build`), including the config display changes. The existing large-chunk advisory remains. Log: `/tmp/ecoride-config-admin-build.log`.
+- **PASS:** `node scripts/check-ride-reassignment.mjs` and `node scripts/check-ride-audit.mjs`. Intercepted fixtures cover pre-pickup guards, log-only expansion, preserved queue rounds, driver/admin links, shared administrator metrics/history/pagination, full detail context, OTP redispatch and mobile layout.
+- Desktop/mobile screenshots of the ride log and administrator modal were inspected. No live driver-device acceptance or notification delivery was exercised.
+- **PASS:** direct execution of `formatConfigName` checked the three supplied examples, nested namespaces, acronym/version preservation and separator normalization.
+- **CONFIG VISUAL LIMIT:** local Chromium initially timed out launching. A second browser attempt was cancelled under heavy machine resource pressure before assertions completed. Config rendering was reviewed against the existing table/card markup and semantic badge CSS; no successful config screenshot check is claimed.
+- **PASS:** source whitespace and note inventory/link/Markdown checks. Syntax/link validation is not a visual preview in the release-note renderer.
