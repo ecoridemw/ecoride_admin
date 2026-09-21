@@ -89,6 +89,8 @@ export function RowActionsMenu({
     if (!isOpen) return undefined;
 
     const handleDocumentMouseDown = (event: globalThis.MouseEvent) => {
+      // Responsive surfaces can share open state. A hidden copy must not dismiss the visible menu.
+      if (!triggerRef.current?.getClientRects().length) return;
       const target = event.target as Node | null;
       if (!target) return;
 
@@ -100,6 +102,7 @@ export function RowActionsMenu({
     };
 
     const handleDocumentKeyDown = (event: KeyboardEvent) => {
+      if (!triggerRef.current?.getClientRects().length) return;
       if (event.key === 'Escape') {
         setOpen(false);
         triggerRef.current?.focus();

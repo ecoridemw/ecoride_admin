@@ -810,7 +810,7 @@ export default function PromotionsPage() {
                           <td className="px-4 py-2 whitespace-nowrap">
                             <span className={`badge ${status.className}`}>{status.text}</span>
                           </td>
-                          <td className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground">
+                          <td data-sort-type="date" data-sort-value={promo.expiresAt ?? ''} className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground">
                             {formatPromotionDate(promo.expiresAt)}
                           </td>
                           <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium">

@@ -437,7 +437,7 @@ export default function AdminWalletAuditPage() {
                               secondaryClassName="truncate text-xs text-muted-foreground max-w-[180px]"
                             />
                           </td>
-                          <td className="px-4 py-2 text-xs font-mono text-muted-foreground whitespace-nowrap">
+                          <td data-sort-type="date" data-sort-value={wallet.lastTransactionAt ?? ''} className="px-4 py-2 text-xs font-mono text-muted-foreground whitespace-nowrap">
                             {formatDate(wallet.lastTransactionAt)}
                           </td>
                           <td className="px-4 py-2 text-right text-xs font-medium text-foreground whitespace-nowrap">

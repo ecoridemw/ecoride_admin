@@ -133,7 +133,7 @@ function SentCampaigns() {
                       className="cursor-pointer text-xs hover:bg-muted/40"
                       onClick={() => setExpandedCampaignId((current) => (current === campaign.id ? null : campaign.id))}
                     >
-                      <td className="px-4 py-2 font-mono text-muted-foreground">
+                      <td data-sort-type="date" data-sort-value={campaign.createdAt ?? ''} className="px-4 py-2 font-mono text-muted-foreground">
                         {formatDateTime(campaign.createdAt)}
                       </td>
                       <td className="px-4 py-2">
@@ -199,7 +199,7 @@ function SentCampaigns() {
                                             </span>
                                           ) : null}
                                         </td>
-                                        <td className="px-4 py-2 font-mono text-muted-foreground">
+                                        <td data-sort-type="date" data-sort-value={delivery.attemptedAt ?? ''} className="px-4 py-2 font-mono text-muted-foreground">
                                           {delivery.attemptedAt ? formatDateTime(delivery.attemptedAt) : '—'}
                                         </td>
                                       </tr>

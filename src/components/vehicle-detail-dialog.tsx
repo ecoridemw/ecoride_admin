@@ -302,7 +302,7 @@ export function VehicleDetailDialog({
                       <tbody className="divide-y divide-border">
                         {data.rides.items.map((ride) => (
                           <tr key={ride.id} className="hover:bg-muted/40">
-                            <td className="px-4 py-2">
+                            <td data-sort-type="date" data-sort-value={ride.requestedAt ?? ''} className="px-4 py-2">
                               <span className="block font-mono text-xs" title={ride.id}>
                                 {ride.id.slice(0, 8)}
                               </span>
@@ -361,7 +361,7 @@ export function VehicleDetailDialog({
                       <tbody className="divide-y divide-border">
                         {data.audit.items.map((entry) => (
                           <tr key={entry.id} className="hover:bg-muted/40">
-                            <td className="px-4 py-2">
+                            <td data-sort-type="date" data-sort-value={entry.createdAt ?? ''} className="px-4 py-2">
                               <span className="block font-semibold">{formatStatus(entry.action)}</span>
                               <span className="block font-mono text-muted-foreground">
                                 {formatDate(entry.createdAt)}

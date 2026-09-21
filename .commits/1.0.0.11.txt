@@ -1,0 +1,121 @@
+Ecoride Admin v1.0.0.11 Release Notes
+===================================
+
+**Release Date: September 21, 2026**
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.11] - 2026-09-21
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.10.txt`](1.0.0.10.txt), selected after inspecting `1.0.0.09` and `1.0.0.10`; retain its setext sections, technical bullets and linked file matrix.
+- **Previous documented version:** `1.0.0.10`. **Comparison commit:** `1b764781e68dcd75d7b5a3821c241a02d9c88aac` on `main`. This is the source baseline, independently of the formatting reference.
+- **Version mapping:** `1.0.0.10` -> new notes `1.0.0.11`. Package/runtime versions, dependencies and lockfile are unchanged.
+- **Tracked scope:** 32 text files, `+287/-119`. **New scope:** 4 text files, `+443/-0`. **Effective scope:** 36 text files, `+730/-119`. Notes, generated build output and the pre-existing untracked bug screenshot are excluded. No binary or configuration changes are included.
+- The screenshot `bugs/search-not-popping-up-search-results-dropdown.jpg` remains untouched. Earlier map/tracking-link work is already in the baseline and is not attributed to this task.
+
+**Scope commands executed from the repository root:**
+
+```bash
+git diff HEAD -- . ':(exclude).commits/**'
+git diff HEAD --numstat -- . ':(exclude).commits/**'
+git status --short
+git ls-files --others --exclude-standard
+```
+
+Automatic Booking Rider Results
+================================
+
+- `PassengerField` opens existing `DataSelector` results automatically after the two-character threshold and existing `300 ms` debounce. Rendering requires the debounced query to match the current input, so earlier search results cannot be selected while typing a new term.
+- `resultsOpen` and `searchArea` keep the input and result selector within one interaction boundary. Opening results does not move focus. Arrow Down enters the options; the existing `SelectorMenu` handles navigation and selection. Escape closes results before the booking modal. Selecting, clearing, clicking outside or moving focus outside closes the list.
+- `DataSelector` and `useDropdownMenu` accept optional `isOpen`, `onOpenChange` and `outsideRef`. Ordinary call sites keep their local open state. The shared hook also closes on outside `focusin`, including after a retry button disappears.
+- Loading, empty, retry and public error copy remain in the existing flow. Lead/additional passengers retain existing identity selection; the company-payer field alone applies `corporateOnly` filtering. Booking creation, SMS delivery and idempotency contracts are unchanged.
+- **Design references:** [`admin-ride-booking-dialog.tsx`](../src/components/admin-ride-booking-dialog.tsx), [`data-selector.tsx`](../src/components/data-selector.tsx), [`selector-menu.tsx`](../src/components/selector-menu.tsx) and `TextInputField`. The reference modal, input and dropdown visual shells are reused without deliberate visual deviations.
+
+Driver Detail Performance Cards
+================================
+
+- `DriverPerformanceCards` is mounted immediately above the Personal Information / License Information / Performance row and keyed by `driver.id`. Driver navigation resets the default period to **Today** and prevents another driver's values from remaining in view.
+- **Today / This week / This month / All time** use `ScrollableTabNav`; `MetricsGridFive` and `MetricCard` reuse the exact five-column desktop / two-column narrow-screen layout from [`riders-page.tsx`](../src/pages/user-centre/riders-page.tsx). Existing color, typography, border and spacing roles are retained.
+- Five cards show MWK earnings with completed trips; effectiveness with driven/online hours; cancellation rate; acceptance rate; and on-time percentage. Count descriptors make denominators visible. Rates are formatted from ratios with one decimal place.
+- The centralized `getDriverPerformance(id, period, signal)` calls `GET /admin/drivers/{id}/performance`. React Query owns `['driverPerformance', driverId, period]`, with `30 s` freshness and request cancellation. Each period has its own cache entry; no previous-period placeholder data is presented as the new period.
+- Unknown online-session history shows unavailable online hours/effectiveness rather than inventing historical hours. Query failures show unavailable values and the existing page alert/retry treatment; they do not become zero earnings or zero trips.
+- The shared tab component supports Left/Right/Home/End navigation, skips disabled tabs and moves focus with the selected tab. No new component system, dependency, icon system or styling tokens were introduced.
+
+Recursive Table Date-Sorting Correction
+=======================================
+
+- Audited all **45 `StandardTable` instances**, the shared native table wrapper, all date formatting inside table cells, and page-level sort functions recursively. Found **40 date-bearing cells across 24 files**: **38 chronological date keys**, plus two Driver/File identity columns whose secondary timestamp must not override name sorting.
+- The former comparator used `Date.parse` on displayed day-first dates and then fell back to text comparison. `tableDateTimestamp` explicitly parses `DD-MM-YYYY[, HH:mm:ss]`, validates calendar/time components, and reserves `Date.parse` for ISO-shaped raw values.
+- Cells now supply `data-sort-type` and `data-sort-value`. Date columns compare raw ISO instants, preserving full available JavaScript timestamp precision and timezone offsets even when visible content combines labels, status or several dates. Date/time formatting still comes from the existing formatters; display remains `DD-MM-YYYY, HH:mm:ss`.
+- `21-09-2026` sorts after `31-08-2026`; year changes, ambiguous day/month values and same-day time ordering are covered. Empty/unparseable dates stay last in both directions. Equal values preserve source order. Currency, percentages and natural text comparisons retain existing behavior.
+- Composite date fields use their primary date: requested time for ride timelines, start time for settlement/invoice windows, start date for promotion showcases, and event time for vehicle audit entries. Driver/File columns explicitly sort their primary names.
+- The rider timeline, driver activity Ordered At, and root dashboard Ordered At / Accepted At headers now use `StandardHeadCell`. Native `thead` content participates in the stored sort key, avoiding shared fallback identity for those tables.
+- Fragment-based expanded rows and `LongPressTableRow` stay attached to their primary row. Existing session sort persistence remains. Header sorting still orders loaded rows; this change does not alter API pagination or backend-wide sort contracts. Existing page-specific date sorts already use raw timestamps and are preserved.
+- The recursive AST guard in `check-table-date-sorting.mjs` fails when a formatted date-bearing cell lacks an explicit sort source/type. No unrelated table layout or date display redesign was performed.
+
+Code Files Touched
+==================
+
+| File | Status | HEAD-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`scripts/check-admin-booking.mjs`](../scripts/check-admin-booking.mjs) | Modified | `+61/-7` | Exercise automatic search opening, input focus, empty/error/retry, payer filtering and keyboard/outside dismissal alongside existing booking/auth checks. |
+| [`scripts/check-driver-performance.mjs`](../scripts/check-driver-performance.mjs) | New | `+131/-0` | Mocked API browser checks for all periods, five cards, errors, unavailable hours, driver identity, keyboard access and responsive layout. |
+| [`scripts/check-table-date-sorting.mjs`](../scripts/check-table-date-sorting.mjs) | New | `+172/-0` | Comparator regressions, recursive TSX date-cell audit and browser row-order/persistence checks. |
+| [`src/api.ts`](../src/api.ts) | Modified | `+14/-0` | Central typed driver-performance GET with period and abort signal. |
+| [`src/components/admin-ride-booking-dialog.tsx`](../src/components/admin-ride-booking-dialog.tsx) | Modified | `+61/-26` | PassengerField owns search/results focus and controlled opening while retaining the booking modal shell. |
+| [`src/components/corporate-driver-assignments-card.tsx`](../src/components/corporate-driver-assignments-card.tsx) | Modified | `+1/-1` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/components/data-page-primitives.tsx`](../src/components/data-page-primitives.tsx) | Modified | `+17/-25` | Read explicit cell sort type/value, preserve grouped rows, and recognize native table headers for sort-state identity. |
+| [`src/components/data-selector.tsx`](../src/components/data-selector.tsx) | Modified | `+8/-2` | Optional controlled-open and outside-focus-boundary props; existing selectors remain usable without them. |
+| [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx) | Modified | `+3/-3` | Sort settlement windows by start; preserve Driver/File name sorting where timestamps are secondary text. |
+| [`src/components/driver-performance-cards.tsx`](../src/components/driver-performance-cards.tsx) | New | `+96/-0` | Five existing metric-card primitives with period query state, descriptors, unavailable values and retry. |
+| [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx) | Modified | `+3/-3` | Sort composite timeline by requestTime; use the shared sortable timeline header. |
+| [`src/components/scrollable-tab-nav.tsx`](../src/components/scrollable-tab-nav.tsx) | Modified | `+18/-0` | Arrow/Home/End keyboard movement for period tabs using the shared tab control. |
+| [`src/components/vehicle-detail-dialog.tsx`](../src/components/vehicle-detail-dialog.tsx) | Modified | `+2/-2` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/components/wallet-audit-drawer.tsx`](../src/components/wallet-audit-drawer.tsx) | Modified | `+1/-1` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/hooks/use-dropdown-menu.ts`](../src/hooks/use-dropdown-menu.ts) | Modified | `+30/-12` | Controlled/uncontrolled opening and pointer/focus dismissal around a composite search field. |
+| [`src/pages/corporate/corporate-admin-dashboard-page.tsx`](../src/pages/corporate/corporate-admin-dashboard-page.tsx) | Modified | `+1/-1` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/corporate/corporate-admin-drivers-page.tsx`](../src/pages/corporate/corporate-admin-drivers-page.tsx) | Modified | `+1/-1` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/corporate/corporate-admin-finance-page.tsx`](../src/pages/corporate/corporate-admin-finance-page.tsx) | Modified | `+2/-2` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/corporate/corporate-admin-rides-page.tsx`](../src/pages/corporate/corporate-admin-rides-page.tsx) | Modified | `+2/-2` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/finances/admin-wallet-audit-page.tsx`](../src/pages/finances/admin-wallet-audit-page.tsx) | Modified | `+1/-1` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/finances/all-transactions-page.tsx`](../src/pages/finances/all-transactions-page.tsx) | Modified | `+1/-1` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/finances/finances-page.tsx`](../src/pages/finances/finances-page.tsx) | Modified | `+2/-2` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+7/-7` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/root/dashboard-page.tsx`](../src/pages/root/dashboard-page.tsx) | Modified | `+4/-4` | Raw requested/accepted timestamps and shared sortable date headers. |
+| [`src/pages/services/admin-messages-page.tsx`](../src/pages/services/admin-messages-page.tsx) | Modified | `+2/-2` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/services/criticality-centre-page.tsx`](../src/pages/services/criticality-centre-page.tsx) | Modified | `+1/-1` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/services/fleet-manager-dashboard-page.tsx`](../src/pages/services/fleet-manager-dashboard-page.tsx) | Modified | `+1/-1` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/services/fleets-page.tsx`](../src/pages/services/fleets-page.tsx) | Modified | `+1/-1` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/services/marketing-showcases-page.tsx`](../src/pages/services/marketing-showcases-page.tsx) | Modified | `+1/-1` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Modified | `+1/-1` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/settings/google-maps-limits-settings.tsx`](../src/pages/settings/google-maps-limits-settings.tsx) | Modified | `+1/-1` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/user-centre/driver-detail-page.tsx`](../src/pages/user-centre/driver-detail-page.tsx) | Modified | `+5/-4` | Insert performance cards before the information row; enable chronological activity-header sorting. |
+| [`src/pages/user-centre/riders-page.tsx`](../src/pages/user-centre/riders-page.tsx) | Modified | `+3/-3` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/pages/user-centre/super-admin-page.tsx`](../src/pages/user-centre/super-admin-page.tsx) | Modified | `+1/-1` | Provide raw chronological sort values for date-bearing cells without changing their displayed content. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+30/-0` | DriverPerformancePeriod and DriverPerformance response contract. |
+| [`src/utils/table-sort.ts`](../src/utils/table-sort.ts) | New | `+44/-0` | Strict day-first display parsing, ISO instant comparison, date-null placement, numeric/text compatibility. |
+
+Compatibility and Deployment Notes
+==================================
+
+Deploy companion API `1.00.023-beta` before this portal for driver metrics. Older portals continue using existing APIs; this portal against an older API displays the performance-unavailable state. Booking and table sorting are frontend-only behavior changes. No database migration, environment setting, dependency upgrade, package-version bump, commit, tag, push or deployment was performed.
+
+The admin endpoint evaluates all five cards over the selected Africa/Blantyre calendar window through now. Existing driver-app metric definitions are reused: cancellation is driver-attributed / relevant cancelled rides, and on-time means duration within `110%` of baseline. See the companion API contract and note for historical-data limits.
+
+Validation Performed
+====================
+
+- **Notes validation:** Markdown parsed successfully; file links, table structure and code fences verified. A rendered visual preview of the release-note documents was not performed.
+
+- **Passed:** `npm ci` using the unchanged lockfile. Installation reported four dependency advisories; no dependency changes or automatic audit fix were applied.
+- **Passed:** `npm run lint` with zero warnings; `npm run build` (`tsc` and Vite). Vite retains its large-bundle advisory.
+- **Passed:** `node scripts/check-admin-booking.mjs` — guest booking, idempotent retry, fare cap, SMS resend, corporate payer, automatic rider results, retained focus, empty/error/retry, payer filtering, keyboard selection, outside dismissal, responsive primitives and existing session refresh/logout contracts. API calls and messages are mocked.
+- **Passed:** `node scripts/check-table-date-sorting.mjs` — date/time/offset and empty-date regressions, numeric/text compatibility, expanded and long-press rows, persistent sorting, and recursive coverage of all `45` tables / `40` date-bearing cells.
+- **Passed:** `node scripts/check-driver-performance.mjs` — all periods, five cards, count/hour descriptors, unavailable history, error/retry, driver switching, keyboard controls and desktop/mobile overflow checks. API responses are mocked.
+- **Visual review:** inspected generated desktop/mobile performance screenshots and the booking search-results screenshot. The input remains focused with the dropdown visibly open; cards retain shared metric styling and responsive wrapping.
+- **Passed:** scoped Prettier formatting for new/shared implementation and browser-check files; `git diff --check` in both repositories. No repo-wide formatting rewrite was made.
+- **Not run:** live backend/browser end-to-end testing or production booking/SMS actions. Companion API unit/contract validation is recorded separately.

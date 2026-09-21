@@ -1,3 +1,5 @@
+import { RideReassignmentDialog, canReassignRide } from '../../components/ride-reassignment-dialog';
+import type { AdminLiveRide } from '../../api';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
@@ -15,7 +17,6 @@ import {
 } from 'recharts';
 import {
   adminCancelRide,
-  adminReassignRide,
   getCharts,
   getGrowthFinance,
   getLiveRides,
@@ -252,12 +253,7 @@ export default function DashboardPage() {
     },
   });
 
-  const reassignRideMutation = useMutation({
-    mutationFn: (rideId: string) => adminReassignRide(rideId),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: adminQueryKeys.dashboard.liveRides });
-    },
-  });
+  const [ridePendingReassignment, setRidePendingReassignment] = useState<AdminLiveRide | null>(null);
 
   const { data: pulse } = useQuery({
     queryKey: adminQueryKeys.dashboard.pulse,
@@ -451,6 +447,10 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-4">
+      {ridePendingReassignment && <RideReassignmentDialog ride={ridePendingReassignment}
+        onClose={() => setRidePendingReassignment(null)} onReassigned={() => {
+          setRidePendingReassignment(null); void queryClient.invalidateQueries();
+        }} />}
       <PageHeader title="Dashboard" subtitle="Visualise and monitor driver activity and performance." />
 
       {/* Operational Health */}
@@ -1147,8 +1147,8 @@ export default function DashboardPage() {
                     <th className="py-2 pr-4">Rider</th>
                     <th className="py-2 pr-4">Driver</th>
                     <th className="py-2 pr-4">Status</th>
-                    <th className="py-2 pr-4">Ordered At</th>
-                    <th className="py-2 pr-4">Accepted At</th>
+                    <StandardHeadCell className="py-2 pr-4">Ordered At</StandardHeadCell>
+                    <StandardHeadCell className="py-2 pr-4">Accepted At</StandardHeadCell>
                     <th className="py-2 pr-4">Ride Type</th>
                     <th className="py-2 pr-4">Fare</th>
                     <th className="py-2 pr-4">ETA</th>
@@ -1170,8 +1170,8 @@ export default function DashboardPage() {
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
                             {formatLiveRideStatus(r.status)}
                           </td>
-                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatDateTime(r.requestedAt)}</td>
-                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatDateTime(r.acceptedAt)}</td>
+                          <td data-sort-type="date" data-sort-value={r.requestedAt ?? ''} className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatDateTime(r.requestedAt)}</td>
+                          <td data-sort-type="date" data-sort-value={r.acceptedAt ?? ''} className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatDateTime(r.acceptedAt)}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatRideType(r.rideType)}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
                             {r.fare == null ? '—' : formatMK(r.fare)}
@@ -1193,8 +1193,8 @@ export default function DashboardPage() {
                                 },
                                 {
                                   label: 'Re-assign',
-                                  disabled: reassignRideMutation.isPending,
-                                  onSelect: () => reassignRideMutation.mutate(r.id),
+                                  disabled: !canReassignRide(r.status, r.pickupTime, r.dropoffTime),
+                                  onSelect: () => setRidePendingReassignment(r),
                                 },
                               ]}
                             />

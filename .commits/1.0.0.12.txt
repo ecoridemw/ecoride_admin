@@ -1,0 +1,77 @@
+Ecoride Admin v1.0.0.12 Release Notes
+===================================
+
+**Release Date: September 21, 2026**
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.12] - 2026-09-21
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.10.txt`](1.0.0.10.txt), retaining the setext sections, technical bullets, linked file matrix, compatibility and validation sections.
+- **Previous documented version:** [`1.0.0.11.txt`](1.0.0.11.txt). **Git comparison:** `1b764781e68dcd75d7b5a3821c241a02d9c88aac` on `main`. There is no separate committed `1.0.0.11` baseline: those source changes and their note remain in the working tree and are preserved.
+- **Version mapping:** `1.0.0.11` -> new notes `1.0.0.12`. Package/runtime versions and lockfile are unchanged. No commit, tag or deployment was created.
+- **This task:** four existing files modified and one new browser-check script. Relative to the task-entry snapshots, these changes are `+298/-69`; snapshots were captured before edits under `/tmp/ecoride-lifecycle-baseline/ecoride_admin`. These temporary snapshots are local evidence, not a repository release baseline.
+- **Auditable Git scope for the five paths below:** four tracked text files `+325/-75`, plus one new text file `+98/-0`, totaling `+423/-75`. These HEAD-relative numbers include inherited `1.0.0.11` changes in overlapping files. They do not describe the entire dirty working tree. Notes and the existing bug screenshot are excluded.
+
+**Scope commands executed from the repository root:**
+
+```bash
+git status --short
+git diff HEAD --numstat -- src/components/admin-ride-booking-dialog.tsx src/pages/user-centre/riders-page.tsx src/types.ts scripts/check-admin-booking.mjs
+git diff --check
+```
+
+New files were inspected separately; `git diff HEAD` does not include untracked additions.
+
+Booking Search Results Across All Search Fields
+===============================================
+
+- `useSearchResults` centralizes the existing rider input/result interaction boundary within `admin-ride-booking-dialog.tsx`. Rider and company-payer fields retain their behavior; pickup, every dynamically keyed stop, destination and available-driver search now reuse it.
+- Location results open automatically after the existing three-character threshold and `300 ms` debounce. Rider searches retain two characters; driver searches open after nonblank input without changing the existing availability-query contract. Results open without moving typing focus.
+- Arrow Down enters the first enabled option, the existing `SelectorMenu` handles option navigation/selection, and Escape closes the result menu before the modal. Selection, blur and outside interaction close the menu. Independent state prevents one field from opening another, and background refreshes do not reopen dismissed results.
+- The debounced location/driver query must match the live input before options can be selected. Fetching location details retains the existing selection-version guard; location error states do not reopen cached results. Driver polling, capacity, ride-type and corporate-payer restrictions are preserved.
+- Empty or failed driver search retains the automatic-matching option. Location empty/error/retry messages and driver failure messages use the established field-adjacent treatments. No booking, fare, SMS or identity API changed.
+- **Design references:** the existing `PassengerField`/`LocationField` in [`admin-ride-booking-dialog.tsx`](../src/components/admin-ride-booking-dialog.tsx), [`data-selector.tsx`](../src/components/data-selector.tsx), [`selector-menu.tsx`](../src/components/selector-menu.tsx) and `TextInputField`. The driver group preserves the modal's existing `space-y-4` rhythm. No deliberate visual-shell deviation was introduced.
+
+Rider Account Acquisition And Lifecycle Cards
+=============================================
+
+- The requested cards are on [`riders-page.tsx`](../src/pages/user-centre/riders-page.tsx), not the rides-activity page. The existing five-card `MetricsGridFive` and `MetricCard` layout is reused.
+- **Recent Acquisitions %** replaces **Active Accounts**. The value is the server-calculated share of currently surviving, filtered rider accounts created during the rolling last seven days; its note includes the acquisition count and window. It covers all matching accounts before pagination.
+- **Active / Deleted Accounts %** replaces the single active-rider value. Active is green (`text-green-700`), the separator is neutral, and permanent deletions are red (`text-red-600`), reusing the established finance-page colors. Labels distinguish the values independently of color.
+- Both lifecycle percentages use the global population of current directory riders plus distinct rider accounts permanently deleted during the last 30 days. Active means a latest rider-app session update within that window. The global scope, counts, window and population are visible beneath the pair; table filters affect acquisitions but not the lifecycle pair.
+- The API's coverage start is displayed with `formatDate`, preserving `DD-MM-YYYY`. Missing coverage is explicitly unavailable; less than 30 days of coverage is labeled partial. A newer admin with an older API shows unavailable acquisition/lifecycle metrics instead of fabricating zeros or mixing old filtered percentages with the new denominator.
+- Contract additions in `RidersListResponse` are optional for mixed-version compatibility. Existing filtered session fields remain available. Other cards and table behavior are preserved.
+
+Code Files Touched
+==================
+
+| File | Status | HEAD-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/components/admin-ride-booking-dialog.tsx`](../src/components/admin-ride-booking-dialog.tsx) | Modified | `+120/-53` | Shared search interaction, automatic place and driver results, focus and stale-query guards. |
+| [`src/pages/user-centre/riders-page.tsx`](../src/pages/user-centre/riders-page.tsx) | Modified | `+31/-11` | Acquisition and colored global lifecycle cards, coverage disclosure. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+44/-0` | Additive lifecycle/acquisition contract; includes inherited driver-performance types. |
+| [`scripts/check-admin-booking.mjs`](../scripts/check-admin-booking.mjs) | Modified | `+130/-11` | Automatic location/stop/driver results, keyboard focus, stale results, refresh dismissal, errors and existing booking regressions. |
+| [`scripts/check-rider-lifecycle.mjs`](../scripts/check-rider-lifecycle.mjs) | New | `+98/-0` | Metric values/colors, filtering, coverage, older API fallback, responsive layout. |
+
+Compatibility And Deployment Notes
+==================================
+
+- Companion API notes: `ecoride/.commits/1.00.024-beta.txt`. Deploy that API and its coverage marker before relying on these metrics.
+- Migration `163_AccountDeletionTracking.sql` establishes the continuous-coverage start; coordinate it with removal of older API writers. Previously deleted accounts are not backfilled, and partial counts affect both percentages through their common denominator.
+- No scheduled deletion purge was added. Pending requests, revoked roles and simulated deletions do not count as permanent deletion.
+- No dependencies, environment settings, routes, authorization rules or runtime versions changed. Existing uncommitted table sorting and driver-performance work remains intact.
+
+Validation Performed
+====================
+
+- **Passed:** `npm run lint`; `npm run build` including TypeScript and Vite production output. The existing large-chunk warning remains.
+- **Passed:** `node scripts/check-admin-booking.mjs`. All API requests were local fixtures; no production booking, SMS or account mutation occurred. Covers pickup/destination thresholds, automatic opening, multiple stops/removal, typing focus, Escape, keyboard selection, query-refresh dismissal, empty/error/retry, corporate payer and existing booking/session regressions.
+- **Passed:** `node scripts/check-rider-lifecycle.mjs`. Checks `29.0% / 18.0%`, semantic colors, acquisition filtering, unchanged global pair, partial/full coverage, day-first dates, older API response and narrow-screen overflow.
+- **Reviewed:** desktop and mobile lifecycle screenshots; code comparison against the existing modal, input, selector and metric primitives. Only the requested card contents/colors and search behavior changed.
+- **Passed:** `git diff --check`; release-note Markdown parsing and local link validation. Notes were not previewed in a dedicated Markdown renderer.
+- Previous `1.0.0.11` table/driver-specific checks are documented in that preserved note; they were not rerun solely for this change.

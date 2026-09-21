@@ -1099,7 +1099,7 @@ export default function FinancesPage() {
                                 }
                               }}
                             >
-                              <td className="px-4 py-4 align-top text-xs font-mono text-muted-foreground">
+                              <td data-sort-type="date" data-sort-value={item.createdAt ?? ''} className="px-4 py-4 align-top text-xs font-mono text-muted-foreground">
                                 <div>{formatDate(item.createdAt)}</div>
                               </td>
                               <td className="px-4 py-2 align-top">
@@ -1366,7 +1366,7 @@ export default function FinancesPage() {
                                       </div>
                                     </div>
                                   </td>
-                                  <td className={`px-4 py-2 text-xs font-mono ${subTextClassName}`}>
+                                  <td data-sort-type="date" data-sort-value={ride.startedAt ?? ''} className={`px-4 py-2 text-xs font-mono ${subTextClassName}`}>
                                     <div>Started {formatDate(ride.startedAt)}</div>
                                     <div className={`mt-1 text-[11px] ${mutedTextClassName}`}>
                                       Ended {formatDate(ride.completedAt)}

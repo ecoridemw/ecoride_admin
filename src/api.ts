@@ -3,9 +3,12 @@ import type {
   AdminPasswordResetRequest,
   AdminLoginChallenge,
   AdminUsersListResponse,
+  AdminUserSummary,
   AuthResponse,
   User,
   Driver,
+  DriverPerformance,
+  DriverPerformancePeriod,
   DriversListResponse,
   RiderDetails,
   RidersListResponse,
@@ -1210,6 +1213,18 @@ export async function getDriver(id: string): Promise<Driver> {
   return response.data;
 }
 
+export async function getDriverPerformance(
+  id: string,
+  period: DriverPerformancePeriod,
+  signal?: AbortSignal,
+): Promise<DriverPerformance> {
+  const response = await api.get<DriverPerformance>(`/admin/drivers/${encodeURIComponent(id)}/performance`, {
+    params: { period },
+    signal,
+  });
+  return response.data;
+}
+
 export async function getAdminDriverMapLocations(
   query: AdminDriverMapLocationsQuery,
 ): Promise<AdminDriverMapLocationsResponse> {
@@ -1510,6 +1525,7 @@ export type AdminRideMapPositionsResponse = {
 };
 
 export type AdminLiveRide = {
+  adjustments?: AdminRideAdjustment[];
   actualDropoffLatitude?: number | null;
   actualDropoffLongitude?: number | null;
   adminBookingId?: string | null;
@@ -1585,6 +1601,7 @@ export type AdminLiveRide = {
 };
 
 export type AdminRideDispatchOffer = {
+  dispatchRound?: number;
   offerId: string;
   driverUserId: string;
   driverId: string | null;
@@ -1802,8 +1819,18 @@ export async function adminCancelRide(rideId: string, body?: { reason?: string }
   return response.data;
 }
 
-export async function adminReassignRide(rideId: string): Promise<{ success: boolean }> {
-  const response = await api.post<{ success: boolean }>(`/admin/rides/${rideId}/reassign`, {});
+export type AdminRideReassignmentDriver = { driverId: string; name: string; vehicle: string; status: string };
+export type AdminRideReassignmentOtp = { challengeId: string; emailHint: string; expiresAt: string };
+export async function getRideReassignmentDrivers(rideId: string, search: string, signal?: AbortSignal): Promise<AdminRideReassignmentDriver[]> {
+  const response = await api.get<AdminRideReassignmentDriver[]>(`/admin/rides/${rideId}/reassignment-drivers`, { params: { search }, signal });
+  return response.data;
+}
+export async function requestRideReassignmentOtp(rideId: string, driverId: string, reason: string): Promise<AdminRideReassignmentOtp> {
+  const response = await api.post<AdminRideReassignmentOtp>(`/admin/rides/${rideId}/reassign-otp`, { driverId, reason });
+  return response.data;
+}
+export async function adminReassignRide(rideId: string, challengeId: string, otpCode: string): Promise<{ success: boolean; driverId: string | null; status: string }> {
+  const response = await api.post<{ success: boolean; driverId: string; status: string }>(`/admin/rides/${rideId}/reassign`, { challengeId, otpCode });
   return response.data;
 }
 
@@ -4114,3 +4141,30 @@ export async function getAdminWalletAudit(
 }
 
 export default api;
+
+export type AdminRideAdjustment = {
+  id: string; action: string; occurredAt: string; adminId?: string; adminName?: string;
+  reason?: string; previousDriverId?: string; driverId?: string; outcome: string;
+};
+export type AdminRideAuditEntry = {
+  id: string; eventType: string; occurredAt: string; description: string;
+  actorId?: string; actorName?: string; actorType?: string; driverId?: string;
+  relatedDriverId?: string; relatedDriverName?: string;
+};
+export type AdminUserActivity = {
+  user: AdminUserSummary; totalActions: number; recentActions: number; lastActionAt?: string;
+  page: number; pageSize: number; totalCount: number; canViewAllActions: boolean;
+  actions: { id: string; occurredAt: string; action: string; entityType: string; entityId: string; description: string }[];
+};
+export async function getAdminUserActivity(id: string, page = 1): Promise<AdminUserActivity> {
+  return (await api.get<AdminUserActivity>(`/admin/users/${id}/activity`, { params: { page, pageSize: 10 } })).data;
+}
+export async function getRideAuditHistory(id: string, signal?: AbortSignal): Promise<{ timeline: AdminRideAuditEntry[] }> {
+  return (await api.get<{ timeline: AdminRideAuditEntry[] }>(`/admin/rides/${id}/history`, { signal })).data;
+}
+export async function requestRideRedispatchOtp(id: string, reason: string): Promise<AdminRideReassignmentOtp> {
+  return (await api.post<AdminRideReassignmentOtp>(`/admin/rides/${id}/redispatch-otp`, { reason })).data;
+}
+export async function adminRedispatchRide(id: string, challengeId: string, otpCode: string): Promise<void> {
+  await api.post(`/admin/rides/${id}/redispatch`, { challengeId, otpCode });
+}

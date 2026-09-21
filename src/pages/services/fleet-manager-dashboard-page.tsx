@@ -267,7 +267,7 @@ export default function FleetManagerDashboardPage() {
                         <td className="px-4 py-4 whitespace-nowrap text-sm text-foreground">
                           MWK {ride.fare.toLocaleString()}
                         </td>
-                        <td className="px-4 py-4 whitespace-nowrap text-xs font-mono text-muted-foreground">
+                        <td data-sort-type="date" data-sort-value={ride.completedAt ?? ''} className="px-4 py-4 whitespace-nowrap text-xs font-mono text-muted-foreground">
                           {formatDate(ride.completedAt)}
                         </td>
                       </tr>

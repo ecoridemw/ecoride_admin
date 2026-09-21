@@ -425,10 +425,10 @@ export default function CorporateAdminRidesPage() {
                             className="cursor-pointer hover:bg-muted/40"
                             onClick={() => setExpandedRideId(isExpanded ? null : ride.rideId)}
                           >
-                            <td className="px-4 py-2 text-xs font-mono text-foreground whitespace-nowrap">
+                            <td data-sort-type="date" data-sort-value={ride.requestedAt ?? ''} className="px-4 py-2 text-xs font-mono text-foreground whitespace-nowrap">
                               {formatRideDate(ride.requestedAt)}
                             </td>
-                            <td className="px-4 py-2 text-xs font-mono text-muted-foreground whitespace-nowrap">
+                            <td data-sort-type="date" data-sort-value={ride.completedAt ?? ''} className="px-4 py-2 text-xs font-mono text-muted-foreground whitespace-nowrap">
                               {formatRideDate(ride.completedAt)}
                             </td>
                             <td className="px-4 py-2 text-xs">

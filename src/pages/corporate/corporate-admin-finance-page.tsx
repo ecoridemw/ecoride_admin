@@ -138,7 +138,7 @@ export default function CorporateAdminFinancePage() {
                       <p className="font-semibold">{invoice.invoiceNumber}</p>
                       <p className="text-xs text-muted-foreground">{invoice.rideCount} completed rides</p>
                     </td>
-                    <td className="px-4 py-2 text-xs font-mono">
+                    <td data-sort-type="date" data-sort-value={invoice.periodStart ?? ''} className="px-4 py-2 text-xs font-mono">
                       {formatDate(invoice.periodStart)} – {formatDate(invoice.periodEnd)}
                     </td>
                     <td className="px-4 py-2 text-right">{invoice.totalDistanceKm.toFixed(1)} km</td>
@@ -208,7 +208,7 @@ export default function CorporateAdminFinancePage() {
                     );
                     return (
                       <tr key={payment.id}>
-                        <td className="px-4 py-2 text-xs font-mono">
+                        <td data-sort-type="date" data-sort-value={payment.paidAt ?? ''} className="px-4 py-2 text-xs font-mono">
                           {formatDate(payment.paidAt, { mode: 'dateTime' })}
                         </td>
                         <td className="px-4 py-2 font-mono text-xs">{payment.transactionReference}</td>

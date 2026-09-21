@@ -321,7 +321,7 @@ export default function CorporateAdminDashboardPage() {
               <tbody className="divide-y divide-border">
                 {recentRidesQuery.data?.rides.map((ride) => (
                   <tr key={ride.rideId} className="hover:bg-muted/40">
-                    <td className="px-4 py-2 text-xs font-mono">{formatDate(ride.requestedAt)}</td>
+                    <td data-sort-type="date" data-sort-value={ride.requestedAt ?? ''} className="px-4 py-2 text-xs font-mono">{formatDate(ride.requestedAt)}</td>
                     <td className="px-4 py-2">
                       <p className="text-sm font-medium">{ride.riderName}</p>
                       <p className="text-xs text-muted-foreground">{ride.riderDepartment ?? 'Unassigned'}</p>

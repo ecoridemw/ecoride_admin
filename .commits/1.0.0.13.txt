@@ -1,0 +1,63 @@
+Ecoride Admin v1.0.0.13 Release Notes
+===================================
+
+**Release Date: September 21, 2026**
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.13] - 2026-09-21
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.10.txt`](1.0.0.10.txt). **Previous documented version:** [`1.0.0.12.txt`](1.0.0.12.txt), preserved along with [`1.0.0.11.txt`](1.0.0.11.txt).
+- **Git comparison:** `1b764781e68dcd75d7b5a3821c241a02d9c88aac` on `main`. Earlier search, metrics and table work remains uncommitted; there is no separate committed `1.0.0.12` baseline.
+- **Six touched paths:** three tracked modifications, two task-created files and a small edit to the pre-existing untracked tab component. The file matrix's cumulative HEAD/untracked scope is `+349/-24`. It includes inherited changes in shared files and the full pre-existing untracked tab component; these numbers are not claimed as this task's incremental implementation.
+- Task-entry copies of existing edited files were retained under `/tmp/ecoride-reassignment-baseline` for comparison. All other user changes, including CSS and prior notes, are preserved. Runtime/package versions and dependencies are unchanged.
+- Scope was reviewed using `git status --short`, `git diff HEAD --numstat` on touched tracked paths, separate new-file inspection and `git diff --check`.
+
+Reassign Ride With Admin OTP
+============================
+
+- The rides activity row menu now offers **Reassign ride** for authorized administrators. Closed rides are disabled; operational states include accepted/in-progress and the existing payment phases. The user explicitly chose to keep completed/cancelled rides closed.
+- `RideReassignmentDialog` shows ride/rider/current-driver/status context, searchable eligible drivers, a reason field and the established six-digit `OtpCodeInput`. Search results open automatically without taking typing focus; Arrow Down enters options and Escape first dismisses the menu.
+- Code requests send only the selected driver and reason. The API chooses the authenticated admin and email destination, then returns a masked hint and challenge ID. The confirmation submits that challenge and OTP; driver/reason controls lock during verification. Changing them or resending clears the entered code.
+- The confirmation button requires all six digits. Busy requests block dismissal and repeated actions. Field/search and operation errors use existing feedback treatments; unexpected infrastructure details are not shown. The modal traps keyboard focus and restores the previous focus on close.
+- Online and offline eligible drivers can be selected, with an offline-availability reminder. Server validation remains authoritative for current assignment, operational status, competing rides, licence, vehicle capacity, luxury and corporate eligibility.
+- Success closes the dialog and refreshes cached admin data. Rides activity displays its existing success notice. The dashboard's old one-click automatic rematching now opens this same OTP dialog, closing the previous UI bypass.
+
+Design References And Build Repair
+===================================
+
+- Reuses the modal shell and layout tokens from [`ride-completion-dialog.tsx`](../src/components/ride-completion-dialog.tsx), the code-entry flow from [`ride-deletion-dialog.tsx`](../src/components/ride-deletion-dialog.tsx), and shared `TextInputField`, `TextAreaField`, `DataSelector`, `SelectorMenu`, `OtpCodeInput` and button primitives. Driver search follows the existing booking search interaction.
+- No deliberate visual-shell deviation was introduced. Content and confirm-action wording are specific to reassignment; the existing completion modal supplies the neutral operation shell instead of deletion's destructive wording.
+- The pre-existing untracked `clickable-selector-tabs.tsx` failed compilation because four destructured props were unused. Only those unused parameter bindings were removed. Existing rendering, comments, declared prop types and user styling were preserved.
+
+Code Files Touched
+==================
+
+| File | Status | HEAD / untracked lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+26/-2` | Typed driver search, OTP challenge and confirmation API calls. |
+| [`src/components/ride-reassignment-dialog.tsx`](../src/components/ride-reassignment-dialog.tsx) | New / untracked | `+114/-0` | Existing modal/field/OTP primitives, automatic results and confirmation workflow. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+22/-9` | Reassign action and refresh/feedback after success. |
+| [`src/pages/root/dashboard-page.tsx`](../src/pages/root/dashboard-page.tsx) | Modified | `+13/-13` | Replace one-click automatic rematching with the same OTP dialog. |
+| [`src/components/clickable-selector-tabs.tsx`](../src/components/clickable-selector-tabs.tsx) | New / untracked | `+87/-0` | Remove four unused destructured bindings that blocked compilation; preserve rendering and prop types. |
+| [`scripts/check-ride-reassignment.mjs`](../scripts/check-ride-reassignment.mjs) | New / untracked | `+87/-0` | Isolated browser checks for search, OTP gating, resend, errors, busy state and layout. |
+
+Compatibility And Deployment Notes
+==================================
+
+- Requires companion API `1.00.025-beta` and migration `164_AddRideReassignmentOtpPurpose.sql`. The legacy empty-body reassignment endpoint has been replaced by mandatory selected-driver/challenge confirmation.
+- Completed/cancelled/no-driver terminal and future scheduled/pending-payment rides are excluded. No driver-app code, version bump or compatibility-gate implementation was added.
+- Prior admin source changes and notes remain intact. No production OTP, ride mutation, commit, tag or deployment was performed by the agent.
+
+Validation Performed
+====================
+
+- **Passed:** `npm run build` (TypeScript and Vite) and `npm run lint`. The existing large-chunk warning remains.
+- **Passed:** `node scripts/check-ride-reassignment.mjs`, with every API call intercepted locally. Checks states, automatic results, retained focus, empty search, OTP gating/binding, invalid code, resend, busy dismissal protection, successful confirmation and mobile overflow.
+- **Reviewed:** desktop/mobile screenshots and code comparison against existing completion/deletion/booking references. The narrow modal scrolls within the standard `90dvh` container.
+- **Passed:** `git diff --check`; release-note Markdown parsing and local-link validation before handoff. No dedicated rendered note preview.
+- Backend validation and local PostgreSQL limitations are documented in `ecoride/.commits/1.00.025-beta.txt`.

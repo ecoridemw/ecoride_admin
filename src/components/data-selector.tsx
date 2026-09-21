@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type RefObject } from 'react';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import { SelectorMenu, type SelectorMenuOption } from './selector-menu';
 
@@ -13,6 +13,9 @@ export function DataSelector({
   className,
   disabled = false,
   ariaLabel,
+  isOpen,
+  onOpenChange,
+  outsideRef,
 }: {
   label?: string;
   value: string;
@@ -22,8 +25,11 @@ export function DataSelector({
   className?: string;
   disabled?: boolean;
   ariaLabel?: string;
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  outsideRef?: RefObject<HTMLElement>;
 }) {
-  const dropdown = useDropdownMenu();
+  const dropdown = useDropdownMenu(false, { isOpen, onOpenChange, outsideRef });
   const menuOptions = useMemo<SelectorMenuOption[]>(
     () => options.map((option) => ({ value: option.value, label: option.label, disabled: option.disabled })),
     [options],

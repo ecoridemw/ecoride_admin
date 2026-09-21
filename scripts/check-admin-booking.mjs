@@ -13,7 +13,7 @@ const html = `<html><body><div id="root"></div><script type="module">
 import React from 'react'; import {createRoot} from 'react-dom/client';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {AdminRideBookingDialog} from '/src/components/admin-ride-booking-dialog.tsx'; import '/src/index.css';
-const h=React.createElement; createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:new QueryClient({defaultOptions:{queries:{retry:false}}})},h(AdminRideBookingDialog,{corporateOnly:location.search.includes('corporate'),onClose:()=>{}})));
+const h=React.createElement; window.bookingQueries=new QueryClient({defaultOptions:{queries:{retry:false}}}); createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:window.bookingQueries},h(AdminRideBookingDialog,{corporateOnly:location.search.includes('corporate'),onClose:()=>{window.closeCount=(window.closeCount??0)+1;}})));
 </script></body></html>`;
 const server = await createServer({
   root,
@@ -56,6 +56,9 @@ try {
   let refreshCalls = 0;
   let refreshStatus = 200;
   let heldRefresh;
+  let riderSearchFails = false;
+  let placeSearchFails = false;
+  let driverSearchFails = false;
   await page.setRequestInterception(true);
   page.on('request', (request) => {
     const url = new URL(request.url());
@@ -87,16 +90,28 @@ try {
         refreshStatus,
       );
     }
-    if (url.pathname.endsWith('/riders'))
-      return reply([{ userId: 'rider-1', name: 'Lead Rider', phone: '+265999123456', isCorporate: true }]);
-    if (url.pathname.endsWith('/drivers'))
+    if (url.pathname.endsWith('/riders')) {
+      if (riderSearchFails) return reply({ error: 'PRIVATE_SEARCH_DETAIL' }, 503);
+      if (url.searchParams.get('search') === 'Missing') return reply([]);
+      return reply([
+        { userId: 'rider-1', name: 'Lead Rider', phone: '+265999123456', isCorporate: true },
+        { userId: 'rider-2', name: 'Consumer Rider', phone: '+265999111222', isCorporate: false },
+      ]);
+    }
+    if (url.pathname.endsWith('/drivers')) {
+      if (driverSearchFails) return reply({ error: 'PRIVATE_DRIVER_DETAIL' }, 503);
+      if (url.searchParams.get('search') === 'Missing') return reply([]);
       return reply([{ driverId: 'driver-1', name: 'Available Driver', vehicle: 'Toyota · Fixture', capacity: 4 }]);
-    if (url.pathname.endsWith('/autocomplete'))
+    }
+    if (url.pathname.endsWith('/autocomplete')) {
+      if (placeSearchFails) return reply({ error: 'PRIVATE_PLACE_DETAIL' }, 503);
+      if (url.searchParams.get('input') === 'Missing') return reply({ predictions: [] });
       return reply({
         predictions: [
           { placeId: url.searchParams.get('input'), description: url.searchParams.get('input') + ' location' },
         ],
       });
+    }
     if (url.pathname.includes('/places/details/'))
       return reply({
         latitude: -15.7,
@@ -148,7 +163,9 @@ try {
       label,
       index,
     );
-    await handle.asElement().click({ clickCount: 3 });
+    await handle.asElement().focus();
+    await handle.asElement().evaluate((input) => input.select());
+    await page.keyboard.press('Backspace');
     await handle.asElement().type(value);
     await handle.dispose();
   };
@@ -156,17 +173,23 @@ try {
     await page.locator(`button::-p-text(${text})`).click();
   };
   const select = async (label, text) => {
-    await page.locator(`button[aria-label="${label}"]`).click();
+    await page.waitForSelector(`button[aria-label="${label}"]`);
+    if (await page.$eval(`button[aria-label="${label}"]`, (el) => el.getAttribute('aria-expanded') !== 'true')) {
+      await page.locator(`button[aria-label="${label}"]`).click();
+    }
     await page.locator(`[role="option"]::-p-text(${text})`).click();
   };
   const location = async (label, value) => {
     await field(label, value);
     await page.waitForFunction(
-      (label) => !!document.querySelector(`button[aria-label="${label} search results"]`),
+      (label) => document.querySelector(`button[aria-label="${label} search results"]`)?.getAttribute('aria-expanded') === 'true',
       {},
       label,
     );
-    await select(label + ' search results', value + ' location');
+    assert.equal(await page.evaluate(() => document.activeElement?.value), value, 'location search retains focus');
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'option');
+    await page.keyboard.press('Enter');
     await page.waitForFunction(
       (value) => document.body.innerText.includes('Selected: ' + value + ' location'),
       {},
@@ -174,6 +197,60 @@ try {
     );
   };
   await page.goto(base + '__booking_qa');
+  await field('Pickup', 'Bl');
+  assert.equal(await page.$('button[aria-label="Pickup search results"]'), null, 'location threshold stays three characters');
+  await field('Pickup', 'Missing');
+  await page.waitForFunction(() => document.body.innerText.includes('No locations found.'));
+  placeSearchFails = true;
+  await field('Pickup', 'Failure');
+  await page.waitForFunction(() => document.body.innerText.includes('Location search is unavailable.'));
+  assert(!(await page.content()).includes('PRIVATE_PLACE_DETAIL'));
+  placeSearchFails = false;
+  await button('Retry search');
+  await page.waitForSelector('[role="option"]');
+  await field('Pickup', 'Blantyre');
+  await page.waitForSelector('[role="option"]');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => window.closeCount ?? 0), 0);
+  await page.evaluate(() => window.bookingQueries.invalidateQueries({ queryKey: ['bookingPlaces'] }));
+  assert.equal(await page.$('[role="option"]'), null, 'refresh must not reopen dismissed locations');
+  await page.keyboard.type(' Central');
+  assert.equal(await page.$('[role="option"]'), null, 'old place results disappear before debounce');
+  await page.waitForSelector('[role="option"]');
+  await field('Destination', 'Limbe');
+  await page.waitForSelector('[role="option"]');
+  assert.equal(await page.$eval('button[aria-label="Pickup search results"]', el => el.getAttribute('aria-expanded')), 'false');
+  await button('Add stop');
+  await location('Stop 1', 'Zingwangwa');
+  await button('Add stop');
+  await location('Stop 2', 'Chichiri');
+  await button('Remove stop 1');
+  assert(await page.evaluate(() => document.body.innerText.includes('Selected: Chichiri location')));
+  await button('Remove stop 1');
+  await field('Search available drivers', 'Available');
+  await page.waitForFunction(() => document.querySelector('button[aria-label="Driver preference"]')?.getAttribute('aria-expanded') === 'true');
+  assert.equal(await page.evaluate(() => document.activeElement?.value), 'Available');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => window.closeCount ?? 0), 0);
+  await page.evaluate(() => window.bookingQueries.invalidateQueries({ queryKey: ['bookingDrivers'] }));
+  assert.equal(await page.$('[role="option"]'), null, 'refresh must not reopen dismissed drivers');
+  await field('Search available drivers', 'Missing');
+  await page.waitForFunction(() => document.body.innerText.includes('No matching available drivers.'));
+  assert.equal(await page.$$eval('[role="option"]', options => options.length), 1, 'automatic matching remains available');
+  driverSearchFails = true;
+  await field('Search available drivers', 'Failure');
+  await page.waitForFunction(() => document.body.innerText.includes('Driver search is temporarily unavailable.'));
+  assert(!(await page.content()).includes('PRIVATE_DRIVER_DETAIL'));
+  driverSearchFails = false;
+  await field('Search available drivers', 'Available');
+  await page.waitForSelector('[role="option"]::-p-text(Available Driver)');
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'option');
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => document.activeElement?.textContent.includes('Available Driver'));
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !document.querySelector('[role="option"]'));
+  await select('Driver preference', 'Find a driver automatically');
   await field('Phone number', '+265999123456');
   await location('Pickup', 'Blantyre');
   await location('Destination', 'Limbe');
@@ -196,8 +273,50 @@ try {
   await page.goto(base + '__booking_qa?corporate');
   await page.setViewport({ width: 390, height: 844 });
   assert(await page.$eval('button[aria-label="Booking type"]', (button) => button.disabled));
+  await field('Search riders', 'Missing', 0);
+  await page.waitForFunction(() => document.body.innerText.includes('No matching riders.'));
+  assert.equal(await page.$('[role="option"]'), null);
+  riderSearchFails = true;
+  await field('Search riders', 'Failure', 0);
+  await page.waitForFunction(() => document.body.innerText.includes('Rider search is unavailable.'));
+  assert(!(await page.content()).includes('PRIVATE_SEARCH_DETAIL'));
+  riderSearchFails = false;
+  await button('Retry search');
+  await page.waitForSelector('[role="option"]');
+  assert.equal(
+    await page.$$eval('[role="option"]', (options) => options.length),
+    2,
+    'lead rider search allows corporate and consumer riders',
+  );
+  await field('Pickup', '');
+  assert.equal(await page.$('[role="option"]'), null, 'leaving the rider search closes results');
   await field('Search riders', 'Lead', 0);
-  await select('Matching riders', 'Lead Rider');
+  await page.waitForSelector('[role="option"]');
+  assert.equal(
+    await page.$eval('button[aria-label="Matching riders"]', (el) => el.getAttribute('aria-expanded')),
+    'true',
+  );
+  assert.equal(await page.evaluate(() => document.activeElement?.value), 'Lead', 'search retains typing focus');
+  await page.screenshot({ path: '/tmp/ecoride-booking-rider-results.png', fullPage: true });
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => window.closeCount ?? 0), 0, 'Escape closes results before the modal');
+  assert.equal(await page.$('[role="option"]'), null);
+  await page.keyboard.type(' Rider');
+  await page.waitForSelector('[role="option"]');
+  assert.equal(await page.evaluate(() => document.activeElement?.value), 'Lead Rider');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'option');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !document.querySelector('[role="option"]'));
+  await page.locator('button::-p-text(Change rider)').waitHandle();
+  await field('Search riders', 'Lead', 1);
+  await page.waitForSelector('[role="option"]');
+  assert.equal(
+    await page.$$eval('[role="option"]', (options) => options.length),
+    1,
+    'company payer search excludes consumer riders',
+  );
+  await page.locator('[role="option"]::-p-text(Lead Rider)').click();
   await location('Pickup', 'Blantyre');
   await location('Destination', 'Limbe');
   await button('Review fare and booking');
@@ -245,7 +364,7 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem('ecoride_admin_token')), null);
   assert.deepEqual(errors, []);
   console.log(
-    'Booking browser checks passed: guest, safe retry, fare cap, SMS resend, corporate payer, responsive primitives; credential rotation, shared refresh, transient failure, and logout race.',
+    'Booking browser checks passed: guest, safe retry, fare cap, SMS resend, corporate payer, automatic rider/location/stop/driver results, thresholds, background refresh dismissal, retained focus, empty/error/retry, keyboard selection, outside dismissal, responsive primitives; credential rotation, shared refresh, transient failure, and logout race.',
   );
 } finally {
   await browser?.close();

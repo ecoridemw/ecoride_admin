@@ -848,7 +848,7 @@ export default function MarketingShowcasesPage() {
                               {card.displayOrder}
                             </span>
                           </td>
-                          <td className="p-3 text-xs font-mono text-muted-foreground">
+                          <td data-sort-type="date" data-sort-value={card.startsAt ?? ''} className="p-3 text-xs font-mono text-muted-foreground">
                             <div>From: {formatDate(card.startsAt, { emptyText: 'Immediate' })}</div>
                             <div>Until: {formatDate(card.endsAt, { emptyText: 'No expiry' })}</div>
                           </td>

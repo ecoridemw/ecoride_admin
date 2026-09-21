@@ -1,3 +1,5 @@
+import { AdminUserDetailsDialog } from '../../components/admin-user-details-dialog';
+import { getAdminRoleLabel, getScopeLabel, getApprovalPrivilegeLabels } from '../../utils/admin-user-display';
 import { InputControl } from '../../components/form-controls';
 import { useState, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -36,18 +38,6 @@ const adminRoleFilterOptions = [
 ];
 
 // Helper functions to convert admin role to display labels and badge colors
-function getAdminRoleLabel(role: AdminUserSummary['adminRole']) {
-  switch (role) {
-    case 'super_admin':
-      return 'Super Admin';
-    case 'fleet_manager':
-      return 'Fleet Manager';
-    case 'corporate_admin':
-      return 'Corporate Admin';
-    default:
-      return 'Admin';
-  }
-}
 
 // Assign badge colors based on admin role
 function getAdminRoleBadge(role: AdminUserSummary['adminRole']) {
@@ -63,17 +53,6 @@ function getAdminRoleBadge(role: AdminUserSummary['adminRole']) {
   }
 }
 
-function getScopeLabel(user: AdminUserSummary) {
-  if (user.adminRole === 'fleet_manager') {
-    return user.fleetName ? `Fleet: ${user.fleetName}` : 'Fleet not assigned';
-  }
-
-  if (user.adminRole === 'corporate_admin') {
-    return user.companyName ? `Company: ${user.companyName}` : 'Company not assigned';
-  }
-
-  return 'Platform-wide access';
-}
 
 function getInitials(user: AdminUserSummary) {
   const firstInitial = user.firstName?.[0] ?? '';
@@ -86,16 +65,6 @@ function hasAdminRole(user: AdminUserSummary, role: AdminUserSummary['adminRole'
   return user.adminRole === role || user.adminRoles?.includes(role) === true;
 }
 
-function getApprovalPrivilegeLabels(user: AdminUserSummary) {
-  const privileges = user.approvalPrivileges;
-  const labels = [
-    privileges?.canApproveDriverRequests ? 'Driver approvals' : null,
-    privileges?.canApproveVehicleRequests ? 'Vehicle requests' : null,
-    privileges?.canApproveDocumentRequests ? 'Document requests' : null,
-  ].filter(Boolean);
-
-  return labels.length > 0 ? labels : ['No delegated approvals'];
-}
 
 export default function SuperAdminPage() {
   const { user } = useAuth();
@@ -443,7 +412,7 @@ export default function SuperAdminPage() {
                               {adminUser.isActive ? 'Active' : 'Inactive'}
                             </span>
                           </td>
-                          <td className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground">
+                          <td data-sort-type="date" data-sort-value={adminUser.createdAt ?? ''} className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground">
                             {formatDate(adminUser.createdAt)}
                           </td>
                           <td className="sticky-actions-cell px-4 py-2 text-right">
@@ -523,53 +492,8 @@ export default function SuperAdminPage() {
         )}
       </DataCard>
 
-      {selectedAdminUser &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => setSelectedAdminUser(null)}
-          >
-            <div
-              className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-2xl"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="mb-4 flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Admin Details</p>
-                  <h3 className="text-xl font-semibold text-foreground">
-                    {selectedAdminUser.fullName || selectedAdminUser.email}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {selectedAdminUser.email}
-                    {selectedAdminUser.phone ? ` - ${selectedAdminUser.phone}` : ''}
-                  </p>
-                </div>
-                <button type="button" onClick={() => setSelectedAdminUser(null)} className="btn-secondary text-xs">
-                  Close
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <DetailTile label="Tier" value={getAdminRoleLabel(selectedAdminUser.adminRole)} />
-                <DetailTile label="Status" value={selectedAdminUser.isActive ? 'Active' : 'Inactive'} />
-                <DetailTile label="Scope" value={getScopeLabel(selectedAdminUser)} />
-                <DetailTile label="Created" value={formatDate(selectedAdminUser.createdAt)} />
-              </div>
-
-              <div className="mt-4 rounded-lg border border-border bg-gray-50 p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Approval Privileges
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {getApprovalPrivilegeLabels(selectedAdminUser).map((label) => (
-                    <span key={label} className="badge badge-blue">
-                      {label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
+      {selectedAdminUser && <AdminUserDetailsDialog key={selectedAdminUser.id} userId={selectedAdminUser.id} initialUser={selectedAdminUser}
+        onClose={() => setSelectedAdminUser(null)} actions={<>
               {canManageAdminUser(selectedAdminUser) && (
                 <div className="mt-4 flex flex-wrap justify-end gap-2">
                   <button
@@ -590,10 +514,7 @@ export default function SuperAdminPage() {
                   )}
                 </div>
               )}
-            </div>
-          </div>,
-          document.body,
-        )}
+        </>} />}
 
       {editingAdminUser &&
         typeof document !== 'undefined' &&
@@ -673,14 +594,7 @@ export default function SuperAdminPage() {
   );
 }
 
-function DetailTile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-border bg-gray-50 p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-foreground">{value || '-'}</p>
-    </div>
-  );
-}
+
 
 function PrivilegeCheckbox({
   checked,
