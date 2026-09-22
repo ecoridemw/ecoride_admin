@@ -1,10 +1,12 @@
+import { useId } from 'react';
+import { AdminSidePanel } from '../../components/admin-side-panel';
+import { useAdminDialog } from '../../context/admin-dialog-context';
 import { AdminUserDetailsDialog } from '../../components/admin-user-details-dialog';
 import { getAdminRoleLabel, getScopeLabel, getApprovalPrivilegeLabels } from '../../utils/admin-user-display';
 import { InputControl } from '../../components/form-controls';
 import { useState, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { createPortal } from 'react-dom';
 import { getAdminUsers, updateAdminUser } from '../../api';
 import {
   ContactCell,
@@ -65,6 +67,8 @@ function hasAdminRole(user: AdminUserSummary, role: AdminUserSummary['adminRole'
 }
 
 export default function SuperAdminPage() {
+  const panelTitleId = useId();
+  const dialog = useAdminDialog();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const navigate = useNavigate();
@@ -172,9 +176,9 @@ export default function SuperAdminPage() {
     });
   };
 
-  const elevateToSuperAdmin = (adminUser: AdminUserSummary) => {
+  const elevateToSuperAdmin = async (adminUser: AdminUserSummary) => {
     if (!canManageAdminUser(adminUser)) return;
-    if (!window.confirm(`Elevate ${adminUser.fullName || adminUser.email} to super admin?`)) return;
+    if (!(await dialog.confirm(`Elevate ${adminUser.fullName || adminUser.email} to super admin?`))) return;
     updateMutation.mutate({ id: adminUser.id, data: { adminRole: 'super_admin' } });
   };
 
@@ -347,15 +351,15 @@ export default function SuperAdminPage() {
               ))}
               desktop={
                 <TableSurface id="table-super-admin-users">
-                  <StandardTable>
+                  <StandardTable sortMode="server" sort={{ key: query.sortBy ?? 'created_at', direction: query.sortOrder === 'asc' ? 'ascending' : 'descending' }} onSortChange={next => { const key = next.key; if (key === 'created_at' || key === 'name' || key === 'role' || key === 'status') setQuery(current => ({ ...current, sortBy: key, sortOrder: next.direction === 'ascending' ? 'asc' : 'desc', page: 1 })); }}>
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell className="w-[340px]">Admin User</StandardHeadCell>
-                        <StandardHeadCell className="w-[160px]">Tier</StandardHeadCell>
+                        <StandardHeadCell sortKey="name" className="w-[340px]">Admin User</StandardHeadCell>
+                        <StandardHeadCell sortKey="role" className="w-[160px]">Tier</StandardHeadCell>
                         <StandardHeadCell className="w-[220px]">Scope</StandardHeadCell>
                         <StandardHeadCell className="w-[220px]">Approval Privileges</StandardHeadCell>
-                        <StandardHeadCell className="w-[130px]">Status</StandardHeadCell>
-                        <StandardHeadCell className="w-[190px]">Created</StandardHeadCell>
+                        <StandardHeadCell sortKey="status" className="w-[130px]">Status</StandardHeadCell>
+                        <StandardHeadCell sortKey="created_at" className="w-[190px]">Created</StandardHeadCell>
                         <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                       </tr>
                     </StandardTableHead>
@@ -529,20 +533,16 @@ export default function SuperAdminPage() {
 
       {editingAdminUser &&
         typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => setEditingAdminUser(null)}
-          >
+        (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setEditingAdminUser(null)} size="sm">
             <div
-              className="w-full max-w-md rounded-xl bg-white p-5 shadow-2xl"
+              className="w-full bg-white p-5 min-h-full"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="mb-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Edit Approval Privileges
                 </p>
-                <h3 className="text-lg font-semibold text-foreground">
+                <h3 id={panelTitleId + '-1'} className="text-lg font-semibold text-foreground">
                   {editingAdminUser.fullName || editingAdminUser.email}
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -598,9 +598,7 @@ export default function SuperAdminPage() {
                 </button>
               </div>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
     </div>
   );
 }

@@ -1,8 +1,9 @@
+import { useId } from 'react';
+import { AdminSidePanel } from './admin-side-panel';
 import { PlatformFundingPanel } from './platform-funding-panel';
 import { AdminPeriodSelector, useAdminPeriod } from './admin-period-selector';
 import type { StandardTableSort } from './data-page-primitives';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createPortal } from 'react-dom';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
@@ -161,6 +162,7 @@ function ErrorNotice({ error }: { error: unknown }) {
 }
 
 export function DriverDisbursementOperations({ canManage }: { canManage: boolean }) {
+  const panelTitleId = useId();
   const [fundingOpen, setFundingOpen] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -1446,13 +1448,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
       ) : null}
 
       {runPreview
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-              onClick={() => setRunPreview(null)}
-            >
+        ? (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setRunPreview(null)} size="xl">
               <div
-                className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-slate-950"
+                className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className="flex items-start justify-between gap-3 border-b border-border p-5">
@@ -1460,7 +1458,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Payout run preview
                     </p>
-                    <h3 className="mt-1 text-lg font-semibold text-foreground">
+                    <h3 id={panelTitleId + '-1'} className="mt-1 text-lg font-semibold text-foreground">
                       {runPreview.eligibleDriverCount} eligible drivers · {formatMoney(runPreview.proposedTotalMwk)}
                     </h3>
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -1515,9 +1513,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   ) : null}
                 </div>
               </div>
-            </div>,
-            document.body,
-          )
+            </AdminSidePanel>)
         : null}
 
       {targetedDrivers ? (
@@ -1532,13 +1528,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
       ) : null}
 
       {selectedDisbursement
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-[1200] flex justify-end bg-black/40 backdrop-blur-sm"
-              onClick={() => setSelectedDisbursement(null)}
-            >
+        ? (<AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => setSelectedDisbursement(null)} size="md">
               <aside
-                className="h-full w-full max-w-xl overflow-y-auto bg-white p-5 shadow-2xl dark:bg-slate-950"
+                className="h-full w-full overflow-y-auto bg-white p-5 dark:bg-slate-950 min-h-full"
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -1546,7 +1538,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Disbursement detail
                     </p>
-                    <h3 className="mt-1">
+                    <h3 id={panelTitleId + '-2'} className="mt-1">
                       {driverNameLink(
                         selectedDisbursement.driverId,
                         selectedDisbursement.driverName,
@@ -1666,25 +1658,19 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   ) : null}
                 </div>
               </aside>
-            </div>,
-            document.body,
-          )
+            </AdminSidePanel>)
         : null}
 
       {selectedBatch
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-[1200] flex justify-end bg-black/40 backdrop-blur-sm"
-              onClick={() => setSelectedBatch(null)}
-            >
+        ? (<AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={() => setSelectedBatch(null)} size="md">
               <aside
-                className="h-full w-full max-w-2xl overflow-y-auto bg-white p-5 shadow-2xl dark:bg-slate-950"
+                className="h-full w-full overflow-y-auto bg-white p-5 dark:bg-slate-950 min-h-full"
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payout batch</p>
-                    <h3 className="mt-1 text-lg font-semibold">{selectedBatch.scheduleKey}</h3>
+                    <h3 id={panelTitleId + '-3'} className="mt-1 text-lg font-semibold">{selectedBatch.scheduleKey}</h3>
                   </div>
                   <button type="button" className="btn-secondary" onClick={() => setSelectedBatch(null)}>
                     Close
@@ -1719,23 +1705,17 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   ))}
                 </div>
               </aside>
-            </div>,
-            document.body,
-          )
+            </AdminSidePanel>)
         : null}
 
       {actionDialog
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-[1300] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-              onClick={closeActionDialog}
-            >
+        ? (<AdminSidePanel labelledBy={panelTitleId + '-4'} onClose={closeActionDialog} size="sm">
               <div
-                className="w-full max-w-lg rounded-xl bg-white shadow-2xl dark:bg-slate-950"
+                className="w-full bg-white dark:bg-slate-950 min-h-full"
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className="border-b border-border p-5">
-                  <h3 className="text-base font-semibold text-foreground">
+                  <h3 id={panelTitleId + '-4'} className="text-base font-semibold text-foreground">
                     {actionDialog.kind === 'execute'
                       ? 'Execute payout run'
                       : actionDialog.kind === 'resolve'
@@ -1822,9 +1802,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   </button>
                 </div>
               </div>
-            </div>,
-            document.body,
-          )
+            </AdminSidePanel>)
         : null}
       {fundingOpen && <PlatformFundingPanel onClose={() => setFundingOpen(false)} />}
     </div>

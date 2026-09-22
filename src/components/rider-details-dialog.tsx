@@ -1,6 +1,6 @@
+import { AdminSidePanel } from './admin-side-panel';
 import { RouteSnapshotImage } from './route-snapshot-image';
-import { useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import { getRider } from '../api';
@@ -43,48 +43,19 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
     staleTime: 30_000,
   });
 
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeButtonRef.current?.focus();
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-      if (event.key !== 'Tab' || !dialogRef.current) return;
-      const focusable = Array.from(
-        dialogRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-        ),
-      );
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose]);
+
 
   if (typeof document === 'undefined') return null;
 
-  return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <button type="button" className="absolute inset-0" aria-label="Close rider details" onClick={onClose} />
+  return (<AdminSidePanel labelledBy="rider-details-title" onClose={onClose} size="xl">
+
 
       <div
         ref={dialogRef}
-        className="relative z-10 flex max-h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-xl border border-border bg-card text-card-foreground shadow-2xl sm:rounded-xl"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="rider-details-title"
+        className="relative z-10 flex w-full flex-col overflow-hidden border border-border bg-card text-card-foreground min-h-full"
+
+
+
       >
         <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
           <div>
@@ -214,7 +185,5 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
           ) : null}
         </div>
       </div>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }

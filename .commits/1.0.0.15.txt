@@ -15,11 +15,13 @@ Diff Baseline
 =============
 
 - **Formatting reference and previous documented version:** [`1.0.0.14.txt`](1.0.0.14.txt), selected after also reading [`1.0.0.13.txt`](1.0.0.13.txt). Preserve its release header, technical sections, file matrix, compatibility and validation structure, with valid Markdown delimiters.
-- **Comparison commit / current HEAD:** `627d3dc8360f39a3571ca3587d13651366bd9ae1`, the peeled `1.0.0.14` tag, on `main`. The annotated tag object's ID is not substituted for the commit ID.
+- **Comparison commit:** `627d3dc8360f39a3571ca3587d13651366bd9ae1`, the peeled `1.0.0.14` tag, on `main`. The annotated tag object's ID is not substituted for the commit ID.
 - Existing OTP dispatch, administrator history and configuration-display work is already in that baseline. Formatting of those components in this candidate is not another implementation of those features.
-- **Tracked scope:** `48` paths, `+2,119/-1,054` raw text lines relative to the comparison commit. `git diff -w --ignore-blank-lines` reports `+1,773/-704`; line wrapping can still appear in that normalized diff.
-- **Untracked scope:** `15` paths, `+2,096/-0` text lines and `194,795` binary bytes. These additions are inspected separately because `git diff` omits them.
-- **Effective candidate:** `63` paths, `+4,215/-1,054` text lines plus `1` binary file, excluding all `.commits/` notes. Counts describe the entire current candidate, including inherited/concurrent work; they are not an exact incremental attribution to one task.
+- **Tracked scope:** `63` paths, `+4,250/-1,054` raw text lines plus `194,795` binary bytes relative to the comparison commit. `git diff -w --ignore-blank-lines` reports `+3,904/-704`; line wrapping can still appear in that normalized diff.
+- **Untracked scope:** `0` paths, `+0/-0` text lines and `194,795` binary bytes. These additions are inspected separately because `git diff` omits them.
+- **Effective candidate:** `63` paths, `+4,250/-1,054` text lines plus `1` binary file, excluding all `.commits/` notes. Counts describe the entire current candidate, including inherited/concurrent work; they are not an exact incremental attribution to one task.
+
+- **Concurrent workspace advance:** while these notes were being checked, external work committed the candidate as `6ccf0ab1224e801ab8d890cc76dafd74f7d00813`. The comparison commit above stays fixed; the matrix now reflects tracked baseline-relative changes. The note-writing agent did not commit, tag or push. The admin ride page also received formatting-only reflow during that advance.
 
 **Scope commands executed for this documentation review:**
 
@@ -29,7 +31,7 @@ git rev-parse HEAD
 git rev-parse '1.0.0.14^{commit}'
 git diff 627d3dc8360f39a3571ca3587d13651366bd9ae1 -- . ':(exclude).commits/**'
 git diff 627d3dc8360f39a3571ca3587d13651366bd9ae1 --numstat -- . ':(exclude).commits/**'
-git diff -w --ignore-blank-lines HEAD --numstat -- . ':(exclude).commits/**'
+git diff -w --ignore-blank-lines 627d3dc8360f39a3571ca3587d13651366bd9ae1 --numstat -- . ':(exclude).commits/**'
 git ls-files --others --exclude-standard
 ```
 
@@ -107,22 +109,22 @@ The matrix includes every current baseline-relative or untracked candidate path,
 
 ## Runtime and shared contracts
 
-`53` paths; `+3,852/-1,050` text lines.
+`53` paths; `+3,887/-1,050` text lines.
 
 | File | Status | Baseline-relative lines / bytes | Responsibility |
 | --- | --- | ---: | --- |
 | [`src/api.ts`](../src/api.ts) | Modified | `+220/-34` | Centralize finance/reward/allocation contracts and additive server sort/date/search requests. |
 | [`src/components/admin-live-map.tsx`](../src/components/admin-live-map.tsx) | Modified | `+3/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
-| [`src/components/admin-period-selector.tsx`](../src/components/admin-period-selector.tsx) | New / untracked | `+81/-0` | Reuse selector tabs and date fields; refresh business-date bounds on visibility and every minute. |
+| [`src/components/admin-period-selector.tsx`](../src/components/admin-period-selector.tsx) | Added since baseline | `+81/-0` | Reuse selector tabs and date fields; refresh business-date bounds on visibility and every minute. |
 | [`src/components/admin-ride-booking-dialog.tsx`](../src/components/admin-ride-booking-dialog.tsx) | Modified | `+12/-5` | Preserve existing booking behavior with layout/formatting changes. |
-| [`src/components/admin-side-panel.tsx`](../src/components/admin-side-panel.tsx) | New / untracked | `+58/-0` | Shared right-side MUI Drawer with responsive width, focus management and reduced motion. |
+| [`src/components/admin-side-panel.tsx`](../src/components/admin-side-panel.tsx) | Added since baseline | `+58/-0` | Shared right-side MUI Drawer with responsive width, focus management and reduced motion. |
 | [`src/components/admin-user-details-dialog.tsx`](../src/components/admin-user-details-dialog.tsx) | Modified | `+160/-57` | Preserve existing centered admin details and recorded-activity rendering; conversion remains outstanding. |
 | [`src/components/clickable-selector-tabs.tsx`](../src/components/clickable-selector-tabs.tsx) | Modified | `+4/-1` | Preserve existing reusable tab component and formatting. |
 | [`src/components/corporate-driver-assignments-card.tsx`](../src/components/corporate-driver-assignments-card.tsx) | Modified | `+5/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
 | [`src/components/data-page-primitives.tsx`](../src/components/data-page-primitives.tsx) | Modified | `+118/-57` | Add explicit client/server/none sorting; preserve concurrent PageHeader customization. |
 | [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx) | Modified | `+74/-19` | Add merchant deposit action, disbursed-date periods and controlled server sort. |
 | [`src/components/index.ts`](../src/components/index.ts) | Modified | `+2/-0` | Export period selector and shared side-panel primitives. |
-| [`src/components/platform-funding-panel.tsx`](../src/components/platform-funding-panel.tsx) | New / untracked | `+369/-0` | Review MoMo funding, reuse request identity and show static merchant bank instructions/status. |
+| [`src/components/platform-funding-panel.tsx`](../src/components/platform-funding-panel.tsx) | Added since baseline | `+369/-0` | Review MoMo funding, reuse request identity and show static merchant bank instructions/status. |
 | [`src/components/ride-audit-timeline.tsx`](../src/components/ride-audit-timeline.tsx) | Modified | `+92/-22` | Preserve existing audit timeline with formatting changes. |
 | [`src/components/ride-completion-dialog.tsx`](../src/components/ride-completion-dialog.tsx) | Modified | `+6/-25` | Use shared right panel and retain pending-close protection. |
 | [`src/components/ride-deletion-dialog.tsx`](../src/components/ride-deletion-dialog.tsx) | Modified | `+6/-32` | Use shared right panel and retain OTP and pending-close protection. |
@@ -130,9 +132,9 @@ The matrix includes every current baseline-relative or untracked candidate path,
 | [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx) | Modified | `+5/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
 | [`src/components/row-actions-menu.tsx`](../src/components/row-actions-menu.tsx) | Modified | `+16/-3` | Keep panel menus inside the dialog subtree; stop nested Escape and restore focus. |
 | [`src/components/selector-menu.tsx`](../src/components/selector-menu.tsx) | Modified | `+7/-0` | Prevent menu Escape from dismissing its parent panel. |
-| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | New / untracked | `+487/-0` | Create/review fixed-prize signup and raffle campaigns; reuse allocation review for frozen winners. |
-| [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx) | New / untracked | `+677/-0` | Single/multi/segment selection, immutable budget review, OTP, approval and recipient/push progress. |
-| [`src/components/wallet-audience-ranges.tsx`](../src/components/wallet-audience-ranges.tsx) | New / untracked | `+41/-0` | Share inclusive optional balance/rating/spend/trip range controls. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | Added since baseline | `+487/-0` | Create/review fixed-prize signup and raffle campaigns; reuse allocation review for frozen winners. |
+| [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx) | Added since baseline | `+677/-0` | Single/multi/segment selection, immutable budget review, OTP, approval and recipient/push progress. |
+| [`src/components/wallet-audience-ranges.tsx`](../src/components/wallet-audience-ranges.tsx) | Added since baseline | `+41/-0` | Share inclusive optional balance/rating/spend/trip range controls. |
 | [`src/components/wallet-audit-drawer.tsx`](../src/components/wallet-audit-drawer.tsx) | Modified | `+234/-248` | Use shared right panel and display total, restricted credit and available cash separately. |
 | [`src/context/auth-context-state.ts`](../src/context/auth-context-state.ts) | Modified | `+0/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
 | [`src/context/signal-r-context.tsx`](../src/context/signal-r-context.tsx) | Modified | `+34/-34` | Coalesce domain invalidations and refresh active queries after reconnect, online and visibility recovery. |
@@ -144,7 +146,7 @@ The matrix includes every current baseline-relative or untracked candidate path,
 | [`src/pages/finances/admin-wallet-audit-page.tsx`](../src/pages/finances/admin-wallet-audit-page.tsx) | Modified | `+68/-119` | Show authoritative total, latest-transaction periods, global sort and allocation action. |
 | [`src/pages/finances/all-transactions-page.tsx`](../src/pages/finances/all-transactions-page.tsx) | Modified | `+7/-1` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
 | [`src/pages/finances/finances-page.tsx`](../src/pages/finances/finances-page.tsx) | Modified | `+10/-2` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
-| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+275/-202` | Add quick periods, polling and server search/sort across the full combined activity feed. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+310/-202` | Add quick periods, polling and server search/sort across the full combined activity feed. |
 | [`src/pages/root/dashboard-page.tsx`](../src/pages/root/dashboard-page.tsx) | Modified | `+24/-6` | Preserve existing dashboard behavior and formatting. |
 | [`src/pages/root/login-page.tsx`](../src/pages/root/login-page.tsx) | Modified | `+16/-7` | Preserve concurrent centered white login labels/header, form and link styling. |
 | [`src/pages/services/admin-messages-page.tsx`](../src/pages/services/admin-messages-page.tsx) | Modified | `+10/-2` | Existing implementation/test formatting retained; no new feature behavior attributed to this path. |
@@ -159,8 +161,8 @@ The matrix includes every current baseline-relative or untracked candidate path,
 | [`src/pages/user-centre/riders-page.tsx`](../src/pages/user-centre/riders-page.tsx) | Modified | `+120/-69` | Add joined-date periods, server ordering including app version, and directory polling. |
 | [`src/pages/user-centre/super-admin-page.tsx`](../src/pages/user-centre/super-admin-page.tsx) | Modified | `+17/-8` | Preserve existing shared administrator detail presentation with formatting. |
 | [`src/types.ts`](../src/types.ts) | Modified | `+156/-1` | Add typed wallet, funding, audience, allocation and reward contracts. |
-| [`src/utils/admin-invalidation-queue.ts`](../src/utils/admin-invalidation-queue.ts) | New / untracked | `+24/-0` | Deduplicate query-prefix invalidations over a 300 ms window and clean up queued work. |
-| [`src/utils/admin-periods.ts`](../src/utils/admin-periods.ts) | New / untracked | `+41/-0` | Build inclusive-start/exclusive-end Malawi-time bounds with open custom limits. |
+| [`src/utils/admin-invalidation-queue.ts`](../src/utils/admin-invalidation-queue.ts) | Added since baseline | `+24/-0` | Deduplicate query-prefix invalidations over a 300 ms window and clean up queued work. |
+| [`src/utils/admin-periods.ts`](../src/utils/admin-periods.ts) | Added since baseline | `+41/-0` | Build inclusive-start/exclusive-end Malawi-time bounds with open custom limits. |
 | [`src/utils/admin-query.ts`](../src/utils/admin-query.ts) | Modified | `+4/-0` | Define canonical ride-activity query prefix for invalidation. |
 | [`src/utils/admin-realtime-recovery.ts`](../src/utils/admin-realtime-recovery.ts) | Modified | `+2/-0` | Run catch-up callback after each successful admin-room join. |
 | [`src/utils/corporate-reporting.ts`](../src/utils/corporate-reporting.ts) | Modified | `+2/-2` | Export existing Malawi calendar helpers for period-selector reuse. |
@@ -171,13 +173,13 @@ The matrix includes every current baseline-relative or untracked candidate path,
 
 | File | Status | Baseline-relative lines / bytes | Responsibility |
 | --- | --- | ---: | --- |
-| [`scripts/check-admin-invalidation.mjs`](../scripts/check-admin-invalidation.mjs) | New / untracked | `+23/-0` | Check burst coalescing, distinct query keys and disposal. |
-| [`scripts/check-admin-periods.mjs`](../scripts/check-admin-periods.mjs) | New / untracked | `+32/-0` | Check Malawi date boundaries, periods and invalid custom ranges. |
-| [`scripts/check-admin-side-panel.mjs`](../scripts/check-admin-side-panel.mjs) | New / untracked | `+102/-0` | Check focus containment/restoration, nested Escape, pending guards and narrow viewport. |
-| [`scripts/check-platform-funding.mjs`](../scripts/check-platform-funding.mjs) | New / untracked | `+42/-0` | Mock merchant funding review, ambiguous retry, pending guard and static bank details. |
+| [`scripts/check-admin-invalidation.mjs`](../scripts/check-admin-invalidation.mjs) | Added since baseline | `+23/-0` | Check burst coalescing, distinct query keys and disposal. |
+| [`scripts/check-admin-periods.mjs`](../scripts/check-admin-periods.mjs) | Added since baseline | `+32/-0` | Check Malawi date boundaries, periods and invalid custom ranges. |
+| [`scripts/check-admin-side-panel.mjs`](../scripts/check-admin-side-panel.mjs) | Added since baseline | `+102/-0` | Check focus containment/restoration, nested Escape, pending guards and narrow viewport. |
+| [`scripts/check-platform-funding.mjs`](../scripts/check-platform-funding.mjs) | Added since baseline | `+42/-0` | Mock merchant funding review, ambiguous retry, pending guard and static bank details. |
 | [`scripts/check-realtime-recovery.mjs`](../scripts/check-realtime-recovery.mjs) | Modified | `+18/-0` | Extend connection recovery fixtures with successful-join catch-up behavior. |
 | [`scripts/check-table-date-sorting.mjs`](../scripts/check-table-date-sorting.mjs) | Modified | `+13/-1` | Verify controlled server sorting does not reorder only the loaded DOM rows. |
-| [`scripts/check-wallet-allocation.mjs`](../scripts/check-wallet-allocation.mjs) | New / untracked | `+73/-0` | Mock cross-page selection, immutable review, exact OTP binding and unbounded maxima. |
+| [`scripts/check-wallet-allocation.mjs`](../scripts/check-wallet-allocation.mjs) | Added since baseline | `+73/-0` | Mock cross-page selection, immutable review, exact OTP binding and unbounded maxima. |
 
 ## Configuration and repository guidance
 
@@ -186,7 +188,7 @@ The matrix includes every current baseline-relative or untracked candidate path,
 | File | Status | Baseline-relative lines / bytes | Responsibility |
 | --- | --- | ---: | --- |
 | [`AGENTS.md`](../AGENTS.md) | Modified | `+14/-3` | Record right-panel conventions and preserve the workspace-specific edit safeguards. |
-| [`ANTIGRAVITY_INSTRUCTIONS.md`](../ANTIGRAVITY_INSTRUCTIONS.md) | New / untracked | `+46/-0` | Preserve repository workflow safeguards; documentation, not application behavior. |
+| [`ANTIGRAVITY_INSTRUCTIONS.md`](../ANTIGRAVITY_INSTRUCTIONS.md) | Added since baseline | `+46/-0` | Preserve repository workflow safeguards; documentation, not application behavior. |
 
 ## Documentation and reference assets
 
@@ -194,7 +196,7 @@ The matrix includes every current baseline-relative or untracked candidate path,
 
 | File | Status | Baseline-relative lines / bytes | Responsibility |
 | --- | --- | ---: | --- |
-| [`bugs/login-page-bugs.jpeg`](../bugs/login-page-bugs.jpeg) | New / untracked | `194,795` binary bytes | Preserve the existing binary login UI reference; not a runtime asset. |
+| [`bugs/login-page-bugs.jpeg`](../bugs/login-page-bugs.jpeg) | Added since baseline | `194,795` binary bytes | Preserve the existing binary login UI reference; not a runtime asset. |
 
 Compatibility and Deployment Notes
 ==================================
@@ -204,7 +206,7 @@ Compatibility and Deployment Notes
 - Static bank details and provider credentials stay server-owned. No real account details, OTPs, live charges, wallet issuance or deployed provider calls were used in the browser fixtures.
 - No admin dependency, routing framework or data-state library was added. The existing MUI, React Query, Axios, OTP, form, selector-tab and period helpers are reused.
 - **Remaining work:** all-table global sorting, all-modal right-panel conversion, complete realtime coverage, Special reward browser review, period rollover behavior and final cross-app/full regression checks. Existing centered admin details/reassignment and wallet-ledger page sorting are concrete remaining examples.
-- No commit, tag, push, publication or deployment was performed when preparing these notes.
+- No commit, tag, push, publication or deployment was performed by the note-writing agent; the external workspace advance is recorded above.
 
 Validation Performed
 ====================
@@ -222,3 +224,38 @@ Application results are **earlier September 21 implementation evidence**, not fr
 - **Documentation-only checks:** Markdown parsing, table structure, complete inventory/count reconciliation, local-link validation, scoped whitespace and non-note content preservation. No dedicated visual preview in the release-note renderer is claimed.
 
 Earlier commands referenced above are distinct from documentation validation; no application tests or builds were rerun merely to write this note.
+
+## Same-version addendum — 2026-09-22: continuous input and cash collection
+
+### Diff Baseline
+
+Formatting reference: [`1.0.0.14.txt`](1.0.0.14.txt). The output remains `1.0.0.15`; no application version is changed. Incident paths were inspected against HEAD `6ccf0ab1224e801ab8d890cc76dafd74f7d00813` on `main`. The shared controls already contain country-selector work; whole-file HEAD-relative counts below include those overlapping changes and do not claim an isolated incident delta. Historical dated scope and validation above remain unchanged.
+
+### Detailed Technical Changes
+
+- A real Chromium regression reproduced the failure: typing `29258` into an empty `NumberInputField` retained only `2`. `InputControl` changed from a bare input to a wrapper containing an input when its clear button became visible, remounting the DOM element and losing keyboard focus.
+- Clear-capable inputs now retain their wrapper when empty, filled, disabled or read-only. `NumberInputField` supplies its clear capability independently of value. The button remains conditional, while the input node stays stable. Mouse clearing preserves input focus for immediate re-entry. Plain inputs without clear capability keep their existing markup.
+- `RideCompletionDialog` submits through a native form, honoring non-negative, two-decimal and maximum-value validation before calling the existing API. It displays the formatted amount that will be recorded; blank still means the API's final recalculated fare. Backend pricing remains authoritative.
+- `check-input-focus.mjs` exercises controlled numbers, text, clearable search, international phone entry and textareas in ordinary pages and right-side panels with parent refreshes every 80 ms. It verifies DOM identity, retained focus, deletion/retyping, clear-button behavior, a real intercepted completion request containing `cashReceived:29258`, and rejection of `29.258` without a second request. All writes are synthetic and intercepted locally.
+
+### Code Files Touched
+
+Three incident paths; `+149/-36` whole-file HEAD-relative text lines, including the new regression script and earlier shared-control phone edits. Release notes are excluded.
+
+| File | Status | HEAD-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/components/form-controls.tsx`](../src/components/form-controls.tsx) | Modified, overlapping work | `+54/-32` | Stable clear-capable input identity and focus; retain country-selector integration. |
+| [`src/components/ride-completion-dialog.tsx`](../src/components/ride-completion-dialog.tsx) | Modified | `+17/-4` | Form validation and formatted collection amount. |
+| [`scripts/check-input-focus.mjs`](../scripts/check-input-focus.mjs) | New | `+78/-0` | Browser focus/continuous entry and completion payload regression. |
+
+### Compatibility and Deployment Notes
+
+No dependency, route, payload shape or configuration change. The API independently validates monetary precision and records actual cash earnings. Production ride accounting was corrected through the separately documented, explicitly authorized API operational script. These UI source changes remain local and are **not deployed** by that database correction. Existing broader feature work and its remaining validation are not certified by this incident addendum.
+
+### Validation Performed
+
+- **Passed:** `node scripts/check-input-focus.mjs`, including continuous typing during background refresh, clear/re-entry, exact MWK 29,258 payload and invalid precision rejection. Before the fix, the numeric field deterministically retained only the first character.
+- **Passed:** `node scripts/check-phone-input.mjs`, including country parsing, paste, imported country numbers, disabled fields, labels, nested Escape, caret position and mobile menu bounds.
+- **Passed:** `node scripts/check-ride-audit.mjs`, including shared admin history, pagination, nested panels, OTP re-dispatch and mobile layout. Local fixtures intercept every API write.
+- **Passed:** `npm run lint` and `npm run build` (`tsc && vite build`); the production bundle retains the existing large-chunk advisory. Final lint also passed after the JSX-only whitespace adjustment.
+- **Visual inspection:** the synthetic completion-panel screenshot shows `29258` in the input and `MWK 29,258` in the review line with visible actions. No release-note renderer preview or production UI deployment is claimed.

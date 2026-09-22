@@ -1,3 +1,5 @@
+import { useId } from 'react';
+import { AdminSidePanel } from './admin-side-panel';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { GoogleMap, MarkerF, useJsApiLoader } from '@react-google-maps/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -79,6 +81,7 @@ export function SchedulingPanel({
   onClose,
   onScheduled,
 }: SchedulingPanelProps) {
+  const panelTitleId = useId();
   const queryClient = useQueryClient();
   const isEditMode = Boolean(meetingId);
   const meetingQuery = useQuery({
@@ -372,31 +375,20 @@ export function SchedulingPanel({
   };
 
   // Close on Escape
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+
 
   const displayNames = resolvedDriverNames.slice(0, 5);
 
   return (
     <>
       {/* Backdrop */}
-      <div className="fixed inset-0 z-40 bg-black/40" onClick={onClose} aria-hidden="true" />
+
 
       {/* Panel */}
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label="Schedule Verification Appointment"
-        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-lg flex-col bg-white shadow-2xl dark:bg-gray-900 overflow-y-auto"
-      >
+      <AdminSidePanel labelledBy={panelTitleId} onClose={onClose} closeDisabled={mutation.isPending} size="md">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border pl-4 pr-2 py-2 dark:border-gray-700">
-          <h2 className="text-lg font-semibold text-foreground dark:text-gray-100">
+          <h2 id={panelTitleId} className="text-lg font-semibold text-foreground dark:text-gray-100">
             {isEditMode ? 'Edit Verification Appointment' : 'Schedule Verification Appointment'}
           </h2>
           <button
@@ -756,7 +748,7 @@ export function SchedulingPanel({
             </button>
           </div>
         </form>
-      </aside>
+      </AdminSidePanel>
     </>
   );
 }

@@ -1,3 +1,5 @@
+import { AdminSidePanel } from './admin-side-panel';
+import { useId } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -42,6 +44,7 @@ type AssignmentDraft = UpdateCorporateDriverAssignmentInput & { driver: Corporat
 type AccessDraft = UpdateCorporateDriverAccessInput & { driver: CorporatePreferredDriver };
 
 export function CorporateDriverAssignmentsCard({ companyId }: { companyId: string }) {
+  const panelTitleId = useId();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [selectedDriverIds, setSelectedDriverIds] = useState<string[]>([]);
@@ -273,15 +276,10 @@ export function CorporateDriverAssignmentsCard({ companyId }: { companyId: strin
       </div>
 
       {assignmentDraft ? (
-        <div
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Update corporate driver assignment"
-        >
-          <div className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
+        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setAssignmentDraft(null)} size="md">
+          <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
             <div>
-              <h3 className="text-lg font-semibold">{assignmentDraft.driver.fullName}</h3>
+              <h3 id={panelTitleId + '-1'} className="text-lg font-semibold">{assignmentDraft.driver.fullName}</h3>
               <p className="text-sm text-muted-foreground">Update only the selected company assignment and priority.</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -336,19 +334,14 @@ export function CorporateDriverAssignmentsCard({ companyId }: { companyId: strin
               </button>
             </div>
           </div>
-        </div>
+        </AdminSidePanel>
       ) : null}
 
       {accessDraft ? (
-        <div
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Update corporate driver access"
-        >
-          <div className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
+        <AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => setAccessDraft(null)} size="md">
+          <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
             <div>
-              <h3 className="text-lg font-semibold">Corporate access · {accessDraft.driver.fullName}</h3>
+              <h3 id={panelTitleId + '-2'} className="text-lg font-semibold">Corporate access · {accessDraft.driver.fullName}</h3>
               <p className="text-sm text-muted-foreground">
                 This applies across corporate partners only. Ordinary ride eligibility is unchanged.
               </p>
@@ -405,7 +398,7 @@ export function CorporateDriverAssignmentsCard({ companyId }: { companyId: strin
               </button>
             </div>
           </div>
-        </div>
+        </AdminSidePanel>
       ) : null}
     </DataCard>
   );

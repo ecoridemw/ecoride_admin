@@ -1,4 +1,5 @@
-import { forwardRef, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { PhoneInputControl } from '@/components/phone-input-control';
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { EcorideSearchIcon, EcorideCloseIcon, EcorideLockOpenIcon } from '@/icons-barrel';
 
 function joinClasses(...classes: Array<string | false | null | undefined>) {
@@ -38,28 +39,33 @@ export const InputControl = forwardRef<
     />
   );
 
-  if (!showClear) return inputElement;
+  // Keep the input at the same DOM position when its value becomes non-empty.
+  // Switching input -> div/input here remounts it and drops keyboard focus.
+  if (!onClear) return inputElement;
 
   return (
     <div className="relative flex min-w-0 w-full items-center">
       {inputElement}
-      <button
-        type="button"
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          onClear?.();
-        }}
-        className={joinClasses(
-          'absolute top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors',
-          hasNativeTrailingControl ? 'right-2' : 'right-2',
-        )}
-        aria-label="Clear field"
-        title="Clear field"
-        tabIndex={-1}
-      >
-        <EcorideCloseIcon sx={{ fontSize: 20 }} />
-      </button>
+      {showClear && (
+        <button
+          type="button"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onClear?.();
+          }}
+          className={joinClasses(
+            'absolute top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors',
+            hasNativeTrailingControl ? 'right-2' : 'right-2',
+          )}
+          aria-label="Clear field"
+          title="Clear field"
+          tabIndex={-1}
+        >
+          <EcorideCloseIcon sx={{ fontSize: 20 }} />
+        </button>
+      )}
     </div>
   );
 });
@@ -99,14 +105,18 @@ export function TextInputField({
   onUnlock?: () => void;
   isLocked?: boolean;
 }) {
+  const generatedId = useId();
+  const inputId = inputProps.id ?? generatedId;
   const effectiveDisabled = isLocked || inputProps.disabled;
   const showClear = allowClear && Boolean(value) && !effectiveDisabled && !inputProps.readOnly;
   const showUnlock = isLocked && onUnlock;
 
   return (
-    <label className={joinClasses('block min-w-0', containerClassName)}>
+    <div className={joinClasses('block min-w-0', containerClassName)}>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className={joinClasses('block text-xs text-foreground', labelClassName)}>{label}</span>
+        <label htmlFor={inputId} className={joinClasses('block text-xs text-foreground', labelClassName)}>
+          {label}
+        </label>
         {showUnlock ? (
           <button
             type="button"
@@ -120,14 +130,26 @@ export function TextInputField({
         ) : null}
       </div>
       <div className="relative flex items-center w-full">
-        <InputControl
-          {...inputProps}
-          disabled={effectiveDisabled}
-          type={type}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className={joinClasses('input-corporate w-full', showClear && 'pr-8', inputClassName)}
-        />
+        {type === 'tel' ? (
+          <PhoneInputControl
+            {...inputProps}
+            id={inputId}
+            disabled={effectiveDisabled}
+            value={value}
+            onChange={onChange}
+            className={joinClasses('input-corporate w-full', showClear && 'pr-8', inputClassName)}
+          />
+        ) : (
+          <InputControl
+            {...inputProps}
+            id={inputId}
+            disabled={effectiveDisabled}
+            type={type}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            className={joinClasses('input-corporate w-full', showClear && 'pr-8', inputClassName)}
+          />
+        )}
         {showClear ? (
           <button
             type="button"
@@ -139,13 +161,14 @@ export function TextInputField({
             }}
             className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             title="Clear text"
+            onMouseDown={(event) => event.preventDefault()}
             tabIndex={-1}
           >
             <EcorideCloseIcon className="h-3.5 w-3.5" />
           </button>
         ) : null}
       </div>
-    </label>
+    </div>
   );
 }
 
@@ -171,7 +194,6 @@ export function NumberInputField({
   isLocked?: boolean;
 }) {
   const effectiveDisabled = isLocked || inputProps.disabled;
-  const showClear = allowClear && value !== undefined && !effectiveDisabled && !inputProps.readOnly;
   const showUnlock = isLocked && onUnlock;
 
   return (
@@ -198,7 +220,7 @@ export function NumberInputField({
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))}
         onClear={
-          showClear
+          allowClear
             ? () => {
                 onChange(undefined);
                 onClear?.();

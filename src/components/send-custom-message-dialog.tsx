@@ -1,5 +1,5 @@
+import { AdminSidePanel } from './admin-side-panel';
 import { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createAdminMessageCampaign,
@@ -116,16 +116,12 @@ export function SendCustomMessageDialog({
   const canReview = selectedRecipients.length > 0 && selectedChannels.length > 0 && title.trim() && body.trim();
   const canSend = canReview && (inactiveCount === 0 || acknowledgeInactive);
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={() => !sendMutation.isPending && onClose()}
-    >
+  return (<AdminSidePanel labelledBy="custom-message-title" onClose={() => !sendMutation.isPending && onClose()} size="xl" closeDisabled={sendMutation.isPending}>
       <section
-        className="max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="custom-message-title"
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+
+
+
         onClick={(event) => event.stopPropagation()}
       >
         <div className="border-b border-border pb-4">
@@ -401,7 +397,5 @@ export function SendCustomMessageDialog({
           </button>
         </div>
       </section>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }

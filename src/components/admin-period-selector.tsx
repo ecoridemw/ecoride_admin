@@ -46,7 +46,7 @@ export function AdminPeriodSelector({
   const error = getAdminPeriodBounds(value).error;
   return (
     <div className="space-y-2" role="group" aria-label={label}>
-      <p className="text-xs font-medium text-muted-foreground">{label} · Malawi time</p>
+      {/* <p className="text-xs font-medium text-muted-foreground">{label} · Malawi time</p> */}
       <ClickableSelectorTab
         items={periods}
         activeValue={value.preset}

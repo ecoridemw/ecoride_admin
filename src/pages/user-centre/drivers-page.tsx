@@ -1,3 +1,4 @@
+import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -43,7 +44,7 @@ import type { DriverFinancialPositionCandidate, DriverSummary, ListDriversQuery 
 import { hasAdminTier } from '../../utils/admin-access';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatMK } from '../../utils/formatters';
-import { compareVersions, isDriverVersionOutdated } from '../../utils/version-utils';
+import { isDriverVersionOutdated } from '../../utils/version-utils';
 import { EcorideSearchIcon } from '@/icons-barrel';
 
 const driverStatusFilterOptions = [
@@ -58,7 +59,7 @@ const driverSortOptions = [
   { value: 'created_at', label: 'Newest' },
   { value: 'name', label: 'Name' },
   { value: 'app_version', label: 'App Version' },
-  { value: 'rating', label: 'Rating (Trips)' },
+  { value: 'performance', label: 'Rating (Trips)' },
   { value: 'vehicles', label: 'Vehicles' },
 ];
 
@@ -136,6 +137,7 @@ function driverFinancialPosition(driver: {
 }
 
 export default function DriversPage() {
+  const dialog = useAdminDialog();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
   const queryClient = useQueryClient();
@@ -294,30 +296,7 @@ export default function DriversPage() {
       list = list.filter((driver) => !driver.isAccessRestricted);
     }
 
-    const isAsc = query.sortOrder === 'asc';
-    return [...list].sort((a, b) => {
-      if (query.sortBy === 'rating' || query.sortBy === 'trips') {
-        const scoreA = (a.rating ?? 0) * (a.totalTrips ?? 0);
-        const scoreB = (b.rating ?? 0) * (b.totalTrips ?? 0);
-        return isAsc ? scoreA - scoreB : scoreB - scoreA;
-      }
-      if (query.sortBy === 'name') {
-        return isAsc ? a.fullName.localeCompare(b.fullName) : b.fullName.localeCompare(a.fullName);
-      }
-      if (query.sortBy === 'app_version') {
-        const comparison = compareVersions(a.appVersion, b.appVersion);
-        return isAsc ? comparison : -comparison;
-      }
-      if (query.sortBy === 'vehicles') {
-        return isAsc ? (a.vehicleCount ?? 0) - (b.vehicleCount ?? 0) : (b.vehicleCount ?? 0) - (a.vehicleCount ?? 0);
-      }
-      if (query.sortBy === 'created_at') {
-        return isAsc
-          ? new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-          : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      }
-      return 0;
-    });
+    return list;
   }, [
     data?.drivers,
     query.isCorporateDriver,
@@ -496,7 +475,7 @@ export default function DriversPage() {
                 created_at: 'desc',
                 name: 'asc',
                 app_version: 'desc',
-                rating: 'desc',
+                performance: 'desc',
                 trips: 'desc',
                 vehicles: 'desc',
               };
@@ -605,7 +584,7 @@ export default function DriversPage() {
         ) : (
           <>
             <TableSurface id="table-drivers-directory">
-              <StandardTable>
+              <StandardTable sortMode="server" sort={{ key: query.sortBy ?? 'created_at', direction: query.sortOrder === 'asc' ? 'ascending' : 'descending' }} onSortChange={next => setQuery(current => ({ ...current, sortBy: next.key, sortOrder: next.direction === 'ascending' ? 'asc' : 'desc', page: 1 }))}>
                 <StandardTableHead>
                   <tr>
                     <StandardHeadCell className="w-[40px] px-2 text-center">
@@ -631,14 +610,7 @@ export default function DriversPage() {
                     </StandardHeadCell>
                     <StandardHeadCell
                       className="w-[200px] cursor-pointer select-none hover:text-foreground"
-                      onClick={() => {
-                        setQuery((prev) => ({
-                          ...prev,
-                          sortBy: 'name',
-                          sortOrder: prev.sortBy === 'name' && prev.sortOrder === 'asc' ? 'desc' : 'asc',
-                          page: 1,
-                        }));
-                      }}
+                      sortKey="name"
                     >
                       <span className="inline-flex items-center gap-1">
                         Driver
@@ -650,14 +622,7 @@ export default function DriversPage() {
                     <StandardHeadCell className="w-[90px] text-left">Status</StandardHeadCell>
                     <StandardHeadCell
                       className="w-[120px] cursor-pointer select-none hover:text-foreground"
-                      onClick={() => {
-                        setQuery((prev) => ({
-                          ...prev,
-                          sortBy: 'app_version',
-                          sortOrder: prev.sortBy === 'app_version' && prev.sortOrder === 'desc' ? 'asc' : 'desc',
-                          page: 1,
-                        }));
-                      }}
+                      sortKey="app_version"
                     >
                       <span className="inline-flex items-center gap-1">
                         App Version
@@ -670,14 +635,7 @@ export default function DriversPage() {
                     <StandardHeadCell className="w-[100px] text-left whitespace-nowrap">Profile</StandardHeadCell>
                     <StandardHeadCell
                       className="w-[70px] text-right cursor-pointer select-none hover:text-foreground whitespace-nowrap"
-                      onClick={() => {
-                        setQuery((prev) => ({
-                          ...prev,
-                          sortBy: 'vehicles',
-                          sortOrder: prev.sortBy === 'vehicles' && prev.sortOrder === 'desc' ? 'asc' : 'desc',
-                          page: 1,
-                        }));
-                      }}
+                      sortKey="vehicles"
                     >
                       <span className="inline-flex items-center justify-end gap-1 w-full whitespace-nowrap">
                         Vehicles
@@ -688,22 +646,12 @@ export default function DriversPage() {
                     </StandardHeadCell>
                     <StandardHeadCell
                       className="w-[110px] text-right cursor-pointer select-none hover:text-foreground"
-                      onClick={() => {
-                        setQuery((prev) => ({
-                          ...prev,
-                          sortBy: 'rating',
-                          sortOrder:
-                            (prev.sortBy === 'rating' || prev.sortBy === 'trips') && prev.sortOrder === 'desc'
-                              ? 'asc'
-                              : 'desc',
-                          page: 1,
-                        }));
-                      }}
+                      sortKey="performance"
                     >
                       <span className="inline-flex items-center justify-end gap-1 w-full">
                         Rating (Trips)
                         <span className="text-[10px]">
-                          {query.sortBy === 'rating' || query.sortBy === 'trips'
+                          {query.sortBy === 'performance' || query.sortBy === 'trips'
                             ? query.sortOrder === 'desc'
                               ? '▼'
                               : '▲'
@@ -876,11 +824,11 @@ export default function DriversPage() {
                                   {
                                     label: 'Return Online (stale On Trip)',
                                     disabled: releaseStaleOnTripMutation.isPending,
-                                    onSelect: () => {
+                                    onSelect: async () => {
                                       if (
-                                        window.confirm(
+                                        (await dialog.confirm(
                                           'This driver has no linked in-progress ride. Return them Online?',
-                                        )
+                                        ))
                                       ) {
                                         releaseStaleOnTripMutation.mutate(driver.id);
                                       }
@@ -893,8 +841,8 @@ export default function DriversPage() {
                                   label: 'Deactivate Driver',
                                   tone: 'danger',
                                   disabled: deactivateMutation.isPending,
-                                  onSelect: () => {
-                                    if (window.confirm('Deactivate this driver?')) deactivateMutation.mutate(driver.id);
+                                  onSelect: async () => {
+                                    if ((await dialog.confirm('Deactivate this driver?'))) deactivateMutation.mutate(driver.id);
                                   },
                                 }
                               : {

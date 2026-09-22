@@ -1,7 +1,8 @@
+import { AdminSidePanel } from '../../components/admin-side-panel';
+import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl } from '../../components/form-controls';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   claimCriticalityCase,
@@ -63,6 +64,7 @@ const criticalitySortOptions = [
 ];
 
 export default function CriticalityCentrePage() {
+  const dialog = useAdminDialog();
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('case');
   const [status, setStatus] = useState('all');
@@ -157,14 +159,7 @@ export default function CriticalityCentrePage() {
     !detail.data?.refundId || detail.data.refundStatus === 'failed' || detail.data.status === 'action_pending';
   const canResolveCase = !isRegistrationRefund || detail.data?.refundStatus === 'succeeded';
 
-  useEffect(() => {
-    if (!selectedId) return undefined;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setParams({});
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedId, setParams]);
+
 
   const counts = useMemo(
     () => ({
@@ -355,16 +350,12 @@ export default function CriticalityCentrePage() {
       </>
 
       {selectedId && detail.data
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-              onClick={() => setParams({})}
-            >
+        ? (<AdminSidePanel labelledBy="criticality-case-title" onClose={() => setParams({})} size="md">
               <section
-                className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="criticality-case-title"
+                className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
+
+
+
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex justify-between">
@@ -500,9 +491,11 @@ export default function CriticalityCentrePage() {
                   {isSuperAdmin && !isRegistrationRefund && detail.data.userId ? (
                     <button
                       className="btn btn-secondary"
-                      onClick={() => {
-                        const raw = window.prompt('Gross wallet amount to withdraw (5% fee applies)');
-                        const provider = window.prompt('Provider code: airtel or tnm', 'airtel');
+                      onClick={async () => {
+                        const raw = (await dialog.prompt('Gross wallet amount to withdraw (5% fee applies)'));
+                        if (raw === null) return;
+                        const provider = (await dialog.prompt('Provider code: airtel or tnm', 'airtel'));
+                        if (provider === null) return;
                         const amount = Number(raw);
                         if (amount > 0 && provider) withdrawal.mutate({ id: detail.data!.id, amount, provider });
                       }}
@@ -552,9 +545,7 @@ export default function CriticalityCentrePage() {
                   ))}
                 </div>
               </section>
-            </div>,
-            document.body,
-          )
+            </AdminSidePanel>)
         : null}
     </div>
   );

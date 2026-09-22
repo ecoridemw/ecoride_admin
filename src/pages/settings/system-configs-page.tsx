@@ -1,8 +1,10 @@
+import { PhoneInputControl } from '@/components/phone-input-control';
+import { useId } from 'react';
+import { AdminSidePanel } from '../../components/admin-side-panel';
 import { GoogleMapsLimitsSettings } from './google-maps-limits-settings';
 import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createPortal } from 'react-dom';
 import {
   ConfigChangelogEntry,
   ConfirmSystemChangesRequest,
@@ -112,6 +114,10 @@ function ConfigValueInput({
   value: string;
   onChange: (nextValue: string) => void;
 }) {
+  if (configKey === 'Safety:DistressPhoneNumber') {
+    return <PhoneInputControl aria-label="Distress phone number" value={value} onChange={onChange} required />;
+  }
+
   if (configKey === 'Disbursements:Cadence') {
     return (
       <DataSelector
@@ -232,6 +238,7 @@ function formatChangelogLine(entry: ConfigChangelogEntry) {
 }
 
 export default function SystemConfigsPage() {
+  const panelTitleId = useId();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
@@ -1217,18 +1224,14 @@ export default function SystemConfigsPage() {
       {activeTab === 'app_version' && <DriverAppVersionPolicySection />}
 
       {isConfigModalOpen &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => setIsConfigModalOpen(false)}
-          >
+        (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setIsConfigModalOpen(false)} size="md">
             <div
-              className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white text-left shadow-2xl"
+              className="relative w-full overflow-y-auto bg-white text-left min-h-full"
               onClick={(event) => event.stopPropagation()}
             >
               <form onSubmit={handleSubmitConfig}>
                 <div className="bg-white p-4 sm:p-5">
-                  <h3 className="mb-2 text-base font-semibold text-foreground">
+                  <h3 id={panelTitleId + '-1'} className="mb-2 text-base font-semibold text-foreground">
                     {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
                   </h3>
                   {configFormError ? (
@@ -1332,23 +1335,17 @@ export default function SystemConfigsPage() {
                 </div>
               </form>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
 
       {isPricingModalOpen &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => setIsPricingModalOpen(false)}
-          >
+        (<AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => setIsPricingModalOpen(false)} size="md">
             <div
-              className="relative w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white text-left shadow-2xl"
+              className="relative w-full overflow-y-auto bg-white text-left min-h-full"
               onClick={(event) => event.stopPropagation()}
             >
               <form onSubmit={handleSubmitPricing}>
                 <div className="bg-white p-4 sm:p-5">
-                  <h3 className="mb-4 text-base font-semibold text-foreground">
+                  <h3 id={panelTitleId + '-2'} className="mb-4 text-base font-semibold text-foreground">
                     {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
                   </h3>
 
@@ -1498,22 +1495,16 @@ export default function SystemConfigsPage() {
                 </div>
               </form>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
 
       {changelogTarget &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => setChangelogTarget(null)}
-          >
+        (<AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={() => setChangelogTarget(null)} size="md">
             <div
-              className="relative w-full max-w-2xl max-h-[85dvh] overflow-hidden rounded-xl bg-white shadow-2xl"
+              className="relative w-full overflow-hidden bg-white min-h-full"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-border px-5 py-3">
-                <h3 className="text-sm font-semibold text-foreground">Changelog: {changelogTarget.title}</h3>
+                <h3 id={panelTitleId + '-3'} className="text-sm font-semibold text-foreground">Changelog: {changelogTarget.title}</h3>
                 <button
                   className="text-sm text-muted-foreground hover:text-foreground"
                   onClick={() => setChangelogTarget(null)}
@@ -1544,9 +1535,7 @@ export default function SystemConfigsPage() {
                 )}
               </div>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
     </div>
   );
 }

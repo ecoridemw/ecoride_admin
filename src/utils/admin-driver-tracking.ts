@@ -126,6 +126,9 @@ function parseActiveRide(value: unknown): AdminDriverActiveRide | null {
     pickupLabel: toString(read(record, 'pickupLabel', 'PickupLabel')) ?? 'Pickup',
     destinationLabel: toString(read(record, 'destinationLabel', 'DestinationLabel')) ?? 'Destination',
     routePolyline: toNullableString(read(record, 'routePolyline', 'RoutePolyline')),
+    routeSource: parseRouteSource(read(record, 'routeSource', 'RouteSource')),
+    routeUpdatedAt: toNullableString(read(record, 'routeUpdatedAt', 'RouteUpdatedAt')),
+    etaSource: parseRouteSource(read(record, 'etaSource', 'EtaSource')),
     etaSeconds: toNullableInteger(read(record, 'etaSeconds', 'EtaSeconds')),
     distanceMeters: toNullableInteger(read(record, 'distanceMeters', 'DistanceMeters')),
   };
@@ -338,4 +341,63 @@ export function decodeGooglePolyline(encoded: string | null | undefined): Array<
   }
 
   return points;
+}
+
+export function mergeAdminDriverTrackingEvent(
+  snapshot: AdminDriverTrackingSnapshot | undefined,
+  event: AdminDriverLocationUpdated | null,
+): AdminDriverTrackingSnapshot | undefined {
+  if (!snapshot || !event || snapshot.driver.driverId !== event.driverId) return snapshot;
+  const snapshotTimestamp = snapshot.location?.timestamp ? Date.parse(snapshot.location.timestamp) : 0;
+  if (Number.isFinite(snapshotTimestamp) && snapshotTimestamp >= Date.parse(event.timestamp)) return snapshot;
+
+  const phaseFromStatus =
+    event.rideStatus === 'in_progress'
+      ? 'dropoff'
+      : ['accepted', 'awaiting_rider_payment', 'driver_arriving', 'driver_en_route', 'driver_arrived'].includes(
+            event.rideStatus ?? '',
+          )
+        ? 'pickup'
+        : null;
+  const nextPhase = event.routePhase ?? phaseFromStatus ?? snapshot.activeRide?.routePhase ?? null;
+  const phaseChanged = nextPhase !== snapshot.activeRide?.routePhase;
+  const activeRide =
+    event.rideId && snapshot.activeRide?.rideId === event.rideId
+      ? {
+          ...snapshot.activeRide,
+          status: event.rideStatus ?? snapshot.activeRide.status,
+          routePhase: nextPhase,
+          routeSource: event.routePolyline ? ('live' as const) : phaseChanged ? null : snapshot.activeRide.routeSource,
+          routeUpdatedAt: event.routePolyline
+            ? event.timestamp
+            : phaseChanged
+              ? null
+              : snapshot.activeRide.routeUpdatedAt,
+          etaSource:
+            event.etaSeconds !== null ? ('live' as const) : phaseChanged ? null : snapshot.activeRide.etaSource,
+          routePolyline: event.routePolyline ?? (phaseChanged ? null : snapshot.activeRide.routePolyline),
+          etaSeconds: event.etaSeconds ?? (phaseChanged ? null : snapshot.activeRide.etaSeconds),
+          distanceMeters: event.distanceMeters ?? (phaseChanged ? null : snapshot.activeRide.distanceMeters),
+        }
+      : null;
+
+  return {
+    ...snapshot,
+    generatedAtUtc: event.timestamp,
+    driver: {
+      ...snapshot.driver,
+      status: event.driverStatus,
+      operationalState: event.operationalState,
+    },
+    location: {
+      ...event.location,
+      timestamp: event.timestamp,
+      source: event.source,
+    },
+    activeRide,
+  };
+}
+
+function parseRouteSource(value: unknown): 'live' | 'booked' | null {
+  return value === 'live' || value === 'booked' ? value : null;
 }

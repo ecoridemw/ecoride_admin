@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { AdminSidePanel } from './admin-side-panel';
+import { useRef } from 'react';
 import type { MarketingShowcaseCard } from '../types';
 import { EcorideDeleteIcon } from '@/icons-barrel';
 
@@ -18,47 +18,17 @@ export function MarketingShowcaseDeleteDialog({
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    dialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !isDeleting) onCancel();
-      if (event.key !== 'Tab' || !dialogRef.current) return;
-      const buttons = Array.from(dialogRef.current.querySelectorAll<HTMLButtonElement>('button:not([disabled])'));
-      if (buttons.length === 0) return;
-      const first = buttons[0];
-      const last = buttons[buttons.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isDeleting, onCancel]);
 
   if (typeof document === 'undefined') return null;
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={isDeleting ? undefined : onCancel}
-    >
+  return (<AdminSidePanel labelledBy="delete-showcase-title" onClose={onCancel} size="sm" closeDisabled={isDeleting}>
       <div
         ref={dialogRef}
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="delete-showcase-title"
+
+
         aria-describedby="delete-showcase-description"
         onClick={(event) => event.stopPropagation()}
       >
@@ -100,7 +70,5 @@ export function MarketingShowcaseDeleteDialog({
           </button>
         </div>
       </div>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }

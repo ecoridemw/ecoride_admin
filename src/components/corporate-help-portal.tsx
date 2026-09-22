@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { useId } from 'react';
+import { AdminSidePanel } from './admin-side-panel';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
@@ -311,38 +311,19 @@ export function CorporateHelpPortal({
   isOpen: boolean;
   onClose: () => void;
 }) {
-  useEffect(() => {
-    if (!isOpen) return undefined;
+  const panelTitleId = useId();
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen || !topic || typeof document === 'undefined') return null;
 
   const topicData = CORPORATE_HELP_TOPICS[topic] || CORPORATE_HELP_TOPICS.travel_policy;
   const TopicIcon = topicData.icon;
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[1500] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm transition-opacity"
-      role="dialog"
-      aria-modal="true"
-      aria-label={topicData.title}
-    >
+  return (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
       {/* Backdrop click handler */}
-      <button
-        type="button"
-        className="absolute inset-0 cursor-default"
-        onClick={onClose}
-        aria-label="Close help modal"
-      />
 
-      <div className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+
+      <div className="relative z-10 flex w-full flex-col overflow-hidden border border-border bg-card min-h-full">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border bg-muted/40 p-6">
           <div className="flex items-center gap-2">
@@ -350,7 +331,7 @@ export function CorporateHelpPortal({
               <TopicIcon sx={{ fontSize: 22 }} />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-foreground">{topicData.title}</h2>
+              <h2 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">{topicData.title}</h2>
               <p className="text-xs text-muted-foreground">{topicData.subtitle}</p>
             </div>
           </div>
@@ -411,7 +392,5 @@ export function CorporateHelpPortal({
           </button>
         </div>
       </div>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }

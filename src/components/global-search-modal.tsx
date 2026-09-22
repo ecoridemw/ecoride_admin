@@ -1,3 +1,5 @@
+import { AdminSidePanel } from './admin-side-panel';
+import { useId } from 'react';
 import { useState, useEffect, useRef, useMemo, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { isCorporatePortal } from '../config/portal-scope';
@@ -12,6 +14,7 @@ interface GlobalSearchModalProps {
 }
 
 export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
+  const panelTitleId = useId();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -109,14 +112,9 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[2000] flex items-start justify-center pt-12 sm:pt-20 p-4 bg-black/60 backdrop-blur-sm transition-opacity"
-      onClick={onClose}
-      aria-modal="true"
-      role="dialog"
-    >
+    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md"><h2 id={panelTitleId + '-1'} className="sr-only">Search pages and tables</h2>
       <div
-        className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-2xl space-y-0"
+        className="w-full overflow-hidden border border-border bg-card text-card-foreground space-y-0 min-h-full"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Header Input using SearchInputControl primitive */}
@@ -212,6 +210,6 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
           <span className="font-semibold text-[11px]">Ecoride Command Search</span>
         </div>
       </div>
-    </div>
+    </AdminSidePanel>
   );
 }

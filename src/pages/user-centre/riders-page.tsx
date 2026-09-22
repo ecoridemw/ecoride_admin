@@ -189,15 +189,15 @@ export default function RidersPage() {
                 <>
                   {lifecycleMetrics.recentlyActiveRiders.toLocaleString()} active /{' '}
                   {lifecycleMetrics.permanentlyDeletedRiders.toLocaleString()} permanently deleted
-                  {' · last '}
-                  {lifecycleMetrics.windowDays} days · global population {lifecycleMetrics.population.toLocaleString()}
-                  {!lifecycleMetrics.hasFullDeletionWindow && (
-                    <span className="block">
-                      {lifecycleMetrics.deletionTrackingStartedAt
-                        ? `Partial deletion history · tracked since ${formatDate(lifecycleMetrics.deletionTrackingStartedAt)}`
-                        : 'Deletion history coverage unavailable'}
-                    </span>
-                  )}
+                  {/* {' · last '} */}
+                  {/* {lifecycleMetrics.windowDays} days · global population {lifecycleMetrics.population.toLocaleString()} */}
+                  {/* {!lifecycleMetrics.hasFullDeletionWindow && ( */}
+                    {/* <span className="block"> */}
+                      {/* {lifecycleMetrics.deletionTrackingStartedAt */}
+                        {/* ? `Partial deletion history · tracked since ${formatDate(lifecycleMetrics.deletionTrackingStartedAt)}` */}
+                        {/* : 'Deletion history coverage unavailable'} */}
+                    {/* </span> */}
+                  {/* )} */}
                 </>
               ) : (
                 'Account lifecycle metrics unavailable'
@@ -225,11 +225,11 @@ export default function RidersPage() {
             }
           />
           <MetricCard
-            label="Android / iOS in Riders"
+            label="Android : iOS in Riders"
             value={sessionMetrics ? formatPlatformRatio(androidRiders, iosRiders) : '—'}
             note={
               sessionMetrics
-                ? `Android : iOS rider ratio · ${androidRiders.toLocaleString()} Android / ${iosRiders.toLocaleString()} iOS · ${sessionMetrics.otherOrUnknownRiders.toLocaleString()} other / unknown`
+                ? `${androidRiders.toLocaleString()} Android · ${iosRiders.toLocaleString()} iOS · ${sessionMetrics.otherOrUnknownRiders.toLocaleString()} other`
                 : 'Platform ratio unavailable'
             }
           />

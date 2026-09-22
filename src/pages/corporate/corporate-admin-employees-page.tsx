@@ -1,5 +1,6 @@
+import { useId } from 'react';
+import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
 import CloudUploadOutlinedIcon from '@mui/icons-material/CloudUploadOutlined';
@@ -87,6 +88,7 @@ function EmployeeEditor({
   departments: string[];
   onClose: () => void;
 }) {
+  const panelTitleId = useId();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<EmployeeForm>(
     employee
@@ -126,22 +128,18 @@ function EmployeeEditor({
   const update = (key: keyof EmployeeForm, value: string | boolean) =>
     setForm((current) => ({ ...current, [key]: value }));
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
+  return (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
       <form
         onSubmit={(event) => {
           event.preventDefault();
           mutation.mutate();
         }}
-        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold">{employee ? 'Edit employee' : 'Add employee'}</h2>
+            <h2 id={panelTitleId + '-1'} className="text-base font-semibold">{employee ? 'Edit employee' : 'Add employee'}</h2>
             <p className="mt-0 text-xs text-foreground">
               {form.linkingMethod === 'email'
                 ? 'The employee must verify this email on their Ecoride rider account before it can link.'
@@ -234,9 +232,7 @@ function EmployeeEditor({
           </button>
         </div>
       </form>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }
 
 export default function CorporateAdminEmployeesPage() {

@@ -1,0 +1,88 @@
+Ecoride Admin v1.0.0.16 Release Notes
+=====================================
+
+**Release Date: September 22, 2026**
+
+## [1.0.0.16] - 2026-09-22
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.14.txt`](1.0.0.14.txt). **Previous documented version:** [`1.0.0.15.txt`](1.0.0.15.txt).
+- **Comparison state:** `HEAD` `6ccf0ab1224e801ab8d890cc76dafd74f7d00813` on `main`. The working tree includes inherited wallet, modal, sorting, phone and tracking changes; the note records the effective candidate and preserves all unrelated user edits.
+- **Version mapping:** documented `1.0.0.15` -> `1.0.0.16`. `package.json` remains `1.0.0`; this notes task does not change package metadata, dependencies, commits, tags or deployment state.
+- **Working-tree scope:** 58 tracked non-note paths, `+1,175/-1,685`, plus 12 untracked files containing 1,744 lines. The counts include overlapping work in shared components and page files; release notes are excluded.
+
+**Scope commands:**
+
+```bash
+git status --short
+git diff HEAD -- . ':(exclude).commits/**'
+git diff HEAD --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git diff --check
+```
+
+Detailed Technical Changes
+==========================
+
+## Cash collection and stable form input
+
+- `InputControl` keeps a stable input DOM node when a clear affordance appears. This fixes the first-character-only failure reproduced while entering `29258` in the completion panel and applies to controlled text, search, phone, notes and numeric fields.
+- `RideCompletionDialog` is a native form with a visible formatted collection review, two-decimal/range constraints and the existing admin completion mutation. The API remains authoritative for fare and debt calculations.
+- The browser regression fixture checks continuous typing, clear/re-entry, DOM identity and focus while a parent refreshes rapidly. It also verifies that invalid `29.258` does not submit.
+
+## Phone country selection
+
+- `PhoneInputControl` and the offline country catalogue now provide rider-style country selection throughout admin phone fields, including paste/`00` normalization, stored international numbers, searchable country options, disabled/read-only behavior and correct label ownership.
+- Existing provider restrictions remain server-side. The selector improves input and display without exposing credentials or changing phone API contracts.
+
+## Admin operations and navigation
+
+- Wallet allocation and platform PayChangu funding panels retain OTP/audit/idempotency review flows while using the shared right-side panel surface. Special reward, promotion, rider, driver and corporate workflows reuse the established selectors, tables and API layer.
+- Period selectors, transaction/date filters and external sorting context are wired through the existing table/query primitives. Finance and audit views can preserve ordering across pages rather than sorting only the visible slice.
+- `AdminSidePanel` is now the common right-anchored surface for converted portals and dialogs. Nested menus, calendars, prompts and confirmations retain focus containment, Escape handling, pending-close guards and restoration.
+
+## Live ride tracking
+
+- The admin driver map consumes lifecycle-aware tracking snapshots and persisted route geometry. Follow/manual camera state is preserved so live location updates do not repeatedly zoom the map out; visible map controls and route details remain available in the live-driver experience.
+- Browser fixtures exercise route presence, mobile layout, dark mode, explicit follow, manual zoom and synthetic location updates. The remaining deployed-provider and production-map contract still requires validation.
+
+Code Files Touched
+==================
+
+| File | Status | Responsibility |
+| --- | --- | --- |
+| [`src/components/form-controls.tsx`](../src/components/form-controls.tsx) | Modified | Stable controlled inputs, focus preservation and shared phone-field integration. |
+| [`src/components/ride-completion-dialog.tsx`](../src/components/ride-completion-dialog.tsx) | Modified | Validated cash completion form and formatted amount review. |
+| [`src/components/phone-input-control.tsx`](../src/components/phone-input-control.tsx) | New | Country selector, normalization, paste and international value handling. |
+| [`src/utils/phone-countries.ts`](../src/utils/phone-countries.ts) | New | Offline country metadata and rider-allowed identity catalogue. |
+| [`src/components/admin-side-panel.tsx`](../src/components/admin-side-panel.tsx) | Modified | Shared right-side modal surface, focus and responsive behavior. |
+| [`src/components/maps/driver-tracking-map.tsx`](../src/components/maps/driver-tracking-map.tsx) | Modified | Stable camera follow/manual controls and persisted route presentation. |
+| [`src/context/admin-dialog-context.tsx`](../src/context/admin-dialog-context.tsx) | New | Queued confirmation/prompt ownership for converted admin dialogs. |
+| [`src/pages/finances/finances-page.tsx`](../src/pages/finances/finances-page.tsx) | Modified | Finance filters, sorting and page-aware data requests. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | Ride activity period/filter and realtime query refresh behavior. |
+| [`scripts/check-input-focus.mjs`](../scripts/check-input-focus.mjs) | New | Deterministic continuous-input and completion payload browser regression. |
+| [`scripts/check-phone-input.mjs`](../scripts/check-phone-input.mjs) | New | Country selector and responsive phone-field browser coverage. |
+| [`scripts/check-ride-audit.mjs`](../scripts/check-ride-audit.mjs) | Modified | Audit, nested panel, OTP and mobile fixture coverage. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Existing API routes and request/response shapes remain compatible. Country selection submits the established international phone string; admin authorization, OTP, audit and provider rules remain server-side.
+- The admin candidate should roll out with API `1.00.028-beta` for finance query parameters and live tracking route resolution. Rider and driver companion versions are documented separately.
+- `npm run lint` and `npm run build` remain the configured local gates. No production admin deployment, provider transaction, database migration or dependency installation is claimed by this notes task.
+- The broader work still needs full reward browser cases, remaining table/modal inventory, realtime producer coverage, live map-provider validation and cross-app regression. Existing browser fixtures are deterministic local intercepts, not production traffic.
+
+Validation Performed
+====================
+
+- **PASS:** `npm run lint` with `--max-warnings 0`.
+- **PASS:** `npm run build` (`tsc && vite build`); the existing large-chunk advisory remains informational.
+- **PASS:** `node scripts/check-input-focus.mjs`, including full `29258` entry, stable focus during 80 ms parent refreshes, clear/re-entry and invalid precision rejection.
+- **PASS:** `node scripts/check-phone-input.mjs`, covering rider countries, stored/pasted numbers, optional values, country switching, labels, disabled fields, cursor behavior and mobile bounds.
+- **PASS:** `node scripts/check-ride-audit.mjs`, covering ride log/details, pagination, nested panels, OTP re-dispatch and mobile layout with intercepted writes.
+- **PASS:** shared admin-side-panel focus containment/restoration, nested Escape, menu ownership, pending guards and mobile width fixture from the recorded run.
+- **NOT PASSING/OPEN:** one vehicle-management browser fixture still reports a desktop history-fit/layout expectation; full remaining-table/modal, reward, live-provider and deployed cross-app checks remain open.
+
+Release-note links, table columns, code fences and `git diff --check` were verified. No visual Markdown renderer preview was available.

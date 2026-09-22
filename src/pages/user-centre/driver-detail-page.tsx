@@ -1,3 +1,7 @@
+import { PhoneInputControl } from '@/components/phone-input-control';
+import { AdminSidePanel } from '../../components/admin-side-panel';
+import { useId } from 'react';
+import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
@@ -215,6 +219,7 @@ function LicensePlateDisplay({
 }
 
 export default function DriverDetailPage() {
+  const panelTitleId = useId();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -687,17 +692,14 @@ export default function DriverDetailPage() {
 
       {/* Activity Modal */}
       {showActivityModal && (
-        <div
-          className="fixed inset-0 z-[300] flex items-start justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm"
-          onClick={() => setShowActivityModal(false)}
-        >
+        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setShowActivityModal(false)} size="xl">
           <div
-            className="relative mx-auto mt-8 mb-8 w-full max-w-5xl rounded-2xl bg-white shadow-2xl"
+            className="relative mx-auto mt-8 mb-8 w-full bg-white min-h-full"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
               <div>
-                <h3 className="text-sm font-semibold text-foreground">Driver Activity</h3>
+                <h3 id={panelTitleId + '-1'} className="text-sm font-semibold text-foreground">Driver Activity</h3>
                 <p className="text-xs text-muted-foreground">{driver?.fullName} — all rides</p>
               </div>
               <button
@@ -812,20 +814,17 @@ export default function DriverDetailPage() {
               )}
             </div>
           </div>
-        </div>
+        </AdminSidePanel>
       )}
 
       {/* Reject Modal */}
       {showRejectModal && (
-        <div
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-          onClick={() => setShowRejectModal(false)}
-        >
+        <AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => setShowRejectModal(false)} size="md">
           <div
-            className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl"
+            className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3 className="text-sm font-semibold text-foreground mb-2">Reject Driver Registration</h3>
+            <h3 id={panelTitleId + '-2'} className="text-sm font-semibold text-foreground mb-2">Reject Driver Registration</h3>
             <p className="text-xs text-muted-foreground mb-4">
               Choose the correction portal and explain what the driver must fix. The financial outcome below is applied
               immediately.
@@ -885,7 +884,7 @@ export default function DriverDetailPage() {
               </button>
             </div>
           </div>
-        </div>
+        </AdminSidePanel>
       )}
 
       {error && (
@@ -933,10 +932,10 @@ export default function DriverDetailPage() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1">Phone</label>
-                <InputControl
-                  type="tel"
+                <PhoneInputControl
+                  aria-label="Phone number"
                   value={editForm.phone || ''}
-                  onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                  onChange={(phone) => setEditForm({ ...editForm, phone })}
                   className="input"
                 />
               </div>
@@ -2190,6 +2189,8 @@ function AddVehicleModal({
   onClose: () => void;
   onSuccess: () => void;
 }) {
+  const panelTitleId = useId();
+  const dialog = useAdminDialog();
   const initialDraft = useMemo(() => readAddVehicleDraft(driverId), [driverId]);
   const [form, setForm] = useState<VehicleRequest>(() => initialDraft?.form ?? createEmptyVehicleForm());
   const [error, setError] = useState('');
@@ -2435,14 +2436,14 @@ function AddVehicleModal({
 
       return { vehicle, uploadFailures };
     },
-    onSuccess: ({ uploadFailures }) => {
+    onSuccess: async ({ uploadFailures }) => {
       removeAddVehicleDraft(driverId);
       if (uploadFailures.length > 0) {
-        window.alert(
+        (await dialog.alert(
           `Vehicle added, but some compliance uploads failed. You can retry from the vehicle section.\n\n- ${uploadFailures.join(
             '\n- ',
           )}`,
-        );
+        ));
       }
 
       onSuccess();
@@ -2503,17 +2504,14 @@ function AddVehicleModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={handleClose}
-    >
+    <AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={handleClose} size="xl">
       <div
-        className="mx-4 max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl"
+        className="mx-4 w-full overflow-y-auto bg-white p-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Add Vehicle</h3>
+            <h3 id={panelTitleId + '-3'} className="text-sm font-semibold text-foreground">Add Vehicle</h3>
             <p className="text-xs text-muted-foreground">
               Capture vehicle information and optionally upload compliance documents now.
             </p>
@@ -2845,6 +2843,6 @@ function AddVehicleModal({
           </div>
         </form>
       </div>
-    </div>
+    </AdminSidePanel>
   );
 }

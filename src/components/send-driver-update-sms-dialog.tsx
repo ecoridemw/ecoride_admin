@@ -1,5 +1,6 @@
+import { useId } from 'react';
+import { AdminSidePanel } from './admin-side-panel';
 import { useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { sendDriverAppUpdateSms } from '../api';
 import type { SendDriverUpdateSmsResponse } from '../types';
@@ -76,6 +77,7 @@ export function SendDriverUpdateSmsDialog({
   onClose: () => void;
   onSuccess?: (msg: string) => void;
 }) {
+  const panelTitleId = useId();
   const queryClient = useQueryClient();
   const isBulk = Boolean(bulkDrivers && bulkDrivers.length > 0);
   const availableDrivers = useMemo(() => {
@@ -220,18 +222,14 @@ export function SendDriverUpdateSmsDialog({
     );
   };
 
-  const dialog = createPortal(
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
+  const dialog = (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
       <div
-        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="border-b border-border pb-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-foreground">Send Driver App Update SMS</h3>
+            <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">Send Driver App Update SMS</h3>
             <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
               {detectedPlatform}
             </span>
@@ -377,22 +375,16 @@ export function SendDriverUpdateSmsDialog({
           </button>
         </div>
       </div>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 
   const phoneSelectionPortal =
     isBulk && phonePortalOpen
-      ? createPortal(
-          <div
-            className="fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => setPhonePortalOpen(false)}
-          >
+      ? (<AdminSidePanel labelledBy="phone-selection-title" onClose={() => setPhonePortalOpen(false)} size="md">
             <section
-              className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="phone-selection-title"
+              className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+
+
+
               onClick={(event) => event.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-4">
@@ -468,9 +460,7 @@ export function SendDriverUpdateSmsDialog({
                 })}
               </div>
             </section>
-          </div>,
-          document.body,
-        )
+          </AdminSidePanel>)
       : null;
 
   return (
