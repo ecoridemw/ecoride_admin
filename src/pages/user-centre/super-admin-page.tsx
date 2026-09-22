@@ -345,13 +345,16 @@ export default function SuperAdminPage() {
                       <p className="mt-2 text-xs font-mono text-muted-foreground">
                         Created {formatDate(adminUser.createdAt)}
                       </p>
+                      <p className="mt-2 text-xs font-mono text-muted-foreground">
+                        Last admin session {formatDate(adminUser.lastSessionAt)}
+                      </p>
                     </div>
                   </div>
                 </div>
               ))}
               desktop={
                 <TableSurface id="table-super-admin-users">
-                  <StandardTable sortMode="server" sort={{ key: query.sortBy ?? 'created_at', direction: query.sortOrder === 'asc' ? 'ascending' : 'descending' }} onSortChange={next => { const key = next.key; if (key === 'created_at' || key === 'name' || key === 'role' || key === 'status') setQuery(current => ({ ...current, sortBy: key, sortOrder: next.direction === 'ascending' ? 'asc' : 'desc', page: 1 })); }}>
+                  <StandardTable sortMode="server" sort={{ key: query.sortBy ?? 'created_at', direction: query.sortOrder === 'asc' ? 'ascending' : 'descending' }} onSortChange={next => { const key = next.key; if (key === 'created_at' || key === 'name' || key === 'role' || key === 'status' || key === 'last_session') setQuery(current => ({ ...current, sortBy: key, sortOrder: next.direction === 'ascending' ? 'asc' : 'desc', page: 1 })); }}>
                     <StandardTableHead>
                       <tr>
                         <StandardHeadCell sortKey="name" className="w-[340px]">Admin User</StandardHeadCell>
@@ -360,6 +363,7 @@ export default function SuperAdminPage() {
                         <StandardHeadCell className="w-[220px]">Approval Privileges</StandardHeadCell>
                         <StandardHeadCell sortKey="status" className="w-[130px]">Status</StandardHeadCell>
                         <StandardHeadCell sortKey="created_at" className="w-[190px]">Created</StandardHeadCell>
+                        <StandardHeadCell sortKey="last_session" className="w-[210px]">Last Admin Session</StandardHeadCell>
                         <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                       </tr>
                     </StandardTableHead>
@@ -420,6 +424,13 @@ export default function SuperAdminPage() {
                             className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground"
                           >
                             {formatDate(adminUser.createdAt)}
+                          </td>
+                          <td
+                            data-sort-type="date"
+                            data-sort-value={adminUser.lastSessionAt ?? ''}
+                            className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground"
+                          >
+                            {formatDate(adminUser.lastSessionAt)}
                           </td>
                           <td className="sticky-actions-cell px-4 py-2 text-right">
                             <RowActionsMenu

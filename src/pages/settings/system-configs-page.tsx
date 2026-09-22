@@ -827,8 +827,8 @@ export default function SystemConfigsPage() {
                           className={`inline-flex rounded-full px-2 py-0.5 text-xs ${config.isActive ? 'badge-green' : 'badge-yellow'}`}
                         >
                           {config.isActive
-                            ? 'Database override'
-                            : `${config.effectiveSource ?? 'environment'} fallback`}
+                            ? 'Database Override'
+                            : `${config.effectiveSource ?? 'Environment'} Fallback`}
                         </span>
                         {config.pendingOperation ? (
                           <span

@@ -895,7 +895,7 @@ export default function FinancesPage() {
                   <div key={slice.key} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0">
                     <div className="flex min-w-0 items-start gap-3">
                       <span
-                        className="mt-0.5 h-9 w-2 flex-none rounded-full"
+                        className="mt-0.5 h-10 w-1 flex-none rounded-0"
                         style={{ backgroundColor: getPieSliceColor(slice, index) }}
                       />
                       <div className="min-w-0">

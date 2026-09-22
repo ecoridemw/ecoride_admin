@@ -18,6 +18,7 @@ import { ClickableSelectorTab } from './clickable-selector-tabs';
 import { SplitDateTimeField } from './date-controls';
 import { TextInputField } from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
+import { createRequestId } from '../utils/request-id';
 import { WalletAllocationPanel } from './wallet-allocation-panel';
 import {
   WalletAudienceRanges,
@@ -42,10 +43,10 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
   const [start, setStart] = useState(() => formatLocalDateTimeForInput(new Date()));
   const [end, setEnd] = useState('');
   const [ranges, setRanges] = useState<WalletAudienceRangesValue>({});
-  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const [requestId, setRequestId] = useState(createRequestId);
   const create = useMutation({ mutationFn: createSpecialReward, onSuccess: (value) => onCreated(value.id) });
   const edited = () => {
-    setRequestId(crypto.randomUUID());
+    setRequestId(createRequestId());
     create.reset();
   };
   const dateField = (label: string, value: string, setter: (value: string) => void) => (

@@ -331,8 +331,8 @@ export default function AdminWalletAuditPage() {
                         <StandardHeadCell className="cursor-pointer select-none py-2 min-w-[160px]" sortKey="name">
                           User
                         </StandardHeadCell>
-                        <StandardHeadCell className="py-2 w-[240px]">Contact</StandardHeadCell>
-                        <StandardHeadCell className="cursor-pointer select-none py-2" sortKey="activity">
+                        <StandardHeadCell className="py-2 text-left w-[184px]">Contact</StandardHeadCell>
+                        <StandardHeadCell className="cursor-pointer select-none py-2 w-[124px]" sortKey="activity">
                           Last activity
                         </StandardHeadCell>
                         <StandardHeadCell className="cursor-pointer select-none text-right py-2" sortKey="balance">
@@ -344,7 +344,7 @@ export default function AdminWalletAuditPage() {
                         <StandardHeadCell className="cursor-pointer select-none text-right py-2" sortKey="spendable">
                           Spendable
                         </StandardHeadCell>
-                        <StandardHeadCell className="py-2">Status</StandardHeadCell>
+                        <StandardHeadCell className="text-left py-2">Status</StandardHeadCell>
                         <StandardHeadCell className="sticky-actions-head w-[100px] text-right py-2">
                           Actions
                         </StandardHeadCell>
@@ -394,7 +394,7 @@ export default function AdminWalletAuditPage() {
                           <td className="px-4 py-2 text-right text-xs font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap">
                             {formatMoney(wallet.reservedBalance)}
                           </td>
-                          <td className="px-4 py-2 text-right text-xs font-semibold text-foreground whitespace-nowrap">
+                          <td className="px-4 py-2 text-right text-xs font-bold text-foreground whitespace-nowrap">
                             {formatMoney(wallet.availableBalance)}
                           </td>
                           <td className="px-4 py-2 whitespace-nowrap">

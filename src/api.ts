@@ -168,8 +168,8 @@ function resolveApiAssetUrl(value: string | null | undefined): string | null {
 
 function resolveApiBase() {
   const configured = import.meta.env.VITE_API_URL;
-  // For local development, fall back to production API
-  if (!configured) return 'https://api.ecoridemw.com/api';
+  // Keep local development same-origin so Vite's /api proxy handles CORS.
+  if (!configured) return import.meta.env.DEV ? '/api' : 'https://api.ecoridemw.com/api';
 
   const base = stripTrailingSlash(configured);
   // If a full origin is provided without /api, add it.

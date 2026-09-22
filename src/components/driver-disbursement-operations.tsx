@@ -68,6 +68,8 @@ type ActionDialog =
 
 const PAGE_SIZE = 25;
 
+const HEADING_CLASS = 'mb-1 text-sm font-semibold text-foreground';
+
 const operationQueryKeys = {
   payouts: (status: string, method: string, source: string, page: number) =>
     ['driverDisbursements', status, method, source, page] as const,
@@ -116,22 +118,58 @@ const positionOptions = [
   { value: 'owing', label: 'Owing drivers', description: 'Drivers whose ledger position is negative.' },
 ];
 
+function textColorClasses(status: string) {
+  const value = status.toLowerCase();
+  if (value.includes('succeed') || value.includes('approved') || value === 'completed') {
+    return 'text-emerald-600';
+  }
+  if (value.includes('fail') || value.includes('reject')) {
+    return 'text-red-600';
+  }
+  if (value.includes('review') || value.includes('unknown')) {
+    return 'text-orange-600';
+  }
+  if (value.includes('process') || value.includes('submit') || value.includes('reserved') || value === 'pending') {
+    return 'text-amber-600';
+  }
+  if (value.includes('reverse')) return 'text-purple-600';
+  return 'text-foreground';
+}
+
+function borderClasses(status: string) {
+  const value = status.toLowerCase();
+  if (value.includes('succeed') || value.includes('approved') || value === 'completed') {
+    return 'border-emerald-600';
+  }
+  if (value.includes('fail') || value.includes('reject')) {
+    return 'border-red-600';
+  }
+  if (value.includes('review') || value.includes('unknown')) {
+    return 'border-orange-600';
+  }
+  if (value.includes('process') || value.includes('submit') || value.includes('reserved') || value === 'pending') {
+    return 'border-amber-600';
+  }
+  if (value.includes('reverse')) return 'border-purple-600';
+  return 'border-gray-600';
+}
+
 function statusClasses(status: string) {
   const value = status.toLowerCase();
   if (value.includes('succeed') || value.includes('approved') || value === 'completed') {
-    return 'bg-emerald-100 text-emerald-700';
+    return 'bg-emerald-100 text-emerald-600';
   }
   if (value.includes('fail') || value.includes('reject')) {
-    return 'bg-red-100 text-red-700';
+    return 'bg-red-100 text-red-600';
   }
   if (value.includes('review') || value.includes('unknown')) {
-    return 'bg-orange-100 text-orange-700';
+    return 'bg-orange-100 text-orange-600';
   }
   if (value.includes('process') || value.includes('submit') || value.includes('reserved') || value === 'pending') {
-    return 'bg-amber-100 text-amber-700';
+    return 'bg-amber-100 text-amber-600';
   }
-  if (value.includes('reverse')) return 'bg-purple-100 text-purple-700';
-  return 'bg-gray-100 text-gray-700';
+  if (value.includes('reverse')) return 'bg-purple-100 text-purple-600';
+  return 'bg-gray-100 text-gray-600';
 }
 
 function formatStatus(status: string) {
@@ -160,6 +198,13 @@ function ErrorNotice({ error }: { error: unknown }) {
     </div>
   );
 }
+
+// function errorToneFromMessage(errorMsg: string) {
+//   if (errorMsg.toLowerCase().includes('success')) {
+//     return 'text-green-600';
+//   }
+//   return 'text-red-600';
+// }
 
 export function DriverDisbursementOperations({ canManage }: { canManage: boolean }) {
   const panelTitleId = useId();
@@ -595,7 +640,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   : formatMoney(payChanguBalance.mainBalance, payChanguBalance.currency || 'MWK')}
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${payChanguHealthClasses(payChanguBalance?.healthStatus ?? 'unavailable')}`}
+                className={`rounded-full px-2 py-1 text-xs font-semibold ${payChanguHealthClasses(payChanguBalance?.healthStatus ?? 'unavailable')}`}
               >
                 {payChanguBalanceQuery.isLoading
                   ? 'Checking'
@@ -710,7 +755,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                           {formatStatus(item.methodType)}
                         </p>
                       </div>
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>
+                      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}>
                         {formatStatus(item.status)}
                       </span>
                     </div>
@@ -932,7 +977,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                         </p>
                       </div>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
+                        className={`rounded-full px-2 py-1 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
                       >
                         {driver.position}
                       </span>
@@ -1029,7 +1074,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                             </td>
                             <td className="px-4 py-2">
                               <span
-                                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
+                                className={`rounded-full px-2 py-1 text-xs font-semibold ${driver.position === 'owed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
                               >
                                 {driver.position[0].toUpperCase() + driver.position.slice(1).toLowerCase()}
                               </span>
@@ -1127,7 +1172,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       <p className="text-sm font-semibold text-foreground">{batch.cadence} payout</p>
                       <p className="text-xs font-mono text-muted-foreground">{formatDate(batch.windowEndUtc)}</p>
                     </div>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(batch.status)}`}>
+                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(batch.status)}`}>
                       {formatStatus(batch.status)}
                     </span>
                   </div>
@@ -1175,7 +1220,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                           <td className="px-4 py-2 text-xs capitalize text-muted-foreground">{batch.cadence}</td>
                           <td className="px-4 py-2">
                             <span
-                              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(batch.status)}`}
+                              className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(batch.status)}`}
                             >
                               {formatStatus(batch.status)}
                             </span>
@@ -1271,7 +1316,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-semibold text-foreground">{selectedImport.fileName}</h3>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(selectedImport.status)}`}
+                        className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(selectedImport.status)}`}
                       >
                         {formatStatus(selectedImport.status)}
                       </span>
@@ -1380,7 +1425,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                         <p className="truncate text-sm font-semibold">{item.fileName}</p>
                         <p className="text-xs font-mono text-muted-foreground">{formatDate(item.createdAt)}</p>
                       </div>
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}>
+                      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}>
                         {formatStatus(item.status)}
                       </span>
                     </div>
@@ -1420,7 +1465,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                             </td>
                             <td className="px-4 py-2">
                               <span
-                                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}
+                                className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}
                               >
                                 {formatStatus(item.status)}
                               </span>
@@ -1528,16 +1573,13 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
       ) : null}
 
       {selectedDisbursement
-        ? (<AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => setSelectedDisbursement(null)} size="md">
+        ? (<AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => setSelectedDisbursement(null)} size="lg">
               <aside
                 className="h-full w-full overflow-y-auto bg-white p-5 dark:bg-slate-950 min-h-full"
                 onClick={(event) => event.stopPropagation()}
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-3 border-b border-border pb-4 px-5 -mx-5">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Disbursement detail
-                    </p>
                     <h3 id={panelTitleId + '-2'} className="mt-1">
                       {driverNameLink(
                         selectedDisbursement.driverId,
@@ -1553,7 +1595,15 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     Close
                   </button>
                 </div>
-                <div className="mt-5 grid grid-cols-2 gap-3">
+
+              <section aria-labelledby="disbursment-details-heading">
+                <h3
+                  id="disbursement-details-heading"
+                  className={`pt-5 ${HEADING_CLASS}`}
+                >
+                  Disbursement Details
+                </h3>
+                <div className="mt-2 grid grid-cols-2 gap-3">
                   <MetricCard label="Amount" value={formatMoney(selectedDisbursement.amountMwk)} />
                   <MetricCard
                     label="Status"
@@ -1572,6 +1622,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     }
                   />
                 </div>
+              </section>
                 {selectedDisbursement.failureCode || selectedDisbursement.failureMessage ? (
                   <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                     <div className="font-semibold">
@@ -1628,26 +1679,26 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     ) : null}
                   </div>
                 ) : null}
-                <h4 className="mt-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Provider attempts
+                <h4 className={`pt-5 ${HEADING_CLASS}`}>
+                  Provider Attempts
                 </h4>
                 <div className="mt-2 space-y-2">
                   {selectedDisbursement.attempts.map((attempt) => (
-                    <div key={attempt.id} className="admin-panel-muted p-3">
+                    <div key={attempt.id} className={`bg-card shadow-0 space-y-0 pb-0.5 border-l-4 ${borderClasses(attempt.status)} pl-3`}>
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-sm font-semibold">Attempt {attempt.attemptNumber}</span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(attempt.status)}`}
+                          className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(attempt.status)}`}
                         >
                           {formatStatus(attempt.status)}
                         </span>
                       </div>
-                      <div className="mt-1 break-all text-xs text-muted-foreground">{attempt.providerChargeId}</div>
+                      <div className="mt-1 break-all text-xs text-muted-foreground">Ref: {attempt.providerChargeId}</div>
                       {attempt.errorCode ? (
-                        <div className="mt-1 text-xs font-medium text-amber-700">{formatStatus(attempt.errorCode)}</div>
+                        <div className="mt-1 text-xs font-medium text-amber-600">{formatStatus(attempt.errorCode)}</div>
                       ) : null}
                       {attempt.sanitizedErrorMessage ? (
-                        <div className="mt-2 text-xs text-red-700">{attempt.sanitizedErrorMessage}</div>
+                        <div className={`mt-1 text-xs ${textColorClasses(attempt.status)}`}>{attempt.sanitizedErrorMessage}</div>
                       ) : null}
                     </div>
                   ))}
@@ -1696,7 +1747,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       <div className="text-right">
                         <div className="text-sm font-semibold">{formatMoney(item.amountMwk)}</div>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusClasses(item.status)}`}
+                          className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}
                         >
                           {formatStatus(item.status)}
                         </span>

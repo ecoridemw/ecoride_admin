@@ -293,75 +293,77 @@ export default function GrantAdminPage() {
 
   return (
     <div>
-      <PageHeader title="Grant Admin" subtitle="Grant and manage admin access for platform administration." />
+      <div className="border-b border-border pb-3 px-5 -mx-5">
+        <PageHeader title="Grant Admin" subtitle="Grant and manage admin access for platform administration." />
 
-      {error && (
-        <div className="my-4 p-4 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-xs text-red-600">{error}</p>
-        </div>
-      )}
+        {error && (
+          <div className="my-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-xs text-red-600">{error}</p>
+          </div>
+        )}
 
-      {result && (
-        <div className="my-4 p-4 bg-green-50 border border-green-200 rounded-lg">
-          <p className="text-xs text-green-700">
-            {result.created ? 'Admin account created.' : 'Admin access granted.'} ({result.email})
-          </p>
-          {result.temporaryPassword && (
-            <p className="mt-2 text-xs text-green-700">
-              Temporary password: <span className="font-mono">{result.temporaryPassword}</span>
+        {result && (
+          <div className="my-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+            <p className="text-xs text-green-700">
+              {result.created ? 'Admin account created.' : 'Admin access granted.'} ({result.email})
             </p>
-          )}
-          {resultNote && <p className="mt-2 text-xs text-green-700">{resultNote}</p>}
-          {result.linkedConsumerLinked ? (
-            <p className="mt-2 text-xs text-green-700">
-              Linked to consumer account{' '}
-              {result.linkedConsumerName ||
-                result.linkedConsumerEmail ||
-                result.linkedConsumerPhone ||
-                result.linkedConsumerUserId}
-              .
-            </p>
-          ) : null}
-          {result.notice ? <p className="mt-2 text-xs text-green-700">{result.notice}</p> : null}
-        </div>
-      )}
+            {result.temporaryPassword && (
+              <p className="mt-2 text-xs text-green-700">
+                Temporary password: <span className="font-mono">{result.temporaryPassword}</span>
+              </p>
+            )}
+            {resultNote && <p className="mt-2 text-xs text-green-700">{resultNote}</p>}
+            {result.linkedConsumerLinked ? (
+              <p className="mt-2 text-xs text-green-700">
+                Linked to consumer account{' '}
+                {result.linkedConsumerName ||
+                  result.linkedConsumerEmail ||
+                  result.linkedConsumerPhone ||
+                  result.linkedConsumerUserId}
+                .
+              </p>
+            ) : null}
+            {result.notice ? <p className="mt-2 text-xs text-green-700">{result.notice}</p> : null}
+          </div>
+        )}
 
-      {preview?.notice ? (
-        <div className="my-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-medium text-amber-800">{preview.notice}</p>
-            {isPreviewLocked ? (
-              <button
-                type="button"
-                onClick={() => setIsUnlockedManually(!isUnlockedManually)}
-                className="btn-secondary text-xs px-2 py-0.5 flex items-center gap-1.5 font-semibold text-amber-900 border-amber-300 bg-amber-100 hover:bg-amber-200"
-              >
-                {isUnlockedManually ? '🔒 Relock Consumer Identity Fields' : '🔓 Unlock Fields to Edit'}
-              </button>
+        {preview?.notice ? (
+          <div className="my-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-medium text-amber-800">{preview.notice}</p>
+              {isPreviewLocked ? (
+                <button
+                  type="button"
+                  onClick={() => setIsUnlockedManually(!isUnlockedManually)}
+                  className="btn-secondary text-xs px-2 py-0.5 flex items-center gap-1.5 font-semibold text-amber-900 border-amber-300 bg-amber-100 hover:bg-amber-200"
+                >
+                  {isUnlockedManually ? '🔒 Relock Consumer Identity Fields' : '🔓 Unlock Fields to Edit'}
+                </button>
+              ) : null}
+            </div>
+            {preview.linkedConsumerMatchFound ? (
+              <p className="mt-2 text-xs text-amber-700">
+                Consumer match: {preview.linkedConsumerName || 'Existing consumer account'}
+                {preview.linkedConsumerPhone ? ` · ${preview.linkedConsumerPhone}` : ''}
+                {preview.linkedConsumerRoles?.length ? ` · Roles: ${preview.linkedConsumerRoles.join(', ')}` : ''}
+              </p>
             ) : null}
           </div>
-          {preview.linkedConsumerMatchFound ? (
-            <p className="mt-2 text-xs text-amber-700">
-              Consumer match: {preview.linkedConsumerName || 'Existing consumer account'}
-              {preview.linkedConsumerPhone ? ` · ${preview.linkedConsumerPhone}` : ''}
-              {preview.linkedConsumerRoles?.length ? ` · Roles: ${preview.linkedConsumerRoles.join(', ')}` : ''}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
 
-      {preview?.existingAdminAccountFound ? (
-        <div className="my-4 rounded-lg border border-sky-200 bg-sky-50 p-4">
-          <p className="text-xs text-sky-800">
-            An admin account already exists for this person
-            {preview.existingAdminEmail ? ` (${preview.existingAdminEmail})` : ''}. Submitting will update access
-            instead of creating a new admin row.
-          </p>
-        </div>
-      ) : null}
+        {preview?.existingAdminAccountFound ? (
+          <div className="my-4 rounded-lg border border-sky-200 bg-sky-50 p-4">
+            <p className="text-xs text-sky-800">
+              An admin account already exists for this person
+              {preview.existingAdminEmail ? ` (${preview.existingAdminEmail})` : ''}. Submitting will update access
+              instead of creating a new admin row.
+            </p>
+          </div>
+        ) : null}
+      </div>
 
       {/* Form To Grant Admin Access */}
-      <form id="table-granted-admin-accounts" onSubmit={onSubmit} className="card space-y-4 max-w-2xl my-4">
+      <form id="table-granted-admin-accounts" onSubmit={onSubmit} className="space-y-4 max-w-2xl my-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <TextInputField
