@@ -39,6 +39,8 @@ import {
   type ScrollableTabNavItem,
   CorporateBillingSettings,
   DataSelector,
+  MetricsGrid,
+  MetricCard,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useAuth } from '../../context/auth-context';
@@ -1099,46 +1101,21 @@ export default function SystemConfigsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 md:grid-cols-4 mb-3">
-                    <div className="rounded-lg border border-border bg-muted/50 p-4">
-                      <p className="text-xs text-muted-foreground">Base Fare</p>
-                      <p className="text-base font-semibold text-foreground">MWK {rule.baseFare.toLocaleString()}</p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4">
-                      <p className="text-xs text-muted-foreground">Per Km Rate</p>
-                      <p className="text-base font-semibold text-foreground">MWK {rule.perKmRate.toLocaleString()}</p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4">
-                      <p className="text-xs text-muted-foreground">Per Minute Rate</p>
-                      <p className="text-base font-semibold text-foreground">
-                        MWK {rule.perMinuteRate.toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4">
-                      <p className="text-xs text-muted-foreground">Minimum Fare</p>
-                      <p className="text-base font-semibold text-foreground">MWK {rule.minimumFare.toLocaleString()}</p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4">
-                      <p className="text-xs text-muted-foreground">Surge Multiplier</p>
-                      <p className="text-base font-semibold text-foreground">{rule.surgeMultiplier}x</p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4">
-                      <p className="text-xs text-muted-foreground">Luxury Markup</p>
-                      <p className="text-base font-semibold text-foreground">{rule.luxuryMarkupPercent}%</p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4">
-                      <p className="text-xs text-muted-foreground">Effective From</p>
-                      <p className="text-base font-mono font-medium text-foreground">
-                        {formatDate(rule.effectiveFrom)}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-muted/50 p-4">
-                      <p className="text-xs text-muted-foreground">Effective Until</p>
-                      <p className="text-base font-mono font-medium text-foreground">
-                        {formatDate(rule.effectiveUntil, { emptyText: 'No end date' })}
-                      </p>
-                    </div>
-                  </div>
+                  <MetricsGrid>
+                    <MetricCard label="Base Fare" value={`MWK ${rule.baseFare.toLocaleString()}`} />
+                    <MetricCard label="Per Km Rate" value={`MWK ${rule.perKmRate.toLocaleString()}`} />
+                    <MetricCard label="Per Minute Rate" value={`MWK ${rule.perMinuteRate.toLocaleString()}`} />
+                    <MetricCard label="Minimum Fare" value={`MWK ${rule.minimumFare.toLocaleString()}`} />
+                  </MetricsGrid>
+                  <MetricsGrid extraClass="pt-4 mb-3">
+                    <MetricCard label="Surge Multiplier" value={`${rule.surgeMultiplier}x`} />
+                    <MetricCard label="Luxury Markup" value={`${rule.luxuryMarkupPercent}%`} />
+                    <MetricCard label="Effective From" value={formatDate(rule.effectiveFrom)} />
+                    <MetricCard
+                      label="Effective Until"
+                      value={formatDate(rule.effectiveUntil, { emptyText: 'No end date' })}
+                    />
+                  </MetricsGrid>
                   <span className="mt-3 text-xs">Last updated:</span>
                   <span className="mt-3 text-xs font-mono text-muted-foreground"> {formatDate(rule.updatedAt)}</span>
                 </div>
@@ -1231,7 +1208,7 @@ export default function SystemConfigsPage() {
             >
               <form onSubmit={handleSubmitConfig}>
                 <div className="bg-white p-4 sm:p-5">
-                  <h3 id={panelTitleId + '-1'} className="mb-2 text-base font-semibold text-foreground">
+                  <h3 id={panelTitleId + '-1'} className="mb-4 text-base font-semibold text-foreground">
                     {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
                   </h3>
                   {configFormError ? (
@@ -1239,8 +1216,8 @@ export default function SystemConfigsPage() {
                       {configFormError}
                     </div>
                   ) : null}
-                  <div className="mb-4">
-                    <label className="mb-2 block text-xs font-semibold text-foreground">Key</label>
+                  <div className="mb-4 border-t border-border px-5 -mx-5">
+                    <label className="mb-2 pt-4 block text-xs font-semibold text-foreground">Key</label>
                     {editingConfig ? (
                       <InputControl
                         aria-label="Configuration key"
@@ -1325,7 +1302,7 @@ export default function SystemConfigsPage() {
                     <label className="text-xs font-semibold text-foreground">Active</label>
                   </div>
                 </div>
-                <div className="flex gap-3 bg-gray-50 px-4 py-4 sm:flex-row-reverse sm:px-5">
+                <div className="bg-gray-50 px-4 pb-4 py-4 sm:flex sm:flex-row-reverse gap-3">
                   <button type="submit" className="btn-green">
                     Stage
                   </button>
@@ -1349,8 +1326,8 @@ export default function SystemConfigsPage() {
                     {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
                   </h3>
 
-                  <div className="mb-4">
-                    <label className="mb-2 block text-xs font-semibold text-foreground">Ride Type</label>
+                  <div className="mb-4 border-t border-border px-5 -mx-5">
+                    <label className="mb-2 mt-4 block text-xs font-semibold text-foreground">Ride Type</label>
                     <SelectorMenu
                       menuRef={pricingRideTypeMenu.menuRef}
                       isOpen={pricingRideTypeMenu.isOpen}
@@ -1466,7 +1443,7 @@ export default function SystemConfigsPage() {
                     />
                   </div>
 
-                  <div className="mb-4 flex items-center">
+                  <div className="mb-0 flex items-center">
                     <InputControl
                       aria-label="Pricing rule active"
                       type="checkbox"
@@ -1478,7 +1455,7 @@ export default function SystemConfigsPage() {
                   </div>
                 </div>
 
-                <div className="bg-gray-50 px-4 pb-4 pt-2 sm:flex sm:flex-row-reverse">
+                <div className="bg-gray-50 px-4 pb-4 py-4 sm:flex sm:flex-row-reverse">
                   <button
                     type="submit"
                     className="w-full rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-xs"

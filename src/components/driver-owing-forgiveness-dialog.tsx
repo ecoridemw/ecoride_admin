@@ -109,15 +109,12 @@ export function DriverOwingForgivenessDialog({
       <div className="space-y-5 p-5">
         <div className="space-y-2">
           {reviewItems.map((item) => (
-            // <div key={item.driverId} className="flex items-center justify-between gap-3 border-b border-border py-2 text-xs">
             <MetricCard
+              key={item.driverId}
               label={item.driverName}
               value={formatMoney(item.forgivenessAmountMwk)}
               note="Forgiveness amount"
             />
-            //   <span className="font-medium text-foreground">{item.driverName}</span>
-            //   <span className="text-red-700">{formatMoney(item.forgivenessAmountMwk)}</span>
-            // </div>
           ))}
         </div>
         <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
