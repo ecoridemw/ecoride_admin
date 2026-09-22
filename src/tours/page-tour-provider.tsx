@@ -171,6 +171,8 @@ function EcorideTourCard() {
 
   if (!currentStep || currentStep.kind === 'hidden') return null;
   const title = typeof currentStep.title === 'string' ? currentStep.title : 'Page guide';
+  const tourContent =
+    typeof currentStep.content === 'string' ? currentStep.content : String(currentStep.content ?? '');
   const percentage = totalSteps > 0 ? ((currentStepIndex + 1) / totalSteps) * 100 : 0;
   const pinnedStyle: CSSProperties | undefined = pinnedPosition
     ? {
@@ -219,7 +221,7 @@ function EcorideTourCard() {
             style={{ width: `${percentage}%` }}
           />
         </div>
-        <p className="text-sm leading-6 text-muted-foreground">{currentStep.content}</p>
+        <p className="text-sm leading-6 text-muted-foreground">{tourContent}</p>
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">

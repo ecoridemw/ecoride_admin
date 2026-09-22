@@ -42,6 +42,19 @@ export function formatMKDecimal(value: number | null | undefined): string {
   })}`;
 }
 
+export function toChartNumber(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  if (Array.isArray(value) && value.length > 0) return toChartNumber(value[0]);
+
+  return 0;
+}
+
 export function formatDate(
   dateStr: string | undefined | null,
   { emptyText = NO_VALUE }: FormatDateOptions = {},

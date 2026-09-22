@@ -20,7 +20,7 @@ import {
   StatusPill,
   TableSurface,
 } from '../../components';
-import { formatDate, formatMK, formatStatus } from '../../utils/formatters';
+import { formatDate, formatMK, formatStatus, toChartNumber } from '../../utils/formatters';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatCorporatePeriod } from '../../utils/corporate-reporting';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
@@ -157,7 +157,12 @@ export default function CorporateAdminDashboardPage() {
                   minTickGap={24}
                 />
                 <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={48} />
-                <Tooltip formatter={(value: number, name: string) => (name === 'Spend' ? formatMK(value) : value)} />
+                <Tooltip
+                  formatter={(value, name) => {
+                    const numericValue = toChartNumber(value);
+                    return name === 'Spend' ? formatMK(numericValue) : numericValue;
+                  }}
+                />
                 <Area
                   type="monotone"
                   dataKey="spend"
@@ -256,7 +261,7 @@ export default function CorporateAdminDashboardPage() {
                   axisLine={false}
                   tickLine={false}
                 />
-                <Tooltip formatter={(value: number) => formatMK(value)} />
+                <Tooltip formatter={(value) => formatMK(toChartNumber(value))} />
                 <Bar dataKey="totalSpend" name="Spend" fill="var(--chart-primary)" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
