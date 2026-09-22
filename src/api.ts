@@ -105,6 +105,8 @@ import type {
   ManualDisbursementImport,
   ManualDisbursementImportListItem,
   DriverFinancialPositionCandidatesResponse,
+  DriverOwingForgivenessOperation,
+  DriverOwingForgivenessPreviewRequest,
   TargetedDisbursementRunResponse,
   PayChanguAccountBalanceHealth,
   AdminTransactionListResponse,
@@ -168,8 +170,8 @@ function resolveApiAssetUrl(value: string | null | undefined): string | null {
 
 function resolveApiBase() {
   const configured = import.meta.env.VITE_API_URL;
-  // For local development, fall back to production API
-  if (!configured) return 'https://api.ecoridemw.com/api';
+  // Keep local development same-origin so Vite's /api proxy handles CORS.
+  if (!configured) return import.meta.env.DEV ? '/api' : 'https://api.ecoridemw.com/api';
 
   const base = stripTrailingSlash(configured);
   // If a full origin is provided without /api, add it.
@@ -955,6 +957,33 @@ export async function getDriverFinancialPositions(params?: {
     { params },
   );
   return response.data;
+}
+
+export async function previewDriverOwingForgiveness(request: DriverOwingForgivenessPreviewRequest) {
+  return (
+    await api.post<DriverOwingForgivenessOperation>('/admin/finances/driver-owing-forgiveness/preview', request)
+  ).data;
+}
+
+export async function requestDriverOwingForgivenessOtp(operationId: string) {
+  return (
+    await api.post<WalletAllocationOtp>(
+      `/admin/finances/driver-owing-forgiveness/${encodeURIComponent(operationId)}/otp`,
+    )
+  ).data;
+}
+
+export async function confirmDriverOwingForgiveness(
+  operationId: string,
+  otpId: string,
+  otpCode: string,
+) {
+  return (
+    await api.post<DriverOwingForgivenessOperation>(
+      `/admin/finances/driver-owing-forgiveness/${encodeURIComponent(operationId)}/confirm`,
+      { otpId, otpCode },
+    )
+  ).data;
 }
 
 export async function getPayChanguAccountBalanceHealth(): Promise<PayChanguAccountBalanceHealth> {
@@ -1815,7 +1844,7 @@ export async function getRideActivity(
   query: GetRideActivityQuery = {},
   signal?: AbortSignal,
 ): Promise<AdminRideActivityResponse> {
-  const { page = 1, pageSize = 50, status, fromUtc, toUtc, scope = 'all' } = query;
+  const { page = 1, pageSize = 50, status, fromUtc, toUtc, scope = 'all', search, sortBy, sortOrder } = query;
   const params = new URLSearchParams();
   params.set('page', String(page));
   params.set('pageSize', String(pageSize));
@@ -1829,6 +1858,15 @@ export async function getRideActivity(
   }
   if (toUtc && toUtc.trim().length > 0) {
     params.set('toUtc', toUtc.trim());
+  }
+  if (search && search.trim().length > 0) {
+    params.set('search', search.trim());
+  }
+  if (sortBy && sortBy.trim().length > 0) {
+    params.set('sortBy', sortBy.trim());
+  }
+  if (sortOrder) {
+    params.set('sortOrder', sortOrder);
   }
 
   const response = await api.get<AdminRideActivityResponse>(`/admin/rides/activity?${params.toString()}`, { signal });

@@ -841,13 +841,13 @@ export default function Layout() {
             <button
               type="button"
               onClick={() => setIsNotificationCenterOpen((current) => !current)}
-              className="btn-secondary-round items-center justify-center rounded-lg border border-border/80 bg-background text-foreground shadow-sm transition hover:bg-muted"
+              className="btn-secondary-round relative !overflow-visible items-center justify-center rounded-lg border border-border/80 bg-background text-foreground shadow-sm transition hover:bg-muted"
               aria-label="Open notification center"
             >
               <EcorideNotificationsActiveIcon sx={{ fontSize: 16 }} />
               {unifiedUnreadCount > 0 ? (
-                <span className="absolute -right-1 -top-1 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-teal-600 px-1 text-[10px] font-semibold text-white shadow-sm">
-                  {unifiedUnreadCount}
+                <span className="absolute -top-1.5 -right-1.5 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-teal-600 px-1 text-[10px] font-semibold leading-none text-white shadow-sm ring-2 ring-card pointer-events-none">
+                  {unifiedUnreadCount > 99 ? '99+' : unifiedUnreadCount}
                 </span>
               ) : null}
             </button>

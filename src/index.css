@@ -1216,8 +1216,11 @@ html.dark .input-login:focus {
   position: absolute;
   z-index: 30;
   margin-top: 0.5rem;
-  max-width: 100%;
-  overflow: hidden;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(32rem, calc(100vw - 2rem));
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 1px solid hsl(var(--border));
   border-radius: var(--admin-radius);
   background: hsl(var(--card));

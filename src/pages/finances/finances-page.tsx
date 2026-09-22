@@ -890,12 +890,12 @@ export default function FinancesPage() {
               </div>
 
               {/* Legend */}
-              <div className="z-[100] grid w-full min-w-0 grid-cols-1 gap-1 self-center">
+              <div className="z-[2] grid w-full min-w-0 grid-cols-1 gap-1 self-center">
                 {pieState.data.map((slice, index) => (
                   <div key={slice.key} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0">
                     <div className="flex min-w-0 items-start gap-3">
                       <span
-                        className="mt-0.5 h-9 w-2 flex-none rounded-full"
+                        className="mt-0.5 h-10 w-1 flex-none rounded-0"
                         style={{ backgroundColor: getPieSliceColor(slice, index) }}
                       />
                       <div className="min-w-0">

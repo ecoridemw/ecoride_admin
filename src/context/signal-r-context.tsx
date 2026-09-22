@@ -91,8 +91,8 @@ function resolveHubBaseUrl() {
     return `${origin}/hubs`;
   }
 
-  // Default to production API for local testing
-  return 'https://api.ecoridemw.com/hubs';
+  // Keep local development same-origin so Vite's /hubs proxy handles CORS and WebSockets.
+  return import.meta.env.DEV ? '/hubs' : 'https://api.ecoridemw.com/hubs';
 }
 
 function buildNotificationStorageKey(userId: string) {

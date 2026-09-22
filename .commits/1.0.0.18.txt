@@ -1,0 +1,126 @@
+Ecoride Admin v1.0.0.18 Release Notes
+=====================================
+
+**Release Date: September 22, 2026 — unreleased candidate documentation**
+
+## [1.0.0.18] - 2026-09-22
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.17.txt`](1.0.0.17.txt). **Previous documented version:** [`1.0.0.17.txt`](1.0.0.17.txt).
+- **Comparison state:** Previous release tagged `1.0.0.17` (commit `6b780a210f78d93d9af7444ec0b6a04d3bef308f` on `main`). Branch `main` currently points to commit `f9cfd25c4918525135eef4ee346015d0df463fe2` with additional uncommitted working-tree changes.
+- **Version mapping:** documented `1.0.0.17` -> `1.0.0.18`. `package.json` remains `1.0.0`; this notes task does not change package metadata, dependencies, commits, tags or deployment state.
+- **Working-tree scope against `1.0.0.17` baseline:** 22 tracked non-note files, `+377/-160` lines, 1 untracked component file ([`src/components/driver-owing-forgiveness-dialog.tsx`](../src/components/driver-owing-forgiveness-dialog.tsx), 199 lines), and 2 bug visual screenshot references in `bugs/`. Relative to HEAD commit `f9cfd25`, working-tree changes comprise 6 tracked source paths (`+142/-9`) and the untracked forgiveness dialog component. Release notes are excluded from source counts.
+
+**Scope commands:**
+
+```bash
+git status --short
+git diff 1.0.0.17 -- . ':(exclude).commits/**'
+git diff 1.0.0.17 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git diff --check
+```
+
+Detailed Technical Changes
+==========================
+
+## Driver Owing Forgiveness Interface and Workflow
+
+- Added an administrative flow enabling operators to forgive driver owing balances (negative ledger balances) individually or in multi-driver batches.
+- **`DriverOwingForgivenessDialog` Component:** Created in [`src/components/driver-owing-forgiveness-dialog.tsx`](../src/components/driver-owing-forgiveness-dialog.tsx), leveraging [`AdminSidePanel`](../src/components/admin-side-panel.tsx) (`size="md"`).
+  - *Phase 1 (Review):* Summarizes selected driver count and total negative balance formatted in MWK via `formatMoney`. Displays itemized breakdown with per-driver owing amounts. Enforces a mandatory audit reason (3 to 500 characters) via [`TextAreaControl`](../src/components/form-controls.tsx). Dispatches `previewDriverOwingForgiveness` to create a 15-minute pending review on the backend.
+  - *Phase 2 (OTP Authorization & Execution):* Displays masked destination email (`otp.destinationMasked`). Renders 6-digit [`OtpCodeInput`](../src/components/otp-code-input.tsx). Requests OTP via `requestDriverOwingForgivenessOtp` and authorizes forgiveness via `confirmDriverOwingForgiveness`. Provides review reset and error alerts.
+- **`DriverDisbursementOperations` Integration:** Updated in [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx):
+  - Added checkbox multi-selection support filtering exclusively for drivers in negative position (`driver.position === 'owing'`), tracking `selectedOwingDrivers`.
+  - Added a batch toolbar action button `"Forgive owing (N)"` appearing when one or more owing drivers are selected.
+  - Added row-level `"Forgive owing balance"` option in the desktop and mobile [`RowActionsMenu`](../src/components/data-page-primitives.tsx) on individual owing driver rows.
+  - Upgraded disbursement detail slide-out to [`AdminSidePanel`](../src/components/admin-side-panel.tsx) (`size="lg"`) with structured sections (`HEADING_CLASS`), status-colored attempt cards (`borderClasses`, `textColorClasses`), and improved attempt error displays.
+  - On successful completion, resets driver selections, invalidates queries via `invalidate()`, and displays an operation banner with driver count and total MWK forgiven.
+- **API and Types:**
+  - [`src/api.ts`](../src/api.ts) defines `previewDriverOwingForgiveness`, `requestDriverOwingForgivenessOtp`, and `confirmDriverOwingForgiveness` targeting `/admin/finances/driver-owing-forgiveness/*`. Also configures local development API fallback to `/api` proxy to prevent CORS issues.
+  - [`src/types.ts`](../src/types.ts) declares `DriverOwingForgivenessPreviewRequest`, `DriverOwingForgivenessItem`, and `DriverOwingForgivenessOperation`.
+
+## Header Notification Bubble Alignment
+
+- [`src/components/layout.tsx`](../src/components/layout.tsx) fixes the floating message notification badge layout issue documented in [`bugs/message-bubble-buggy.png`](../bugs/message-bubble-buggy.png).
+- Added `relative !overflow-visible` to the notification trigger button to establish an explicit coordinate context and prevent badge clipping.
+- Re-anchored the badge to `absolute -top-1.5 -right-1.5` with `ring-2 ring-card pointer-events-none` and added a `99+` ceiling cap for large unread counts.
+
+## Dropdown Natural Self-Width and Boundary Alignment
+
+- Resolves dropdown width truncation documented in [`bugs/dropdown-cutting-off-width.jpg`](../bugs/dropdown-cutting-off-width.jpg).
+- [`src/index.css`](../src/index.css): Updated `.selector-menu` primitive:
+  - Replaced restrictive `max-width: 100%` with `min-width: 100%; width: max-content; max-width: min(32rem, calc(100vw - 2rem)); overflow-x: hidden; overflow-y: auto;`.
+  - Enables dropdown menus across the portal to expand to fit their natural option contents up to 32rem or viewport boundaries.
+- [`src/components/selector-menu.tsx`](../src/components/selector-menu.tsx):
+  - Added optional `align?: 'left' | 'right'` prop.
+  - Added dynamic viewport boundary detection: checks `getBoundingClientRect()` against `window.innerWidth`, automatically aligning right (`setAutoAlignRight(true)`) when space on the right is under 280px.
+  - Applied classes `resolvedAlign === 'right' ? 'right-0' : 'left-0'` and `min-w-full w-max max-w-[calc(100vw-2rem)]`.
+
+## Rides Activity Search Parameter Serialization
+
+- [`src/api.ts`](../src/api.ts) updates `getRideActivity`:
+  - Added serialization for `search`, `sortBy`, and `sortOrder` query parameters into `URLSearchParams`.
+  - Permits operator searches by rider name, driver name, ride ID, and coordinates, alongside server-side sorting on ride activity.
+
+## Grant Admin Feedback Surface & Sibling Account Compatibility
+
+- [`src/pages/user-centre/grant-admin-page.tsx`](../src/pages/user-centre/grant-admin-page.tsx) groups grant status messages, consumer match notices, and existing admin state inside a bordered header section while maintaining form inputs, OTP verification, and mutation pipelines.
+- [`src/types.ts`](../src/types.ts) documents `requiresDistinctAdminEmail` as a compatibility field (false for valid sibling matches, true for ambiguity conflicts), adds `last_session` to `ListAdminUsersQuery.sortBy`, and adds `lastSessionAt?: string | null` to `AdminUserSummary`.
+
+## UI Primitives, Status Styles, and Tour Hardening
+
+- [`src/components/status-pill.tsx`](../src/components/status-pill.tsx) adds status styling variants for transaction and batch states.
+- [`src/tours/page-tour-provider.tsx`](../src/tours/page-tour-provider.tsx) safely narrows Tour Kit `TourNode` content to a string before rendering.
+- Layout and spacing refinements in [`src/components/data-page-primitives.tsx`](../src/components/data-page-primitives.tsx), [`src/components/finance-headline-card.tsx`](../src/components/finance-headline-card.tsx), [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx), [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx), [`src/components/wallet-audit-drawer.tsx`](../src/components/wallet-audit-drawer.tsx), and [`src/context/signal-r-context.tsx`](../src/context/signal-r-context.tsx).
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/components/driver-owing-forgiveness-dialog.tsx`](../src/components/driver-owing-forgiveness-dialog.tsx) | New, untracked | `+199/-0` | 2-step administrative forgiveness dialog with balance review, reason input, and OTP verification. |
+| [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx) | Modified | `+132/-33` | Batch and single-row forgiveness triggers, detail drawer upgrade to `AdminSidePanel` `size="lg"`, and status styling. |
+| [`src/api.ts`](../src/api.ts) | Modified | `+41/-3` | Forgiveness API endpoints, `getRideActivity` search/sort query serialization, and `/api` dev proxy fallback. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+28/-1` | Forgiveness DTO interfaces, `requiresDistinctAdminEmail` documentation, and `lastSessionAt` admin summary field. |
+| [`src/components/layout.tsx`](../src/components/layout.tsx) | Modified | `+3/-3` | Header notification bell button overflow and badge coordinate positioning fix. |
+| [`src/components/selector-menu.tsx`](../src/components/selector-menu.tsx) | Modified | `+20/-1` | Dropdown natural self-width classes, alignment prop, and viewport boundary collision detection. |
+| [`src/index.css`](../src/index.css) | Modified | `+5/-2` | `.selector-menu` CSS class updated to allow natural self-width expansion (`max-content`). |
+| [`src/pages/user-centre/grant-admin-page.tsx`](../src/pages/user-centre/grant-admin-page.tsx) | Modified | `+64/-62` | Group grant status and preview feedback in header card while preserving form and mutation behavior. |
+| [`src/pages/user-centre/super-admin-page.tsx`](../src/pages/user-centre/super-admin-page.tsx) | Modified | `+12/-1` | Super admin user centre refinements. |
+| [`src/tours/page-tour-provider.tsx`](../src/tours/page-tour-provider.tsx) | Modified | `+10/-1` | Narrow Tour Kit content safely before JSX rendering. |
+| [`src/components/status-pill.tsx`](../src/components/status-pill.tsx) | Modified | `+7/-0` | Additional status pill style mappings. |
+| [`src/components/data-page-primitives.tsx`](../src/components/data-page-primitives.tsx) | Modified | `+4/-4` | Responsive table card and typography refinements. |
+| [`src/components/finance-headline-card.tsx`](../src/components/finance-headline-card.tsx) | Modified | `+1/-1` | Financial headline metric display card styling. |
+| [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx) | Modified | `+12/-15` | Rider detail drawer presentation refinement. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | Modified | `+3/-2` | Special reward campaign dialog adjustments. |
+| [`src/components/wallet-audit-drawer.tsx`](../src/components/wallet-audit-drawer.tsx) | Modified | `+22/-20` | Wallet audit drawer typography and spacing standardizations. |
+| [`src/context/signal-r-context.tsx`](../src/context/signal-r-context.tsx) | Modified | `+2/-2` | SignalR real-time event listener resilience. |
+| [`src/pages/finances/admin-wallet-audit-page.tsx`](../src/pages/finances/admin-wallet-audit-page.tsx) | Modified | `+4/-4` | Admin wallet audit table layout and sorting. |
+| [`src/pages/finances/finances-page.tsx`](../src/pages/finances/finances-page.tsx) | Modified | `+2/-2` | Finances dashboard tab navigation and position view integration. |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified | `+2/-2` | System configuration input and label standardizations. |
+| [`.env.example`](../.env.example) | Modified | `+3/-1` | Update local environment variable examples. |
+| [`bugs/dropdown-cutting-off-width.jpg`](../bugs/dropdown-cutting-off-width.jpg) | Added | Binary | Visual bug evidence of dropdown truncation before natural self-width fix. |
+| [`bugs/message-bubble-buggy.png`](../bugs/message-bubble-buggy.png) | Added | Binary | Visual bug evidence of header message bubble positioning before layout fix. |
+
+Compatibility and Deployment Notes
+==================================
+
+- **API Pairing:** Pair this admin candidate with API `1.00.029-beta`. The backend provides the required Driver Owing Forgiveness endpoints (`/api/admin/finances/driver-owing-forgiveness/*`), migration `169_AddDriverOwingForgiveness.sql`, and same-email sibling grant support.
+- **Dependency Boundary:** Retains published `@fullcalendar/*` packages at `^6.1.21`.
+- **Contract Compatibility:** All client-side API requests and types are backward-compatible. Older API instances lacking the forgiveness endpoints return 404/405 without breaking other disbursement operations.
+- No production deployment, database write, commit, or tag operation was performed by this notes task.
+
+Validation Performed
+===================
+
+- **PASS:** `npm run lint` with `--max-warnings 0` completed cleanly with zero warnings or errors.
+- **PASS:** `npm run build` (`tsc && vite build`) completed cleanly: 2,439 modules transformed, production assets generated in 1.61s with zero errors.
+- **PASS:** `node scripts/check-page-tours.mjs`; 31 canonical page keys cover 37 authenticated route entries.
+- **PASS:** `git diff --check` reported zero whitespace errors across all tracked and untracked files.
+- **PASS:** Visual QA inspection via Puppeteer confirmed natural expansion (258px width) without truncation on dropdown menus, and header notification badge correctly anchored at `-top-1.5 -right-1.5`.
+- **NOT RUN:** A standalone unit-test command; `package.json` does not define a test script. Backend behavior is covered by the paired API regression tests.
+
+Release-note links, table columns, code fences, and inline notation were checked against repository conventions. No visual Markdown renderer preview was available.

@@ -52,17 +52,14 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
 
       <div
         ref={dialogRef}
-        className="relative z-10 flex w-full flex-col overflow-hidden border border-border bg-card text-card-foreground min-h-full"
-
-
-
+        className="relative z-10 flex w-full flex-col overflow-hidden bg-card text-card-foreground min-h-full"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
+        <div className="flex items-center justify-between gap-4 px-6 mt-5">
           <div>
             <h2 id="rider-details-title" className="text-lg font-semibold text-foreground">
               {riderQuery.data?.fullName ?? 'Loading rider...'}
             </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <div className="mt-0 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span>{formatContactValue(riderQuery.data?.email, '-')}</span>
               <span>{formatContactValue(riderQuery.data?.phone, '-')}</span>
               {riderQuery.data ? (
@@ -85,9 +82,9 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
 
         <div className="flex-1 overflow-y-auto">
           {riderQuery.isLoading ? (
-            <div className="p-6 text-sm text-muted-foreground">Loading rider details...</div>
+            <div className="p-5 text-sm text-muted-foreground">Loading rider details...</div>
           ) : riderQuery.isError ? (
-            <div className="p-6 text-sm text-destructive" role="alert">
+            <div className="p-5 text-sm text-destructive" role="alert">
               Failed to load rider details.
             </div>
           ) : riderQuery.data ? (
@@ -102,7 +99,7 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
               </div>
 
               <div className="px-5 pb-6">
-                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h3 className="mb-3 text-xs font-semibold tracking-wider text-muted-foreground">
                   Ride History
                 </h3>
                 {riderQuery.data.rides.length === 0 ? (
@@ -114,10 +111,10 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                     <StandardTable className="standard-data-table min-w-full table-fixed text-sm">
                       <thead className="table-head-standard">
                         <tr>
-                          <th>Ride</th>
-                          <StandardHeadCell>Timeline</StandardHeadCell>
-                          <th>Route</th>
-                          <th className="text-right">Fare</th>
+                          <StandardHeadCell className="w-[216px]">Ride Detail</StandardHeadCell>
+                          <StandardHeadCell className="w-[144px]">Timeline</StandardHeadCell>
+                          <StandardHeadCell className="w-[132px]">Route Details</StandardHeadCell>
+                          <StandardHeadCell className="text-right w-[102px]">Fare</StandardHeadCell>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
@@ -128,10 +125,10 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                                 {ride.routeSnapshotUrl ? (
                                   <RouteSnapshotImage
                                     src={ride.routeSnapshotUrl}
-                                    className="h-16 w-16 rounded-md border border-border object-cover"
+                                    className="h-32 w-32 rounded-md border border-border object-cover"
                                   />
                                 ) : (
-                                  <div className="flex h-16 w-16 items-center justify-center rounded-md border border-dashed border-border bg-muted text-[11px] text-muted-foreground">
+                                  <div className="flex h-32 w-32 items-center justify-center rounded-md border border-dashed border-border bg-muted text-[11px] text-muted-foreground">
                                     No map
                                   </div>
                                 )}

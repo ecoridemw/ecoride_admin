@@ -36,6 +36,12 @@ const multiTourProviderConfig = { persistence: { enabled: false } };
 const LARGE_TARGET_VIEWPORT_RATIO = 0.5;
 const TOUR_CARD_VIEWPORT_MARGIN = 16;
 
+function isLocalTourHost() {
+  if (typeof window === 'undefined') return true;
+  const hostname = window.location.hostname.toLowerCase();
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.local');
+}
+
 interface PinnedTourCardPosition {
   top: number;
   left: number;
@@ -417,7 +423,10 @@ export function AuthenticatedPageTourProvider({ children }: { children: ReactNod
   const location = useLocation();
   const definition = useMemo(() => (user ? resolvePageTour(location.pathname, user) : null), [location.pathname, user]);
 
-  if (!user) return children;
+  // Tour Kit Pro requires a license on non-local hosts. Keep unlicensed LAN
+  // development usable without mounting the Pro runtime; hosted production
+  // deployments must provide the licensed Tour Kit runtime separately.
+  if (!user || (import.meta.env.DEV && !isLocalTourHost())) return children;
 
   return (
     <MultiTourKitProvider config={multiTourProviderConfig}>

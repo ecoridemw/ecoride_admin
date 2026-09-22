@@ -22,6 +22,8 @@ import {
 import { SelectorMenu } from './selector-menu';
 import { StatusPill } from './status-pill';
 
+const HEADING_CLASS = 'mb-1 text-sm font-semibold text-foreground';
+
 const transactionTypeOptions = [
   { value: 'all', label: 'All transaction types' },
   { value: 'topup', label: 'Top-ups' },
@@ -75,14 +77,14 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="wallet-audit-title" className="text-lg font-semibold text-foreground">
-              Wallet audit
+              {audit?.walletHandle ?? wallet.walletHandle} Wallet Audit
             </h2>
-            <span className="badge badge-blue font-mono text-xs">{audit?.walletHandle ?? wallet.walletHandle}</span>
+            {/* <span className="badge badge-blue font-mono text-sm">{audit?.walletHandle ?? wallet.walletHandle}</span> */}
             <StatusPill status={audit?.isActive ? 'active' : 'inactive'}>
               {audit?.isActive ? 'Active' : 'Inactive'}
             </StatusPill>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-0 text-xs text-muted-foreground">
             {audit?.name ?? wallet.name} · {audit?.email ?? wallet.email ?? 'No email'} ·{' '}
             {audit?.phone ?? wallet.phone ?? 'No phone'}
           </p>
@@ -94,7 +96,7 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
 
       <div className="flex-1 space-y-4 overflow-y-auto p-5">
         {auditQuery.isLoading && !audit ? (
-          <div className="rounded-md border border-border p-8 text-center text-sm text-muted-foreground" role="status">
+          <div className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground" role="status">
             Loading wallet audit…
           </div>
         ) : auditQuery.isError ? (
@@ -106,11 +108,11 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
             <section aria-labelledby="wallet-balances-heading">
               <h3
                 id="wallet-balances-heading"
-                className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                className={HEADING_CLASS}
               >
-                Live balances and reservations
+                Live Balances and Reservations
               </h3>
-              <MetricsGrid>
+              <MetricsGrid extraClass='border-0 pt-2'>
                 <MetricCard
                   label="Cash available to transfer or withdraw"
                   value={formatMoney(audit.rideHubAvailableBalance)}
@@ -165,11 +167,11 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
             <section aria-labelledby="wallet-breakdown-heading">
               <h3
                 id="wallet-breakdown-heading"
-                className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                className={HEADING_CLASS}
               >
-                Financial breakdown
+                Financial Breakdown
               </h3>
-              <MetricsGrid>
+              <MetricsGrid extraClass='border-0 pt-2'>
                 <MetricCard label="Top-ups" value={formatMoney(audit.breakdown.topUps)} />
                 <MetricCard label="P2P sent" value={formatMoney(audit.breakdown.p2pSent)} />
                 <MetricCard label="P2P received" value={formatMoney(audit.breakdown.p2pReceived)} />
@@ -184,9 +186,9 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
                 <div className="min-w-0 flex-1">
                   <h3
                     id="wallet-trail-heading"
-                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                    className={HEADING_CLASS}
                   >
-                    Audit trail
+                    Audit Trail
                   </h3>
                   <p className="text-xs text-muted-foreground">
                     Complete chronological wallet ledger with server-side filters.
@@ -240,12 +242,12 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
                   <StandardTable className="min-w-[900px] text-sm">
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell>Occurred</StandardHeadCell>
-                        <StandardHeadCell>Type</StandardHeadCell>
-                        <StandardHeadCell>Description</StandardHeadCell>
+                        <StandardHeadCell className="w-[112px]">Occurred</StandardHeadCell>
+                        <StandardHeadCell className="w-[168px]">Type</StandardHeadCell>
+                        <StandardHeadCell className="w-[272px]">Description</StandardHeadCell>
                         <StandardHeadCell className="text-right">Amount</StandardHeadCell>
                         <StandardHeadCell className="text-right">Balance after</StandardHeadCell>
-                        <StandardHeadCell>References</StandardHeadCell>
+                        <StandardHeadCell className="w-[160px]">References</StandardHeadCell>
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border">
@@ -254,7 +256,7 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
                           <td
                             data-sort-type="date"
                             data-sort-value={transaction.createdAt ?? ''}
-                            className="px-4 py-2 text-xs text-muted-foreground"
+                            className="px-4 py-2 text-xs text-muted-foreground font-mono"
                           >
                             {formatDate(transaction.createdAt)}
                           </td>
@@ -273,13 +275,13 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
                             ) : null}
                           </td>
                           <td
-                            className={`px-4 py-2 text-right text-sm font-medium ${
-                              transaction.amount >= 0 ? 'text-green-700' : 'text-red-700'
+                            className={`px-4 py-2 text-right text-xs font-semibold ${
+                              transaction.amount >= 0 ? 'text-green-600' : 'text-red-600'
                             }`}
                           >
                             {formatMoney(transaction.amount, transaction.currency)}
                           </td>
-                          <td className="px-4 py-2 text-right text-sm text-foreground">
+                          <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
                             {formatMoney(transaction.balanceAfter, transaction.currency)}
                           </td>
                           <td className="px-4 py-2 text-xs text-muted-foreground">

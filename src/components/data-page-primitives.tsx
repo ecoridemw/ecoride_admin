@@ -164,22 +164,22 @@ export function PageHeader({ title, subtitle, right, align = 'left', props: titl
   );
 }
 
-export function MetricsGrid({ children }: { children: ReactNode }) {
+export function MetricsGrid({ extraClass, children }: { extraClass?: string; children: ReactNode }) {
   return (
     <div
       data-tour="page-metrics"
-      className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4 border-t border-border pt-4 -mx-5 px-5"
+      className={`grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4 ${extraClass || 'border-t border-border pt-4'} -mx-5 px-5`}
     >
       {children}
     </div>
   );
 }
 
-export function MetricsGridFive({ children }: { children: ReactNode }) {
+export function MetricsGridFive({ extraClass, children }: { extraClass?: string; children: ReactNode }) {
   return (
     <div
       data-tour="page-metrics"
-      className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-5 border-t border-border pt-4 -mx-5 px-5"
+      className={`grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-5 ${extraClass || 'border-t border-border'} pt-4 -mx-5 px-5`}
     >
       {children}
     </div>

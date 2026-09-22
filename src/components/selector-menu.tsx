@@ -32,6 +32,7 @@ export function SelectorMenu({
   optionClassName,
   ariaLabel,
   searchPlaceholder,
+  align,
 }: {
   menuRef: RefObject<HTMLDivElement>;
   isOpen: boolean;
@@ -50,8 +51,10 @@ export function SelectorMenu({
   optionClassName?: string;
   ariaLabel?: string;
   searchPlaceholder?: string;
+  align?: 'left' | 'right';
 }) {
   const [search, setSearch] = useState('');
+  const [autoAlignRight, setAutoAlignRight] = useState(false);
   const visibleOptions = options.filter(
     (option) =>
       !searchPlaceholder ||
@@ -65,6 +68,21 @@ export function SelectorMenu({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const isCompact = variant === 'compact';
+
+  useEffect(() => {
+    if (!isOpen || align !== undefined) return;
+    if (menuRef.current) {
+      const rect = menuRef.current.getBoundingClientRect();
+      const spaceOnRight = window.innerWidth - rect.left;
+      if (spaceOnRight < 280 && rect.right > 280) {
+        setAutoAlignRight(true);
+      } else {
+        setAutoAlignRight(false);
+      }
+    }
+  }, [isOpen, align, menuRef]);
+
+  const resolvedAlign = align ?? (isCompact ? 'right' : autoAlignRight ? 'right' : 'left');
 
   const focusOption = (index: number, direction: 1 | -1 = 1) => {
     if (visibleOptions.length === 0) return;
@@ -170,7 +188,8 @@ export function SelectorMenu({
         <div
           className={joinClasses(
             'selector-menu',
-            isCompact ? 'right-0 w-64 max-w-[calc(100vw-2rem)]' : 'w-full',
+            resolvedAlign === 'right' ? 'right-0' : 'left-0',
+            'min-w-full w-max max-w-[calc(100vw-2rem)]',
             menuClassName,
           )}
         >

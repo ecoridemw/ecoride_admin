@@ -139,6 +139,7 @@ export interface GrantAdminAccessPreviewResponse {
   linkedConsumerRoles?: Array<'rider' | 'driver' | 'admin'>;
   linkedConsumerDriverId?: string;
   linkedConsumerMatchedBy?: 'email' | 'phone' | 'email_and_phone';
+  // Retained for older API clients; false for valid same-account sibling matches and true for ambiguity conflicts.
   requiresDistinctAdminEmail: boolean;
   lockIdentityFields: boolean;
   suggestedFirstName?: string;
@@ -187,7 +188,7 @@ export interface ListAdminUsersQuery {
   pageSize?: number;
   search?: string;
   adminRole?: AdminRole;
-  sortBy?: 'created_at' | 'name' | 'role' | 'status';
+  sortBy?: 'created_at' | 'name' | 'role' | 'status' | 'last_session';
   sortOrder?: 'asc' | 'desc';
 }
 
@@ -211,6 +212,7 @@ export interface AdminUserSummary {
   companyName?: string;
   createdAt: string;
   createdAtSAST: string;
+  lastSessionAt?: string | null;
 }
 
 export interface AdminUsersListResponse {
@@ -2448,6 +2450,31 @@ export interface DriverFinancialPositionCandidatesResponse {
   pageSize: number;
   totalCount: number;
   items: DriverFinancialPositionCandidate[];
+}
+
+export interface DriverOwingForgivenessPreviewRequest {
+  requestId: string;
+  driverIds: string[];
+  reason: string;
+}
+
+export interface DriverOwingForgivenessItem {
+  driverId: string;
+  driverName: string;
+  currentNetBalance: number;
+  forgivenessAmountMwk: number;
+}
+
+export interface DriverOwingForgivenessOperation {
+  id: string;
+  requestId: string;
+  status: string;
+  reason: string;
+  totalAmountMwk: number;
+  driverCount: number;
+  createdAt: string;
+  expiresAt: string;
+  items: DriverOwingForgivenessItem[];
 }
 
 export interface PayChanguAccountBalanceHealth {
