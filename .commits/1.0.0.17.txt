@@ -1,0 +1,67 @@
+Ecoride Admin v1.0.0.17 Release Notes
+=====================================
+
+**Release Date: September 22, 2026 — unreleased candidate documentation**
+
+## [1.0.0.17] - 2026-09-22
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.16.txt`](1.0.0.16.txt). **Previous documented version:** [`1.0.0.16.txt`](1.0.0.16.txt).
+- **Comparison state:** clean `HEAD` `096891ea4df2b5d042972fe98c4d94ab7b4b3ac5` on `main`, tagged `1.0.0.16`, followed by the five tracked working-tree changes documented here. Release notes are excluded from source counts.
+- **Version mapping:** documented `1.0.0.16` -> `1.0.0.17`. `package.json` remains `1.0.0`; this notes task does not change package metadata, dependencies, commits, tags or deployment state.
+- **Working-tree scope:** 5 tracked source paths, `+29/-9` lines. No untracked application files were present before this note was created.
+
+**Scope commands:**
+
+```bash
+git status --short
+git diff HEAD -- . ':(exclude).commits/**'
+git diff HEAD --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git diff --check
+```
+
+Type-Safe Chart Tooltip Formatting
+==================================
+
+- Recharts `3.10.1` formatter callbacks now accept `undefined` and the broader `ValueType`/`NameType` unions. The affected corporate and root dashboard callbacks no longer narrow library-owned parameters to `number` or `string`, removing the strict TypeScript assignment failures without changing chart data contracts.
+- `toChartNumber(value: unknown): number` in `src/utils/formatters.ts` is the shared boundary normalizer. It preserves finite numbers, parses numeric strings, recursively handles array payloads and returns `0` for missing, empty or non-finite values. This prevents `NaN` from reaching MWK or dashboard metric formatting.
+- Corporate overview spend tooltips continue to display `formatMK` values while ride tooltips remain numeric. Department spending and root dashboard metric tooltips reuse the same normalizer and retain their existing labels and metric-specific display formatting.
+
+Tour Content Rendering Compatibility
+====================================
+
+- The page-tour card now narrows Tour Kit `TourNode` content to a string before rendering. The current registry remains the source of truth for string step copy, while the fallback safely handles the library’s broader `bigint`-inclusive type without weakening React or TypeScript settings.
+- Tour navigation, progress display, target positioning, skip behavior and the provider-level lifecycle hook are unchanged. No tour route keys or step definitions were renamed.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/utils/formatters.ts`](../src/utils/formatters.ts) | Modified | `+13/-0` | Add the shared finite chart-value normalizer. |
+| [`src/pages/corporate/corporate-admin-dashboard-page.tsx`](../src/pages/corporate/corporate-admin-dashboard-page.tsx) | Modified | `+8/-3` | Accept Recharts tooltip unions for spend and ride series. |
+| [`src/pages/corporate/corporate-admin-department-spending-page.tsx`](../src/pages/corporate/corporate-admin-department-spending-page.tsx) | Modified | `+2/-2` | Normalize department spending tooltip values. |
+| [`src/pages/root/dashboard-page.tsx`](../src/pages/root/dashboard-page.tsx) | Modified | `+3/-3` | Normalize metric tooltip values before existing dashboard formatting. |
+| [`src/tours/page-tour-provider.tsx`](../src/tours/page-tour-provider.tsx) | Modified | `+3/-1` | Narrow Tour Kit content before JSX rendering. |
+
+Compatibility and Deployment Notes
+==================================
+
+- No REST route, DTO, database schema, authentication rule, dependency version, environment key or persisted data changed.
+- The helper and callback changes are client-only and backward-compatible with the existing API chart DTOs. The tour change is compatible with all current registry definitions.
+- Rollout requires no migration or companion rider/driver/API version. The existing admin deployment and authorization boundaries remain unchanged.
+- No production deployment, provider transaction, database write, commit or tag operation was performed by this notes task.
+
+Validation Performed
+====================
+
+- **PASS:** `npm run lint` with `--max-warnings 0`.
+- **PASS:** `npm run build` (`tsc && vite build`). TypeScript completed and Vite produced the production bundle. The existing large-chunk advisory remains informational.
+- **PASS:** `node scripts/check-page-tours.mjs`; 31 canonical page keys cover 37 authenticated route entries.
+- **PASS:** `git diff --check`.
+- **NOT RUN:** A standalone unit-test command; `package.json` does not define a test script. The implemented behavior was covered by the successful strict build and the existing page-tour audit.
+
+Release-note links, table columns, code fences and the Markdown structure were checked against the `1.0.0.16` template. No visual Markdown renderer preview was available.

@@ -37,7 +37,7 @@ import {
   TableSurface,
 } from '../../components';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
-import { formatDate, formatMK } from '../../utils/formatters';
+import { formatDate, formatMK, toChartNumber } from '../../utils/formatters';
 import { EcorideArrowRightIcon } from '@/icons-barrel';
 
 const dayOptions = [365, 180, 90, 30, 14, 7, 3] as const;
@@ -788,8 +788,8 @@ export default function DashboardPage() {
                   />
                   <Tooltip
                     labelFormatter={(label) => formatDashboardChartDate(String(label))}
-                    formatter={(value: number) => [
-                      formatDashboardMetricValue(chartMetric, Number(value)),
+                    formatter={(value) => [
+                      formatDashboardMetricValue(chartMetric, toChartNumber(value)),
                       chartMetricConfig.tooltipLabel,
                     ]}
                     contentStyle={{

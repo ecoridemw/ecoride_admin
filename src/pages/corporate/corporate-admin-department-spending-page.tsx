@@ -17,7 +17,7 @@ import {
   TableSurface,
   type CorporateHelpTopic,
 } from '../../components';
-import { formatMK } from '../../utils/formatters';
+import { formatMK, toChartNumber } from '../../utils/formatters';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { useCorporateReportingPeriod } from '../../context/corporate-reporting-context';
 
@@ -94,7 +94,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
               <CartesianGrid strokeDasharray="3 3" stroke="var(--admin-chart-grid)" vertical={false} />
               <XAxis dataKey="department" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} interval={0} />
               <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-              <Tooltip formatter={(value: number) => formatMK(value)} />
+              <Tooltip formatter={(value) => formatMK(toChartNumber(value))} />
               <Bar dataKey="totalSpend" name="Spend" fill="#2c9c8e" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
