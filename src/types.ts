@@ -2452,6 +2452,31 @@ export interface DriverFinancialPositionCandidatesResponse {
   items: DriverFinancialPositionCandidate[];
 }
 
+export interface DriverOwingForgivenessPreviewRequest {
+  requestId: string;
+  driverIds: string[];
+  reason: string;
+}
+
+export interface DriverOwingForgivenessItem {
+  driverId: string;
+  driverName: string;
+  currentNetBalance: number;
+  forgivenessAmountMwk: number;
+}
+
+export interface DriverOwingForgivenessOperation {
+  id: string;
+  requestId: string;
+  status: string;
+  reason: string;
+  totalAmountMwk: number;
+  driverCount: number;
+  createdAt: string;
+  expiresAt: string;
+  items: DriverOwingForgivenessItem[];
+}
+
 export interface PayChanguAccountBalanceHealth {
   currency: string;
   environment?: string | null;

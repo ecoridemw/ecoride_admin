@@ -57,6 +57,7 @@ import {
 } from '.';
 import { EcorideSearchIcon } from '@/icons-barrel';
 import { InputControl, TextAreaControl } from './form-controls';
+import { DriverOwingForgivenessDialog } from './driver-owing-forgiveness-dialog';
 
 type WorkspaceTab = 'disbursements' | 'positions' | 'batches' | 'manual';
 type PositionView = 'owed' | 'owing';
@@ -231,6 +232,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
   const [positionSearchInput, setPositionSearchInput] = useState('');
   const [selectedDriverIds, setSelectedDriverIds] = useState<Set<string>>(new Set());
   const [targetedDrivers, setTargetedDrivers] = useState<DriverFinancialPositionCandidate[] | null>(null);
+  const [forgivenessDrivers, setForgivenessDrivers] = useState<DriverFinancialPositionCandidate[] | null>(null);
   const [selectedImport, setSelectedImport] = useState<ManualDisbursementImport | null>(null);
   const [selectedDisbursement, setSelectedDisbursement] = useState<DriverDisbursementDetail | null>(null);
   const [selectedBatch, setSelectedBatch] = useState<DriverDisbursementBatchDetail | null>(null);
@@ -426,6 +428,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
     { value: 'manual', label: 'Manual CSV', count: imports.length },
   ];
   const selectedPositionDrivers = financialPositions.filter((driver) => selectedDriverIds.has(driver.driverId));
+  const selectedOwingDrivers = selectedPositionDrivers.filter((driver) => driver.position === 'owing');
 
   const driverNameLink = (
     driverId: string | null | undefined,
@@ -461,7 +464,8 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
   };
 
   const toggleDriverSelection = (driver: DriverFinancialPositionCandidate) => {
-    if (positionView !== 'owed' || !driver.eligibleForDisbursement) return;
+    if (positionView === 'owed' && !driver.eligibleForDisbursement) return;
+    if (positionView === 'owing' && driver.position !== 'owing') return;
     setSelectedDriverIds((current) => {
       const next = new Set(current);
       if (next.has(driver.driverId)) next.delete(driver.driverId);
@@ -932,6 +936,15 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                     Disburse selected ({selectedPositionDrivers.length})
                   </button>
                 ) : null}
+                {canManage && positionView === 'owing' && selectedOwingDrivers.length > 0 ? (
+                  <button
+                    type="button"
+                    className="btn-red whitespace-nowrap"
+                    onClick={() => setForgivenessDrivers(selectedOwingDrivers)}
+                  >
+                    Forgive owing ({selectedOwingDrivers.length})
+                  </button>
+                ) : null}
               </div>
             </div>
           </DataCardHeader>
@@ -1000,11 +1013,11 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                       <p className="mt-2 text-xs text-amber-700">{driver.ineligibilityReason}</p>
                     ) : null}
                     <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
-                      {positionView === 'owed' ? (
+                      {positionView === 'owed' || positionView === 'owing' ? (
                         <button
                           type="button"
                           className={selected ? 'btn-blue' : 'btn-secondary'}
-                          disabled={!driver.eligibleForDisbursement}
+                          disabled={positionView === 'owed' ? !driver.eligibleForDisbursement : driver.position !== 'owing'}
                           onClick={() => toggleDriverSelection(driver)}
                         >
                           {selected ? 'Selected' : 'Select'}
@@ -1024,6 +1037,14 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                                   label: 'Trigger Disbursement',
                                   disabled: !driver.eligibleForDisbursement,
                                   onSelect: () => setTargetedDrivers([driver]),
+                                },
+                              ]
+                            : []),
+                          ...(canManage && driver.position === 'owing'
+                            ? [
+                                {
+                                  label: 'Forgive owing balance',
+                                  onSelect: () => setForgivenessDrivers([driver]),
                                 },
                               ]
                             : []),
@@ -1062,7 +1083,11 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                                 type="checkbox"
                                 aria-label={`Select ${driver.driverName}`}
                                 checked={selected}
-                                disabled={positionView !== 'owed' || !driver.eligibleForDisbursement}
+                                disabled={
+                                  positionView === 'owed'
+                                    ? !driver.eligibleForDisbursement
+                                    : positionView !== 'owing' || driver.position !== 'owing'
+                                }
                                 onChange={() => toggleDriverSelection(driver)}
                               />
                             </td>
@@ -1110,6 +1135,14 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                                           label: 'Trigger Disbursement',
                                           disabled: !driver.eligibleForDisbursement,
                                           onSelect: () => setTargetedDrivers([driver]),
+                                        },
+                                      ]
+                                    : []),
+                                  ...(canManage && driver.position === 'owing'
+                                    ? [
+                                        {
+                                          label: 'Forgive owing balance',
+                                          onSelect: () => setForgivenessDrivers([driver]),
                                         },
                                       ]
                                     : []),
@@ -1568,6 +1601,21 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
           onCompleted={(message) => {
             setOperationMessage(message);
             setSelectedDriverIds(new Set());
+          }}
+        />
+      ) : null}
+
+      {forgivenessDrivers ? (
+        <DriverOwingForgivenessDialog
+          drivers={forgivenessDrivers}
+          onClose={() => setForgivenessDrivers(null)}
+          onApplied={(operation) => {
+            setForgivenessDrivers(null);
+            setSelectedDriverIds(new Set());
+            setOperationMessage(
+              `Forgave ${operation.driverCount} driver${operation.driverCount === 1 ? '' : 's'} owing ${formatMoney(operation.totalAmountMwk)}.`,
+            );
+            void invalidate();
           }}
         />
       ) : null}
