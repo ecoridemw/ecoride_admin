@@ -1,0 +1,77 @@
+Ecoride Admin v1.0.0.19 Release Notes
+=====================================
+
+**Release Date: September 22, 2026 — unreleased candidate documentation**
+
+## [1.0.0.19] - 2026-09-22
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.18.txt`](1.0.0.18.txt). **Previous documented version:** [`1.0.0.18.txt`](1.0.0.18.txt).
+- **Comparison state:** clean `HEAD` `dbeca9a35e8d9703c15f4039db149ec96c342f50` on `main`, tagged `1.0.0.18`, followed by the two tracked working-tree changes documented here. Release notes are excluded from source counts.
+- **Version mapping:** documented `1.0.0.18` -> `1.0.0.19`. `package.json` remains `1.0.0`; this notes task does not change package metadata, dependencies, commits, tags or deployment state.
+- **Working-tree scope:** 2 tracked source paths, `+19/-45` lines. No untracked application files are present.
+
+**Scope commands:**
+
+```bash
+git status --short
+git diff 1.0.0.18 -- . ':(exclude).commits/**'
+git diff 1.0.0.18 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git diff --check
+```
+
+Detailed Technical Changes
+==========================
+
+## System Configuration Pricing Rule Metric Standardisation
+
+- In [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx), replaced the ad-hoc 8-card grid (`grid-cols-2 gap-4 md:grid-cols-4 mb-3` using custom muted border boxes) inside pricing rule cards with two standard [`MetricsGrid`](../src/components/data-page-primitives.tsx) rows composed of canonical [`MetricCard`](../src/components/data-page-primitives.tsx) primitives.
+- **Row 1 Metrics:**
+  - Base Fare: `MWK {rule.baseFare.toLocaleString()}`
+  - Per Km Rate: `MWK {rule.perKmRate.toLocaleString()}`
+  - Per Minute Rate: `MWK {rule.perMinuteRate.toLocaleString()}`
+  - Minimum Fare: `MWK {rule.minimumFare.toLocaleString()}`
+- **Row 2 Metrics:**
+  - Surge Multiplier: `{rule.surgeMultiplier}x`
+  - Luxury Markup: `{rule.luxuryMarkupPercent}%`
+  - Effective From: `formatDate(rule.effectiveFrom)`
+  - Effective Until: `formatDate(rule.effectiveUntil, { emptyText: 'No end date' })`
+  - Container configuration: Applied `extraClass="pt-4 mb-3"` on the second grid to establish clean vertical separation without duplicate border rules.
+- **Design System Consistency:** Standardizes pricing rules to Ecoride's centralized visual language: teal accent indicators (`border-l-4 border-teal-600`), elevation tokens (`bg-card`, `shadow-0`), label/value typography (`text-xl font-semibold text-foreground` and `text-xs`), and responsive breakpoint scaling (`grid-cols-2 sm:grid-cols-2 xl:grid-cols-4`).
+- Standardized modal form container border styling on the Ride Type selector (`border-t border-border px-5 -mx-5`).
+
+## Forgiveness Dialog React Key Standardisation
+
+- In [`src/components/driver-owing-forgiveness-dialog.tsx`](../src/components/driver-owing-forgiveness-dialog.tsx), added explicit `key={item.driverId}` to the review items iterator rendering [`MetricCard`](../src/components/data-page-primitives.tsx).
+- Satisfies React list reconciliation stability requirements and resolves the ESLint `react/jsx-key` rule under strict `--max-warnings 0`.
+- Removed dead commented-out markup from the review item listing.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified | `+18/-41` | Standardize pricing rule display to use two `MetricsGrid` rows with `MetricCard` primitives, and refine modal header borders. |
+| [`src/components/driver-owing-forgiveness-dialog.tsx`](../src/components/driver-owing-forgiveness-dialog.tsx) | Modified | `+1/-4` | Add explicit `key={item.driverId}` to `MetricCard` elements in the forgiveness review items iterator. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Client-only presentation and code quality refinements. No REST route, DTO contract, database schema, authentication policy, dependency version, or environment variable was modified.
+- Fully backward-compatible with all existing API versions and server responses.
+- No database migrations, background worker updates, or companion mobile app releases are required.
+- No production deployment, database write, commit, or tag operation was performed by this notes task.
+
+Validation Performed
+===================
+
+- **PASS:** `npm run lint` with `--max-warnings 0` completed cleanly with zero warnings and zero errors.
+- **PASS:** `npm run build` (`tsc && vite build`) completed cleanly: 2,439 modules transformed, production assets generated in 1.70s with zero errors.
+- **PASS:** `node scripts/check-page-tours.mjs`; 31 canonical page keys cover 37 authenticated route entries.
+- **PASS:** `git diff --check` reported zero whitespace errors across all modified and new files.
+- **NOT RUN:** A standalone unit-test command; `package.json` does not define a test script. Implemented behavior was validated through strict type-checking, linter enforcement, and full production bundling.
+
+Release-note links, table columns, code fences, and inline notation were checked against repository conventions. No visual Markdown renderer preview was available.
