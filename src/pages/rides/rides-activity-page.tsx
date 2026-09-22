@@ -84,6 +84,7 @@ function formatStatus(value: string | null | undefined): string {
 function statusPill(status: string | null | undefined) {
   const value = (status ?? '').toLowerCase();
   if (value === 'completed') return 'badge badge-deep-green';
+  if (value === 'scheduled') return 'badge badge-green';
   if (value === 'cancelled' || value === 'expired') return 'badge badge-red';
   if (value === 'estimated') return 'badge badge-blue';
   if (value === 'in_progress') return 'badge badge-deep-blue';
@@ -654,7 +655,7 @@ export default function RidesActivityPage() {
         right={
           canCompleteRides ? (
             <button type="button" className="btn-red" onClick={() => setBookingOpen(true)}>
-              Book a ride
+              Book a Ride for Any Rider
             </button>
           ) : undefined
         }
@@ -733,6 +734,7 @@ export default function RidesActivityPage() {
               Reset
             </button>
           </div>
+
           <AdminPeriodSelector
             label="Ride activity"
             value={period}
@@ -742,6 +744,7 @@ export default function RidesActivityPage() {
               setExpandedActivityId(null);
             }}
           />
+
         </DataCardHeader>
 
         {bounds.error ? null : query.isLoading ? (
@@ -765,22 +768,22 @@ export default function RidesActivityPage() {
             >
               <StandardTableHead>
                 <tr>
-                  <StandardHeadCell sortKey="rider" className="w-[150px]">
+                  <StandardHeadCell sortKey="rider" className="w-[148px]">
                     Rider
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="driver" className="w-[150px]">
+                  <StandardHeadCell sortKey="driver" className="w-[148px]">
                     Driver
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="status" className="w-[160px]">
+                  <StandardHeadCell sortKey="status" className="w-[136px]">
                     Status
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="activity" className="w-[160px]">
-                    Activity At
+                  <StandardHeadCell sortKey="activity" className="w-[148px]">
+                    Initiated At
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="accepted" className="w-[160px]">
+                  <StandardHeadCell sortKey="accepted" className="w-[148px]">
                     Accepted At
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="cancelled" className="w-[160px]">
+                  <StandardHeadCell sortKey="cancelled" className="w-[148px]">
                     Cancelled At
                   </StandardHeadCell>
                   <StandardHeadCell sortKey="ride_type" className="w-[120px]">
@@ -789,13 +792,13 @@ export default function RidesActivityPage() {
                   <StandardHeadCell sortKey="fare" className="w-[120px]">
                     Fare
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="distance" className="w-[100px]">
+                  <StandardHeadCell sortKey="distance" className="w-[102px]">
                     Distance
                   </StandardHeadCell>
                   <StandardHeadCell sortKey="eta" className="w-[90px]">
                     ETA
                   </StandardHeadCell>
-                  <StandardHeadCell sortable={false} className="sticky-actions-head w-[90px] text-right">
+                  <StandardHeadCell sortable={false} className="sticky-actions-head w-[102px] text-right">
                     Actions
                   </StandardHeadCell>
                 </tr>
@@ -820,7 +823,7 @@ export default function RidesActivityPage() {
                             {estimate.riderId ? (
                               <button
                                 type="button"
-                                className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                                className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                                 onClick={(event) => {
                                   event.stopPropagation();
                                   setSelectedRiderId(estimate.riderId);
@@ -883,7 +886,7 @@ export default function RidesActivityPage() {
                   const canCompleteRide =
                     canCompleteRides &&
                     Boolean(ride.driverId) &&
-                    ['in_progress', 'awaiting_payment', 'awaiting_additional_payment'].includes(
+                    ['in_progress', 'awaiting_payment', 'awaiting_additional_payment', 'driver_arrived'].includes(
                       ride.status.toLowerCase(),
                     );
                   const displayedStatus =
@@ -898,7 +901,7 @@ export default function RidesActivityPage() {
                         <td className="px-4 py-2 text-foreground">
                           <button
                             type="button"
-                            className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                            className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                             onClick={(event) => {
                               event.stopPropagation();
                               setSelectedRiderId(ride.riderId);

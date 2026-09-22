@@ -31,6 +31,7 @@ export default function DriverLiveTrackingPage() {
   const driverId = id && isValidUuid(id) ? id : undefined;
   const tracking = useAdminDriverTracking(driverId);
   const [followDriver, setFollowDriver] = useState(true);
+  const [overviewRequest, setOverviewRequest] = useState(0);
   const [now, setNow] = useState(Date.now);
   const handleManualMapInteraction = useCallback(() => setFollowDriver(false), []);
 
@@ -130,6 +131,17 @@ export default function DriverLiveTrackingPage() {
           </span>
           <button
             type="button"
+            className="btn-secondary min-h-11 text-xs"
+            disabled={!activeRide && !snapshot.location}
+            onClick={() => {
+              setFollowDriver(false);
+              setOverviewRequest((value) => value + 1);
+            }}
+          >
+            {activeRide?.routePolyline ? 'Show route' : 'Trip locations'}
+          </button>
+          <button
+            type="button"
             className={followDriver ? 'btn-primary text-xs' : 'btn-secondary text-xs'}
             aria-pressed={followDriver}
             onClick={() => setFollowDriver((current) => !current)}
@@ -153,6 +165,7 @@ export default function DriverLiveTrackingPage() {
             snapshot={snapshot}
             breadcrumbs={tracking.breadcrumbs}
             followDriver={followDriver}
+            overviewRequest={overviewRequest}
             onManualMapInteraction={handleManualMapInteraction}
           />
         </div>
@@ -236,10 +249,21 @@ export default function DriverLiveTrackingPage() {
                 <div>
                   <dt className="text-muted-foreground">Route phase</dt>
                   <dd className="mt-1 font-medium text-foreground">{formatStatus(activeRide.routePhase)}</dd>
+                  <dd className="mt-1 text-xs text-muted-foreground">
+                    {!activeRide.routePolyline
+                      ? 'Route unavailable'
+                      : activeRide.routeSource === 'booked'
+                        ? 'Booked route'
+                        : 'Current route'}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground">ETA</dt>
-                  <dd className="mt-1 font-medium text-foreground">{formatEta(activeRide.etaSeconds)}</dd>
+                  <dd className="mt-1 font-medium text-foreground">
+                    {activeRide.etaSource === 'booked'
+                      ? `${formatEta(activeRide.etaSeconds)} (booked trip)`
+                      : formatEta(activeRide.etaSeconds)}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground">Distance</dt>

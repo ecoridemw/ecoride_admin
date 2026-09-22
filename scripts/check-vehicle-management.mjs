@@ -92,7 +92,7 @@ let failActivation = false;
 const pageOf = (items, page) => ({ items, page, pageSize: 10, totalCount: 12, totalPages: 2 });
 const html = `<!doctype html><html><head><title>Vehicle regression fixture</title></head><body><div id="root"></div>
 <script type="module">
-import React from 'react';
+import React from 'react';import {AdminDialogProvider} from '/src/context/admin-dialog-context.tsx';
 import {createRoot} from 'react-dom/client';
 import {MemoryRouter, Routes, Route} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
@@ -100,7 +100,7 @@ import {AuthProvider} from '/src/context/auth-context.tsx';
 import DriverDetailPage from '/src/pages/user-centre/driver-detail-page.tsx';
 import '/src/index.css';
 const h = React.createElement;
-createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:new QueryClient({defaultOptions:{queries:{retry:false}}})},h(AuthProvider,null,h(MemoryRouter,{initialEntries:['/drivers/${driverId}']},h(Routes,null,h(Route,{path:'/drivers/:id',element:h(DriverDetailPage)}))))));
+createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:new QueryClient({defaultOptions:{queries:{retry:false}}})},h(AuthProvider,null,h(MemoryRouter,{initialEntries:['/drivers/${driverId}']},h(Routes,null,h(Route,{path:'/drivers/:id',element:h(AdminDialogProvider,null,h(DriverDetailPage))}))))));
 </script></body></html>`;
 const server = await createServer({
   root,
@@ -156,6 +156,12 @@ try {
       void request.respond({ status, contentType: 'application/json', body: JSON.stringify(body) });
     if (url.pathname === '/api/admin/me') return reply(user);
     if (url.pathname === `/api/admin/drivers/${driverId}`) return reply(driver);
+    if (url.pathname === `/api/admin/drivers/${driverId}/performance`) return reply({
+      driverId, period: 'today', timezone: 'Africa/Blantyre', periodStartUtc: '2026-09-06T00:00:00Z', periodEndUtc: '2026-09-07T00:00:00Z',
+      earnings: 30000, completedTrips: 10, onlineHoursAvailable: true, relevantCancelledTrips: 2, onTimeTrips: 9, onTimeEligibleTrips: 10,
+      metrics: { averageRating: 5, acceptanceRate: 1, cancelRate: 0.1, effectivenessRate: 0.5, onTimeRate: 0.9, earningsPerHour: 3000,
+        drivenHours: 5, onlineHours: 10, offeredCount: 12, acceptedCount: 12, declinedCount: 0, driverCancelledCount: 1 },
+    });
     if (url.pathname.includes('insurance-companies')) return reply([{ code: 'NICO', displayName: 'NICO' }]);
     if (url.pathname.endsWith('/activity')) {
       if (failActivity) return reply({ error: 'Fixture failure' }, 500);

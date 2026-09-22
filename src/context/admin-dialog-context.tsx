@@ -1,0 +1,85 @@
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { AdminSidePanel } from '../components/admin-side-panel';
+
+type DialogResult = string | boolean | null;
+type DialogOptions = { title?: string; confirmLabel?: string; secondaryLabel?: string };
+type DialogRequest = DialogOptions & {
+  id: number;
+  owner: string;
+  kind: 'confirm' | 'prompt' | 'alert';
+  message: string;
+  initialValue?: string;
+  resolve: (value: DialogResult) => void;
+};
+type DialogInput = Omit<DialogRequest, 'id' | 'resolve'>;
+const DialogContext = createContext<{
+  request: (input: DialogInput) => Promise<DialogResult>;
+  cancelOwner: (owner: string) => void;
+} | null>(null);
+
+/** Reuses the same focus-trapped right panel for former native browser dialogs. */
+export function AdminDialogProvider({ children }: { children: ReactNode }) {
+  const queue = useRef<DialogRequest[]>([]);
+  const sequence = useRef(0);
+  const [active, setActive] = useState<DialogRequest | null>(null);
+  const request = useCallback((input: DialogInput) => new Promise<DialogResult>((resolve) => {
+    const next = { ...input, id: ++sequence.current, resolve };
+    queue.current.push(next);
+    if (queue.current.length === 1) setActive(next);
+  }), []);
+  const finish = useCallback((value: DialogResult) => {
+    const current = queue.current.shift();
+    setActive(queue.current[0] ?? null);
+    current?.resolve(value);
+  }, []);
+  const cancelOwner = useCallback((owner: string) => {
+    const removed = queue.current.filter(item => item.owner === owner);
+    queue.current = queue.current.filter(item => item.owner !== owner);
+    setActive(queue.current[0] ?? null);
+    removed.forEach(item => item.resolve(null));
+  }, []);
+  useEffect(() => () => {
+    queue.current.splice(0).forEach(item => item.resolve(null));
+  }, []);
+  return <DialogContext.Provider value={{ request, cancelOwner }}>
+    {children}
+    {active && <DialogPanel key={active.id} request={active} finish={finish} />}
+  </DialogContext.Provider>;
+}
+
+function DialogPanel({ request, finish }: { request: DialogRequest; finish: (value: DialogResult) => void }) {
+  const titleId = useId();
+  const inputId = useId();
+  const [value, setValue] = useState(request.initialValue ?? '');
+  return <AdminSidePanel labelledBy={titleId} size="sm" onClose={() => finish(null)}>
+    <form className="flex min-h-full flex-col p-6" onSubmit={event => {
+      event.preventDefault();
+      finish(request.kind === 'prompt' ? value : true);
+    }}>
+      <h2 id={titleId} className="text-base font-semibold text-foreground">{request.title ?? (request.kind === 'alert' ? 'Operation update' : 'Confirm action')}</h2>
+      <p className="mt-3 whitespace-pre-line text-sm text-muted-foreground">{request.message}</p>
+      {request.kind === 'prompt' && <div className="mt-5">
+        <label htmlFor={inputId} className="mb-1 block text-xs font-semibold text-foreground">Value</label>
+        <input id={inputId} className="input w-full" value={value} onChange={event => setValue(event.target.value)} />
+      </div>}
+      <div className="mt-auto flex flex-wrap justify-end gap-2 pt-6">
+        {request.kind !== 'alert' && <button type="button" className="btn-secondary" onClick={() => finish(null)}>Cancel</button>}
+        {request.secondaryLabel && <button type="button" className="btn-secondary" onClick={() => finish(false)}>{request.secondaryLabel}</button>}
+        <button type="submit" className="btn-primary">{request.confirmLabel ?? (request.kind === 'alert' ? 'Done' : 'Confirm')}</button>
+      </div>
+    </form>
+  </AdminSidePanel>;
+}
+
+export function useAdminDialog() {
+  const context = useContext(DialogContext);
+  if (!context) throw new Error('useAdminDialog requires AdminDialogProvider');
+  const { request, cancelOwner } = context;
+  const owner = useId();
+  useEffect(() => () => cancelOwner(owner), [cancelOwner, owner]);
+  return {
+    confirm: (message: string, options: DialogOptions = {}) => request({ owner, kind: 'confirm', message, ...options }).then(value => value === true ? true : value === false ? false : null),
+    prompt: (message: string, initialValue?: string) => request({ owner, kind: 'prompt', message, initialValue }).then(value => typeof value === 'string' ? value : null),
+    alert: (message: string) => request({ owner, kind: 'alert', message }).then(() => undefined),
+  };
+}

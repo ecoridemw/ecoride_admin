@@ -5,7 +5,11 @@ import { getAdminDriverTrackingSnapshot } from '../api';
 import { useSignalR } from '../context/signal-r-context';
 import type { AdminDriverCoordinate, AdminDriverLocationUpdated, AdminDriverTrackingSnapshot } from '../types';
 import { adminQueryKeys, shouldRetryAdminQuery } from '../utils/admin-query';
-import { parseAdminDriverLocationUpdated, parseAdminDriverTrackingStateChanged } from '../utils/admin-driver-tracking';
+import {
+  mergeAdminDriverTrackingEvent,
+  parseAdminDriverLocationUpdated,
+  parseAdminDriverTrackingStateChanged,
+} from '../utils/admin-driver-tracking';
 
 const MAX_BREADCRUMB_POINTS = 1_000;
 const BREADCRUMB_RETENTION_MS = 30 * 60 * 1_000;
@@ -45,43 +49,6 @@ function getConnectionStatus(
   if (connectionState === HubConnectionState.Connected) return subscribed ? 'live' : 'connecting';
   if (connectionState === HubConnectionState.Connecting) return 'connecting';
   return 'disconnected';
-}
-
-function mergeLiveEvent(
-  snapshot: AdminDriverTrackingSnapshot | undefined,
-  event: AdminDriverLocationUpdated | null,
-): AdminDriverTrackingSnapshot | undefined {
-  if (!snapshot || !event || snapshot.driver.driverId !== event.driverId) return snapshot;
-  const snapshotTimestamp = snapshot.location?.timestamp ? Date.parse(snapshot.location.timestamp) : 0;
-  if (Number.isFinite(snapshotTimestamp) && snapshotTimestamp >= Date.parse(event.timestamp)) return snapshot;
-
-  const activeRide =
-    event.rideId && snapshot.activeRide?.rideId === event.rideId
-      ? {
-          ...snapshot.activeRide,
-          status: event.rideStatus ?? snapshot.activeRide.status,
-          routePhase: event.routePhase ?? snapshot.activeRide.routePhase,
-          routePolyline: event.routePolyline ?? snapshot.activeRide.routePolyline,
-          etaSeconds: event.etaSeconds ?? snapshot.activeRide.etaSeconds,
-          distanceMeters: event.distanceMeters ?? snapshot.activeRide.distanceMeters,
-        }
-      : null;
-
-  return {
-    ...snapshot,
-    generatedAtUtc: event.timestamp,
-    driver: {
-      ...snapshot.driver,
-      status: event.driverStatus,
-      operationalState: event.operationalState,
-    },
-    location: {
-      ...event.location,
-      timestamp: event.timestamp,
-      source: event.source,
-    },
-    activeRide,
-  };
 }
 
 export function useAdminDriverTracking(driverId: string | undefined): UseAdminDriverTrackingResult {
@@ -236,7 +203,7 @@ export function useAdminDriverTracking(driverId: string | undefined): UseAdminDr
   }, [query]);
 
   return {
-    snapshot: useMemo(() => mergeLiveEvent(query.data, latestEvent), [latestEvent, query.data]),
+    snapshot: useMemo(() => mergeAdminDriverTrackingEvent(query.data, latestEvent), [latestEvent, query.data]),
     breadcrumbs,
     connectionStatus: getConnectionStatus(connectionState, subscribed, subscriptionError),
     subscriptionError,

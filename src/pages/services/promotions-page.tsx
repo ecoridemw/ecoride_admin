@@ -1,3 +1,6 @@
+import { useId } from 'react';
+import { AdminSidePanel } from '../../components/admin-side-panel';
+import { useAdminDialog } from '../../context/admin-dialog-context';
 import { SpecialRewards } from '../../components/special-rewards';
 import { ClickableSelectorTab } from '../../components/clickable-selector-tabs';
 import { InputControl, TextAreaControl } from '../../components/form-controls';
@@ -24,7 +27,6 @@ import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type { Promotion, CreatePromotionRequest, UpdatePromotionRequest, PromotionDiscountType } from '../../types';
 import { formatDate, formatDateForInput, formatLocalDateTimeForInput, formatMoney } from '../../utils/formatters';
 import { adminQueryKeys } from '../../utils/admin-query';
-import { createPortal } from 'react-dom';
 import { EcorideSearchIcon } from '@/icons-barrel';
 
 // Some important enums and types for the promotions page
@@ -254,6 +256,8 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
 
 // The main promotions management page component
 function NormalPromotionsPage() {
+  const panelTitleId = useId();
+  const dialog = useAdminDialog();
   const queryClient = useQueryClient();
 
   // State for controlling which modal is open (create, edit, view, or closed)
@@ -504,15 +508,17 @@ function NormalPromotionsPage() {
 
   const handleToggleActive = async (promo: Promotion) => {
     if (!promo.isActive) {
-      const confirmed = window.confirm(`Activate promotion "${promo.title}"?`);
+      const confirmed = (await dialog.confirm(`Activate promotion "${promo.title}"?`));
       if (!confirmed) {
         return;
       }
 
-      const sendRiderPushOverride = window.confirm(
-        'Send rider push to eligible users as part of this activation? Click OK to notify eligible riders, or Cancel for silent activation.',
-      );
+      const sendRiderPushOverride = (await dialog.confirm(
+        'Choose whether to notify eligible riders when this promotion is activated.',
+        { title: 'Activate promotion', confirmLabel: 'Activate and notify riders', secondaryLabel: 'Activate silently' },
+      ));
 
+      if (sendRiderPushOverride === null) return;
       await updatePromotion(promo.id, {
         isActive: true,
         sendRiderPushOverride,
@@ -528,7 +534,7 @@ function NormalPromotionsPage() {
   };
 
   const handleDelete = async (promo: Promotion) => {
-    if (window.confirm(`Are you sure you want to deactivate the promotion "${promo.title}"?`)) {
+    if ((await dialog.confirm(`Are you sure you want to deactivate the promotion "${promo.title}"?`))) {
       deleteMutation.mutate(promo.id);
     }
   };
@@ -848,19 +854,15 @@ function NormalPromotionsPage() {
 
       {/* Modal/Edit or Add Promotion Overlay */}
       {modalMode !== 'closed' &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={closeModal}
-          >
+        (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} size="md">
             <div
-              className="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl"
+              className="relative w-full overflow-y-auto bg-white p-4 min-h-full"
               onClick={(event) => event.stopPropagation()}
             >
               {/* Modal Header */}
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-semibold text-foreground">
+                  <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
                     {modalMode === 'create' && 'Create New Promotion'}
                     {modalMode === 'edit' && 'Edit Promotion'}
                     {modalMode === 'view' && 'Promotion Details'}
@@ -1323,9 +1325,7 @@ function NormalPromotionsPage() {
                 </form>
               )}
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
     </div>
   );
 }

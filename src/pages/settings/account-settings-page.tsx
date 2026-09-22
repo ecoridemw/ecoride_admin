@@ -1,3 +1,4 @@
+import { TextInputField } from '@/components/form-controls';
 import { InputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -896,17 +897,15 @@ export default function AccountSettingsPage() {
                 </div>
 
                 <div className="mt-4">
-                  <label htmlFor="account-contact-value" className="mb-1 block text-xs text-foreground">
-                    {contactField === 'email' ? 'New email address' : 'New phone number'}
-                  </label>
-                  <InputControl
+                  <TextInputField
                     id="account-contact-value"
+                    label={contactField === 'email' ? 'New email address' : 'New phone number'}
                     type={contactField === 'email' ? 'email' : 'tel'}
-                    className="input"
+                    inputClassName="input"
                     value={pendingContactValue}
                     disabled={requestingContactOtp || confirmingContactOtp}
-                    onChange={(event) => {
-                      setPendingContactValue(event.target.value);
+                    onChange={(value) => {
+                      setPendingContactValue(value);
                       if (contactOtpSentTo) {
                         setContactOtpSentTo('');
                         resetContactOtpDigits();

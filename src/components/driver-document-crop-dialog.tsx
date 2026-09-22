@@ -1,5 +1,5 @@
+import { AdminSidePanel } from './admin-side-panel';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { createPortal } from 'react-dom';
 import { InputControl } from './form-controls';
 import { EcorideCloseIcon } from '@/icons-barrel';
 import {
@@ -74,39 +74,7 @@ export function DriverDocumentCropDialog({
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const firstFocusable = dialogRef.current?.querySelector<HTMLElement>('button, input');
-    firstFocusable?.focus();
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !processing) {
-        onCancel();
-        return;
-      }
-      if (event.key !== 'Tab' || !dialogRef.current) return;
-      const focusable = Array.from(
-        dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled])'),
-      );
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onCancel, processing]);
 
   const imageScale = viewport.width > 0 ? viewport.width / crop.width : 0;
 
@@ -222,17 +190,13 @@ export function DriverDocumentCropDialog({
 
   if (typeof document === 'undefined') return null;
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[300] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={processing ? undefined : onCancel}
-    >
+  return (<AdminSidePanel labelledBy="driver-doc-crop-title" onClose={onCancel} size="md" closeDisabled={processing}>
       <div
         ref={dialogRef}
-        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="driver-doc-crop-title"
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+
+
+
         aria-describedby="driver-doc-crop-description"
         onClick={(event) => event.stopPropagation()}
       >
@@ -463,7 +427,5 @@ export function DriverDocumentCropDialog({
           </div>
         </div>
       </div>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }

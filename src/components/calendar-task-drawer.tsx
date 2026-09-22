@@ -1,3 +1,5 @@
+import { useId } from 'react';
+import { AdminSidePanel } from './admin-side-panel';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
@@ -59,6 +61,7 @@ function buildDefaultWindow(initialDate?: Date | null) {
 }
 
 export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved }: CalendarTaskDrawerProps) {
+  const panelTitleId = useId();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const defaultWindow = useMemo(() => buildDefaultWindow(initialDate), [initialDate]);
@@ -185,32 +188,18 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
     );
   };
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
 
   const titleLabel = mode === 'edit' ? 'Edit admin task' : 'Create admin task';
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black/40" onClick={onClose} aria-hidden="true" />
 
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label={titleLabel}
-        className="fixed right-0 top-0 z-50 flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white shadow-2xl dark:bg-gray-900"
-      >
+
+      <AdminSidePanel labelledBy={panelTitleId} onClose={onClose} closeDisabled={mutation.isPending} size="md">
         <div className="flex items-center justify-between border-b border-border px-6 py-4 dark:border-gray-700">
           <div>
-            <h2 className="text-lg font-semibold text-foreground dark:text-gray-100">{titleLabel}</h2>
+            <h2 id={panelTitleId} className="text-lg font-semibold text-foreground dark:text-gray-100">{titleLabel}</h2>
             <p className="mt-1 text-xs text-muted-foreground dark:text-muted-foreground">
               Plan internal work on the shared operations calendar without leaving the page.
             </p>
@@ -393,7 +382,7 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
             </button>
           </div>
         </form>
-      </aside>
+      </AdminSidePanel>
     </>
   );
 }

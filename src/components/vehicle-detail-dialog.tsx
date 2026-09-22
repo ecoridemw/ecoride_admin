@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { AdminSidePanel } from './admin-side-panel';
+import { useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   getInsuranceCompanies,
@@ -89,37 +89,7 @@ export function VehicleDetailDialog({
   });
   busyRef.current = mutation.isPending;
 
-  useEffect(() => {
-    const previousFocus = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    dialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busyRef.current) closeRef.current();
-      if (event.key !== 'Tab' || !dialogRef.current) return;
-      const controls = Array.from(
-        dialogRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]',
-        ),
-      ).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
-      const first = controls[0];
-      const last = controls[controls.length - 1];
-      if (!first || !last) return;
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', onKeyDown);
-      if (previousFocus instanceof HTMLElement) previousFocus.focus();
-    };
-  }, []);
+
 
   const tabs: Array<{ value: VehicleDialogView; label: string }> = [
     { value: 'overview', label: 'Overview' },
@@ -135,19 +105,15 @@ export function VehicleDetailDialog({
   const data = activity.data;
   const isDocumentView = view === 'cof' || view === 'insurance';
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={() => {
+  return (<AdminSidePanel labelledBy="vehicle-dialog-title" onClose={() => {
         if (!mutation.isPending) onClose();
-      }}
-    >
+      }} size="md" closeDisabled={mutation.isPending}>
       <div
         ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="vehicle-dialog-title"
-        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+
+
+
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
         <header className="flex items-start justify-between gap-4">
@@ -403,9 +369,7 @@ export function VehicleDetailDialog({
           </div>
         ) : null}
       </div>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }
 
 function VehicleEditForm({

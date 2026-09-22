@@ -1,3 +1,6 @@
+import { useId } from 'react';
+import { AdminSidePanel } from '../../components/admin-side-panel';
+import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -40,6 +43,8 @@ function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
 }
 
 export default function VehicleApprovalsPage() {
+  const panelTitleId = useId();
+  const dialog = useAdminDialog();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const canApproveVehicleRequests =
@@ -153,8 +158,8 @@ export default function VehicleApprovalsPage() {
     },
   });
 
-  const handleApprove = (request: DriverVehicleRequest) => {
-    if (window.confirm(`Approve this ${request.requestType} request from ${request.driverName || 'driver'}?`)) {
+  const handleApprove = async (request: DriverVehicleRequest) => {
+    if ((await dialog.confirm(`Approve this ${request.requestType} request from ${request.driverName || 'driver'}?`))) {
       approveMutation.mutate(request);
     }
   };
@@ -170,12 +175,12 @@ export default function VehicleApprovalsPage() {
     setShowRejectModal(true);
   };
 
-  const handleBatchApprove = () => {
+  const handleBatchApprove = async () => {
     if (selectedRequestIds.size === 0) return;
     if (
-      window.confirm(
+      (await dialog.confirm(
         `Approve ${selectedRequestIds.size} selected vehicle request${selectedRequestIds.size === 1 ? '' : 's'}?`,
-      )
+      ))
     ) {
       batchReviewMutation.mutate({ approved: true });
     }
@@ -788,19 +793,15 @@ export default function VehicleApprovalsPage() {
 
       {/* Batch Reject Modal */}
       {showBatchRejectModal &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => {
+        (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => {
               setShowBatchRejectModal(false);
               setBatchRejectionReason('');
-            }}
-          >
+            }} size="sm">
             <div
-              className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-2xl"
+              className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full"
               onClick={(event) => event.stopPropagation()}
             >
-              <h3 className="text-base font-semibold text-foreground mb-2">Reject Selected Requests</h3>
+              <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground mb-2">Reject Selected Requests</h3>
               <p className="text-xs text-muted-foreground mb-3">
                 This reason will be sent by SMS to each selected driver so they can update the request in the driver
                 app.
@@ -832,27 +833,21 @@ export default function VehicleApprovalsPage() {
                 </button>
               </div>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
 
       {/* Reject Modal */}
       {showRejectModal &&
         selectedRequest &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => {
+        (<AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => {
               setShowRejectModal(false);
               setRejectionReason('');
               setSelectedRequest(null);
-            }}
-          >
+            }} size="sm">
             <div
-              className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-2xl"
+              className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full"
               onClick={(event) => event.stopPropagation()}
             >
-              <h3 className="text-base font-semibold text-foreground mb-2">Reject Request</h3>
+              <h3 id={panelTitleId + '-2'} className="text-base font-semibold text-foreground mb-2">Reject Request</h3>
               <p className="text-xs text-muted-foreground mb-3">
                 Please provide a reason for rejecting this {selectedRequest.requestType} request.
               </p>
@@ -883,9 +878,7 @@ export default function VehicleApprovalsPage() {
                 </button>
               </div>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
 
       {/*  Scheduling panel */}
       {inspectionTarget &&
@@ -902,19 +895,15 @@ export default function VehicleApprovalsPage() {
       {/*  The actual modal */}
       {contextDriverId &&
         typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => setContextDriverId(null)}
-          >
+        (<AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={() => setContextDriverId(null)} size="xl">
             <div
-              className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-5 shadow-2xl"
+              className="w-full overflow-y-auto bg-white p-5 min-h-full"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="mb-4 flex items-start justify-between gap-4">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Driver Context</p>
-                  <h3 className="text-xl font-semibold text-foreground">
+                  <h3 id={panelTitleId + '-3'} className="text-xl font-semibold text-foreground">
                     {contextDriver?.fullName || 'Loading driver...'}
                   </h3>
                   {contextDriver && (
@@ -1019,9 +1008,7 @@ export default function VehicleApprovalsPage() {
                 </div>
               )}
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
     </div>
   );
 }

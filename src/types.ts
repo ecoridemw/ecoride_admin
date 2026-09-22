@@ -187,7 +187,7 @@ export interface ListAdminUsersQuery {
   pageSize?: number;
   search?: string;
   adminRole?: AdminRole;
-  sortBy?: 'created_at' | 'name' | 'role';
+  sortBy?: 'created_at' | 'name' | 'role' | 'status';
   sortOrder?: 'asc' | 'desc';
 }
 
@@ -492,6 +492,9 @@ export interface AdminDriverActiveRide {
   pickupLabel: string;
   destinationLabel: string;
   routePolyline: string | null;
+  routeSource?: 'live' | 'booked' | null;
+  routeUpdatedAt?: string | null;
+  etaSource?: 'live' | 'booked' | null;
   etaSeconds: number | null;
   distanceMeters: number | null;
 }

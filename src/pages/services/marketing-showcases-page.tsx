@@ -1,7 +1,7 @@
+import { AdminSidePanel } from '../../components/admin-side-panel';
 import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import type React from 'react';
-import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createMarketingShowcase,
@@ -891,14 +891,8 @@ export default function MarketingShowcasesPage() {
 
       {/* Showcase Editor Modal Dialog */}
       {editing &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-4 sm:p-6 flex items-center justify-center"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="showcase-title"
-          >
-            <div className="bg-card text-card-foreground border border-border rounded-xl shadow-2xl w-full max-w-5xl overflow-hidden max-h-[90vh] flex flex-col my-auto">
+        (<AdminSidePanel labelledBy="showcase-title" onClose={closeModal} size="xl">
+            <div className="bg-card text-card-foreground border border-border w-full overflow-hidden flex flex-col my-auto min-h-full">
               {/* Modal Header */}
               <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted/20">
                 <div>
@@ -1451,9 +1445,7 @@ export default function MarketingShowcasesPage() {
                 </div>
               </form>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
       {cropSource ? (
         <MarketingShowcaseImageCropDialog
           source={cropSource}

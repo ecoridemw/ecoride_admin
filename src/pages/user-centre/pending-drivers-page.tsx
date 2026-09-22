@@ -1,3 +1,6 @@
+import { useId } from 'react';
+import { AdminSidePanel } from '../../components/admin-side-panel';
+import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -102,6 +105,8 @@ function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
 }
 
 export default function PendingDriversPage() {
+  const panelTitleId = useId();
+  const dialog = useAdminDialog();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
@@ -490,8 +495,8 @@ export default function PendingDriversPage() {
     },
   });
 
-  const handleApproveVehicle = (request: DriverVehicleRequest) => {
-    if (window.confirm(`Approve this ${request.requestType} request from ${request.driverName || 'driver'}?`)) {
+  const handleApproveVehicle = async (request: DriverVehicleRequest) => {
+    if ((await dialog.confirm(`Approve this ${request.requestType} request from ${request.driverName || 'driver'}?`))) {
       approveVehicleMutation.mutate(request);
     }
   };
@@ -507,12 +512,12 @@ export default function PendingDriversPage() {
     setShowVehicleRejectModal(true);
   };
 
-  const handleBatchApproveVehicle = () => {
+  const handleBatchApproveVehicle = async () => {
     if (selectedVehicleRequestIds.size === 0) return;
     if (
-      window.confirm(
+      (await dialog.confirm(
         `Approve ${selectedVehicleRequestIds.size} selected vehicle request${selectedVehicleRequestIds.size === 1 ? '' : 's'}?`,
-      )
+      ))
     ) {
       batchReviewVehicleMutation.mutate({ approved: true });
     }
@@ -2803,10 +2808,14 @@ export default function PendingDriversPage() {
 
       {/* Batch reject modal */}
       {showBatchRejectModal &&
-        createPortal(
-          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl">
-              <h3 className="mb-2 text-base font-semibold text-foreground">
+        (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => {
+                    setShowBatchRejectModal(false);
+                    setBatchRejectReason('');
+                    setBatchRejectionCorrectionCode('support');
+                    setBatchError('');
+                  }} size="md">
+            <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
+              <h3 id={panelTitleId + '-1'} className="mb-2 text-base font-semibold text-foreground">
                 Reject {selectedDriverIds.size} Driver{selectedDriverIds.size !== 1 ? 's' : ''}
               </h3>
               <p className="mb-3 text-xs text-muted-foreground">
@@ -2854,15 +2863,16 @@ export default function PendingDriversPage() {
                 </button>
               </div>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
 
       {showBatchDocRejectModal &&
-        createPortal(
-          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
-              <h3 className="mb-2 text-base font-semibold text-foreground">
+        (<AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => {
+                    setShowBatchDocRejectModal(false);
+                    setBatchDocRejectReason('');
+                    setBatchDocError('');
+                  }} size="sm">
+            <div className="w-full border border-border bg-card p-6 min-h-full">
+              <h3 id={panelTitleId + '-2'} className="mb-2 text-base font-semibold text-foreground">
                 Reject {selectedDocumentIds.size} Document{selectedDocumentIds.size !== 1 ? 's' : ''}
               </h3>
               <p className="mb-3 text-xs text-muted-foreground">
@@ -2895,15 +2905,16 @@ export default function PendingDriversPage() {
                 </button>
               </div>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
 
       {showBatchCorporateRejectModal &&
-        createPortal(
-          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
-              <h3 className="mb-2 text-base font-semibold text-foreground">
+        (<AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={() => {
+                    setShowBatchCorporateRejectModal(false);
+                    setBatchCorporateRejectReason('');
+                    setBatchCorporateError('');
+                  }} size="sm">
+            <div className="w-full border border-border bg-card p-6 min-h-full">
+              <h3 id={panelTitleId + '-3'} className="mb-2 text-base font-semibold text-foreground">
                 Reject {selectedCorporateIds.size} Request{selectedCorporateIds.size !== 1 ? 's' : ''}
               </h3>
               <p className="mb-3 text-xs text-muted-foreground">
@@ -2936,15 +2947,16 @@ export default function PendingDriversPage() {
                 </button>
               </div>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
 
       {showBatchVehicleRejectModal &&
-        createPortal(
-          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
-              <h3 className="mb-2 text-base font-semibold text-foreground">Reject Selected Vehicle Requests</h3>
+        (<AdminSidePanel labelledBy={panelTitleId + '-4'} onClose={() => {
+                    setShowBatchVehicleRejectModal(false);
+                    setBatchVehicleRejectionReason('');
+                    setBatchVehicleError('');
+                  }} size="sm">
+            <div className="w-full border border-border bg-card p-6 min-h-full">
+              <h3 id={panelTitleId + '-4'} className="mb-2 text-base font-semibold text-foreground">Reject Selected Vehicle Requests</h3>
               <p className="mb-3 text-xs text-muted-foreground">
                 This reason will be sent by SMS to each selected driver.
               </p>
@@ -2975,16 +2987,17 @@ export default function PendingDriversPage() {
                 </button>
               </div>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
 
       {showVehicleRejectModal &&
         selectedVehicleRequest &&
-        createPortal(
-          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
-              <h3 className="mb-2 text-base font-semibold text-foreground">Reject Vehicle Request</h3>
+        (<AdminSidePanel labelledBy={panelTitleId + '-5'} onClose={() => {
+                    setShowVehicleRejectModal(false);
+                    setVehicleRejectionReason('');
+                    setSelectedVehicleRequest(null);
+                  }} size="sm">
+            <div className="w-full border border-border bg-card p-6 min-h-full">
+              <h3 id={panelTitleId + '-5'} className="mb-2 text-base font-semibold text-foreground">Reject Vehicle Request</h3>
               <p className="mb-3 text-xs text-muted-foreground">
                 Please provide a reason for rejecting this {selectedVehicleRequest.requestType} request.
               </p>
@@ -3014,9 +3027,7 @@ export default function PendingDriversPage() {
                 </button>
               </div>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
 
       {inspectionTarget &&
         createPortal(
@@ -3031,19 +3042,15 @@ export default function PendingDriversPage() {
 
       {contextDriverId &&
         typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[210] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={() => setContextDriverId(null)}
-          >
+        (<AdminSidePanel labelledBy={panelTitleId + '-6'} onClose={() => setContextDriverId(null)} size="xl">
             <div
-              className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white dark:bg-slate-900 p-5 shadow-2xl"
+              className="w-full overflow-y-auto bg-white dark:bg-slate-900 p-5 min-h-full"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="mb-4 flex items-start justify-between gap-4">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Driver Context</p>
-                  <h3 className="text-xl font-semibold text-foreground">
+                  <h3 id={panelTitleId + '-6'} className="text-xl font-semibold text-foreground">
                     {contextDriver?.fullName || 'Loading driver...'}
                   </h3>
                   {contextDriver && (
@@ -3160,9 +3167,7 @@ export default function PendingDriversPage() {
                 </div>
               )}
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
 
       {/* Scheduling panel */}
       {showSchedulingPanel &&

@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { useId } from 'react';
+import { AdminSidePanel } from './admin-side-panel';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 
 export function ProfilePicturePortal({
@@ -11,29 +11,14 @@ export function ProfilePicturePortal({
   alt: string;
   onClose: () => void;
 }) {
-  useEffect(() => {
-    if (!imageUrl) return undefined;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [imageUrl, onClose]);
-
+  const titleId = useId();
   if (!imageUrl || typeof document === 'undefined') return null;
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${alt} profile picture`}
-    >
-      <button type="button" className="absolute inset-0" onClick={onClose} aria-label="Close profile picture" />
-      <div className="relative z-10 max-h-[90vh] max-w-[90vw]">
-        <img src={imageUrl} alt={alt} className="max-h-[85vh] max-w-[85vw] rounded-xl object-contain shadow-2xl" />
+  return (
+    <AdminSidePanel labelledBy={titleId} onClose={onClose} size="lg">
+      <h2 id={titleId} className="sr-only">{alt} profile picture</h2>
+      <div className="relative flex min-h-full items-center justify-center p-6">
+        <img src={imageUrl} alt={alt} className="max-h-[85dvh] max-w-full rounded-xl object-contain shadow-2xl" />
         <button
           type="button"
           onClick={onClose}
@@ -43,7 +28,6 @@ export function ProfilePicturePortal({
           <CloseOutlinedIcon sx={{ fontSize: 18 }} />
         </button>
       </div>
-    </div>,
-    document.body,
+    </AdminSidePanel>
   );
 }

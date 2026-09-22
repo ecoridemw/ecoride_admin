@@ -1,5 +1,6 @@
+import { useId } from 'react';
+import { AdminSidePanel } from './admin-side-panel';
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { restrictDriverAccess, liftDriverRestriction, sendDriverAppUpdateSms } from '../api';
 import type { DriverCapability, DriverRestrictionReasonType, RestrictDriverAccessRequest } from '../types';
@@ -31,6 +32,7 @@ export function RestrictDriverAccessDialog({
   onClose: () => void;
   onSuccess?: (msg: string) => void;
 }) {
+  const panelTitleId = useId();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<'restrict' | 'lift'>(isCurrentlyRestricted ? 'lift' : 'restrict');
   const normalizedRequiredVersion = requiredAppVersion?.trim() || null;
@@ -119,19 +121,15 @@ export function RestrictDriverAccessDialog({
     }
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[1400] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
+  return (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
       <div
-        className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl dark:bg-slate-950"
+        className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="border-b border-border p-5">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold text-foreground">
+            <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
               {mode === 'restrict' ? 'Restrict Driver Access' : 'Lift Access Restriction'}
             </h3>
             <span className="text-xs font-medium text-muted-foreground">{driverName}</span>
@@ -366,7 +364,5 @@ export function RestrictDriverAccessDialog({
           </button>
         </div>
       </div>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }

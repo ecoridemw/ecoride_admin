@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { AdminSidePanel } from './admin-side-panel';
+import { useRef, useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { getAdminUserActivity } from '../api';
@@ -36,51 +36,15 @@ export function AdminUserDetailsDialog({
     placeholderData: keepPreviousData,
   });
   const user = query.data?.user ?? initialUser;
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    panel.current?.focus();
-    return () => previous?.focus();
-  }, []);
-  useEffect(() => {
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', escape);
-    return () => document.removeEventListener('keydown', escape);
-  }, [onClose]);
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="admin-details-title"
-      onClick={onClose}
-    >
+
+
+  return (<AdminSidePanel labelledBy="admin-details-title" onClose={onClose} size="md">
       <div
         ref={panel}
         tabIndex={-1}
-        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-2xl"
+        className="w-full overflow-y-auto bg-white p-5 min-h-full"
         onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.stopPropagation();
-            onClose();
-          }
-          if (event.key === 'Tab') {
-            const controls = [
-              ...(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [tabindex="0"]') ?? []),
-            ];
-            const first = controls[0];
-            const last = controls[controls.length - 1];
-            if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) {
-              event.preventDefault();
-              last?.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-              event.preventDefault();
-              first?.focus();
-            }
-          }
-        }}
+
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
@@ -190,7 +154,5 @@ export function AdminUserDetailsDialog({
         )}
         {actions}
       </div>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }

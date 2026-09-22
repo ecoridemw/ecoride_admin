@@ -1,5 +1,6 @@
+import { useId } from 'react';
+import { AdminSidePanel } from './admin-side-panel';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { executeTargetedDriverDisbursementRun } from '../api';
@@ -16,6 +17,7 @@ export function TargetedDisbursementDialog({
   onClose: () => void;
   onCompleted?: (message: string) => void;
 }) {
+  const panelTitleId = useId();
   const queryClient = useQueryClient();
   const [requestId] = useState(createRequestId);
   const total = drivers.reduce((sum, driver) => sum + Math.max(0, driver.matureAvailableBalance), 0);
@@ -43,17 +45,13 @@ export function TargetedDisbursementDialog({
     },
   });
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[1400] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
+  return (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md" closeDisabled={mutation.isPending}>
       <div
-        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-slate-950"
+        className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="border-b border-border p-5">
-          <h3 className="text-base font-semibold text-foreground">
+          <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
             Trigger selected driver disbursement{drivers.length === 1 ? '' : 's'}
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -127,7 +125,5 @@ export function TargetedDisbursementDialog({
           </button>
         </div>
       </div>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }

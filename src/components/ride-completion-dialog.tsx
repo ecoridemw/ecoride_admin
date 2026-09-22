@@ -47,7 +47,13 @@ export function RideCompletionDialog({
 
   return (
     <AdminSidePanel labelledBy="complete-ride-title" onClose={onClose} closeDisabled={mutation.isPending} size="md">
-      <div className="space-y-4 p-6">
+      <form
+        className="space-y-4 p-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!mutation.isPending && reason.trim().length >= 3) mutation.mutate();
+        }}
+      >
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
             <TaskAltOutlinedIcon sx={{ fontSize: 22 }} />
@@ -108,11 +114,19 @@ export function RideCompletionDialog({
               }}
               min={0}
               step="0.01"
+              max={999999999.99}
               disabled={mutation.isPending}
               placeholder="Blank means exact recalculated fare"
             />
             <p className="mt-1 text-[11px] text-muted-foreground">
               A shortfall becomes RideHub debt; an excess is recorded as change returned.
+            </p>
+            <p className="mt-3 rounded-lg border border-border bg-muted/40 p-3 text-sm" aria-live="polite">
+              {cashReceived === undefined ? (
+                'Cash collection will equal the final recalculated fare.'
+              ) : (
+                <>Cash collection to record: <strong>{formatMoney(cashReceived)}</strong>.</>
+              )}
             </p>
           </div>
         ) : null}
@@ -128,15 +142,14 @@ export function RideCompletionDialog({
             Cancel
           </button>
           <button
-            type="button"
+            type="submit"
             className="btn-primary"
             disabled={mutation.isPending || reason.trim().length < 3}
-            onClick={() => mutation.mutate()}
           >
             {mutation.isPending ? 'Completing ride…' : 'Confirm completion'}
           </button>
         </div>
-      </div>
+      </form>
     </AdminSidePanel>
   );
 }

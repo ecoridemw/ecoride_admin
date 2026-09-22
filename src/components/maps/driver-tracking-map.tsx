@@ -14,6 +14,7 @@ interface DriverTrackingMapProps {
   breadcrumbs: DriverBreadcrumbPoint[];
   followDriver: boolean;
   onManualMapInteraction: () => void;
+  overviewRequest?: number;
 }
 
 function createCurrentDriverIcon(snapshot: AdminDriverTrackingSnapshot): L.DivIcon {
@@ -42,6 +43,7 @@ interface MapViewControllerProps {
   activeRideId: string | null;
   initialFitPoints: Array<[number, number]>;
   onManualMapInteraction: () => void;
+  overviewRequest?: number;
 }
 
 function MapViewController({
@@ -50,10 +52,12 @@ function MapViewController({
   activeRideId,
   initialFitPoints,
   onManualMapInteraction,
+  overviewRequest = 0,
 }: MapViewControllerProps) {
   const programmaticViewRef = useRef(false);
   const fittedRideIdRef = useRef<string | null>(null);
   const skipNextFollowRef = useRef(false);
+  const handledOverviewRequest = useRef(0);
   const map = useMapEvents({
     dragstart: onManualMapInteraction,
     zoomstart: () => {
@@ -72,6 +76,15 @@ function MapViewController({
   }, [activeRideId, initialFitPoints, map]);
 
   useEffect(() => {
+    if (overviewRequest === handledOverviewRequest.current) return;
+    handledOverviewRequest.current = overviewRequest;
+    if (initialFitPoints.length < 1) return;
+    programmaticViewRef.current = true;
+    map.fitBounds(initialFitPoints, { animate: false, maxZoom: 16, padding: [48, 48] });
+    programmaticViewRef.current = false;
+  }, [overviewRequest, initialFitPoints, map]);
+
+  useEffect(() => {
     if (skipNextFollowRef.current) {
       skipNextFollowRef.current = false;
       return;
@@ -82,7 +95,13 @@ function MapViewController({
   return null;
 }
 
-function DriverTrackingMap({ snapshot, breadcrumbs, followDriver, onManualMapInteraction }: DriverTrackingMapProps) {
+function DriverTrackingMap({
+  snapshot,
+  breadcrumbs,
+  followDriver,
+  onManualMapInteraction,
+  overviewRequest,
+}: DriverTrackingMapProps) {
   const isDarkMode = useDarkMode();
   const tileConfig = getLeafletTileConfig(isDarkMode);
   const currentPosition = snapshot.location
@@ -123,6 +142,7 @@ function DriverTrackingMap({ snapshot, breadcrumbs, followDriver, onManualMapInt
         currentPosition={currentPosition}
         followDriver={followDriver}
         activeRideId={snapshot.activeRide?.rideId ?? null}
+        overviewRequest={overviewRequest}
         initialFitPoints={initialFitPoints}
         onManualMapInteraction={onManualMapInteraction}
       />

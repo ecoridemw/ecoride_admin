@@ -1,5 +1,5 @@
+import { AdminSidePanel } from './admin-side-panel';
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckboxField, TextInputField } from './form-controls';
 import { DataSelector } from './data-selector';
@@ -171,7 +171,7 @@ function PassengerField({
               maxLength={100}
             />
             <TextInputField
-              label="Phone number (including country code)"
+              label="Phone number"
               type="tel"
               value={value.phone ?? ''}
               onChange={(phone) => onChange({ ...value, phone })}
@@ -348,18 +348,8 @@ export function AdminRideBookingDialog({
     refetchInterval: 5000,
   });
   const current = booking.data ?? result;
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    dialog.current?.focus();
-    return () => previous?.focus();
-  }, []);
-  useEffect(() => {
-    const keydown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !busy) onClose();
-    };
-    document.addEventListener('keydown', keydown);
-    return () => document.removeEventListener('keydown', keydown);
-  }, [busy, onClose]);
+
+
   const estimate = async () => {
     setValidating(true);
     if (!origin || !destination || stops.some((stop) => !stop.value)) {
@@ -441,16 +431,7 @@ export function AdminRideBookingDialog({
       setBusy(false);
     }
   };
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="book-ride-title"
-      onMouseDown={(event) => {
-        if (event.currentTarget === event.target && !busy) onClose();
-      }}
-    >
+  return (<AdminSidePanel labelledBy="book-ride-title" onClose={onClose} size="md" closeDisabled={busy}>
       <div
         ref={dialog}
         onKeyDown={(event) => {
@@ -471,7 +452,7 @@ export function AdminRideBookingDialog({
           }
         }}
         tabIndex={-1}
-        className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl"
+        className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
       >
         <div>
           <h2 id="book-ride-title" className="text-base font-semibold">
@@ -811,7 +792,5 @@ export function AdminRideBookingDialog({
           )}
         </div>
       </div>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }

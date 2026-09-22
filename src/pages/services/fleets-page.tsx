@@ -1,3 +1,7 @@
+import { PhoneInputControl } from '@/components/phone-input-control';
+import { useId } from 'react';
+import { AdminSidePanel } from '../../components/admin-side-panel';
+import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -20,7 +24,7 @@ import {
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type { Fleet, CreateFleetRequest, UpdateFleetRequest } from '../../types';
 import { formatDate as formatAdminDate, formatMoney } from '../../utils/formatters';
-import { toTitleCase, toLowerCase, formatPhoneNumber } from '../../utils/input-formatters';
+import { toTitleCase, toLowerCase } from '../../utils/input-formatters';
 import { EcorideCloseIcon, EcorideFleetsIcon, EcorideAddIcon, EcorideSearchIcon } from '@/icons-barrel';
 
 type ModalMode = 'create' | 'edit' | 'view' | null;
@@ -35,6 +39,8 @@ const fleetSortOptions: Array<{ value: FleetSortBy; label: string }> = [
 ];
 
 export default function FleetsPage() {
+  const panelTitleId = useId();
+  const dialog = useAdminDialog();
   const queryClient = useQueryClient();
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [selectedFleet, setSelectedFleet] = useState<Fleet | null>(null);
@@ -132,9 +138,9 @@ export default function FleetsPage() {
     }
   };
 
-  const handleDelete = (fleet: Fleet) => {
+  const handleDelete = async (fleet: Fleet) => {
     if (
-      window.confirm(`Are you sure you want to delete the fleet "${fleet.fleetName}"? This action cannot be undone.`)
+      (await dialog.confirm(`Are you sure you want to delete the fleet "${fleet.fleetName}"? This action cannot be undone.`))
     ) {
       deleteMutation.mutate(fleet.id);
     }
@@ -428,16 +434,12 @@ export default function FleetsPage() {
 
       {/* Create/Edit Modal */}
       {(modalMode === 'create' || modalMode === 'edit') &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={closeModal}
-          >
+        (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} size="sm">
             <div
-              className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-2xl space-y-4"
+              className="w-full overflow-y-auto border border-border bg-card p-6 space-y-4 min-h-full"
               onClick={(event) => event.stopPropagation()}
             >
-              <h3 className="text-base font-semibold text-foreground">
+              <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
                 {modalMode === 'create' ? 'Create New Fleet' : 'Edit Fleet'}
               </h3>
 
@@ -478,10 +480,10 @@ export default function FleetsPage() {
 
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">Contact Phone</label>
-                  <InputControl
-                    type="tel"
-                    value={formData.contactPhone}
-                    onChange={(e) => setFormData({ ...formData, contactPhone: formatPhoneNumber(e.target.value) })}
+                  <PhoneInputControl
+                    aria-label="Contact phone"
+                    value={formData.contactPhone ?? ''}
+                    onChange={(contactPhone) => setFormData({ ...formData, contactPhone })}
                     className="input-corporate"
                     placeholder="+265912345678"
                   />
@@ -520,9 +522,7 @@ export default function FleetsPage() {
                 </div>
               </form>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
 
       {/* View Modal */}
       {modalMode === 'view' &&
@@ -534,6 +534,7 @@ export default function FleetsPage() {
 
 // Fleet Detail Modal Component
 function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => void }) {
+  const panelTitleId = useId();
   const [activeTab, setActiveTab] = useState<'vehicles' | 'drivers'>('vehicles');
   const tabs: ScrollableTabNavItem<'vehicles' | 'drivers'>[] = [
     {
@@ -565,19 +566,16 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
+    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="xl">
       <div
-        className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
+        className="flex w-full flex-col overflow-hidden bg-white min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
         <div className="p-4">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-xl font-semibold text-foreground">{fleet.fleetName}</h3>
+              <h3 id={panelTitleId + '-1'} className="text-xl font-semibold text-foreground">{fleet.fleetName}</h3>
               <p className="text-xs text-muted-foreground">
                 Fleet Code: <strong>{fleet.fleetCode}</strong>
               </p>
@@ -713,6 +711,6 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
           </button>
         </div>
       </div>
-    </div>
+    </AdminSidePanel>
   );
 }

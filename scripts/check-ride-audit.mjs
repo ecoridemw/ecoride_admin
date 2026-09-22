@@ -10,13 +10,13 @@ import puppeteer from 'puppeteer';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const temporary = await mkdtemp(path.join(tmpdir(), 'ecoride-audit-qa-'));
 const html = `<html><body><div id="root" style="padding:20px"></div><script type="module">
-import React from 'react';import {createRoot} from 'react-dom/client';
+import React from 'react';import {AdminDialogProvider} from '/src/context/admin-dialog-context.tsx';import {createRoot} from 'react-dom/client';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';import {MemoryRouter} from 'react-router-dom';
 import {AuthContext} from '/src/context/auth-context-state.ts';
 import RidesActivityPage from '/src/pages/rides/rides-activity-page.tsx';
 import SuperAdminPage from '/src/pages/user-centre/super-admin-page.tsx';import '/src/index.css';
 const h=React.createElement;const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
-createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client},h(MemoryRouter,null,h(AuthContext.Provider,{value:{user:{id:'admin-1',role:'admin',adminRole:'super_admin',adminRoles:['super_admin'],accountContext:'admin'},isAuthenticated:true}},h(location.search.includes('admins')?SuperAdminPage:RidesActivityPage)))));
+createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client},h(MemoryRouter,null,h(AuthContext.Provider,{value:{user:{id:'admin-1',role:'admin',adminRole:'super_admin',adminRoles:['super_admin'],accountContext:'admin'},isAuthenticated:true}},h(AdminDialogProvider,null,h(location.search.includes('admins')?SuperAdminPage:RidesActivityPage))))));
 </script></body></html>`;
 const server=await createServer({root,configFile:false,envDir:temporary,cacheDir:path.join(temporary,'cache'),plugins:[react(),{name:'audit-fixture',configureServer(server){server.middlewares.use('/__audit',async(req,res)=>{res.setHeader('Content-Type','text/html');res.end(await server.transformIndexHtml('/__audit',html));});}}],define:{'import.meta.env.VITE_API_URL':JSON.stringify('/api')},resolve:{alias:{'@':path.join(root,'src')}},server:{host:'127.0.0.1',port:0}});
 let browser;
@@ -46,7 +46,7 @@ try {
  await page.locator('button::-p-text(Test Admin)').click();await page.waitForFunction(()=>document.body.innerText.includes('Recorded actions'));
  assert(await page.evaluate(()=>document.body.innerText.includes('Admin Actions')));await page.screenshot({path:'/tmp/ecoride-admin-audit-desktop.png',fullPage:true});
  await page.locator('[role="dialog"] button::-p-text(Next)').click();await page.waitForFunction(()=>document.body.innerText.includes('Page 2'));
- await page.keyboard.press('Escape');await page.waitForSelector('[role="dialog"]',{hidden:true});
+ await page.waitForFunction(()=>document.activeElement?.closest('[role="dialog"]') && !document.activeElement.matches(':disabled'));await page.keyboard.press('Escape');await page.waitForSelector('[role="dialog"]',{hidden:true});
  await page.click('[aria-label="More actions"]');await page.locator('button::-p-text(View Details)').click();await page.waitForFunction(()=>document.body.textContent.includes('Re-Assigned At'));
  await page.locator('button::-p-text(Test Admin)').click();await page.waitForSelector('[role="dialog"]');await page.keyboard.press('Escape');
  await page.click('[aria-label="More actions"]');await page.locator('button::-p-text(Re-Dispatch Ride)').click();await page.waitForSelector('textarea');assert.equal(searches,0);

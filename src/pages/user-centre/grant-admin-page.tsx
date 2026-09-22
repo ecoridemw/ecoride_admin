@@ -1,6 +1,6 @@
+import { AdminSidePanel } from '../../components/admin-side-panel';
 import { InputControl, TextInputField } from '../../components/form-controls';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -22,7 +22,7 @@ import type {
   GrantAdminAccessOtpResponse,
 } from '../../types';
 import { hasAdminTier, getPrimaryAdminRole } from '../../utils/admin-access';
-import { toTitleCase, toLowerCase, formatPhoneNumber } from '../../utils/input-formatters';
+import { toTitleCase, toLowerCase } from '../../utils/input-formatters';
 import { MAX_ADMIN_PROFILE_PICTURE_LABEL, validateAdminProfileImageFile } from '../../utils/profile-picture.ts';
 
 type AdminRoleType = 'admin' | 'super_admin' | 'corporate_admin' | 'fleet_manager';
@@ -157,7 +157,7 @@ export default function GrantAdminPage() {
       setLastName(preview.suggestedLastName);
     }
     if (preview.suggestedPhone) {
-      setPhone(formatPhoneNumber(preview.suggestedPhone));
+      setPhone(preview.suggestedPhone);
     }
   }, [
     isPreviewLocked,
@@ -489,7 +489,7 @@ export default function GrantAdminPage() {
               label={adminRole === 'corporate_admin' ? 'Phone (Optional)' : 'Phone'}
               type="tel"
               value={phone}
-              onChange={(val) => setPhone(formatPhoneNumber(val))}
+              onChange={setPhone}
               isLocked={identityFieldsLocked}
               onUnlock={isPreviewLocked ? () => setIsUnlockedManually(true) : undefined}
               placeholder="+265912345678"
@@ -585,22 +585,18 @@ export default function GrantAdminPage() {
       </form>
 
       {pendingGrant && otpChallenge
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-              onClick={() => {
+        ? (<AdminSidePanel labelledBy="grant-admin-otp-title" onClose={() => {
                 if (!isSubmitting) {
                   setPendingGrant(null);
                   setOtpChallenge(null);
                   setOtpDigits(Array(6).fill(''));
                 }
-              }}
-            >
+              }} size="md" closeDisabled={isSubmitting}>
               <section
-                className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="grant-admin-otp-title"
+                className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+
+
+
                 onClick={(event) => event.stopPropagation()}
               >
                 <div>
@@ -663,9 +659,7 @@ export default function GrantAdminPage() {
                   </button>
                 </div>
               </section>
-            </div>,
-            document.body,
-          )
+            </AdminSidePanel>)
         : null}
     </div>
   );

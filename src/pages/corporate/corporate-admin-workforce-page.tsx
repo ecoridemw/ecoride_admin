@@ -194,6 +194,7 @@ export default function CorporateAdminWorkforcePage() {
                 <TextInputField
                   key={key}
                   label={label}
+                  type={key === 'guestPhone' ? 'tel' : 'text'}
                   required={key !== 'pickupInstructions'}
                   value={String(guest[key as keyof typeof guest])}
                   onChange={(value) => setGuest((current) => ({ ...current, [key]: value }))}

@@ -1,3 +1,4 @@
+import { AdminDialogProvider } from './context/admin-dialog-context';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/auth-context';
 import { SignalRProvider } from './context/signal-r-context';
@@ -431,7 +432,7 @@ function App() {
       <AuthProvider>
         <CorporateReportingProvider>
           <PageRefreshProvider>
-            <AppRoutes />
+            <AdminDialogProvider><AppRoutes /></AdminDialogProvider>
           </PageRefreshProvider>
         </CorporateReportingProvider>
       </AuthProvider>

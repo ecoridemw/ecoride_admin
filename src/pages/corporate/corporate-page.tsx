@@ -1,3 +1,6 @@
+import { useId } from 'react';
+import { AdminSidePanel } from '../../components/admin-side-panel';
+import { useAdminDialog } from '../../context/admin-dialog-context';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -51,7 +54,6 @@ import {
   EcorideInfoIcon,
   // EcorideVisibilityIcon,
 } from '@/icons-barrel';
-import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 
 type ModalMode = 'create' | 'edit' | 'view' | 'upload' | 'admins' | null;
@@ -236,6 +238,8 @@ const companySortOptions: Array<{ value: CompanySortBy; label: string }> = [
 ];
 
 export default function CorporatePage() {
+  const panelTitleId = useId();
+  const dialog = useAdminDialog();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [modalMode, setModalMode] = useState<ModalMode>(null);
@@ -566,11 +570,11 @@ export default function CorporatePage() {
     setIsGrantingAdmins(false);
   };
 
-  const handleDelete = (company: Company) => {
+  const handleDelete = async (company: Company) => {
     if (
-      window.confirm(
+      (await dialog.confirm(
         `Are you sure you want to delete "${company.companyName}"? This will remove all corporate users associated with this company.`,
-      )
+      ))
     ) {
       deleteMutation.mutate(company.id);
     }
@@ -866,18 +870,14 @@ export default function CorporatePage() {
 
       {/* Create/Edit Modal */}
       {(modalMode === 'create' || modalMode === 'edit') &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-            onClick={closeModal}
-          >
+        (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} size="md">
             <div
-              className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+              className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-semibold text-foreground">
+                  <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
                     {modalMode === 'create' ? 'Add New Company' : 'Edit Company'}
                   </h3>
                   {modalMode === 'create' && draftStatus && (
@@ -906,7 +906,7 @@ export default function CorporatePage() {
                 {modalMode === 'create' ? (
                   <section
                     className="space-y-4 rounded-xl border border-border bg-muted/20 p-4"
-                    aria-labelledby="company-contacts-heading"
+
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div>
@@ -1126,20 +1126,17 @@ export default function CorporatePage() {
                 </div>
               </form>
             </div>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
 
       {/* Post-company corporate administrator onboarding */}
       {modalMode === 'admins' &&
         selectedCompany &&
-        createPortal(
-          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+        (<AdminSidePanel labelledBy="company-admin-onboarding-title" onClose={closeModal} size="xl" closeDisabled={isGrantingAdmins}>
             <section
-              className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="company-admin-onboarding-title"
+              className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+
+
+
             >
               <div>
                 <h2 id="company-admin-onboarding-title" className="text-base font-semibold text-foreground">
@@ -1259,9 +1256,7 @@ export default function CorporatePage() {
                 </div>
               </form>
             </section>
-          </div>,
-          document.body,
-        )}
+          </AdminSidePanel>)}
 
       {/* View Modal */}
       {modalMode === 'view' && selectedCompany && <CompanyDetailModal company={selectedCompany} onClose={closeModal} />}
@@ -1274,6 +1269,7 @@ export default function CorporatePage() {
 
 // Company Detail Modal
 function CompanyDetailModal({ company, onClose }: { company: Company; onClose: () => void }) {
+  const panelTitleId = useId();
   // Fetch company users
   const { data: users, isLoading } = useQuery({
     queryKey: adminQueryKeys.corporateAdmin.companyUsers(company.id),
@@ -1284,20 +1280,16 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
     return formatMoney(amount);
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
+  return (<AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={onClose} size="md">
       <div
-        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
         <div className="p-4 border-b border-border">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-xl font-semibold text-foreground">{company.companyName}</h3>
+              <h3 id={panelTitleId + '-3'} className="text-xl font-semibold text-foreground">{company.companyName}</h3>
               <p className="text-xs text-muted-foreground">Company Code: {company.companyCode}</p>
               {company.contactEmails.length > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Company contact emails">
@@ -1455,13 +1447,12 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
           </button>
         </div>
       </div>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }
 
 // XLSX Upload Modal
 function CsvUploadModal({ company, onClose }: { company: Company; onClose: () => void }) {
+  const panelTitleId = useId();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -1512,20 +1503,16 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
     return formatAdminDate(dateStr);
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      onClick={onClose}
-    >
+  return (<AdminSidePanel labelledBy={panelTitleId + '-4'} onClose={onClose} size="md">
       <div
-        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl space-y-4"
+        className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
         <div className="p-4 border-b border-border">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-xl font-semibold text-foreground">Upload Employee XLSX</h3>
+              <h3 id={panelTitleId + '-4'} className="text-xl font-semibold text-foreground">Upload Employee XLSX</h3>
               <p className="text-xs text-muted-foreground">{company.companyName}</p>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
@@ -1650,7 +1637,5 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
           </button>
         </div>
       </div>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }

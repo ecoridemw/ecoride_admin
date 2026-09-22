@@ -1,6 +1,6 @@
 import { InputControl } from '../../components/form-controls';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getAdminTransactions } from '../../api';
 import {
@@ -58,7 +58,8 @@ export default function AllTransactionsPage() {
   const [intent, setIntent] = useState('all');
   const [status, setStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState('newest');
+  const [sort, setSort] = useState({ key: 'occurred_at', direction: 'descending' as 'ascending' | 'descending' });
+  const sortBy = sort.key === 'amount' ? (sort.direction === 'ascending' ? 'amount_asc' : 'amount_desc') : (sort.direction === 'ascending' ? 'oldest' : 'newest');
   const [page, setPage] = useState(1);
 
   const intentMenu = useDropdownMenu();
@@ -66,42 +67,11 @@ export default function AllTransactionsPage() {
   const sortMenu = useDropdownMenu();
 
   const query = useQuery({
-    queryKey: ['admin', 'finances', 'all-transactions', intent, status, page],
-    queryFn: () => getAdminTransactions({ intent, status, page, pageSize: 50 }),
+    queryKey: ['admin', 'finances', 'all-transactions', intent, status, page, searchQuery, sort],
+    queryFn: () => getAdminTransactions({ intent, status, page, pageSize: 50, search: searchQuery, sortBy: sort.key, sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc' }),
   });
 
-  const displayedItems = useMemo(() => {
-    let items = query.data?.items ?? [];
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      items = items.filter(
-        (item) =>
-          item.intent.toLowerCase().includes(q) ||
-          (item.userName && item.userName.toLowerCase().includes(q)) ||
-          (item.userEmail && item.userEmail.toLowerCase().includes(q)) ||
-          (item.maskedPhone && item.maskedPhone.toLowerCase().includes(q)) ||
-          (item.providerCode && item.providerCode.toLowerCase().includes(q)) ||
-          (item.reference && item.reference.toLowerCase().includes(q)) ||
-          (item.criticalityCaseId && item.criticalityCaseId.toLowerCase().includes(q)) ||
-          String(item.amount).includes(q),
-      );
-    }
-
-    return [...items].sort((a, b) => {
-      if (sortBy === 'oldest') {
-        return new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime();
-      }
-      if (sortBy === 'amount_desc') {
-        return (b.amount ?? 0) - (a.amount ?? 0);
-      }
-      if (sortBy === 'amount_asc') {
-        return (a.amount ?? 0) - (b.amount ?? 0);
-      }
-      // Default 'newest'
-      return new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime();
-    });
-  }, [query.data?.items, searchQuery, sortBy]);
+  const displayedItems = query.data?.items ?? [];
 
   return (
     <div className="space-y-4">
@@ -123,7 +93,7 @@ export default function AllTransactionsPage() {
               type="text"
               placeholder="Search by customer, intent, phone, provider, reference..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
               className="input w-full text-xs"
               style={{ paddingLeft: '2.6rem' }}
             />
@@ -169,7 +139,8 @@ export default function AllTransactionsPage() {
               options={transactionSortOptions}
               onToggle={sortMenu.toggleMenu}
               onSelect={(val) => {
-                setSortBy(val);
+                setSort({key: val.startsWith('amount') ? 'amount' : 'occurred_at', direction: val === 'oldest' || val === 'amount_asc' ? 'ascending' : 'descending'});
+                setPage(1);
                 sortMenu.closeMenu();
               }}
               wrapperClassName="w-full sm:w-44"
@@ -185,17 +156,17 @@ export default function AllTransactionsPage() {
           <p className="p-8 text-center text-xs text-muted-foreground">No transactions found matching filters.</p>
         ) : (
           <TableSurface id="table-all-transactions">
-            <StandardTable className="w-full min-w-[1180px] text-xs">
+            <StandardTable sortMode="server" sort={sort} onSortChange={next => { setSort(next); setPage(1); }} className="w-full min-w-[1180px] text-xs">
               <StandardTableHead>
                 <tr>
-                  <StandardHeadCell>Time</StandardHeadCell>
-                  <StandardHeadCell>Intent</StandardHeadCell>
-                  <StandardHeadCell>Customer</StandardHeadCell>
-                  <StandardHeadCell className="w-[144px]">Amount</StandardHeadCell>
-                  <StandardHeadCell className="w-[132px]">Status</StandardHeadCell>
-                  <StandardHeadCell className="w-[144px]">Fulfilment</StandardHeadCell>
-                  <StandardHeadCell className="w-[332px]">Provider & Reference</StandardHeadCell>
-                  <StandardHeadCell className="w-[112px]">Case</StandardHeadCell>
+                  <StandardHeadCell sortKey="occurred_at">Time</StandardHeadCell>
+                  <StandardHeadCell sortKey="intent">Intent</StandardHeadCell>
+                  <StandardHeadCell sortKey="customer">Customer</StandardHeadCell>
+                  <StandardHeadCell sortKey="amount" className="w-[144px]">Amount</StandardHeadCell>
+                  <StandardHeadCell sortKey="status" className="w-[132px]">Status</StandardHeadCell>
+                  <StandardHeadCell sortKey="fulfilment" className="w-[144px]">Fulfilment</StandardHeadCell>
+                  <StandardHeadCell sortKey="provider" className="w-[332px]">Provider & Reference</StandardHeadCell>
+                  <StandardHeadCell sortKey="case" className="w-[112px]">Case</StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border">

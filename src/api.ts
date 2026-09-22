@@ -722,6 +722,9 @@ export async function getAdminFinanceLedger(params: {
   toUtc?: string;
   page?: number;
   pageSize?: number;
+  search?: string;
+  sortBy?: string;
+  sortOrder?: string;
 }): Promise<AdminFinanceLedgerResponse> {
   const query = new URLSearchParams();
   query.set('category', params.category);
@@ -730,6 +733,10 @@ export async function getAdminFinanceLedger(params: {
   if (params.toUtc) query.set('toUtc', params.toUtc);
   if (params.page) query.set('page', String(params.page));
   if (params.pageSize) query.set('pageSize', String(params.pageSize));
+
+  if (params.search) query.set('search', params.search);
+  if (params.sortBy) query.set('sortBy', params.sortBy);
+  if (params.sortOrder) query.set('sortOrder', params.sortOrder);
 
   const response = await api.get<AdminFinanceLedgerResponse>(`/admin/finances/ledger?${query.toString()}`);
   return response.data;
@@ -742,6 +749,9 @@ export async function getAdminTransactions(params?: {
   status?: string;
   page?: number;
   pageSize?: number;
+  search?: string;
+  sortBy?: string;
+  sortOrder?: string;
 }): Promise<AdminTransactionListResponse> {
   const response = await api.get<AdminTransactionListResponse>('/admin/finances/transactions', { params });
   return response.data;
@@ -3688,9 +3698,9 @@ export async function getAdminMessageRecipients(params: {
   return res.data;
 }
 
-export async function getAdminMessageCampaigns(page = 1, pageSize = 50): Promise<AdminMessageCampaignListResponse> {
+export async function getAdminMessageCampaigns(page = 1, pageSize = 50, sortBy = 'created_at', sortOrder = 'desc'): Promise<AdminMessageCampaignListResponse> {
   const res = await api.get<AdminMessageCampaignListResponse>('/admin/messages/campaigns', {
-    params: { page, pageSize },
+    params: { page, pageSize, sortBy, sortOrder },
   });
   return res.data;
 }

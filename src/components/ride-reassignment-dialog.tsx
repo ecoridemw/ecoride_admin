@@ -1,5 +1,5 @@
+import { AdminSidePanel } from './admin-side-panel';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   adminReassignRide,
@@ -90,50 +90,14 @@ export function RideReassignmentDialog({
     onError: (value) => setError(publicError(value)),
   });
   const busy = requestOtp.isPending || reassign.isPending;
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    dialog.current?.focus();
-    return () => previous?.focus();
-  }, []);
+
   const selected = drivers.data?.find((driver) => driver.driverId === driverId);
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="reassign-ride-title"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
-      }}
-    >
+  return (<AdminSidePanel labelledBy="reassign-ride-title" onClose={onClose} size="md" closeDisabled={busy}>
       <div
         ref={dialog}
         tabIndex={-1}
-        className="max-h-[90dvh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-border bg-card p-6 text-card-foreground shadow-2xl"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            event.stopPropagation();
-            if (open) setOpen(false);
-            else if (!busy) onClose();
-          }
-          if (event.key === 'Tab') {
-            const controls = [
-              ...(dialog.current?.querySelectorAll<HTMLElement>(
-                'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex="0"]',
-              ) ?? []),
-            ];
-            const first = controls[0];
-            const last = controls[controls.length - 1];
-            if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) {
-              event.preventDefault();
-              last?.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-              event.preventDefault();
-              first?.focus();
-            }
-          }
-        }}
+        className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
+        onKeyDown={(event) => { if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); } }}
       >
         <h2 id="reassign-ride-title" className="text-base font-semibold">
           {redispatch ? 'Re-Dispatch Ride' : 'Reassign ride'}
@@ -287,7 +251,5 @@ export function RideReassignmentDialog({
           )}
         </div>
       </div>
-    </div>,
-    document.body,
-  );
+    </AdminSidePanel>);
 }

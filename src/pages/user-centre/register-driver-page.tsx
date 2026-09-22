@@ -1,3 +1,7 @@
+import { PhoneInputControl } from '@/components/phone-input-control';
+import { AdminSidePanel } from '../../components/admin-side-panel';
+import { useId } from 'react';
+import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -24,7 +28,7 @@ import {
 } from '../../utils/selector-options';
 import { VEHICLE_COLORS } from '../../utils/vehicle-colors';
 import { getPasswordStrengthUI } from '../../utils/password-strength';
-import { toTitleCase, toUpperCase, toLowerCase, formatPhoneNumber } from '../../utils/input-formatters';
+import { toTitleCase, toUpperCase, toLowerCase } from '../../utils/input-formatters';
 import {
   prepareDriverDocumentImageSource,
   formatDocumentBytes,
@@ -182,6 +186,8 @@ function removeDriverRegistrationDraft(): void {
 }
 
 export default function RegisterDriverPage() {
+  const panelTitleId = useId();
+  const dialog = useAdminDialog();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isModal = searchParams.get('modal') === '1';
@@ -387,11 +393,11 @@ export default function RegisterDriverPage() {
 
           if (uploadFailures.length > 0) {
             // Non-blocking, but visible to the admin
-            window.alert(
+            (await dialog.alert(
               `Driver registered, but some compliance uploads failed. You can retry from the driver details page.\n\n- ${uploadFailures.join(
                 '\n- ',
               )}`,
-            );
+            ));
           }
         }
       }
@@ -1062,14 +1068,14 @@ export default function RegisterDriverPage() {
             </div>
             <div>
               <label className="block text-xs font-medium text-foreground mb-1">Phone Number</label>
-              <InputControl
-                type="tel"
+              <PhoneInputControl
+                aria-label="Phone number"
                 value={formData.phone || ''}
-                onChange={(e) => updateField('phone', formatPhoneNumber(e.target.value))}
+                onChange={(phone) => updateField('phone', phone)}
                 className="input"
                 placeholder="+265912345678"
               />
-              <p className={TIP_CLASS}>Numbers and + only</p>
+              <p className={TIP_CLASS}>Choose a country, then enter the phone number</p>
             </div>
 
             <div>
@@ -2103,17 +2109,14 @@ export default function RegisterDriverPage() {
       {!isModal ? (
         content
       ) : (
-        <div
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-          onClick={handleClose}
-        >
+        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={handleClose} size="xl"><h2 id={panelTitleId + '-1'} className="sr-only">Register driver</h2>
           <div
-            className="max-h-[90dvh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-4 shadow-2xl"
+            className="w-full overflow-y-auto bg-white p-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             {content}
           </div>
-        </div>
+        </AdminSidePanel>
       )}
     </>
   );
