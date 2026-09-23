@@ -313,15 +313,14 @@ export function CorporateHelpPortal({
 }) {
   const panelTitleId = useId();
 
-
   if (!isOpen || !topic || typeof document === 'undefined') return null;
 
   const topicData = CORPORATE_HELP_TOPICS[topic] || CORPORATE_HELP_TOPICS.travel_policy;
   const TopicIcon = topicData.icon;
 
-  return (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
+  return (
+    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
       {/* Backdrop click handler */}
-
 
       <div className="relative z-10 flex w-full flex-col overflow-hidden border border-border bg-card min-h-full">
         {/* Header */}
@@ -331,7 +330,9 @@ export function CorporateHelpPortal({
               <TopicIcon sx={{ fontSize: 22 }} />
             </div>
             <div>
-              <h2 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">{topicData.title}</h2>
+              <h2 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
+                {topicData.title}
+              </h2>
               <p className="text-xs text-muted-foreground">{topicData.subtitle}</p>
             </div>
           </div>
@@ -392,5 +393,6 @@ export function CorporateHelpPortal({
           </button>
         </div>
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }

@@ -572,9 +572,9 @@ export default function CorporatePage() {
 
   const handleDelete = async (company: Company) => {
     if (
-      (await dialog.confirm(
+      await dialog.confirm(
         `Are you sure you want to delete "${company.companyName}"? This will remove all corporate users associated with this company.`,
-      ))
+      )
     ) {
       deleteMutation.mutate(company.id);
     }
@@ -869,394 +869,390 @@ export default function CorporatePage() {
       <CorporateHelpPortal topic={helpTopic} isOpen={Boolean(helpTopic)} onClose={() => setHelpTopic(null)} />
 
       {/* Create/Edit Modal */}
-      {(modalMode === 'create' || modalMode === 'edit') &&
-        (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} size="md">
-            <div
-              className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
-                    {modalMode === 'create' ? 'Add New Company' : 'Edit Company'}
-                  </h3>
-                  {modalMode === 'create' && draftStatus && (
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
-                      {draftStatus}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {formError ? (
-                  <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
-                    {formError}
-                  </p>
-                ) : null}
-
-                <TextInputField
-                  label="Company Name *"
-                  value={formData.companyName}
-                  onChange={(value) => setFormData({ ...formData, companyName: value })}
-                  required
-                  placeholder="Enter company name"
-                />
-
-                {modalMode === 'create' ? (
-                  <section
-                    className="space-y-4 rounded-xl border border-border bg-muted/20 p-4"
-
-                  >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <h4 id="company-contacts-heading" className="text-sm font-semibold text-foreground">
-                          Company contact people
-                        </h4>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Add the people who should receive Corporate Admin access after the company is created.
-                        </p>
-                      </div>
-                      <span
-                        className={`badge shrink-0 ${savedCompanyContactCount === companyContacts.length ? 'badge-green' : 'badge-yellow'}`}
-                        aria-live="polite"
-                      >
-                        {savedCompanyContactCount === companyContacts.length
-                          ? `${savedCompanyContactCount} ${savedCompanyContactCount === 1 ? 'person' : 'people'} added`
-                          : `${savedCompanyContactCount} of ${companyContacts.length} ${companyContacts.length === 1 ? 'person' : 'people'} added`}
-                      </span>
-                    </div>
-
-                    <DataSelector
-                      label="How many contact people are you adding?"
-                      value={String(companyContacts.length)}
-                      onChange={(value) => {
-                        const count = Number(value);
-                        if (!Number.isInteger(count)) return;
-                        setCompanyContacts((current) => resizeCompanyContacts(current, count));
-                        setFormError('');
-                      }}
-                      options={companyContactCountOptions}
-                      className="max-w-xs"
-                      disabled={createMutation.isPending}
-                    />
-
-                    <div className="space-y-3">
-                      {companyContacts.map((contact, index) =>
-                        contact.isSaved ? (
-                          <article
-                            key={contact.id}
-                            className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 sm:flex-row sm:items-center sm:justify-between"
-                          >
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="badge badge-green">Person {index + 1}</span>
-                                <p className="truncate text-xs font-semibold text-foreground">
-                                  {contact.firstName} {contact.lastName}
-                                </p>
-                              </div>
-                              <p className="mt-1 truncate text-xs text-muted-foreground">{contact.email}</p>
-                              <p className="truncate font-mono text-xs text-muted-foreground">{contact.phone}</p>
-                            </div>
-                            <button
-                              type="button"
-                              className="btn-secondary shrink-0"
-                              disabled={createMutation.isPending}
-                              onClick={() => updateCompanyContact(contact.id, { isSaved: false })}
-                            >
-                              Edit person
-                            </button>
-                          </article>
-                        ) : (
-                          <fieldset
-                            key={contact.id}
-                            className="rounded-lg border border-border bg-card p-4"
-                            disabled={createMutation.isPending}
-                          >
-                            <legend className="px-1 text-xs font-semibold text-foreground">
-                              Contact person {index + 1}
-                            </legend>
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                              <TextInputField
-                                label="First Name *"
-                                value={contact.firstName}
-                                onChange={(firstName) => updateCompanyContact(contact.id, { firstName })}
-                                placeholder="First name"
-                                required
-                              />
-                              <TextInputField
-                                label="Last Name *"
-                                value={contact.lastName}
-                                onChange={(lastName) => updateCompanyContact(contact.id, { lastName })}
-                                placeholder="Last name"
-                                required
-                              />
-                              <TextInputField
-                                label="Email Address *"
-                                type="email"
-                                value={contact.email}
-                                onChange={(email) => updateCompanyContact(contact.id, { email })}
-                                placeholder="person@company.com"
-                                required
-                              />
-                              <TextInputField
-                                label="Phone Number *"
-                                type="tel"
-                                value={contact.phone}
-                                onChange={(phone) => updateCompanyContact(contact.id, { phone })}
-                                placeholder="+265912345678"
-                                required
-                              />
-                            </div>
-                            {contact.error ? (
-                              <p className="mt-2 text-xs text-red-700" role="alert">
-                                {contact.error}
-                              </p>
-                            ) : null}
-                            <div className="mt-3 flex justify-end">
-                              <button
-                                type="button"
-                                className="btn-primary"
-                                onClick={() => saveCompanyContact(contact.id)}
-                              >
-                                Add person
-                              </button>
-                            </div>
-                          </fieldset>
-                        ),
-                      )}
-                    </div>
-
-                    <p className="text-xs text-muted-foreground">
-                      The first saved person becomes the company’s primary contact. Every saved person is carried into
-                      the Corporate Admin account step with their own phone number.
-                    </p>
-                  </section>
-                ) : (
-                  <>
-                    <EmailListField
-                      label="Contact Emails"
-                      emails={formData.contactEmails ?? []}
-                      draft={contactEmailDraft}
-                      disabled={updateMutation.isPending}
-                      onDraftChange={setContactEmailDraft}
-                      onEmailsChange={(emails) =>
-                        setFormData({
-                          ...formData,
-                          contactEmail: emails[0],
-                          contactEmails: emails,
-                        })
-                      }
-                      onValidationError={setFormError}
-                    />
-
-                    <TextInputField
-                      label="Primary Contact Phone"
-                      type="tel"
-                      value={formData.contactPhone ?? ''}
-                      onChange={(value) => setFormData({ ...formData, contactPhone: value })}
-                      placeholder="+265912345678"
-                    />
-                  </>
+      {(modalMode === 'create' || modalMode === 'edit') && (
+        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} size="md">
+          <div
+            className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
+                  {modalMode === 'create' ? 'Add New Company' : 'Edit Company'}
+                </h3>
+                {modalMode === 'create' && draftStatus && (
+                  <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                    {draftStatus}
+                  </span>
                 )}
-
-                <TextAreaField
-                  label="Billing Address"
-                  value={formData.billingAddress ?? ''}
-                  onChange={(value) => setFormData({ ...formData, billingAddress: value })}
-                  rows={2}
-                  inputClassName="h-20 resize-none py-2"
-                  placeholder="Company billing address"
-                />
-
-                <TextInputField
-                  label="Tax ID"
-                  value={formData.taxId ?? ''}
-                  onChange={(value) => setFormData({ ...formData, taxId: value })}
-                  placeholder="Company tax ID"
-                />
-
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-5 border-t border-border">
-                  <div>
-                    {modalMode === 'create' && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={persistDraftNow}
-                          className="btn-secondary text-xs py-1.5 px-3"
-                          title="Save current progress as draft"
-                        >
-                          Save Draft
-                        </button>
-                        <button
-                          type="button"
-                          onClick={clearDraft}
-                          className="btn-secondary text-xs py-1.5 px-3 text-red-600 hover:text-red-700"
-                          title="Clear saved draft"
-                        >
-                          Clear Draft
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={closeModal}
-                      className="btn-secondary inline-flex items-center gap-2 justify-center"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={
-                        createMutation.isPending ||
-                        updateMutation.isPending ||
-                        (modalMode === 'create' && savedCompanyContactCount !== companyContacts.length)
-                      }
-                      className="btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
-                    >
-                      {createMutation.isPending || updateMutation.isPending
-                        ? 'Saving...'
-                        : modalMode === 'create'
-                          ? 'Add Company'
-                          : 'Save Changes'}
-                    </button>
-                  </div>
-                </div>
-              </form>
-            </div>
-          </AdminSidePanel>)}
-
-      {/* Post-company corporate administrator onboarding */}
-      {modalMode === 'admins' &&
-        selectedCompany &&
-        (<AdminSidePanel labelledBy="company-admin-onboarding-title" onClose={closeModal} size="xl" closeDisabled={isGrantingAdmins}>
-            <section
-              className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
-
-
-
-            >
-              <div>
-                <h2 id="company-admin-onboarding-title" className="text-base font-semibold text-foreground">
-                  Add administrators for {selectedCompany.companyName}
-                </h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  The company has been created. Review the saved contact people, then create or grant each Corporate
-                  Admin account.
-                </p>
               </div>
+            </div>
 
+            <form onSubmit={handleSubmit} className="space-y-4">
               {formError ? (
                 <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
                   {formError}
                 </p>
               ) : null}
 
-              <form onSubmit={handleGrantCompanyAdmins} className="space-y-4">
-                <div className="space-y-3">
-                  {adminDrafts.map((draft, index) => {
-                    const locked = draft.status === 'granted' || draft.status === 'granting';
-                    return (
-                      <fieldset
-                        key={draft.email}
-                        className="rounded-lg border border-border p-4"
-                        disabled={locked || isGrantingAdmins}
-                      >
-                        <legend className="px-1 text-xs font-semibold text-foreground">
-                          Administrator {index + 1}
-                        </legend>
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                          <span className="inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                            {draft.email}
-                          </span>
-                          <StatusPill
-                            tone={
-                              draft.status === 'granted'
-                                ? 'success'
-                                : draft.status === 'failed'
-                                  ? 'danger'
-                                  : draft.status === 'granting'
-                                    ? 'info'
-                                    : 'warning'
-                            }
-                          >
-                            {draft.status === 'granting' ? 'Creating account…' : draft.status}
-                          </StatusPill>
-                        </div>
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                          <TextInputField
-                            label="First Name *"
-                            value={draft.firstName}
-                            disabled={locked || isGrantingAdmins}
-                            onChange={(firstName) =>
-                              updateAdminDraft(draft.email, {
-                                firstName,
-                                status: draft.status === 'failed' ? 'pending' : draft.status,
-                              })
-                            }
-                            placeholder="Administrator first name"
-                          />
-                          <TextInputField
-                            label="Last Name *"
-                            value={draft.lastName}
-                            disabled={locked || isGrantingAdmins}
-                            onChange={(lastName) =>
-                              updateAdminDraft(draft.email, {
-                                lastName,
-                                status: draft.status === 'failed' ? 'pending' : draft.status,
-                              })
-                            }
-                            placeholder="Administrator last name"
-                          />
-                          <TextInputField
-                            label="Phone *"
-                            type="tel"
-                            value={draft.phone}
-                            disabled={locked || isGrantingAdmins}
-                            onChange={(phone) =>
-                              updateAdminDraft(draft.email, {
-                                phone,
-                                status: draft.status === 'failed' ? 'pending' : draft.status,
-                              })
-                            }
-                            placeholder="+265912345678"
-                            required
-                            containerClassName="md:col-span-2"
-                          />
-                        </div>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          The temporary password uses the final four phone digits.
-                        </p>
-                        {draft.error ? <p className="mt-2 text-xs text-red-700">{draft.error}</p> : null}
-                        {draft.status === 'granted' ? (
-                          <p className="mt-2 text-xs text-emerald-700">
-                            Corporate Admin access granted and the corporate portal email was sent.
-                          </p>
-                        ) : null}
-                      </fieldset>
-                    );
-                  })}
-                </div>
+              <TextInputField
+                label="Company Name *"
+                value={formData.companyName}
+                onChange={(value) => setFormData({ ...formData, companyName: value })}
+                required
+                placeholder="Enter company name"
+              />
 
-                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5">
-                  <button type="button" className="btn-secondary" disabled={isGrantingAdmins} onClick={closeModal}>
-                    {adminDrafts.every((draft) => draft.status === 'granted') ? 'Done' : 'Finish Later'}
-                  </button>
-                  {adminDrafts.some((draft) => draft.status !== 'granted') ? (
-                    <button type="submit" className="btn-primary" disabled={isGrantingAdmins}>
-                      {isGrantingAdmins
-                        ? 'Granting Corporate Admin access…'
-                        : adminDrafts.some((draft) => draft.status === 'failed')
-                          ? 'Retry Remaining Admins'
-                          : `Grant ${adminDrafts.length} Corporate Admin${adminDrafts.length === 1 ? '' : 's'}`}
-                    </button>
-                  ) : null}
+              {modalMode === 'create' ? (
+                <section className="space-y-4 rounded-xl border border-border bg-muted/20 p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <h4 id="company-contacts-heading" className="text-sm font-semibold text-foreground">
+                        Company contact people
+                      </h4>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Add the people who should receive Corporate Admin access after the company is created.
+                      </p>
+                    </div>
+                    <span
+                      className={`badge shrink-0 ${savedCompanyContactCount === companyContacts.length ? 'badge-green' : 'badge-yellow'}`}
+                      aria-live="polite"
+                    >
+                      {savedCompanyContactCount === companyContacts.length
+                        ? `${savedCompanyContactCount} ${savedCompanyContactCount === 1 ? 'person' : 'people'} added`
+                        : `${savedCompanyContactCount} of ${companyContacts.length} ${companyContacts.length === 1 ? 'person' : 'people'} added`}
+                    </span>
+                  </div>
+
+                  <DataSelector
+                    label="How many contact people are you adding?"
+                    value={String(companyContacts.length)}
+                    onChange={(value) => {
+                      const count = Number(value);
+                      if (!Number.isInteger(count)) return;
+                      setCompanyContacts((current) => resizeCompanyContacts(current, count));
+                      setFormError('');
+                    }}
+                    options={companyContactCountOptions}
+                    className="max-w-xs"
+                    disabled={createMutation.isPending}
+                  />
+
+                  <div className="space-y-3">
+                    {companyContacts.map((contact, index) =>
+                      contact.isSaved ? (
+                        <article
+                          key={contact.id}
+                          className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="badge badge-green">Person {index + 1}</span>
+                              <p className="truncate text-xs font-semibold text-foreground">
+                                {contact.firstName} {contact.lastName}
+                              </p>
+                            </div>
+                            <p className="mt-1 truncate text-xs text-muted-foreground">{contact.email}</p>
+                            <p className="truncate font-mono text-xs text-muted-foreground">{contact.phone}</p>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn-secondary shrink-0"
+                            disabled={createMutation.isPending}
+                            onClick={() => updateCompanyContact(contact.id, { isSaved: false })}
+                          >
+                            Edit person
+                          </button>
+                        </article>
+                      ) : (
+                        <fieldset
+                          key={contact.id}
+                          className="rounded-lg border border-border bg-card p-4"
+                          disabled={createMutation.isPending}
+                        >
+                          <legend className="px-1 text-xs font-semibold text-foreground">
+                            Contact person {index + 1}
+                          </legend>
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <TextInputField
+                              label="First Name *"
+                              value={contact.firstName}
+                              onChange={(firstName) => updateCompanyContact(contact.id, { firstName })}
+                              placeholder="First name"
+                              required
+                            />
+                            <TextInputField
+                              label="Last Name *"
+                              value={contact.lastName}
+                              onChange={(lastName) => updateCompanyContact(contact.id, { lastName })}
+                              placeholder="Last name"
+                              required
+                            />
+                            <TextInputField
+                              label="Email Address *"
+                              type="email"
+                              value={contact.email}
+                              onChange={(email) => updateCompanyContact(contact.id, { email })}
+                              placeholder="person@company.com"
+                              required
+                            />
+                            <TextInputField
+                              label="Phone Number *"
+                              type="tel"
+                              value={contact.phone}
+                              onChange={(phone) => updateCompanyContact(contact.id, { phone })}
+                              placeholder="+265912345678"
+                              required
+                            />
+                          </div>
+                          {contact.error ? (
+                            <p className="mt-2 text-xs text-red-700" role="alert">
+                              {contact.error}
+                            </p>
+                          ) : null}
+                          <div className="mt-3 flex justify-end">
+                            <button
+                              type="button"
+                              className="btn-primary"
+                              onClick={() => saveCompanyContact(contact.id)}
+                            >
+                              Add person
+                            </button>
+                          </div>
+                        </fieldset>
+                      ),
+                    )}
+                  </div>
+
+                  <p className="text-xs text-muted-foreground">
+                    The first saved person becomes the company’s primary contact. Every saved person is carried into the
+                    Corporate Admin account step with their own phone number.
+                  </p>
+                </section>
+              ) : (
+                <>
+                  <EmailListField
+                    label="Contact Emails"
+                    emails={formData.contactEmails ?? []}
+                    draft={contactEmailDraft}
+                    disabled={updateMutation.isPending}
+                    onDraftChange={setContactEmailDraft}
+                    onEmailsChange={(emails) =>
+                      setFormData({
+                        ...formData,
+                        contactEmail: emails[0],
+                        contactEmails: emails,
+                      })
+                    }
+                    onValidationError={setFormError}
+                  />
+
+                  <TextInputField
+                    label="Primary Contact Phone"
+                    type="tel"
+                    value={formData.contactPhone ?? ''}
+                    onChange={(value) => setFormData({ ...formData, contactPhone: value })}
+                    placeholder="+265912345678"
+                  />
+                </>
+              )}
+
+              <TextAreaField
+                label="Billing Address"
+                value={formData.billingAddress ?? ''}
+                onChange={(value) => setFormData({ ...formData, billingAddress: value })}
+                rows={2}
+                inputClassName="h-20 resize-none py-2"
+                placeholder="Company billing address"
+              />
+
+              <TextInputField
+                label="Tax ID"
+                value={formData.taxId ?? ''}
+                onChange={(value) => setFormData({ ...formData, taxId: value })}
+                placeholder="Company tax ID"
+              />
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-5 border-t border-border">
+                <div>
+                  {modalMode === 'create' && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={persistDraftNow}
+                        className="btn-secondary text-xs py-1.5 px-3"
+                        title="Save current progress as draft"
+                      >
+                        Save Draft
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearDraft}
+                        className="btn-secondary text-xs py-1.5 px-3 text-red-600 hover:text-red-700"
+                        title="Clear saved draft"
+                      >
+                        Clear Draft
+                      </button>
+                    </div>
+                  )}
                 </div>
-              </form>
-            </section>
-          </AdminSidePanel>)}
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={closeModal}
+                    className="btn-secondary inline-flex items-center gap-2 justify-center"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={
+                      createMutation.isPending ||
+                      updateMutation.isPending ||
+                      (modalMode === 'create' && savedCompanyContactCount !== companyContacts.length)
+                    }
+                    className="btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
+                  >
+                    {createMutation.isPending || updateMutation.isPending
+                      ? 'Saving...'
+                      : modalMode === 'create'
+                        ? 'Add Company'
+                        : 'Save Changes'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </AdminSidePanel>
+      )}
+
+      {/* Post-company corporate administrator onboarding */}
+      {modalMode === 'admins' && selectedCompany && (
+        <AdminSidePanel
+          labelledBy="company-admin-onboarding-title"
+          onClose={closeModal}
+          size="xl"
+          closeDisabled={isGrantingAdmins}
+        >
+          <section className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full">
+            <div>
+              <h2 id="company-admin-onboarding-title" className="text-base font-semibold text-foreground">
+                Add administrators for {selectedCompany.companyName}
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                The company has been created. Review the saved contact people, then create or grant each Corporate Admin
+                account.
+              </p>
+            </div>
+
+            {formError ? (
+              <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
+                {formError}
+              </p>
+            ) : null}
+
+            <form onSubmit={handleGrantCompanyAdmins} className="space-y-4">
+              <div className="space-y-3">
+                {adminDrafts.map((draft, index) => {
+                  const locked = draft.status === 'granted' || draft.status === 'granting';
+                  return (
+                    <fieldset
+                      key={draft.email}
+                      className="rounded-lg border border-border p-4"
+                      disabled={locked || isGrantingAdmins}
+                    >
+                      <legend className="px-1 text-xs font-semibold text-foreground">Administrator {index + 1}</legend>
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                          {draft.email}
+                        </span>
+                        <StatusPill
+                          tone={
+                            draft.status === 'granted'
+                              ? 'success'
+                              : draft.status === 'failed'
+                                ? 'danger'
+                                : draft.status === 'granting'
+                                  ? 'info'
+                                  : 'warning'
+                          }
+                        >
+                          {draft.status === 'granting' ? 'Creating account…' : draft.status}
+                        </StatusPill>
+                      </div>
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <TextInputField
+                          label="First Name *"
+                          value={draft.firstName}
+                          disabled={locked || isGrantingAdmins}
+                          onChange={(firstName) =>
+                            updateAdminDraft(draft.email, {
+                              firstName,
+                              status: draft.status === 'failed' ? 'pending' : draft.status,
+                            })
+                          }
+                          placeholder="Administrator first name"
+                        />
+                        <TextInputField
+                          label="Last Name *"
+                          value={draft.lastName}
+                          disabled={locked || isGrantingAdmins}
+                          onChange={(lastName) =>
+                            updateAdminDraft(draft.email, {
+                              lastName,
+                              status: draft.status === 'failed' ? 'pending' : draft.status,
+                            })
+                          }
+                          placeholder="Administrator last name"
+                        />
+                        <TextInputField
+                          label="Phone *"
+                          type="tel"
+                          value={draft.phone}
+                          disabled={locked || isGrantingAdmins}
+                          onChange={(phone) =>
+                            updateAdminDraft(draft.email, {
+                              phone,
+                              status: draft.status === 'failed' ? 'pending' : draft.status,
+                            })
+                          }
+                          placeholder="+265912345678"
+                          required
+                          containerClassName="md:col-span-2"
+                        />
+                      </div>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        The temporary password uses the final four phone digits.
+                      </p>
+                      {draft.error ? <p className="mt-2 text-xs text-red-700">{draft.error}</p> : null}
+                      {draft.status === 'granted' ? (
+                        <p className="mt-2 text-xs text-emerald-700">
+                          Corporate Admin access granted and the corporate portal email was sent.
+                        </p>
+                      ) : null}
+                    </fieldset>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5">
+                <button type="button" className="btn-secondary" disabled={isGrantingAdmins} onClick={closeModal}>
+                  {adminDrafts.every((draft) => draft.status === 'granted') ? 'Done' : 'Finish Later'}
+                </button>
+                {adminDrafts.some((draft) => draft.status !== 'granted') ? (
+                  <button type="submit" className="btn-primary" disabled={isGrantingAdmins}>
+                    {isGrantingAdmins
+                      ? 'Granting Corporate Admin access…'
+                      : adminDrafts.some((draft) => draft.status === 'failed')
+                        ? 'Retry Remaining Admins'
+                        : `Grant ${adminDrafts.length} Corporate Admin${adminDrafts.length === 1 ? '' : 's'}`}
+                  </button>
+                ) : null}
+              </div>
+            </form>
+          </section>
+        </AdminSidePanel>
+      )}
 
       {/* View Modal */}
       {modalMode === 'view' && selectedCompany && <CompanyDetailModal company={selectedCompany} onClose={closeModal} />}
@@ -1280,7 +1276,8 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
     return formatMoney(amount);
   };
 
-  return (<AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={onClose} size="md">
+  return (
+    <AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={onClose} size="md">
       <div
         className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
@@ -1289,7 +1286,9 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
         <div className="p-4 border-b border-border">
           <div className="flex items-start justify-between">
             <div>
-              <h3 id={panelTitleId + '-3'} className="text-xl font-semibold text-foreground">{company.companyName}</h3>
+              <h3 id={panelTitleId + '-3'} className="text-xl font-semibold text-foreground">
+                {company.companyName}
+              </h3>
               <p className="text-xs text-muted-foreground">Company Code: {company.companyCode}</p>
               {company.contactEmails.length > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Company contact emails">
@@ -1447,7 +1446,8 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
           </button>
         </div>
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }
 
 // XLSX Upload Modal
@@ -1503,7 +1503,8 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
     return formatAdminDate(dateStr);
   };
 
-  return (<AdminSidePanel labelledBy={panelTitleId + '-4'} onClose={onClose} size="md">
+  return (
+    <AdminSidePanel labelledBy={panelTitleId + '-4'} onClose={onClose} size="md">
       <div
         className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
@@ -1512,7 +1513,9 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
         <div className="p-4 border-b border-border">
           <div className="flex items-start justify-between">
             <div>
-              <h3 id={panelTitleId + '-4'} className="text-xl font-semibold text-foreground">Upload Employee XLSX</h3>
+              <h3 id={panelTitleId + '-4'} className="text-xl font-semibold text-foreground">
+                Upload Employee XLSX
+              </h3>
               <p className="text-xs text-muted-foreground">{company.companyName}</p>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
@@ -1637,5 +1640,6 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
           </button>
         </div>
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }

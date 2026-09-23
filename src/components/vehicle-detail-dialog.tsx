@@ -89,8 +89,6 @@ export function VehicleDetailDialog({
   });
   busyRef.current = mutation.isPending;
 
-
-
   const tabs: Array<{ value: VehicleDialogView; label: string }> = [
     { value: 'overview', label: 'Overview' },
     { value: 'rides', label: 'Rides' },
@@ -105,13 +103,17 @@ export function VehicleDetailDialog({
   const data = activity.data;
   const isDocumentView = view === 'cof' || view === 'insurance';
 
-  return (<AdminSidePanel labelledBy="vehicle-dialog-title" onClose={() => {
+  return (
+    <AdminSidePanel
+      labelledBy="vehicle-dialog-title"
+      onClose={() => {
         if (!mutation.isPending) onClose();
-      }} size="md" closeDisabled={mutation.isPending}>
+      }}
+      size="md"
+      closeDisabled={mutation.isPending}
+    >
       <div
         ref={dialogRef}
-
-
 
         className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
@@ -369,7 +371,8 @@ export function VehicleDetailDialog({
           </div>
         ) : null}
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }
 
 function VehicleEditForm({

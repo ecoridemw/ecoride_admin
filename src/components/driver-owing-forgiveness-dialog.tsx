@@ -1,15 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import {
-  confirmDriverOwingForgiveness,
-  previewDriverOwingForgiveness,
-  requestDriverOwingForgivenessOtp,
-} from '../api';
-import type {
-  DriverFinancialPositionCandidate,
-  DriverOwingForgivenessOperation,
-  WalletAllocationOtp,
-} from '../types';
+import { confirmDriverOwingForgiveness, previewDriverOwingForgiveness, requestDriverOwingForgivenessOtp } from '../api';
+import type { DriverFinancialPositionCandidate, DriverOwingForgivenessOperation, WalletAllocationOtp } from '../types';
 import { AdminSidePanel } from './admin-side-panel';
 import { TextAreaControl } from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
@@ -70,7 +62,8 @@ export function DriverOwingForgivenessDialog({
 
   const busy = preview.isPending || sendOtp.isPending || confirm.isPending;
   const error = preview.error ?? sendOtp.error ?? confirm.error;
-  const total = operation?.totalAmountMwk ?? drivers.reduce((sum, driver) => sum + Math.abs(driver.currentNetBalance), 0);
+  const total =
+    operation?.totalAmountMwk ?? drivers.reduce((sum, driver) => sum + Math.abs(driver.currentNetBalance), 0);
   const reviewItems =
     operation?.items ??
     drivers.map((driver) => ({
@@ -118,7 +111,9 @@ export function DriverOwingForgivenessDialog({
           ))}
         </div>
         <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          <div className="font-semibold">{drivers.length} driver{drivers.length === 1 ? '' : 's'} selected</div>
+          <div className="font-semibold">
+            {drivers.length} driver{drivers.length === 1 ? '' : 's'} selected
+          </div>
           <div className="mt-1">Current reviewed amount: {formatMoney(total)}</div>
         </div>
 
@@ -136,7 +131,9 @@ export function DriverOwingForgivenessDialog({
               disabled={busy}
               maxLength={500}
             />
-            <p className="mt-1 text-xs text-muted-foreground">Use at least 3 characters. This reason is retained in the ledger audit.</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Use at least 3 characters. This reason is retained in the ledger audit.
+            </p>
           </div>
         ) : (
           <div className="rounded-md border border-border bg-muted/30 p-3 text-xs">
@@ -150,7 +147,12 @@ export function DriverOwingForgivenessDialog({
             <p className="text-xs text-blue-900">
               Enter the {OTP_LENGTH}-digit code sent to <span className="font-semibold">{otp.destinationMasked}</span>.
             </p>
-            <OtpCodeInput digits={digits} onDigitsChange={setDigits} autoFocusKey={otp.destinationMasked} disabled={busy} />
+            <OtpCodeInput
+              digits={digits}
+              onDigitsChange={setDigits}
+              autoFocusKey={otp.destinationMasked}
+              disabled={busy}
+            />
           </div>
         ) : null}
 

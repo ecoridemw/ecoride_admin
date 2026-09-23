@@ -508,15 +508,19 @@ function NormalPromotionsPage() {
 
   const handleToggleActive = async (promo: Promotion) => {
     if (!promo.isActive) {
-      const confirmed = (await dialog.confirm(`Activate promotion "${promo.title}"?`));
+      const confirmed = await dialog.confirm(`Activate promotion "${promo.title}"?`);
       if (!confirmed) {
         return;
       }
 
-      const sendRiderPushOverride = (await dialog.confirm(
+      const sendRiderPushOverride = await dialog.confirm(
         'Choose whether to notify eligible riders when this promotion is activated.',
-        { title: 'Activate promotion', confirmLabel: 'Activate and notify riders', secondaryLabel: 'Activate silently' },
-      ));
+        {
+          title: 'Activate promotion',
+          confirmLabel: 'Activate and notify riders',
+          secondaryLabel: 'Activate silently',
+        },
+      );
 
       if (sendRiderPushOverride === null) return;
       await updatePromotion(promo.id, {
@@ -534,7 +538,7 @@ function NormalPromotionsPage() {
   };
 
   const handleDelete = async (promo: Promotion) => {
-    if ((await dialog.confirm(`Are you sure you want to deactivate the promotion "${promo.title}"?`))) {
+    if (await dialog.confirm(`Are you sure you want to deactivate the promotion "${promo.title}"?`)) {
       deleteMutation.mutate(promo.id);
     }
   };
@@ -853,479 +857,478 @@ function NormalPromotionsPage() {
       </DataCard>
 
       {/* Modal/Edit or Add Promotion Overlay */}
-      {modalMode !== 'closed' &&
-        (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} size="md">
-            <div
-              className="relative w-full overflow-y-auto bg-white p-4 min-h-full"
-              onClick={(event) => event.stopPropagation()}
-            >
-              {/* Modal Header */}
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
-                    {modalMode === 'create' && 'Create New Promotion'}
-                    {modalMode === 'edit' && 'Edit Promotion'}
-                    {modalMode === 'view' && 'Promotion Details'}
-                  </h3>
-                  {modalMode === 'create' && draftStatus && (
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
-                      {draftStatus}
-                    </span>
-                  )}
-                </div>
-                <button
-                  onClick={closeModal}
-                  aria-label="Close"
-                  className="text-muted-foreground hover:text-muted-foreground"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
+      {modalMode !== 'closed' && (
+        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} size="md">
+          <div
+            className="relative w-full overflow-y-auto bg-white p-4 min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
+                  {modalMode === 'create' && 'Create New Promotion'}
+                  {modalMode === 'edit' && 'Edit Promotion'}
+                  {modalMode === 'view' && 'Promotion Details'}
+                </h3>
+                {modalMode === 'create' && draftStatus && (
+                  <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                    {draftStatus}
+                  </span>
+                )}
               </div>
+              <button
+                onClick={closeModal}
+                aria-label="Close"
+                className="text-muted-foreground hover:text-muted-foreground"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
 
-              {/* View Mode */}
-              {modalMode === 'view' && selectedPromotion && (
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <span className="text-4xl">{selectedPromotion.icon || '🎉'}</span>
-                    <div>
-                      <h4 className="text-xl font-semibold text-foreground">{selectedPromotion.title}</h4>
-                      <code className="text-xs bg-gray-700 text-gray-700 px-2 py-0.5 rounded">
-                        {selectedPromotion.code}
-                      </code>
-                    </div>
-                    <span className={`badge ${getStatusBadge(selectedPromotion).className} ml-auto`}>
-                      {getStatusBadge(selectedPromotion).text}
-                    </span>
+            {/* View Mode */}
+            {modalMode === 'view' && selectedPromotion && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="text-4xl">{selectedPromotion.icon || '🎉'}</span>
+                  <div>
+                    <h4 className="text-xl font-semibold text-foreground">{selectedPromotion.title}</h4>
+                    <code className="text-xs bg-gray-700 text-gray-700 px-2 py-0.5 rounded">
+                      {selectedPromotion.code}
+                    </code>
                   </div>
-                  <p className="text-xs text-muted-foreground">{selectedPromotion.description}</p>
-                  <div className="grid grid-cols-2 gap-2 pt-4 border-t">
-                    <div>
-                      <div className="text-xs text-muted-foreground">Discount</div>
-                      <div className="font-medium">
-                        {getDiscountBadge(selectedPromotion.discountType, selectedPromotion.discountValue)}
-                      </div>
-                    </div>
-                    {selectedPromotion.maxDiscount && (
-                      <div>
-                        <div className="text-xs text-muted-foreground">Max Discount</div>
-                        <div className="font-medium">K{selectedPromotion.maxDiscount}</div>
-                      </div>
-                    )}
-                    {selectedPromotion.minRideFare && (
-                      <div>
-                        <div className="text-xs text-muted-foreground">Min Ride Fare</div>
-                        <div className="font-medium">K{selectedPromotion.minRideFare}</div>
-                      </div>
-                    )}
-                    <div>
-                      <div className="text-xs text-muted-foreground">Usage Count</div>
-                      <div className="font-medium">
-                        {selectedPromotion.usageCount}
-                        {selectedPromotion.totalMaxUses && ` / ${selectedPromotion.totalMaxUses}`}
-                      </div>
-                    </div>
-                    {selectedPromotion.maxUsesPerUser && (
-                      <div>
-                        <div className="text-xs text-muted-foreground">Uses Per User</div>
-                        <div className="font-medium">{selectedPromotion.maxUsesPerUser}</div>
-                      </div>
-                    )}
-                    <div>
-                      <div className="text-xs text-muted-foreground">Starts At</div>
-                      <div className="font-medium">{formatPromotionDate(selectedPromotion.startsAt)}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-muted-foreground">Expires At</div>
-                      <div className="font-medium">{formatPromotionDate(selectedPromotion.expiresAt)}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-muted-foreground">Eligible Ride Types</div>
-                      <div className="font-medium capitalize">
-                        {(selectedPromotion.eligibleRideTypes || 'all_normal').replace(/_/g, ' ')}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-muted-foreground">Min Completed Rides For Push</div>
-                      <div className="font-medium">{selectedPromotion.minCompletedRidesForPush}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-muted-foreground">Referral Promo</div>
-                      <div className="font-medium">{selectedPromotion.isReferralPromo ? 'Yes' : 'No'}</div>
-                    </div>
-                  </div>
-                  <div className="flex justify-end gap-3 pt-4 border-t">
-                    <button onClick={closeModal} className="btn-secondary">
-                      Close
-                    </button>
-                    <button onClick={() => openEditModal(selectedPromotion)} className="btn-green">
-                      Edit Promotion
-                    </button>
-                  </div>
+                  <span className={`badge ${getStatusBadge(selectedPromotion).className} ml-auto`}>
+                    {getStatusBadge(selectedPromotion).text}
+                  </span>
                 </div>
-              )}
-
-              {/* Create/Edit Form */}
-              {(modalMode === 'create' || modalMode === 'edit') && (
-                <form onSubmit={handleSubmit} className="space-y-3">
-                  {formError && (
-                    <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-600 text-xs">
-                      {formError}
+                <p className="text-xs text-muted-foreground">{selectedPromotion.description}</p>
+                <div className="grid grid-cols-2 gap-2 pt-4 border-t">
+                  <div>
+                    <div className="text-xs text-muted-foreground">Discount</div>
+                    <div className="font-medium">
+                      {getDiscountBadge(selectedPromotion.discountType, selectedPromotion.discountValue)}
+                    </div>
+                  </div>
+                  {selectedPromotion.maxDiscount && (
+                    <div>
+                      <div className="text-xs text-muted-foreground">Max Discount</div>
+                      <div className="font-medium">K{selectedPromotion.maxDiscount}</div>
                     </div>
                   )}
-
-                  <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-                    {/* Code - only editable on create */}
+                  {selectedPromotion.minRideFare && (
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
-                        Promo Code <span className="text-red-500">*</span>
-                      </label>
-                      <InputControl
-                        type="text"
-                        value={formData.code}
-                        onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
-                        disabled={modalMode === 'edit'}
-                        className="input-promotion"
-                        placeholder="SAVE20"
-                        maxLength={20}
-                      />
+                      <div className="text-xs text-muted-foreground">Min Ride Fare</div>
+                      <div className="font-medium">K{selectedPromotion.minRideFare}</div>
                     </div>
-
-                    {/* Icon */}
-                    <div className="text-xs">
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Icon</label>
-                      <InputControl
-                        type="text"
-                        value={formData.icon}
-                        onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                        className="input-promotion"
-                        placeholder="🎉"
-                        maxLength={4}
-                      />
+                  )}
+                  <div>
+                    <div className="text-xs text-muted-foreground">Usage Count</div>
+                    <div className="font-medium">
+                      {selectedPromotion.usageCount}
+                      {selectedPromotion.totalMaxUses && ` / ${selectedPromotion.totalMaxUses}`}
                     </div>
                   </div>
+                  {selectedPromotion.maxUsesPerUser && (
+                    <div>
+                      <div className="text-xs text-muted-foreground">Uses Per User</div>
+                      <div className="font-medium">{selectedPromotion.maxUsesPerUser}</div>
+                    </div>
+                  )}
+                  <div>
+                    <div className="text-xs text-muted-foreground">Starts At</div>
+                    <div className="font-medium">{formatPromotionDate(selectedPromotion.startsAt)}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Expires At</div>
+                    <div className="font-medium">{formatPromotionDate(selectedPromotion.expiresAt)}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Eligible Ride Types</div>
+                    <div className="font-medium capitalize">
+                      {(selectedPromotion.eligibleRideTypes || 'all_normal').replace(/_/g, ' ')}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Min Completed Rides For Push</div>
+                    <div className="font-medium">{selectedPromotion.minCompletedRidesForPush}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">Referral Promo</div>
+                    <div className="font-medium">{selectedPromotion.isReferralPromo ? 'Yes' : 'No'}</div>
+                  </div>
+                </div>
+                <div className="flex justify-end gap-3 pt-4 border-t">
+                  <button onClick={closeModal} className="btn-secondary">
+                    Close
+                  </button>
+                  <button onClick={() => openEditModal(selectedPromotion)} className="btn-green">
+                    Edit Promotion
+                  </button>
+                </div>
+              </div>
+            )}
 
-                  {/* Title */}
-                  <div className="text-xs">
+            {/* Create/Edit Form */}
+            {(modalMode === 'create' || modalMode === 'edit') && (
+              <form onSubmit={handleSubmit} className="space-y-3">
+                {formError && (
+                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-600 text-xs">{formError}</div>
+                )}
+
+                <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                  {/* Code - only editable on create */}
+                  <div>
                     <label className="block text-xs font-medium text-gray-700 mb-1">
-                      Title <span className="text-red-500">*</span>
+                      Promo Code <span className="text-red-500">*</span>
                     </label>
                     <InputControl
                       type="text"
-                      value={formData.title}
-                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                      value={formData.code}
+                      onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+                      disabled={modalMode === 'edit'}
                       className="input-promotion"
-                      placeholder="First Ride Discount"
+                      placeholder="SAVE20"
+                      maxLength={20}
                     />
                   </div>
 
-                  {/* Description */}
+                  {/* Icon */}
                   <div className="text-xs">
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Description</label>
-                    <TextAreaControl
-                      value={formData.description}
-                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                      rows={2}
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Icon</label>
+                    <InputControl
+                      type="text"
+                      value={formData.icon}
+                      onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
                       className="input-promotion"
-                      placeholder="Get a discount on your first ride!"
+                      placeholder="🎉"
+                      maxLength={4}
+                    />
+                  </div>
+                </div>
+
+                {/* Title */}
+                <div className="text-xs">
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Title <span className="text-red-500">*</span>
+                  </label>
+                  <InputControl
+                    type="text"
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    className="input-promotion"
+                    placeholder="First Ride Discount"
+                  />
+                </div>
+
+                {/* Description */}
+                <div className="text-xs">
+                  <label className="block text-xs font-medium text-gray-700 mb-1">Description</label>
+                  <TextAreaControl
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    rows={2}
+                    className="input-promotion"
+                    placeholder="Get a discount on your first ride!"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                  {/* Discount Type */}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Discount Type <span className="text-red-500">*</span>
+                    </label>
+                    <SelectorMenu
+                      menuRef={discountTypeMenu.menuRef}
+                      isOpen={discountTypeMenu.isOpen}
+                      selectedLabel={discountTypeLabel}
+                      options={discountTypeOptions}
+                      onToggle={discountTypeMenu.toggleMenu}
+                      onSelect={(value) => {
+                        setFormData({ ...formData, discountType: value as PromotionDiscountType });
+                        discountTypeMenu.closeMenu();
+                      }}
+                      wrapperClassName="w-full"
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-                    {/* Discount Type */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
-                        Discount Type <span className="text-red-500">*</span>
-                      </label>
-                      <SelectorMenu
-                        menuRef={discountTypeMenu.menuRef}
-                        isOpen={discountTypeMenu.isOpen}
-                        selectedLabel={discountTypeLabel}
-                        options={discountTypeOptions}
-                        onToggle={discountTypeMenu.toggleMenu}
-                        onSelect={(value) => {
-                          setFormData({ ...formData, discountType: value as PromotionDiscountType });
-                          discountTypeMenu.closeMenu();
-                        }}
-                        wrapperClassName="w-full"
-                      />
-                    </div>
+                  {/* Discount Value */}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Discount Value <span className="text-red-500">*</span>
+                    </label>
+                    <InputControl
+                      type="number"
+                      value={formData.discountValue}
+                      onChange={(e) => setFormData({ ...formData, discountValue: e.target.value })}
+                      className="input-promotion"
+                      placeholder={formData.discountType === 'percentage' ? '20' : '500'}
+                      min="0"
+                      step="0.01"
+                    />
+                  </div>
+                </div>
 
-                    {/* Discount Value */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
-                        Discount Value <span className="text-red-500">*</span>
-                      </label>
-                      <InputControl
-                        type="number"
-                        value={formData.discountValue}
-                        onChange={(e) => setFormData({ ...formData, discountValue: e.target.value })}
-                        className="input-promotion"
-                        placeholder={formData.discountType === 'percentage' ? '20' : '500'}
-                        min="0"
-                        step="0.01"
-                      />
-                    </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {/* Max Discount */}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Max Discount (K)</label>
+                    <InputControl
+                      type="number"
+                      value={formData.maxDiscount}
+                      onChange={(e) => setFormData({ ...formData, maxDiscount: e.target.value })}
+                      className="input-promotion"
+                      placeholder="1000"
+                      min="0"
+                    />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    {/* Max Discount */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Max Discount (K)</label>
-                      <InputControl
-                        type="number"
-                        value={formData.maxDiscount}
-                        onChange={(e) => setFormData({ ...formData, maxDiscount: e.target.value })}
-                        className="input-promotion"
-                        placeholder="1000"
-                        min="0"
-                      />
-                    </div>
-
-                    {/* Min Ride Fare */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Min Ride Fare (K)</label>
-                      <InputControl
-                        type="number"
-                        value={formData.minRideFare}
-                        onChange={(e) => setFormData({ ...formData, minRideFare: e.target.value })}
-                        className="input-promotion"
-                        placeholder="500"
-                        min="0"
-                      />
-                    </div>
+                  {/* Min Ride Fare */}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Min Ride Fare (K)</label>
+                    <InputControl
+                      type="number"
+                      value={formData.minRideFare}
+                      onChange={(e) => setFormData({ ...formData, minRideFare: e.target.value })}
+                      className="input-promotion"
+                      placeholder="500"
+                      min="0"
+                    />
                   </div>
+                </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    {/* Max Uses Per User */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Uses Per User</label>
-                      <InputControl
-                        type="number"
-                        value={formData.maxUsesPerUser}
-                        onChange={(e) => setFormData({ ...formData, maxUsesPerUser: e.target.value })}
-                        className="input-promotion"
-                        placeholder="1"
-                        min="1"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Total Max Uses</label>
-                      <InputControl
-                        type="number"
-                        value={formData.totalMaxUses}
-                        onChange={(e) => setFormData({ ...formData, totalMaxUses: e.target.value })}
-                        className="input-promotion"
-                        placeholder="1000"
-                        min="1"
-                      />
-                    </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {/* Max Uses Per User */}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Uses Per User</label>
+                    <InputControl
+                      type="number"
+                      value={formData.maxUsesPerUser}
+                      onChange={(e) => setFormData({ ...formData, maxUsesPerUser: e.target.value })}
+                      className="input-promotion"
+                      placeholder="1"
+                      min="1"
+                    />
                   </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">Total Max Uses</label>
+                    <InputControl
+                      type="number"
+                      value={formData.totalMaxUses}
+                      onChange={(e) => setFormData({ ...formData, totalMaxUses: e.target.value })}
+                      className="input-promotion"
+                      placeholder="1000"
+                      min="1"
+                    />
+                  </div>
+                </div>
 
-                  <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-1">
-                    {/* Min Completed Rides For Push */}
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
-                        Minimum Completed Rides to Send Push Notification
-                      </label>
+                <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-1">
+                  {/* Min Completed Rides For Push */}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Minimum Completed Rides to Send Push Notification
+                    </label>
+                    <InputControl
+                      type="number"
+                      value={formData.minCompletedRidesForPush}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          minCompletedRidesForPush: e.target.value,
+                        })
+                      }
+                      className="input-promotion"
+                      placeholder="5"
+                      min="0"
+                    />
+                    <div className="flex items-center gap-2 mt-2 ml-2">
                       <InputControl
-                        type="number"
-                        value={formData.minCompletedRidesForPush}
+                        type="checkbox"
+                        id="sendRiderPushOverride"
+                        checked={formData.sendRiderPushOverride}
                         onChange={(e) =>
                           setFormData({
                             ...formData,
-                            minCompletedRidesForPush: e.target.value,
+                            sendRiderPushOverride: e.target.checked,
                           })
                         }
-                        className="input-promotion"
-                        placeholder="5"
-                        min="0"
+                        disabled={formData.isReferralPromo}
+                        className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                       />
-                      <div className="flex items-center gap-2 mt-2 ml-2">
-                        <InputControl
-                          type="checkbox"
-                          id="sendRiderPushOverride"
-                          checked={formData.sendRiderPushOverride}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              sendRiderPushOverride: e.target.checked,
-                            })
-                          }
-                          disabled={formData.isReferralPromo}
-                          className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                        />
-                        <label htmlFor="sendRiderPushOverride" className="text-xs text-gray-700">
-                          {modalMode === 'create'
-                            ? 'Notify eligible riders after creating this promo'
-                            : 'Send rider push with this save'}
-                        </label>
-                      </div>
+                      <label htmlFor="sendRiderPushOverride" className="text-xs text-gray-700">
+                        {modalMode === 'create'
+                          ? 'Notify eligible riders after creating this promo'
+                          : 'Send rider push with this save'}
+                      </label>
                     </div>
-                    {/* 
+                  </div>
+                  {/* 
                     <div className="flex items-center gap-2 rounded-lg border border-border px-3 py-2">
 
                     </div> */}
-                  </div>
+                </div>
 
-                  <div className="grid grid-cols-1 gap-2 text-xs xl:grid-cols-2">
-                    <SplitDateTimeField
-                      label="Starts At"
-                      dateId="promoStartsAtDate"
-                      timeId="promoStartsAtTime"
-                      dateValue={splitLocalDateTime(formData.startsAt).date}
-                      timeValue={splitLocalDateTime(formData.startsAt).time}
-                      onDateChange={(value) => {
-                        const next = mergeLocalDateTime(value, splitLocalDateTime(formData.startsAt).time);
-                        setFormData({ ...formData, startsAt: next });
+                <div className="grid grid-cols-1 gap-2 text-xs xl:grid-cols-2">
+                  <SplitDateTimeField
+                    label="Starts At"
+                    dateId="promoStartsAtDate"
+                    timeId="promoStartsAtTime"
+                    dateValue={splitLocalDateTime(formData.startsAt).date}
+                    timeValue={splitLocalDateTime(formData.startsAt).time}
+                    onDateChange={(value) => {
+                      const next = mergeLocalDateTime(value, splitLocalDateTime(formData.startsAt).time);
+                      setFormData({ ...formData, startsAt: next });
+                    }}
+                    onTimeChange={(value) => {
+                      const next = mergeLocalDateTime(splitLocalDateTime(formData.startsAt).date, value);
+                      setFormData({ ...formData, startsAt: next });
+                    }}
+                    helperText="You can type the time directly (HH:MM)"
+                    dateInputClassName="input-promotion"
+                    timeInputClassName="input-promotion"
+                    timeInputProps={{ step: 60, 'aria-label': 'Starts at time' }}
+                  />
+                  <SplitDateTimeField
+                    label="Expires At"
+                    dateId="promoExpiresAtDate"
+                    timeId="promoExpiresAtTime"
+                    dateValue={splitLocalDateTime(formData.expiresAt).date}
+                    timeValue={splitLocalDateTime(formData.expiresAt).time}
+                    onDateChange={(value) => {
+                      const current = splitLocalDateTime(formData.expiresAt);
+                      const next = value ? mergeLocalDateTime(value, current.time) : '';
+                      setFormData({ ...formData, expiresAt: next });
+                    }}
+                    onTimeChange={(value) => {
+                      const current = splitLocalDateTime(formData.expiresAt);
+                      const next = current.date ? mergeLocalDateTime(current.date, value) : '';
+                      setFormData({ ...formData, expiresAt: next });
+                    }}
+                    helperText="Leave blank for no expiry"
+                    dateInputClassName="input-promotion"
+                    timeInputClassName="input-promotion"
+                    timeInputProps={{
+                      step: 60,
+                      'aria-label': 'Expires at time',
+                      disabled: !splitLocalDateTime(formData.expiresAt).date,
+                    }}
+                  />
+                </div>
+
+                {/* Eligible Ride Types */}
+                <div>
+                  <label htmlFor="promoEligibleRideTypes" className="block text-xs font-medium text-gray-700 mb-1">
+                    Eligible Ride Types
+                  </label>
+                  {/* Selector Menu */}
+                  <div className="w-full">
+                    <SelectorMenu
+                      menuRef={rideTypeMenu.menuRef}
+                      isOpen={rideTypeMenu.isOpen}
+                      selectedLabel={rideTypeLabel}
+                      options={rideTypeOptions}
+                      onToggle={rideTypeMenu.toggleMenu}
+                      onSelect={(value) => {
+                        setFormData({ ...formData, eligibleRideTypes: value });
+                        rideTypeMenu.closeMenu();
                       }}
-                      onTimeChange={(value) => {
-                        const next = mergeLocalDateTime(splitLocalDateTime(formData.startsAt).date, value);
-                        setFormData({ ...formData, startsAt: next });
-                      }}
-                      helperText="You can type the time directly (HH:MM)"
-                      dateInputClassName="input-promotion"
-                      timeInputClassName="input-promotion"
-                      timeInputProps={{ step: 60, 'aria-label': 'Starts at time' }}
-                    />
-                    <SplitDateTimeField
-                      label="Expires At"
-                      dateId="promoExpiresAtDate"
-                      timeId="promoExpiresAtTime"
-                      dateValue={splitLocalDateTime(formData.expiresAt).date}
-                      timeValue={splitLocalDateTime(formData.expiresAt).time}
-                      onDateChange={(value) => {
-                        const current = splitLocalDateTime(formData.expiresAt);
-                        const next = value ? mergeLocalDateTime(value, current.time) : '';
-                        setFormData({ ...formData, expiresAt: next });
-                      }}
-                      onTimeChange={(value) => {
-                        const current = splitLocalDateTime(formData.expiresAt);
-                        const next = current.date ? mergeLocalDateTime(current.date, value) : '';
-                        setFormData({ ...formData, expiresAt: next });
-                      }}
-                      helperText="Leave blank for no expiry"
-                      dateInputClassName="input-promotion"
-                      timeInputClassName="input-promotion"
-                      timeInputProps={{
-                        step: 60,
-                        'aria-label': 'Expires at time',
-                        disabled: !splitLocalDateTime(formData.expiresAt).date,
-                      }}
+                      wrapperClassName="w-full"
                     />
                   </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    &quot;All Normal&quot; excludes corporate rides. Use &quot;Corporate Only&quot; for
+                    corporate-exclusive promos.
+                  </p>
+                </div>
 
-                  {/* Eligible Ride Types */}
-                  <div>
-                    <label htmlFor="promoEligibleRideTypes" className="block text-xs font-medium text-gray-700 mb-1">
-                      Eligible Ride Types
+                {/* Referral Promo - only on create */}
+                {modalMode === 'create' && (
+                  <div className="flex items-center gap-2">
+                    <InputControl
+                      type="checkbox"
+                      id="isReferralPromo"
+                      checked={formData.isReferralPromo}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          isReferralPromo: e.target.checked,
+                          sendRiderPushOverride: e.target.checked ? false : formData.sendRiderPushOverride,
+                        })
+                      }
+                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                    />
+                    <label htmlFor="isReferralPromo" className="text-xs text-gray-700">
+                      This is a referral promotion (auto-granted to referred users)
                     </label>
-                    {/* Selector Menu */}
-                    <div className="w-full">
-                      <SelectorMenu
-                        menuRef={rideTypeMenu.menuRef}
-                        isOpen={rideTypeMenu.isOpen}
-                        selectedLabel={rideTypeLabel}
-                        options={rideTypeOptions}
-                        onToggle={rideTypeMenu.toggleMenu}
-                        onSelect={(value) => {
-                          setFormData({ ...formData, eligibleRideTypes: value });
-                          rideTypeMenu.closeMenu();
-                        }}
-                        wrapperClassName="w-full"
-                      />
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      &quot;All Normal&quot; excludes corporate rides. Use &quot;Corporate Only&quot; for
-                      corporate-exclusive promos.
-                    </p>
                   </div>
+                )}
 
-                  {/* Referral Promo - only on create */}
-                  {modalMode === 'create' && (
-                    <div className="flex items-center gap-2">
-                      <InputControl
-                        type="checkbox"
-                        id="isReferralPromo"
-                        checked={formData.isReferralPromo}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            isReferralPromo: e.target.checked,
-                            sendRiderPushOverride: e.target.checked ? false : formData.sendRiderPushOverride,
-                          })
-                        }
-                        className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                      />
-                      <label htmlFor="isReferralPromo" className="text-xs text-gray-700">
-                        This is a referral promotion (auto-granted to referred users)
-                      </label>
-                    </div>
-                  )}
-
-                  {/* Form Actions */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t">
-                    <div>
-                      {modalMode === 'create' && (
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={persistDraftNow}
-                            className="btn-secondary text-xs py-1.5 px-3"
-                            title="Save current progress as draft"
-                          >
-                            Save Draft
-                          </button>
-                          <button
-                            type="button"
-                            onClick={clearDraft}
-                            className="btn-secondary text-xs py-1.5 px-3 text-red-600 hover:text-red-700"
-                            title="Clear saved draft"
-                          >
-                            Clear Draft
-                          </button>
-                        </div>
+                {/* Form Actions */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t">
+                  <div>
+                    {modalMode === 'create' && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={persistDraftNow}
+                          className="btn-secondary text-xs py-1.5 px-3"
+                          title="Save current progress as draft"
+                        >
+                          Save Draft
+                        </button>
+                        <button
+                          type="button"
+                          onClick={clearDraft}
+                          className="btn-secondary text-xs py-1.5 px-3 text-red-600 hover:text-red-700"
+                          title="Clear saved draft"
+                        >
+                          Clear Draft
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button type="button" onClick={closeModal} className="btn-secondary">
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={createMutation.isPending || updateMutation.isPending}
+                      className="btn-green"
+                    >
+                      {(createMutation.isPending || updateMutation.isPending) && (
+                        <svg
+                          className="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                          ></circle>
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                          ></path>
+                        </svg>
                       )}
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <button type="button" onClick={closeModal} className="btn-secondary">
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={createMutation.isPending || updateMutation.isPending}
-                        className="btn-green"
-                      >
-                        {(createMutation.isPending || updateMutation.isPending) && (
-                          <svg
-                            className="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                          >
-                            <circle
-                              className="opacity-25"
-                              cx="12"
-                              cy="12"
-                              r="10"
-                              stroke="currentColor"
-                              strokeWidth="4"
-                            ></circle>
-                            <path
-                              className="opacity-75"
-                              fill="currentColor"
-                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                            ></path>
-                          </svg>
-                        )}
-                        {modalMode === 'create' ? 'Create New Promotion' : 'Save Changes'}
-                      </button>
-                    </div>
+                      {modalMode === 'create' ? 'Create New Promotion' : 'Save Changes'}
+                    </button>
                   </div>
-                </form>
-              )}
-            </div>
-          </AdminSidePanel>)}
+                </div>
+              </form>
+            )}
+          </div>
+        </AdminSidePanel>
+      )}
     </div>
   );
 }

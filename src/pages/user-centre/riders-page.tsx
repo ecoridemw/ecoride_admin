@@ -192,11 +192,11 @@ export default function RidersPage() {
                   {/* {' · last '} */}
                   {/* {lifecycleMetrics.windowDays} days · global population {lifecycleMetrics.population.toLocaleString()} */}
                   {/* {!lifecycleMetrics.hasFullDeletionWindow && ( */}
-                    {/* <span className="block"> */}
-                      {/* {lifecycleMetrics.deletionTrackingStartedAt */}
-                        {/* ? `Partial deletion history · tracked since ${formatDate(lifecycleMetrics.deletionTrackingStartedAt)}` */}
-                        {/* : 'Deletion history coverage unavailable'} */}
-                    {/* </span> */}
+                  {/* <span className="block"> */}
+                  {/* {lifecycleMetrics.deletionTrackingStartedAt */}
+                  {/* ? `Partial deletion history · tracked since ${formatDate(lifecycleMetrics.deletionTrackingStartedAt)}` */}
+                  {/* : 'Deletion history coverage unavailable'} */}
+                  {/* </span> */}
                   {/* )} */}
                 </>
               ) : (

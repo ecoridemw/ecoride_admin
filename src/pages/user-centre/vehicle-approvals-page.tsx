@@ -159,7 +159,7 @@ export default function VehicleApprovalsPage() {
   });
 
   const handleApprove = async (request: DriverVehicleRequest) => {
-    if ((await dialog.confirm(`Approve this ${request.requestType} request from ${request.driverName || 'driver'}?`))) {
+    if (await dialog.confirm(`Approve this ${request.requestType} request from ${request.driverName || 'driver'}?`)) {
       approveMutation.mutate(request);
     }
   };
@@ -178,9 +178,9 @@ export default function VehicleApprovalsPage() {
   const handleBatchApprove = async () => {
     if (selectedRequestIds.size === 0) return;
     if (
-      (await dialog.confirm(
+      await dialog.confirm(
         `Approve ${selectedRequestIds.size} selected vehicle request${selectedRequestIds.size === 1 ? '' : 's'}?`,
-      ))
+      )
     ) {
       batchReviewMutation.mutate({ approved: true });
     }
@@ -792,93 +792,105 @@ export default function VehicleApprovalsPage() {
       )}
 
       {/* Batch Reject Modal */}
-      {showBatchRejectModal &&
-        (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => {
-              setShowBatchRejectModal(false);
-              setBatchRejectionReason('');
-            }} size="sm">
-            <div
-              className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground mb-2">Reject Selected Requests</h3>
-              <p className="text-xs text-muted-foreground mb-3">
-                This reason will be sent by SMS to each selected driver so they can update the request in the driver
-                app.
-              </p>
-              <TextAreaControl
-                value={batchRejectionReason}
-                onChange={(e) => setBatchRejectionReason(e.target.value)}
-                placeholder="Enter rejection reason..."
-                rows={4}
-                className="input mb-3 h-24 w-full resize-none"
-              />
-              {batchError && <p className="mt-2 text-xs text-red-600">{batchError}</p>}
-              <div className="flex gap-3 mt-4">
-                <button
-                  onClick={() => {
-                    setShowBatchRejectModal(false);
-                    setBatchRejectionReason('');
-                  }}
-                  className="btn-secondary flex-1 text-xs"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleBatchReject}
-                  disabled={!batchRejectionReason.trim() || batchReviewMutation.isPending}
-                  className="btn-danger flex-1 text-xs"
-                >
-                  {batchReviewMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
-                </button>
-              </div>
+      {showBatchRejectModal && (
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-1'}
+          onClose={() => {
+            setShowBatchRejectModal(false);
+            setBatchRejectionReason('');
+          }}
+          size="sm"
+        >
+          <div
+            className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground mb-2">
+              Reject Selected Requests
+            </h3>
+            <p className="text-xs text-muted-foreground mb-3">
+              This reason will be sent by SMS to each selected driver so they can update the request in the driver app.
+            </p>
+            <TextAreaControl
+              value={batchRejectionReason}
+              onChange={(e) => setBatchRejectionReason(e.target.value)}
+              placeholder="Enter rejection reason..."
+              rows={4}
+              className="input mb-3 h-24 w-full resize-none"
+            />
+            {batchError && <p className="mt-2 text-xs text-red-600">{batchError}</p>}
+            <div className="flex gap-3 mt-4">
+              <button
+                onClick={() => {
+                  setShowBatchRejectModal(false);
+                  setBatchRejectionReason('');
+                }}
+                className="btn-secondary flex-1 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleBatchReject}
+                disabled={!batchRejectionReason.trim() || batchReviewMutation.isPending}
+                className="btn-danger flex-1 text-xs"
+              >
+                {batchReviewMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
+              </button>
             </div>
-          </AdminSidePanel>)}
+          </div>
+        </AdminSidePanel>
+      )}
 
       {/* Reject Modal */}
-      {showRejectModal &&
-        selectedRequest &&
-        (<AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => {
-              setShowRejectModal(false);
-              setRejectionReason('');
-              setSelectedRequest(null);
-            }} size="sm">
-            <div
-              className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <h3 id={panelTitleId + '-2'} className="text-base font-semibold text-foreground mb-2">Reject Request</h3>
-              <p className="text-xs text-muted-foreground mb-3">
-                Please provide a reason for rejecting this {selectedRequest.requestType} request.
-              </p>
-              <TextAreaControl
-                value={rejectionReason}
-                onChange={(e) => setRejectionReason(e.target.value)}
-                placeholder="Enter rejection reason..."
-                rows={4}
-                className="input mb-3 h-24 w-full resize-none"
-              />
-              <div className="flex gap-3 mt-4">
-                <button
-                  onClick={() => {
-                    setShowRejectModal(false);
-                    setRejectionReason('');
-                    setSelectedRequest(null);
-                  }}
-                  className="btn-secondary flex-1 text-xs"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleReject}
-                  disabled={!rejectionReason.trim() || rejectMutation.isPending}
-                  className="btn-danger flex-1 text-xs"
-                >
-                  {rejectMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
-                </button>
-              </div>
+      {showRejectModal && selectedRequest && (
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-2'}
+          onClose={() => {
+            setShowRejectModal(false);
+            setRejectionReason('');
+            setSelectedRequest(null);
+          }}
+          size="sm"
+        >
+          <div
+            className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3 id={panelTitleId + '-2'} className="text-base font-semibold text-foreground mb-2">
+              Reject Request
+            </h3>
+            <p className="text-xs text-muted-foreground mb-3">
+              Please provide a reason for rejecting this {selectedRequest.requestType} request.
+            </p>
+            <TextAreaControl
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              placeholder="Enter rejection reason..."
+              rows={4}
+              className="input mb-3 h-24 w-full resize-none"
+            />
+            <div className="flex gap-3 mt-4">
+              <button
+                onClick={() => {
+                  setShowRejectModal(false);
+                  setRejectionReason('');
+                  setSelectedRequest(null);
+                }}
+                className="btn-secondary flex-1 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleReject}
+                disabled={!rejectionReason.trim() || rejectMutation.isPending}
+                className="btn-danger flex-1 text-xs"
+              >
+                {rejectMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
+              </button>
             </div>
-          </AdminSidePanel>)}
+          </div>
+        </AdminSidePanel>
+      )}
 
       {/*  Scheduling panel */}
       {inspectionTarget &&
@@ -893,122 +905,117 @@ export default function VehicleApprovalsPage() {
         )}
 
       {/*  The actual modal */}
-      {contextDriverId &&
-        typeof document !== 'undefined' &&
-        (<AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={() => setContextDriverId(null)} size="xl">
-            <div
-              className="w-full overflow-y-auto bg-white p-5 min-h-full"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="mb-4 flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Driver Context</p>
-                  <h3 id={panelTitleId + '-3'} className="text-xl font-semibold text-foreground">
-                    {contextDriver?.fullName || 'Loading driver...'}
-                  </h3>
-                  {contextDriver && (
-                    <p className="text-xs text-muted-foreground">
-                      {contextDriver.email} • {contextDriver.phone || 'No phone'}
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setContextDriverId(null)}
-                  className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  Close
-                </button>
+      {contextDriverId && typeof document !== 'undefined' && (
+        <AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={() => setContextDriverId(null)} size="xl">
+          <div className="w-full overflow-y-auto bg-white p-5 min-h-full" onClick={(event) => event.stopPropagation()}>
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Driver Context</p>
+                <h3 id={panelTitleId + '-3'} className="text-xl font-semibold text-foreground">
+                  {contextDriver?.fullName || 'Loading driver...'}
+                </h3>
+                {contextDriver && (
+                  <p className="text-xs text-muted-foreground">
+                    {contextDriver.email} • {contextDriver.phone || 'No phone'}
+                  </p>
+                )}
               </div>
+              <button
+                type="button"
+                onClick={() => setContextDriverId(null)}
+                className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Close
+              </button>
+            </div>
 
-              {contextDriverLoading && <p className="text-xs text-muted-foreground">Loading driver context...</p>}
+            {contextDriverLoading && <p className="text-xs text-muted-foreground">Loading driver context...</p>}
 
-              {contextDriverError && (
-                <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                  Failed to load driver context: {(contextDriverError as Error).message || 'Unknown error'}
-                </p>
-              )}
+            {contextDriverError && (
+              <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                Failed to load driver context: {(contextDriverError as Error).message || 'Unknown error'}
+              </p>
+            )}
 
-              {/* Returned JSX */}
-              {contextDriver && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div className="rounded-lg border border-border bg-gray-50 p-3">
-                      <p className="text-xs text-muted-foreground">Driver Status</p>
-                      <p className="text-sm font-semibold text-foreground">{contextDriver.status}</p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-gray-50 p-3">
-                      <p className="text-xs text-muted-foreground">Total Rides (Driver)</p>
-                      <p className="text-sm font-semibold text-foreground">
-                        {contextDriver.totalTrips.toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border bg-gray-50 p-3">
-                      <p className="text-xs text-muted-foreground">Cars Owned/Driven</p>
-                      <p className="text-sm font-semibold text-foreground">{contextDriver.vehicles.length}</p>
-                    </div>
+            {/* Returned JSX */}
+            {contextDriver && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-lg border border-border bg-gray-50 p-3">
+                    <p className="text-xs text-muted-foreground">Driver Status</p>
+                    <p className="text-sm font-semibold text-foreground">{contextDriver.status}</p>
                   </div>
+                  <div className="rounded-lg border border-border bg-gray-50 p-3">
+                    <p className="text-xs text-muted-foreground">Total Rides (Driver)</p>
+                    <p className="text-sm font-semibold text-foreground">{contextDriver.totalTrips.toLocaleString()}</p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-gray-50 p-3">
+                    <p className="text-xs text-muted-foreground">Cars Owned/Driven</p>
+                    <p className="text-sm font-semibold text-foreground">{contextDriver.vehicles.length}</p>
+                  </div>
+                </div>
 
-                  {/* Owned/Driven Cars */}
-                  <div className="rounded-lg">
-                    <h4 className="mb-2 text-sm font-semibold text-foreground">Owned/Driven Cars</h4>
-                    {contextDriver.vehicles.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No registered vehicles found for this driver.</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {contextDriver.vehicles.map((vehicle) => {
-                          const rideCount = getVehicleRideCount(vehicle);
-                          return (
-                            <div key={vehicle.id} className="rounded-md border border-border bg-gray-50 p-3">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-sm font-medium text-foreground">
-                                  {vehicle.year} {vehicle.make} {vehicle.model} • {vehicle.licensePlate}
-                                </p>
-                                <span
-                                  className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${vehicle.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}`}
-                                >
-                                  {vehicle.isActive ? 'Active' : 'Inactive'}
-                                </span>
-                              </div>
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                Type: {vehicle.vehicleType} • Capacity: {vehicle.capacity}
-                                {rideCount !== null
-                                  ? ` • Rides on this car: ${rideCount}`
-                                  : ' • Rides on this car: unavailable in current API payload'}
+                {/* Owned/Driven Cars */}
+                <div className="rounded-lg">
+                  <h4 className="mb-2 text-sm font-semibold text-foreground">Owned/Driven Cars</h4>
+                  {contextDriver.vehicles.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No registered vehicles found for this driver.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {contextDriver.vehicles.map((vehicle) => {
+                        const rideCount = getVehicleRideCount(vehicle);
+                        return (
+                          <div key={vehicle.id} className="rounded-md border border-border bg-gray-50 p-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-sm font-medium text-foreground">
+                                {vehicle.year} {vehicle.make} {vehicle.model} • {vehicle.licensePlate}
                               </p>
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${vehicle.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}`}
+                              >
+                                {vehicle.isActive ? 'Active' : 'Inactive'}
+                              </span>
                             </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Vehicle request history */}
-                  <div className="rounded-lg">
-                    <h4 className="mb-2 text-sm font-semibold text-foreground">Vehicle Request History</h4>
-                    {driverContextVehicleRequests.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No vehicle requests found for this driver.</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {driverContextVehicleRequests.slice(0, 8).map((request) => (
-                          <div key={request.id} className="rounded-md border border-border bg-gray-50 p-3">
-                            <p className="text-xs font-medium text-foreground">
-                              {request.requestType.toUpperCase()} • {request.status.toUpperCase()} •{' '}
-                              <span className="font-mono">{formatDate(request.createdAt)}</span>
-                            </p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                              {request.make || 'Unknown make'} {request.model || ''}{' '}
-                              {request.licensePlate ? `• ${request.licensePlate}` : ''}
+                              Type: {vehicle.vehicleType} • Capacity: {vehicle.capacity}
+                              {rideCount !== null
+                                ? ` • Rides on this car: ${rideCount}`
+                                : ' • Rides on this car: unavailable in current API payload'}
                             </p>
                           </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          </AdminSidePanel>)}
+
+                {/* Vehicle request history */}
+                <div className="rounded-lg">
+                  <h4 className="mb-2 text-sm font-semibold text-foreground">Vehicle Request History</h4>
+                  {driverContextVehicleRequests.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No vehicle requests found for this driver.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {driverContextVehicleRequests.slice(0, 8).map((request) => (
+                        <div key={request.id} className="rounded-md border border-border bg-gray-50 p-3">
+                          <p className="text-xs font-medium text-foreground">
+                            {request.requestType.toUpperCase()} • {request.status.toUpperCase()} •{' '}
+                            <span className="font-mono">{formatDate(request.createdAt)}</span>
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {request.make || 'Unknown make'} {request.model || ''}{' '}
+                            {request.licensePlate ? `• ${request.licensePlate}` : ''}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </AdminSidePanel>
+      )}
     </div>
   );
 }

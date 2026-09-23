@@ -960,9 +960,8 @@ export async function getDriverFinancialPositions(params?: {
 }
 
 export async function previewDriverOwingForgiveness(request: DriverOwingForgivenessPreviewRequest) {
-  return (
-    await api.post<DriverOwingForgivenessOperation>('/admin/finances/driver-owing-forgiveness/preview', request)
-  ).data;
+  return (await api.post<DriverOwingForgivenessOperation>('/admin/finances/driver-owing-forgiveness/preview', request))
+    .data;
 }
 
 export async function requestDriverOwingForgivenessOtp(operationId: string) {
@@ -973,11 +972,7 @@ export async function requestDriverOwingForgivenessOtp(operationId: string) {
   ).data;
 }
 
-export async function confirmDriverOwingForgiveness(
-  operationId: string,
-  otpId: string,
-  otpCode: string,
-) {
+export async function confirmDriverOwingForgiveness(operationId: string, otpId: string, otpCode: string) {
   return (
     await api.post<DriverOwingForgivenessOperation>(
       `/admin/finances/driver-owing-forgiveness/${encodeURIComponent(operationId)}/confirm`,
@@ -3736,7 +3731,12 @@ export async function getAdminMessageRecipients(params: {
   return res.data;
 }
 
-export async function getAdminMessageCampaigns(page = 1, pageSize = 50, sortBy = 'created_at', sortOrder = 'desc'): Promise<AdminMessageCampaignListResponse> {
+export async function getAdminMessageCampaigns(
+  page = 1,
+  pageSize = 50,
+  sortBy = 'created_at',
+  sortOrder = 'desc',
+): Promise<AdminMessageCampaignListResponse> {
   const res = await api.get<AdminMessageCampaignListResponse>('/admin/messages/campaigns', {
     params: { page, pageSize, sortBy, sortOrder },
   });

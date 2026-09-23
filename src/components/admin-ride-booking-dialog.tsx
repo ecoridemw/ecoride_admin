@@ -349,7 +349,6 @@ export function AdminRideBookingDialog({
   });
   const current = booking.data ?? result;
 
-
   const estimate = async () => {
     setValidating(true);
     if (!origin || !destination || stops.some((stop) => !stop.value)) {
@@ -431,7 +430,8 @@ export function AdminRideBookingDialog({
       setBusy(false);
     }
   };
-  return (<AdminSidePanel labelledBy="book-ride-title" onClose={onClose} size="md" closeDisabled={busy}>
+  return (
+    <AdminSidePanel labelledBy="book-ride-title" onClose={onClose} size="md" closeDisabled={busy}>
       <div
         ref={dialog}
         onKeyDown={(event) => {
@@ -792,5 +792,6 @@ export function AdminRideBookingDialog({
           )}
         </div>
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }

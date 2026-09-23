@@ -116,11 +116,15 @@ export function SendCustomMessageDialog({
   const canReview = selectedRecipients.length > 0 && selectedChannels.length > 0 && title.trim() && body.trim();
   const canSend = canReview && (inactiveCount === 0 || acknowledgeInactive);
 
-  return (<AdminSidePanel labelledBy="custom-message-title" onClose={() => !sendMutation.isPending && onClose()} size="xl" closeDisabled={sendMutation.isPending}>
+  return (
+    <AdminSidePanel
+      labelledBy="custom-message-title"
+      onClose={() => !sendMutation.isPending && onClose()}
+      size="xl"
+      closeDisabled={sendMutation.isPending}
+    >
       <section
         className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
-
-
 
         onClick={(event) => event.stopPropagation()}
       >
@@ -397,5 +401,6 @@ export function SendCustomMessageDialog({
           </button>
         </div>
       </section>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }

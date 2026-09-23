@@ -106,13 +106,10 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
         ) : audit ? (
           <>
             <section aria-labelledby="wallet-balances-heading">
-              <h3
-                id="wallet-balances-heading"
-                className={HEADING_CLASS}
-              >
+              <h3 id="wallet-balances-heading" className={HEADING_CLASS}>
                 Live Balances and Reservations
               </h3>
-              <MetricsGrid extraClass='border-0 pt-2'>
+              <MetricsGrid extraClass="border-0 pt-2">
                 <MetricCard
                   label="Cash available to transfer or withdraw"
                   value={formatMoney(audit.rideHubAvailableBalance)}
@@ -165,13 +162,10 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
             </section>
 
             <section aria-labelledby="wallet-breakdown-heading">
-              <h3
-                id="wallet-breakdown-heading"
-                className={HEADING_CLASS}
-              >
+              <h3 id="wallet-breakdown-heading" className={HEADING_CLASS}>
                 Financial Breakdown
               </h3>
-              <MetricsGrid extraClass='border-0 pt-2'>
+              <MetricsGrid extraClass="border-0 pt-2">
                 <MetricCard label="Top-ups" value={formatMoney(audit.breakdown.topUps)} />
                 <MetricCard label="P2P sent" value={formatMoney(audit.breakdown.p2pSent)} />
                 <MetricCard label="P2P received" value={formatMoney(audit.breakdown.p2pReceived)} />
@@ -184,10 +178,7 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
             <section className="space-y-3" aria-labelledby="wallet-trail-heading">
               <div className="flex flex-col gap-2 lg:flex-row lg:items-end">
                 <div className="min-w-0 flex-1">
-                  <h3
-                    id="wallet-trail-heading"
-                    className={HEADING_CLASS}
-                  >
+                  <h3 id="wallet-trail-heading" className={HEADING_CLASS}>
                     Audit Trail
                   </h3>
                   <p className="text-xs text-muted-foreground">

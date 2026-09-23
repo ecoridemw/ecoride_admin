@@ -45,7 +45,8 @@ export function TargetedDisbursementDialog({
     },
   });
 
-  return (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md" closeDisabled={mutation.isPending}>
+  return (
+    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md" closeDisabled={mutation.isPending}>
       <div
         className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
         onClick={(event) => event.stopPropagation()}
@@ -125,5 +126,6 @@ export function TargetedDisbursementDialog({
           </button>
         </div>
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }

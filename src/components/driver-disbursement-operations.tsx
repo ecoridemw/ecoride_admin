@@ -423,7 +423,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
 
   const tabs: ScrollableTabNavItem<WorkspaceTab>[] = [
     { value: 'disbursements', label: 'Disbursements', count: payoutsQuery.data?.totalCount ?? 0 },
-    { value: 'positions', label: 'Owed / Owing drivers', count: positionsQuery.data?.totalCount ?? 0 },
+    { value: 'positions', label: 'Owed/Owing drivers', count: positionsQuery.data?.totalCount ?? 0 },
     { value: 'batches', label: 'Payout batches', count: batches.length },
     { value: 'manual', label: 'Manual CSV', count: imports.length },
   ];
@@ -553,7 +553,12 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
   return (
     <div className="space-y-4">
       <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
-        <ScrollableTabNav items={tabs} className="px-5" activeValue={activeTab} onChange={setActiveTab} />
+        <ScrollableTabNav 
+          items={tabs} 
+          className="px-5" 
+          activeValue={activeTab} 
+          onChange={setActiveTab} 
+        />
       </div>
 
       <PageHeader
@@ -661,6 +666,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
               ? `mature today: ${formatMoney(payChanguBalance.matureDriverBalancesMwk)}`
               : 'checking mature balances.'
           }
+          onClick={() => setFundingOpen(true)}
         />
         <MetricCard label="Manual queue" value={pendingImports.toLocaleString()} note="awaiting manual approval" />
       </MetricsGridFive>
@@ -1017,7 +1023,9 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                         <button
                           type="button"
                           className={selected ? 'btn-blue' : 'btn-secondary'}
-                          disabled={positionView === 'owed' ? !driver.eligibleForDisbursement : driver.position !== 'owing'}
+                          disabled={
+                            positionView === 'owed' ? !driver.eligibleForDisbursement : driver.position !== 'owing'
+                          }
                           onClick={() => toggleDriverSelection(driver)}
                         >
                           {selected ? 'Selected' : 'Select'}
@@ -1525,74 +1533,72 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
         </div>
       ) : null}
 
-      {runPreview
-        ? (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setRunPreview(null)} size="xl">
-              <div
-                className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <div className="flex items-start justify-between gap-3 border-b border-border p-5">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Payout run preview
-                    </p>
-                    <h3 id={panelTitleId + '-1'} className="mt-1 text-lg font-semibold text-foreground">
-                      {runPreview.eligibleDriverCount} eligible drivers · {formatMoney(runPreview.proposedTotalMwk)}
-                    </h3>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {runPreview.cadence} at {runPreview.runLocalTime} · {runPreview.timeZone} ·{' '}
-                      {runPreview.settlementDelayDays}-day delay
-                    </p>
-                  </div>
-                  <button type="button" className="btn-secondary" onClick={() => setRunPreview(null)}>
-                    Close
-                  </button>
-                </div>
-                <div className="p-5">
-                  <div
-                    className={`mb-4 rounded-md border px-3 py-2 text-xs ${runPreview.dryRun ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-red-200 bg-red-50 text-red-700'}`}
-                  >
-                    {runPreview.dryRun
-                      ? 'Dry-run mode is active. Executing will not contact PayChangu.'
-                      : 'Live provider submission is enabled. Review candidates and configured limits carefully.'}
-                  </div>
-                  <TableSurface>
-                    <StandardTable>
-                      <StandardTableHead>
-                        <tr>
-                          <StandardHeadCell className="w-[280px]">Driver</StandardHeadCell>
-                          <StandardHeadCell className="w-[170px] text-right">Mature balance</StandardHeadCell>
-                          <StandardHeadCell className="w-[170px] text-right">Reserved</StandardHeadCell>
-                          <StandardHeadCell className="w-[170px] text-right">Proposed payout</StandardHeadCell>
-                        </tr>
-                      </StandardTableHead>
-                      <tbody className="divide-y divide-border">
-                        {previewEligibleCandidates.map((candidate) => (
-                          <tr key={candidate.id}>
-                            <td className="px-4 py-2">
-                              {driverNameLink(candidate.id, candidate.name, 'text-sm font-semibold')}
-                            </td>
-                            <td className="px-4 py-2 text-right text-sm">
-                              {formatMoney(candidate.matureAvailableBalance)}
-                            </td>
-                            <td className="px-4 py-2 text-right text-sm">
-                              {formatMoney(candidate.pendingReservedAmount)}
-                            </td>
-                            <td className="px-4 py-2 text-right text-sm font-semibold">
-                              {formatMoney(candidate.proposedAmountMwk)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </StandardTable>
-                  </TableSurface>
-                  {previewEligibleCandidates.length === 0 ? (
-                    <p className="py-8 text-center text-sm text-muted-foreground">No drivers are currently eligible.</p>
-                  ) : null}
-                </div>
+      {runPreview ? (
+        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setRunPreview(null)} size="xl">
+          <div
+            className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-border p-5">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Payout run preview
+                </p>
+                <h3 id={panelTitleId + '-1'} className="mt-1 text-lg font-semibold text-foreground">
+                  {runPreview.eligibleDriverCount} eligible drivers · {formatMoney(runPreview.proposedTotalMwk)}
+                </h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {runPreview.cadence} at {runPreview.runLocalTime} · {runPreview.timeZone} ·{' '}
+                  {runPreview.settlementDelayDays}-day delay
+                </p>
               </div>
-            </AdminSidePanel>)
-        : null}
+              <button type="button" className="btn-secondary" onClick={() => setRunPreview(null)}>
+                Close
+              </button>
+            </div>
+            <div className="p-5">
+              <div
+                className={`mb-4 rounded-md border px-3 py-2 text-xs ${runPreview.dryRun ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-red-200 bg-red-50 text-red-700'}`}
+              >
+                {runPreview.dryRun
+                  ? 'Dry-run mode is active. Executing will not contact PayChangu.'
+                  : 'Live provider submission is enabled. Review candidates and configured limits carefully.'}
+              </div>
+              <TableSurface>
+                <StandardTable>
+                  <StandardTableHead>
+                    <tr>
+                      <StandardHeadCell className="w-[280px]">Driver</StandardHeadCell>
+                      <StandardHeadCell className="w-[170px] text-right">Mature balance</StandardHeadCell>
+                      <StandardHeadCell className="w-[170px] text-right">Reserved</StandardHeadCell>
+                      <StandardHeadCell className="w-[170px] text-right">Proposed payout</StandardHeadCell>
+                    </tr>
+                  </StandardTableHead>
+                  <tbody className="divide-y divide-border">
+                    {previewEligibleCandidates.map((candidate) => (
+                      <tr key={candidate.id}>
+                        <td className="px-4 py-2">
+                          {driverNameLink(candidate.id, candidate.name, 'text-sm font-semibold')}
+                        </td>
+                        <td className="px-4 py-2 text-right text-sm">
+                          {formatMoney(candidate.matureAvailableBalance)}
+                        </td>
+                        <td className="px-4 py-2 text-right text-sm">{formatMoney(candidate.pendingReservedAmount)}</td>
+                        <td className="px-4 py-2 text-right text-sm font-semibold">
+                          {formatMoney(candidate.proposedAmountMwk)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </StandardTable>
+              </TableSurface>
+              {previewEligibleCandidates.length === 0 ? (
+                <p className="py-8 text-center text-sm text-muted-foreground">No drivers are currently eligible.</p>
+              ) : null}
+            </div>
+          </div>
+        </AdminSidePanel>
+      ) : null}
 
       {targetedDrivers ? (
         <TargetedDisbursementDialog
@@ -1620,289 +1626,280 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
         />
       ) : null}
 
-      {selectedDisbursement
-        ? (<AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => setSelectedDisbursement(null)} size="lg">
-              <aside
-                className="h-full w-full overflow-y-auto bg-white p-5 dark:bg-slate-950 min-h-full"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <div className="flex items-start justify-between gap-3 border-b border-border pb-4 px-5 -mx-5">
-                  <div>
-                    <h3 id={panelTitleId + '-2'} className="mt-1">
-                      {driverNameLink(
-                        selectedDisbursement.driverId,
-                        selectedDisbursement.driverName,
-                        'text-lg font-semibold',
-                      )}
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      {selectedDisbursement.maskedAccountNumber} · {formatStatus(selectedDisbursement.methodType)}
-                    </p>
-                  </div>
-                  <button type="button" className="btn-secondary" onClick={() => setSelectedDisbursement(null)}>
-                    Close
-                  </button>
-                </div>
-
-              <section aria-labelledby="disbursment-details-heading">
-                <h3
-                  id="disbursement-details-heading"
-                  className={`pt-5 ${HEADING_CLASS}`}
-                >
-                  Disbursement Details
+      {selectedDisbursement ? (
+        <AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => setSelectedDisbursement(null)} size="lg">
+          <aside
+            className="h-full w-full overflow-y-auto bg-white p-5 dark:bg-slate-950 min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-border pb-4 px-5 -mx-5">
+              <div>
+                <h3 id={panelTitleId + '-2'} className="mt-1">
+                  {driverNameLink(
+                    selectedDisbursement.driverId,
+                    selectedDisbursement.driverName,
+                    'text-lg font-semibold',
+                  )}
                 </h3>
-                <div className="mt-2 grid grid-cols-2 gap-3">
-                  <MetricCard label="Amount" value={formatMoney(selectedDisbursement.amountMwk)} />
-                  <MetricCard
-                    label="Status"
-                    value={<span className="capitalize">{formatStatus(selectedDisbursement.status)}</span>}
-                  />
-                  <MetricCard
-                    label="Source"
-                    value={<span className="capitalize">{formatStatus(selectedDisbursement.source)}</span>}
-                  />
-                  <MetricCard
-                    label="Reference"
-                    value={
-                      <span className="break-all text-sm">
-                        {selectedDisbursement.bankTransactionReference ?? selectedDisbursement.providerReference ?? '—'}
-                      </span>
-                    }
-                  />
+                <p className="text-sm text-muted-foreground">
+                  {selectedDisbursement.maskedAccountNumber} · {formatStatus(selectedDisbursement.methodType)}
+                </p>
+              </div>
+              <button type="button" className="btn-secondary" onClick={() => setSelectedDisbursement(null)}>
+                Close
+              </button>
+            </div>
+
+            <section aria-labelledby="disbursment-details-heading">
+              <h3 id="disbursement-details-heading" className={`pt-5 ${HEADING_CLASS}`}>
+                Disbursement Details
+              </h3>
+              <div className="mt-2 grid grid-cols-2 gap-3">
+                <MetricCard label="Amount" value={formatMoney(selectedDisbursement.amountMwk)} />
+                <MetricCard
+                  label="Status"
+                  value={<span className="capitalize">{formatStatus(selectedDisbursement.status)}</span>}
+                />
+                <MetricCard
+                  label="Source"
+                  value={<span className="capitalize">{formatStatus(selectedDisbursement.source)}</span>}
+                />
+                <MetricCard
+                  label="Reference"
+                  value={
+                    <span className="break-all text-sm">
+                      {selectedDisbursement.bankTransactionReference ?? selectedDisbursement.providerReference ?? '—'}
+                    </span>
+                  }
+                />
+              </div>
+            </section>
+            {selectedDisbursement.failureCode || selectedDisbursement.failureMessage ? (
+              <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                <div className="font-semibold">
+                  {selectedDisbursement.failureCode
+                    ? formatStatus(selectedDisbursement.failureCode)
+                    : 'Provider update'}
                 </div>
-              </section>
-                {selectedDisbursement.failureCode || selectedDisbursement.failureMessage ? (
-                  <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                    <div className="font-semibold">
-                      {selectedDisbursement.failureCode
-                        ? formatStatus(selectedDisbursement.failureCode)
-                        : 'Provider update'}
-                    </div>
-                    {selectedDisbursement.failureMessage ? (
-                      <div className="mt-1 text-xs leading-relaxed">{selectedDisbursement.failureMessage}</div>
-                    ) : null}
-                  </div>
+                {selectedDisbursement.failureMessage ? (
+                  <div className="mt-1 text-xs leading-relaxed">{selectedDisbursement.failureMessage}</div>
                 ) : null}
-                {canManage ? (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {['submitted', 'processing', 'unknown', 'requires_review'].includes(selectedDisbursement.status) ? (
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() =>
-                          disbursementActionMutation.mutate({ action: 'reconcile', id: selectedDisbursement.id })
-                        }
-                      >
-                        Reconcile now
-                      </button>
-                    ) : null}
-                    {selectedDisbursement.status === 'failed' ? (
-                      <button
-                        type="button"
-                        className="btn-blue"
-                        onClick={() =>
-                          disbursementActionMutation.mutate({ action: 'retry', id: selectedDisbursement.id })
-                        }
-                      >
-                        Retry payout
-                      </button>
-                    ) : null}
-                    {selectedDisbursement.status === 'requires_review' ? (
-                      <button
-                        type="button"
-                        className="btn-blue"
-                        onClick={() => setActionDialog({ kind: 'resolve', id: selectedDisbursement.id })}
-                      >
-                        Resolve review
-                      </button>
-                    ) : null}
-                    {selectedDisbursement.status === 'succeeded' ? (
-                      <button
-                        type="button"
-                        className="btn-secondary text-red-700"
-                        onClick={() => setActionDialog({ kind: 'reverse', id: selectedDisbursement.id })}
-                      >
-                        Reverse payout
-                      </button>
-                    ) : null}
-                  </div>
+              </div>
+            ) : null}
+            {canManage ? (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {['submitted', 'processing', 'unknown', 'requires_review'].includes(selectedDisbursement.status) ? (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() =>
+                      disbursementActionMutation.mutate({ action: 'reconcile', id: selectedDisbursement.id })
+                    }
+                  >
+                    Reconcile now
+                  </button>
                 ) : null}
-                <h4 className={`pt-5 ${HEADING_CLASS}`}>
-                  Provider Attempts
-                </h4>
-                <div className="mt-2 space-y-2">
-                  {selectedDisbursement.attempts.map((attempt) => (
-                    <div key={attempt.id} className={`bg-card shadow-0 space-y-0 pb-0.5 border-l-4 ${borderClasses(attempt.status)} pl-3`}>
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm font-semibold">Attempt {attempt.attemptNumber}</span>
-                        <span
-                          className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(attempt.status)}`}
-                        >
-                          {formatStatus(attempt.status)}
-                        </span>
-                      </div>
-                      <div className="mt-1 break-all text-xs text-muted-foreground">Ref: {attempt.providerChargeId}</div>
-                      {attempt.errorCode ? (
-                        <div className="mt-1 text-xs font-medium text-amber-600">{formatStatus(attempt.errorCode)}</div>
-                      ) : null}
-                      {attempt.sanitizedErrorMessage ? (
-                        <div className={`mt-1 text-xs ${textColorClasses(attempt.status)}`}>{attempt.sanitizedErrorMessage}</div>
-                      ) : null}
+                {selectedDisbursement.status === 'failed' ? (
+                  <button
+                    type="button"
+                    className="btn-blue"
+                    onClick={() => disbursementActionMutation.mutate({ action: 'retry', id: selectedDisbursement.id })}
+                  >
+                    Retry payout
+                  </button>
+                ) : null}
+                {selectedDisbursement.status === 'requires_review' ? (
+                  <button
+                    type="button"
+                    className="btn-blue"
+                    onClick={() => setActionDialog({ kind: 'resolve', id: selectedDisbursement.id })}
+                  >
+                    Resolve review
+                  </button>
+                ) : null}
+                {selectedDisbursement.status === 'succeeded' ? (
+                  <button
+                    type="button"
+                    className="btn-secondary text-red-700"
+                    onClick={() => setActionDialog({ kind: 'reverse', id: selectedDisbursement.id })}
+                  >
+                    Reverse payout
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            <h4 className={`pt-5 ${HEADING_CLASS}`}>Provider Attempts</h4>
+            <div className="mt-2 space-y-2">
+              {selectedDisbursement.attempts.map((attempt) => (
+                <div
+                  key={attempt.id}
+                  className={`bg-card shadow-0 space-y-0 pb-0.5 border-l-4 ${borderClasses(attempt.status)} pl-3`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-semibold">Attempt {attempt.attemptNumber}</span>
+                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(attempt.status)}`}>
+                      {formatStatus(attempt.status)}
+                    </span>
+                  </div>
+                  <div className="mt-1 break-all text-xs text-muted-foreground">Ref: {attempt.providerChargeId}</div>
+                  {attempt.errorCode ? (
+                    <div className="mt-1 text-xs font-medium text-amber-600">{formatStatus(attempt.errorCode)}</div>
+                  ) : null}
+                  {attempt.sanitizedErrorMessage ? (
+                    <div className={`mt-1 text-xs ${textColorClasses(attempt.status)}`}>
+                      {attempt.sanitizedErrorMessage}
                     </div>
-                  ))}
-                  {selectedDisbursement.attempts.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      No provider attempts. This may be a manual bank payment.
-                    </p>
                   ) : null}
                 </div>
-              </aside>
-            </AdminSidePanel>)
-        : null}
+              ))}
+              {selectedDisbursement.attempts.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No provider attempts. This may be a manual bank payment.
+                </p>
+              ) : null}
+            </div>
+          </aside>
+        </AdminSidePanel>
+      ) : null}
 
-      {selectedBatch
-        ? (<AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={() => setSelectedBatch(null)} size="md">
-              <aside
-                className="h-full w-full overflow-y-auto bg-white p-5 dark:bg-slate-950 min-h-full"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <div className="flex items-start justify-between gap-3">
+      {selectedBatch ? (
+        <AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={() => setSelectedBatch(null)} size="md">
+          <aside
+            className="h-full w-full overflow-y-auto bg-white p-5 dark:bg-slate-950 min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payout batch</p>
+                <h3 id={panelTitleId + '-3'} className="mt-1 text-lg font-semibold">
+                  {selectedBatch.scheduleKey}
+                </h3>
+              </div>
+              <button type="button" className="btn-secondary" onClick={() => setSelectedBatch(null)}>
+                Close
+              </button>
+            </div>
+            <div className="mt-5 space-y-2">
+              {selectedBatch.disbursements.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  className="admin-panel-muted flex w-full items-center justify-between gap-4 p-3 text-left hover:bg-muted"
+                  onClick={() => {
+                    setSelectedBatch(null);
+                    loadDisbursementMutation.mutate(item.id);
+                  }}
+                >
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payout batch</p>
-                    <h3 id={panelTitleId + '-3'} className="mt-1 text-lg font-semibold">{selectedBatch.scheduleKey}</h3>
+                    <div>{driverNameLink(item.driverId, item.driverName, 'text-sm font-semibold')}</div>
+                    <div className="text-xs capitalize text-muted-foreground">
+                      {formatStatus(item.source)} · {formatStatus(item.methodType)}
+                    </div>
                   </div>
-                  <button type="button" className="btn-secondary" onClick={() => setSelectedBatch(null)}>
-                    Close
-                  </button>
-                </div>
-                <div className="mt-5 space-y-2">
-                  {selectedBatch.disbursements.map((item) => (
-                    <button
-                      type="button"
-                      key={item.id}
-                      className="admin-panel-muted flex w-full items-center justify-between gap-4 p-3 text-left hover:bg-muted"
-                      onClick={() => {
-                        setSelectedBatch(null);
-                        loadDisbursementMutation.mutate(item.id);
-                      }}
-                    >
-                      <div>
-                        <div>{driverNameLink(item.driverId, item.driverName, 'text-sm font-semibold')}</div>
-                        <div className="text-xs capitalize text-muted-foreground">
-                          {formatStatus(item.source)} · {formatStatus(item.methodType)}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-sm font-semibold">{formatMoney(item.amountMwk)}</div>
-                        <span
-                          className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}
-                        >
-                          {formatStatus(item.status)}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </aside>
-            </AdminSidePanel>)
-        : null}
+                  <div className="text-right">
+                    <div className="text-sm font-semibold">{formatMoney(item.amountMwk)}</div>
+                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClasses(item.status)}`}>
+                      {formatStatus(item.status)}
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </aside>
+        </AdminSidePanel>
+      ) : null}
 
-      {actionDialog
-        ? (<AdminSidePanel labelledBy={panelTitleId + '-4'} onClose={closeActionDialog} size="sm">
-              <div
-                className="w-full bg-white dark:bg-slate-950 min-h-full"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <div className="border-b border-border p-5">
-                  <h3 id={panelTitleId + '-4'} className="text-base font-semibold text-foreground">
-                    {actionDialog.kind === 'execute'
-                      ? 'Execute payout run'
-                      : actionDialog.kind === 'resolve'
-                        ? 'Resolve provider review'
-                        : actionDialog.kind === 'reverse'
-                          ? 'Reverse successful payout'
-                          : 'Reject manual import'}
-                  </h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {actionDialog.kind === 'execute'
-                      ? 'The active system configuration still determines dry-run versus live provider submission.'
-                      : 'This financial action is audited. Record enough evidence for a later reconciliation review.'}
-                  </p>
+      {actionDialog ? (
+        <AdminSidePanel labelledBy={panelTitleId + '-4'} onClose={closeActionDialog} size="sm">
+          <div className="w-full bg-white dark:bg-slate-950 min-h-full" onClick={(event) => event.stopPropagation()}>
+            <div className="border-b border-border p-5">
+              <h3 id={panelTitleId + '-4'} className="text-base font-semibold text-foreground">
+                {actionDialog.kind === 'execute'
+                  ? 'Execute payout run'
+                  : actionDialog.kind === 'resolve'
+                    ? 'Resolve provider review'
+                    : actionDialog.kind === 'reverse'
+                      ? 'Reverse successful payout'
+                      : 'Reject manual import'}
+              </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {actionDialog.kind === 'execute'
+                  ? 'The active system configuration still determines dry-run versus live provider submission.'
+                  : 'This financial action is audited. Record enough evidence for a later reconciliation review.'}
+              </p>
+            </div>
+            <div className="space-y-4 p-5">
+              {actionDialog.kind === 'resolve' ? (
+                <div>
+                  <label className="mb-2 block text-xs font-semibold text-gray-700">Resolution</label>
+                  <SelectorMenu
+                    menuRef={resolutionMenu.menuRef}
+                    isOpen={resolutionMenu.isOpen}
+                    selectedLabel={selectorLabel(resolutionOptions, actionStatus)}
+                    options={resolutionOptions}
+                    onToggle={resolutionMenu.toggleMenu}
+                    onSelect={(value) => {
+                      setActionStatus(value as 'succeeded' | 'failed');
+                      resolutionMenu.closeMenu();
+                    }}
+                    showDescriptions
+                    wrapperClassName="w-full"
+                  />
                 </div>
-                <div className="space-y-4 p-5">
+              ) : null}
+              {actionDialog.kind !== 'execute' ? (
+                <>
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-gray-700">Evidence and reason</label>
+                    <TextAreaControl
+                      className="input-corporate min-h-28 py-2"
+                      value={actionReason}
+                      onChange={(event) => setActionReason(event.target.value)}
+                      placeholder="Describe the provider evidence, bank record, or correction reason."
+                    />
+                  </div>
                   {actionDialog.kind === 'resolve' ? (
                     <div>
-                      <label className="mb-2 block text-xs font-semibold text-gray-700">Resolution</label>
-                      <SelectorMenu
-                        menuRef={resolutionMenu.menuRef}
-                        isOpen={resolutionMenu.isOpen}
-                        selectedLabel={selectorLabel(resolutionOptions, actionStatus)}
-                        options={resolutionOptions}
-                        onToggle={resolutionMenu.toggleMenu}
-                        onSelect={(value) => {
-                          setActionStatus(value as 'succeeded' | 'failed');
-                          resolutionMenu.closeMenu();
-                        }}
-                        showDescriptions
-                        wrapperClassName="w-full"
+                      <label className="mb-2 block text-xs font-semibold text-gray-700">
+                        Provider reference (optional)
+                      </label>
+                      <InputControl
+                        className="input-corporate"
+                        value={actionReference}
+                        onChange={(event) => setActionReference(event.target.value)}
                       />
                     </div>
                   ) : null}
-                  {actionDialog.kind !== 'execute' ? (
-                    <>
-                      <div>
-                        <label className="mb-2 block text-xs font-semibold text-gray-700">Evidence and reason</label>
-                        <TextAreaControl
-                          className="input-corporate min-h-28 py-2"
-                          value={actionReason}
-                          onChange={(event) => setActionReason(event.target.value)}
-                          placeholder="Describe the provider evidence, bank record, or correction reason."
-                        />
-                      </div>
-                      {actionDialog.kind === 'resolve' ? (
-                        <div>
-                          <label className="mb-2 block text-xs font-semibold text-gray-700">
-                            Provider reference (optional)
-                          </label>
-                          <InputControl
-                            className="input-corporate"
-                            value={actionReference}
-                            onChange={(event) => setActionReference(event.target.value)}
-                          />
-                        </div>
-                      ) : null}
-                    </>
-                  ) : null}
-                </div>
-                <div className="flex flex-row-reverse gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900">
-                  <button
-                    type="button"
-                    className={
-                      actionDialog.kind === 'execute' || actionDialog.kind === 'reverse' ? 'btn-red' : 'btn-green'
-                    }
-                    disabled={
-                      (actionDialog.kind !== 'execute' && !actionReason.trim()) ||
-                      executeRunMutation.isPending ||
-                      disbursementActionMutation.isPending ||
-                      rejectMutation.isPending
-                    }
-                    onClick={submitActionDialog}
-                  >
-                    {actionDialog.kind === 'execute'
-                      ? 'Execute run'
-                      : actionDialog.kind === 'resolve'
-                        ? 'Apply resolution'
-                        : actionDialog.kind === 'reverse'
-                          ? 'Reverse payout'
-                          : 'Reject import'}
-                  </button>
-                  <button type="button" className="btn-secondary" onClick={closeActionDialog}>
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            </AdminSidePanel>)
-        : null}
+                </>
+              ) : null}
+            </div>
+            <div className="flex flex-row-reverse gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900">
+              <button
+                type="button"
+                className={actionDialog.kind === 'execute' || actionDialog.kind === 'reverse' ? 'btn-red' : 'btn-green'}
+                disabled={
+                  (actionDialog.kind !== 'execute' && !actionReason.trim()) ||
+                  executeRunMutation.isPending ||
+                  disbursementActionMutation.isPending ||
+                  rejectMutation.isPending
+                }
+                onClick={submitActionDialog}
+              >
+                {actionDialog.kind === 'execute'
+                  ? 'Execute run'
+                  : actionDialog.kind === 'resolve'
+                    ? 'Apply resolution'
+                    : actionDialog.kind === 'reverse'
+                      ? 'Reverse payout'
+                      : 'Reject import'}
+              </button>
+              <button type="button" className="btn-secondary" onClick={closeActionDialog}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </AdminSidePanel>
+      ) : null}
       {fundingOpen && <PlatformFundingPanel onClose={() => setFundingOpen(false)} />}
     </div>
   );

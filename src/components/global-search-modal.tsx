@@ -112,7 +112,10 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
   if (!isOpen) return null;
 
   return (
-    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md"><h2 id={panelTitleId + '-1'} className="sr-only">Search pages and tables</h2>
+    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
+      <h2 id={panelTitleId + '-1'} className="sr-only">
+        Search pages and tables
+      </h2>
       <div
         className="w-full overflow-hidden border border-border bg-card text-card-foreground space-y-0 min-h-full"
         onClick={(e) => e.stopPropagation()}

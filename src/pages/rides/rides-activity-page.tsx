@@ -744,7 +744,6 @@ export default function RidesActivityPage() {
               setExpandedActivityId(null);
             }}
           />
-
         </DataCardHeader>
 
         {bounds.error ? null : query.isLoading ? (

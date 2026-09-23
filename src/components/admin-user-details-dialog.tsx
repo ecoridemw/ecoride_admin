@@ -37,14 +37,13 @@ export function AdminUserDetailsDialog({
   });
   const user = query.data?.user ?? initialUser;
 
-
-  return (<AdminSidePanel labelledBy="admin-details-title" onClose={onClose} size="md">
+  return (
+    <AdminSidePanel labelledBy="admin-details-title" onClose={onClose} size="md">
       <div
         ref={panel}
         tabIndex={-1}
         className="w-full overflow-y-auto bg-white p-5 min-h-full"
         onClick={(event) => event.stopPropagation()}
-
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
@@ -154,5 +153,6 @@ export function AdminUserDetailsDialog({
         )}
         {actions}
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }

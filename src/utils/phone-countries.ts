@@ -1271,7 +1271,8 @@ export function joinPhoneNumber(country: PhoneCountry, national: string): string
   // countries may have significant leading zeroes; preserve their national digits.
   const raw = phoneDigits(national);
   const nationalDigits = riderPhoneCountries.some((item) => item.dialCode === country.dialCode)
-    ? raw.replace(/^0+/, '') : raw;
+    ? raw.replace(/^0+/, '')
+    : raw;
   const digits = nationalDigits.slice(0, 15 - (country.dialCode.length - 1));
   return digits ? country.dialCode + digits : '';
 }

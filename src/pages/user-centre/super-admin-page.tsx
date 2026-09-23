@@ -354,16 +354,48 @@ export default function SuperAdminPage() {
               ))}
               desktop={
                 <TableSurface id="table-super-admin-users">
-                  <StandardTable sortMode="server" sort={{ key: query.sortBy ?? 'created_at', direction: query.sortOrder === 'asc' ? 'ascending' : 'descending' }} onSortChange={next => { const key = next.key; if (key === 'created_at' || key === 'name' || key === 'role' || key === 'status' || key === 'last_session') setQuery(current => ({ ...current, sortBy: key, sortOrder: next.direction === 'ascending' ? 'asc' : 'desc', page: 1 })); }}>
+                  <StandardTable
+                    sortMode="server"
+                    sort={{
+                      key: query.sortBy ?? 'created_at',
+                      direction: query.sortOrder === 'asc' ? 'ascending' : 'descending',
+                    }}
+                    onSortChange={(next) => {
+                      const key = next.key;
+                      if (
+                        key === 'created_at' ||
+                        key === 'name' ||
+                        key === 'role' ||
+                        key === 'status' ||
+                        key === 'last_session'
+                      )
+                        setQuery((current) => ({
+                          ...current,
+                          sortBy: key,
+                          sortOrder: next.direction === 'ascending' ? 'asc' : 'desc',
+                          page: 1,
+                        }));
+                    }}
+                  >
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell sortKey="name" className="w-[340px]">Admin User</StandardHeadCell>
-                        <StandardHeadCell sortKey="role" className="w-[160px]">Tier</StandardHeadCell>
+                        <StandardHeadCell sortKey="name" className="w-[340px]">
+                          Admin User
+                        </StandardHeadCell>
+                        <StandardHeadCell sortKey="role" className="w-[160px]">
+                          Tier
+                        </StandardHeadCell>
                         <StandardHeadCell className="w-[220px]">Scope</StandardHeadCell>
                         <StandardHeadCell className="w-[220px]">Approval Privileges</StandardHeadCell>
-                        <StandardHeadCell sortKey="status" className="w-[130px]">Status</StandardHeadCell>
-                        <StandardHeadCell sortKey="created_at" className="w-[190px]">Created</StandardHeadCell>
-                        <StandardHeadCell sortKey="last_session" className="w-[210px]">Last Admin Session</StandardHeadCell>
+                        <StandardHeadCell sortKey="status" className="w-[130px]">
+                          Status
+                        </StandardHeadCell>
+                        <StandardHeadCell sortKey="created_at" className="w-[190px]">
+                          Created
+                        </StandardHeadCell>
+                        <StandardHeadCell sortKey="last_session" className="w-[210px]">
+                          Last Admin Session
+                        </StandardHeadCell>
                         <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                       </tr>
                     </StandardTableHead>
@@ -542,74 +574,67 @@ export default function SuperAdminPage() {
         />
       )}
 
-      {editingAdminUser &&
-        typeof document !== 'undefined' &&
-        (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setEditingAdminUser(null)} size="sm">
-            <div
-              className="w-full bg-white p-5 min-h-full"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="mb-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Edit Approval Privileges
-                </p>
-                <h3 id={panelTitleId + '-1'} className="text-lg font-semibold text-foreground">
-                  {editingAdminUser.fullName || editingAdminUser.email}
-                </h3>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Keep this user as an admin while delegating specific review workflows.
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                <PrivilegeCheckbox
-                  checked={privilegeForm.canApproveDriverRequests}
-                  label="Approve driver registrations"
-                  onChange={(checked) =>
-                    setPrivilegeForm((previous) => ({ ...previous, canApproveDriverRequests: checked }))
-                  }
-                />
-                <PrivilegeCheckbox
-                  checked={privilegeForm.canApproveVehicleRequests}
-                  label="Approve vehicle requests"
-                  onChange={(checked) =>
-                    setPrivilegeForm((previous) => ({ ...previous, canApproveVehicleRequests: checked }))
-                  }
-                />
-                <PrivilegeCheckbox
-                  checked={privilegeForm.canApproveDocumentRequests}
-                  label="Approve vehicle documents"
-                  onChange={(checked) =>
-                    setPrivilegeForm((previous) => ({ ...previous, canApproveDocumentRequests: checked }))
-                  }
-                />
-              </div>
-
-              {updateMutation.error && (
-                <p className="mt-3 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700">
-                  {(updateMutation.error as Error).message || 'Failed to update admin user.'}
-                </p>
-              )}
-
-              <div className="mt-5 flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setEditingAdminUser(null)}
-                  className="flex-1 btn-secondary text-xs"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={saveApprovalPrivileges}
-                  disabled={updateMutation.isPending}
-                  className="flex-1 btn-green text-xs disabled:opacity-50"
-                >
-                  {updateMutation.isPending ? 'Saving...' : 'Save Privileges'}
-                </button>
-              </div>
+      {editingAdminUser && typeof document !== 'undefined' && (
+        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setEditingAdminUser(null)} size="sm">
+          <div className="w-full bg-white p-5 min-h-full" onClick={(event) => event.stopPropagation()}>
+            <div className="mb-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Edit Approval Privileges
+              </p>
+              <h3 id={panelTitleId + '-1'} className="text-lg font-semibold text-foreground">
+                {editingAdminUser.fullName || editingAdminUser.email}
+              </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Keep this user as an admin while delegating specific review workflows.
+              </p>
             </div>
-          </AdminSidePanel>)}
+
+            <div className="space-y-3">
+              <PrivilegeCheckbox
+                checked={privilegeForm.canApproveDriverRequests}
+                label="Approve driver registrations"
+                onChange={(checked) =>
+                  setPrivilegeForm((previous) => ({ ...previous, canApproveDriverRequests: checked }))
+                }
+              />
+              <PrivilegeCheckbox
+                checked={privilegeForm.canApproveVehicleRequests}
+                label="Approve vehicle requests"
+                onChange={(checked) =>
+                  setPrivilegeForm((previous) => ({ ...previous, canApproveVehicleRequests: checked }))
+                }
+              />
+              <PrivilegeCheckbox
+                checked={privilegeForm.canApproveDocumentRequests}
+                label="Approve vehicle documents"
+                onChange={(checked) =>
+                  setPrivilegeForm((previous) => ({ ...previous, canApproveDocumentRequests: checked }))
+                }
+              />
+            </div>
+
+            {updateMutation.error && (
+              <p className="mt-3 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700">
+                {(updateMutation.error as Error).message || 'Failed to update admin user.'}
+              </p>
+            )}
+
+            <div className="mt-5 flex gap-3">
+              <button type="button" onClick={() => setEditingAdminUser(null)} className="flex-1 btn-secondary text-xs">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={saveApprovalPrivileges}
+                disabled={updateMutation.isPending}
+                className="flex-1 btn-green text-xs disabled:opacity-50"
+              >
+                {updateMutation.isPending ? 'Saving...' : 'Save Privileges'}
+              </button>
+            </div>
+          </div>
+        </AdminSidePanel>
+      )}
     </div>
   );
 }

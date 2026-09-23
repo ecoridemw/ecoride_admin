@@ -432,7 +432,9 @@ function App() {
       <AuthProvider>
         <CorporateReportingProvider>
           <PageRefreshProvider>
-            <AdminDialogProvider><AppRoutes /></AdminDialogProvider>
+            <AdminDialogProvider>
+              <AppRoutes />
+            </AdminDialogProvider>
           </PageRefreshProvider>
         </CorporateReportingProvider>
       </AuthProvider>

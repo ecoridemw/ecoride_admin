@@ -121,7 +121,8 @@ export function RestrictDriverAccessDialog({
     }
   };
 
-  return (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
+  return (
+    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
       <div
         className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
         onClick={(e) => e.stopPropagation()}
@@ -364,5 +365,6 @@ export function RestrictDriverAccessDialog({
           </button>
         </div>
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }

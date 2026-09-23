@@ -1,7 +1,8 @@
 import { AdminSidePanel } from './admin-side-panel';
 import { RouteSnapshotImage } from './route-snapshot-image';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import { getRider } from '../api';
 import type { RiderDetails } from '../types';
@@ -9,6 +10,17 @@ import { adminQueryKeys } from '../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { formatContactValue } from './contact-cell';
 import { MetricCard, MetricsGrid, StandardTable, StandardHeadCell } from './data-page-primitives';
+import { ProfilePicturePortal } from './profile-picture-portal';
+
+function getInitials(name: string | undefined) {
+  if (!name) return '';
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
 
 function formatDistance(meters?: number) {
   if (!meters || meters <= 0) return '—';
@@ -35,6 +47,7 @@ function getRideStatusBadge(status: string) {
 }
 
 export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onClose: () => void }) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const riderQuery = useQuery<RiderDetails>({
@@ -42,31 +55,69 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
     queryFn: () => getRider(riderId),
     staleTime: 30_000,
   });
+  const [profilePicture, setProfilePicture] = useState<{ url: string | undefined; name: string | undefined} | null>(null);
+  // const selectedRiderId = searchParams.get('riderId');
 
+  const setSelectedRiderId = (riderId: string | undefined) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (riderId) {
+      nextParams.set('riderId', riderId);
+    } else {
+      nextParams.delete('riderId');
+    }
 
+    setSearchParams(nextParams, { replace: true });
+  };
 
   if (typeof document === 'undefined') return null;
 
-  return (<AdminSidePanel labelledBy="rider-details-title" onClose={onClose} size="xl">
-
-
+  return (
+    <AdminSidePanel labelledBy="rider-details-title" onClose={onClose} size="xl">
       <div
         ref={dialogRef}
         className="relative z-10 flex w-full flex-col overflow-hidden bg-card text-card-foreground min-h-full"
       >
         <div className="flex items-center justify-between gap-4 px-6 mt-5">
-          <div>
-            <h2 id="rider-details-title" className="text-lg font-semibold text-foreground">
-              {riderQuery.data?.fullName ?? 'Loading rider...'}
-            </h2>
-            <div className="mt-0 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span>{formatContactValue(riderQuery.data?.email, '-')}</span>
-              <span>{formatContactValue(riderQuery.data?.phone, '-')}</span>
-              {riderQuery.data ? (
-                <span className={riderQuery.data.isActive ? 'badge badge-green' : 'badge badge-red'}>
-                  {riderQuery.data.isActive ? 'Active' : 'Inactive'}
-                </span>
-              ) : null}
+          <div className="flex flex-row items-center justify-start gap-2">
+            {riderQuery.data?.profilePictureUrl ? (
+              <button
+                type="button"
+                className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full"
+                onClick={() => setProfilePicture({ url: riderQuery.data?.profilePictureUrl, name: riderQuery.data?.fullName })}
+                aria-label={`View ${riderQuery.data?.fullName}'s profile picture`}
+              >
+                <img
+                  src={riderQuery.data?.profilePictureUrl}
+                  alt=""
+                  className="h-16 w-16 rounded-full object-cover"
+                />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
+                onClick={() => setSelectedRiderId(riderQuery.data?.id)}
+                aria-label={`View ${riderQuery.data?.fullName}`}
+              >
+                {getInitials(riderQuery.data?.fullName)}
+              </button>
+            )}
+            <div>
+              <h2 id="rider-details-title" className="text-lg font-semibold text-foreground">
+                {riderQuery.data?.fullName ?? 'Loading rider...'}
+              </h2>
+              <div className="mt-0 flex flex-col items-start gap-2 text-xs text-muted-foreground">
+                <div className="flex flex-row items-start gap-1">
+                  {riderQuery.data?.email && <span>{formatContactValue(riderQuery.data?.email, '-')}</span>}
+                  {riderQuery.data?.phone && <span>·</span>}
+                  {riderQuery.data?.phone && <span>{formatContactValue(riderQuery.data?.phone, '-')}</span>}
+                </div>
+                {riderQuery.data ? (
+                  <span className={riderQuery.data.isActive ? 'badge badge-green' : 'badge badge-red'}>
+                    {riderQuery.data.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                ) : null}
+              </div>
             </div>
           </div>
           <button
@@ -99,9 +150,7 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
               </div>
 
               <div className="px-5 pb-6">
-                <h3 className="mb-3 text-xs font-semibold tracking-wider text-muted-foreground">
-                  Ride History
-                </h3>
+                <h3 className="mb-3 text-xs font-semibold tracking-wider text-muted-foreground">Ride History</h3>
                 {riderQuery.data.rides.length === 0 ? (
                   <div className="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
                     No rides found for this rider.
@@ -182,5 +231,11 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
           ) : null}
         </div>
       </div>
-    </AdminSidePanel>);
+      <ProfilePicturePortal
+        imageUrl={profilePicture?.url ?? null}
+        alt={profilePicture?.name ?? 'Rider'}
+        onClose={() => setProfilePicture(null)}
+      />
+    </AdminSidePanel>
+  );
 }

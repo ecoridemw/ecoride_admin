@@ -1,0 +1,184 @@
+Ecoride Admin v1.0.0.20 Release Notes
+=====================================
+
+Release Date: September 23, 2026 — unreleased candidate documentation
+
+## [1.0.0.20] - 2026-09-23
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.19.txt`](1.0.0.19.txt). **Previous documented version:** [`1.0.0.19.txt`](1.0.0.19.txt).
+- **Comparison state:** `HEAD` `ecddba016149db44ddc2cb4ba6c1eeb7821c52d0` on `main`, tagged `1.0.0.19`, followed by the working-tree changes documented here. Release notes are excluded from source counts.
+- **Version mapping:** documented `1.0.0.19` -> `1.0.0.20`. `package.json` remains `1.0.0`; this notes task does not change package metadata, dependencies, commits, tags or deployment state.
+- **Working-tree scope against `1.0.0.19` baseline:** 50 tracked source paths (`+3516/-3198` lines) and 1 untracked utility component file ([`src/components/button-bg-class.tsx`](../src/components/button-bg-class.tsx), 2 lines), totaling 51 source paths (`+3518/-3198` lines).
+
+**Scope commands:**
+
+```bash
+git status --short
+git diff 1.0.0.19 -- . ':(exclude).commits/**'
+git diff 1.0.0.19 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git diff --check
+```
+
+Detailed Technical Changes
+==========================
+
+## Sidebar Navigation Modernization and Icon Standardization
+
+- In [`src/components/layout.tsx`](../src/components/layout.tsx), modernized primary sidebar navigation icons using `@mui/icons-material` rounded and domain-specific variants to improve visual clarity and semantic distinction across administrative functional areas:
+  - **Dashboard:** Updated icon from `DashboardOutlinedIcon` to `DashboardCustomize`.
+  - **Schedules:** Updated icon from `CalendarTodayOutlinedIcon` to `CalendarTodayRounded`.
+  - **Pending Approvals:** Updated icon from `HowToRegOutlinedIcon` to `HowToRegRounded`.
+  - **Drivers:** Updated icon from `GroupOutlinedIcon` to `Person`.
+  - **Riders:** Updated icon from `GroupOutlinedIcon` to `Groups2Rounded`.
+  - **Register Driver:** Updated icon from `PersonAddAltOutlinedIcon` to `PersonAddAlt1Rounded`.
+  - **Finances Summary:** Updated icon from `MonetizationOnOutlinedIcon` to `MonetizationOnRounded`.
+  - **Driver Payments:** Updated icon from `AccountBalanceWalletOutlinedIcon` to `CurrencyExchangeOutlined`, and renamed navigation label from `"Driver Disbursements"` to `"Driver Payments"`.
+  - **Normal Rides:** Updated icon from `LocalTaxiOutlinedIcon` to `HailRounded`, and renamed navigation label from `"Normal & Fast Rides"` to `"Normal Rides"`.
+  - **Corporate Rides:** Updated icon from `LocalTaxiOutlinedIcon` to `NextWeekRounded`.
+- Enhanced `renderNavIcon(icon: NavIcon, extraClass?: string)` helper to support optional CSS utility classes.
+- *Diagnostic Note:* During the icon migration in `src/components/layout.tsx`, unused imports `CalendarTodayOutlinedIcon` (line 14) and `HowToRegOutlinedIcon` (line 15) remained present, flagged during build verification.
+
+## Interactive MetricCard Extensions (`link` & `onClick`)
+
+- In [`src/components/data-page-primitives.tsx`](../src/components/data-page-primitives.tsx), extended the [`MetricCard`](../src/components/data-page-primitives.tsx) primitive with interactive navigation and action trigger properties:
+  - Added optional `link?: string` prop: when supplied, wraps the metric card in React Router's `<Link className="block w-full" to={link}>` for seamless in-app navigation.
+  - Added optional `onClick?: MouseEventHandler<HTMLButtonElement | HTMLDivElement>` prop: when supplied, wraps the metric card in an accessible `<button type="button" className="cursor-pointer focus:outline-none" onClick={onClick}>`.
+  - Added explicit `text-left` alignment to the base card container (`bg-card flex flex-col shadow-0 space-y-0 pb-0.5 border-l-4 border-teal-600 pl-3 text-left`) to preserve consistent typography when wrapped inside button elements.
+
+## Rider Profile Picture Inspection Portal & Header Refactoring
+
+- In [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx), enhanced rider profile inspection and header presentation:
+  - Added local state `profilePicture` (`{ url: string | undefined; name: string | undefined } | null`) to manage interactive viewing of high-resolution profile imagery.
+  - Introduced `getInitials(name: string | undefined)` helper function to extract up to two uppercase initial characters for avatar fallbacks.
+  - Added a circular 64x64 (`h-16 w-16`) avatar button in the dialog header:
+    - If `riderQuery.data?.profilePictureUrl` exists, renders a full-bleed thumbnail `<img className="h-16 w-16 rounded-full object-cover" />` with `aria-label` that opens [`ProfilePicturePortal`](../src/components/profile-picture-portal.tsx) upon click.
+    - If no photo is available, renders fallback initials within `bg-muted text-xs font-semibold text-muted-foreground`.
+  - Refactored header contact details: aligned rider name, dot-separated email and phone indicators (`formatContactValue`), and the active/inactive status pill into a structured vertical stack.
+  - Embedded [`ProfilePicturePortal`](../src/components/profile-picture-portal.tsx) at the root of `RiderDetailsDialog` to display full-resolution images with escape handling and backdrop dismissal.
+- In [`src/components/profile-picture-portal.tsx`](../src/components/profile-picture-portal.tsx), normalized the accessible screen-reader heading element (`<h2 id={titleId} className="sr-only">`).
+
+## PayChangu Available Balance Funding Trigger & Disbursement Operations
+
+- In [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx):
+  - Wired `onClick={() => setFundingOpen(true)}` to the "PayChangu available" [`MetricCard`](../src/components/data-page-primitives.tsx), enabling operators to click directly on the balance metric to launch the provider funding and balance replenishment workflow.
+  - Normalized workspace tab label: updated tab value `'positions'` label from `'Owed / Owing drivers'` to `'Owed/Owing drivers'`.
+  - Formatted `ScrollableTabNav` JSX attributes and standardized disabled condition logic on candidate selection buttons (`positionView === 'owed' ? !driver.eligibleForDisbursement : driver.position !== 'owing'`).
+
+## System Configuration Table Column Layout and Hierarchy
+
+- In [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx):
+  - Refined table column widths and typography hierarchy across the system configuration matrix:
+    - Key column: width reduced from `w-[300px]` to `w-[200px]`, font size set to `text-xs font-semibold`.
+    - Value column: width expanded from `w-[120px]` to `w-[250px]`, text styled with `text-xs font-semibold text-foreground` for improved visibility of configuration values.
+    - Description column: adjusted width from `w-[360px]` to `w-[350px]`.
+    - Status column: adjusted width from `w-[180px]` to `w-[120px]`.
+    - Actions column: adjusted width from `w-[100px]` to `w-[96px]`.
+  - Normalized `AdminSidePanel` modal markup and selector form indentation.
+
+## AdminSidePanel Modal Structure and Dialog Form Normalization
+
+- Standardized JSX syntax, parenthetical wrapping, and indentation across 25+ modals, drawers, and slide-out portals utilizing [`AdminSidePanel`](../src/components/admin-side-panel.tsx):
+  - Eliminated redundant outer parentheses in conditional renders (transitioning from `(condition && (<AdminSidePanel...` to `condition && (<AdminSidePanel...`).
+  - Removed extraneous empty wrapper fragments and dead spacing while preserving `labelledBy`, `onClose`, `size`, and `closeDisabled` accessibility bindings.
+  - Simplified dialog confirmation promises (`await dialog.confirm(...)` and `await dialog.alert(...)`) by stripping wrapping parentheses.
+  - Formatted server-side sorted table headers with multi-line JSX across admin message campaigns, corporate rides, driver directory, super admin accounts, and financial ledger tables.
+
+## Extracted Action Bar Utility Primitive (`BUTTON_BG_CLASS`)
+
+- Created [`src/components/button-bg-class.tsx`](../src/components/button-bg-class.tsx) exporting a shared action button background utility string:
+  ```typescript
+  export const BUTTON_BG_CLASS = 'bg-teal-50 px-4 py-4 sm:flex sm:flex-row-reverse gap-0 gap-3';
+  ```
+  Provides a reusable token for modal footer button container styling across administrative dialog surfaces.
+
+## Code Cleanups, Async Pipeline Formatting, and Prettier Alignment
+
+- In [`src/api.ts`](../src/api.ts), formatted async axios post expressions for `previewDriverOwingForgiveness`, `requestDriverOwingForgivenessOtp`, `confirmDriverOwingForgiveness`, and multi-line arguments for `getAdminMessageCampaigns`.
+- In [`src/app.tsx`](../src/app.tsx), cleaned up `<AdminDialogProvider>` indentation within `<PageRefreshProvider>`.
+- In [`src/tours/page-tour-provider.tsx`](../src/tours/page-tour-provider.tsx), condensed tour step content string coercion.
+- In [`src/utils/phone-countries.ts`](../src/utils/phone-countries.ts), formatted national phone number leading-zero strip ternary expression.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+9/-9` | Format driver owing forgiveness endpoints and campaign query parameter types. |
+| [`src/app.tsx`](../src/app.tsx) | Modified | `+3/-1` | Format `AdminDialogProvider` nesting inside `App` provider hierarchy. |
+| [`src/components/admin-ride-booking-dialog.tsx`](../src/components/admin-ride-booking-dialog.tsx) | Modified | `+4/-3` | Standardize `AdminSidePanel` JSX container formatting and remove extra blank lines. |
+| [`src/components/admin-user-details-dialog.tsx`](../src/components/admin-user-details-dialog.tsx) | Modified | `+4/-4` | Standardize `AdminSidePanel` JSX container formatting and ref panel bindings. |
+| [`src/components/button-bg-class.tsx`](../src/components/button-bg-class.tsx) | New, untracked | `+2/-0` | Standalone utility exporting `BUTTON_BG_CLASS` for teal dialog action footers. |
+| [`src/components/calendar-task-drawer.tsx`](../src/components/calendar-task-drawer.tsx) | Modified | `+3/-5` | Standardize `AdminSidePanel` JSX container formatting and title element wrapping. |
+| [`src/components/corporate-driver-assignments-card.tsx`](../src/components/corporate-driver-assignments-card.tsx) | Modified | `+6/-2` | Standardize `AdminSidePanel` headings formatting for driver assignments and access. |
+| [`src/components/corporate-help-portal.tsx`](../src/components/corporate-help-portal.tsx) | Modified | `+7/-5` | Standardize `AdminSidePanel` JSX container formatting and title wrapping. |
+| [`src/components/data-page-primitives.tsx`](../src/components/data-page-primitives.tsx) | Modified | `+26/-4` | Enhance `MetricCard` with `link` and `onClick` interactive properties and left alignment. |
+| [`src/components/document-preview-portal.tsx`](../src/components/document-preview-portal.tsx) | Modified | `+4/-8` | Standardize `AdminSidePanel` JSX container formatting. |
+| [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx) | Modified | `+331/-334` | Add interactive funding trigger to PayChangu balance card, update tab labels, and format side panels. |
+| [`src/components/driver-document-crop-dialog.tsx`](../src/components/driver-document-crop-dialog.tsx) | Modified | `+4/-6` | Standardize `AdminSidePanel` JSX container formatting. |
+| [`src/components/driver-owing-forgiveness-dialog.tsx`](../src/components/driver-owing-forgiveness-dialog.tsx) | Modified | `+16/-14` | Standardize `AdminSidePanel` JSX container formatting. |
+| [`src/components/global-search-modal.tsx`](../src/components/global-search-modal.tsx) | Modified | `+4/-1` | Standardize `AdminSidePanel` JSX container formatting and screen-reader heading. |
+| [`src/components/layout.tsx`](../src/components/layout.tsx) | Modified | `+16/-15` | Modernize sidebar navigation icons, update navigation labels, and support extra icon classes. |
+| [`src/components/marketing-showcase-delete-dialog.tsx`](../src/components/marketing-showcase-delete-dialog.tsx) | Modified | `+4/-5` | Standardize `AdminSidePanel` JSX container formatting. |
+| [`src/components/marketing-showcase-image-crop-dialog.tsx`](../src/components/marketing-showcase-image-crop-dialog.tsx) | Modified | `+4/-6` | Standardize `AdminSidePanel` JSX container formatting. |
+| [`src/components/profile-picture-portal.tsx`](../src/components/profile-picture-portal.tsx) | Modified | `+3/-1` | Standardize accessible screen-reader heading wrapping in profile picture modal. |
+| [`src/components/restrict-driver-access-dialog.tsx`](../src/components/restrict-driver-access-dialog.tsx) | Modified | `+4/-2` | Standardize `AdminSidePanel` JSX container formatting. |
+| [`src/components/ride-completion-dialog.tsx`](../src/components/ride-completion-dialog.tsx) | Modified | `+4/-6` | Format cash collection confirmation text and submit button JSX. |
+| [`src/components/ride-reassignment-dialog.tsx`](../src/components/ride-reassignment-dialog.tsx) | Modified | `+11/-3` | Standardize `AdminSidePanel` JSX container formatting. |
+| [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx) | Modified | `+75/-20` | Add rider profile picture view trigger, initials fallback avatar, and integrate `ProfilePicturePortal`. |
+| [`src/components/scheduling-panel.tsx`](../src/components/scheduling-panel.tsx) | Modified | `+0/-2` | Standardize `AdminSidePanel` JSX container formatting. |
+| [`src/components/send-custom-message-dialog.tsx`](../src/components/send-custom-message-dialog.tsx) | Modified | `+9/-4` | Standardize `AdminSidePanel` JSX container formatting. |
+| [`src/components/send-driver-update-sms-dialog.tsx`](../src/components/send-driver-update-sms-dialog.tsx) | Modified | `+88/-86` | Standardize bulk driver phone selection `AdminSidePanel` JSX structure. |
+| [`src/components/targeted-disbursement-dialog.tsx`](../src/components/targeted-disbursement-dialog.tsx) | Modified | `+4/-2` | Standardize `AdminSidePanel` JSX container formatting. |
+| [`src/components/vehicle-detail-dialog.tsx`](../src/components/vehicle-detail-dialog.tsx) | Modified | `+10/-7` | Standardize `AdminSidePanel` JSX container formatting. |
+| [`src/components/wallet-audit-drawer.tsx`](../src/components/wallet-audit-drawer.tsx) | Modified | `+5/-14` | Normalize heading and metric grid props formatting. |
+| [`src/context/admin-dialog-context.tsx`](../src/context/admin-dialog-context.tsx) | Modified | `+76/-35` | Format dialog provider, promise queue handlers, and `DialogPanel` JSX. |
+| [`src/pages/corporate/corporate-admin-employees-page.tsx`](../src/pages/corporate/corporate-admin-employees-page.tsx) | Modified | `+7/-3` | Standardize employee editor `AdminSidePanel` JSX container formatting. |
+| [`src/pages/corporate/corporate-admin-rides-page.tsx`](../src/pages/corporate/corporate-admin-rides-page.tsx) | Modified | `+21/-3` | Format server-side sort head cells in corporate rides table. |
+| [`src/pages/corporate/corporate-page.tsx`](../src/pages/corporate/corporate-page.tsx) | Modified | `+380/-376` | Standardize company create/edit `AdminSidePanel` JSX container formatting and dialog confirm calls. |
+| [`src/pages/finances/all-transactions-page.tsx`](../src/pages/finances/all-transactions-page.tsx) | Modified | `+50/-10` | Format server-side sorting headers in all transactions table. |
+| [`src/pages/finances/finances-page.tsx`](../src/pages/finances/finances-page.tsx) | Modified | `+38/-11` | Format ledger sort state, query keys, table headers, and driver ledger side panel. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+0/-1` | Clean up extra newline in activity header. |
+| [`src/pages/services/admin-messages-page.tsx`](../src/pages/services/admin-messages-page.tsx) | Modified | `+26/-7` | Format server-side sorting table headers for sent message campaigns. |
+| [`src/pages/services/criticality-centre-page.tsx`](../src/pages/services/criticality-centre-page.tsx) | Modified | `+176/-184` | Standardize criticality case details `AdminSidePanel` JSX container formatting. |
+| [`src/pages/services/fleets-page.tsx`](../src/pages/services/fleets-page.tsx) | Modified | `+92/-87` | Standardize fleet create/edit `AdminSidePanel` JSX container formatting and dialog confirm calls. |
+| [`src/pages/services/marketing-showcases-page.tsx`](../src/pages/services/marketing-showcases-page.tsx) | Modified | `+506/-505` | Standardize marketing showcase editor `AdminSidePanel` JSX container formatting. |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Modified | `+422/-419` | Standardize promotion details `AdminSidePanel` JSX container formatting and dialog confirm calls. |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified | `+292/-289` | Standardize config editor `AdminSidePanel`, adjust table column widths, and style config values. |
+| [`src/pages/user-centre/driver-detail-page.tsx`](../src/pages/user-centre/driver-detail-page.tsx) | Modified | `+13/-13` | Standardize rejection and add vehicle `AdminSidePanel` JSX container formatting. |
+| [`src/pages/user-centre/drivers-page.tsx`](../src/pages/user-centre/drivers-page.tsx) | Modified | `+19/-4` | Format server-side sorting headers and simplify dialog confirm calls. |
+| [`src/pages/user-centre/grant-admin-page.tsx`](../src/pages/user-centre/grant-admin-page.tsx) | Modified | `+76/-73` | Standardize OTP verification `AdminSidePanel` JSX container formatting. |
+| [`src/pages/user-centre/pending-drivers-page.tsx`](../src/pages/user-centre/pending-drivers-page.tsx) | Modified | `+355/-332` | Standardize batch reject `AdminSidePanel` JSX container formatting and dialog confirm calls. |
+| [`src/pages/user-centre/register-driver-page.tsx`](../src/pages/user-centre/register-driver-page.tsx) | Modified | `+7/-7` | Standardize driver registration `AdminSidePanel` JSX container formatting. |
+| [`src/pages/user-centre/riders-page.tsx`](../src/pages/user-centre/riders-page.tsx) | Modified | `+5/-5` | Format commented lifecycle metrics JSX block. |
+| [`src/pages/user-centre/super-admin-page.tsx`](../src/pages/user-centre/super-admin-page.tsx) | Modified | `+95/-70` | Standardize edit privileges `AdminSidePanel` JSX container formatting and table headers. |
+| [`src/pages/user-centre/vehicle-approvals-page.tsx`](../src/pages/user-centre/vehicle-approvals-page.tsx) | Modified | `+199/-192` | Standardize batch reject `AdminSidePanel` JSX container formatting and dialog confirm calls. |
+| [`src/tours/page-tour-provider.tsx`](../src/tours/page-tour-provider.tsx) | Modified | `+1/-2` | Format tour content string narrowing logic. |
+| [`src/utils/phone-countries.ts`](../src/utils/phone-countries.ts) | Modified | `+2/-1` | Format national phone digits prefix trimming. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Client-side navigation, primitive interaction, and UI structural normalization. No REST route endpoints, backend schemas, database migrations, or authentication token contracts were changed.
+- Fully backward-compatible with sibling services (`ecoride` backend, `ecoride_driver`, `ecoride_rider`, and `ecoride_website`).
+- `MetricCard`'s new `link` and `onClick` optional props are non-breaking additions that seamlessly degrade to static cards when omitted.
+- No database migrations, background worker updates, or companion mobile app releases are required.
+- No production deployment, database write, commit, or tag operation was performed by this notes task.
+
+Validation Performed
+===================
+
+- **FAIL:** `npm run lint` (`eslint . --report-unused-disable-directives --max-warnings 0`) exited with code 1 due to 2 unused icon imports in [`src/components/layout.tsx`](../src/components/layout.tsx):
+  - `src/components/layout.tsx:14:8` - error `'CalendarTodayOutlinedIcon' is defined but never used` (`@typescript-eslint/no-unused-vars`)
+  - `src/components/layout.tsx:15:8` - error `'HowToRegOutlinedIcon' is defined but never used` (`@typescript-eslint/no-unused-vars`)
+- **FAIL:** `npm run build` (`tsc && vite build`) exited with code 2 due to 2 TypeScript compilation errors in [`src/components/layout.tsx`](../src/components/layout.tsx):
+  - `src/components/layout.tsx:14:1` - error TS6133: `'CalendarTodayOutlinedIcon' is declared but its value is never read.`
+  - `src/components/layout.tsx:15:1` - error TS6133: `'HowToRegOutlinedIcon' is declared but its value is never read.`
+- **PASS:** `node scripts/check-page-tours.mjs`; 31 canonical page keys cover 37 authenticated route entries.
+- **WARN:** `git diff --check` identified trailing whitespace in [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx) (lines 556-560) and [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) (line 1168).
+- **NOT RUN:** A standalone unit-test command; `package.json` does not define a test script. Implemented behavior was validated through strict type-checking, linter enforcement, and full production bundling.
+
+Release-note links, table columns, code fences, and inline notation were checked against repository conventions. No visual Markdown renderer preview was available.

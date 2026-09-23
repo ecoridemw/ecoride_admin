@@ -125,7 +125,9 @@ export function RideCompletionDialog({
               {cashReceived === undefined ? (
                 'Cash collection will equal the final recalculated fare.'
               ) : (
-                <>Cash collection to record: <strong>{formatMoney(cashReceived)}</strong>.</>
+                <>
+                  Cash collection to record: <strong>{formatMoney(cashReceived)}</strong>.
+                </>
               )}
             </p>
           </div>
@@ -141,11 +143,7 @@ export function RideCompletionDialog({
           <button type="button" className="btn-secondary" disabled={mutation.isPending} onClick={onClose}>
             Cancel
           </button>
-          <button
-            type="submit"
-            className="btn-primary"
-            disabled={mutation.isPending || reason.trim().length < 3}
-          >
+          <button type="submit" className="btn-primary" disabled={mutation.isPending || reason.trim().length < 3}>
             {mutation.isPending ? 'Completing ride…' : 'Confirm completion'}
           </button>
         </div>

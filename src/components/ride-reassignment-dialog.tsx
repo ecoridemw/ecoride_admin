@@ -92,12 +92,19 @@ export function RideReassignmentDialog({
   const busy = requestOtp.isPending || reassign.isPending;
 
   const selected = drivers.data?.find((driver) => driver.driverId === driverId);
-  return (<AdminSidePanel labelledBy="reassign-ride-title" onClose={onClose} size="md" closeDisabled={busy}>
+  return (
+    <AdminSidePanel labelledBy="reassign-ride-title" onClose={onClose} size="md" closeDisabled={busy}>
       <div
         ref={dialog}
         tabIndex={-1}
         className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
-        onKeyDown={(event) => { if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); } }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && open) {
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen(false);
+          }
+        }}
       >
         <h2 id="reassign-ride-title" className="text-base font-semibold">
           {redispatch ? 'Re-Dispatch Ride' : 'Reassign ride'}
@@ -251,5 +258,6 @@ export function RideReassignmentDialog({
           )}
         </div>
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }

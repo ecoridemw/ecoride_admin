@@ -693,13 +693,12 @@ export default function DriverDetailPage() {
       {/* Activity Modal */}
       {showActivityModal && (
         <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setShowActivityModal(false)} size="xl">
-          <div
-            className="relative mx-auto mt-8 mb-8 w-full bg-white min-h-full"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="relative mx-auto mt-8 mb-8 w-full bg-white min-h-full" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
               <div>
-                <h3 id={panelTitleId + '-1'} className="text-sm font-semibold text-foreground">Driver Activity</h3>
+                <h3 id={panelTitleId + '-1'} className="text-sm font-semibold text-foreground">
+                  Driver Activity
+                </h3>
                 <p className="text-xs text-muted-foreground">{driver?.fullName} — all rides</p>
               </div>
               <button
@@ -824,7 +823,9 @@ export default function DriverDetailPage() {
             className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3 id={panelTitleId + '-2'} className="text-sm font-semibold text-foreground mb-2">Reject Driver Registration</h3>
+            <h3 id={panelTitleId + '-2'} className="text-sm font-semibold text-foreground mb-2">
+              Reject Driver Registration
+            </h3>
             <p className="text-xs text-muted-foreground mb-4">
               Choose the correction portal and explain what the driver must fix. The financial outcome below is applied
               immediately.
@@ -2439,11 +2440,11 @@ function AddVehicleModal({
     onSuccess: async ({ uploadFailures }) => {
       removeAddVehicleDraft(driverId);
       if (uploadFailures.length > 0) {
-        (await dialog.alert(
+        await dialog.alert(
           `Vehicle added, but some compliance uploads failed. You can retry from the vehicle section.\n\n- ${uploadFailures.join(
             '\n- ',
           )}`,
-        ));
+        );
       }
 
       onSuccess();
@@ -2505,13 +2506,12 @@ function AddVehicleModal({
 
   return (
     <AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={handleClose} size="xl">
-      <div
-        className="mx-4 w-full overflow-y-auto bg-white p-4 min-h-full"
-        onClick={(event) => event.stopPropagation()}
-      >
+      <div className="mx-4 w-full overflow-y-auto bg-white p-4 min-h-full" onClick={(event) => event.stopPropagation()}>
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h3 id={panelTitleId + '-3'} className="text-sm font-semibold text-foreground">Add Vehicle</h3>
+            <h3 id={panelTitleId + '-3'} className="text-sm font-semibold text-foreground">
+              Add Vehicle
+            </h3>
             <p className="text-xs text-muted-foreground">
               Capture vehicle information and optionally upload compliance documents now.
             </p>

@@ -188,18 +188,16 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
     );
   };
 
-
-
   const titleLabel = mode === 'edit' ? 'Edit admin task' : 'Create admin task';
 
   return (
     <>
-
-
       <AdminSidePanel labelledBy={panelTitleId} onClose={onClose} closeDisabled={mutation.isPending} size="md">
         <div className="flex items-center justify-between border-b border-border px-6 py-4 dark:border-gray-700">
           <div>
-            <h2 id={panelTitleId} className="text-lg font-semibold text-foreground dark:text-gray-100">{titleLabel}</h2>
+            <h2 id={panelTitleId} className="text-lg font-semibold text-foreground dark:text-gray-100">
+              {titleLabel}
+            </h2>
             <p className="mt-1 text-xs text-muted-foreground dark:text-muted-foreground">
               Plan internal work on the shared operations calendar without leaving the page.
             </p>

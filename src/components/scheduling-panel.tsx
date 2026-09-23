@@ -376,13 +376,11 @@ export function SchedulingPanel({
 
   // Close on Escape
 
-
   const displayNames = resolvedDriverNames.slice(0, 5);
 
   return (
     <>
       {/* Backdrop */}
-
 
       {/* Panel */}
       <AdminSidePanel labelledBy={panelTitleId} onClose={onClose} closeDisabled={mutation.isPending} size="md">

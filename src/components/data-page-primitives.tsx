@@ -10,11 +10,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, MouseEventHandler } from 'react';
+import { Link } from 'react-router-dom';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
-
 import { compareTableValues, type TableSortValue, type TableSortDirection as SortDirection } from '../utils/table-sort';
 
 export type StandardTableSort = {
@@ -190,14 +190,18 @@ export function MetricCard({
   label,
   value,
   note,
+  link,
+  onClick,
 }: {
   label: string;
   value: ReactNode;
   note?: ReactNode;
   icon?: ReactNode;
+  link?: string;
+  onClick?: MouseEventHandler<HTMLButtonElement | HTMLDivElement>;
 }) {
-  return (
-    <div className="bg-card flex flex-col shadow-0 space-y-0 pb-0.5 border-l-4 border-teal-600 pl-3">
+  const content = (
+    <div className="bg-card flex flex-col shadow-0 space-y-0 pb-0.5 border-l-4 border-teal-600 pl-3 text-left">
       {/* <div className="mb-1 flex items-center gap-2 text-muted-foreground">
         {icon ? <span className="text-primary">{icon}</span> : null}
       </div> */}
@@ -206,6 +210,24 @@ export function MetricCard({
       {note ? <span className="mt-0.5 text-xs text-muted-foreground">{note}</span> : null}
     </div>
   );
+
+  if (link) {
+    return (
+      <Link className="block w-full" to={link}>
+        {content}
+      </Link>
+    );
+  }
+
+  if (onClick) {
+    return (
+      <button type="button" className="cursor-pointer focus:outline-none" onClick={onClick}>
+        {content}
+      </button>
+    );
+  }
+
+  return content;
 }
 
 export function DataCard({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {

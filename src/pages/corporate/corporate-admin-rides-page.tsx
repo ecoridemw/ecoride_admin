@@ -399,7 +399,21 @@ export default function CorporateAdminRidesPage() {
             })}
             desktop={
               <TableSurface id="table-rides-activity-log">
-                <StandardTable sortMode="server" sort={{ key: query.sortBy ?? 'requested_at', direction: query.sortOrder === 'asc' ? 'ascending' : 'descending' }} onSortChange={next => setQuery(current => ({ ...current, sortBy: next.key, sortOrder: next.direction === 'ascending' ? 'asc' : 'desc', page: 1 }))}>
+                <StandardTable
+                  sortMode="server"
+                  sort={{
+                    key: query.sortBy ?? 'requested_at',
+                    direction: query.sortOrder === 'asc' ? 'ascending' : 'descending',
+                  }}
+                  onSortChange={(next) =>
+                    setQuery((current) => ({
+                      ...current,
+                      sortBy: next.key,
+                      sortOrder: next.direction === 'ascending' ? 'asc' : 'desc',
+                      page: 1,
+                    }))
+                  }
+                >
                   <StandardTableHead>
                     <tr>
                       <StandardHeadCell sortKey="requested_at">Requested</StandardHeadCell>
@@ -410,8 +424,12 @@ export default function CorporateAdminRidesPage() {
                       <StandardHeadCell sortKey="driver">Driver</StandardHeadCell>
                       <StandardHeadCell sortKey="vehicle">Vehicle</StandardHeadCell>
                       <StandardHeadCell sortKey="status">Status</StandardHeadCell>
-                      <StandardHeadCell sortKey="distance" className="text-right">Distance</StandardHeadCell>
-                      <StandardHeadCell sortKey="fare" className="text-right">Fare</StandardHeadCell>
+                      <StandardHeadCell sortKey="distance" className="text-right">
+                        Distance
+                      </StandardHeadCell>
+                      <StandardHeadCell sortKey="fare" className="text-right">
+                        Fare
+                      </StandardHeadCell>
                       <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
                     </tr>
                   </StandardTableHead>

@@ -18,7 +18,7 @@ import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalance
 import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
-import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
+// import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import CommuteOutlinedIcon from '@mui/icons-material/CommuteOutlined';
@@ -43,6 +43,7 @@ import {
   EcorideNotificationsActiveIcon,
   EcorideCloseIcon,
 } from '@/icons-barrel';
+import { CalendarTodayRounded, CurrencyExchangeOutlined, DashboardCustomize, Groups2Rounded, HailRounded, HowToRegRounded, MonetizationOnRounded, NextWeekRounded, Person, PersonAddAlt1Rounded } from '@mui/icons-material';
 
 /*
  * Admin Dashboard Layout with Left Sidebar Navigation
@@ -57,9 +58,9 @@ import {
 
 type NavIcon = ElementType<{ className?: string; sx?: { fontSize?: number | string } }>;
 
-function renderNavIcon(icon: NavIcon) {
+function renderNavIcon(icon: NavIcon, extraClass?: string) {
   const Icon = icon;
-  return <Icon sx={{ fontSize: 16 }} className="flex-shrink-0 justify-center items-center" />;
+  return <Icon sx={{ fontSize: 16 }} className={`flex-shrink-0 justify-center items-center ${extraClass || ''}`} />;
 }
 
 function formatCompactRevenue(value: number) {
@@ -401,7 +402,7 @@ export default function Layout() {
               {/* Standard full admin nav */}
               <div className="space-y-0">
                 <SidebarNavLink to="/" end collapsed={isCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                  {renderNavIcon(DashboardOutlinedIcon)}
+                  {renderNavIcon(DashboardCustomize)}
                   {!isCollapsed && <span>Dashboard</span>}
                 </SidebarNavLink>
 
@@ -411,7 +412,7 @@ export default function Layout() {
                   badge={weeklyCalendarEventCount}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(CalendarTodayOutlinedIcon)}
+                  {renderNavIcon(CalendarTodayRounded)}
                   {!isCollapsed && <span>Schedules</span>}
                 </SidebarNavLink>
               </div>
@@ -437,7 +438,7 @@ export default function Layout() {
                       badge={pendingApprovalCount}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(HowToRegOutlinedIcon)}
+                      {renderNavIcon(HowToRegRounded)}
                       {!isCollapsed && <span>Pending Approvals</span>}
                     </SidebarNavLink>
                     <SidebarNavLink
@@ -475,7 +476,7 @@ export default function Layout() {
                       activeOverride={driversNavActive}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(GroupOutlinedIcon)}
+                      {renderNavIcon(Person)}
                       {!isCollapsed && <span>Drivers</span>}
                     </SidebarNavLink>
                     <SidebarNavLink
@@ -485,11 +486,11 @@ export default function Layout() {
                       activeOverride={ridersNavActive}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(GroupOutlinedIcon)}
+                      {renderNavIcon(Groups2Rounded)}
                       {!isCollapsed && <span>Riders</span>}
                     </SidebarNavLink>
                     <SidebarNavLink to="/drivers/new" collapsed={isCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                      {renderNavIcon(PersonAddAltOutlinedIcon)}
+                      {renderNavIcon(PersonAddAlt1Rounded)}
                       {!isCollapsed && <span>Register Driver</span>}
                     </SidebarNavLink>
                   </div>
@@ -518,7 +519,7 @@ export default function Layout() {
                       badge={totalRevenueLabel}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(MonetizationOnOutlinedIcon)}
+                      {renderNavIcon(MonetizationOnRounded)}
                       {!isCollapsed && <span>Summary</span>}
                     </SidebarNavLink>
                     <SidebarNavLink
@@ -536,8 +537,8 @@ export default function Layout() {
                       badge={owedOrOwingDriversCount}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(AccountBalanceWalletOutlinedIcon)}
-                      {!isCollapsed && <span>Driver Disbursements</span>}
+                      {renderNavIcon(CurrencyExchangeOutlined)}
+                      {!isCollapsed && <span>Driver Payments</span>}
                     </SidebarNavLink>
                     <SidebarNavLink
                       to="/admin/wallets"
@@ -577,8 +578,8 @@ export default function Layout() {
                       }
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(LocalTaxiOutlinedIcon)}
-                      {!isCollapsed && <span>Normal & Fast Rides</span>}
+                      {renderNavIcon(HailRounded)}
+                      {!isCollapsed && <span>Normal Rides</span>}
                     </SidebarNavLink>
                     <SidebarNavLink
                       to="/rides-activity?scope=corporate"
@@ -589,7 +590,7 @@ export default function Layout() {
                       }
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(LocalTaxiOutlinedIcon)}
+                      {renderNavIcon(NextWeekRounded)}
                       {!isCollapsed && <span>Corporate Rides</span>}
                     </SidebarNavLink>
                   </div>

@@ -18,16 +18,14 @@ export function MarketingShowcaseDeleteDialog({
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
-
-
   if (typeof document === 'undefined') return null;
 
-  return (<AdminSidePanel labelledBy="delete-showcase-title" onClose={onCancel} size="sm" closeDisabled={isDeleting}>
+  return (
+    <AdminSidePanel labelledBy="delete-showcase-title" onClose={onCancel} size="sm" closeDisabled={isDeleting}>
       <div
         ref={dialogRef}
         className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         role="alertdialog"
-
 
         aria-describedby="delete-showcase-description"
         onClick={(event) => event.stopPropagation()}
@@ -70,5 +68,6 @@ export function MarketingShowcaseDeleteDialog({
           </button>
         </div>
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }

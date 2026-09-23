@@ -279,7 +279,9 @@ export function CorporateDriverAssignmentsCard({ companyId }: { companyId: strin
         <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setAssignmentDraft(null)} size="md">
           <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
             <div>
-              <h3 id={panelTitleId + '-1'} className="text-lg font-semibold">{assignmentDraft.driver.fullName}</h3>
+              <h3 id={panelTitleId + '-1'} className="text-lg font-semibold">
+                {assignmentDraft.driver.fullName}
+              </h3>
               <p className="text-sm text-muted-foreground">Update only the selected company assignment and priority.</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -341,7 +343,9 @@ export function CorporateDriverAssignmentsCard({ companyId }: { companyId: strin
         <AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => setAccessDraft(null)} size="md">
           <div className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full">
             <div>
-              <h3 id={panelTitleId + '-2'} className="text-lg font-semibold">Corporate access · {accessDraft.driver.fullName}</h3>
+              <h3 id={panelTitleId + '-2'} className="text-lg font-semibold">
+                Corporate access · {accessDraft.driver.fullName}
+              </h3>
               <p className="text-sm text-muted-foreground">
                 This applies across corporate partners only. Ordinary ride eligibility is unchanged.
               </p>

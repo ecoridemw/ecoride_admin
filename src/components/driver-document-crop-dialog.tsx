@@ -74,8 +74,6 @@ export function DriverDocumentCropDialog({
     return () => observer.disconnect();
   }, []);
 
-
-
   const imageScale = viewport.width > 0 ? viewport.width / crop.width : 0;
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -190,12 +188,11 @@ export function DriverDocumentCropDialog({
 
   if (typeof document === 'undefined') return null;
 
-  return (<AdminSidePanel labelledBy="driver-doc-crop-title" onClose={onCancel} size="md" closeDisabled={processing}>
+  return (
+    <AdminSidePanel labelledBy="driver-doc-crop-title" onClose={onCancel} size="md" closeDisabled={processing}>
       <div
         ref={dialogRef}
         className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
-
-
 
         aria-describedby="driver-doc-crop-description"
         onClick={(event) => event.stopPropagation()}
@@ -427,5 +424,6 @@ export function DriverDocumentCropDialog({
           </div>
         </div>
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }

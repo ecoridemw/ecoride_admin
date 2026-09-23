@@ -586,83 +586,86 @@ export default function GrantAdminPage() {
         </div>
       </form>
 
-      {pendingGrant && otpChallenge
-        ? (<AdminSidePanel labelledBy="grant-admin-otp-title" onClose={() => {
-                if (!isSubmitting) {
+      {pendingGrant && otpChallenge ? (
+        <AdminSidePanel
+          labelledBy="grant-admin-otp-title"
+          onClose={() => {
+            if (!isSubmitting) {
+              setPendingGrant(null);
+              setOtpChallenge(null);
+              setOtpDigits(Array(6).fill(''));
+            }
+          }}
+          size="md"
+          closeDisabled={isSubmitting}
+        >
+          <section
+            className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div>
+              <h2 id="grant-admin-otp-title" className="text-base font-semibold text-foreground">
+                Verify this corporate admin grant
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {otpChallenge.message} Destination: {otpChallenge.emailHint}. The code verifies the corporate admin who
+                is granting access.
+              </p>
+            </div>
+            {error ? (
+              <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</p>
+            ) : null}
+            <OtpCodeInput
+              digits={otpDigits}
+              onDigitsChange={setOtpDigits}
+              autoFocusKey={otpChallenge.emailHint}
+              disabled={isSubmitting}
+            />
+            <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={isSubmitting}
+                onClick={async () => {
+                  setError('');
+                  setIsSubmitting(true);
+                  try {
+                    setOtpChallenge(await requestGrantAdminOtp(pendingGrant));
+                    setOtpDigits(Array(6).fill(''));
+                  } catch (err) {
+                    setError(getRequestErrorMessage(err, 'Failed to resend verification code'));
+                  } finally {
+                    setIsSubmitting(false);
+                  }
+                }}
+              >
+                Resend code
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={isSubmitting}
+                onClick={() => {
                   setPendingGrant(null);
                   setOtpChallenge(null);
                   setOtpDigits(Array(6).fill(''));
-                }
-              }} size="md" closeDisabled={isSubmitting}>
-              <section
-                className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
-
-
-
-                onClick={(event) => event.stopPropagation()}
+                }}
               >
-                <div>
-                  <h2 id="grant-admin-otp-title" className="text-base font-semibold text-foreground">
-                    Verify this corporate admin grant
-                  </h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {otpChallenge.message} Destination: {otpChallenge.emailHint}. The code verifies the corporate admin
-                    who is granting access.
-                  </p>
-                </div>
-                {error ? (
-                  <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</p>
-                ) : null}
-                <OtpCodeInput
-                  digits={otpDigits}
-                  onDigitsChange={setOtpDigits}
-                  autoFocusKey={otpChallenge.emailHint}
-                  disabled={isSubmitting}
-                />
-                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={isSubmitting}
-                    onClick={async () => {
-                      setError('');
-                      setIsSubmitting(true);
-                      try {
-                        setOtpChallenge(await requestGrantAdminOtp(pendingGrant));
-                        setOtpDigits(Array(6).fill(''));
-                      } catch (err) {
-                        setError(getRequestErrorMessage(err, 'Failed to resend verification code'));
-                      } finally {
-                        setIsSubmitting(false);
-                      }
-                    }}
-                  >
-                    Resend code
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={isSubmitting}
-                    onClick={() => {
-                      setPendingGrant(null);
-                      setOtpChallenge(null);
-                      setOtpDigits(Array(6).fill(''));
-                    }}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    disabled={isSubmitting || otpDigits.join('').length !== 6}
-                    onClick={() => void completeGrant({ ...pendingGrant, otpCode: otpDigits.join('') })}
-                  >
-                    {isSubmitting ? 'Verifying…' : 'Verify and grant admin'}
-                  </button>
-                </div>
-              </section>
-            </AdminSidePanel>)
-        : null}
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={isSubmitting || otpDigits.join('').length !== 6}
+                onClick={() => void completeGrant({ ...pendingGrant, otpCode: otpDigits.join('') })}
+              >
+                {isSubmitting ? 'Verifying…' : 'Verify and grant admin'}
+              </button>
+            </div>
+          </section>
+        </AdminSidePanel>
+      ) : null}
     </div>
   );
 }
