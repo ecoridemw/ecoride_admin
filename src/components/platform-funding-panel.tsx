@@ -12,6 +12,7 @@ import type { PlatformFundingRequest } from '../types';
 import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
 import { formatDate, formatMoney } from '../utils/formatters';
+import { createRequestId } from '../utils/request-id';
 import { AdminSidePanel } from './admin-side-panel';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 import { DataSelector } from './data-selector';
@@ -245,7 +246,7 @@ export function PlatformFundingPanel({ onClose }: { onClose: () => void }) {
                   onSubmit={(event) => {
                     event.preventDefault();
                     setReview({
-                      requestId: crypto.randomUUID(),
+                      requestId: createRequestId(),
                       amount: Number(amount),
                       phoneNumber: phone,
                       providerCode: provider,

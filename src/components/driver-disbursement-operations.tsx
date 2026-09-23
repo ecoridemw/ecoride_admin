@@ -1548,8 +1548,10 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
                   {runPreview.eligibleDriverCount} eligible drivers · {formatMoney(runPreview.proposedTotalMwk)}
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {runPreview.cadence} at {runPreview.runLocalTime} · {runPreview.timeZone} ·{' '}
-                  {runPreview.settlementDelayDays}-day delay
+                  {runPreview.cadence === 'hourly'
+                    ? 'hourly (every :55)'
+                    : `${runPreview.cadence} at ${runPreview.runLocalTime}`}{' '}
+                  · {runPreview.timeZone} · {runPreview.settlementDelayDays}-day delay
                 </p>
               </div>
               <button type="button" className="btn-secondary" onClick={() => setRunPreview(null)}>

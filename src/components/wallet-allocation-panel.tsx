@@ -10,6 +10,7 @@ import {
   getWalletAllocation,
   getWalletAllocationRecipients,
   listWalletAllocations,
+  matchSpecialRewardRiders,
   previewWalletAllocation,
   requestWalletAllocationOtp,
   resumeWalletAllocation,
@@ -17,6 +18,7 @@ import {
   submitWalletAllocation,
 } from '../api';
 import type {
+  UnmatchedSpecialRewardRiderDto,
   WalletAllocationOtp,
   WalletAllocationPreviewRequest,
   WalletAudienceFilter,
@@ -32,8 +34,11 @@ import { DataSelector } from './data-selector';
 import { DataPagination } from './data-page-primitives';
 import { InputControl, TextAreaField, TextInputField } from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
+import { parseRiderSpreadsheet } from '../utils/rider-phone-normalizer';
+import { EcorideCloseIcon } from '@/icons-barrel';
+import { createRequestId } from '../utils/request-id';
 
-type SelectionMode = 'single' | 'multiple' | 'segment';
+type SelectionMode = 'single' | 'multiple' | 'segment' | 'upload';
 
 function allocationError(error: unknown) {
   const response = (error as { response?: { status?: number; data?: { error?: string } } })?.response;
@@ -85,7 +90,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
   const [amount, setAmount] = useState('');
   const [budget, setBudget] = useState('');
   const [reason, setReason] = useState('');
-  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const [requestId, setRequestId] = useState(createRequestId);
   const [batchId, setBatchId] = useState<string | undefined>(initialBatchId);
   const [otp, setOtp] = useState<WalletAllocationOtp>();
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
@@ -121,10 +126,51 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
     observation.bounds.fromUtc,
     observation.bounds.toUtc,
   ]);
+  const [matching, setMatching] = useState(false);
+  const [fileName, setFileName] = useState('');
+  const [uploadError, setUploadError] = useState('');
+  const [unmatchedList, setUnmatchedList] = useState<UnmatchedSpecialRewardRiderDto[]>([]);
+
+  const handleSpreadsheetUpload = async (file: File) => {
+    setUploadError('');
+    setMatching(true);
+    setFileName(file.name);
+    try {
+      const rows = await parseRiderSpreadsheet(file);
+      if (rows.length === 0) {
+        setUploadError('No rider records found in the spreadsheet. Check columns for Rider name and Phone number.');
+        setMatching(false);
+        return;
+      }
+      const response = await matchSpecialRewardRiders({
+        items: rows.map((r) => ({ phone: r.normalizedPhone || r.phone, name: r.name })),
+      });
+      const members: WalletAudienceMember[] = response.matched.map((r) => ({
+        userId: r.userId,
+        name: r.name,
+        balance: r.walletBalance,
+        rating: r.rating,
+        spend: 0,
+        trips: r.completedTrips,
+        joinedAt: '',
+      }));
+      setSelected(members);
+      setUnmatchedList(response.unmatched);
+      if (members.length > 0 && amount) {
+        setBudget(String(members.length * Number(amount)));
+      }
+      editTerms();
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Failed to parse and match riders from the uploaded file.');
+    } finally {
+      setMatching(false);
+    }
+  };
+
   const audience = useQuery({
     queryKey: ['adminWallets', 'allocationAudience', filter, page],
     queryFn: ({ signal }) => searchWalletAllocationAudience(filter, page, signal),
-    enabled: section === 'new' && !batchId && !(mode === 'segment' && dateError),
+    enabled: section === 'new' && !batchId && mode !== 'upload' && !(mode === 'segment' && dateError),
   });
   const batchQuery = useQuery({
     queryKey: ['adminWallets', 'allocation', batchId],
@@ -194,7 +240,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
     resume.reset();
   };
   const editTerms = () => {
-    setRequestId(crypto.randomUUID());
+    setRequestId(createRequestId());
     preview.reset();
   };
   const leaveReview = () => {
@@ -202,7 +248,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
     setOtp(undefined);
     setDigits(Array(OTP_LENGTH).fill(''));
     resetErrors();
-    setRequestId(crypto.randomUUID());
+    setRequestId(createRequestId());
   };
   const openReview = (id: string) => {
     setBatchId(id);
@@ -224,8 +270,14 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
             Ride credit cannot be withdrawn or transferred. Every credited rider receives a push notification.
           </p>
         </div>
-        <button type="button" className="btn-secondary" onClick={onClose} disabled={busy}>
-          Close
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={busy}
+          className="admin-icon-button shrink-0"
+          aria-label="Close wallet allocation panel"
+        >
+          <EcorideCloseIcon sx={{ fontSize: 18 }} />
         </button>
       </header>
       <div className="space-y-5 p-5">
@@ -269,25 +321,97 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
                   { value: 'single', label: 'Single rider' },
                   { value: 'multiple', label: 'Multiple riders' },
                   { value: 'segment', label: 'Rider segment' },
+                  { value: 'upload', label: 'Upload CSV / XLSX' },
                 ]}
                 activeValue={mode}
                 onChange={(value) => {
-                  setMode(value);
+                  setMode(value as SelectionMode);
                   setSelected([]);
                   setPage(1);
+                  setFileName('');
+                  setUnmatchedList([]);
+                  setUploadError('');
                   editTerms();
                 }}
                 ariaLabel="Recipient selection"
               />
-              <TextInputField
-                label="Search name, wallet handle, phone, email or user ID"
-                value={search}
-                onChange={(value) => {
-                  setSearch(value);
-                  setPage(1);
-                  editTerms();
-                }}
-              />
+              {mode === 'upload' ? (
+                <section className="space-y-3 rounded-lg border border-border p-4 bg-muted/20">
+                  <div>
+                    <h4 className="text-sm font-semibold">Upload Rider List (.csv or .xlsx)</h4>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Select or drop a spreadsheet containing rider names and phone numbers.
+                      Phone numbers starting with 0 are assumed to be Malawi (+265). Existing international codes are preserved.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <label className="btn-secondary cursor-pointer inline-flex items-center gap-2 text-xs">
+                      <span>{fileName ? 'Change File' : 'Choose Spreadsheet'}</span>
+                      <InputControl
+                        type="file"
+                        accept=".xlsx,.xls,.csv"
+                        className="sr-only"
+                        disabled={matching || busy}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) void handleSpreadsheetUpload(file);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {fileName && (
+                      <span className="text-xs text-muted-foreground font-mono truncate max-w-[240px]" title={fileName}>
+                        {fileName}
+                      </span>
+                    )}
+                    {matching && (
+                      <span className="text-xs text-primary animate-pulse font-medium">
+                        Matching riders against platform database…
+                      </span>
+                    )}
+                  </div>
+                  {uploadError && (
+                    <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+                      {uploadError}
+                    </div>
+                  )}
+                  {selected.length > 0 && (
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                        ✓ {selected.length} rider{selected.length === 1 ? '' : 's'} successfully matched
+                      </span>
+                      {unmatchedList.length > 0 && (
+                        <span className="font-semibold text-amber-600 dark:text-amber-400">
+                          ⚠ {unmatchedList.length} unmatched
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {unmatchedList.length > 0 && (
+                    <div className="space-y-1.5 rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs">
+                      <h5 className="font-semibold text-amber-600 dark:text-amber-400">Unmatched Entries:</h5>
+                      <ul className="list-disc pl-4 space-y-1 text-muted-foreground text-[11px]">
+                        {unmatchedList.map((item, idx) => (
+                          <li key={idx}>
+                            <span className="font-mono">{item.phone}</span>
+                            {item.name ? ` (${item.name})` : ''}: {item.reason}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </section>
+              ) : (
+                <TextInputField
+                  label="Search name, wallet handle, phone, email or user ID"
+                  value={search}
+                  onChange={(value) => {
+                    setSearch(value);
+                    setPage(1);
+                    editTerms();
+                  }}
+                />
+              )}
               {mode === 'segment' && (
                 <>
                   <DataSelector
@@ -363,58 +487,59 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
                   ))}
                 </div>
               )}
-              {audience.isFetching ? (
-                <p role="status" className="text-xs">
-                  Searching riders…
-                </p>
-              ) : audience.isError ? (
-                <p role="alert" className="text-xs text-destructive">
-                  {allocationError(audience.error)}
-                </p>
-              ) : (
-                audience.data && (
-                  <>
-                    <p className="text-xs text-muted-foreground">
-                      {audience.data.totalCount.toLocaleString()} eligible active riders.{' '}
-                      {mode === 'segment'
-                        ? 'Review includes all matching riders across every page.'
-                        : `${selected.length} selected across pages.`}
-                    </p>
-                    <div className="divide-y divide-border rounded-md border border-border">
-                      {audience.data.items.map((member) => (
-                        <label key={member.userId} className="flex items-start gap-3 p-3 text-xs">
-                          {mode !== 'segment' && (
-                            <InputControl
-                              type={mode === 'single' ? 'radio' : 'checkbox'}
-                              name="allocation-recipient"
-                              checked={selected.some((item) => item.userId === member.userId)}
-                              onChange={(event) => {
-                                setSelected((current) =>
-                                  mode === 'single'
-                                    ? [member]
-                                    : event.target.checked
-                                      ? [...current, member]
-                                      : current.filter((item) => item.userId !== member.userId),
-                                );
-                                editTerms();
-                              }}
-                            />
-                          )}
-                          <span className="min-w-0">
-                            <span className="font-medium">{member.name}</span>{' '}
-                            <span className="text-muted-foreground">@{member.walletHandle}</span>
-                            <span className="mt-1 block text-muted-foreground">
-                              Balance {formatMoney(member.balance)} · Rating {member.rating} · {member.trips} trips ·
-                              Spend {formatMoney(member.spend)}
+              {mode !== 'upload' &&
+                (audience.isFetching ? (
+                  <p role="status" className="text-xs">
+                    Searching riders…
+                  </p>
+                ) : audience.isError ? (
+                  <p role="alert" className="text-xs text-destructive">
+                    {allocationError(audience.error)}
+                  </p>
+                ) : (
+                  audience.data && (
+                    <>
+                      <p className="text-xs text-muted-foreground">
+                        {audience.data.totalCount.toLocaleString()} eligible active riders.{' '}
+                        {mode === 'segment'
+                          ? 'Review includes all matching riders across every page.'
+                          : `${selected.length} selected across pages.`}
+                      </p>
+                      <div className="divide-y divide-border rounded-md border border-border">
+                        {audience.data.items.map((member) => (
+                          <label key={member.userId} className="flex items-start gap-3 p-3 text-xs">
+                            {mode !== 'segment' && (
+                              <InputControl
+                                type={mode === 'single' ? 'radio' : 'checkbox'}
+                                name="allocation-recipient"
+                                checked={selected.some((item) => item.userId === member.userId)}
+                                onChange={(event) => {
+                                  setSelected((current) =>
+                                    mode === 'single'
+                                      ? [member]
+                                      : event.target.checked
+                                        ? [...current, member]
+                                        : current.filter((item) => item.userId !== member.userId),
+                                  );
+                                  editTerms();
+                                }}
+                              />
+                            )}
+                            <span className="min-w-0">
+                              <span className="font-medium">{member.name}</span>{' '}
+                              <span className="text-muted-foreground">@{member.walletHandle}</span>
+                              <span className="mt-1 block text-muted-foreground">
+                                Balance {formatMoney(member.balance)} · Rating {member.rating} · {member.trips} trips ·
+                                Spend {formatMoney(member.spend)}
+                              </span>
                             </span>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                    <AllocationPagination page={page} count={audience.data.totalCount} onChange={setPage} />
-                  </>
-                )
-              )}
+                          </label>
+                        ))}
+                      </div>
+                      <AllocationPagination page={page} count={audience.data.totalCount} onChange={setPage} />
+                    </>
+                  )
+                ))}
             </fieldset>
             <fieldset disabled={busy} className="space-y-3">
               <legend className="mb-2 text-sm font-semibold">Amount and purpose</legend>
@@ -428,6 +553,9 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
                   value={amount}
                   onChange={(value) => {
                     setAmount(value);
+                    if (mode !== 'segment' && selected.length > 0) {
+                      setBudget(String(selected.length * (Number(value) || 0)));
+                    }
                     editTerms();
                   }}
                 />
@@ -456,17 +584,14 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
                 }}
               />
               <p className="text-xs text-muted-foreground">
-                Funded by Ecoride as non-withdrawable ride credit. Reviewing does not issue funds. Only a super
-                administrator can authorize issuance by OTP.
+                Funded by Ecoride as non-withdrawable ride credit. Recipients receive in-app and SMS notifications upon delivery. Reviewing does not issue funds. Only a super administrator can authorize issuance by OTP.
               </p>
               <button
                 type="submit"
                 className="btn-primary"
                 disabled={
                   busy ||
-                  audience.isFetching ||
-                  audience.isError ||
-                  search !== term ||
+                  (mode !== 'upload' && (audience.isFetching || audience.isError || search !== term)) ||
                   (mode === 'segment' ? !!dateError || !audience.data?.totalCount : selected.length === 0)
                 }
               >
