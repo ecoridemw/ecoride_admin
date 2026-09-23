@@ -8,6 +8,7 @@ import {
   type CreateAdminMessageCampaignRequest,
 } from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
+import { createRequestId } from '../utils/request-id';
 import { InputControl, TextAreaControl } from './form-controls';
 
 type Audience = 'driver' | 'rider';
@@ -48,7 +49,7 @@ export function SendCustomMessageDialog({
   const [confirming, setConfirming] = useState(false);
   const [acknowledgeInactive, setAcknowledgeInactive] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [clientRequestId] = useState(() => crypto.randomUUID());
+  const [clientRequestId] = useState(createRequestId);
 
   const recipientsQuery = useQuery({
     queryKey: adminQueryKeys.messages.recipients(audience, search.trim(), includeInactive, page),

@@ -35,6 +35,8 @@ import { DataPagination } from './data-page-primitives';
 import { InputControl, TextAreaField, TextInputField } from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { parseRiderSpreadsheet } from '../utils/rider-phone-normalizer';
+import { EcorideCloseIcon } from '@/icons-barrel';
+import { createRequestId } from '../utils/request-id';
 
 type SelectionMode = 'single' | 'multiple' | 'segment' | 'upload';
 
@@ -88,7 +90,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
   const [amount, setAmount] = useState('');
   const [budget, setBudget] = useState('');
   const [reason, setReason] = useState('');
-  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const [requestId, setRequestId] = useState(createRequestId);
   const [batchId, setBatchId] = useState<string | undefined>(initialBatchId);
   const [otp, setOtp] = useState<WalletAllocationOtp>();
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
@@ -238,7 +240,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
     resume.reset();
   };
   const editTerms = () => {
-    setRequestId(crypto.randomUUID());
+    setRequestId(createRequestId());
     preview.reset();
   };
   const leaveReview = () => {
@@ -246,7 +248,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
     setOtp(undefined);
     setDigits(Array(OTP_LENGTH).fill(''));
     resetErrors();
-    setRequestId(crypto.randomUUID());
+    setRequestId(createRequestId());
   };
   const openReview = (id: string) => {
     setBatchId(id);
@@ -268,8 +270,14 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
             Ride credit cannot be withdrawn or transferred. Every credited rider receives a push notification.
           </p>
         </div>
-        <button type="button" className="btn-secondary" onClick={onClose} disabled={busy}>
-          Close
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={busy}
+          className="admin-icon-button shrink-0"
+          aria-label="Close wallet allocation panel"
+        >
+          <EcorideCloseIcon sx={{ fontSize: 18 }} />
         </button>
       </header>
       <div className="space-y-5 p-5">

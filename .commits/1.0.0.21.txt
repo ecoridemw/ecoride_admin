@@ -1,0 +1,175 @@
+Ecoride Admin v1.0.0.21 Release Notes
+=====================================
+
+Release Date: September 23, 2026 — unreleased candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.21] - 2026-09-23
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.20.txt`](1.0.0.20.txt). **Previous documented version:** [`1.0.0.20.txt`](1.0.0.20.txt).
+- **Comparison state:** `HEAD` `31c5fb37fa6b0195165d8b3dfdb1a70db9b93236` on `main`, tagged `1.0.0.20`, followed by the working-tree changes documented here. Release notes are excluded from source counts.
+- **Version mapping:** documented `1.0.0.20` -> `1.0.0.21`. `package.json` remains `1.0.0`; this notes task does not change package metadata, dependencies, commits, tags or deployment state.
+- **Working-tree scope against `1.0.0.20` baseline:** 11 tracked source paths (`+712/-156` lines), zero untracked non-note files. Totaling 11 source paths (`+712/-156` lines).
+
+**Scope commands:**
+
+```bash
+git status --short
+git diff 1.0.0.20 -- . ':(exclude).commits/**'
+git diff 1.0.0.20 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git diff --check
+```
+
+Detailed Technical Changes
+==========================
+
+## Special Rewards Spreadsheet Upload and Phone Normalization
+
+- In [`src/utils/rider-phone-normalizer.ts`](../src/utils/rider-phone-normalizer.ts), created a resilient spreadsheet parsing and telephone normalization module supporting batch rider matching from external CSV and XLSX files:
+  - **`normalizeUploadedRiderPhone(rawPhone: unknown, defaultDialCode = '+265'): string`**:
+    - Sanitizes input values and strips formatting characters while extracting digits.
+    - Resolves zero-prefixed local phone numbers (e.g. `0999965600` or `0992432160` from spreadsheet templates such as `docs/templates/Rider_Phone_Numbers.xlsx`) to full E.164 international format using the default Malawi country dial code (`+265999965600`).
+    - Detects explicit international codes (`+` or `00` prefix, e.g. `+234999965600` or `00234...`) and correctly preserves the foreign country code via `splitPhoneNumber` and `joinPhoneNumber`.
+    - Handles Excel leading-zero truncation where numbers are stored as 9-digit integers (e.g. `999965600`) by prepending the default country code (`+265999965600`).
+    - Validates against known country calling codes in `phoneCountries` for strings longer than 10 digits before applying the default fallback.
+  - **`parseRiderSpreadsheet(file: File): Promise<ParsedRiderRow[]>`**:
+    - Consumes binary file buffers via `XLSX.read(buffer, { type: 'array' })`.
+    - Performs fuzzy header matching to automatically locate rider name and phone number columns across common naming conventions:
+      - Name columns: `/^(rider|name|full\s*name|passenger|user|customer)$/i`.
+      - Phone columns: `/^(phone\s*no\.?|phone\s*number|phone|mobile|cell|telephone|tel|contact)$/i`.
+    - Implements fallback column scanning for phone-like digit sequences (8 to 15 digits) if explicit header keywords are absent.
+    - Returns structured `ParsedRiderRow[]` containing `name`, raw `phone`, and E.164 `normalizedPhone`.
+
+## Rider Phone Matching API & Contract Definitions
+
+- In [`src/types.ts`](../src/types.ts), expanded promotion and special reward contract types:
+  - Extended `rewardType` in [`SpecialRewardRequest`](../src/types.ts) and [`SpecialRewardCampaign`](../src/types.ts) to support `'upload'` alongside `'signup'` and `'raffle'`.
+  - Added optional `userIds?: string[]` to [`SpecialRewardRequest`](../src/types.ts) to deliver rewards to specific matched riders.
+  - Introduced matching DTO interfaces:
+    - [`MatchRiderPhoneItem`](../src/types.ts): `{ phone: string; name?: string }`
+    - [`MatchSpecialRewardRidersRequest`](../src/types.ts): `{ items: MatchRiderPhoneItem[] }`
+    - [`MatchedSpecialRewardRiderDto`](../src/types.ts): `{ userId: string; name: string; phone: string; normalizedPhone: string; uploadedName?: string; walletBalance: number; rating: number; completedTrips: number; isActive: boolean }`
+    - [`UnmatchedSpecialRewardRiderDto`](../src/types.ts): `{ phone: string; name?: string; normalizedPhone: string; reason: string }`
+    - [`MatchSpecialRewardRidersResponse`](../src/types.ts): `{ matched: MatchedSpecialRewardRiderDto[]; unmatched: UnmatchedSpecialRewardRiderDto[] }`
+- In [`src/api.ts`](../src/api.ts), added administrative API client method:
+  ```typescript
+  export async function matchSpecialRewardRiders(
+    request: MatchSpecialRewardRidersRequest,
+  ): Promise<MatchSpecialRewardRidersResponse> {
+    const response = await api.post<MatchSpecialRewardRidersResponse>(
+      '/api/admin/promotions/special-rewards/match-riders',
+      request,
+    );
+    return response.data;
+  }
+  ```
+
+## Special Rewards Campaign Management UI with Spreadsheet Upload
+
+- In [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx), integrated end-to-end spreadsheet upload and verification into the special reward creation workflow:
+  - Added `'upload'` reward type tab alongside `'signup'` and `'raffle'`, with clear operational description: *"Upload CSV or XLSX of rider phone numbers. System matches riders and delivers rewards with both in-app and SMS notifications."*
+  - Added drag-and-drop / file picker zone accepting `.csv, .xlsx, .xls` spreadsheets.
+  - Asynchronously parses uploaded files client-side using `parseRiderSpreadsheet` and matches candidates against the backend via `matchSpecialRewardRiders`.
+  - Displays interactive match metrics: total rows parsed, matched riders count, and unmatched rows count.
+  - Renders a matched rider preview list showing rider name, uploaded name (if different), phone number, current wallet balance, rating, and completed trips count.
+  - Renders an unmatched rows diagnostic summary indicating specific failure reasons (e.g. *No rider account found with phone number*, *Rider account is deactivated*).
+  - Automatically calculates recommended campaign budget and max award counts based on matched rider volume and configured prize per rider.
+  - Updated campaign badge rendering to format `Upload` campaigns with `bg-sky-100 text-sky-800`.
+  - Added explicit recipient delivery indicators communicating that rewarded riders receive both in-app push notifications and SMS alerts upon credit execution.
+
+## Wallet Allocation Panel Spreadsheet Integration & Error Hardening
+
+- In [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx):
+  - Extended allocation mode selector to support `mode: 'single' | 'multiple' | 'segment' | 'upload'`.
+  - In `'upload'` mode, provides a dedicated file upload target supporting CSV and XLSX rider lists.
+  - Parses uploaded spreadsheets using `parseRiderSpreadsheet`, executes backend matching, and displays matching results with toggleable selection.
+  - Automatically synchronizes total allocation budget when amount changes (`setBudget(String(selected.length * (Number(value) || 0)))`).
+  - Updated guidance text to explicitly reflect multi-channel delivery: *"Ride credit cannot be withdrawn or transferred. Every credited rider receives a push notification."*
+  - **Fixed `TypeError: crypto.randomUUID is not a function`**: Replaced direct browser `crypto.randomUUID()` calls with centralized `createRequestId()` utility across initial state, `editTerms()`, and `leaveReview()`, preventing runtime crashes when accessing the admin portal over non-secure (plain HTTP) networks.
+  - **Header Modernization**: Replaced the text `<button className="btn-secondary">Close</button>` button with the standardized `admin-icon-button` containing `EcorideCloseIcon` (`CloseOutlinedIcon`) positioned directly adjacent to the panel title in the top-right header corner.
+
+## Resilient Request ID Generation Across Admin Modules
+
+- In [`src/utils/request-id.ts`](../src/utils/request-id.ts):
+  - Upgraded `createRequestId()` with a robust 3-tier fallback architecture:
+    1. Standard `cryptoApi.randomUUID()` when available in secure contexts.
+    2. `cryptoApi.getRandomValues()` with manual RFC4122 v4 UUID byte manipulation when running in browsers where `randomUUID` is unavailable.
+    3. Deterministic `Math.random()` RFC4122 v4 string generator fallback ensuring request identifiers never throw or crash components in non-secure or restricted browser runtime contexts.
+- In [`src/components/platform-funding-panel.tsx`](../src/components/platform-funding-panel.tsx) and [`src/components/send-custom-message-dialog.tsx`](../src/components/send-custom-message-dialog.tsx):
+  - Sanitized direct `crypto.randomUUID()` calls to use centralized `createRequestId()`.
+
+## System Configurations Search Bar and Description Text Matching
+
+- In [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx), implemented interactive real-time search across system configurations:
+  - Added local search state `configSearchInput` (`useState('')`).
+  - Added a rounded responsive search input container (`w-full sm:w-72 lg:w-80`) to the configurations toolbar featuring `InputControl`, `EcorideSearchIcon` leading indicator, and an interactive `EcorideCloseIcon` clear button.
+  - Extended the `filteredDisplayConfigs` memoized calculation to evaluate search queries against:
+    - Raw configuration key (`config.key`)
+    - Direct and catalogue labels (`config.label`, `catalogueEntry?.label`)
+    - Display-formatted configuration name (`formatConfigName(...)`)
+    - Persisted description and catalogue description text (`config.description`, `catalogueEntry?.description`)
+  - Seamlessly integrates with category filtering (`selectedConfigCategory`), enabling search across all persisted configurations or within a selected category (e.g. Disbursements, Safety, Driver App, Server).
+  - Added contextual search feedback banner above the configuration table displaying match count and active query text with an inline "Clear" action button.
+  - Enhanced empty state presentation when no configurations match the search query, providing a dedicated "Clear search" button to quickly reset the view.
+
+## Hourly Disbursement Cadence Configuration & Run Preview
+
+- In [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx):
+  - Added `{ value: 'hourly', label: 'hourly' }` option to the `Disbursements:Cadence` system configuration dropdown selector.
+- In [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx):
+  - Updated scheduled payout run preview formatting to cleanly present hourly operations:
+    ```tsx
+    {runPreview.cadence === 'hourly'
+      ? 'hourly (every :55)'
+      : `${runPreview.cadence} at ${runPreview.runLocalTime}`}{' '}
+    · {runPreview.timeZone} · {runPreview.settlementDelayDays}-day delay
+    ```
+
+Code Files Touched
+==================
+
+- **Promotion & Wallet Components:**
+  - [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) — Spreadsheet upload, rider match preview, delivery notices, and campaign submission.
+  - [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx) — Added `'upload'` mode, spreadsheet file import, multi-channel notification copy, close icon button, and `createRequestId()` integration.
+  - [`src/components/platform-funding-panel.tsx`](../src/components/platform-funding-panel.tsx) — Replaced `crypto.randomUUID()` with `createRequestId()`.
+  - [`src/components/send-custom-message-dialog.tsx`](../src/components/send-custom-message-dialog.tsx) — Replaced `crypto.randomUUID()` with `createRequestId()`.
+- **Utilities & Parsing:**
+  - [`src/utils/rider-phone-normalizer.ts`](../src/utils/rider-phone-normalizer.ts) — Spreadsheet parsing via `xlsx` and E.164 phone normalization with Malawi dial code resolution.
+  - [`src/utils/request-id.ts`](../src/utils/request-id.ts) — Resilient 3-tier RFC4122 v4 UUID generator with fallback for non-secure contexts.
+- **API Client & Contracts:**
+  - [`src/api.ts`](../src/api.ts) — Added `matchSpecialRewardRiders` endpoint caller.
+  - [`src/types.ts`](../src/types.ts) — Added matching DTO interfaces and updated `SpecialRewardRequest`/`SpecialRewardCampaign` contracts.
+- **System Configuration & Disbursements:**
+  - [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) — Added configuration name and description search bar, clear search controls, and `'hourly'` cadence option.
+  - [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx) — Formatted `hourly (every :55)` in payout run preview.
+- **Navigation & Layout:**
+  - [`src/components/layout.tsx`](../src/components/layout.tsx) — Cleaned up icon imports.
+
+Compatibility and Deployment Notes
+==================================
+
+- **API Compatibility:** Requires backend API version `1.00.030-beta` or higher exposing `POST /api/admin/promotions/special-rewards/match-riders` and accepting `upload` reward types with `userIds`. Older APIs will return 404 for matching requests.
+- **Spreadsheet Dependencies:** Reuses existing repository dependency `xlsx` (`^0.18.5`) for client-side parsing without requiring additional package installations.
+- **Cadence Contract:** Aligns with backend migration 170 extending `ck_driver_disbursement_batches_cadence` to accept `'hourly'`.
+- **Search Operations:** System configuration search executes entirely client-side against the loaded configuration dataset and catalogue metadata without introducing extra API requests or latency.
+- **HTTP / Non-Secure Context Compatibility:** `createRequestId()` safely falls back to standard v4 generation when `crypto.randomUUID` is unavailable (e.g. over local IP plain HTTP connections), completely preventing uncaught `TypeError` exceptions.
+
+Validation Performed
+===================
+
+- **ESLint Verification:**
+  ```bash
+  npm run lint
+  ```
+  Passed with zero errors and zero warnings (`--max-warnings 0`).
+- **TypeScript and Production Build:**
+  ```bash
+  npm run build
+  ```
+  `tsc && vite build` completed successfully with zero type errors in 2.13s, transforming 13,103 modules and generating clean production bundles in `dist/`.

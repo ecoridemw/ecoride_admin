@@ -49,7 +49,7 @@ import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate } from '../../utils/formatters';
 import { formatConfigName } from '../../utils/system-config-display';
 import type { DriverAppVersionPolicy } from '../../types';
-import { EcorideAddIcon } from '@/icons-barrel';
+import { EcorideAddIcon, EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
 
 type TabType = 'configs' | 'pricing' | 'corporate_billing' | 'mobile_money' | 'app_version' | 'maps_limits';
 type ChangelogTarget = { type: 'config'; key: string; title: string } | { type: 'pricing'; id: string; title: string };
@@ -129,6 +129,7 @@ function ConfigValueInput({
         options={[
           { value: 'daily', label: 'daily' },
           { value: 'weekly', label: 'weekly' },
+          { value: 'hourly', label: 'hourly' },
         ]}
       />
     );
@@ -250,6 +251,7 @@ export default function SystemConfigsPage() {
 
   const [activeTab, setActiveTab] = useState<TabType>('configs');
   const [selectedConfigCategory, setSelectedConfigCategory] = useState<ConfigCategory>('all');
+  const [configSearchInput, setConfigSearchInput] = useState('');
   const [sendEmailNotification, setSendEmailNotification] = useState(false);
 
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
@@ -584,15 +586,38 @@ export default function SystemConfigsPage() {
       ? `All categories (${displayConfigs.length})`
       : `${selectedConfigCategory} (${configCategories.find(({ category }) => category === selectedConfigCategory)?.count ?? 0})`;
 
-  const filteredDisplayConfigs = useMemo(
-    () =>
-      displayConfigs.filter(
-        (config) =>
-          selectedConfigCategory === 'all' ||
-          (config.category ?? catalogueByKey.get(config.key)?.category ?? 'Other') === selectedConfigCategory,
-      ),
-    [catalogueByKey, displayConfigs, selectedConfigCategory],
-  );
+  const filteredDisplayConfigs = useMemo(() => {
+    const normalizedSearch = configSearchInput.trim().toLowerCase();
+
+    return displayConfigs.filter((config) => {
+      const catalogueEntry = catalogueByKey.get(config.key);
+      const category = config.category ?? catalogueEntry?.category ?? 'Other';
+
+      if (selectedConfigCategory !== 'all' && category !== selectedConfigCategory) {
+        return false;
+      }
+
+      if (!normalizedSearch) {
+        return true;
+      }
+
+      const formattedName = formatConfigName(config.label || catalogueEntry?.label || config.key);
+      const rawKey = config.key;
+      const configLabel = config.label ?? '';
+      const catalogueLabel = catalogueEntry?.label ?? '';
+      const configDesc = config.description ?? '';
+      const catalogueDesc = catalogueEntry?.description ?? '';
+
+      return (
+        rawKey.toLowerCase().includes(normalizedSearch) ||
+        configLabel.toLowerCase().includes(normalizedSearch) ||
+        catalogueLabel.toLowerCase().includes(normalizedSearch) ||
+        formattedName.toLowerCase().includes(normalizedSearch) ||
+        configDesc.toLowerCase().includes(normalizedSearch) ||
+        catalogueDesc.toLowerCase().includes(normalizedSearch)
+      );
+    });
+  }, [catalogueByKey, displayConfigs, selectedConfigCategory, configSearchInput]);
 
   const displayPricingRules = useMemo(() => {
     const byId = new Map(
@@ -700,7 +725,7 @@ export default function SystemConfigsPage() {
       {activeTab === 'configs' && (
         <div>
           <div className="mb-4 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center flex-wrap">
               <SelectorMenu
                 menuRef={configCategoryMenu.menuRef}
                 isOpen={configCategoryMenu.isOpen}
@@ -712,31 +737,48 @@ export default function SystemConfigsPage() {
                   configCategoryMenu.closeMenu();
                 }}
                 showDescriptions
-                wrapperClassName="w-full sm:w-80"
+                wrapperClassName="w-full sm:w-72"
                 menuClassName="max-h-80 overflow-y-auto"
               />
+              <div className="relative w-full sm:w-72 lg:w-80">
+                <InputControl
+                  type="text"
+                  placeholder="Search config names or descriptions..."
+                  value={configSearchInput}
+                  onChange={(event) => setConfigSearchInput(event.target.value)}
+                  className="input-corporate rounded-full pr-8"
+                  style={{ paddingLeft: '2.6rem' }}
+                  aria-label="Search configurations by name or description"
+                />
+                <EcorideSearchIcon
+                  sx={{ fontSize: 16 }}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+                />
+                {configSearchInput ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfigSearchInput('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    title="Clear search"
+                    aria-label="Clear search"
+                  >
+                    <EcorideCloseIcon sx={{ fontSize: 16 }} />
+                  </button>
+                ) : null}
+              </div>
               <button
                 onClick={() => {
                   resetConfigForm();
                   setIsConfigModalOpen(true);
                 }}
-                className="btn-blue inline-flex h-9 items-center justify-center gap-2 px-4 text-xs font-semibold"
+                className="btn-blue inline-flex h-9 items-center justify-center gap-2 px-4 text-xs font-semibold whitespace-nowrap"
               >
                 <EcorideAddIcon sx={{ fontSize: 18 }} />
                 Add Configuration
               </button>
             </div>
             {/* Confirmations */}
-            <div className="flex justify-end items-center gap-2">
-              {/* <label className="flex items-center gap-3 rounded-full border border-teal-200 bg-teal-50/80 px-3 py-2 text-xs font-semibold text-teal-900">
-                <InputControl
-                  type="checkbox"
-                  checked={sendEmailNotification}
-                  onChange={(event) => setSendEmailNotification(event.target.checked)}
-                  className="h-4 w-4"
-                />
-                <span>Send confirmation email</span>
-              </label> */}
+            <div className="flex justify-end items-center gap-2 shrink-0">
               <span className="px-2 py-0.5 text-xs font-semibold text-foreground">Pending Changes: {pendingTotal}</span>
               <button
                 type="button"
@@ -748,6 +790,22 @@ export default function SystemConfigsPage() {
               </button>
             </div>
           </div>
+
+          {configSearchInput.trim() && filteredDisplayConfigs.length > 0 ? (
+            <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
+              <span>
+                Showing {filteredDisplayConfigs.length} configuration{filteredDisplayConfigs.length === 1 ? '' : 's'} matching &ldquo;{configSearchInput.trim()}&rdquo;
+                {selectedConfigCategory !== 'all' ? ` in ${selectedConfigCategory}` : ''}
+              </span>
+              <button
+                type="button"
+                onClick={() => setConfigSearchInput('')}
+                className="font-medium text-primary hover:underline"
+              >
+                Clear
+              </button>
+            </div>
+          ) : null}
 
           {/* {selectedConfigCategory === 'Disbursements' && disbursementMasterSwitches.length > 0 ? (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/70 dark:bg-amber-950/20">
@@ -800,8 +858,21 @@ export default function SystemConfigsPage() {
           {configsLoading ? (
             <p>Loading configurations...</p>
           ) : filteredDisplayConfigs.length === 0 ? (
-            <div className="admin-panel p-8 text-center">
-              <p className="text-sm text-muted-foreground">No configurations are persisted in this category.</p>
+            <div className="admin-panel p-8 text-center space-y-3">
+              <p className="text-sm text-muted-foreground">
+                {configSearchInput.trim()
+                  ? `No configurations match "${configSearchInput.trim()}"${selectedConfigCategory !== 'all' ? ` in ${selectedConfigCategory}` : ''}.`
+                  : 'No configurations are persisted in this category.'}
+              </p>
+              {configSearchInput.trim() ? (
+                <button
+                  type="button"
+                  onClick={() => setConfigSearchInput('')}
+                  className="btn-secondary text-xs"
+                >
+                  Clear search
+                </button>
+              ) : null}
             </div>
           ) : (
             // ResponsiveDataSurface is a custom component that takes care of rendering a table on desktop and a card layout on mobile. It accepts two props: 'mobile' and 'desktop', which are the respective JSX elements to render for each view.
