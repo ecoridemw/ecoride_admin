@@ -113,16 +113,35 @@ function SentCampaigns() {
         </div>
       ) : (
         <TableSurface id="table-admin-sent-messages">
-          <StandardTable sortMode="server" sort={sort} onSortChange={next => { setSort(next); setPage(1); }}>
+          <StandardTable
+            sortMode="server"
+            sort={sort}
+            onSortChange={(next) => {
+              setSort(next);
+              setPage(1);
+            }}
+          >
             <StandardTableHead>
               <tr>
-                <StandardHeadCell sortKey="created_at" className="w-[155px]">Created</StandardHeadCell>
+                <StandardHeadCell sortKey="created_at" className="w-[155px]">
+                  Created
+                </StandardHeadCell>
                 <StandardHeadCell sortKey="message">Message</StandardHeadCell>
-                <StandardHeadCell sortKey="recipients" className="w-[105px]">Recipients</StandardHeadCell>
-                <StandardHeadCell sortKey="channels" className="w-[150px]">Channels</StandardHeadCell>
-                <StandardHeadCell sortKey="delivery" className="w-[155px]">Delivery</StandardHeadCell>
-                <StandardHeadCell sortKey="status" className="w-[130px]">Status</StandardHeadCell>
-                <StandardHeadCell sortKey="sender" className="w-[150px]">Sent By</StandardHeadCell>
+                <StandardHeadCell sortKey="recipients" className="w-[105px]">
+                  Recipients
+                </StandardHeadCell>
+                <StandardHeadCell sortKey="channels" className="w-[150px]">
+                  Channels
+                </StandardHeadCell>
+                <StandardHeadCell sortKey="delivery" className="w-[155px]">
+                  Delivery
+                </StandardHeadCell>
+                <StandardHeadCell sortKey="status" className="w-[130px]">
+                  Status
+                </StandardHeadCell>
+                <StandardHeadCell sortKey="sender" className="w-[150px]">
+                  Sent By
+                </StandardHeadCell>
               </tr>
             </StandardTableHead>
             <tbody className="divide-y divide-border">

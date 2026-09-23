@@ -128,7 +128,8 @@ function EmployeeEditor({
   const update = (key: keyof EmployeeForm, value: string | boolean) =>
     setForm((current) => ({ ...current, [key]: value }));
 
-  return (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
+  return (
+    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -139,7 +140,9 @@ function EmployeeEditor({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id={panelTitleId + '-1'} className="text-base font-semibold">{employee ? 'Edit employee' : 'Add employee'}</h2>
+            <h2 id={panelTitleId + '-1'} className="text-base font-semibold">
+              {employee ? 'Edit employee' : 'Add employee'}
+            </h2>
             <p className="mt-0 text-xs text-foreground">
               {form.linkingMethod === 'email'
                 ? 'The employee must verify this email on their Ecoride rider account before it can link.'
@@ -232,7 +235,8 @@ function EmployeeEditor({
           </button>
         </div>
       </form>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }
 
 export default function CorporateAdminEmployeesPage() {

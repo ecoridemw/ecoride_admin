@@ -33,8 +33,6 @@ export function DocumentPreviewPortal({
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState('');
 
-
-
   const handleDownload = async () => {
     if (!documentUrl || isDownloading) return;
 
@@ -61,14 +59,11 @@ export function DocumentPreviewPortal({
 
   if (!documentUrl || typeof document === 'undefined') return null;
 
-  return (<AdminSidePanel labelledBy="document-preview-title" onClose={onClose} size="xl">
-
-
+  return (
+    <AdminSidePanel labelledBy="document-preview-title" onClose={onClose} size="xl">
       <div
         ref={dialogRef}
         className="relative z-10 flex w-full flex-col overflow-hidden border border-border bg-card text-card-foreground min-h-full"
-
-
 
         aria-describedby={description ? 'document-preview-description' : undefined}
       >
@@ -121,5 +116,6 @@ export function DocumentPreviewPortal({
           </div>
         </div>
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }

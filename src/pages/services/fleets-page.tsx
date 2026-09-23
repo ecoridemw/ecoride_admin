@@ -140,7 +140,9 @@ export default function FleetsPage() {
 
   const handleDelete = async (fleet: Fleet) => {
     if (
-      (await dialog.confirm(`Are you sure you want to delete the fleet "${fleet.fleetName}"? This action cannot be undone.`))
+      await dialog.confirm(
+        `Are you sure you want to delete the fleet "${fleet.fleetName}"? This action cannot be undone.`,
+      )
     ) {
       deleteMutation.mutate(fleet.id);
     }
@@ -433,96 +435,97 @@ export default function FleetsPage() {
       )}
 
       {/* Create/Edit Modal */}
-      {(modalMode === 'create' || modalMode === 'edit') &&
-        (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} size="sm">
-            <div
-              className="w-full overflow-y-auto border border-border bg-card p-6 space-y-4 min-h-full"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
-                {modalMode === 'create' ? 'Create New Fleet' : 'Edit Fleet'}
-              </h3>
+      {(modalMode === 'create' || modalMode === 'edit') && (
+        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} size="sm">
+          <div
+            className="w-full overflow-y-auto border border-border bg-card p-6 space-y-4 min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
+              {modalMode === 'create' ? 'Create New Fleet' : 'Edit Fleet'}
+            </h3>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1">Fleet Name *</label>
-                  <InputControl
-                    type="text"
-                    value={formData.fleetName}
-                    onChange={(e) => setFormData({ ...formData, fleetName: toTitleCase(e.target.value) })}
-                    required
-                    className="input-corporate"
-                    placeholder="Enter fleet name"
-                  />
-                </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1">Fleet Name *</label>
+                <InputControl
+                  type="text"
+                  value={formData.fleetName}
+                  onChange={(e) => setFormData({ ...formData, fleetName: toTitleCase(e.target.value) })}
+                  required
+                  className="input-corporate"
+                  placeholder="Enter fleet name"
+                />
+              </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Owner Name</label>
-                  <InputControl
-                    type="text"
-                    value={formData.ownerName}
-                    onChange={(e) => setFormData({ ...formData, ownerName: toTitleCase(e.target.value) })}
-                    className="input-corporate"
-                    placeholder="Enter owner name"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Owner Name</label>
+                <InputControl
+                  type="text"
+                  value={formData.ownerName}
+                  onChange={(e) => setFormData({ ...formData, ownerName: toTitleCase(e.target.value) })}
+                  className="input-corporate"
+                  placeholder="Enter owner name"
+                />
+              </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Contact Email</label>
-                  <InputControl
-                    type="email"
-                    value={formData.contactEmail}
-                    onChange={(e) => setFormData({ ...formData, contactEmail: toLowerCase(e.target.value) })}
-                    className="input-corporate"
-                    placeholder="contact@fleet.com"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Contact Email</label>
+                <InputControl
+                  type="email"
+                  value={formData.contactEmail}
+                  onChange={(e) => setFormData({ ...formData, contactEmail: toLowerCase(e.target.value) })}
+                  className="input-corporate"
+                  placeholder="contact@fleet.com"
+                />
+              </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Contact Phone</label>
-                  <PhoneInputControl
-                    aria-label="Contact phone"
-                    value={formData.contactPhone ?? ''}
-                    onChange={(contactPhone) => setFormData({ ...formData, contactPhone })}
-                    className="input-corporate"
-                    placeholder="+265912345678"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Contact Phone</label>
+                <PhoneInputControl
+                  aria-label="Contact phone"
+                  value={formData.contactPhone ?? ''}
+                  onChange={(contactPhone) => setFormData({ ...formData, contactPhone })}
+                  className="input-corporate"
+                  placeholder="+265912345678"
+                />
+              </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Address</label>
-                  <TextAreaControl
-                    value={formData.address}
-                    onChange={(e) => setFormData({ ...formData, address: toTitleCase(e.target.value) })}
-                    rows={2}
-                    className="input-corporate"
-                    placeholder="Fleet headquarters address"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Address</label>
+                <TextAreaControl
+                  value={formData.address}
+                  onChange={(e) => setFormData({ ...formData, address: toTitleCase(e.target.value) })}
+                  rows={2}
+                  className="input-corporate"
+                  placeholder="Fleet headquarters address"
+                />
+              </div>
 
-                <div className="flex gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={closeModal}
-                    className="w-full btn-secondary inline-flex items-center gap-2 justify-center disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={createMutation.isPending || updateMutation.isPending}
-                    className="w-full btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
-                  >
-                    {createMutation.isPending || updateMutation.isPending
-                      ? 'Saving...'
-                      : modalMode === 'create'
-                        ? 'Create Fleet'
-                        : 'Save Changes'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </AdminSidePanel>)}
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="w-full btn-secondary inline-flex items-center gap-2 justify-center disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createMutation.isPending || updateMutation.isPending}
+                  className="w-full btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
+                >
+                  {createMutation.isPending || updateMutation.isPending
+                    ? 'Saving...'
+                    : modalMode === 'create'
+                      ? 'Create Fleet'
+                      : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </AdminSidePanel>
+      )}
 
       {/* View Modal */}
       {modalMode === 'view' &&
@@ -575,7 +578,9 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
         <div className="p-4">
           <div className="flex items-start justify-between">
             <div>
-              <h3 id={panelTitleId + '-1'} className="text-xl font-semibold text-foreground">{fleet.fleetName}</h3>
+              <h3 id={panelTitleId + '-1'} className="text-xl font-semibold text-foreground">
+                {fleet.fleetName}
+              </h3>
               <p className="text-xs text-muted-foreground">
                 Fleet Code: <strong>{fleet.fleetCode}</strong>
               </p>

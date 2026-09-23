@@ -368,7 +368,10 @@ export default function FinancesPage() {
   const [ledgerFilter, setLedgerFilter] = useState('all');
   const [ledgerSearchTerm, setLedgerSearchTerm] = useState('');
   const [ledgerPage, setLedgerPage] = useState(1);
-  const [ledgerSort, setLedgerSort] = useState({ key: 'created_at', direction: 'descending' as 'ascending' | 'descending' });
+  const [ledgerSort, setLedgerSort] = useState({
+    key: 'created_at',
+    direction: 'descending' as 'ascending' | 'descending',
+  });
   const [driverLedgerTarget, setDriverLedgerTarget] = useState<AdminFinanceLedgerItem | null>(null);
   const chartModeMenu = useDropdownMenu();
   const revenueViewMenu = useDropdownMenu();
@@ -400,7 +403,11 @@ export default function FinancesPage() {
   // Fetch the ledger data based on the selected category, filter, and date range
   // This query is paginated and can be kept in the background while the user interacts with the overview data.
   const ledgerQuery = useQuery<AdminFinanceLedgerResponse>({
-    queryKey: [...adminQueryKeys.finances.ledger(ledgerCategory, ledgerFilter, fromUtc, toUtc, ledgerPage), ledgerSearchTerm, ledgerSort],
+    queryKey: [
+      ...adminQueryKeys.finances.ledger(ledgerCategory, ledgerFilter, fromUtc, toUtc, ledgerPage),
+      ledgerSearchTerm,
+      ledgerSort,
+    ],
     queryFn: () =>
       getAdminFinanceLedger({
         category: ledgerCategory,
@@ -1061,16 +1068,35 @@ export default function FinancesPage() {
                   ))}
                   desktop={
                     <TableSurface id="table-finance-overview">
-                      <StandardTable sortMode="server" sort={ledgerSort} onSortChange={next => { setLedgerSort(next); setLedgerPage(1); }}>
+                      <StandardTable
+                        sortMode="server"
+                        sort={ledgerSort}
+                        onSortChange={(next) => {
+                          setLedgerSort(next);
+                          setLedgerPage(1);
+                        }}
+                      >
                         <StandardTableHead>
                           <tr>
-                            <StandardHeadCell sortKey="created_at" className="w-[110px]">Date</StandardHeadCell>
-                            <StandardHeadCell sortKey="subject" className="w-[390px]">Subject</StandardHeadCell>
-                            <StandardHeadCell sortKey="type" className="w-[90px]">Type</StandardHeadCell>
-                            <StandardHeadCell sortKey="amount" className="w-[120px]">Amount</StandardHeadCell>
-                            <StandardHeadCell sortKey="status" className="w-[90px]">Status</StandardHeadCell>
+                            <StandardHeadCell sortKey="created_at" className="w-[110px]">
+                              Date
+                            </StandardHeadCell>
+                            <StandardHeadCell sortKey="subject" className="w-[390px]">
+                              Subject
+                            </StandardHeadCell>
+                            <StandardHeadCell sortKey="type" className="w-[90px]">
+                              Type
+                            </StandardHeadCell>
+                            <StandardHeadCell sortKey="amount" className="w-[120px]">
+                              Amount
+                            </StandardHeadCell>
+                            <StandardHeadCell sortKey="status" className="w-[90px]">
+                              Status
+                            </StandardHeadCell>
                             {ledgerCategory === 'rides' ? (
-                              <StandardHeadCell sortKey="payment_type" className="w-[180px]">Payment Method</StandardHeadCell>
+                              <StandardHeadCell sortKey="payment_type" className="w-[180px]">
+                                Payment Method
+                              </StandardHeadCell>
                             ) : null}
                           </tr>
                         </StandardTableHead>
@@ -1169,13 +1195,14 @@ export default function FinancesPage() {
         <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setDriverLedgerTarget(null)} size="xl">
           {/* Backdrop */}
 
-
           {/* Sheet */}
           <div className="relative z-10 w-full flex flex-col border border-border bg-card p-6 text-card-foreground space-y-4 overflow-hidden min-h-full">
             {/* Header */}
             <div className="flex items-start justify-between gap-4 border-b border-gray-100 pb-4">
               <div>
-                <h2 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">{toTitleCase(driverLedgerTarget.subject)}</h2>
+                <h2 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
+                  {toTitleCase(driverLedgerTarget.subject)}
+                </h2>
                 <div className="mt-1 flex items-center gap-2">
                   <span
                     className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-full ${getStatusClasses(driverLedgerTarget.status)}`}

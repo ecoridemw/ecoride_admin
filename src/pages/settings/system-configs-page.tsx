@@ -893,11 +893,11 @@ export default function SystemConfigsPage() {
                   <StandardTable>
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell className="w-[300px]">Key</StandardHeadCell>
-                        <StandardHeadCell className="w-[120px]">Value</StandardHeadCell>
-                        <StandardHeadCell className="w-[360px]">Description</StandardHeadCell>
-                        <StandardHeadCell className="w-[180px]">Status</StandardHeadCell>
-                        <StandardHeadCell className="sticky-actions-head w-[100px] text-right">
+                        <StandardHeadCell className="w-[200px]">Key</StandardHeadCell>
+                        <StandardHeadCell className="w-[250px]">Value</StandardHeadCell>
+                        <StandardHeadCell className="w-[350px]">Description</StandardHeadCell>
+                        <StandardHeadCell className="w-[120px]">Status</StandardHeadCell>
+                        <StandardHeadCell className="sticky-actions-head w-[96px] text-right">
                           Actions
                         </StandardHeadCell>
                       </tr>
@@ -908,11 +908,11 @@ export default function SystemConfigsPage() {
                         return (
                           <tr key={config.id} className="hover:bg-muted/40">
                             <td className="px-4 py-2 text-xs text-foreground">
-                              <div className="font-semibold text-sm" title={config.key}>
+                              <div className="font-semibold text-xs" title={config.key}>
                                 {formatConfigName(config.label || catalogueEntry?.label || config.key)}
                               </div>
                             </td>
-                            <td className="px-4 py-2 text-xs text-muted-foreground">
+                            <td className="px-4 py-2 text-xs font-semibold text-foreground">
                               <div>
                                 <ConfigValue value={config.value} />
                               </div>
@@ -1200,319 +1200,322 @@ export default function SystemConfigsPage() {
 
       {activeTab === 'app_version' && <DriverAppVersionPolicySection />}
 
-      {isConfigModalOpen &&
-        (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setIsConfigModalOpen(false)} size="md">
-            <div
-              className="relative w-full overflow-y-auto bg-white text-left min-h-full"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <form onSubmit={handleSubmitConfig}>
-                <div className="bg-white p-4 sm:p-5">
-                  <h3 id={panelTitleId + '-1'} className="mb-4 text-base font-semibold text-foreground">
-                    {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
-                  </h3>
-                  {configFormError ? (
-                    <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                      {configFormError}
-                    </div>
-                  ) : null}
-                  <div className="mb-4 border-t border-border px-5 -mx-5">
-                    <label className="mb-2 pt-4 block text-xs font-semibold text-foreground">Key</label>
-                    {editingConfig ? (
-                      <InputControl
-                        aria-label="Configuration key"
-                        type="text"
-                        className="input-corporate"
-                        value={configForm.key}
-                        required
-                        disabled
-                      />
-                    ) : (
-                      <SelectorMenu
-                        menuRef={configKeyMenu.menuRef}
-                        isOpen={configKeyMenu.isOpen}
-                        selectedLabel={
-                          selectedCatalogueEntry
-                            ? `${selectedCatalogueEntry.category} · ${formatConfigName(selectedCatalogueEntry.label || selectedCatalogueEntry.key)}`
-                            : configCatalogueLoading
-                              ? 'Loading configuration catalogue...'
-                              : 'Select a configuration key'
-                        }
-                        options={configCatalogueOptions}
-                        onToggle={configKeyMenu.toggleMenu}
-                        onSelect={(value) => {
-                          const entry = configCatalogue.find((item) => item.key === value);
-                          if (entry) {
-                            setConfigFormError('');
-                            setConfigForm((current) => ({
-                              ...current,
-                              key: entry.key,
-                              description: entry.description,
-                              dataType: entry.dataType,
-                              value: editingConfig ? current.value : entry.defaultValue,
-                            }));
-                          }
-                          configKeyMenu.closeMenu();
-                        }}
-                        showDescriptions
-                        wrapperClassName="w-full"
-                        menuClassName="max-h-72 overflow-y-auto"
-                        disabled={configCatalogueLoading || configCatalogueOptions.length === 0}
-                      />
-                    )}
+      {isConfigModalOpen && (
+        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setIsConfigModalOpen(false)} size="md">
+          <div
+            className="relative w-full overflow-y-auto bg-white text-left min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <form onSubmit={handleSubmitConfig}>
+              <div className="bg-white p-4 sm:p-5">
+                <h3 id={panelTitleId + '-1'} className="mb-4 text-base font-semibold text-foreground">
+                  {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
+                </h3>
+                {configFormError ? (
+                  <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                    {configFormError}
                   </div>
-                  <div className="mb-4">
-                    <label className="mb-2 block text-xs font-semibold text-foreground">Value</label>
-                    <ConfigValueInput
-                      configKey={configForm.key}
-                      dataType={configForm.dataType}
-                      value={configForm.value}
-                      onChange={(value) => setConfigForm({ ...configForm, value })}
-                    />
-                  </div>
-                  <div className="mb-4">
-                    <label className="mb-2 block text-xs font-semibold text-foreground">Description</label>
+                ) : null}
+                <div className="mb-4 border-t border-border px-5 -mx-5">
+                  <label className="mb-2 pt-4 block text-xs font-semibold text-foreground">Key</label>
+                  {editingConfig ? (
                     <InputControl
-                      aria-label="Configuration description"
+                      aria-label="Configuration key"
                       type="text"
                       className="input-corporate"
-                      value={configForm.description}
-                      onChange={(e) => setConfigForm({ ...configForm, description: e.target.value })}
+                      value={configForm.key}
+                      required
+                      disabled
+                    />
+                  ) : (
+                    <SelectorMenu
+                      menuRef={configKeyMenu.menuRef}
+                      isOpen={configKeyMenu.isOpen}
+                      selectedLabel={
+                        selectedCatalogueEntry
+                          ? `${selectedCatalogueEntry.category} · ${formatConfigName(selectedCatalogueEntry.label || selectedCatalogueEntry.key)}`
+                          : configCatalogueLoading
+                            ? 'Loading configuration catalogue...'
+                            : 'Select a configuration key'
+                      }
+                      options={configCatalogueOptions}
+                      onToggle={configKeyMenu.toggleMenu}
+                      onSelect={(value) => {
+                        const entry = configCatalogue.find((item) => item.key === value);
+                        if (entry) {
+                          setConfigFormError('');
+                          setConfigForm((current) => ({
+                            ...current,
+                            key: entry.key,
+                            description: entry.description,
+                            dataType: entry.dataType,
+                            value: editingConfig ? current.value : entry.defaultValue,
+                          }));
+                        }
+                        configKeyMenu.closeMenu();
+                      }}
+                      showDescriptions
+                      wrapperClassName="w-full"
+                      menuClassName="max-h-72 overflow-y-auto"
+                      disabled={configCatalogueLoading || configCatalogueOptions.length === 0}
+                    />
+                  )}
+                </div>
+                <div className="mb-4">
+                  <label className="mb-2 block text-xs font-semibold text-foreground">Value</label>
+                  <ConfigValueInput
+                    configKey={configForm.key}
+                    dataType={configForm.dataType}
+                    value={configForm.value}
+                    onChange={(value) => setConfigForm({ ...configForm, value })}
+                  />
+                </div>
+                <div className="mb-4">
+                  <label className="mb-2 block text-xs font-semibold text-foreground">Description</label>
+                  <InputControl
+                    aria-label="Configuration description"
+                    type="text"
+                    className="input-corporate"
+                    value={configForm.description}
+                    onChange={(e) => setConfigForm({ ...configForm, description: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="mb-4">
+                  <label className="mb-2 block text-xs font-semibold text-foreground">Data Type</label>
+                  <InputControl
+                    aria-label="Configuration data type"
+                    type="text"
+                    className="input-corporate"
+                    value={configForm.dataType}
+                    disabled
+                  />
+                </div>
+                <div className="flex items-center">
+                  <InputControl
+                    aria-label="Configuration active"
+                    type="checkbox"
+                    className="mr-2 leading-tight"
+                    checked={configForm.isActive}
+                    onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })}
+                  />
+                  <label className="text-xs font-semibold text-foreground">Active</label>
+                </div>
+              </div>
+              <div className="bg-gray-50 px-4 pb-4 py-4 sm:flex sm:flex-row-reverse gap-3">
+                <button type="submit" className="btn-green">
+                  Stage
+                </button>
+                <button type="button" onClick={() => setIsConfigModalOpen(false)} className="btn-outline">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </AdminSidePanel>
+      )}
+
+      {isPricingModalOpen && (
+        <AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => setIsPricingModalOpen(false)} size="md">
+          <div
+            className="relative w-full overflow-y-auto bg-white text-left min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <form onSubmit={handleSubmitPricing}>
+              <div className="bg-white p-4 sm:p-5">
+                <h3 id={panelTitleId + '-2'} className="mb-4 text-base font-semibold text-foreground">
+                  {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
+                </h3>
+
+                <div className="mb-4 border-t border-border px-5 -mx-5">
+                  <label className="mb-2 mt-4 block text-xs font-semibold text-foreground">Ride Type</label>
+                  <SelectorMenu
+                    menuRef={pricingRideTypeMenu.menuRef}
+                    isOpen={pricingRideTypeMenu.isOpen}
+                    selectedLabel={RIDE_TYPE_LABELS[pricingForm.rideType] ?? 'Ecoride Fast'}
+                    options={pricingRideTypeOptions}
+                    onToggle={pricingRideTypeMenu.toggleMenu}
+                    onSelect={(value) => {
+                      setPricingForm({ ...pricingForm, rideType: value });
+                      pricingRideTypeMenu.closeMenu();
+                    }}
+                    wrapperClassName="w-full"
+                  />
+                </div>
+
+                <div className="mb-4 grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">Base Fare (MWK)</label>
+                    <InputControl
+                      aria-label="Base fare"
+                      type="number"
+                      className="input-corporate"
+                      value={pricingForm.baseFare}
+                      onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })}
                       required
                     />
                   </div>
-                  <div className="mb-4">
-                    <label className="mb-2 block text-xs font-semibold text-foreground">Data Type</label>
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">Per KM Rate (MWK)</label>
                     <InputControl
-                      aria-label="Configuration data type"
-                      type="text"
+                      aria-label="Per kilometre rate"
+                      type="number"
+                      step="0.01"
                       className="input-corporate"
-                      value={configForm.dataType}
-                      disabled
+                      value={pricingForm.perKmRate}
+                      onChange={(e) => setPricingForm({ ...pricingForm, perKmRate: parseFloat(e.target.value) || 0 })}
+                      required
                     />
                   </div>
-                  <div className="flex items-center">
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">Per Minute Rate (MWK)</label>
                     <InputControl
-                      aria-label="Configuration active"
-                      type="checkbox"
-                      className="mr-2 leading-tight"
-                      checked={configForm.isActive}
-                      onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })}
-                    />
-                    <label className="text-xs font-semibold text-foreground">Active</label>
-                  </div>
-                </div>
-                <div className="bg-gray-50 px-4 pb-4 py-4 sm:flex sm:flex-row-reverse gap-3">
-                  <button type="submit" className="btn-green">
-                    Stage
-                  </button>
-                  <button type="button" onClick={() => setIsConfigModalOpen(false)} className="btn-outline">
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </div>
-          </AdminSidePanel>)}
-
-      {isPricingModalOpen &&
-        (<AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => setIsPricingModalOpen(false)} size="md">
-            <div
-              className="relative w-full overflow-y-auto bg-white text-left min-h-full"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <form onSubmit={handleSubmitPricing}>
-                <div className="bg-white p-4 sm:p-5">
-                  <h3 id={panelTitleId + '-2'} className="mb-4 text-base font-semibold text-foreground">
-                    {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
-                  </h3>
-
-                  <div className="mb-4 border-t border-border px-5 -mx-5">
-                    <label className="mb-2 mt-4 block text-xs font-semibold text-foreground">Ride Type</label>
-                    <SelectorMenu
-                      menuRef={pricingRideTypeMenu.menuRef}
-                      isOpen={pricingRideTypeMenu.isOpen}
-                      selectedLabel={RIDE_TYPE_LABELS[pricingForm.rideType] ?? 'Ecoride Fast'}
-                      options={pricingRideTypeOptions}
-                      onToggle={pricingRideTypeMenu.toggleMenu}
-                      onSelect={(value) => {
-                        setPricingForm({ ...pricingForm, rideType: value });
-                        pricingRideTypeMenu.closeMenu();
-                      }}
-                      wrapperClassName="w-full"
+                      aria-label="Per minute rate"
+                      type="number"
+                      step="0.01"
+                      className="input-corporate"
+                      value={pricingForm.perMinuteRate}
+                      onChange={(e) =>
+                        setPricingForm({ ...pricingForm, perMinuteRate: parseFloat(e.target.value) || 0 })
+                      }
+                      required
                     />
                   </div>
-
-                  <div className="mb-4 grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="mb-2 block text-xs font-semibold text-foreground">Base Fare (MWK)</label>
-                      <InputControl
-                        aria-label="Base fare"
-                        type="number"
-                        className="input-corporate"
-                        value={pricingForm.baseFare}
-                        onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-2 block text-xs font-semibold text-foreground">Per KM Rate (MWK)</label>
-                      <InputControl
-                        aria-label="Per kilometre rate"
-                        type="number"
-                        step="0.01"
-                        className="input-corporate"
-                        value={pricingForm.perKmRate}
-                        onChange={(e) => setPricingForm({ ...pricingForm, perKmRate: parseFloat(e.target.value) || 0 })}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-2 block text-xs font-semibold text-foreground">Per Minute Rate (MWK)</label>
-                      <InputControl
-                        aria-label="Per minute rate"
-                        type="number"
-                        step="0.01"
-                        className="input-corporate"
-                        value={pricingForm.perMinuteRate}
-                        onChange={(e) =>
-                          setPricingForm({ ...pricingForm, perMinuteRate: parseFloat(e.target.value) || 0 })
-                        }
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-2 block text-xs font-semibold text-foreground">Minimum Fare (MWK)</label>
-                      <InputControl
-                        aria-label="Minimum fare"
-                        type="number"
-                        step="0.01"
-                        className="input-corporate"
-                        value={pricingForm.minimumFare}
-                        onChange={(e) =>
-                          setPricingForm({ ...pricingForm, minimumFare: parseFloat(e.target.value) || 0 })
-                        }
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-2 block text-xs font-semibold text-foreground">Surge Multiplier</label>
-                      <InputControl
-                        aria-label="Surge multiplier"
-                        type="number"
-                        step="0.01"
-                        className="input-corporate"
-                        value={pricingForm.surgeMultiplier}
-                        onChange={(e) =>
-                          setPricingForm({ ...pricingForm, surgeMultiplier: parseFloat(e.target.value) || 1 })
-                        }
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-2 block text-xs font-semibold text-foreground">Luxury Markup %</label>
-                      <InputControl
-                        aria-label="Luxury markup percent"
-                        type="number"
-                        step="0.01"
-                        className="input-corporate"
-                        value={pricingForm.luxuryMarkupPercent}
-                        onChange={(e) =>
-                          setPricingForm({ ...pricingForm, luxuryMarkupPercent: parseFloat(e.target.value) || 0 })
-                        }
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <DateInputField
-                      label="Effective From"
-                      value={pricingForm.effectiveFrom || ''}
-                      onChange={(value) => setPricingForm({ ...pricingForm, effectiveFrom: value || null })}
-                      helperText="Leave blank for immediate effect"
-                      labelClassName="mb-2 text-xs font-semibold text-foreground"
-                      inputClassName="input-corporate"
-                    />
-                    <DateInputField
-                      label="Effective Until"
-                      value={pricingForm.effectiveUntil || ''}
-                      onChange={(value) => setPricingForm({ ...pricingForm, effectiveUntil: value || null })}
-                      helperText="Leave blank for no end date"
-                      labelClassName="mb-2 text-xs font-semibold text-foreground"
-                      inputClassName="input-corporate"
-                    />
-                  </div>
-
-                  <div className="mb-0 flex items-center">
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">Minimum Fare (MWK)</label>
                     <InputControl
-                      aria-label="Pricing rule active"
-                      type="checkbox"
-                      className="mr-2 leading-tight"
-                      checked={pricingForm.isActive}
-                      onChange={(e) => setPricingForm({ ...pricingForm, isActive: e.target.checked })}
+                      aria-label="Minimum fare"
+                      type="number"
+                      step="0.01"
+                      className="input-corporate"
+                      value={pricingForm.minimumFare}
+                      onChange={(e) => setPricingForm({ ...pricingForm, minimumFare: parseFloat(e.target.value) || 0 })}
+                      required
                     />
-                    <label className="text-xs font-semibold text-foreground">Active</label>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">Surge Multiplier</label>
+                    <InputControl
+                      aria-label="Surge multiplier"
+                      type="number"
+                      step="0.01"
+                      className="input-corporate"
+                      value={pricingForm.surgeMultiplier}
+                      onChange={(e) =>
+                        setPricingForm({ ...pricingForm, surgeMultiplier: parseFloat(e.target.value) || 1 })
+                      }
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">Luxury Markup %</label>
+                    <InputControl
+                      aria-label="Luxury markup percent"
+                      type="number"
+                      step="0.01"
+                      className="input-corporate"
+                      value={pricingForm.luxuryMarkupPercent}
+                      onChange={(e) =>
+                        setPricingForm({ ...pricingForm, luxuryMarkupPercent: parseFloat(e.target.value) || 0 })
+                      }
+                      required
+                    />
                   </div>
                 </div>
 
-                <div className="bg-gray-50 px-4 pb-4 py-4 sm:flex sm:flex-row-reverse">
-                  <button
-                    type="submit"
-                    className="w-full rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-xs"
-                  >
-                    Stage
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsPricingModalOpen(false)}
-                    className="mt-3 w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-gray-50 sm:ml-3 sm:mt-0 sm:w-auto sm:text-xs"
-                  >
-                    Cancel
-                  </button>
+                <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <DateInputField
+                    label="Effective From"
+                    value={pricingForm.effectiveFrom || ''}
+                    onChange={(value) => setPricingForm({ ...pricingForm, effectiveFrom: value || null })}
+                    helperText="Leave blank for immediate effect"
+                    labelClassName="mb-2 text-xs font-semibold text-foreground"
+                    inputClassName="input-corporate"
+                  />
+                  <DateInputField
+                    label="Effective Until"
+                    value={pricingForm.effectiveUntil || ''}
+                    onChange={(value) => setPricingForm({ ...pricingForm, effectiveUntil: value || null })}
+                    helperText="Leave blank for no end date"
+                    labelClassName="mb-2 text-xs font-semibold text-foreground"
+                    inputClassName="input-corporate"
+                  />
                 </div>
-              </form>
-            </div>
-          </AdminSidePanel>)}
 
-      {changelogTarget &&
-        (<AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={() => setChangelogTarget(null)} size="md">
-            <div
-              className="relative w-full overflow-hidden bg-white min-h-full"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="flex items-center justify-between border-b border-border px-5 py-3">
-                <h3 id={panelTitleId + '-3'} className="text-sm font-semibold text-foreground">Changelog: {changelogTarget.title}</h3>
+                <div className="mb-0 flex items-center">
+                  <InputControl
+                    aria-label="Pricing rule active"
+                    type="checkbox"
+                    className="mr-2 leading-tight"
+                    checked={pricingForm.isActive}
+                    onChange={(e) => setPricingForm({ ...pricingForm, isActive: e.target.checked })}
+                  />
+                  <label className="text-xs font-semibold text-foreground">Active</label>
+                </div>
+              </div>
+
+              <div className="bg-gray-50 px-4 pb-4 py-4 sm:flex sm:flex-row-reverse">
                 <button
-                  className="text-sm text-muted-foreground hover:text-foreground"
-                  onClick={() => setChangelogTarget(null)}
+                  type="submit"
+                  className="w-full rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-xs"
                 >
-                  Close
+                  Stage
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPricingModalOpen(false)}
+                  className="mt-3 w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-gray-50 sm:ml-3 sm:mt-0 sm:w-auto sm:text-xs"
+                >
+                  Cancel
                 </button>
               </div>
-              <div className="max-h-[70dvh] overflow-y-auto p-5">
-                {changelogLoading ? (
-                  <p className="text-sm text-muted-foreground">Loading changelog...</p>
-                ) : changelogEntries.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No changelog entries found.</p>
-                ) : (
-                  <div className="space-y-3">
-                    {changelogEntries.map((entry) => (
-                      <div key={entry.auditId} className="">
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <span>{entry.actorName || entry.actorEmail || 'system'}</span>
-                          <span className="font-mono">{formatDate(entry.createdAt)}</span>
-                        </div>
-                        <p className="mt-2 text-xs font-semibold text-foreground">
-                          {entry.description || formatChangelogLine(entry)}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">{formatChangelogLine(entry)}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+            </form>
+          </div>
+        </AdminSidePanel>
+      )}
+
+      {changelogTarget && (
+        <AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={() => setChangelogTarget(null)} size="md">
+          <div
+            className="relative w-full overflow-hidden bg-white min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-border px-5 py-3">
+              <h3 id={panelTitleId + '-3'} className="text-sm font-semibold text-foreground">
+                Changelog: {changelogTarget.title}
+              </h3>
+              <button
+                className="text-sm text-muted-foreground hover:text-foreground"
+                onClick={() => setChangelogTarget(null)}
+              >
+                Close
+              </button>
             </div>
-          </AdminSidePanel>)}
+            <div className="max-h-[70dvh] overflow-y-auto p-5">
+              {changelogLoading ? (
+                <p className="text-sm text-muted-foreground">Loading changelog...</p>
+              ) : changelogEntries.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No changelog entries found.</p>
+              ) : (
+                <div className="space-y-3">
+                  {changelogEntries.map((entry) => (
+                    <div key={entry.auditId} className="">
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <span>{entry.actorName || entry.actorEmail || 'system'}</span>
+                        <span className="font-mono">{formatDate(entry.createdAt)}</span>
+                      </div>
+                      <p className="mt-2 text-xs font-semibold text-foreground">
+                        {entry.description || formatChangelogLine(entry)}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">{formatChangelogLine(entry)}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </AdminSidePanel>
+      )}
     </div>
   );
 }

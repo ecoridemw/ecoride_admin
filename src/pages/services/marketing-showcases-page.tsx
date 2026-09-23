@@ -890,562 +890,563 @@ export default function MarketingShowcasesPage() {
       </DataCard>
 
       {/* Showcase Editor Modal Dialog */}
-      {editing &&
-        (<AdminSidePanel labelledBy="showcase-title" onClose={closeModal} size="xl">
-            <div className="bg-card text-card-foreground border border-border w-full overflow-hidden flex flex-col my-auto min-h-full">
-              {/* Modal Header */}
-              <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted/20">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 id="showcase-title" className="text-lg font-semibold text-foreground">
-                      {editing === 'new' ? 'New Marketing Showcase' : 'Edit Marketing Showcase'}
-                    </h2>
-                    {editing === 'new' && draftStatus && (
-                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
-                        {draftStatus}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Configure copy, targeting rules, colors, and media for rider app home carousel.
-                  </p>
+      {editing && (
+        <AdminSidePanel labelledBy="showcase-title" onClose={closeModal} size="xl">
+          <div className="bg-card text-card-foreground border border-border w-full overflow-hidden flex flex-col my-auto min-h-full">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted/20">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 id="showcase-title" className="text-lg font-semibold text-foreground">
+                    {editing === 'new' ? 'New Marketing Showcase' : 'Edit Marketing Showcase'}
+                  </h2>
+                  {editing === 'new' && draftStatus && (
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                      {draftStatus}
+                    </span>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
-                  onClick={closeModal}
-                >
-                  <EcorideCloseIcon sx={{ fontSize: 20 }} />
-                </button>
+                <p className="text-xs text-muted-foreground">
+                  Configure copy, targeting rules, colors, and media for rider app home carousel.
+                </p>
               </div>
-
-              {/* Modal Body */}
-              <form
-                className="flex-1 overflow-y-auto p-6"
-                onSubmit={(event: FormEvent) => {
-                  event.preventDefault();
-                  if (form.isActive && !canPublish) {
-                    setError('Text contrast must be at least 4.5:1 for a colour-only card.');
-                    return;
-                  }
-                  save.mutate();
-                }}
+              <button
+                type="button"
+                className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                onClick={closeModal}
               >
-                <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-                  {/* Form Controls Column */}
-                  <div className="space-y-5">
-                    {/* Section 1: Copy & Text */}
-                    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
-                        1. Copy & Messaging
-                      </h3>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        {field('Badge Text (Max 40)', 'badgeText', {
-                          maxLength: 40,
-                          placeholder: 'e.g. SPECIAL OFFER',
-                        })}
-                        {field('Eyebrow Text (Max 60)', 'eyebrowText', {
-                          maxLength: 60,
-                          placeholder: 'e.g. LIMITED TIME',
-                        })}
-                      </div>
+                <EcorideCloseIcon sx={{ fontSize: 20 }} />
+              </button>
+            </div>
 
+            {/* Modal Body */}
+            <form
+              className="flex-1 overflow-y-auto p-6"
+              onSubmit={(event: FormEvent) => {
+                event.preventDefault();
+                if (form.isActive && !canPublish) {
+                  setError('Text contrast must be at least 4.5:1 for a colour-only card.');
+                  return;
+                }
+                save.mutate();
+              }}
+            >
+              <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+                {/* Form Controls Column */}
+                <div className="space-y-5">
+                  {/* Section 1: Copy & Text */}
+                  <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                      1. Copy & Messaging
+                    </h3>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {field('Badge Text (Max 40)', 'badgeText', {
+                        maxLength: 40,
+                        placeholder: 'e.g. SPECIAL OFFER',
+                      })}
+                      {field('Eyebrow Text (Max 60)', 'eyebrowText', {
+                        maxLength: 60,
+                        placeholder: 'e.g. LIMITED TIME',
+                      })}
+                    </div>
+
+                    <label className={labelClass}>
+                      <span>Hero Copy (Max 120) *</span>
+                      <TextAreaControl
+                        className={inputClass}
+                        maxLength={120}
+                        required
+                        rows={2}
+                        placeholder="e.g. Enjoy 20% off your next 5 rides with Ecoride Fast"
+                        value={form.heroText}
+                        onChange={(event) => setForm({ ...form, heroText: event.target.value })}
+                      />
+                    </label>
+
+                    <label className={labelClass}>
+                      <span>Supporting Copy (Max 240) *</span>
+                      <TextAreaControl
+                        className={inputClass}
+                        maxLength={240}
+                        required
+                        rows={2}
+                        placeholder="e.g. Valid across all cities. Use code SAVE20 at checkout."
+                        value={form.supportingText}
+                        onChange={(event) => setForm({ ...form, supportingText: event.target.value })}
+                      />
+                    </label>
+                  </div>
+
+                  {/* Section 2: Colors & Styling Tokens */}
+                  <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                      2. Design Tokens & Colors
+                    </h3>
+                    <div className="grid gap-3 sm:grid-cols-3">
                       <label className={labelClass}>
-                        <span>Hero Copy (Max 120) *</span>
-                        <TextAreaControl
-                          className={inputClass}
-                          maxLength={120}
-                          required
-                          rows={2}
-                          placeholder="e.g. Enjoy 20% off your next 5 rides with Ecoride Fast"
-                          value={form.heroText}
-                          onChange={(event) => setForm({ ...form, heroText: event.target.value })}
+                        <span>Start Color / Token *</span>
+                        <SelectorMenu
+                          menuRef={startColorMenu.menuRef}
+                          isOpen={startColorMenu.isOpen}
+                          selectedLabel={
+                            colorOptions.find((c) => c.name === form.backgroundStartColor)?.name ??
+                            form.backgroundStartColor ??
+                            'Select start color'
+                          }
+                          selectedColorSwatch={displayColor(form.backgroundStartColor, colorOptions, '#2563EB')}
+                          options={colorOptions.map((color) => ({
+                            value: color.name,
+                            label: `${color.name} (${color.value})`,
+                            colorSwatch: displayColor(color.name, colorOptions, color.value),
+                          }))}
+                          onToggle={startColorMenu.toggleMenu}
+                          onSelect={(value) => {
+                            setForm({ ...form, backgroundStartColor: value });
+                            startColorMenu.closeMenu();
+                          }}
+                          wrapperClassName="w-full"
                         />
                       </label>
 
                       <label className={labelClass}>
-                        <span>Supporting Copy (Max 240) *</span>
-                        <TextAreaControl
-                          className={inputClass}
-                          maxLength={240}
-                          required
-                          rows={2}
-                          placeholder="e.g. Valid across all cities. Use code SAVE20 at checkout."
-                          value={form.supportingText}
-                          onChange={(event) => setForm({ ...form, supportingText: event.target.value })}
+                        <span>End Color / Token</span>
+                        <SelectorMenu
+                          menuRef={endColorMenu.menuRef}
+                          isOpen={endColorMenu.isOpen}
+                          selectedLabel={
+                            colorOptions.find((c) => c.name === form.backgroundEndColor)?.name ??
+                            form.backgroundEndColor ??
+                            'Select end color (optional)'
+                          }
+                          selectedColorSwatch={
+                            form.backgroundEndColor
+                              ? displayColor(form.backgroundEndColor, colorOptions, '#1E40AF')
+                              : undefined
+                          }
+                          options={[
+                            { value: '', label: 'None (Solid Color)' },
+                            ...colorOptions.map((color) => ({
+                              value: color.name,
+                              label: `${color.name} (${color.value})`,
+                              colorSwatch: displayColor(color.name, colorOptions, color.value),
+                            })),
+                          ]}
+                          onToggle={endColorMenu.toggleMenu}
+                          onSelect={(value) => {
+                            setForm({ ...form, backgroundEndColor: value || undefined });
+                            endColorMenu.closeMenu();
+                          }}
+                          wrapperClassName="w-full"
+                        />
+                      </label>
+
+                      <label className={labelClass}>
+                        <span>Text Color / Token *</span>
+                        <SelectorMenu
+                          menuRef={textColorMenu.menuRef}
+                          isOpen={textColorMenu.isOpen}
+                          selectedLabel={
+                            colorOptions.find((c) => c.name === form.textColor)?.name ??
+                            form.textColor ??
+                            'Select text color'
+                          }
+                          selectedColorSwatch={displayColor(form.textColor, colorOptions, '#FFFFFF')}
+                          options={colorOptions.map((color) => ({
+                            value: color.name,
+                            label: `${color.name} (${color.value})`,
+                            colorSwatch: displayColor(color.name, colorOptions, color.value),
+                          }))}
+                          onToggle={textColorMenu.toggleMenu}
+                          onSelect={(value) => {
+                            setForm({ ...form, textColor: value });
+                            textColorMenu.closeMenu();
+                          }}
+                          wrapperClassName="w-full"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Section 3: Sponsor & Audience */}
+                  <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                      3. Sponsor & Audience Targeting
+                    </h3>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className={labelClass}>
+                        <span>Sponsor Company</span>
+                        <SelectorMenu
+                          menuRef={sponsorCompanyMenu.menuRef}
+                          isOpen={sponsorCompanyMenu.isOpen}
+                          selectedLabel={
+                            companies.find((c) => c.id === form.sponsorCompanyId)?.companyName ?? 'No sponsor'
+                          }
+                          options={[
+                            { value: '', label: 'No sponsor' },
+                            ...companies.map((company) => ({
+                              value: company.id,
+                              label: company.companyName,
+                            })),
+                          ]}
+                          onToggle={sponsorCompanyMenu.toggleMenu}
+                          onSelect={(value) => {
+                            setForm({ ...form, sponsorCompanyId: value || undefined });
+                            sponsorCompanyMenu.closeMenu();
+                          }}
+                          wrapperClassName="w-full"
+                        />
+                      </label>
+
+                      <label className={labelClass}>
+                        <span>Audience Mode</span>
+                        <SelectorMenu
+                          menuRef={audienceModeMenu.menuRef}
+                          isOpen={audienceModeMenu.isOpen}
+                          selectedLabel={form.audienceMode === 'allRiders' ? 'All riders' : 'Selected companies'}
+                          options={[
+                            { value: 'allRiders', label: 'All riders' },
+                            { value: 'selectedCompanies', label: 'Selected companies' },
+                          ]}
+                          onToggle={audienceModeMenu.toggleMenu}
+                          onSelect={(value) => {
+                            setForm({
+                              ...form,
+                              audienceMode: value as SaveMarketingShowcaseRequest['audienceMode'],
+                              audienceCompanyIds: [],
+                            });
+                            audienceModeMenu.closeMenu();
+                          }}
+                          wrapperClassName="w-full"
                         />
                       </label>
                     </div>
 
-                    {/* Section 2: Colors & Styling Tokens */}
-                    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
-                        2. Design Tokens & Colors
-                      </h3>
-                      <div className="grid gap-3 sm:grid-cols-3">
-                        <label className={labelClass}>
-                          <span>Start Color / Token *</span>
-                          <SelectorMenu
-                            menuRef={startColorMenu.menuRef}
-                            isOpen={startColorMenu.isOpen}
-                            selectedLabel={
-                              colorOptions.find((c) => c.name === form.backgroundStartColor)?.name ??
-                              form.backgroundStartColor ??
-                              'Select start color'
-                            }
-                            selectedColorSwatch={displayColor(form.backgroundStartColor, colorOptions, '#2563EB')}
-                            options={colorOptions.map((color) => ({
-                              value: color.name,
-                              label: `${color.name} (${color.value})`,
-                              colorSwatch: displayColor(color.name, colorOptions, color.value),
-                            }))}
-                            onToggle={startColorMenu.toggleMenu}
-                            onSelect={(value) => {
-                              setForm({ ...form, backgroundStartColor: value });
-                              startColorMenu.closeMenu();
-                            }}
-                            wrapperClassName="w-full"
-                          />
-                        </label>
-
-                        <label className={labelClass}>
-                          <span>End Color / Token</span>
-                          <SelectorMenu
-                            menuRef={endColorMenu.menuRef}
-                            isOpen={endColorMenu.isOpen}
-                            selectedLabel={
-                              colorOptions.find((c) => c.name === form.backgroundEndColor)?.name ??
-                              form.backgroundEndColor ??
-                              'Select end color (optional)'
-                            }
-                            selectedColorSwatch={
-                              form.backgroundEndColor
-                                ? displayColor(form.backgroundEndColor, colorOptions, '#1E40AF')
-                                : undefined
-                            }
-                            options={[
-                              { value: '', label: 'None (Solid Color)' },
-                              ...colorOptions.map((color) => ({
-                                value: color.name,
-                                label: `${color.name} (${color.value})`,
-                                colorSwatch: displayColor(color.name, colorOptions, color.value),
-                              })),
-                            ]}
-                            onToggle={endColorMenu.toggleMenu}
-                            onSelect={(value) => {
-                              setForm({ ...form, backgroundEndColor: value || undefined });
-                              endColorMenu.closeMenu();
-                            }}
-                            wrapperClassName="w-full"
-                          />
-                        </label>
-
-                        <label className={labelClass}>
-                          <span>Text Color / Token *</span>
-                          <SelectorMenu
-                            menuRef={textColorMenu.menuRef}
-                            isOpen={textColorMenu.isOpen}
-                            selectedLabel={
-                              colorOptions.find((c) => c.name === form.textColor)?.name ??
-                              form.textColor ??
-                              'Select text color'
-                            }
-                            selectedColorSwatch={displayColor(form.textColor, colorOptions, '#FFFFFF')}
-                            options={colorOptions.map((color) => ({
-                              value: color.name,
-                              label: `${color.name} (${color.value})`,
-                              colorSwatch: displayColor(color.name, colorOptions, color.value),
-                            }))}
-                            onToggle={textColorMenu.toggleMenu}
-                            onSelect={(value) => {
-                              setForm({ ...form, textColor: value });
-                              textColorMenu.closeMenu();
-                            }}
-                            wrapperClassName="w-full"
-                          />
-                        </label>
-                      </div>
-                    </div>
-
-                    {/* Section 3: Sponsor & Audience */}
-                    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
-                        3. Sponsor & Audience Targeting
-                      </h3>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <label className={labelClass}>
-                          <span>Sponsor Company</span>
-                          <SelectorMenu
-                            menuRef={sponsorCompanyMenu.menuRef}
-                            isOpen={sponsorCompanyMenu.isOpen}
-                            selectedLabel={
-                              companies.find((c) => c.id === form.sponsorCompanyId)?.companyName ?? 'No sponsor'
-                            }
-                            options={[
-                              { value: '', label: 'No sponsor' },
-                              ...companies.map((company) => ({
-                                value: company.id,
-                                label: company.companyName,
-                              })),
-                            ]}
-                            onToggle={sponsorCompanyMenu.toggleMenu}
-                            onSelect={(value) => {
-                              setForm({ ...form, sponsorCompanyId: value || undefined });
-                              sponsorCompanyMenu.closeMenu();
-                            }}
-                            wrapperClassName="w-full"
-                          />
-                        </label>
-
-                        <label className={labelClass}>
-                          <span>Audience Mode</span>
-                          <SelectorMenu
-                            menuRef={audienceModeMenu.menuRef}
-                            isOpen={audienceModeMenu.isOpen}
-                            selectedLabel={form.audienceMode === 'allRiders' ? 'All riders' : 'Selected companies'}
-                            options={[
-                              { value: 'allRiders', label: 'All riders' },
-                              { value: 'selectedCompanies', label: 'Selected companies' },
-                            ]}
-                            onToggle={audienceModeMenu.toggleMenu}
-                            onSelect={(value) => {
-                              setForm({
-                                ...form,
-                                audienceMode: value as SaveMarketingShowcaseRequest['audienceMode'],
-                                audienceCompanyIds: [],
-                              });
-                              audienceModeMenu.closeMenu();
-                            }}
-                            wrapperClassName="w-full"
-                          />
-                        </label>
-                      </div>
-
-                      {form.audienceMode === 'selectedCompanies' && (
-                        <fieldset className="grid max-h-36 gap-2 overflow-y-auto rounded-md border border-border p-3 sm:grid-cols-2 bg-muted/20">
-                          <legend className="px-1 text-xs font-medium text-muted-foreground">
-                            Audience Companies ({form.audienceCompanyIds.length} selected)
-                          </legend>
-                          {companies.map((company) => (
-                            <label key={company.id} className="flex items-center gap-2 text-xs cursor-pointer">
-                              <InputControl
-                                type="checkbox"
-                                className="rounded border-border text-primary focus:ring-primary/30"
-                                checked={form.audienceCompanyIds.includes(company.id)}
-                                onChange={(event) =>
-                                  setForm({
-                                    ...form,
-                                    audienceCompanyIds: event.target.checked
-                                      ? [...form.audienceCompanyIds, company.id]
-                                      : form.audienceCompanyIds.filter((id) => id !== company.id),
-                                  })
-                                }
-                              />
-                              <span className="text-foreground font-medium">{company.companyName}</span>
-                            </label>
-                          ))}
-                        </fieldset>
-                      )}
-                    </div>
-
-                    {/* Section 4: Location & Rating Rules */}
-                    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
-                        4. Geofencing & Qualification Rules
-                      </h3>
-                      <div className="grid gap-3 sm:grid-cols-3">
-                        {field('Latitude', 'targetLatitude', { type: 'number', step: 'any', placeholder: '-15.7861' })}
-                        {field('Longitude', 'targetLongitude', { type: 'number', step: 'any', placeholder: '35.0058' })}
-                        {field('Radius (Meters)', 'targetRadiusMeters', {
-                          type: 'number',
-                          min: 1,
-                          placeholder: '5000',
-                        })}
-                      </div>
-
-                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        {field('Min Rating', 'minRating', { type: 'number', min: 0, max: 5, step: 0.01 })}
-                        {field('Max Rating', 'maxRating', { type: 'number', min: 0, max: 5, step: 0.01 })}
-                        {field('Min Rides', 'minCompletedRides', { type: 'number', min: 0 })}
-                        {field('Max Rides', 'maxCompletedRides', { type: 'number', min: 0 })}
-                        {field('Min Spend (MWK)', 'minTotalSpentMwk', { type: 'number', min: 0 })}
-                        {field('Max Spend (MWK)', 'maxTotalSpentMwk', { type: 'number', min: 0 })}
-                        {field('Display Order', 'displayOrder', { type: 'number' })}
-                      </div>
-                    </div>
-
-                    {/* Section 5: Schedule & Navigation Action */}
-                    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
-                        5. Schedule & Tap Action
-                      </h3>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <DateInputField
-                          label="Starts At"
-                          inputClassName={inputClass}
-                          type="datetime-local"
-                          value={form.startsAt?.slice(0, 16) ?? ''}
-                          onChange={(value) =>
-                            setForm({
-                              ...form,
-                              startsAt: value ? new Date(value).toISOString() : undefined,
-                            })
-                          }
-                        />
-                        <DateInputField
-                          label="Ends At"
-                          inputClassName={inputClass}
-                          type="datetime-local"
-                          value={form.endsAt?.slice(0, 16) ?? ''}
-                          onChange={(value) =>
-                            setForm({
-                              ...form,
-                              endsAt: value ? new Date(value).toISOString() : undefined,
-                            })
-                          }
-                        />
-                      </div>
-
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <label className={labelClass}>
-                          <span>Action Type</span>
-                          <SelectorMenu
-                            menuRef={actionTypeMenu.menuRef}
-                            isOpen={actionTypeMenu.isOpen}
-                            selectedLabel={
-                              form.action?.type === 'internalRoute'
-                                ? 'Rider route'
-                                : form.action?.type === 'externalUrl'
-                                  ? 'HTTPS URL'
-                                  : 'No action'
-                            }
-                            options={[
-                              { value: '', label: 'No action' },
-                              { value: 'internalRoute', label: 'Rider route' },
-                              { value: 'externalUrl', label: 'HTTPS URL' },
-                            ]}
-                            onToggle={actionTypeMenu.toggleMenu}
-                            onSelect={(value) => {
-                              setForm({
-                                ...form,
-                                action: value
-                                  ? {
-                                      type: value as 'internalRoute' | 'externalUrl',
-                                      target: value === 'internalRoute' ? '/' : 'https://',
-                                    }
-                                  : undefined,
-                              });
-                              actionTypeMenu.closeMenu();
-                            }}
-                            wrapperClassName="w-full"
-                          />
-                        </label>
-                        {form.action?.type === 'internalRoute' ? (
-                          <label className={labelClass}>
-                            <span>Rider Route</span>
-                            <SelectorMenu
-                              menuRef={riderRouteMenu.menuRef}
-                              isOpen={riderRouteMenu.isOpen}
-                              selectedLabel={form.action.target || '/'}
-                              options={routes.map((route) => ({ value: route, label: route }))}
-                              onToggle={riderRouteMenu.toggleMenu}
-                              onSelect={(value) => {
-                                setForm({ ...form, action: { type: 'internalRoute', target: value } });
-                                riderRouteMenu.closeMenu();
-                              }}
-                              wrapperClassName="w-full"
-                            />
-                          </label>
-                        ) : form.action?.type === 'externalUrl' ? (
-                          <label className={labelClass}>
-                            <span>External HTTPS URL</span>
+                    {form.audienceMode === 'selectedCompanies' && (
+                      <fieldset className="grid max-h-36 gap-2 overflow-y-auto rounded-md border border-border p-3 sm:grid-cols-2 bg-muted/20">
+                        <legend className="px-1 text-xs font-medium text-muted-foreground">
+                          Audience Companies ({form.audienceCompanyIds.length} selected)
+                        </legend>
+                        {companies.map((company) => (
+                          <label key={company.id} className="flex items-center gap-2 text-xs cursor-pointer">
                             <InputControl
-                              className={inputClass}
-                              type="url"
-                              pattern="https://.*"
-                              placeholder="https://..."
-                              value={form.action.target}
+                              type="checkbox"
+                              className="rounded border-border text-primary focus:ring-primary/30"
+                              checked={form.audienceCompanyIds.includes(company.id)}
                               onChange={(event) =>
-                                setForm({ ...form, action: { type: 'externalUrl', target: event.target.value } })
+                                setForm({
+                                  ...form,
+                                  audienceCompanyIds: event.target.checked
+                                    ? [...form.audienceCompanyIds, company.id]
+                                    : form.audienceCompanyIds.filter((id) => id !== company.id),
+                                })
                               }
                             />
+                            <span className="text-foreground font-medium">{company.companyName}</span>
                           </label>
-                        ) : null}
-                      </div>
+                        ))}
+                      </fieldset>
+                    )}
+                  </div>
+
+                  {/* Section 4: Location & Rating Rules */}
+                  <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                      4. Geofencing & Qualification Rules
+                    </h3>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      {field('Latitude', 'targetLatitude', { type: 'number', step: 'any', placeholder: '-15.7861' })}
+                      {field('Longitude', 'targetLongitude', { type: 'number', step: 'any', placeholder: '35.0058' })}
+                      {field('Radius (Meters)', 'targetRadiusMeters', {
+                        type: 'number',
+                        min: 1,
+                        placeholder: '5000',
+                      })}
                     </div>
 
-                    {/* Section 6: Image Upload & Status */}
-                    <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
-                        6. Media Upload & Status
-                      </h3>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      {field('Min Rating', 'minRating', { type: 'number', min: 0, max: 5, step: 0.01 })}
+                      {field('Max Rating', 'maxRating', { type: 'number', min: 0, max: 5, step: 0.01 })}
+                      {field('Min Rides', 'minCompletedRides', { type: 'number', min: 0 })}
+                      {field('Max Rides', 'maxCompletedRides', { type: 'number', min: 0 })}
+                      {field('Min Spend (MWK)', 'minTotalSpentMwk', { type: 'number', min: 0 })}
+                      {field('Max Spend (MWK)', 'maxTotalSpentMwk', { type: 'number', min: 0 })}
+                      {field('Display Order', 'displayOrder', { type: 'number' })}
+                    </div>
+                  </div>
+
+                  {/* Section 5: Schedule & Navigation Action */}
+                  <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                      5. Schedule & Tap Action
+                    </h3>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <DateInputField
+                        label="Starts At"
+                        inputClassName={inputClass}
+                        type="datetime-local"
+                        value={form.startsAt?.slice(0, 16) ?? ''}
+                        onChange={(value) =>
+                          setForm({
+                            ...form,
+                            startsAt: value ? new Date(value).toISOString() : undefined,
+                          })
+                        }
+                      />
+                      <DateInputField
+                        label="Ends At"
+                        inputClassName={inputClass}
+                        type="datetime-local"
+                        value={form.endsAt?.slice(0, 16) ?? ''}
+                        onChange={(value) =>
+                          setForm({
+                            ...form,
+                            endsAt: value ? new Date(value).toISOString() : undefined,
+                          })
+                        }
+                      />
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
                       <label className={labelClass}>
-                        <span>Marketing Image</span>
-                        <InputControl
-                          ref={imageInputRef}
-                          className={inputClass}
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          onChange={(event) => {
-                            const selectedFile = event.target.files?.[0];
-                            event.target.value = '';
-                            if (selectedFile) void beginImageCrop(selectedFile);
+                        <span>Action Type</span>
+                        <SelectorMenu
+                          menuRef={actionTypeMenu.menuRef}
+                          isOpen={actionTypeMenu.isOpen}
+                          selectedLabel={
+                            form.action?.type === 'internalRoute'
+                              ? 'Rider route'
+                              : form.action?.type === 'externalUrl'
+                                ? 'HTTPS URL'
+                                : 'No action'
+                          }
+                          options={[
+                            { value: '', label: 'No action' },
+                            { value: 'internalRoute', label: 'Rider route' },
+                            { value: 'externalUrl', label: 'HTTPS URL' },
+                          ]}
+                          onToggle={actionTypeMenu.toggleMenu}
+                          onSelect={(value) => {
+                            setForm({
+                              ...form,
+                              action: value
+                                ? {
+                                    type: value as 'internalRoute' | 'externalUrl',
+                                    target: value === 'internalRoute' ? '/' : 'https://',
+                                  }
+                                : undefined,
+                            });
+                            actionTypeMenu.closeMenu();
                           }}
+                          wrapperClassName="w-full"
                         />
-                        <span className="block text-[11px] font-normal text-muted-foreground mt-1">
-                          Select an image to crop to 2:1 ratio (1200×600 px recommended).
-                        </span>
                       </label>
-
-                      {image && imageDetails ? (
-                        <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <span className="min-w-0">
-                              <span className="block truncate text-xs font-semibold text-foreground">{image.name}</span>
-                              <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                                {imageDetails.width}×{imageDetails.height} px · {formatMarketingImageBytes(image.size)}{' '}
-                                · WebP
-                              </span>
-                            </span>
-                            <div className="flex flex-wrap gap-2">
-                              <button
-                                type="button"
-                                className="btn-secondary"
-                                onClick={() => imageInputRef.current?.click()}
-                              >
-                                Choose another
-                              </button>
-                              <button type="button" className="btn-secondary" onClick={clearSelectedImage}>
-                                Clear selected image
-                              </button>
-                            </div>
-                          </div>
-                          <p className="text-[11px] text-muted-foreground">
-                            {imageDetails.compressed
-                              ? `Initial crop was ${formatMarketingImageBytes(imageDetails.initialExportBytes)}; compressed below the 5 MB limit.`
-                              : 'Initial crop was below 5 MB; no additional compression was applied.'}
-                          </p>
-                        </div>
-                      ) : null}
-
-                      {editing !== 'new' && editing.imageUrl && (
-                        <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-foreground">
-                          <InputControl
-                            type="checkbox"
-                            className="rounded border-border text-primary focus:ring-primary/30"
-                            checked={removeImage}
-                            onChange={(event) => setRemoveImage(event.target.checked)}
+                      {form.action?.type === 'internalRoute' ? (
+                        <label className={labelClass}>
+                          <span>Rider Route</span>
+                          <SelectorMenu
+                            menuRef={riderRouteMenu.menuRef}
+                            isOpen={riderRouteMenu.isOpen}
+                            selectedLabel={form.action.target || '/'}
+                            options={routes.map((route) => ({ value: route, label: route }))}
+                            onToggle={riderRouteMenu.toggleMenu}
+                            onSelect={(value) => {
+                              setForm({ ...form, action: { type: 'internalRoute', target: value } });
+                              riderRouteMenu.closeMenu();
+                            }}
+                            wrapperClassName="w-full"
                           />
-                          Remove current image
                         </label>
-                      )}
+                      ) : form.action?.type === 'externalUrl' ? (
+                        <label className={labelClass}>
+                          <span>External HTTPS URL</span>
+                          <InputControl
+                            className={inputClass}
+                            type="url"
+                            pattern="https://.*"
+                            placeholder="https://..."
+                            value={form.action.target}
+                            onChange={(event) =>
+                              setForm({ ...form, action: { type: 'externalUrl', target: event.target.value } })
+                            }
+                          />
+                        </label>
+                      ) : null}
+                    </div>
+                  </div>
 
-                      <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-foreground pt-1">
+                  {/* Section 6: Image Upload & Status */}
+                  <div className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-sm">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                      6. Media Upload & Status
+                    </h3>
+                    <label className={labelClass}>
+                      <span>Marketing Image</span>
+                      <InputControl
+                        ref={imageInputRef}
+                        className={inputClass}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(event) => {
+                          const selectedFile = event.target.files?.[0];
+                          event.target.value = '';
+                          if (selectedFile) void beginImageCrop(selectedFile);
+                        }}
+                      />
+                      <span className="block text-[11px] font-normal text-muted-foreground mt-1">
+                        Select an image to crop to 2:1 ratio (1200×600 px recommended).
+                      </span>
+                    </label>
+
+                    {image && imageDetails ? (
+                      <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <span className="min-w-0">
+                            <span className="block truncate text-xs font-semibold text-foreground">{image.name}</span>
+                            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                              {imageDetails.width}×{imageDetails.height} px · {formatMarketingImageBytes(image.size)} ·
+                              WebP
+                            </span>
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              onClick={() => imageInputRef.current?.click()}
+                            >
+                              Choose another
+                            </button>
+                            <button type="button" className="btn-secondary" onClick={clearSelectedImage}>
+                              Clear selected image
+                            </button>
+                          </div>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {imageDetails.compressed
+                            ? `Initial crop was ${formatMarketingImageBytes(imageDetails.initialExportBytes)}; compressed below the 5 MB limit.`
+                            : 'Initial crop was below 5 MB; no additional compression was applied.'}
+                        </p>
+                      </div>
+                    ) : null}
+
+                    {editing !== 'new' && editing.imageUrl && (
+                      <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-foreground">
                         <InputControl
                           type="checkbox"
                           className="rounded border-border text-primary focus:ring-primary/30"
-                          checked={form.isActive}
-                          onChange={(event) => setForm({ ...form, isActive: event.target.checked })}
+                          checked={removeImage}
+                          onChange={(event) => setRemoveImage(event.target.checked)}
                         />
-                        Publish card active after saving
+                        Remove current image
                       </label>
-                    </div>
-
-                    {error && (
-                      <div
-                        className="rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive"
-                        role="alert"
-                      >
-                        {error}
-                      </div>
                     )}
 
-                    {/* Submit Actions */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                      <div>
-                        {editing === 'new' && (
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={persistDraftNow}
-                              className="btn-secondary text-xs py-1.5 px-3"
-                              title="Save current progress as draft"
-                            >
-                              Save Draft
-                            </button>
-                            <button
-                              type="button"
-                              onClick={clearDraft}
-                              className="btn-secondary text-xs py-1.5 px-3 text-destructive hover:bg-destructive/10"
-                              title="Clear saved draft"
-                            >
-                              Clear Draft
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <button type="button" className="btn-secondary text-sm" onClick={closeModal}>
-                          Cancel
-                        </button>
-                        <button
-                          disabled={save.isPending}
-                          className="btn-green flex items-center gap-2 text-sm font-semibold disabled:opacity-50"
-                        >
-                          {save.isPending ? 'Saving showcase...' : 'Save showcase'}
-                        </button>
-                      </div>
-                    </div>
+                    <label className="flex items-center gap-2 text-xs font-medium cursor-pointer text-foreground pt-1">
+                      <InputControl
+                        type="checkbox"
+                        className="rounded border-border text-primary focus:ring-primary/30"
+                        checked={form.isActive}
+                        onChange={(event) => setForm({ ...form, isActive: event.target.checked })}
+                      />
+                      Publish card active after saving
+                    </label>
                   </div>
 
-                  {/* Widget Live Preview Column */}
-                  <aside className="lg:sticky lg:top-0 lg:self-start space-y-3">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
-                      Rider App Widget Preview
-                    </h3>
-
-                    <RiderAppWidgetCardPreview
-                      card={{
-                        badgeText: form.badgeText,
-                        eyebrowText: form.eyebrowText,
-                        heroText: form.heroText,
-                        supportingText: form.supportingText,
-                        backgroundStartColor: form.backgroundStartColor,
-                        backgroundEndColor: form.backgroundEndColor,
-                        textColor: form.textColor,
-                        action: form.action,
-                      }}
-                      previewUrl={imagePresent ? previewUrl : undefined}
-                      colorOptions={colorOptions}
-                      showGuideLines={true}
-                      className="shadow-xl"
-                    />
-
-                    <div className="space-y-1 bg-muted/40 rounded-lg p-3 border border-border">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Color-only Contrast:</span>
-                        <strong
-                          className={
-                            !imagePresent && contrast < 4.5 ? 'text-destructive font-semibold' : 'text-foreground'
-                          }
-                        >
-                          {contrast.toFixed(2)}:1
-                        </strong>
-                      </div>
-                      {!imagePresent && contrast < 4.5 && (
-                        <p className="text-[11px] text-destructive">
-                          Publishing blocked: Contrast is below minimum W3C 4.5:1 ratio for text readability.
-                        </p>
-                      )}
-                      <p className="text-[11px] text-muted-foreground">
-                        Dashed guide marks centered text-safe boundary. Images will cover fill with auto overlay.
-                      </p>
+                  {error && (
+                    <div
+                      className="rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive"
+                      role="alert"
+                    >
+                      {error}
                     </div>
-                  </aside>
+                  )}
+
+                  {/* Submit Actions */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <div>
+                      {editing === 'new' && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={persistDraftNow}
+                            className="btn-secondary text-xs py-1.5 px-3"
+                            title="Save current progress as draft"
+                          >
+                            Save Draft
+                          </button>
+                          <button
+                            type="button"
+                            onClick={clearDraft}
+                            className="btn-secondary text-xs py-1.5 px-3 text-destructive hover:bg-destructive/10"
+                            title="Clear saved draft"
+                          >
+                            Clear Draft
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button type="button" className="btn-secondary text-sm" onClick={closeModal}>
+                        Cancel
+                      </button>
+                      <button
+                        disabled={save.isPending}
+                        className="btn-green flex items-center gap-2 text-sm font-semibold disabled:opacity-50"
+                      >
+                        {save.isPending ? 'Saving showcase...' : 'Save showcase'}
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </form>
-            </div>
-          </AdminSidePanel>)}
+
+                {/* Widget Live Preview Column */}
+                <aside className="lg:sticky lg:top-0 lg:self-start space-y-3">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-1">
+                    Rider App Widget Preview
+                  </h3>
+
+                  <RiderAppWidgetCardPreview
+                    card={{
+                      badgeText: form.badgeText,
+                      eyebrowText: form.eyebrowText,
+                      heroText: form.heroText,
+                      supportingText: form.supportingText,
+                      backgroundStartColor: form.backgroundStartColor,
+                      backgroundEndColor: form.backgroundEndColor,
+                      textColor: form.textColor,
+                      action: form.action,
+                    }}
+                    previewUrl={imagePresent ? previewUrl : undefined}
+                    colorOptions={colorOptions}
+                    showGuideLines={true}
+                    className="shadow-xl"
+                  />
+
+                  <div className="space-y-1 bg-muted/40 rounded-lg p-3 border border-border">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">Color-only Contrast:</span>
+                      <strong
+                        className={
+                          !imagePresent && contrast < 4.5 ? 'text-destructive font-semibold' : 'text-foreground'
+                        }
+                      >
+                        {contrast.toFixed(2)}:1
+                      </strong>
+                    </div>
+                    {!imagePresent && contrast < 4.5 && (
+                      <p className="text-[11px] text-destructive">
+                        Publishing blocked: Contrast is below minimum W3C 4.5:1 ratio for text readability.
+                      </p>
+                    )}
+                    <p className="text-[11px] text-muted-foreground">
+                      Dashed guide marks centered text-safe boundary. Images will cover fill with auto overlay.
+                    </p>
+                  </div>
+                </aside>
+              </div>
+            </form>
+          </div>
+        </AdminSidePanel>
+      )}
       {cropSource ? (
         <MarketingShowcaseImageCropDialog
           source={cropSource}

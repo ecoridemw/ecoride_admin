@@ -584,7 +584,21 @@ export default function DriversPage() {
         ) : (
           <>
             <TableSurface id="table-drivers-directory">
-              <StandardTable sortMode="server" sort={{ key: query.sortBy ?? 'created_at', direction: query.sortOrder === 'asc' ? 'ascending' : 'descending' }} onSortChange={next => setQuery(current => ({ ...current, sortBy: next.key, sortOrder: next.direction === 'ascending' ? 'asc' : 'desc', page: 1 }))}>
+              <StandardTable
+                sortMode="server"
+                sort={{
+                  key: query.sortBy ?? 'created_at',
+                  direction: query.sortOrder === 'asc' ? 'ascending' : 'descending',
+                }}
+                onSortChange={(next) =>
+                  setQuery((current) => ({
+                    ...current,
+                    sortBy: next.key,
+                    sortOrder: next.direction === 'ascending' ? 'asc' : 'desc',
+                    page: 1,
+                  }))
+                }
+              >
                 <StandardTableHead>
                   <tr>
                     <StandardHeadCell className="w-[40px] px-2 text-center">
@@ -826,9 +840,9 @@ export default function DriversPage() {
                                     disabled: releaseStaleOnTripMutation.isPending,
                                     onSelect: async () => {
                                       if (
-                                        (await dialog.confirm(
+                                        await dialog.confirm(
                                           'This driver has no linked in-progress ride. Return them Online?',
-                                        ))
+                                        )
                                       ) {
                                         releaseStaleOnTripMutation.mutate(driver.id);
                                       }
@@ -842,7 +856,8 @@ export default function DriversPage() {
                                   tone: 'danger',
                                   disabled: deactivateMutation.isPending,
                                   onSelect: async () => {
-                                    if ((await dialog.confirm('Deactivate this driver?'))) deactivateMutation.mutate(driver.id);
+                                    if (await dialog.confirm('Deactivate this driver?'))
+                                      deactivateMutation.mutate(driver.id);
                                   },
                                 }
                               : {

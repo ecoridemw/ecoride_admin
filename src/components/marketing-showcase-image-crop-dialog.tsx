@@ -54,8 +54,6 @@ export function MarketingShowcaseImageCropDialog({
     return () => observer.disconnect();
   }, []);
 
-
-
   const imageScale = viewport.width > 0 ? viewport.width / crop.width : 0;
   const imageStyle =
     imageScale > 0
@@ -120,12 +118,11 @@ export function MarketingShowcaseImageCropDialog({
 
   if (typeof document === 'undefined') return null;
 
-  return (<AdminSidePanel labelledBy="marketing-crop-title" onClose={onCancel} size="lg" closeDisabled={processing}>
+  return (
+    <AdminSidePanel labelledBy="marketing-crop-title" onClose={onCancel} size="lg" closeDisabled={processing}>
       <div
         ref={dialogRef}
         className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
-
-
 
         aria-describedby="marketing-crop-description"
         onClick={(event) => event.stopPropagation()}
@@ -266,5 +263,6 @@ export function MarketingShowcaseImageCropDialog({
           </button>
         </div>
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 }

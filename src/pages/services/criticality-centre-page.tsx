@@ -159,8 +159,6 @@ export default function CriticalityCentrePage() {
     !detail.data?.refundId || detail.data.refundStatus === 'failed' || detail.data.status === 'action_pending';
   const canResolveCase = !isRegistrationRefund || detail.data?.refundStatus === 'succeeded';
 
-
-
   const counts = useMemo(
     () => ({
       open: list.data?.items.filter((x) => !['resolved', 'dismissed'].includes(x.status)).length ?? 0,
@@ -349,204 +347,198 @@ export default function CriticalityCentrePage() {
         </TableSurface>
       </>
 
-      {selectedId && detail.data
-        ? (<AdminSidePanel labelledBy="criticality-case-title" onClose={() => setParams({})} size="md">
-              <section
-                className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
+      {selectedId && detail.data ? (
+        <AdminSidePanel labelledBy="criticality-case-title" onClose={() => setParams({})} size="md">
+          <section
+            className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
 
-
-
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex justify-between">
-                  <div>
-                    <h2 id="criticality-case-title" className="text-lg font-semibold">
-                      CR-{detail.data.caseNumber}
-                    </h2>
-                    <p className="text-xs text-muted-foreground">{detail.data.summary}</p>
-                  </div>
-                  <button className="btn-secondary" aria-label="Close case portal" onClick={() => setParams({})}>
-                    Close
-                  </button>
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between">
+              <div>
+                <h2 id="criticality-case-title" className="text-lg font-semibold">
+                  CR-{detail.data.caseNumber}
+                </h2>
+                <p className="text-xs text-muted-foreground">{detail.data.summary}</p>
+              </div>
+              <button className="btn-secondary" aria-label="Close case portal" onClick={() => setParams({})}>
+                Close
+              </button>
+            </div>
+            <div className="my-4 grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <span className="text-muted-foreground">Status</span>
+                <div className="capitalize">{detail.data.status.split('_').join(' ')}</div>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Amount</span>
+                <div>
+                  {detail.data.amountAtRisk == null ? '—' : formatMoney(detail.data.amountAtRisk, detail.data.currency)}
                 </div>
-                <div className="my-4 grid grid-cols-2 gap-3 text-xs">
+              </div>
+              <div>
+                <span className="text-muted-foreground">Payment</span>
+                <div className="break-all text-xs">{detail.data.paymentId || '—'}</div>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Ride</span>
+                <div className="break-all text-xs">{detail.data.rideId || '—'}</div>
+              </div>
+              {isRegistrationRefund ? (
+                <>
                   <div>
-                    <span className="text-muted-foreground">Status</span>
-                    <div className="capitalize">{detail.data.status.split('_').join(' ')}</div>
+                    <span className="text-muted-foreground">Fee settlement</span>
+                    <div>{formatStatus(detail.data.registrationFeeSettlementMode)}</div>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Amount</span>
-                    <div>
-                      {detail.data.amountAtRisk == null
-                        ? '—'
-                        : formatMoney(detail.data.amountAtRisk, detail.data.currency)}
-                    </div>
+                    <span className="text-muted-foreground">Refund</span>
+                    <div>{formatStatus(detail.data.refundStatus ?? detail.data.status)}</div>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Payment</span>
-                    <div className="break-all text-xs">{detail.data.paymentId || '—'}</div>
+                    <span className="text-muted-foreground">Refund destination</span>
+                    <div>{detail.data.refundMaskedDestination || 'Awaiting destination selection'}</div>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Ride</span>
-                    <div className="break-all text-xs">{detail.data.rideId || '—'}</div>
+                    <span className="text-muted-foreground">Correction portal</span>
+                    <div>{formatStatus(detail.data.rejectionCorrectionCode)}</div>
                   </div>
-                  {isRegistrationRefund ? (
-                    <>
-                      <div>
-                        <span className="text-muted-foreground">Fee settlement</span>
-                        <div>{formatStatus(detail.data.registrationFeeSettlementMode)}</div>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Refund</span>
-                        <div>{formatStatus(detail.data.refundStatus ?? detail.data.status)}</div>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Refund destination</span>
-                        <div>{detail.data.refundMaskedDestination || 'Awaiting destination selection'}</div>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Correction portal</span>
-                        <div>{formatStatus(detail.data.rejectionCorrectionCode)}</div>
-                      </div>
-                    </>
-                  ) : null}
-                </div>
+                </>
+              ) : null}
+            </div>
 
-                {isRegistrationRefund ? (
-                  <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
-                    <p className="font-semibold text-foreground">Driver registration fee rejection</p>
-                    <p className="mt-1 text-muted-foreground">
-                      {detail.data.rejectionReason || 'No rejection reason was recorded.'}
-                    </p>
-                    <p className="mt-2 text-muted-foreground">
-                      {detail.data.registrationFeeSettlementMode === 'ledger_deferred'
-                        ? 'Ledger-deferred fee: audit only. Do not disburse or charge a second fee.'
-                        : 'Refund to the original payer phone first, or the verified driver phone fallback. Approval and replacement payment stay blocked until this case is reconciled.'}
-                    </p>
-                  </div>
-                ) : null}
+            {isRegistrationRefund ? (
+              <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
+                <p className="font-semibold text-foreground">Driver registration fee rejection</p>
+                <p className="mt-1 text-muted-foreground">
+                  {detail.data.rejectionReason || 'No rejection reason was recorded.'}
+                </p>
+                <p className="mt-2 text-muted-foreground">
+                  {detail.data.registrationFeeSettlementMode === 'ledger_deferred'
+                    ? 'Ledger-deferred fee: audit only. Do not disburse or charge a second fee.'
+                    : 'Refund to the original payer phone first, or the verified driver phone fallback. Approval and replacement payment stay blocked until this case is reconciled.'}
+                </p>
+              </div>
+            ) : null}
 
-                {canRefundToSource && canRetrySourceRefund ? (
-                  <div className="mt-4 rounded border border-border p-3">
-                    <div className="block text-xs font-medium">
-                      Notify {isRegistrationRefund ? 'driver' : 'rider'} by
-                    </div>
-                    <DataSelector
-                      ariaLabel={`Notify ${isRegistrationRefund ? 'driver' : 'rider'} by`}
-                      className="mt-1 w-full"
-                      value={notificationMethod}
-                      onChange={(value) => setNotificationMethod(value as RefundNotificationMethod)}
-                      options={[
-                        {
-                          value: 'sms',
-                          label: detail.data.phoneVerified ? 'SMS' : 'SMS (no verified phone)',
-                          disabled: !detail.data.phoneVerified,
-                        },
-                        { value: 'push', label: 'Push notification', disabled: !detail.data.userId },
-                        {
-                          value: 'email',
-                          label: detail.data.userEmail ? 'Email' : 'Email (no email address)',
-                          disabled: !detail.data.userEmail,
-                        },
-                      ]}
-                    />
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {isRegistrationRefund
-                        ? 'The driver receives the refund status and opens the correction flow selected during rejection.'
-                        : 'The rider receives a refund confirmation with the amount and a link to their activity.'}
-                    </p>
-                  </div>
-                ) : null}
+            {canRefundToSource && canRetrySourceRefund ? (
+              <div className="mt-4 rounded border border-border p-3">
+                <div className="block text-xs font-medium">Notify {isRegistrationRefund ? 'driver' : 'rider'} by</div>
+                <DataSelector
+                  ariaLabel={`Notify ${isRegistrationRefund ? 'driver' : 'rider'} by`}
+                  className="mt-1 w-full"
+                  value={notificationMethod}
+                  onChange={(value) => setNotificationMethod(value as RefundNotificationMethod)}
+                  options={[
+                    {
+                      value: 'sms',
+                      label: detail.data.phoneVerified ? 'SMS' : 'SMS (no verified phone)',
+                      disabled: !detail.data.phoneVerified,
+                    },
+                    { value: 'push', label: 'Push notification', disabled: !detail.data.userId },
+                    {
+                      value: 'email',
+                      label: detail.data.userEmail ? 'Email' : 'Email (no email address)',
+                      disabled: !detail.data.userEmail,
+                    },
+                  ]}
+                />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {isRegistrationRefund
+                    ? 'The driver receives the refund status and opens the correction flow selected during rejection.'
+                    : 'The rider receives a refund confirmation with the amount and a link to their activity.'}
+                </p>
+              </div>
+            ) : null}
 
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button className="btn btn-secondary" onClick={() => claim.mutate(detail.data.id)}>
-                    Claim
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button className="btn btn-secondary" onClick={() => claim.mutate(detail.data.id)}>
+                Claim
+              </button>
+              {canRefundToSource && canRetrySourceRefund ? (
+                <>
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => sourceRefund.mutate({ id: detail.data.id, method: notificationMethod })}
+                    disabled={sourceRefund.isPending || !notificationMethodAvailable}
+                  >
+                    {sourceRefund.isPending
+                      ? 'Submitting…'
+                      : detail.data.refundStatus === 'failed'
+                        ? 'Retry registration fee refund'
+                        : isRegistrationRefund
+                          ? 'Refund to mobile money'
+                          : 'Refund to source'}
                   </button>
-                  {canRefundToSource && canRetrySourceRefund ? (
-                    <>
-                      <button
-                        className="btn btn-primary"
-                        onClick={() => sourceRefund.mutate({ id: detail.data.id, method: notificationMethod })}
-                        disabled={sourceRefund.isPending || !notificationMethodAvailable}
-                      >
-                        {sourceRefund.isPending
-                          ? 'Submitting…'
-                          : detail.data.refundStatus === 'failed'
-                            ? 'Retry registration fee refund'
-                            : isRegistrationRefund
-                              ? 'Refund to mobile money'
-                              : 'Refund to source'}
-                      </button>
-                      {!isRegistrationRefund ? (
-                        <button
-                          className="btn btn-secondary"
-                          onClick={() => refund.mutate({ id: detail.data.id, method: notificationMethod })}
-                          disabled={refund.isPending || !notificationMethodAvailable}
-                        >
-                          {refund.isPending ? 'Refunding…' : 'Refund to wallet'}
-                        </button>
-                      ) : null}
-                    </>
-                  ) : null}
-                  {isSuperAdmin && !isRegistrationRefund && detail.data.userId ? (
+                  {!isRegistrationRefund ? (
                     <button
                       className="btn btn-secondary"
-                      onClick={async () => {
-                        const raw = (await dialog.prompt('Gross wallet amount to withdraw (5% fee applies)'));
-                        if (raw === null) return;
-                        const provider = (await dialog.prompt('Provider code: airtel or tnm', 'airtel'));
-                        if (provider === null) return;
-                        const amount = Number(raw);
-                        if (amount > 0 && provider) withdrawal.mutate({ id: detail.data!.id, amount, provider });
-                      }}
+                      onClick={() => refund.mutate({ id: detail.data.id, method: notificationMethod })}
+                      disabled={refund.isPending || !notificationMethodAvailable}
                     >
-                      Manual wallet withdrawal
+                      {refund.isPending ? 'Refunding…' : 'Refund to wallet'}
                     </button>
                   ) : null}
-                  <button
-                    className="btn btn-secondary"
-                    onClick={() => resolve.mutate(detail.data.id)}
-                    disabled={!canResolveCase || resolve.isPending}
-                  >
-                    Resolve
-                  </button>
-                </div>
+                </>
+              ) : null}
+              {isSuperAdmin && !isRegistrationRefund && detail.data.userId ? (
+                <button
+                  className="btn btn-secondary"
+                  onClick={async () => {
+                    const raw = await dialog.prompt('Gross wallet amount to withdraw (5% fee applies)');
+                    if (raw === null) return;
+                    const provider = await dialog.prompt('Provider code: airtel or tnm', 'airtel');
+                    if (provider === null) return;
+                    const amount = Number(raw);
+                    if (amount > 0 && provider) withdrawal.mutate({ id: detail.data!.id, amount, provider });
+                  }}
+                >
+                  Manual wallet withdrawal
+                </button>
+              ) : null}
+              <button
+                className="btn btn-secondary"
+                onClick={() => resolve.mutate(detail.data.id)}
+                disabled={!canResolveCase || resolve.isPending}
+              >
+                Resolve
+              </button>
+            </div>
 
-                {actionMessage ? (
-                  <p className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
-                    {actionMessage}
-                  </p>
-                ) : null}
-                {actionError ? (
-                  <p className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-xs text-red-800">
-                    {actionErrorMessage || 'The refund could not be submitted.'}
-                  </p>
-                ) : null}
-                {!canRefundToSource ? (
-                  <p className="mt-3 text-xs text-blue-700">
-                    {isRegistrationRefund
-                      ? 'Registration refund actions require driver-approval privileges.'
-                      : 'Financial actions require a super administrator.'}
-                  </p>
-                ) : null}
+            {actionMessage ? (
+              <p className="mt-3 rounded border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+                {actionMessage}
+              </p>
+            ) : null}
+            {actionError ? (
+              <p className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+                {actionErrorMessage || 'The refund could not be submitted.'}
+              </p>
+            ) : null}
+            {!canRefundToSource ? (
+              <p className="mt-3 text-xs text-blue-700">
+                {isRegistrationRefund
+                  ? 'Registration refund actions require driver-approval privileges.'
+                  : 'Financial actions require a super administrator.'}
+              </p>
+            ) : null}
 
-                <h3 className="mt-6 font-semibold">Audit timeline</h3>
-                <div className="mt-2 space-y-2">
-                  <div key="date-recorded" className="rounded border border-border p-3 text-xs">
-                    <div className="font-medium capitalize">date recorded</div>
-                    <div className="text-xs font-mono text-muted-foreground">{formatDate(detail.data.createdAt)}</div>
-                  </div>
-                  {detail.data.events.map((event) => (
-                    <div key={event.id} className="rounded border border-border p-3 text-xs">
-                      <div className="font-medium capitalize">{event.eventType.split('_').join(' ')}</div>
-                      <div className="text-xs font-mono text-muted-foreground">{formatDate(event.createdAt)}</div>
-                      {event.note ? <p className="mt-1">{event.note}</p> : null}
-                    </div>
-                  ))}
+            <h3 className="mt-6 font-semibold">Audit timeline</h3>
+            <div className="mt-2 space-y-2">
+              <div key="date-recorded" className="rounded border border-border p-3 text-xs">
+                <div className="font-medium capitalize">date recorded</div>
+                <div className="text-xs font-mono text-muted-foreground">{formatDate(detail.data.createdAt)}</div>
+              </div>
+              {detail.data.events.map((event) => (
+                <div key={event.id} className="rounded border border-border p-3 text-xs">
+                  <div className="font-medium capitalize">{event.eventType.split('_').join(' ')}</div>
+                  <div className="text-xs font-mono text-muted-foreground">{formatDate(event.createdAt)}</div>
+                  {event.note ? <p className="mt-1">{event.note}</p> : null}
                 </div>
-              </section>
-            </AdminSidePanel>)
-        : null}
+              ))}
+            </div>
+          </section>
+        </AdminSidePanel>
+      ) : null}
     </div>
   );
 }

@@ -177,8 +177,7 @@ function EcorideTourCard() {
 
   if (!currentStep || currentStep.kind === 'hidden') return null;
   const title = typeof currentStep.title === 'string' ? currentStep.title : 'Page guide';
-  const tourContent =
-    typeof currentStep.content === 'string' ? currentStep.content : String(currentStep.content ?? '');
+  const tourContent = typeof currentStep.content === 'string' ? currentStep.content : String(currentStep.content ?? '');
   const percentage = totalSteps > 0 ? ((currentStepIndex + 1) / totalSteps) * 100 : 0;
   const pinnedStyle: CSSProperties | undefined = pinnedPosition
     ? {

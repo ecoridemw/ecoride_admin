@@ -222,14 +222,17 @@ export function SendDriverUpdateSmsDialog({
     );
   };
 
-  const dialog = (<AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
+  const dialog = (
+    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
       <div
         className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="border-b border-border pb-4">
           <div className="flex items-center justify-between">
-            <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">Send Driver App Update SMS</h3>
+            <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
+              Send Driver App Update SMS
+            </h3>
             <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
               {detectedPlatform}
             </span>
@@ -375,93 +378,92 @@ export function SendDriverUpdateSmsDialog({
           </button>
         </div>
       </div>
-    </AdminSidePanel>);
+    </AdminSidePanel>
+  );
 
   const phoneSelectionPortal =
-    isBulk && phonePortalOpen
-      ? (<AdminSidePanel labelledBy="phone-selection-title" onClose={() => setPhonePortalOpen(false)} size="md">
-            <section
-              className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
+    isBulk && phonePortalOpen ? (
+      <AdminSidePanel labelledBy="phone-selection-title" onClose={() => setPhonePortalOpen(false)} size="md">
+        <section
+          className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
 
-
-
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h3 id="phone-selection-title" className="text-base font-semibold text-foreground">
-                    Driver phone numbers
-                  </h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Add or remove recipients before sending the personalized SMS.
-                  </p>
-                </div>
-                <button type="button" className="btn-secondary" onClick={() => setPhonePortalOpen(false)}>
-                  Done
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3 text-xs">
-                <span className="font-semibold text-foreground">{selectedDrivers.length} selected</span>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() =>
-                      setSelectedDriverIds(
-                        new Set(availableDrivers.filter((driver) => driver.phone?.trim()).map((driver) => driver.id)),
-                      )
-                    }
-                  >
-                    Select all with phone
-                  </button>
-                  <button type="button" className="btn-secondary" onClick={() => setSelectedDriverIds(new Set())}>
-                    Clear
-                  </button>
-                </div>
-              </div>
-              <div className="space-y-2">
-                {availableDrivers.map((driver) => {
-                  const hasPhone = Boolean(driver.phone?.trim());
-                  const driverPlatform = resolveSupportedDriverPlatform(driver.platform);
-                  return (
-                    <label
-                      key={driver.id}
-                      className={`flex items-center gap-3 rounded-xl border border-border p-3 ${hasPhone ? 'cursor-pointer hover:bg-muted/40' : 'cursor-not-allowed opacity-60'}`}
-                    >
-                      <InputControl
-                        type="checkbox"
-                        className="h-4 w-4 rounded border-border text-primary"
-                        checked={selectedDriverIds.has(driver.id)}
-                        disabled={!hasPhone}
-                        onChange={(event) => {
-                          setSelectedDriverIds((current) => {
-                            const next = new Set(current);
-                            if (event.target.checked) next.add(driver.id);
-                            else next.delete(driver.id);
-                            return next;
-                          });
-                        }}
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold text-foreground">{driver.fullName}</span>
-                        <span className="block truncate font-mono text-xs text-muted-foreground">
-                          {driver.phone || 'No phone number on file'}
-                        </span>
-                        <span className="block text-[11px] text-muted-foreground">
-                          {driverPlatform === 'ios'
-                            ? 'iOS'
-                            : driverPlatform === 'android'
-                              ? 'Android'
-                              : 'Unknown platform — skipped'}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </section>
-          </AdminSidePanel>)
-      : null;
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 id="phone-selection-title" className="text-base font-semibold text-foreground">
+                Driver phone numbers
+              </h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Add or remove recipients before sending the personalized SMS.
+              </p>
+            </div>
+            <button type="button" className="btn-secondary" onClick={() => setPhonePortalOpen(false)}>
+              Done
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3 text-xs">
+            <span className="font-semibold text-foreground">{selectedDrivers.length} selected</span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() =>
+                  setSelectedDriverIds(
+                    new Set(availableDrivers.filter((driver) => driver.phone?.trim()).map((driver) => driver.id)),
+                  )
+                }
+              >
+                Select all with phone
+              </button>
+              <button type="button" className="btn-secondary" onClick={() => setSelectedDriverIds(new Set())}>
+                Clear
+              </button>
+            </div>
+          </div>
+          <div className="space-y-2">
+            {availableDrivers.map((driver) => {
+              const hasPhone = Boolean(driver.phone?.trim());
+              const driverPlatform = resolveSupportedDriverPlatform(driver.platform);
+              return (
+                <label
+                  key={driver.id}
+                  className={`flex items-center gap-3 rounded-xl border border-border p-3 ${hasPhone ? 'cursor-pointer hover:bg-muted/40' : 'cursor-not-allowed opacity-60'}`}
+                >
+                  <InputControl
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-border text-primary"
+                    checked={selectedDriverIds.has(driver.id)}
+                    disabled={!hasPhone}
+                    onChange={(event) => {
+                      setSelectedDriverIds((current) => {
+                        const next = new Set(current);
+                        if (event.target.checked) next.add(driver.id);
+                        else next.delete(driver.id);
+                        return next;
+                      });
+                    }}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-semibold text-foreground">{driver.fullName}</span>
+                    <span className="block truncate font-mono text-xs text-muted-foreground">
+                      {driver.phone || 'No phone number on file'}
+                    </span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      {driverPlatform === 'ios'
+                        ? 'iOS'
+                        : driverPlatform === 'android'
+                          ? 'Android'
+                          : 'Unknown platform — skipped'}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </section>
+      </AdminSidePanel>
+    ) : null;
 
   return (
     <>

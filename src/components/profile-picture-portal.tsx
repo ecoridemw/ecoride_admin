@@ -16,7 +16,9 @@ export function ProfilePicturePortal({
 
   return (
     <AdminSidePanel labelledBy={titleId} onClose={onClose} size="lg">
-      <h2 id={titleId} className="sr-only">{alt} profile picture</h2>
+      <h2 id={titleId} className="sr-only">
+        {alt} profile picture
+      </h2>
       <div className="relative flex min-h-full items-center justify-center p-6">
         <img src={imageUrl} alt={alt} className="max-h-[85dvh] max-w-full rounded-xl object-contain shadow-2xl" />
         <button

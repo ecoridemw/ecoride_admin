@@ -59,7 +59,14 @@ export default function AllTransactionsPage() {
   const [status, setStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sort, setSort] = useState({ key: 'occurred_at', direction: 'descending' as 'ascending' | 'descending' });
-  const sortBy = sort.key === 'amount' ? (sort.direction === 'ascending' ? 'amount_asc' : 'amount_desc') : (sort.direction === 'ascending' ? 'oldest' : 'newest');
+  const sortBy =
+    sort.key === 'amount'
+      ? sort.direction === 'ascending'
+        ? 'amount_asc'
+        : 'amount_desc'
+      : sort.direction === 'ascending'
+        ? 'oldest'
+        : 'newest';
   const [page, setPage] = useState(1);
 
   const intentMenu = useDropdownMenu();
@@ -68,7 +75,16 @@ export default function AllTransactionsPage() {
 
   const query = useQuery({
     queryKey: ['admin', 'finances', 'all-transactions', intent, status, page, searchQuery, sort],
-    queryFn: () => getAdminTransactions({ intent, status, page, pageSize: 50, search: searchQuery, sortBy: sort.key, sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc' }),
+    queryFn: () =>
+      getAdminTransactions({
+        intent,
+        status,
+        page,
+        pageSize: 50,
+        search: searchQuery,
+        sortBy: sort.key,
+        sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
+      }),
   });
 
   const displayedItems = query.data?.items ?? [];
@@ -93,7 +109,10 @@ export default function AllTransactionsPage() {
               type="text"
               placeholder="Search by customer, intent, phone, provider, reference..."
               value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(1);
+              }}
               className="input w-full text-xs"
               style={{ paddingLeft: '2.6rem' }}
             />
@@ -139,7 +158,10 @@ export default function AllTransactionsPage() {
               options={transactionSortOptions}
               onToggle={sortMenu.toggleMenu}
               onSelect={(val) => {
-                setSort({key: val.startsWith('amount') ? 'amount' : 'occurred_at', direction: val === 'oldest' || val === 'amount_asc' ? 'ascending' : 'descending'});
+                setSort({
+                  key: val.startsWith('amount') ? 'amount' : 'occurred_at',
+                  direction: val === 'oldest' || val === 'amount_asc' ? 'ascending' : 'descending',
+                });
                 setPage(1);
                 sortMenu.closeMenu();
               }}
@@ -156,17 +178,35 @@ export default function AllTransactionsPage() {
           <p className="p-8 text-center text-xs text-muted-foreground">No transactions found matching filters.</p>
         ) : (
           <TableSurface id="table-all-transactions">
-            <StandardTable sortMode="server" sort={sort} onSortChange={next => { setSort(next); setPage(1); }} className="w-full min-w-[1180px] text-xs">
+            <StandardTable
+              sortMode="server"
+              sort={sort}
+              onSortChange={(next) => {
+                setSort(next);
+                setPage(1);
+              }}
+              className="w-full min-w-[1180px] text-xs"
+            >
               <StandardTableHead>
                 <tr>
                   <StandardHeadCell sortKey="occurred_at">Time</StandardHeadCell>
                   <StandardHeadCell sortKey="intent">Intent</StandardHeadCell>
                   <StandardHeadCell sortKey="customer">Customer</StandardHeadCell>
-                  <StandardHeadCell sortKey="amount" className="w-[144px]">Amount</StandardHeadCell>
-                  <StandardHeadCell sortKey="status" className="w-[132px]">Status</StandardHeadCell>
-                  <StandardHeadCell sortKey="fulfilment" className="w-[144px]">Fulfilment</StandardHeadCell>
-                  <StandardHeadCell sortKey="provider" className="w-[332px]">Provider & Reference</StandardHeadCell>
-                  <StandardHeadCell sortKey="case" className="w-[112px]">Case</StandardHeadCell>
+                  <StandardHeadCell sortKey="amount" className="w-[144px]">
+                    Amount
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="status" className="w-[132px]">
+                    Status
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="fulfilment" className="w-[144px]">
+                    Fulfilment
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="provider" className="w-[332px]">
+                    Provider & Reference
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="case" className="w-[112px]">
+                    Case
+                  </StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border">

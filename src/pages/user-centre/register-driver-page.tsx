@@ -393,11 +393,11 @@ export default function RegisterDriverPage() {
 
           if (uploadFailures.length > 0) {
             // Non-blocking, but visible to the admin
-            (await dialog.alert(
+            await dialog.alert(
               `Driver registered, but some compliance uploads failed. You can retry from the driver details page.\n\n- ${uploadFailures.join(
                 '\n- ',
               )}`,
-            ));
+            );
           }
         }
       }
@@ -2109,11 +2109,11 @@ export default function RegisterDriverPage() {
       {!isModal ? (
         content
       ) : (
-        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={handleClose} size="xl"><h2 id={panelTitleId + '-1'} className="sr-only">Register driver</h2>
-          <div
-            className="w-full overflow-y-auto bg-white p-4 min-h-full"
-            onClick={(event) => event.stopPropagation()}
-          >
+        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={handleClose} size="xl">
+          <h2 id={panelTitleId + '-1'} className="sr-only">
+            Register driver
+          </h2>
+          <div className="w-full overflow-y-auto bg-white p-4 min-h-full" onClick={(event) => event.stopPropagation()}>
             {content}
           </div>
         </AdminSidePanel>
