@@ -1,4 +1,9 @@
-import type { SpecialRewardRequest, SpecialRewardCampaign } from './types';
+import type {
+  SpecialRewardRequest,
+  SpecialRewardCampaign,
+  MatchSpecialRewardRidersRequest,
+  MatchSpecialRewardRidersResponse,
+} from './types';
 import type { PlatformFundingOptions, PlatformFundingRequest, PlatformFundingPayment } from './types';
 import type {
   WalletAudienceFilter,
@@ -4401,4 +4406,8 @@ export async function pauseSpecialReward(id: string) {
 }
 export async function drawSpecialReward(id: string) {
   return (await api.post<WalletAllocation>(`/admin/promotions/special/${encodeURIComponent(id)}/draw`)).data;
+}
+
+export async function matchSpecialRewardRiders(request: MatchSpecialRewardRidersRequest) {
+  return (await api.post<MatchSpecialRewardRidersResponse>('/admin/promotions/special/match-riders', request)).data;
 }

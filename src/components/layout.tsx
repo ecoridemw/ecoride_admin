@@ -11,8 +11,8 @@ import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
 import { formatDate } from '../utils/formatters';
 import './layout.css';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
-import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
-import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
+// import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
+// import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import MonetizationOnOutlinedIcon from '@mui/icons-material/MonetizationOnOutlined';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
@@ -938,7 +938,7 @@ function NotificationCenterPanel({
           <button
             type="button"
             onClick={onClear}
-            className="text-xs font-medium text-teal-500 font-semibold hover:text-foreground"
+            className="text-xs font-medium text-teal-500 hover:text-foreground"
           >
             Clear
           </button>

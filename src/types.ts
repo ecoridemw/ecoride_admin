@@ -2799,20 +2799,21 @@ export interface PlatformFundingPayment {
 export interface SpecialRewardRequest {
   requestId: string;
   name: string;
-  rewardType: 'signup' | 'raffle';
+  rewardType: 'signup' | 'raffle' | 'upload';
   prize: number;
   budget: number;
   maxAwards: number;
   startsAt: string;
   endsAt: string;
   audience?: WalletAudienceFilter;
+  userIds?: string[];
 }
 export interface SpecialRewardCampaign {
   id: string;
   actorId: string;
   approverId?: string;
   name: string;
-  rewardType: 'signup' | 'raffle';
+  rewardType: 'signup' | 'raffle' | 'upload';
   prize: number;
   budget: number;
   maxAwards: number;
@@ -2827,4 +2828,37 @@ export interface SpecialRewardCampaign {
   startsAt: string;
   endsAt: string;
   createdAt: string;
+}
+
+export interface MatchRiderPhoneItem {
+  phone: string;
+  name?: string;
+}
+
+export interface MatchSpecialRewardRidersRequest {
+  items: MatchRiderPhoneItem[];
+}
+
+export interface MatchedSpecialRewardRiderDto {
+  userId: string;
+  name: string;
+  phone: string;
+  normalizedPhone: string;
+  uploadedName?: string;
+  walletBalance: number;
+  rating: number;
+  completedTrips: number;
+  isActive: boolean;
+}
+
+export interface UnmatchedSpecialRewardRiderDto {
+  phone: string;
+  name?: string;
+  normalizedPhone: string;
+  reason: string;
+}
+
+export interface MatchSpecialRewardRidersResponse {
+  matched: MatchedSpecialRewardRiderDto[];
+  unmatched: UnmatchedSpecialRewardRiderDto[];
 }
