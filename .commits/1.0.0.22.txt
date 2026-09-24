@@ -1,0 +1,140 @@
+Ecoride Admin v1.0.0.22 Release Notes
+================================================
+
+Release Date: September 23, 2026 — unreleased candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.22] - 2026-09-23
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.21.txt`](1.0.0.21.txt). This is a presentation reference, not the comparison commit.
+- **Previous documented version:** `1.0.0.21`. The previous note remains unchanged.
+- **Git baseline:** tag `1.0.0.21`, resolving to commit `54ee3548d9e5bae338cdaba64e5123c0869a6970`. Branch `main`; current `HEAD` `54ee3548d9e5bae338cdaba64e5123c0869a6970`.
+- **Version mapping:** Notes progress from `1.0.0.21` to `1.0.0.22`; `package.json` remains `1.0.0`.
+- **Attribution:** documents the entire available candidate scope, including earlier user work and overlapping implementation/formatting changes. Writing these notes does not attribute all changes to one task and creates no commit, tag, build or deployment.
+
+| Scope | Paths | Text lines | Binary bytes |
+| --- | ---: | --- | --- |
+| Tracked, baseline to working tree | 10 | `+198/-338` | 0 binary paths; `0` before → `0` current |
+| Untracked additions | 11 | `593` new lines in 10 text files | 1 binary paths; `894,341` bytes |
+| Effective combined scope | 21 | `+791/-338` | Binary bytes are not converted to lines |
+| Tracked with whitespace ignored | 10 inventoried paths | `+196/-336` | Same binary inventory |
+
+All counts exclude `.commits/**`. Tracked counts use `--no-renames`, so archive moves appear as separate deletion/addition paths and bytes; these are not unique-content or package-size totals. New text lines are physical lines including a final unterminated line. Whitespace-normalized figures use `-w --ignore-blank-lines`; they still include line wrapping and do not prove semantic equivalence.
+
+The baseline tag resolves to current `HEAD`; tracked release scope is the current working-tree delta.
+
+**Read-only scope commands used:**
+
+```bash
+git status --short
+git rev-parse '1.0.0.21^{commit}'
+git diff --no-renames 54ee3548d9e5bae338cdaba64e5123c0869a6970 -- . ':(exclude).commits/**'
+git diff --no-renames 54ee3548d9e5bae338cdaba64e5123c0869a6970 --numstat -- . ':(exclude).commits/**'
+git diff --no-renames -w --ignore-blank-lines 54ee3548d9e5bae338cdaba64e5123c0869a6970 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+```
+
+Detailed Technical Changes
+==========================
+
+## Period-aware rider acquisition and response validation
+
+- `riders-page.tsx` builds one `ListRidersQuery` from the selected period's UTC bounds and `acquisitionDays(bounds)`. That exact request enters `adminQueryKeys.riders.list(request)` and the HTTP query, so cache identity and backend acquisition computation change together.
+- `src/api.ts` sends `acquisitionWindowDays`, including explicit `0` for open/all-time periods. `src/types.ts` carries the request field plus response mode, day count and bounds.
+- `parseRiderAcquisitionMetrics` validates the runtime JSON: nonnegative integer day/count values, finite percentage within `0`–`100`, known mode and parseable/null bounds. A TypeScript annotation alone is not treated as a runtime parser.
+- `acquisitionMatchesSelection` requires `selected_period` mode, identical days and equivalent UTC bounds. The page suppresses values while bounds are invalid, placeholder data is displayed or the response does not match the current selection. Copy describes the selected period and the all-matching-riders denominator.
+
+## Exact selected-user campaigns
+
+- `wallet-recipient-selector.tsx` extracts the existing allocation selection pattern for reuse by wallet allocations and targeted special rewards. Search/page changes preserve selected user IDs; removable chips and clear-selection controls expose the exact audience.
+- `special-rewards.tsx` submits `targeted` recipients through the existing campaign preview/approval flow. Selected-user campaigns use the exact set and do not invoke raffle sampling or silently reduce the requested audience.
+- Shared selection follows the existing allocation panel shell and form/button conventions. Campaign details and delivery status distinguish credited recipients, pending verification and failed/pending contact delivery.
+
+## Shared CSV/XLSX review and optional account preparation
+
+- `rider-phone-normalizer.ts` now separates workbook loading, worksheet/column discovery, mapping and row parsing. The client caps files at `10 MB` and rows at `10,000`, bounds cells/columns, and rejects formulas or unsafe numeric identity values.
+- Both wallet allocation and special rewards use `RiderImportPreview` with explicit worksheet, name, phone and email mapping. `rider-imports-api.ts` centralizes preview/read/prepare requests; server results carry an administrator-owned review ID and immutable snapshot hash.
+- Phone is primary when supplied; email fallback applies only when phone is absent. Invalid, conflicting, ineligible and duplicate rows remain visible with reasons instead of disappearing from the upload. Selection of a subset requires an explicit skipped-row acknowledgement.
+- Preparation is optional, disabled when the server flag is off, and separately confirmed. It creates or confirms unverified profiles; it does not immediately credit guests. Prepared rows become award-ready only after confirmation, and awards wait for verified claim after admin authorization.
+- Selection passes `importReviewId`, `importSnapshotHash`, `importRowIds` and claim deadline information to the allocation/campaign flow. File/mapping changes invalidate prior selection. Generation counters and cancellation prevent delayed preview results replacing a newer review.
+
+## Unused admin credit deallocation
+
+- `wallet-deallocation-panel.tsx` provides grants, immutable review, exact amount/reason, OTP, independent bulk approval and operation history through `wallet-deallocations-api.ts`.
+- Grant rows show issued, consumed, reserved, previously deallocated and available amounts with source identifiers. Eligibility comes from the API; reserved/spent/purchased/referral or unattributed legacy funds are not presented as removable admin credit.
+- Reconciliation is dry-run by default; explicit apply persists an attribution report without moving wallet funds. A decreased grant balance causes the server to reject the entire frozen review, requiring a fresh review.
+- The panel uses existing `AdminSidePanel`, `ClickableSelectorTab`, `DataPagination`, form controls, `SplitDateTimeField`, `OtpCodeInput`, button classes and semantic tokens. Pending operations retain close/Escape protection and field-local validation.
+- Credited allocation recipients and `wallet-audit-drawer.tsx` open the deallocation flow. Successful operations invalidate wallet/allocation, rider and reward queries. `finances-page.tsx` adds the **Ride Credit Deallocation** filter for the negative ledger entry.
+
+## Regression checks and supporting reference
+
+- Added browser checks for acquisition request/response guards, both import surfaces and targeted cross-page selection, and deallocation review/OTP/history/pending-close behavior. A parser check covers worksheet identities and unsafe values.
+- Existing allocation test selectors/fixtures were adjusted to the shared selector; lifecycle fixtures now include acquisition metadata. Existing unrelated lifecycle/booking failures remain documented below.
+- The untracked acquisition-period screenshot is a design/bug reference, not a bundled runtime asset.
+
+Code Files Touched
+==================
+
+Full non-note inventory at the recorded baseline. `M` = modified, `A` = tracked addition, `D` = deleted, `??` = untracked addition. Text counts are raw; binary entries show baseline → current bytes. Deleted paths are intentionally not linked.
+
+## Application source — 14 paths
+
+| File | Status | Baseline-relative lines / bytes | Responsibility |
+| --- | --- | --- | --- |
+| [`src/api.ts`](../src/api.ts) | `M` | `+11/-1` | Acquisition query serialization and targeted/import request contracts. |
+| [`src/components/rider-import-preview.tsx`](../src/components/rider-import-preview.tsx) | `??` | `+130/-0` | Worksheet/column review, visible row outcomes and explicit preparation. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | `M` | `+42/-157` | Targeted selection, shared import reviews and pending-claim visibility. |
+| [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx) | `M` | `+42/-119` | Shared recipient/import flows, claims and deallocation entry. |
+| [`src/components/wallet-audit-drawer.tsx`](../src/components/wallet-audit-drawer.tsx) | `M` | `+6/-0` | Open deallocation from rider wallet audit. |
+| [`src/components/wallet-deallocation-panel.tsx`](../src/components/wallet-deallocation-panel.tsx) | `??` | `+138/-0` | Grant selection, immutable review, OTP, reconciliation and history. |
+| [`src/components/wallet-recipient-selector.tsx`](../src/components/wallet-recipient-selector.tsx) | `??` | `+49/-0` | Cross-page selected-rider search/chips using existing controls. |
+| [`src/pages/finances/finances-page.tsx`](../src/pages/finances/finances-page.tsx) | `M` | `+1/-0` | Deallocation ledger filter. |
+| [`src/pages/user-centre/riders-page.tsx`](../src/pages/user-centre/riders-page.tsx) | `M` | `+9/-5` | Selection-aware query and guarded acquisition display. |
+| [`src/rider-imports-api.ts`](../src/rider-imports-api.ts) | `??` | `+23/-0` | Import review/prepare API contracts and calls. |
+| [`src/types.ts`](../src/types.ts) | `M` | `+19/-2` | Acquisition metadata, exact recipients and pending-claim types. |
+| [`src/utils/rider-acquisition.ts`](../src/utils/rider-acquisition.ts) | `??` | `+49/-0` | Day derivation and runtime metrics/matching validation. |
+| [`src/utils/rider-phone-normalizer.ts`](../src/utils/rider-phone-normalizer.ts) | `M` | `+65/-51` | Bounded spreadsheet parsing and identity cell validation. |
+| [`src/wallet-deallocations-api.ts`](../src/wallet-deallocations-api.ts) | `??` | `+37/-0` | Grant/deallocation/reconciliation contracts and calls. |
+
+## Tests and checks — 6 paths
+
+| File | Status | Baseline-relative lines / bytes | Responsibility |
+| --- | --- | --- | --- |
+| [`scripts/check-rider-acquisition.mjs`](../scripts/check-rider-acquisition.mjs) | `??` | `+35/-0` | Regression fixture/check for rider acquisition. |
+| [`scripts/check-rider-import-parser.mjs`](../scripts/check-rider-import-parser.mjs) | `??` | `+29/-0` | Regression fixture/check for rider import parser. |
+| [`scripts/check-rider-lifecycle.mjs`](../scripts/check-rider-lifecycle.mjs) | `M` | `+1/-1` | Regression fixture/check for rider lifecycle. |
+| [`scripts/check-rider-reward-imports.mjs`](../scripts/check-rider-reward-imports.mjs) | `??` | `+59/-0` | Regression fixture/check for rider reward imports. |
+| [`scripts/check-wallet-allocation.mjs`](../scripts/check-wallet-allocation.mjs) | `M` | `+2/-2` | Regression fixture/check for wallet allocation. |
+| [`scripts/check-wallet-deallocation.mjs`](../scripts/check-wallet-deallocation.mjs) | `??` | `+44/-0` | Regression fixture/check for wallet deallocation. |
+
+## Assets and reference images — 1 paths
+
+| File | Status | Baseline-relative lines / bytes | Responsibility |
+| --- | --- | --- | --- |
+| [`bugs/changing-period-should-change-acquisitions-period-too.jpg`](../bugs/changing-period-should-change-acquisitions-period-too.jpg) | `??` | `0 → 894,341 bytes` | Acquisition-period reference image; not runtime. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Requires the API candidate `1.00.031-beta` contracts and migrations `173`–`178`, on top of the applicable baseline. Existing APIs lacking review/claim/deallocation routes cannot support these operations. Acquisition metrics from an old/mismatched response are hidden rather than relabelled as current-period data.
+- Preparation and deallocation remain governed by backend feature flags and authorization. Ship the rider web claim route before enabling unverified-account preparation. The backend owns eligibility, identity matching and financial authorization; browser checks are additional feedback.
+- Reuses the installed `xlsx` dependency and existing React Query, HTTP and UI infrastructure. No package/version update, migration execution or deployment is part of this notes task.
+- UI references are the existing `wallet-allocation-panel.tsx` selection/review shell and `admin-ride-booking-dialog.tsx` preparation pattern. New content/actions implement the requested features using shared controls; no independent design system was introduced.
+
+Validation Performed
+====================
+
+**Earlier implementation evidence, not rerun while writing these notes:**
+
+- `npm ci`, `npm run lint` and the final `npm run build` passed. TypeScript/Vite completed; the production build retained its chunk-size warning. Latest finance follow-up logs: `/tmp/ecoride-admin-ledger-build.log` and `/tmp/ecoride-admin-ledger-lint.log`.
+- Passing checks: `check-admin-periods.mjs`, `check-rider-acquisition.mjs`, `check-wallet-allocation.mjs` (after fixture correction), `check-rider-import-parser.mjs`, `check-rider-reward-imports.mjs` and `check-wallet-deallocation.mjs`.
+- `check-rider-lifecycle.mjs` still expects **Partial deletion history**, whose existing page section is commented out. Acquisition serialization and new selection guards pass independently; the unrelated assertion was not weakened.
+- `check-admin-booking.mjs` fails at the existing label/input lookup with `null.focus`. The booking form and shared input primitive were not changed by the rewards implementation.
+- No generic `npm test` script exists. Browser fixture checks do not establish live PostgreSQL concurrency, delivery-provider behavior or end-to-end claim delivery. Those remain integration/rollout checks.
+
+**Documentation checks for this notes task:** source inventory/count reconciliation, relative-link checks, table/fence structure and scoped whitespace checks. No graphical Markdown preview was available; application builds/tests above are earlier evidence.

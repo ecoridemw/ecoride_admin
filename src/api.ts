@@ -1,3 +1,4 @@
+import { parseRiderAcquisitionMetrics } from './utils/rider-acquisition';
 import type {
   SpecialRewardRequest,
   SpecialRewardCampaign,
@@ -1318,8 +1319,17 @@ export async function getRiders(query: ListRidersQuery = {}): Promise<RidersList
   if (query.sortBy) params.append('sortBy', query.sortBy);
   if (query.sortOrder) params.append('sortOrder', query.sortOrder);
 
+  if (query.fromUtc) params.set('fromUtc', query.fromUtc);
+  if (query.toUtc) params.set('toUtc', query.toUtc);
+  if (query.acquisitionWindowDays !== undefined) params.set('acquisitionWindowDays', String(query.acquisitionWindowDays));
+
   const response = await api.get<RidersListResponse>(`/admin/riders?${params.toString()}`);
-  return response.data;
+  const data = response.data;
+  if (!data.sessionMetrics) return data;
+  return { ...data, sessionMetrics: { ...data.sessionMetrics,
+    acquisitionWindowDays: undefined, acquisitionMode: undefined, acquisitionFromUtc: undefined,
+    acquisitionToUtc: undefined, recentlyAcquiredRiders: undefined, recentAcquisitionPercentage: undefined,
+    ...parseRiderAcquisitionMetrics(data.sessionMetrics) } };
 }
 
 export async function getRider(id: string): Promise<RiderDetails> {

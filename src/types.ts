@@ -775,6 +775,7 @@ export interface ListRidersQuery {
   pageSize?: number;
   search?: string;
   isActive?: boolean;
+  acquisitionWindowDays?: number;
   fromUtc?: string;
   toUtc?: string;
   sortBy?: 'created_at' | 'name' | 'status' | 'rides' | 'spent' | 'app_version' | 'last_ride' | 'last_session';
@@ -805,6 +806,9 @@ export interface RidersListResponse {
   riders: RiderSummary[];
   sessionMetrics?: {
     acquisitionWindowDays?: number;
+    acquisitionMode?: 'selected_period' | 'legacy_rolling';
+    acquisitionFromUtc?: string | null;
+    acquisitionToUtc?: string | null;
     recentlyAcquiredRiders?: number;
     recentAcquisitionPercentage?: number;
     activityWindowDays: number;
@@ -2713,6 +2717,8 @@ export interface WalletAudienceMember {
   lastTransactionAt?: string;
 }
 export interface WalletAllocation {
+  awaitingClaimCount?: number;
+  claimExpiresAt?: string;
   id: string;
   actorId: string;
   approverId?: string;
@@ -2732,6 +2738,10 @@ export interface WalletAllocation {
   expiresAt: string;
 }
 export interface WalletAllocationPreviewRequest {
+  importReviewId?: string;
+  importSnapshotHash?: string;
+  importRowIds?: string[];
+  claimExpiresAt?: string;
   requestId: string;
   amountPerUser: number;
   budget: number;
@@ -2740,6 +2750,9 @@ export interface WalletAllocationPreviewRequest {
   filter?: WalletAudienceFilter;
 }
 export interface WalletAllocationRecipient {
+  contactStatus?: string;
+  contactChannel?: string;
+  claimExpiresAt?: string;
   id: string;
   userId: string;
   name: string;
@@ -2797,9 +2810,13 @@ export interface PlatformFundingPayment {
 }
 
 export interface SpecialRewardRequest {
+  importReviewId?: string;
+  importSnapshotHash?: string;
+  importRowIds?: string[];
+  claimExpiresAt?: string;
   requestId: string;
   name: string;
-  rewardType: 'signup' | 'raffle' | 'upload';
+  rewardType: 'signup' | 'raffle' | 'upload' | 'targeted';
   prize: number;
   budget: number;
   maxAwards: number;
@@ -2813,7 +2830,7 @@ export interface SpecialRewardCampaign {
   actorId: string;
   approverId?: string;
   name: string;
-  rewardType: 'signup' | 'raffle' | 'upload';
+  rewardType: 'signup' | 'raffle' | 'upload' | 'targeted';
   prize: number;
   budget: number;
   maxAwards: number;

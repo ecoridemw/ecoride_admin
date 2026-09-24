@@ -1,3 +1,4 @@
+import { acquisitionDays, acquisitionMatchesSelection, acquisitionPeriodLabel, parseRiderAcquisitionMetrics } from '../../utils/rider-acquisition';
 import { AdminPeriodSelector, useAdminPeriod } from '../../components/admin-period-selector';
 import { InputControl } from '../../components/form-controls';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -116,7 +117,7 @@ export default function RidersPage() {
   };
 
   const { period, setPeriod, bounds } = useAdminPeriod();
-  const request = { ...query, fromUtc: bounds.fromUtc, toUtc: bounds.toUtc };
+  const request: ListRidersQuery = { ...query, fromUtc: bounds.fromUtc, toUtc: bounds.toUtc, acquisitionWindowDays: acquisitionDays(bounds) };
   const ridersQuery = useQuery<RidersListResponse>({
     queryKey: adminQueryKeys.riders.list(request),
     queryFn: () => getRiders(request),
@@ -129,6 +130,9 @@ export default function RidersPage() {
   const riders = ridersQuery.data?.riders ?? [];
   const totalPages = ridersQuery.data?.totalPages ?? 1;
   const sessionMetrics = ridersQuery.data?.sessionMetrics;
+  const acquisition = parseRiderAcquisitionMetrics(sessionMetrics);
+  const selectedAcquisition = !bounds.error && !ridersQuery.isPlaceholderData && acquisitionMatchesSelection(acquisition, request)
+    ? acquisition : undefined;
   const lifecycleMetrics = ridersQuery.data?.lifecycleMetrics;
   const androidRiders = sessionMetrics?.androidRiders ?? 0;
   const iosRiders = sessionMetrics?.iosRiders ?? 0;
@@ -214,13 +218,13 @@ export default function RidersPage() {
             icon={<PersonOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
             label="Recent Acquisitions %"
             value={
-              sessionMetrics?.recentAcquisitionPercentage !== undefined
-                ? `${sessionMetrics.recentAcquisitionPercentage.toFixed(1)}%`
+              selectedAcquisition
+                ? `${selectedAcquisition.recentAcquisitionPercentage.toFixed(1)}%`
                 : '—'
             }
             note={
-              sessionMetrics?.recentlyAcquiredRiders !== undefined
-                ? `${sessionMetrics.recentlyAcquiredRiders.toLocaleString()} joined in the last ${sessionMetrics.acquisitionWindowDays ?? 7} days · all filtered riders`
+              selectedAcquisition
+                ? `${selectedAcquisition.recentlyAcquiredRiders.toLocaleString()} joined ${acquisitionPeriodLabel(period)} · of all matching riders`
                 : 'Acquisition metrics unavailable'
             }
           />

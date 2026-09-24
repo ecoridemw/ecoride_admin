@@ -1,3 +1,6 @@
+import { RiderImportPreview } from './rider-import-preview';
+import type { RiderImportSelection } from '../rider-imports-api';
+import { WalletRecipientSelector } from './wallet-recipient-selector';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -6,17 +9,15 @@ import {
   createSpecialReward,
   drawSpecialReward,
   getSpecialRewards,
-  matchSpecialRewardRiders,
   pauseSpecialReward,
   requestSpecialRewardOtp,
 } from '../api';
 import type {
-  MatchedSpecialRewardRiderDto,
   SpecialRewardCampaign,
   SpecialRewardRequest,
-  UnmatchedSpecialRewardRiderDto,
   WalletAllocationOtp,
   WalletAudienceFilter,
+  WalletAudienceMember,
 } from '../types';
 import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
@@ -24,7 +25,7 @@ import { formatDate, formatLocalDateTimeForInput, formatMoney } from '../utils/f
 import { AdminSidePanel } from './admin-side-panel';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 import { SplitDateTimeField } from './date-controls';
-import { InputControl, TextInputField } from './form-controls';
+import { TextInputField } from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { createRequestId } from '../utils/request-id';
 import { WalletAllocationPanel } from './wallet-allocation-panel';
@@ -33,7 +34,6 @@ import {
   walletAudienceRangeFields,
   type WalletAudienceRangesValue,
 } from './wallet-audience-ranges';
-import { parseRiderSpreadsheet } from '../utils/rider-phone-normalizer';
 
 function rewardError(error: unknown) {
   const response = (error as { response?: { status?: number; data?: { error?: string } } })?.response;
@@ -45,7 +45,8 @@ function rewardError(error: unknown) {
 function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const [name, setName] = useState('');
   const [dateError, setDateError] = useState('');
-  const [kind, setKind] = useState<'signup' | 'raffle' | 'upload'>('signup');
+  const [kind, setKind] = useState<'signup' | 'raffle' | 'upload' | 'targeted'>('signup');
+  const [selectedRiders, setSelectedRiders] = useState<WalletAudienceMember[]>([]);
   const [prize, setPrize] = useState('5000');
   const [budget, setBudget] = useState('');
   const [awards, setAwards] = useState('');
@@ -53,10 +54,7 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
   const [end, setEnd] = useState('');
   const [ranges, setRanges] = useState<WalletAudienceRangesValue>({});
   const [matching, setMatching] = useState(false);
-  const [fileName, setFileName] = useState('');
-  const [matchedRiders, setMatchedRiders] = useState<MatchedSpecialRewardRiderDto[]>([]);
-  const [unmatchedRiders, setUnmatchedRiders] = useState<UnmatchedSpecialRewardRiderDto[]>([]);
-  const [uploadError, setUploadError] = useState('');
+  const [importSelection, setImportSelection] = useState<RiderImportSelection>();
   const [requestId, setRequestId] = useState(createRequestId);
   const create = useMutation({ mutationFn: createSpecialReward, onSuccess: (value) => onCreated(value.id) });
   const edited = () => {
@@ -64,34 +62,6 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
     create.reset();
   };
 
-  const handleFileUpload = async (file: File) => {
-    setUploadError('');
-    setMatching(true);
-    setFileName(file.name);
-    try {
-      const rows = await parseRiderSpreadsheet(file);
-      if (rows.length === 0) {
-        setUploadError('No rider records found in the spreadsheet. Check columns for Rider name and Phone number.');
-        setMatching(false);
-        return;
-      }
-      const response = await matchSpecialRewardRiders({
-        items: rows.map((r) => ({ phone: r.normalizedPhone || r.phone, name: r.name })),
-      });
-      setMatchedRiders(response.matched);
-      setUnmatchedRiders(response.unmatched);
-      if (response.matched.length > 0) {
-        setAwards(String(response.matched.length));
-        const prizeNum = Number(prize) || 5000;
-        setBudget(String(response.matched.length * prizeNum));
-      }
-      edited();
-    } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Failed to parse and match riders from the uploaded file.');
-    } finally {
-      setMatching(false);
-    }
-  };
   const dateField = (label: string, value: string, setter: (value: string) => void) => (
     <SplitDateTimeField
       label={label}
@@ -116,7 +86,7 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
     <AdminSidePanel
       labelledBy="special-reward-create-title"
       onClose={onClose}
-      closeDisabled={create.isPending}
+      closeDisabled={create.isPending || matching}
       size="lg"
     >
       <header className="flex items-center justify-between border-b border-border p-5">
@@ -131,10 +101,11 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
         className="space-y-4 p-5"
         onSubmit={(event) => {
           event.preventDefault();
-          if (kind === 'upload' && matchedRiders.length === 0) {
+          if (kind === 'upload' && !importSelection) {
             setDateError('Please upload a spreadsheet and match at least one rider.');
             return;
           }
+          if (kind === 'targeted' && selectedRiders.length === 0) { setDateError('Select at least one rider.'); return; }
           const audience: WalletAudienceFilter = { balanceBasis: 'total' };
           for (const [, min, max] of walletAudienceRangeFields) {
             if (ranges[min]?.trim()) audience[min] = Number(ranges[min]);
@@ -153,25 +124,28 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
             rewardType: kind,
             prize: Number(prize),
             budget: Number(budget),
-            maxAwards: Number(awards),
+            maxAwards: kind === 'targeted' ? selectedRiders.length : kind === 'upload' ? (importSelection?.recipientCount ?? 0) : Number(awards),
             startsAt: from.toISOString(),
             endsAt: to.toISOString(),
-            audience: kind === 'upload' ? undefined : audience,
-            userIds: kind === 'upload' ? matchedRiders.map((r) => r.userId) : undefined,
+            audience: kind === 'upload' || kind === 'targeted' ? undefined : audience,
+            userIds: kind === 'targeted' ? selectedRiders.map(r => r.userId) : undefined,
+            ...(kind === 'upload' && importSelection ? { importReviewId: importSelection.importReviewId, importSnapshotHash: importSelection.importSnapshotHash, importRowIds: importSelection.importRowIds } : {}),
           };
           create.mutate(request);
         }}
       >
-        <fieldset disabled={create.isPending} className="space-y-4">
+        <fieldset disabled={create.isPending || matching} className="space-y-4">
           <ClickableSelectorTab
             items={[
               { value: 'signup', label: 'New-signup reward' },
               { value: 'raffle', label: 'Random raffle' },
+              { value: 'targeted', label: 'Selected riders' },
               { value: 'upload', label: 'Uploaded list (CSV / XLSX)' },
             ]}
             activeValue={kind}
             onChange={(value) => {
-              setKind(value as 'signup' | 'raffle' | 'upload');
+              setKind(value as 'signup' | 'raffle' | 'upload' | 'targeted');
+              setSelectedRiders([]); setImportSelection(undefined);
               edited();
             }}
             ariaLabel="Special reward type"
@@ -198,8 +172,9 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
               value={prize}
               onChange={(value) => {
                 setPrize(value);
-                if (kind === 'upload' && matchedRiders.length > 0) {
-                  setBudget(String(matchedRiders.length * (Number(value) || 0)));
+                if (kind === 'targeted') setBudget(String(selectedRiders.length * (Number(value) || 0)));
+                if (kind === 'upload' && importSelection) {
+                  setBudget(String(importSelection.recipientCount * (Number(value) || 0)));
                 }
                 edited();
               }}
@@ -208,15 +183,16 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
               label={
                 kind === 'raffle'
                   ? 'Number of winners'
-                  : kind === 'upload'
-                    ? 'Matched award recipients'
+                  : kind === 'upload' || kind === 'targeted'
+                    ? 'Selected award recipients'
                     : 'Maximum signup awards'
               }
               type="number"
               min="1"
               step="1"
               required
-              value={awards}
+              readOnly={kind === 'targeted' || kind === 'upload'}
+              value={kind === 'targeted' ? String(selectedRiders.length) : kind === 'upload' ? String(importSelection?.recipientCount ?? 0) : awards}
               onChange={(value) => {
                 setAwards(value);
                 edited();
@@ -238,107 +214,13 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
           {dateField('Starts at', start, setStart)}
           {dateField('Ends at', end, setEnd)}
 
-          {kind === 'upload' ? (
-            <section className="space-y-3 rounded-lg border border-border p-4 bg-muted/20">
-              <div>
-                <h3 className="text-sm font-semibold">Upload Rider List (.csv or .xlsx)</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Select or drop an Excel spreadsheet or CSV containing rider names and phone numbers.
-                  Phone numbers with a 0 prefix are parsed with the Malawi country code (+265).
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3 flex-wrap">
-                <label className="btn-secondary cursor-pointer inline-flex items-center gap-2 text-xs">
-                  <span>{fileName ? 'Change File' : 'Choose Spreadsheet'}</span>
-                  <InputControl
-                    type="file"
-                    accept=".xlsx,.xls,.csv"
-                    className="sr-only"
-                    disabled={matching || create.isPending}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void handleFileUpload(file);
-                      e.target.value = '';
-                    }}
-                  />
-                </label>
-                {fileName && (
-                  <span className="text-xs text-muted-foreground font-mono truncate max-w-[240px]" title={fileName}>
-                    {fileName}
-                  </span>
-                )}
-                {matching && (
-                  <span className="text-xs text-primary animate-pulse font-medium">
-                    Matching riders against platform database…
-                  </span>
-                )}
-              </div>
-
-              {uploadError && (
-                <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
-                  {uploadError}
-                </div>
-              )}
-
-              {matchedRiders.length > 0 && (
-                <div className="space-y-3 pt-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                      ✓ {matchedRiders.length} rider{matchedRiders.length === 1 ? '' : 's'} successfully matched
-                    </span>
-                    {unmatchedRiders.length > 0 && (
-                      <span className="font-semibold text-amber-600 dark:text-amber-400">
-                        ⚠ {unmatchedRiders.length} unmatched
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="max-h-60 overflow-y-auto rounded-md border border-border text-xs divide-y divide-border" role="region" aria-label="Matched riders preview">
-                    <div className="sticky top-0 grid grid-cols-5 bg-muted px-3 py-2 font-medium text-muted-foreground">
-                      <div className="col-span-1">Rider</div>
-                      <div className="col-span-1">Phone</div>
-                      <div className="col-span-1">Balance</div>
-                      <div className="col-span-1">Trips</div>
-                      <div className="col-span-1">Status</div>
-                    </div>
-                    {matchedRiders.map((rider) => (
-                      <div key={rider.userId} className="grid grid-cols-5 items-center px-3 py-2 hover:bg-muted/30">
-                        <div className="truncate font-medium">{rider.name}</div>
-                        <div className="font-mono text-muted-foreground truncate">{rider.normalizedPhone}</div>
-                        <div>{formatMoney(rider.walletBalance)}</div>
-                        <div>{rider.completedTrips}</div>
-                        <div>
-                          <span
-                            className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
-                              rider.isActive
-                                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                : 'bg-red-500/10 text-red-600'
-                            }`}
-                          >
-                            {rider.isActive ? 'Active' : 'Inactive'}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {unmatchedRiders.length > 0 && (
-                    <div className="space-y-1.5 rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs">
-                      <h4 className="font-semibold text-amber-600 dark:text-amber-400">Unmatched Entries:</h4>
-                      <ul className="list-disc pl-4 space-y-1 text-muted-foreground text-[11px]">
-                        {unmatchedRiders.map((unmatched, idx) => (
-                          <li key={idx}>
-                            <span className="font-mono">{unmatched.phone}</span>
-                            {unmatched.name ? ` (${unmatched.name})` : ''}: {unmatched.reason}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
+          {kind === 'targeted' ? (
+            <WalletRecipientSelector value={selectedRiders} onChange={value => { setSelectedRiders(value); setBudget(String(value.length * Number(prize))); edited(); }} />
+          ) : kind === 'upload' ? (
+            <>
+              <RiderImportPreview onBusyChange={setMatching} onChange={value => { setImportSelection(value); setBudget(String((value?.recipientCount ?? 0) * Number(prize))); edited(); }} />
+              {importSelection && <p className="text-xs text-muted-foreground">{importSelection.recipientCount - importSelection.preparedCount} riders eligible for immediate credit; {importSelection.preparedCount} awards await verified claim before the campaign ends.</p>}
+            </>
           ) : (
             <section className="space-y-3">
               <h3 className="text-sm font-semibold">Eligible rider segment</h3>
@@ -359,10 +241,11 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
           <p className="text-xs text-muted-foreground">
             {kind === 'signup'
               ? 'Only new, verified rider identities registered after activation qualify. Recovery checks missed signups automatically; existing profiles and repeat logins do not receive another award.'
+              : kind === 'targeted' ? 'Awards every selected eligible rider once. The reviewed recipient list is immutable.'
               : kind === 'upload'
                 ? 'Allocates ride credit to the matched riders from your uploaded list. Reviewing and freezing the allocation stages their awards for OTP verification.'
                 : 'Randomness selects the winners only. The server freezes eligible candidates and winners when you review the draw; retries keep those winners.'}{' '}
-            Every award is non-withdrawable, non-transferable ride credit with a mandatory rider push and SMS.
+            Every award is non-withdrawable, non-transferable ride credit. Notifications use available rider channels; prepared profiles must complete verified setup before credit is issued.
           </p>
           <button type="submit" className="btn-primary">
             {create.isPending ? 'Saving review…' : 'Save immutable campaign review'}
@@ -451,6 +334,7 @@ function CampaignReview({
           <p>
             {campaign.rewardType === 'signup'
               ? 'New-signup reward'
+              : campaign.rewardType === 'targeted' ? 'Selected riders reward'
               : campaign.rewardType === 'upload'
                 ? 'Uploaded list reward'
                 : 'Random raffle'}{' '}
@@ -469,7 +353,7 @@ function CampaignReview({
             {formatDate(campaign.startsAt)} through {formatDate(campaign.endsAt)}
           </p>
           <p className="text-xs text-muted-foreground">
-            Non-withdrawable ride credit. Mandatory rider push and SMS.{' '}
+            Non-withdrawable ride credit. Inbox, push and SMS/email delivery are tracked separately.{' '}
             {campaign.requiresApproval &&
               'A different super administrator must approve issuance after the initiating administrator’s OTP.'}
           </p>
@@ -504,7 +388,7 @@ function CampaignReview({
             Approve and activate this campaign
           </button>
         )}
-        {(campaign.rewardType === 'raffle' || campaign.rewardType === 'upload') &&
+        {(campaign.rewardType === 'raffle' || campaign.rewardType === 'upload' || campaign.rewardType === 'targeted') &&
           !campaign.drawBatchId &&
           campaign.status === 'draft' &&
           canManage &&
@@ -512,7 +396,7 @@ function CampaignReview({
           !expired && (
             <>
               <p className="text-xs">
-                {campaign.rewardType === 'upload'
+                {campaign.rewardType !== 'raffle'
                   ? 'Reviewing the allocation permanently freezes the matched recipients. No credit is issued until you verify that allocation by OTP.'
                   : 'Reviewing the draw permanently freezes the candidates and winners. No credit is issued until you verify that allocation by OTP.'}
               </p>
@@ -524,7 +408,7 @@ function CampaignReview({
               >
                 {draw.isPending
                   ? 'Freezing allocation…'
-                  : campaign.rewardType === 'upload'
+                  : campaign.rewardType !== 'raffle'
                     ? 'Review & freeze recipient allocation'
                     : 'Select and review raffle winners'}
               </button>
@@ -591,7 +475,7 @@ export function SpecialRewards() {
     <section className="space-y-4" aria-label="Special wallet rewards">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">
-          Signup rewards, uploaded lists, and random raffles issue fixed, non-withdrawable wallet credit with push and SMS notifications.
+          Signup rewards, selected riders, uploaded lists, and random raffles issue fixed, non-withdrawable wallet credit with separately tracked inbox, push and SMS/email delivery.
         </p>
         {hasAdminTier(user, 'super_admin') && (
           <button type="button" className="btn-primary" onClick={() => setCreating(true)}>
@@ -618,6 +502,7 @@ export function SpecialRewards() {
               <p className="text-xs">
                 {item.rewardType === 'signup'
                   ? 'New-signup reward'
+                  : item.rewardType === 'targeted' ? 'Selected riders reward'
                   : item.rewardType === 'upload'
                     ? 'Uploaded list reward'
                     : 'Random raffle'}{' '}
