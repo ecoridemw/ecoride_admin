@@ -954,7 +954,7 @@ export default function RidesActivityPage() {
                         </td>
                         <td className="px-4 py-2 text-muted-foreground">{formatRideType(ride.rideType)}</td>
                         <td className="px-4 py-2 font-semibold text-foreground">
-                          {ride.fare == null ? '—' : formatMK(ride.fare)}
+                          {ride.serviceFare == null ? '—' : formatMK(ride.serviceFare)}
                         </td>
                         <td className="px-4 py-2 text-foreground">
                           {ride.actualDistanceMeters == null
