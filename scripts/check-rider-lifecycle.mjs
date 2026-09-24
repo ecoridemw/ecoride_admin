@@ -52,7 +52,7 @@ try {
       hasNextPage: false, hasPreviousPage: false,
       sessionMetrics: { activityWindowDays: 30, recentlyActiveRiders: 29, activeRiderPercentage: 35.4,
         enabledRiders: 50, androidRiders: 40, iosRiders: 20, otherOrUnknownRiders: 22,
-        ...(mode === 'legacy' ? {} : { acquisitionWindowDays: 7, recentlyAcquiredRiders: filtered ? 1 : 10,
+        ...(mode === 'legacy' ? {} : { acquisitionWindowDays: Number(url.searchParams.get('acquisitionWindowDays') ?? 7), acquisitionMode: 'selected_period', acquisitionFromUtc: url.searchParams.get('fromUtc'), acquisitionToUtc: url.searchParams.get('toUtc'), recentlyAcquiredRiders: filtered ? 1 : 10,
           recentAcquisitionPercentage: filtered ? 100 : 12.2 }) },
       ...(mode === 'legacy' ? {} : { lifecycleMetrics: {
         windowDays: 30, currentRiders: 82, recentlyActiveRiders: 29, permanentlyDeletedRiders: 18,

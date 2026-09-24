@@ -48,8 +48,8 @@ try {
   await page.goto(base+'__allocation_check');await page.waitForSelector('[role="dialog"]');
   const click=async text=>{await page.waitForFunction(text=>[...document.querySelectorAll('button')].some(button=>button.textContent.trim()===text&&!button.disabled),{},text);
     await page.evaluate(text=>[...document.querySelectorAll('button')].find(button=>button.textContent.trim()===text).click(),text);};
-  const input=async(label,value)=>{const selector=await page.evaluate(label=>{const input=[...document.querySelectorAll('label')].find(el=>el.textContent.includes(label))?.querySelector('input,textarea');if(!input)throw new Error('Missing '+label);input.id='test-field';return '#test-field';},label);
-    await page.type(selector,value);await page.$eval(selector,element=>element.removeAttribute('id'));};
+  const input=async(label,value)=>{const selector=await page.evaluate(label=>{const input=((label)=>label?.control??label?.querySelector('input,textarea'))([ ...document.querySelectorAll('label')].find(e=>e.textContent.includes(label)));if(!input)throw new Error('Missing '+label);input.id='test-field';return '#test-field';},label);
+    await page.$eval(selector,element=>element.select());await page.keyboard.press('Backspace');await page.type(selector,value);await page.$eval(selector,element=>element.removeAttribute('id'));};
   await click('Multiple riders');await page.waitForSelector('input[type="checkbox"]');await page.click('input[type="checkbox"]');
   await click('Next');await page.waitForFunction(()=>document.body.textContent.includes('Bob'));await page.click('input[type="checkbox"]');
   await input('Credit per rider','5000');await input('Maximum batch budget','10000');await input('Reason (shown','Goodwill credit');

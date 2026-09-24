@@ -128,6 +128,7 @@ const ledgerFilters: Record<FinanceLedgerCategory, Array<{ value: string; label:
     { value: 'refunds', label: 'Refunds & reversals' },
     { value: 'referral_credit', label: 'Referral credits' },
     { value: 'admin_credit', label: 'Admin credits' },
+    { value: 'admin_credit_deallocation', label: 'Ride credit deallocations' },
     { value: 'ride_spend', label: 'Ride spend' },
   ],
   drivers: [

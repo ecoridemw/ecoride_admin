@@ -1,3 +1,4 @@
+import { WalletDeallocationPanel } from './wallet-deallocation-panel';
 import { useState } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -31,6 +32,7 @@ const transactionTypeOptions = [
   { value: 'p2p_transfer_in', label: 'P2P received' },
   { value: 'ride_spend', label: 'Ride spend' },
   { value: 'refund', label: 'Refunds' },
+  { value: 'admin_credit_deallocation', label: 'Admin credit deallocations' },
   { value: 'withdrawal', label: 'Withdrawals' },
 ];
 
@@ -42,6 +44,7 @@ function utcEndOfDay(value: string): string | undefined {
 }
 
 export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSearchItem; onClose: () => void }) {
+  const [deallocationOpen, setDeallocationOpen] = useState(false);
   const transactionTypeMenu = useDropdownMenu();
   const [transactionType, setTransactionType] = useState('all');
   const [fromDate, setFromDate] = useState('');
@@ -71,6 +74,8 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
 
   const audit = auditQuery.data;
 
+  if (deallocationOpen) return <WalletDeallocationPanel userId={wallet.userId} onClose={() => setDeallocationOpen(false)} />;
+
   return (
     <AdminSidePanel size="xl" labelledBy="wallet-audit-title" onClose={onClose}>
       <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
@@ -95,6 +100,7 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
       </header>
 
       <div className="flex-1 space-y-4 overflow-y-auto p-5">
+        <button type="button" className="btn-secondary" onClick={() => setDeallocationOpen(true)}>Inspect / deallocate unused admin credit</button>
         {auditQuery.isLoading && !audit ? (
           <div className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground" role="status">
             Loading wallet audit…

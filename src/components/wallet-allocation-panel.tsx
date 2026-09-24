@@ -1,3 +1,7 @@
+import { WalletDeallocationPanel } from './wallet-deallocation-panel';
+import { RiderImportPreview } from './rider-import-preview';
+import type { RiderImportSelection } from '../rider-imports-api';
+import { SplitDateTimeField } from './date-controls';
 import {
   WalletAudienceRanges,
   walletAudienceRangeFields as rangeFields,
@@ -10,7 +14,6 @@ import {
   getWalletAllocation,
   getWalletAllocationRecipients,
   listWalletAllocations,
-  matchSpecialRewardRiders,
   previewWalletAllocation,
   requestWalletAllocationOtp,
   resumeWalletAllocation,
@@ -18,7 +21,6 @@ import {
   submitWalletAllocation,
 } from '../api';
 import type {
-  UnmatchedSpecialRewardRiderDto,
   WalletAllocationOtp,
   WalletAllocationPreviewRequest,
   WalletAudienceFilter,
@@ -26,7 +28,7 @@ import type {
 } from '../types';
 import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
-import { formatDate, formatMoney } from '../utils/formatters';
+import { formatDate, formatMoney, formatLocalDateTimeForInput } from '../utils/formatters';
 import { AdminSidePanel } from './admin-side-panel';
 import { AdminPeriodSelector, useAdminPeriod } from './admin-period-selector';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
@@ -34,7 +36,6 @@ import { DataSelector } from './data-selector';
 import { DataPagination } from './data-page-primitives';
 import { InputControl, TextAreaField, TextInputField } from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
-import { parseRiderSpreadsheet } from '../utils/rider-phone-normalizer';
 import { EcorideCloseIcon } from '@/icons-barrel';
 import { createRequestId } from '../utils/request-id';
 
@@ -77,6 +78,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
   const { user } = useAuth();
   const canIssue = hasAdminTier(user, 'super_admin');
   const cache = useQueryClient();
+  const [deallocation, setDeallocation] = useState<{ userId?: string; recipientId?: string }>();
   const [section, setSection] = useState<'new' | 'history'>('new');
   const [mode, setMode] = useState<SelectionMode>('single');
   const [search, setSearch] = useState('');
@@ -127,45 +129,9 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
     observation.bounds.toUtc,
   ]);
   const [matching, setMatching] = useState(false);
-  const [fileName, setFileName] = useState('');
-  const [uploadError, setUploadError] = useState('');
-  const [unmatchedList, setUnmatchedList] = useState<UnmatchedSpecialRewardRiderDto[]>([]);
-
-  const handleSpreadsheetUpload = async (file: File) => {
-    setUploadError('');
-    setMatching(true);
-    setFileName(file.name);
-    try {
-      const rows = await parseRiderSpreadsheet(file);
-      if (rows.length === 0) {
-        setUploadError('No rider records found in the spreadsheet. Check columns for Rider name and Phone number.');
-        setMatching(false);
-        return;
-      }
-      const response = await matchSpecialRewardRiders({
-        items: rows.map((r) => ({ phone: r.normalizedPhone || r.phone, name: r.name })),
-      });
-      const members: WalletAudienceMember[] = response.matched.map((r) => ({
-        userId: r.userId,
-        name: r.name,
-        balance: r.walletBalance,
-        rating: r.rating,
-        spend: 0,
-        trips: r.completedTrips,
-        joinedAt: '',
-      }));
-      setSelected(members);
-      setUnmatchedList(response.unmatched);
-      if (members.length > 0 && amount) {
-        setBudget(String(members.length * Number(amount)));
-      }
-      editTerms();
-    } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Failed to parse and match riders from the uploaded file.');
-    } finally {
-      setMatching(false);
-    }
-  };
+  const [importSelection, setImportSelection] = useState<RiderImportSelection>();
+  const [claimDeadline, setClaimDeadline] = useState('');
+  const selectedCount = mode === 'upload' ? (importSelection?.recipientCount ?? 0) : selected.length;
 
   const audience = useQuery({
     queryKey: ['adminWallets', 'allocationAudience', filter, page],
@@ -230,7 +196,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
     mutationFn: resumeWalletAllocation,
     onSuccess: (value) => cache.setQueryData(['adminWallets', 'allocation', value.id], value),
   });
-  const busy = preview.isPending || sendOtp.isPending || submit.isPending || approve.isPending || resume.isPending;
+  const busy = matching || preview.isPending || sendOtp.isPending || submit.isPending || approve.isPending || resume.isPending;
   const failure = preview.error || sendOtp.error || submit.error || approve.error || resume.error;
   const resetErrors = () => {
     preview.reset();
@@ -259,6 +225,8 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
   const isOwner = user?.id === batch?.actorId;
   const expired = !!batch && new Date(batch.expiresAt).getTime() <= Date.now();
 
+  if (deallocation) return <WalletDeallocationPanel {...deallocation} onClose={() => setDeallocation(undefined)} />;
+
   return (
     <AdminSidePanel labelledBy="allocate-wallet-title" onClose={onClose} size="lg" closeDisabled={busy}>
       <header className="flex items-start justify-between gap-3 border-b border-border p-5">
@@ -267,7 +235,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
             Allocate User Wallet Funds
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Ride credit cannot be withdrawn or transferred. Every credited rider receives a push notification.
+            Ride credit cannot be withdrawn or transferred. Credited riders receive an inbox notice; push and contact delivery are tracked separately.
           </p>
         </div>
         <button
@@ -281,6 +249,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
         </button>
       </header>
       <div className="space-y-5 p-5">
+        {!batchId && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setDeallocation({})}>Deallocate unused credit / history</button>}
         {!batchId && (
           <ClickableSelectorTab
             items={[
@@ -310,7 +279,9 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
                 amountPerUser: Number(amount),
                 budget: Number(budget),
                 reason: reason.trim(),
-                ...(mode === 'segment' ? { filter } : { userIds: selected.map((member) => member.userId) }),
+                ...(mode === 'segment' ? { filter } : mode === 'upload' && importSelection
+                  ? { importReviewId: importSelection.importReviewId, importSnapshotHash: importSelection.importSnapshotHash, importRowIds: importSelection.importRowIds, claimExpiresAt: importSelection.preparedCount ? new Date(claimDeadline).toISOString() : undefined }
+                  : { userIds: selected.map((member) => member.userId) }),
               });
             }}
           >
@@ -328,79 +299,27 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
                   setMode(value as SelectionMode);
                   setSelected([]);
                   setPage(1);
-                  setFileName('');
-                  setUnmatchedList([]);
-                  setUploadError('');
+                  setImportSelection(undefined);
                   editTerms();
                 }}
                 ariaLabel="Recipient selection"
               />
               {mode === 'upload' ? (
-                <section className="space-y-3 rounded-lg border border-border p-4 bg-muted/20">
-                  <div>
-                    <h4 className="text-sm font-semibold">Upload Rider List (.csv or .xlsx)</h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Select or drop a spreadsheet containing rider names and phone numbers.
-                      Phone numbers starting with 0 are assumed to be Malawi (+265). Existing international codes are preserved.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <label className="btn-secondary cursor-pointer inline-flex items-center gap-2 text-xs">
-                      <span>{fileName ? 'Change File' : 'Choose Spreadsheet'}</span>
-                      <InputControl
-                        type="file"
-                        accept=".xlsx,.xls,.csv"
-                        className="sr-only"
-                        disabled={matching || busy}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) void handleSpreadsheetUpload(file);
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
-                    {fileName && (
-                      <span className="text-xs text-muted-foreground font-mono truncate max-w-[240px]" title={fileName}>
-                        {fileName}
-                      </span>
-                    )}
-                    {matching && (
-                      <span className="text-xs text-primary animate-pulse font-medium">
-                        Matching riders against platform database…
-                      </span>
-                    )}
-                  </div>
-                  {uploadError && (
-                    <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
-                      {uploadError}
-                    </div>
-                  )}
-                  {selected.length > 0 && (
-                    <div className="flex items-center justify-between text-xs pt-1">
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                        ✓ {selected.length} rider{selected.length === 1 ? '' : 's'} successfully matched
-                      </span>
-                      {unmatchedList.length > 0 && (
-                        <span className="font-semibold text-amber-600 dark:text-amber-400">
-                          ⚠ {unmatchedList.length} unmatched
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  {unmatchedList.length > 0 && (
-                    <div className="space-y-1.5 rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs">
-                      <h5 className="font-semibold text-amber-600 dark:text-amber-400">Unmatched Entries:</h5>
-                      <ul className="list-disc pl-4 space-y-1 text-muted-foreground text-[11px]">
-                        {unmatchedList.map((item, idx) => (
-                          <li key={idx}>
-                            <span className="font-mono">{item.phone}</span>
-                            {item.name ? ` (${item.name})` : ''}: {item.reason}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </section>
+                <>
+                  <RiderImportPreview onBusyChange={setMatching} onChange={value => {
+                    setImportSelection(value); setBudget(String((value?.recipientCount ?? 0) * Number(amount)));
+                    if (value?.preparedCount && !claimDeadline) setClaimDeadline(formatLocalDateTimeForInput(new Date(Date.now() + value.defaultClaimDays * 86_400_000)));
+                    editTerms();
+                  }} />
+                  {!!importSelection?.preparedCount && <>
+                    <p className="text-xs text-muted-foreground">{importSelection.recipientCount - importSelection.preparedCount} riders eligible for immediate credit; {importSelection.preparedCount} awards await verified claim. Unclaimed awards expire at this deadline.</p>
+                    <SplitDateTimeField label="Claim deadline" dateId="allocation-claim-date" timeId="allocation-claim-time"
+                      dateValue={claimDeadline.split('T')[0] ?? ''} timeValue={claimDeadline.split('T')[1] ?? ''}
+                      onDateChange={date => { setClaimDeadline(`${date}T${claimDeadline.split('T')[1] || '00:00'}`); editTerms(); }}
+                      onTimeChange={time => { setClaimDeadline(`${claimDeadline.split('T')[0] || ''}T${time}`); editTerms(); }}
+                      helperText="Your local time; included in the immutable review." dateInputProps={{ required: true }} timeInputProps={{ required: true }} />
+                  </>}
+                </>
               ) : (
                 <TextInputField
                   label="Search name, wallet handle, phone, email or user ID"
@@ -469,7 +388,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
                   />
                 </>
               )}
-              {mode !== 'segment' && selected.length > 0 && (
+              {mode !== 'segment' && selectedCount > 0 && (
                 <div className="flex flex-wrap gap-2" aria-label="Selected riders">
                   {selected.map((member) => (
                     <button
@@ -553,8 +472,8 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
                   value={amount}
                   onChange={(value) => {
                     setAmount(value);
-                    if (mode !== 'segment' && selected.length > 0) {
-                      setBudget(String(selected.length * (Number(value) || 0)));
+                    if (mode !== 'segment' && selectedCount > 0) {
+                      setBudget(String(selectedCount * (Number(value) || 0)));
                     }
                     editTerms();
                   }}
@@ -584,7 +503,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
                 }}
               />
               <p className="text-xs text-muted-foreground">
-                Funded by Ecoride as non-withdrawable ride credit. Recipients receive in-app and SMS notifications upon delivery. Reviewing does not issue funds. Only a super administrator can authorize issuance by OTP.
+                Funded by Ecoride as non-withdrawable ride credit. Contact delivery uses SMS, or email for email-only riders. Reviewing does not issue funds. Only a super administrator can authorize issuance by OTP.
               </p>
               <button
                 type="submit"
@@ -592,7 +511,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
                 disabled={
                   busy ||
                   (mode !== 'upload' && (audience.isFetching || audience.isError || search !== term)) ||
-                  (mode === 'segment' ? !!dateError || !audience.data?.totalCount : selected.length === 0)
+                  (mode === 'segment' ? !!dateError || !audience.data?.totalCount : selectedCount === 0)
                 }
               >
                 {preview.isPending ? 'Freezing review…' : 'Review allocation'}
@@ -664,6 +583,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
                     <p className="text-xs">
                       Status: {batch.status.replace(/_/g, ' ')} · Review expires: {formatDate(batch.expiresAt)}
                     </p>
+                    {!!batch.awaitingClaimCount && <p className="text-xs">Awaiting verified claim: {batch.awaitingClaimCount} · Claim deadline: {formatDate(batch.claimExpiresAt)}</p>}
                     {batch.requiresApproval && (
                       <p className="text-xs">
                         A different super administrator must approve this batch after the initiating administrator
@@ -696,6 +616,9 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
                                 Credit: {item.status} · Push: {item.pushStatus.replace(/_/g, ' ')}
                                 {item.failureCode ? ` · ${item.failureCode.replace(/_/g, ' ')}` : ''}
                               </p>
+                              {item.contactStatus && <p>Contact: {item.contactChannel ?? 'not selected'} · {item.contactStatus}</p>}
+                              {item.claimExpiresAt && <p>Claim deadline: {formatDate(item.claimExpiresAt)}</p>}
+                              {item.status === 'credited' && <button type="button" className="btn-secondary mt-2" disabled={busy} onClick={() => setDeallocation({ userId: item.userId, recipientId: item.id })}>Inspect / deallocate unused credit</button>}
                               {item.ledgerId && (
                                 <p className="break-all font-mono text-muted-foreground">Ledger {item.ledgerId}</p>
                               )}
