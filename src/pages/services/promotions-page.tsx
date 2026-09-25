@@ -6,7 +6,7 @@ import { ClickableSelectorTab } from '../../components/clickable-selector-tabs';
 import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getPromotions, createPromotion, updatePromotion, deletePromotion, getPromoStats } from '../../api';
+import { getPromotions, createPromotion, updatePromotion, stopPromotion, getPromoStats } from '../../api';
 import {
   DataCard,
   DataCardHeader,
@@ -32,7 +32,7 @@ import { EcorideSearchIcon } from '@/icons-barrel';
 // Some important enums and types for the promotions page
 type ModalMode = 'closed' | 'create' | 'edit' | 'view';
 type RideTypeView = 'all_normal' | 'ecoride_fast' | 'ecoride_luxury' | 'ecoride_corporate' | 'all';
-type PromotionStatusFilter = 'all' | 'active' | 'inactive' | 'expired' | 'scheduled';
+type PromotionStatusFilter = 'all' | 'active' | 'paused' | 'stopped' | 'expired' | 'scheduled';
 
 // Data structure for the promotion form, used for both creating and editing promotions
 interface PromotionFormData {
@@ -229,8 +229,9 @@ function getStatusBadge(promo: Promotion): { text: string; className: string } {
   const startsAt = new Date(promo.startsAt);
   const expiresAt = promo.expiresAt ? new Date(promo.expiresAt) : null;
 
+  if (promo.stoppedAt) return { text: 'Stopped', className: 'badge-red' };
   if (!promo.isActive) {
-    return { text: 'Inactive', className: 'badge-yellow' };
+    return { text: 'Paused', className: 'badge-yellow' };
   }
   if (startsAt > now) {
     return { text: 'Scheduled', className: 'badge-blue' };
@@ -336,7 +337,8 @@ function NormalPromotionsPage() {
       if (statusFilter !== 'all') {
         const statusText = getStatusBadge(promo).text.toLowerCase();
         if (statusFilter === 'active' && statusText !== 'active') return false;
-        if (statusFilter === 'inactive' && statusText !== 'inactive') return false;
+        if (statusFilter === 'paused' && statusText !== 'paused') return false;
+        if (statusFilter === 'stopped' && statusText !== 'stopped') return false;
         if (statusFilter === 'expired' && statusText !== 'expired') return false;
         if (statusFilter === 'scheduled' && statusText !== 'scheduled') return false;
       }
@@ -386,12 +388,12 @@ function NormalPromotionsPage() {
     },
   });
 
-  // Mutation for deleting (deactivating) a promotion, which takes the promotion
-  // ID and invalidates the promotions query on success
-  const deleteMutation = useMutation({
-    mutationFn: deletePromotion,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['promotions'] });
+  const lifecycle = useMutation({
+    mutationFn: ({ promo, action, notify = false }: { promo: Promotion; action: 'pause' | 'resume' | 'stop'; notify?: boolean }) =>
+      action === 'stop' ? stopPromotion(promo.id) : updatePromotion(promo.id, { isActive: action === 'resume', sendRiderPushOverride: notify }),
+    onSuccess: (value) => {
+      void queryClient.invalidateQueries({ queryKey: ['promotions'] });
+      setSelectedPromotion(current => current?.id === value.id ? value : current);
     },
   });
 
@@ -507,40 +509,25 @@ function NormalPromotionsPage() {
   };
 
   const handleToggleActive = async (promo: Promotion) => {
-    if (!promo.isActive) {
-      const confirmed = await dialog.confirm(`Activate promotion "${promo.title}"?`);
-      if (!confirmed) {
-        return;
-      }
-
-      const sendRiderPushOverride = await dialog.confirm(
-        'Choose whether to notify eligible riders when this promotion is activated.',
-        {
-          title: 'Activate promotion',
-          confirmLabel: 'Activate and notify riders',
-          secondaryLabel: 'Activate silently',
-        },
-      );
-
-      if (sendRiderPushOverride === null) return;
-      await updatePromotion(promo.id, {
-        isActive: true,
-        sendRiderPushOverride,
+    if (promo.stoppedAt || lifecycle.isPending) return;
+    const action = promo.isActive ? 'pause' : 'resume';
+    if (!await dialog.confirm(`${promo.isActive ? 'Pause' : 'Resume'} promotion "${promo.title}"? Pausing preserves its remaining uses and original dates.`)) return;
+    let notify = false;
+    if (action === 'resume') {
+      const choice = await dialog.confirm('Choose whether to notify eligible riders when this promotion resumes.', {
+        title: 'Resume promotion', confirmLabel: 'Resume and notify riders', secondaryLabel: 'Resume silently',
       });
-    } else {
-      await updatePromotion(promo.id, {
-        isActive: false,
-        sendRiderPushOverride: false,
-      });
+      if (choice === null) return;
+      notify = choice;
     }
-
-    queryClient.invalidateQueries({ queryKey: ['promotions'] });
+    lifecycle.mutate({ promo, action, notify });
   };
 
-  const handleDelete = async (promo: Promotion) => {
-    if (await dialog.confirm(`Are you sure you want to deactivate the promotion "${promo.title}"?`)) {
-      deleteMutation.mutate(promo.id);
-    }
+  const handleStop = async (promo: Promotion) => {
+    if (promo.stoppedAt || lifecycle.isPending) return;
+    if (await dialog.confirm(`Permanently stop promotion "${promo.title}"? All remaining uses will become unavailable. It cannot be resumed.`, {
+      title: 'Stop promotion', confirmLabel: 'Stop promotion',
+    })) lifecycle.mutate({ promo, action: 'stop' });
   };
 
   if (error) {
@@ -591,7 +578,8 @@ function NormalPromotionsPage() {
                     {
                       all: 'All statuses',
                       active: 'Active',
-                      inactive: 'Inactive',
+                      paused: 'Paused',
+                      stopped: 'Stopped',
                       expired: 'Expired',
                       scheduled: 'Scheduled',
                     }[statusFilter]
@@ -599,7 +587,8 @@ function NormalPromotionsPage() {
                   options={[
                     { value: 'all', label: 'All statuses' },
                     { value: 'active', label: 'Active' },
-                    { value: 'inactive', label: 'Inactive' },
+                    { value: 'paused', label: 'Paused' },
+                    { value: 'stopped', label: 'Stopped' },
                     { value: 'expired', label: 'Expired' },
                     { value: 'scheduled', label: 'Scheduled' },
                   ]}
@@ -654,6 +643,9 @@ function NormalPromotionsPage() {
           </div>
         </DataCardHeader>
 
+        {lifecycle.isError && <p role="alert" className="text-xs text-destructive px-4 py-3">
+          The promotion could not be updated. Refresh its status and try again.
+        </p>}
         {/* Promotions Table */}
         {isLoading ? (
           <div className="flex justify-center py-12">
@@ -726,18 +718,20 @@ function NormalPromotionsPage() {
                     <RowActionsMenu
                       items={[
                         { label: 'View details', onSelect: () => openViewModal(promo) },
-                        { label: 'Edit', onSelect: () => openEditModal(promo) },
+                        { label: 'Edit', disabled: Boolean(promo.stoppedAt) || lifecycle.isPending, onSelect: () => openEditModal(promo) },
                         {
-                          label: promo.isActive ? 'Deactivate' : 'Activate',
+                          label: promo.isActive ? 'Pause promo' : 'Resume promo',
+                          disabled: Boolean(promo.stoppedAt) || lifecycle.isPending,
                           onSelect: () => {
                             void handleToggleActive(promo);
                           },
                         },
                         {
-                          label: 'Delete',
+                          label: 'Stop promo',
+                          disabled: Boolean(promo.stoppedAt) || lifecycle.isPending,
                           tone: 'danger',
                           onSelect: () => {
-                            void handleDelete(promo);
+                            void handleStop(promo);
                           },
                         },
                       ]}
@@ -828,18 +822,20 @@ function NormalPromotionsPage() {
                             <RowActionsMenu
                               items={[
                                 { label: 'View details', onSelect: () => openViewModal(promo) },
-                                { label: 'Edit', onSelect: () => openEditModal(promo) },
+                                { label: 'Edit', disabled: Boolean(promo.stoppedAt) || lifecycle.isPending, onSelect: () => openEditModal(promo) },
                                 {
-                                  label: promo.isActive ? 'Deactivate' : 'Activate',
+                                  label: promo.isActive ? 'Pause promo' : 'Resume promo',
+                                  disabled: Boolean(promo.stoppedAt) || lifecycle.isPending,
                                   onSelect: () => {
                                     void handleToggleActive(promo);
                                   },
                                 },
                                 {
-                                  label: 'Delete',
+                                  label: 'Stop promo',
+                                  disabled: Boolean(promo.stoppedAt) || lifecycle.isPending,
                                   tone: 'danger',
                                   onSelect: () => {
-                                    void handleDelete(promo);
+                                    void handleStop(promo);
                                   },
                                 },
                               ]}
@@ -963,7 +959,7 @@ function NormalPromotionsPage() {
                   <button onClick={closeModal} className="btn-secondary">
                     Close
                   </button>
-                  <button onClick={() => openEditModal(selectedPromotion)} className="btn-green">
+                  <button disabled={Boolean(selectedPromotion.stoppedAt)} onClick={() => openEditModal(selectedPromotion)} className="btn-green">
                     Edit Promotion
                   </button>
                 </div>

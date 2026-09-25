@@ -1097,6 +1097,7 @@ export interface Promotion {
   startsAt: string;
   expiresAt?: string;
   isActive: boolean;
+  stoppedAt?: string;
   isReferralPromo: boolean;
   eligibleRideTypes?: string;
   createdAt: string;
@@ -2287,6 +2288,8 @@ export interface AdminDriverDisbursementsResponse {
   page: number;
   pageSize: number;
   totalCount: number;
+  totalSucceededMwk?: number;
+  totalSucceededCount?: number;
   items: AdminDriverDisbursementItem[];
 }
 
@@ -2510,6 +2513,14 @@ export interface BankDto {
 }
 
 export interface AdminTransaction {
+  counterpartyName?: string | null;
+  counterpartyMaskedPhone?: string | null;
+  paymentMethod?: string | null;
+  description?: string | null;
+  isWalletTransaction: boolean;
+  payoutGroupId?: string | null;
+  payoutGroupKind?: 'batch' | 'import' | 'single' | null;
+  driverPayoutCount: number;
   id: string;
   sourceType: string;
   direction: 'in' | 'out' | 'internal' | string;
@@ -2532,7 +2543,36 @@ export interface AdminTransaction {
   occurredAt: string;
 }
 
+export interface AdminTransactionSummary {
+  walletTransactions: number;
+  inwardTransactions: number;
+  outwardTransactions: number;
+  otherTransactions: number;
+}
+
+export interface AdminPayoutGroupResponse {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  items: Array<{
+    id: string;
+    driverId: string;
+    driverName: string;
+    maskedPhone?: string | null;
+    amount: number;
+    currency: string;
+    status: string;
+    methodType: string;
+    providerCode?: string | null;
+    maskedDestination?: string | null;
+    reference?: string | null;
+    createdAt: string;
+    completedAt?: string | null;
+  }>;
+}
+
 export interface AdminTransactionListResponse {
+  summary: AdminTransactionSummary;
   page: number;
   pageSize: number;
   totalCount: number;
@@ -2838,6 +2878,11 @@ export interface SpecialRewardCampaign {
   reservedAwards: number;
   creditedCount: number;
   status: string;
+  canResume: boolean;
+  availableCredit: number;
+  frozenCredit: number;
+  removedCredit: number;
+  rideReservedCredit: number;
   requiresApproval: boolean;
   termsHash: string;
   drawBatchId?: string;

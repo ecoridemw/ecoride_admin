@@ -116,6 +116,7 @@ import type {
   TargetedDisbursementRunResponse,
   PayChanguAccountBalanceHealth,
   AdminTransactionListResponse,
+  AdminPayoutGroupResponse,
   CriticalityCaseListResponse,
   CriticalityCase,
   RefundToWalletResult,
@@ -687,8 +688,10 @@ export async function getGrowthFinance(days = 30): Promise<AdminGrowthFinance> {
 export async function getFinanceOverview(params?: {
   fromUtc?: string;
   toUtc?: string;
+  unboundedFrom?: boolean;
 }): Promise<FinanceOverviewResponse> {
   const query = new URLSearchParams();
+  if (params?.unboundedFrom) query.set('unboundedFrom', 'true');
   if (params?.fromUtc) query.set('fromUtc', params.fromUtc);
   if (params?.toUtc) query.set('toUtc', params.toUtc);
 
@@ -728,6 +731,7 @@ export async function getAdminFinanceLedger(params: {
   filter?: string;
   fromUtc?: string;
   toUtc?: string;
+  unboundedFrom?: boolean;
   page?: number;
   pageSize?: number;
   search?: string;
@@ -735,6 +739,7 @@ export async function getAdminFinanceLedger(params: {
   sortOrder?: string;
 }): Promise<AdminFinanceLedgerResponse> {
   const query = new URLSearchParams();
+  if (params.unboundedFrom) query.set('unboundedFrom', 'true');
   query.set('category', params.category);
   if (params.filter) query.set('filter', params.filter);
   if (params.fromUtc) query.set('fromUtc', params.fromUtc);
@@ -760,10 +765,17 @@ export async function getAdminTransactions(params?: {
   search?: string;
   sortBy?: string;
   sortOrder?: string;
-}): Promise<AdminTransactionListResponse> {
-  const response = await api.get<AdminTransactionListResponse>('/admin/finances/transactions', { params });
+}, signal?: AbortSignal): Promise<AdminTransactionListResponse> {
+  const response = await api.get<AdminTransactionListResponse>('/admin/finances/transactions', { params, signal });
   return response.data;
 }
+
+export async function getAdminPayoutGroup(kind: string, id: string, page: number, signal?: AbortSignal): Promise<AdminPayoutGroupResponse> {
+  return (await api.get<AdminPayoutGroupResponse>(`/admin/finances/transactions/payout-batches/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`, {
+    params: { page, pageSize: 50 }, signal,
+  })).data;
+}
+
 
 export async function detectCriticalityCases(): Promise<{ created: number }> {
   const response = await api.post<{ created: number }>('/admin/criticality/detect');
@@ -849,8 +861,10 @@ export async function getDriverLedgerDetail(params: {
   driverId: string;
   fromUtc?: string;
   toUtc?: string;
+  unboundedFrom?: boolean;
 }): Promise<DriverLedgerDetailResponse> {
   const query = new URLSearchParams();
+  if (params.unboundedFrom) query.set('unboundedFrom', 'true');
   if (params.fromUtc) query.set('fromUtc', params.fromUtc);
   if (params.toUtc) query.set('toUtc', params.toUtc);
   const response = await api.get<DriverLedgerDetailResponse>(
@@ -2010,6 +2024,10 @@ export async function createPromotion(data: CreatePromotionRequest): Promise<Pro
 export async function updatePromotion(id: string, data: UpdatePromotionRequest): Promise<Promotion> {
   const response = await api.put<Promotion>(`/promotions/admin/${id}`, data);
   return response.data;
+}
+
+export async function stopPromotion(id: string): Promise<Promotion> {
+  return (await api.post<Promotion>(`/promotions/admin/${encodeURIComponent(id)}/stop`)).data;
 }
 
 export async function deletePromotion(id: string): Promise<void> {
@@ -4413,6 +4431,12 @@ export async function approveSpecialReward(id: string) {
 }
 export async function pauseSpecialReward(id: string) {
   return (await api.post<SpecialRewardCampaign>(`/admin/promotions/special/${encodeURIComponent(id)}/pause`)).data;
+}
+export async function resumeSpecialReward(id: string) {
+  return (await api.post<SpecialRewardCampaign>(`/admin/promotions/special/${encodeURIComponent(id)}/resume`)).data;
+}
+export async function stopSpecialReward(id: string) {
+  return (await api.post<SpecialRewardCampaign>(`/admin/promotions/special/${encodeURIComponent(id)}/stop`)).data;
 }
 export async function drawSpecialReward(id: string) {
   return (await api.post<WalletAllocation>(`/admin/promotions/special/${encodeURIComponent(id)}/draw`)).data;

@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+import react from '@vitejs/plugin-react';
+import puppeteer from 'puppeteer';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const temporary = await fs.mkdtemp(path.join(tmpdir(), 'ecoride-all-transactions-'));
+const html = `<html><body><div id="root"></div><script type="module">
+import React from 'react'; import {createRoot} from 'react-dom/client';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import {MemoryRouter} from 'react-router-dom';
+import AllTransactions from '/src/pages/finances/all-transactions-page.tsx';
+import api from '/src/api.ts'; import '/src/index.css';
+const h=React.createElement; window.requests=[]; window.failList=false; window.failDrawer=false;
+const base={sourceType:'payment',direction:'in',intent:'wallet_topup',status:'completed',fulfilmentStatus:'not_applicable',amount:5000,currency:'MWK',userName:'Fixture Customer',maskedPhone:'+265•••••1234',occurredAt:'2026-09-25T06:00:00Z'};
+const rows=Array.from({length:52},(_,i)=>({...base,id:'payment:'+i,reference:'TOPUP-'+i}));
+rows[0]={...base,id:'payout_batch:batch',sourceType:'payout_batch',direction:'out',intent:'driver_payout',userName:'Driver payout batch',reference:'daily-2026-09-25',payoutGroupId:'batch',payoutGroupKind:'batch',driverPayoutCount:51};
+rows[1]={...rows[0],id:'payout_batch:second',reference:'daily-second',payoutGroupId:'second',driverPayoutCount:1};
+rows[2]={...base,id:'transfer',sourceType:'wallet_transfer',direction:'internal',intent:'wallet_p2p_transfer',counterpartyName:'Fixture Recipient',counterpartyMaskedPhone:'+265•••••4321'};
+api.defaults.adapter=async config=>{
+ const url=config.url, params=config.params||{}; window.requests.push({url,params}); let data;
+ if(url==='/admin/finances/transactions') {
+  if(window.failList) throw {response:{status:500,data:{error:'internal-secret'}}};
+  const matches=rows.filter(r=>(!params.search||JSON.stringify(r).includes(params.search))&&(params.intent==='all'||!params.intent||params.intent==='wallet_activity'&&r.intent==='wallet_topup'||r.intent===params.intent));
+  data={page:params.page,pageSize:50,totalCount:matches.length,summary:{walletTransactions:50,inwardTransactions:49,outwardTransactions:2,otherTransactions:1},items:matches.slice((params.page-1)*50,params.page*50)};
+ } else if(url.startsWith('/admin/finances/transactions/payout-batches/')) {
+  if(window.failDrawer) throw {response:{status:500,data:{error:'internal-secret'}}};
+  const count=url.endsWith('/second')?1:51;
+  const details=Array.from({length:count},(_,i)=>({id:'payout-'+i,driverId:'driver-'+i,driverName:'Fixture Driver '+i,maskedPhone:'+265•••••1234',amount:500,currency:'MWK',status:i===0?'failed':'succeeded',methodType:'mobile_money',providerCode:'airtel',maskedDestination:'••••1234',reference:'PAYOUT-'+i,createdAt:base.occurredAt,completedAt:base.occurredAt}));
+  data={page:params.page,pageSize:50,totalCount:count,items:details.slice((params.page-1)*50,params.page*50)};
+ } else throw new Error('Unexpected fixture request '+url);
+ return {data:structuredClone(data),status:200,statusText:'OK',headers:{},config};
+};
+const cache=new QueryClient({defaultOptions:{queries:{retry:false}}}); window.cache=cache;
+createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:cache},h(MemoryRouter,null,h(AllTransactions))));
+</script></body></html>`;
+const server = await createServer({ root, configFile: false, envDir: temporary, cacheDir: path.join(temporary, 'cache'),
+  resolve: { alias: { '@': path.join(root, 'src') } }, plugins: [react(), { name: 'transactions-fixture', configureServer(server) {
+    server.middlewares.use('/__transactions', async (req, res) => {
+      res.setHeader('Content-Type', 'text/html'); res.end(await server.transformIndexHtml('/__transactions', html));
+    });
+  } }], server: { host: '127.0.0.1', port: 0 } });
+let browser;
+try {
+  await server.listen(); const base = server.resolvedUrls.local[0];
+  browser = await puppeteer.launch({ headless: true }); const page = await browser.newPage();
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  await page.setRequestInterception(true);
+  page.on('request', request => new URL(request.url()).origin === new URL(base).origin ? request.continue() : request.abort());
+  const click = async (text, last = false) => {
+    await page.waitForFunction(text => [...document.querySelectorAll('button')].some(b => b.textContent.trim() === text && b.getClientRects().length && !b.disabled), {}, text);
+    await page.evaluate((text,last) => {
+      const buttons=[...document.querySelectorAll('button')].filter(b=>b.textContent.trim()===text&&b.getClientRects().length&&!b.disabled);
+      (last?buttons.at(-1):buttons[0]).click();
+    }, text,last);
+  };
+  const waitText = text => page.waitForFunction(text => document.body.textContent.includes(text), {}, text);
+  const openBatch = async (index = 0) => {
+    await page.waitForSelector('tr[aria-expanded]');
+    await page.evaluate(index => document.querySelectorAll('tr[aria-expanded]')[index].click(), index);
+  };
+  const dates = async (from,to) => {
+    await page.evaluate(from=>{
+      const inputs=document.querySelectorAll('input[type=date]');
+      const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;
+      set.call(inputs[0],from); inputs[0].dispatchEvent(new Event('input',{bubbles:true}));
+    },from);
+    await page.evaluate(to=>{
+      const input=document.querySelectorAll('input[type=date]')[1];
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,to);
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    },to);
+  };
+  for (const width of [1440, 768]) {
+    await page.setViewport({width,height:1000}); await page.goto(base+'__transactions');
+    await waitText('daily-2026-09-25');
+    assert.equal(await page.$$eval('table > tbody > tr[aria-expanded]', rows=>rows.length),2);
+    assert.equal(await page.$$('table').then(t=>t.length),1);
+    await waitText('To Fixture Recipient');
+    const initial=await page.evaluate(()=>window.requests[0].params);
+    assert.ok(initial.fromUtc&&initial.toUtc); assert.equal(initial.page,1);
+    await openBatch(); await waitText('Fixture Driver 0');
+    assert.equal(await page.evaluate(()=>document.querySelector('tr[aria-expanded=true]').nextElementSibling.querySelector('td').colSpan),9);
+    assert.equal(await page.$$('table table').then(t=>t.length),1);
+    await page.screenshot({path:path.join(temporary,'payout-drawer-'+width+'.png'),fullPage:true});
+    await click('Next'); await waitText('Fixture Driver 50');
+    await openBatch(1); await waitText('Fixture Driver 0');
+    assert.equal(await page.$$('tr[aria-expanded=true]').then(t=>t.length),1);
+    await openBatch(1); assert.equal(await page.$$('table table').then(t=>t.length),0);
+    // Keyboard-accessible row actions use the same menu as View Ride Log.
+    await page.focus('button[aria-haspopup=menu]'); await page.keyboard.press('Enter');
+    await click('View Driver Payouts'); await waitText('Fixture Driver 0');
+    await click('All time');
+    await page.waitForFunction(()=>window.requests.some(r=>r.url==='/admin/finances/transactions'&&!r.params.fromUtc&&!r.params.toUtc));
+    assert.equal(await page.$$('table table').then(t=>t.length),0);
+    await click('Next',true); await waitText('TOPUP-51');
+    assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.url==='/admin/finances/transactions').at(-1).params.page),2);
+    await click('Today'); await waitText('daily-2026-09-25');
+    assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.url==='/admin/finances/transactions').at(-1).params.page),1);
+    await click('Custom'); await page.waitForSelector('input[type=date]');
+    await dates('2026-09-01','2026-09-25'); await waitText('daily-2026-09-25');
+    const period=await page.evaluate(()=>window.requests.filter(r=>r.url==='/admin/finances/transactions').at(-1).params);
+    assert.equal(period.fromUtc,'2026-08-31T22:00:00.000Z'); assert.equal(period.toUtc,'2026-09-25T22:00:00.000Z');
+    await dates('2026-09-27','2026-09-25'); await page.waitForSelector('[role=alert]');
+    assert.equal(await page.$$('table').then(t=>t.length),0);
+    await click('All time'); await waitText('daily-2026-09-25');
+    await page.type('input[placeholder^="Search"]','TOPUP-51'); await waitText('TOPUP-51');
+    await page.waitForFunction(()=>document.querySelector('table > tbody').children.length===1);
+    // Summary cards do not become current-page/search totals.
+    assert.equal(await page.evaluate(()=>[...document.querySelectorAll('span')].find(s=>s.textContent==='Wallet Transactions').previousElementSibling.textContent==='50'),true);
+    await page.screenshot({path:path.join(temporary,'transactions-'+width+'.png'),fullPage:true});
+  }
+  await page.goto(base+'__transactions'); await waitText('daily-2026-09-25');
+  await page.evaluate(()=>{window.failDrawer=true;}); await openBatch(); await waitText('Driver payouts are unavailable.');
+  assert.equal(await page.evaluate(()=>document.body.textContent.includes('internal-secret')),false);
+  await page.evaluate(()=>{window.failDrawer=false;}); await click('Retry'); await waitText('Fixture Driver 0');
+  await page.evaluate(()=>{window.failList=true;}); await click('All time'); await waitText('Transactions could not be loaded.');
+  assert.equal(await page.evaluate(()=>document.body.textContent.includes('internal-secret')),false);
+  await page.evaluate(()=>{window.failList=false;}); await click('Retry'); await waitText('daily-2026-09-25');
+  assert.deepEqual(errors,[]);
+  console.log('PASS: period bounds, summary scope, paging, P2P, inline payout drawers, keyboard actions and safe retries (1440px/768px).');
+  console.log('Screenshots: '+temporary);
+} finally { await browser?.close(); await server.close(); }

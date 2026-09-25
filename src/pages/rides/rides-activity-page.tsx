@@ -1,3 +1,4 @@
+import { getRideFare } from '../../utils/ride-fare';
 import { AdminPeriodSelector, useAdminPeriod } from '../../components/admin-period-selector';
 import { AdminUserDetailsDialog } from '../../components/admin-user-details-dialog';
 import { RideAuditTimeline } from '../../components/ride-audit-timeline';
@@ -592,7 +593,7 @@ export default function RidesActivityPage() {
   const metrics = query.data?.metrics;
   const totalCount = query.data?.totalCount ?? activityItems.length;
   const totalPages = query.data?.totalPages ?? (Math.ceil(totalCount / pageSize) || 1);
-  const totalSpend = useMemo(() => rides.reduce((sum, ride) => sum + (ride.fare ?? 0), 0), [rides]);
+  const totalSpend = useMemo(() => rides.reduce((sum, ride) => sum + (getRideFare(ride) ?? 0), 0), [rides]);
   const inProgressCount = useMemo(
     () => rides.filter((ride) => ride.status?.toLowerCase() === 'in_progress').length,
     [rides],
@@ -783,7 +784,7 @@ export default function RidesActivityPage() {
                     Accepted At
                   </StandardHeadCell>
                   <StandardHeadCell sortKey="cancelled" className="w-[148px]">
-                    Cancelled At
+                    Finalised At
                   </StandardHeadCell>
                   <StandardHeadCell sortKey="ride_type" className="w-[120px]">
                     Ride Type
@@ -890,6 +891,9 @@ export default function RidesActivityPage() {
                     );
                   const displayedStatus =
                     ride.completionOutcome === 'ended_early' ? 'Ended Early' : formatStatus(ride.status);
+                  const rideTerminatedAt = ride.status == 'completed' || ride.completionOutcome == 'ended_early'
+                    ? ride.dropoffTime
+                    : ride.cancelledAt;
 
                   return (
                     <Fragment key={activityId}>
@@ -944,14 +948,14 @@ export default function RidesActivityPage() {
                         </td>
                         <td
                           data-sort-type="date"
-                          data-sort-value={ride.cancelledAt ?? ''}
+                          data-sort-value={rideTerminatedAt ?? ''}
                           className="px-4 py-2 font-mono text-xs text-muted-foreground"
                         >
-                          {formatDate(ride.cancelledAt)}
+                          {formatDate(rideTerminatedAt)}
                         </td>
                         <td className="px-4 py-2 text-muted-foreground">{formatRideType(ride.rideType)}</td>
                         <td className="px-4 py-2 font-semibold text-foreground">
-                          {ride.fare == null ? '—' : formatMK(ride.fare)}
+                          {formatMK(getRideFare(ride))}
                         </td>
                         <td className="px-4 py-2 text-foreground">
                           {ride.actualDistanceMeters == null

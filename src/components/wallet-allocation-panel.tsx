@@ -74,18 +74,24 @@ function AllocationPagination({
   );
 }
 
-export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: () => void; initialBatchId?: string }) {
+export function WalletAllocationPanel({ onClose, initialBatchId, initialRecipient }: {
+  onClose: () => void;
+  initialBatchId?: string;
+  initialRecipient?: Pick<WalletAudienceMember, 'userId' | 'name'>;
+}) {
   const { user } = useAuth();
   const canIssue = hasAdminTier(user, 'super_admin');
   const cache = useQueryClient();
   const [deallocation, setDeallocation] = useState<{ userId?: string; recipientId?: string }>();
   const [section, setSection] = useState<'new' | 'history'>('new');
   const [mode, setMode] = useState<SelectionMode>('single');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialRecipient?.userId ?? '');
   const term = useDeferredValue(search);
   const [ranges, setRanges] = useState<Partial<Record<RangeKey, string>>>({});
   const [basis, setBasis] = useState<WalletAudienceFilter['balanceBasis']>('total');
-  const [selected, setSelected] = useState<WalletAudienceMember[]>([]);
+  const [selected, setSelected] = useState<Pick<WalletAudienceMember, 'userId' | 'name'>[]>(
+    () => initialRecipient ? [initialRecipient] : [],
+  );
   const [page, setPage] = useState(1);
   const [historyPage, setHistoryPage] = useState(1);
   const [recipientPage, setRecipientPage] = useState(1);
@@ -572,7 +578,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId }: { onClose: ()
                       {batch.status === 'preview' ? 'Review before authorization' : 'Allocation progress'}
                     </h3>
                     <p>{batch.reason}</p>
-                    <p>
+                    <p className="text-xs">
                       {batch.recipientCount.toLocaleString()} riders × {formatMoney(batch.amountPerUser)} ={' '}
                       <strong>{formatMoney(batch.totalAmount)}</strong>
                     </p>

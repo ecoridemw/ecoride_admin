@@ -1,3 +1,4 @@
+import { getRideFare } from '../../utils/ride-fare';
 import { RideReassignmentDialog, canReassignRide } from '../../components/ride-reassignment-dialog';
 import type { AdminLiveRide } from '../../api';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
@@ -1192,7 +1193,7 @@ export default function DashboardPage() {
                           </td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatRideType(r.rideType)}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
-                            {r.fare == null ? '—' : formatMK(r.fare)}
+                            {formatMK(getRideFare(r))}
                           </td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
                             {r.etaMinutes == null ? '—' : `${r.etaMinutes}m`}
@@ -1245,7 +1246,7 @@ export default function DashboardPage() {
                                     Fare
                                   </p>
                                   <p className="mt-1 text-xs text-foreground">
-                                    {r.fare == null ? '—' : formatMK(r.fare)}
+                                    {formatMK(getRideFare(r))}
                                   </p>
                                 </div>
                                 <div>

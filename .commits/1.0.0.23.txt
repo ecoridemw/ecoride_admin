@@ -1,0 +1,210 @@
+Ecoride Admin v1.0.0.23 Release Notes
+================================================
+
+Release Date: September 25, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.23] - 2026-09-25
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.22.txt`](1.0.0.22.txt), used only for presentation.
+- **Previous documented version:** [`1.0.0.22.txt`](1.0.0.22.txt).
+- **Git baseline:** tag `1.0.0.22`, commit `b80dfd51ef8c48b823aa23119bef482fc62fe31b`.
+- **Recorded branch / HEAD:** `main` / `f4f4f9b55424a71b9d06ccaaf4ac14f779a93e81`.
+- **Version mapping:** `1.0.0.22` → `1.0.0.23`. `package.json` remains `1.0.0`. No version metadata is changed by this notes task.
+- **Scope and attribution:** the complete available non-note delta includes existing user work and earlier implementation tasks. This is not a claim that one agent authored every change. The baseline precedes four existing commits; the scope includes those committed changes plus the current working tree.
+
+| Scope | Paths | Text lines | Binary bytes |
+| --- | ---: | --- | --- |
+| Tracked baseline to working tree | 18 | `+1,024/-347` | `0` |
+| Untracked additions | 2 | `+105/-0` | `0` |
+| Effective combined scope | 20 | `+1,129/-347` | `0` |
+| Tracked, whitespace ignored | 18 inventoried paths | `+896/-219` | `0` |
+
+All counts exclude `.commits/**`. Raw counts use `--no-renames`; untracked text
+counts include a final unterminated line. Whitespace-normalized counts use `-w --ignore-blank-lines` and do not establish semantic equivalence. No binary files
+occur in this scope. These figures describe the recorded working-tree snapshot.
+
+**Read-only scope commands executed** (the resolved tag hash above identifies the comparison):
+
+```bash
+git status --short
+git rev-parse HEAD '1.0.0.22^{commit}'
+git diff --no-renames 1.0.0.22 -- . ':(exclude).commits/**'
+git diff --no-renames 1.0.0.22 --numstat -- . ':(exclude).commits/**'
+git diff --no-renames -w --ignore-blank-lines 1.0.0.22 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+```
+
+Detailed Technical Changes
+==========================
+
+## Campaign and promotion lifecycle controls
+
+- `special-rewards.tsx` uses the existing `AdminSidePanel` review shell and
+  confirmation block for Pause reward, Resume reward and irreversible Stop reward.
+  Resume is offered only when `canResume` permits it; stopped/paused state takes
+  precedence over expiry copy. Pending mutations guard controls and panel close.
+- Campaign review separates original budget, allocated/unallocated budget,
+  available/frozen/removed credit and funds held for rides. Copy explains that
+  reservations settle normally and pausing does not extend dates. Mutation success
+  invalidates campaign and wallet queries.
+- The existing prize-policy change presents a `500` MWK minimum with no UI maximum
+  and input step `1`, matching migration `180`'s revised floor. The backend remains
+  authoritative for budget, precision and issuance limits.
+- Normal promos use the established `RowActionsMenu` and dialog confirmation
+  flow for pause/resume/stop. Resume offers notification or silent operation.
+  `stoppedAt` disables edit/resume, status filters distinguish paused and stopped,
+  and safe operation-level errors avoid exposing backend details.
+
+## Expanded All Transactions and payout batch drawers
+
+- The list now consumes wallet withdrawals, P2P and other wallet ledger activity,
+  external payment/refund intents and driver payout groups. P2P shows its recipient;
+  phone/destination values remain masked. Wallet activity has a dedicated filter.
+- `AdminPeriodSelector` / `useAdminPeriod` reuse the Rides Activity implementation,
+  defaulting to This month. Malawi-time inclusive start/exclusive next-midnight
+  end bounds drive list requests and cache keys; invalid ranges suspend fetching.
+- Wallet Transactions, Inward Transactions, Outward Transactions and Other
+  Transactions cards use server period-wide summaries, unaffected by the current
+  page or search/status/intent filters. Wallet counts overlap directional counts;
+  a payout batch counts once. These are activity/intent counts across statuses.
+- Payout parent rows expand one inset table immediately below the row, using the
+  View Ride Log reference from `rides-activity-page.tsx` and
+  `ride-audit-timeline.tsx`. `RowActionsMenu` provides the keyboard action. Only one
+  group expands; its drivers load on demand in pages of `50`, with whole-batch
+  scope and non-sortable child headers. Changing parent context closes the drawer.
+- The table shows driver links, masked contacts/destinations, amount, status,
+  method, provider/reference and finalisation time. Existing table, pagination,
+  loading/error/retry and metric components are reused without primitive changes.
+
+## Full-fare presentation and Finance Overview periods
+
+- `getRideFare` chooses existing `serviceFare`, then the greater legacy
+  `originalFare`/`fare`, preserving missing values and an explicit zero service
+  fare. Dashboard desktop/mobile ride activity and Rides Activity use this helper;
+  the latter's loaded-row fare total uses the same basis.
+- Rider details promote the existing `grossFare` to the primary amount and label
+  `actualFare` as Rider payable. Finance rows and dashboard summary/chart fields
+  receive the companion API's corrected reporting values. Payment amounts and
+  actual cash collection retain their separate meanings.
+- Finance Overview replaces Start Date / End Date with the same shared period
+  selector used by Riders and Rides Activity, defaulting to This month. Period
+  changes reset ledger pagination and close driver details. The selector remains
+  available during loading/errors; invalid bounds do not query or show old rows.
+- Overview, ledger and driver-detail calls send `unboundedFrom=true` when the
+  lower bound is omitted. This makes All time and upper-bound-only Custom periods
+  include old history on the new API instead of silently defaulting to 30 days.
+  Query keys include this contract; previous-period placeholder rows are removed.
+- The existing Finalised At presentation uses drop-off time for completed or
+  ended-early rides, and cancellation time otherwise. Existing server sort keys
+  remain unchanged by that label adjustment.
+
+## Wallet row entry points and successful payout totals
+
+- Authorized rider directory rows open the existing `WalletAuditDrawer` through
+  View Wallet. Wallet audit rows also expose Allocate User Wallet Funds.
+  `WalletAllocationPanel.initialRecipient` starts a single-recipient selection;
+  normal review/OTP/authorization remains required. Fresh global allocation clears
+  prior row selection; keyed panels prevent stale recipient state.
+- Wallet audit accepts the identity subset available from the rider directory.
+  Action-cell click/keyboard propagation is isolated from the surrounding row.
+- Driver payout operations use response-wide `totalSucceededMwk` and
+  `totalSucceededCount` for Successful payouts in the selected period. Older
+  responses fall back to successful loaded items, so that fallback can be narrower
+  than the complete period. The companion API is needed for authoritative totals.
+- `formatters.ts` has an existing formatting-only diff; currency behavior is not
+  changed. No new dependency or shared UI primitive is introduced.
+
+Code Files Touched
+==================
+
+Full non-note inventory. `M` = modified, `A` = tracked addition, `??` = untracked
+addition. Counts are relative to the baseline above, not just the last edit.
+
+## Application source — 16 paths
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | `M` | `+26/-2` | Lifecycle, payout-group and unbounded finance API calls. |
+| [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx) | `M` | `+15/-4` | Successful payout metric uses response-wide totals with older-response fallback. |
+| [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx) | `M` | `+2/-2` | Show gross fare as primary and remaining amount as Rider payable. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | `M` | `+57/-25` | Campaign pause/resume/stop controls, grant totals and MWK 500 prize input. |
+| [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx) | `M` | `+10/-4` | Support an initially selected recipient without bypassing allocation review. |
+| [`src/components/wallet-audit-drawer.tsx`](../src/components/wallet-audit-drawer.tsx) | `M` | `+9/-4` | Accept rider identity data and reuse the established wallet audit panel. |
+| [`src/pages/finances/admin-wallet-audit-page.tsx`](../src/pages/finances/admin-wallet-audit-page.tsx) | `M` | `+30/-2` | Row-level allocation entry with recipient preselection and event isolation. |
+| [`src/pages/finances/all-transactions-page.tsx`](../src/pages/finances/all-transactions-page.tsx) | `M` | `+388/-149` | Expanded sources, period-scoped cards and inline paged payout tables. |
+| [`src/pages/finances/finances-page.tsx`](../src/pages/finances/finances-page.tsx) | `M` | `+44/-91` | Shared period selector, unbounded requests, state reset and safe loading/errors. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | `M` | `+9/-5` | Full-fare display/loaded-row totals and Finalised At timestamp presentation. |
+| [`src/pages/root/dashboard-page.tsx`](../src/pages/root/dashboard-page.tsx) | `M` | `+3/-2` | Display service/original fare in desktop and mobile activity rows. |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | `M` | `+47/-51` | Pause/resume/stop actions, stopped guards, status filters and notification choice. |
+| [`src/pages/user-centre/riders-page.tsx`](../src/pages/user-centre/riders-page.tsx) | `M` | `+15/-1` | Permission-gated View Wallet action using the shared audit drawer. |
+| [`src/types.ts`](../src/types.ts) | `M` | `+45/-0` | Lifecycle balances, transaction summaries, payout details and successful payout totals. |
+| [`src/utils/formatters.ts`](../src/utils/formatters.ts) | `M` | `+6/-5` | Existing formatting-only change; currency formatting behavior is unchanged. |
+| [`src/utils/ride-fare.ts`](../src/utils/ride-fare.ts) | `??` | `+10/-0` | Central display selection for service fare and legacy original/payable fallback. |
+
+## Tests and checks — 4 paths
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`scripts/check-all-transactions.mjs`](../scripts/check-all-transactions.mjs) | `A` | `+127/-0` | Browser coverage of periods, metrics, P2P, paging, payout drawers and safe failures. |
+| [`scripts/check-finance-reporting.mjs`](../scripts/check-finance-reporting.mjs) | `??` | `+95/-0` | Fare helper and Finance Overview period, paging, access/error browser checks. |
+| [`scripts/check-reward-lifecycle.mjs`](../scripts/check-reward-lifecycle.mjs) | `A` | `+95/-0` | Browser coverage of campaign/promo lifecycle, permissions and confirmations. |
+| [`scripts/check-wallet-row-actions.mjs`](../scripts/check-wallet-row-actions.mjs) | `A` | `+96/-0` | Browser coverage of rider wallet actions and preselected allocation recipients. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Requires companion API `1.00.032-beta` for lifecycle actions, transaction
+  summaries/payout-group routes, corrected reporting and unbounded finance reads.
+  Upgrade API/worker fleet and migrations `179`/`180` first. The lifecycle schema
+  requires coordinated v2 writer rollout; an older API cannot safely implement
+  the new controls. An older API ignoring `unboundedFrom` can still impose its
+  legacy 30-day cutoff, so deploy both sides together.
+- New estimate records retain pre-wallet quoted fares on the API. Historical
+  records containing only reduced/zero payable amounts are not reconstructed by
+  the UI. Driver net earnings/ledger calculations are unchanged by these displays.
+- Named UI references are [`rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx)
+  for the period selector and View Ride Log inline shell, and
+  [`riders-page.tsx`](../src/pages/user-centre/riders-page.tsx) for shared periods.
+  Reused components include `AdminPeriodSelector`, `AdminSidePanel`,
+  `RowActionsMenu`, `StandardTable`, `TableSurface`, `DataPagination` and metric
+  cards. No deliberate visual deviation from those shared shells is introduced.
+- `package.json` remains `1.0.0`. No dependency installation/update, application
+  version edit, commit, tag or deployment occurred while writing these notes.
+
+Validation Performed
+====================
+
+**Earlier implementation evidence, not rerun while writing these notes:**
+
+- **Passed:** `npm run lint` and `npm run build` (`tsc && vite build`) after the
+  finance/fare changes. Logs: `/tmp/ecoride-admin-fare-lint.log` and
+  `/tmp/ecoride-admin-fare-build.log`. Vite retains the existing large-chunk
+  advisory; the build did not fail.
+- **Passed:** `node scripts/check-finance-reporting.mjs` verifies fare selection,
+  shared periods, all-time/open/custom bounds, pagination reset, invalid ranges,
+  permission denial and error recovery at desktop/tablet sizes. Log:
+  `/tmp/ecoride-finance-ui-tests.log`.
+- **Passed:** `node scripts/check-admin-periods.mjs` checks Malawi midnight,
+  Monday/week boundaries, leap-year months, open bounds and invalid dates.
+- **Earlier passed:** `check-reward-lifecycle.mjs` covers desktop/mobile lifecycle
+  actions, confirmations, cancellation, permissions, stopped guards and safe
+  errors. `check-all-transactions.mjs` covers period cards, P2P, paging, inline
+  payout drawers, keyboard access and retries at `1440px`/`768px`.
+- **Coverage added, not independently rerun for these notes:**
+  `check-wallet-row-actions.mjs`. The notes task does not infer execution merely
+  from the presence of its fixture.
+- **Limits:** browser fixtures use synthetic/mock responses, not live financial
+  providers or production data. No full browser regression suite or live coupled
+  API/admin session was executed while writing notes. The companion API's latest
+  recorded full safe suite has two old prize-range test failures; its focused
+  reporting pass does not establish whole-release readiness.
+
+**Notes-only validation:** verified scope/counts, Markdown structure, relative
+links and scoped whitespace. No application tests/builds were rerun. A rendered
+Markdown preview was unavailable; no visual rendering pass is claimed.

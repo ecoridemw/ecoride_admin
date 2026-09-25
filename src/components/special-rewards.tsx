@@ -10,6 +10,8 @@ import {
   drawSpecialReward,
   getSpecialRewards,
   pauseSpecialReward,
+  resumeSpecialReward,
+  stopSpecialReward,
   requestSpecialRewardOtp,
 } from '../api';
 import type {
@@ -163,11 +165,10 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
           />
           <div className="grid gap-3 sm:grid-cols-2">
             <TextInputField
-              label="Fixed prize per rider (MWK 5,000–10,000)"
+              label="Fixed prize per rider (MWK 500–unlimited)"
               type="number"
-              min="5000"
-              max="10000"
-              step="0.01"
+              min="500"
+              step="1"
               required
               value={prize}
               onChange={(value) => {
@@ -286,7 +287,7 @@ function CampaignReview({
   const owner = user?.id === campaign.actorId;
   const [otp, setOtp] = useState<WalletAllocationOtp>();
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
-  const [confirmPause, setConfirmPause] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'pause' | 'stop' | null>(null);
   const send = useMutation({
     mutationFn: () => requestSpecialRewardOtp(campaign.id),
     onSuccess: (value) => {
@@ -305,9 +306,14 @@ function CampaignReview({
   const pause = useMutation({
     mutationFn: () => pauseSpecialReward(campaign.id),
     onSuccess: () => {
-      setConfirmPause(false);
+      setConfirmAction(null);
       onChanged();
     },
+  });
+  const resume = useMutation({ mutationFn: () => resumeSpecialReward(campaign.id), onSuccess: onChanged });
+  const stop = useMutation({
+    mutationFn: () => stopSpecialReward(campaign.id),
+    onSuccess: () => { setConfirmAction(null); onChanged(); },
   });
   const draw = useMutation({
     mutationFn: () => drawSpecialReward(campaign.id),
@@ -316,8 +322,8 @@ function CampaignReview({
       onDraw(value.id);
     },
   });
-  const busy = send.isPending || activate.isPending || approve.isPending || pause.isPending || draw.isPending;
-  const error = send.error || activate.error || approve.error || pause.error || draw.error;
+  const busy = send.isPending || activate.isPending || approve.isPending || pause.isPending || resume.isPending || stop.isPending || draw.isPending;
+  const error = send.error || activate.error || approve.error || pause.error || resume.error || stop.error || draw.error;
   const expired = new Date(campaign.endsAt).getTime() <= Date.now();
   return (
     <AdminSidePanel labelledBy="special-reward-review-title" onClose={onClose} closeDisabled={busy} size="md">
@@ -338,16 +344,29 @@ function CampaignReview({
               : campaign.rewardType === 'upload'
                 ? 'Uploaded list reward'
                 : 'Random raffle'}{' '}
-            · {expired ? 'Expired' : campaign.status.replace(/_/g, ' ')}
+            · {['paused', 'stopped'].includes(campaign.status) ? campaign.status : expired ? 'Expired' : campaign.status.replace(/_/g, ' ')}
           </p>
           <p>
             <strong>{formatMoney(campaign.prize)}</strong> fixed prize × up to {campaign.maxAwards} riders
           </p>
           <p>
-            Budget: {formatMoney(campaign.budget)} · Reserved: {formatMoney(campaign.reservedAmount)}
+            Original budget: {formatMoney(campaign.budget)} · Allocated: {formatMoney(campaign.reservedAmount)}
+          </p>
+          <p>
+            Unallocated budget: {formatMoney(campaign.status === 'stopped' ? 0 : Math.max(0, campaign.budget - campaign.reservedAmount))}
           </p>
           <p>
             Awards reserved: {campaign.reservedAwards} · Credited: {campaign.creditedCount}
+          </p>
+          <p>
+            Available credit: {formatMoney(campaign.availableCredit ?? 0)} · Frozen: {formatMoney(campaign.frozenCredit ?? 0)}
+          </p>
+          <p>
+            Removed: {formatMoney(campaign.removedCredit ?? 0)} · Held for rides: {formatMoney(campaign.rideReservedCredit ?? 0)}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Existing ride reservations settle normally. Any unused released credit follows the reward’s pause or stop state.
+            Pausing preserves credit without extending the campaign dates.
           </p>
           <p className="text-xs">
             {formatDate(campaign.startsAt)} through {formatDate(campaign.endsAt)}
@@ -425,27 +444,39 @@ function CampaignReview({
             View winners, verify or inspect allocation
           </button>
         )}
-        {canManage &&
-          campaign.status !== 'paused' &&
-          !expired &&
-          (confirmPause ? (
+        {canManage && campaign.status !== 'stopped' && (
+          confirmAction ? (
             <div className="space-y-2 rounded-md border border-border p-3">
               <p className="text-xs">
-                Stop all further awards from this campaign? This campaign cannot be restarted. Already credited funds
-                and their notification retries are retained.
+                {confirmAction === 'pause'
+                  ? 'Pause this reward? Further awards and unused credited balances will be frozen until resumed.'
+                  : 'Stop this reward permanently? Further awards will end and all unused reward credit, including frozen credit, will be removed. This cannot be undone.'}
               </p>
-              <button type="button" className="btn-red" disabled={busy} onClick={() => pause.mutate()}>
-                Confirm stop
+              <button type="button" className={confirmAction === 'stop' ? 'btn-red' : 'btn-primary'} disabled={busy}
+                onClick={() => confirmAction === 'stop' ? stop.mutate() : pause.mutate()}>
+                {busy ? 'Applying…' : `Confirm ${confirmAction}`}
               </button>{' '}
-              <button type="button" className="btn-secondary" disabled={busy} onClick={() => setConfirmPause(false)}>
-                Keep campaign
+              <button type="button" className="btn-secondary" disabled={busy} onClick={() => setConfirmAction(null)}>
+                Cancel
               </button>
             </div>
           ) : (
-            <button type="button" className="btn-secondary" disabled={busy} onClick={() => setConfirmPause(true)}>
-              Stop further awards
-            </button>
-          ))}
+            <div className="flex flex-wrap gap-2">
+              {campaign.status === 'paused' ? campaign.canResume && (
+                <button type="button" className="btn-primary" disabled={busy} onClick={() => resume.mutate()}>
+                  {resume.isPending ? 'Resuming…' : 'Resume reward'}
+                </button>
+              ) : (
+                <button type="button" className="btn-secondary" disabled={busy} onClick={() => setConfirmAction('pause')}>
+                  Pause reward
+                </button>
+              )}
+              <button type="button" className="btn-red" disabled={busy} onClick={() => setConfirmAction('stop')}>
+                Stop reward
+              </button>
+            </div>
+          )
+        )}
         {error && (
           <p role="alert" className="text-xs text-destructive">
             {rewardError(error)}
@@ -470,6 +501,7 @@ export function SpecialRewards() {
   const selected = campaigns.data?.find((item) => item.id === selectedId);
   const refresh = () => {
     void cache.invalidateQueries({ queryKey: ['adminSpecialRewards'] });
+    void cache.invalidateQueries({ queryKey: ['adminWallets'] });
   };
   return (
     <section className="space-y-4" aria-label="Special wallet rewards">
@@ -509,7 +541,7 @@ export function SpecialRewards() {
                 · {formatMoney(item.prize)} per rider
               </p>
               <p className="text-xs text-muted-foreground">
-                {new Date(item.endsAt).getTime() <= Date.now() ? 'Expired' : item.status.replace(/_/g, ' ')} ·{' '}
+                {['paused', 'stopped'].includes(item.status) ? item.status : new Date(item.endsAt).getTime() <= Date.now() ? 'Expired' : item.status.replace(/_/g, ' ')} ·{' '}
                 {item.creditedCount} credited · {item.reservedAwards}/{item.maxAwards} awards reserved · Budget{' '}
                 {formatMoney(item.budget)}
               </p>

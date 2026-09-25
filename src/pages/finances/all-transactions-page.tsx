@@ -1,10 +1,17 @@
 import { InputControl } from '../../components/form-controls';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getAdminTransactions } from '../../api';
+import { getAdminTransactions, getAdminPayoutGroup } from '../../api';
 import {
+  AdminPeriodSelector,
+  useAdminPeriod,
   DataCard,
+  DataCardHeader,
+  DataPagination,
+  MetricCard,
+  MetricsGrid,
+  RowActionsMenu,
   PageHeader,
   SelectorMenu,
   StandardHeadCell,
@@ -20,6 +27,16 @@ import { EcorideSearchIcon } from '@/icons-barrel';
 const intentOptions = [
   { value: 'all', label: 'All Intents' },
   { value: 'ride_fare', label: 'Ride Fare' },
+  { value: 'wallet_activity', label: 'All Wallet Transactions' },
+  { value: 'wallet_ride_payment', label: 'Wallet Ride Payment' },
+  { value: 'wallet_p2p_transfer', label: 'Wallet P2P Transfer' },
+  { value: 'driver_payout', label: 'Driver Payout Batches' },
+  { value: 'platform_funding', label: 'Platform Funding' },
+  { value: 'driver_registration_refund', label: 'Registration Refund' },
+  { value: 'admin_allocation_credit', label: 'Admin Wallet Credit' },
+  { value: 'special_reward_credit', label: 'Special Reward Credit' },
+  { value: 'admin_credit_deallocation', label: 'Credit Deallocation' },
+  { value: 'referral_credit', label: 'Referral Credit' },
   { value: 'wallet_topup', label: 'Wallet Topup' },
   { value: 'wallet_refund', label: 'Wallet Refund' },
   { value: 'ride_refund', label: 'Ride Refund' },
@@ -37,6 +54,15 @@ const statusOptions = [
   { value: 'failed', label: 'Failed' },
   { value: 'cancelled', label: 'Cancelled' },
   { value: 'unknown', label: 'Unknown' },
+  { value: 'reserved', label: 'Reserved' },
+  { value: 'submitted', label: 'Submitted' },
+  { value: 'requested', label: 'Requested' },
+  { value: 'refunded', label: 'Refunded' },
+  { value: 'reversed', label: 'Reversed' },
+  { value: 'requires_review', label: 'Requires Review' },
+  { value: 'partially_completed', label: 'Partially Completed' },
+  { value: 'verification_timeout', label: 'Verification Timeout' },
+  { value: 'created', label: 'Created' },
 ];
 
 const transactionSortOptions = [
@@ -68,26 +94,41 @@ export default function AllTransactionsPage() {
         ? 'oldest'
         : 'newest';
   const [page, setPage] = useState(1);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const { period, setPeriod, bounds } = useAdminPeriod({ preset: 'month', from: '', to: '' });
+  const { fromUtc, toUtc } = bounds;
 
   const intentMenu = useDropdownMenu();
   const statusMenu = useDropdownMenu();
   const sortMenu = useDropdownMenu();
 
   const query = useQuery({
-    queryKey: ['admin', 'finances', 'all-transactions', intent, status, page, searchQuery, sort],
-    queryFn: () =>
-      getAdminTransactions({
-        intent,
-        status,
-        page,
-        pageSize: 50,
-        search: searchQuery,
-        sortBy: sort.key,
-        sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
-      }),
+    queryKey: ['admin', 'finances', 'all-transactions', intent, status, page, searchQuery, sort, fromUtc, toUtc],
+    queryFn: ({ signal }) =>
+      getAdminTransactions(
+        {
+          fromUtc,
+          toUtc,
+          intent,
+          status,
+          page,
+          pageSize: 50,
+          search: searchQuery,
+          sortBy: sort.key,
+          sortOrder: sort.direction === 'ascending' ? 'asc' : 'desc',
+        },
+        signal,
+      ),
+    enabled: !bounds.error,
+    refetchInterval: 30000,
   });
 
-  const displayedItems = query.data?.items ?? [];
+  const displayedItems = bounds.error ? [] : (query.data?.items ?? []);
+  const summary = !bounds.error && !query.isError ? query.data?.summary : undefined;
+  const totalCount = query.data?.totalCount ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / 50));
+  const metric = (value: number | undefined) => (value == null ? '—' : value.toLocaleString());
+  const togglePayout = (id: string) => setExpandedId((current) => (current === id ? null : id));
 
   return (
     <div className="space-y-4">
@@ -101,79 +142,127 @@ export default function AllTransactionsPage() {
         }
       />
 
+      <MetricsGrid>
+        <MetricCard
+          label="Wallet Transactions"
+          value={metric(summary?.walletTransactions)}
+          note="Wallet-related intents and movements"
+        />
+        <MetricCard
+          label="Inward Transactions"
+          value={metric(summary?.inwardTransactions)}
+          note="External payments into Ecoride"
+        />
+        <MetricCard
+          label="Outward Transactions"
+          value={metric(summary?.outwardTransactions)}
+          note="Payout batches, withdrawals and external refunds"
+        />
+        <MetricCard
+          label="Other Transactions"
+          value={metric(summary?.otherTransactions)}
+          note="Internal ride payments, transfers and adjustments"
+        />
+      </MetricsGrid>
+      <p className="text-xs text-muted-foreground">
+        Counts cover the selected period and include all statuses. Wallet activity overlaps the movement counts; each
+        payout batch counts once.
+      </p>
+
       <DataCard>
-        {/* Search, Filter, and Sort Controls */}
-        <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <form onSubmit={(e) => e.preventDefault()} className="relative flex-1">
-            <InputControl
-              type="text"
-              placeholder="Search by customer, intent, phone, provider, reference..."
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setPage(1);
-              }}
-              className="input w-full text-xs"
-              style={{ paddingLeft: '2.6rem' }}
-            />
-            <EcorideSearchIcon
-              sx={{ fontSize: 16 }}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-            />
-          </form>
+        <DataCardHeader>
+          {/* Search, Filter, and Sort Controls */}
+          <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <form onSubmit={(e) => e.preventDefault()} className="relative flex-1">
+              <InputControl
+                type="text"
+                placeholder="Search by customer, intent, phone, provider, reference..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                  setExpandedId(null);
+                }}
+                className="input w-full text-xs"
+                style={{ paddingLeft: '2.6rem' }}
+              />
+              <EcorideSearchIcon
+                sx={{ fontSize: 16 }}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+              />
+            </form>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <SelectorMenu
-              menuRef={intentMenu.menuRef}
-              isOpen={intentMenu.isOpen}
-              selectedLabel={intentOptions.find((o) => o.value === intent)?.label ?? 'All Intents'}
-              options={intentOptions}
-              onToggle={intentMenu.toggleMenu}
-              onSelect={(val) => {
-                setIntent(val);
-                setPage(1);
-                intentMenu.closeMenu();
-              }}
-              wrapperClassName="w-full sm:w-44"
-            />
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <SelectorMenu
+                menuRef={intentMenu.menuRef}
+                isOpen={intentMenu.isOpen}
+                selectedLabel={intentOptions.find((o) => o.value === intent)?.label ?? 'All Intents'}
+                options={intentOptions}
+                onToggle={intentMenu.toggleMenu}
+                onSelect={(val) => {
+                  setIntent(val);
+                  setPage(1);
+                  setExpandedId(null);
+                  intentMenu.closeMenu();
+                }}
+                wrapperClassName="w-full sm:w-44"
+              />
 
-            <SelectorMenu
-              menuRef={statusMenu.menuRef}
-              isOpen={statusMenu.isOpen}
-              selectedLabel={statusOptions.find((o) => o.value === status)?.label ?? 'All Statuses'}
-              options={statusOptions}
-              onToggle={statusMenu.toggleMenu}
-              onSelect={(val) => {
-                setStatus(val);
-                setPage(1);
-                statusMenu.closeMenu();
-              }}
-              wrapperClassName="w-full sm:w-40"
-            />
+              <SelectorMenu
+                menuRef={statusMenu.menuRef}
+                isOpen={statusMenu.isOpen}
+                selectedLabel={statusOptions.find((o) => o.value === status)?.label ?? 'All Statuses'}
+                options={statusOptions}
+                onToggle={statusMenu.toggleMenu}
+                onSelect={(val) => {
+                  setStatus(val);
+                  setPage(1);
+                  setExpandedId(null);
+                  statusMenu.closeMenu();
+                }}
+                wrapperClassName="w-full sm:w-40"
+              />
 
-            <SelectorMenu
-              menuRef={sortMenu.menuRef}
-              isOpen={sortMenu.isOpen}
-              selectedLabel={transactionSortOptions.find((o) => o.value === sortBy)?.label ?? 'Newest (Time)'}
-              options={transactionSortOptions}
-              onToggle={sortMenu.toggleMenu}
-              onSelect={(val) => {
-                setSort({
-                  key: val.startsWith('amount') ? 'amount' : 'occurred_at',
-                  direction: val === 'oldest' || val === 'amount_asc' ? 'ascending' : 'descending',
-                });
-                setPage(1);
-                sortMenu.closeMenu();
-              }}
-              wrapperClassName="w-full sm:w-44"
-            />
+              <SelectorMenu
+                menuRef={sortMenu.menuRef}
+                isOpen={sortMenu.isOpen}
+                selectedLabel={transactionSortOptions.find((o) => o.value === sortBy)?.label ?? 'Newest (Time)'}
+                options={transactionSortOptions}
+                onToggle={sortMenu.toggleMenu}
+                onSelect={(val) => {
+                  setSort({
+                    key: val.startsWith('amount') ? 'amount' : 'occurred_at',
+                    direction: val === 'oldest' || val === 'amount_asc' ? 'ascending' : 'descending',
+                  });
+                  setPage(1);
+                  setExpandedId(null);
+                  sortMenu.closeMenu();
+                }}
+                wrapperClassName="w-full sm:w-44"
+              />
+            </div>
           </div>
-        </div>
 
-        {query.isLoading ? (
+          <AdminPeriodSelector
+            label="Transactions"
+            value={period}
+            onChange={(next) => {
+              setPeriod(next);
+              setPage(1);
+              setExpandedId(null);
+            }}
+          />
+        </DataCardHeader>
+
+        {bounds.error ? null : query.isLoading ? (
           <p className="p-8 text-center text-xs text-muted-foreground">Loading transactions…</p>
         ) : query.error ? (
-          <p className="p-6 text-xs text-red-600">{(query.error as Error).message}</p>
+          <p role="alert" className="p-6 text-xs text-red-600">
+            Transactions could not be loaded.{' '}
+            <button type="button" className="btn-secondary text-xs" onClick={() => void query.refetch()}>
+              Retry
+            </button>
+          </p>
         ) : displayedItems.length === 0 ? (
           <p className="p-8 text-center text-xs text-muted-foreground">No transactions found matching filters.</p>
         ) : (
@@ -184,6 +273,7 @@ export default function AllTransactionsPage() {
               onSortChange={(next) => {
                 setSort(next);
                 setPage(1);
+                setExpandedId(null);
               }}
               className="w-full min-w-[1180px] text-xs"
             >
@@ -207,90 +297,239 @@ export default function AllTransactionsPage() {
                   <StandardHeadCell sortKey="case" className="w-[112px]">
                     Case
                   </StandardHeadCell>
+                  <StandardHeadCell sortable={false} className="sticky-actions-head text-right">
+                    Actions
+                  </StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border">
                 {displayedItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-muted/40 align-top">
-                    <td
-                      data-sort-type="date"
-                      data-sort-value={item.occurredAt ?? ''}
-                      className="px-4 py-2 text-xs font-mono"
+                  <Fragment key={item.id}>
+                    <tr
+                      className={`${item.payoutGroupId ? 'cursor-pointer ' : ''}hover:bg-muted/40 align-top`}
+                      aria-expanded={item.payoutGroupId ? expandedId === item.id : undefined}
+                      onClick={(event) => {
+                        if (item.payoutGroupId && !(event.target as HTMLElement).closest('a, button, [role="menu"]'))
+                          togglePayout(item.id);
+                      }}
                     >
-                      {formatDate(item.occurredAt)}
-                    </td>
-                    <td className="px-4 py-2">
-                      <div className="capitalize text-foreground">{item.intent.split('_').join(' ')}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {toTitleCase(item.direction)} · {toTitleCase(item.sourceType.split('_').join(' '))}
-                      </div>
-                    </td>
-                    <td className="px-4 py-2">
-                      <div className="font-semibold text-foreground">
-                        {item.userName || item.userEmail || 'Unknown'}
-                      </div>
-                      <div className="text-xs text-muted-foreground">{item.maskedPhone}</div>
-                    </td>
-                    <td className="px-4 py-2 font-semibold text-foreground">
-                      {formatMoney(item.amount, item.currency)}
-                      {item.feeAmount != null ? (
-                        <div className="text-xs font-normal text-muted-foreground">
-                          Fee {formatMoney(item.feeAmount, item.currency)}
-                          {/* · net {formatMoney(item.netAmount ?? 0, item.currency)} */}
+                      <td
+                        data-sort-type="date"
+                        data-sort-value={item.occurredAt ?? ''}
+                        className="px-4 py-2 text-xs font-mono"
+                      >
+                        {formatDate(item.occurredAt)}
+                      </td>
+                      <td className="px-4 py-2">
+                        <div className="capitalize text-foreground">{item.intent.split('_').join(' ')}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {item.direction === 'in' ? 'Inward' : item.direction === 'out' ? 'Outward' : 'Internal'} ·{' '}
+                          {toTitleCase(item.sourceType.split('_').join(' '))}
                         </div>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-2">
-                      <span className={getTransactionStatusBadge(item.status)}>
-                        {toTitleCase(item.status.split('_').join(' '))}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2 capitalize text-muted-foreground">
-                      {item.fulfilmentStatus.split('_').join(' ')}
-                    </td>
-                    <td className="px-4 py-2 text-xs">
-                      <div className="font-semibold text-foreground">{item.providerCode || '—'}</div>
-                      <div className="max-w-[332px] truncate text-muted-foreground" title={item.reference ?? undefined}>
-                        {item.reference || '—'}
-                      </div>
-                    </td>
-                    <td className="px-4 py-2 text-xs">
-                      {item.criticalityCaseId ? (
-                        <Link
-                          className="text-primary underline hover:text-primary-700"
-                          to={`/criticality?case=${item.criticalityCaseId}`}
+                      </td>
+                      <td className="px-4 py-2">
+                        <div className="font-semibold text-foreground">
+                          {item.userName || item.userEmail || 'Unknown'}
+                        </div>
+                        <div className="text-xs text-muted-foreground">{item.maskedPhone}</div>
+                        {item.counterpartyName && (
+                          <div className="mt-1 text-xs text-muted-foreground">
+                            To {item.counterpartyName} · {item.counterpartyMaskedPhone}
+                          </div>
+                        )}
+                        {item.payoutGroupId && (
+                          <div className="text-xs text-muted-foreground">{item.driverPayoutCount} driver payouts</div>
+                        )}
+                      </td>
+                      <td className="px-4 py-2 font-semibold text-foreground">
+                        {formatMoney(item.amount, item.currency)}
+                        {item.feeAmount != null ? (
+                          <div className="text-xs font-normal text-muted-foreground">
+                            Fee {formatMoney(item.feeAmount, item.currency)}
+                            {item.netAmount != null && <> · Net {formatMoney(item.netAmount, item.currency)}</>}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="px-4 py-2">
+                        <span className={getTransactionStatusBadge(item.status)}>
+                          {toTitleCase(item.status.split('_').join(' '))}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2 capitalize text-muted-foreground">
+                        {item.fulfilmentStatus.split('_').join(' ')}
+                      </td>
+                      <td className="px-4 py-2 text-xs">
+                        <div className="font-semibold text-foreground">
+                          {item.providerCode || item.paymentMethod || '—'}
+                        </div>
+                        <div
+                          className="max-w-[332px] truncate text-muted-foreground"
+                          title={item.reference ?? undefined}
                         >
-                          Open case
-                        </Link>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                  </tr>
+                          {item.reference || '—'}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2 text-xs">
+                        {item.criticalityCaseId ? (
+                          <Link
+                            className="text-primary underline hover:text-primary-700"
+                            to={`/criticality?case=${item.criticalityCaseId}`}
+                          >
+                            Open case
+                          </Link>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="sticky-actions-cell px-4 py-2 text-right">
+                        {item.payoutGroupId && item.payoutGroupKind ? (
+                          <RowActionsMenu
+                            items={[
+                              {
+                                label: expandedId === item.id ? 'Hide Driver Payouts' : 'View Driver Payouts',
+                                onSelect: () => togglePayout(item.id),
+                              },
+                            ]}
+                          />
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    </tr>
+                    {expandedId === item.id && item.payoutGroupId && item.payoutGroupKind && (
+                      <tr className="bg-muted/30">
+                        <td className="p-0 text-xs text-muted-foreground" colSpan={9}>
+                          <PayoutBatchDetails key={item.id} id={item.payoutGroupId} kind={item.payoutGroupKind} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </StandardTable>
           </TableSurface>
         )}
 
-        <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground border-t border-border pt-3">
-          <span>
-            Showing {displayedItems.length} of {query.data?.totalCount ?? 0} records
-          </span>
-          <div className="flex gap-2">
-            <button className="btn btn-secondary text-xs" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              Previous
-            </button>
-            <button
-              className="btn btn-secondary text-xs"
-              disabled={(query.data?.items.length ?? 0) < 50}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        {!bounds.error && (
+          <DataPagination
+            page={page}
+            pageSize={50}
+            totalCount={totalCount}
+            totalPages={totalPages}
+            summary={totalCount === 0 ? 'No transactions' : undefined}
+            canPrev={page > 1 && !query.isFetching}
+            canNext={page < totalPages && !query.isFetching}
+            onPrev={() => {
+              setPage((value) => value - 1);
+              setExpandedId(null);
+            }}
+            onNext={() => {
+              setPage((value) => value + 1);
+              setExpandedId(null);
+            }}
+          />
+        )}
       </DataCard>
+    </div>
+  );
+}
+
+function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
+  const [page, setPage] = useState(1);
+  const query = useQuery({
+    queryKey: ['admin', 'finances', 'payout-group', kind, id, page],
+    queryFn: ({ signal }) => getAdminPayoutGroup(kind, id, page, signal),
+    refetchInterval: 30000,
+  });
+  const totalPages = Math.max(1, Math.ceil((query.data?.totalCount ?? 0) / 50));
+  return (
+    <div className="space-y-5 bg-background/80 p-4">
+      <div className="space-y-3">
+        <p className="text-xs font-semibold text-foreground">Driver Payouts</p>
+        {query.isLoading && <p className="text-xs text-muted-foreground">Loading driver payouts…</p>}
+        {query.isError && (
+          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+            Driver payouts are unavailable.{' '}
+            <button type="button" className="btn-secondary text-xs" onClick={() => void query.refetch()}>
+              Retry
+            </button>
+          </p>
+        )}
+        {query.data &&
+          (query.data.items.length === 0 ? (
+            <p className="text-xs text-muted-foreground">No driver payouts in this batch.</p>
+          ) : (
+            <TableSurface>
+              <StandardTable sortMode="none" className="w-full min-w-[720px] text-xs">
+                <StandardTableHead>
+                  <tr>
+                    <StandardHeadCell>Date / Time</StandardHeadCell>
+                    <StandardHeadCell>Driver</StandardHeadCell>
+                    <StandardHeadCell>Amount</StandardHeadCell>
+                    <StandardHeadCell>Status</StandardHeadCell>
+                    <StandardHeadCell>Method & Destination</StandardHeadCell>
+                    <StandardHeadCell>Provider & Reference</StandardHeadCell>
+                    <StandardHeadCell>Finalised At</StandardHeadCell>
+                  </tr>
+                </StandardTableHead>
+                <tbody className="divide-y divide-border">
+                  {query.data.items.map((item) => (
+                    <tr key={item.id}>
+                      <td className="px-4 py-2 font-mono" data-sort-type="date" data-sort-value={item.createdAt}>
+                        {formatDate(item.createdAt)}
+                      </td>
+                      <td className="px-4 py-2">
+                        <Link
+                          to={`/drivers/${item.driverId}`}
+                          className="font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                        >
+                          {item.driverName || 'Driver'}
+                        </Link>
+                        <div className="text-muted-foreground">{item.maskedPhone}</div>
+                      </td>
+                      <td className="px-4 py-2 font-semibold text-foreground">
+                        {formatMoney(item.amount, item.currency)}
+                      </td>
+                      <td className="px-4 py-2">
+                        <span className={getTransactionStatusBadge(item.status)}>
+                          {toTitleCase(item.status.replace(/_/g, ' '))}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2">
+                        {toTitleCase(item.methodType.replace(/_/g, ' '))}
+                        <div className="text-muted-foreground">{item.maskedDestination}</div>
+                      </td>
+                      <td className="px-4 py-2">
+                        {item.providerCode || '—'}
+                        <div className="text-muted-foreground">{item.reference || '—'}</div>
+                      </td>
+                      <td
+                        className="px-4 py-2 font-mono"
+                        data-sort-type="date"
+                        data-sort-value={item.completedAt || ''}
+                      >
+                        {formatDate(item.completedAt)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </StandardTable>
+            </TableSurface>
+          ))}
+        {query.data && (
+          <DataPagination
+            page={page}
+            pageSize={50}
+            totalCount={query.data.totalCount}
+            totalPages={totalPages}
+            summary={query.data.totalCount === 0 ? 'No driver payouts' : undefined}
+            canPrev={page > 1 && !query.isFetching}
+            canNext={page < totalPages && !query.isFetching}
+            onPrev={() => setPage((value) => value - 1)}
+            onNext={() => setPage((value) => value + 1)}
+          />
+        )}
+      </div>
     </div>
   );
 }
