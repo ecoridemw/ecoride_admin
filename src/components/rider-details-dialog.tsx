@@ -217,8 +217,8 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                               <div className="mt-1 max-w-[280px] truncate">to {ride.dropoffLabel}</div>
                             </td>
                             <td className="px-4 py-4 text-right text-xs">
-                              <div className="font-semibold text-foreground">{formatMoney(ride.actualFare)}</div>
-                              <div className="mt-1 text-muted-foreground">Gross {formatMoney(ride.grossFare)}</div>
+                              <div className="font-semibold text-foreground">{formatMoney(ride.grossFare)}</div>
+                              <div className="mt-1 text-muted-foreground">Rider payable {formatMoney(ride.actualFare)}</div>
                             </td>
                           </tr>
                         ))}

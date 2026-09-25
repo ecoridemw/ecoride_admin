@@ -1,8 +1,9 @@
+import { AdminPeriodSelector, useAdminPeriod } from '../../components/admin-period-selector';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useId } from 'react';
 import { RouteSnapshotImage } from '../../components/route-snapshot-image';
 import { InputControl } from '../../components/form-controls';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Area,
@@ -20,7 +21,6 @@ import { getAdminFinanceLedger, getDriverLedgerDetail, getFinanceOverview } from
 import {
   DataCard,
   DataCardHeader,
-  DateInputField,
   FinanceHeadlineCard,
   MetricCard,
   MetricsGrid,
@@ -44,7 +44,7 @@ import type {
   FinanceOverviewMetric,
   FinanceOverviewResponse,
 } from '../../types';
-import { dateStrToUtcIsoNextDay, dateStrToUtcIsoStart, formatDate, formatMoney } from '../../utils/formatters';
+import { formatDate, formatMoney } from '../../utils/formatters';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
 import { Link } from 'react-router-dom';
@@ -155,17 +155,6 @@ function getPieSliceColor(slice: FinanceBreakdownSlice, index: number) {
   return pieColors[slice.key] ?? fallbackPieColors[index % fallbackPieColors.length];
 }
 
-function getInitialDateRange() {
-  const end = new Date();
-  const start = new Date(end);
-  start.setDate(start.getDate() - 30);
-
-  return {
-    start: start.toISOString().split('T')[0],
-    end: end.toISOString().split('T')[0],
-  };
-}
-
 function formatCompactMoney(amount: number) {
   return new Intl.NumberFormat('en-US', {
     notation: 'compact',
@@ -188,11 +177,6 @@ function formatDayLabel(dayUtc: string) {
 
 function formatFullDayLabel(dayUtc: string) {
   return formatDate(dayUtc);
-}
-
-function formatSelectedDateLabel(day: string) {
-  const normalized = dateStrToUtcIsoStart(day);
-  return normalized ? formatFullDayLabel(normalized) : day;
 }
 
 function formatDurationSeconds(seconds?: number) {
@@ -361,7 +345,7 @@ export default function FinancesPage() {
 
   const isAdminTier = hasAnyAdminTier(user, ['admin', 'super_admin']);
 
-  const [dateRange, setDateRange] = useState(getInitialDateRange);
+  const { period, setPeriod, bounds } = useAdminPeriod({ preset: 'month', from: '', to: '' });
   const [chartMode, setChartMode] = useState<FinanceChartMode>('driverEarnings');
   const [revenueView, setRevenueView] = useState<FinanceRevenueView>('all');
   const [discountView, setDiscountView] = useState<FinanceDiscountView>('amount');
@@ -389,15 +373,15 @@ export default function FinancesPage() {
     }
   }, [availableLedgerFilters, ledgerFilter]);
 
-  const fromUtc = useMemo(() => dateStrToUtcIsoStart(dateRange.start), [dateRange.start]);
-  const toUtc = useMemo(() => dateStrToUtcIsoNextDay(dateRange.end), [dateRange.end]);
+  const { fromUtc, toUtc } = bounds;
+  const unboundedFrom = !fromUtc;
 
   // Fetch the finance overview data, which includes headline metrics and data for the charts
   // This is the main query that drives the content of the page. The ledger query is separate since it has its own pagination and filtering state.
   const overviewQuery = useQuery<FinanceOverviewResponse>({
-    queryKey: adminQueryKeys.finances.overview(fromUtc, toUtc),
-    queryFn: () => getFinanceOverview({ fromUtc, toUtc }),
-    enabled: isAdminTier,
+    queryKey: [...adminQueryKeys.finances.overview(fromUtc, toUtc), unboundedFrom],
+    queryFn: () => getFinanceOverview({ fromUtc, toUtc, unboundedFrom }),
+    enabled: isAdminTier && !bounds.error,
     staleTime: 30_000,
   });
 
@@ -406,6 +390,7 @@ export default function FinancesPage() {
   const ledgerQuery = useQuery<AdminFinanceLedgerResponse>({
     queryKey: [
       ...adminQueryKeys.finances.ledger(ledgerCategory, ledgerFilter, fromUtc, toUtc, ledgerPage),
+      unboundedFrom,
       ledgerSearchTerm,
       ledgerSort,
     ],
@@ -415,26 +400,27 @@ export default function FinancesPage() {
         filter: ledgerFilter,
         fromUtc,
         toUtc,
+        unboundedFrom,
         page: ledgerPage,
         search: ledgerSearchTerm,
         sortBy: ledgerSort.key,
         sortOrder: ledgerSort.direction === 'ascending' ? 'asc' : 'desc',
         pageSize: 12,
       }),
-    enabled: isAdminTier,
+    enabled: isAdminTier && !bounds.error,
     staleTime: 15_000,
-    placeholderData: keepPreviousData,
   });
 
   const driverDetailQuery = useQuery<DriverLedgerDetailResponse>({
-    queryKey: adminQueryKeys.finances.driverDetail(driverLedgerTarget?.reference, fromUtc, toUtc),
+    queryKey: [...adminQueryKeys.finances.driverDetail(driverLedgerTarget?.reference, fromUtc, toUtc), unboundedFrom],
     queryFn: () =>
       getDriverLedgerDetail({
         driverId: driverLedgerTarget!.reference!,
         fromUtc,
         toUtc,
+        unboundedFrom,
       }),
-    enabled: Boolean(driverLedgerTarget?.reference),
+    enabled: isAdminTier && !bounds.error && Boolean(driverLedgerTarget?.reference),
     staleTime: 30_000,
   });
 
@@ -566,32 +552,35 @@ export default function FinancesPage() {
     );
   }
 
-  if (overviewQuery.isLoading) {
-    return (
-      <div className="admin-panel p-6">
-        <PageHeader title="Finances" subtitle="Financial reporting and payout oversight." />
-        <div className="mt-4 text-muted-foreground">Loading finance overview…</div>
-      </div>
-    );
-  }
+  const periodHeader = (
+    <div className="flex flex-col gap-4 border-b border-border -mx-5 pb-5 px-5">
+      <PageHeader
+        title="Financial Oversight"
+        subtitle="Track finance health, payouts, and ledger movement across selected windows."
+      />
+      <AdminPeriodSelector
+        label="Finances"
+        value={period}
+        onChange={(next) => {
+          setPeriod(next);
+          setLedgerPage(1);
+          setDriverLedgerTarget(null);
+        }}
+      />
+    </div>
+  );
 
-  if (overviewQuery.isError) {
+  if (bounds.error || overviewQuery.isLoading || overviewQuery.isError || !overview) {
     return (
-      <div className="admin-panel p-6">
-        <PageHeader title="Finances" subtitle="Financial reporting and payout oversight." />
-        <div className="mt-4 text-red-600">Failed to load finance data.</div>
-        <div className="mt-2 text-xs text-muted-foreground">
-          {String((overviewQuery.error as Error)?.message ?? '')}
-        </div>
-      </div>
-    );
-  }
-
-  if (!overview) {
-    return (
-      <div className="admin-panel p-6">
-        <PageHeader title="Finances" subtitle="Financial reporting and payout oversight." />
-        <div className="mt-4 text-muted-foreground">Finance data is unavailable.</div>
+      <div className="space-y-4">
+        {periodHeader}
+        {bounds.error ? null : overviewQuery.isError ? (
+          <div className="text-xs text-red-600">Failed to load finance data.</div>
+        ) : (
+          <div className="text-xs text-muted-foreground">
+            {overviewQuery.isLoading ? 'Loading finance overview…' : 'Finance data is unavailable.'}
+          </div>
+        )}
       </div>
     );
   }
@@ -599,42 +588,7 @@ export default function FinancesPage() {
   return (
     <>
       <div className="space-y-4">
-        {/* Date Range */}
-        <div className="flex flex-col gap-4 border-b border-border -mx-5 pb-5 px-5">
-          <div>
-            <PageHeader
-              title="Financial Oversight"
-              subtitle="Track finance health, payouts, and ledger movement across selected windows."
-              // right={
-
-              // }
-            />
-            <div className="pt-1 grid w-full max-w-[450px] grid-cols-1 gap-3 sm:grid-cols-2">
-              <DateInputField
-                label="Start Date"
-                value={dateRange.start}
-                onChange={(value) => {
-                  setLedgerPage(1);
-                  setDateRange((current) => ({ ...current, start: value }));
-                }}
-                labelClassName="text-xs text-foreground"
-              />
-              <DateInputField
-                label="End Date"
-                value={dateRange.end}
-                onChange={(value) => {
-                  setLedgerPage(1);
-                  setDateRange((current) => ({ ...current, end: value }));
-                }}
-                labelClassName="text-xs text-foreground"
-              />
-            </div>
-
-            {/* <div className="-mt-1 sm:col-span-2 text-xs">
-            Window: <span className="font-semibold">{formatSelectedDateLabel(dateRange.start)} to {formatSelectedDateLabel(dateRange.end)}</span>
-          </div> */}
-          </div>
-        </div>
+        {periodHeader}
 
         <div className="flex flex-col items-start justify-between gap-4 2xl:flex-row 2xl:items-end 2xl:gap-4">
           {/* Headline Metrics */}
@@ -660,8 +614,7 @@ export default function FinancesPage() {
           <DataCard className="border-r border-border -mt-5 pt-5 pr-5 -mb-4">
             <div className="flex flex-col gap-2">
               <h2 className="text-sm font-semibold text-foreground">
-                Revenue vs. Disbursements from {formatSelectedDateLabel(dateRange.start)} to{' '}
-                {formatSelectedDateLabel(dateRange.end)}
+                Revenue vs. Disbursements · selected period
               </h2>
               <div className="rounded-2xl bg-muted-fg-bg-color py-2 text-xs text-foreground">
                 <span className="mx-2">

@@ -688,8 +688,10 @@ export async function getGrowthFinance(days = 30): Promise<AdminGrowthFinance> {
 export async function getFinanceOverview(params?: {
   fromUtc?: string;
   toUtc?: string;
+  unboundedFrom?: boolean;
 }): Promise<FinanceOverviewResponse> {
   const query = new URLSearchParams();
+  if (params?.unboundedFrom) query.set('unboundedFrom', 'true');
   if (params?.fromUtc) query.set('fromUtc', params.fromUtc);
   if (params?.toUtc) query.set('toUtc', params.toUtc);
 
@@ -729,6 +731,7 @@ export async function getAdminFinanceLedger(params: {
   filter?: string;
   fromUtc?: string;
   toUtc?: string;
+  unboundedFrom?: boolean;
   page?: number;
   pageSize?: number;
   search?: string;
@@ -736,6 +739,7 @@ export async function getAdminFinanceLedger(params: {
   sortOrder?: string;
 }): Promise<AdminFinanceLedgerResponse> {
   const query = new URLSearchParams();
+  if (params.unboundedFrom) query.set('unboundedFrom', 'true');
   query.set('category', params.category);
   if (params.filter) query.set('filter', params.filter);
   if (params.fromUtc) query.set('fromUtc', params.fromUtc);
@@ -857,8 +861,10 @@ export async function getDriverLedgerDetail(params: {
   driverId: string;
   fromUtc?: string;
   toUtc?: string;
+  unboundedFrom?: boolean;
 }): Promise<DriverLedgerDetailResponse> {
   const query = new URLSearchParams();
+  if (params.unboundedFrom) query.set('unboundedFrom', 'true');
   if (params.fromUtc) query.set('fromUtc', params.fromUtc);
   if (params.toUtc) query.set('toUtc', params.toUtc);
   const response = await api.get<DriverLedgerDetailResponse>(
