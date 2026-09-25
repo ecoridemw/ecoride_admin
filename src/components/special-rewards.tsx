@@ -1,9 +1,16 @@
+import { DataCard, DataCardHeader, DateInputField, MetricCard, MetricsGrid, ResponsiveDataSurface, RowActionsMenu, SelectorMenu, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from './index';
+import { InputControl } from './form-controls';
+import { useDropdownMenu } from '../hooks/use-dropdown-menu';
+import { EcorideSearchIcon } from '@/icons-barrel';
+import { CreationDrafts } from './creation-drafts';
+import { saveCreationDraft, type CreationDraft } from '../creation-drafts-api';
 import { RiderImportPreview } from './rider-import-preview';
 import type { RiderImportSelection } from '../rider-imports-api';
 import { WalletRecipientSelector } from './wallet-recipient-selector';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  continueSpecialReward,
   activateSpecialReward,
   approveSpecialReward,
   createSpecialReward,
@@ -23,7 +30,7 @@ import type {
 } from '../types';
 import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
-import { formatDate, formatLocalDateTimeForInput, formatMoney } from '../utils/formatters';
+import { formatDate, formatLocalDateTimeForInput, formatMoney, formatStatus } from '../utils/formatters';
 import { AdminSidePanel } from './admin-side-panel';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 import { SplitDateTimeField } from './date-controls';
@@ -37,6 +44,14 @@ import {
   type WalletAudienceRangesValue,
 } from './wallet-audience-ranges';
 
+function rewardStatus(campaign: SpecialRewardCampaign) {
+  return ['paused', 'stopped'].includes(campaign.status) ? campaign.status : new Date(campaign.endsAt).getTime() <= Date.now() ? 'expired' : campaign.status;
+}
+function rewardBadge(campaign: SpecialRewardCampaign) {
+  const status = rewardStatus(campaign);
+  return ['expired', 'stopped'].includes(status) ? 'badge-red' : status === 'active' ? 'badge-green' : ['paused', 'draft'].includes(status) ? 'badge-yellow' : 'badge-blue';
+}
+
 function rewardError(error: unknown) {
   const response = (error as { response?: { status?: number; data?: { error?: string } } })?.response;
   return response?.status && [400, 403, 409, 429].includes(response.status)
@@ -44,22 +59,38 @@ function rewardError(error: unknown) {
     : 'Special rewards are unavailable. Refresh campaign status before retrying the same request.';
 }
 
-function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
-  const [name, setName] = useState('');
+interface RewardFormDraft {
+  name: string; kind: 'signup' | 'raffle' | 'upload' | 'targeted'; selectedRiders: WalletAudienceMember[];
+  prize: string; budget: string; awards: string; start: string; end: string;
+  ranges: WalletAudienceRangesValue; importSelection?: RiderImportSelection;
+}
+function CampaignForm({ initialDraft, onClose, onCreated }: { initialDraft?: CreationDraft<RewardFormDraft>; onClose: () => void; onCreated: (id: string) => void }) {
+  const cache = useQueryClient();
+  const [draft, setDraft] = useState(initialDraft);
+  const [draftId] = useState(() => initialDraft?.id ?? createRequestId());
+  const [savedMessage, setSavedMessage] = useState('');
+  const initial = initialDraft?.payload;
+
+  const [name, setName] = useState(initial?.name ?? '');
   const [dateError, setDateError] = useState('');
-  const [kind, setKind] = useState<'signup' | 'raffle' | 'upload' | 'targeted'>('signup');
-  const [selectedRiders, setSelectedRiders] = useState<WalletAudienceMember[]>([]);
-  const [prize, setPrize] = useState('5000');
-  const [budget, setBudget] = useState('');
-  const [awards, setAwards] = useState('');
-  const [start, setStart] = useState(() => formatLocalDateTimeForInput(new Date()));
-  const [end, setEnd] = useState('');
-  const [ranges, setRanges] = useState<WalletAudienceRangesValue>({});
+  const [kind, setKind] = useState<'signup' | 'raffle' | 'upload' | 'targeted'>(initial?.kind ?? 'signup');
+  const [selectedRiders, setSelectedRiders] = useState<WalletAudienceMember[]>(initial?.selectedRiders ?? []);
+  const [prize, setPrize] = useState(initial?.prize ?? '5000');
+  const [budget, setBudget] = useState(initial?.budget ?? '');
+  const [awards, setAwards] = useState(initial?.awards ?? '');
+  const [start, setStart] = useState(() => initial?.start ?? formatLocalDateTimeForInput(new Date()));
+  const [end, setEnd] = useState(initial?.end ?? '');
+  const [ranges, setRanges] = useState<WalletAudienceRangesValue>(initial?.ranges ?? {});
   const [matching, setMatching] = useState(false);
-  const [importSelection, setImportSelection] = useState<RiderImportSelection>();
+  const [importSelection, setImportSelection] = useState<RiderImportSelection | undefined>(initial?.importSelection);
   const [requestId, setRequestId] = useState(createRequestId);
   const create = useMutation({ mutationFn: createSpecialReward, onSuccess: (value) => onCreated(value.id) });
+  const save = useMutation({
+    mutationFn: () => saveCreationDraft('reward', draftId, name, { name, kind, selectedRiders, prize, budget, awards, start, end, ranges, importSelection }, draft?.revision ?? 0),
+    onSuccess: value => { setDraft(value); setSavedMessage('Draft saved and shared with super administrators.'); void cache.invalidateQueries({ queryKey: ['adminCreationDrafts'] }); },
+  });
   const edited = () => {
+    setSavedMessage('');
     setRequestId(createRequestId());
     create.reset();
   };
@@ -88,14 +119,14 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
     <AdminSidePanel
       labelledBy="special-reward-create-title"
       onClose={onClose}
-      closeDisabled={create.isPending || matching}
+      closeDisabled={create.isPending || save.isPending || matching}
       size="lg"
     >
       <header className="flex items-center justify-between border-b border-border p-5">
         <h2 id="special-reward-create-title" className="text-base font-semibold">
-          Create Special reward
+          Create Special Reward
         </h2>
-        <button type="button" className="btn-secondary" disabled={create.isPending} onClick={onClose}>
+        <button type="button" className="btn-secondary" disabled={create.isPending || save.isPending} onClick={onClose}>
           Close
         </button>
       </header>
@@ -122,6 +153,8 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
           setDateError('');
           const request: SpecialRewardRequest = {
             requestId,
+            creationDraftId: draft?.id,
+            draftRevision: draft?.revision,
             name,
             rewardType: kind,
             prize: Number(prize),
@@ -136,7 +169,7 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
           create.mutate(request);
         }}
       >
-        <fieldset disabled={create.isPending || matching} className="space-y-4">
+        <fieldset disabled={create.isPending || save.isPending || matching} className="space-y-4">
           <ClickableSelectorTab
             items={[
               { value: 'signup', label: 'New-signup reward' },
@@ -248,9 +281,12 @@ function CampaignForm({ onClose, onCreated }: { onClose: () => void; onCreated: 
                 : 'Randomness selects the winners only. The server freezes eligible candidates and winners when you review the draw; retries keep those winners.'}{' '}
             Every award is non-withdrawable, non-transferable ride credit. Notifications use available rider channels; prepared profiles must complete verified setup before credit is issued.
           </p>
-          <button type="submit" className="btn-primary">
-            {create.isPending ? 'Saving review…' : 'Save immutable campaign review'}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-secondary" onClick={() => save.mutate()}>{save.isPending ? 'Saving…' : 'Save draft'}</button>
+            <button type="submit" className="btn-primary">{create.isPending ? 'Saving review…' : 'Review campaign for publication'}</button>
+          </div>
+          {savedMessage && <p role="status" className="text-xs text-muted-foreground">{savedMessage}</p>}
+          {save.error && <p role="alert" className="text-xs text-destructive">{rewardError(save.error)}</p>}
           <p className="text-xs text-muted-foreground">
             Saving does not issue credit. Campaign terms cannot be edited after this step. Signup activation or raffle
             issuance requires admin OTP verification.
@@ -322,61 +358,56 @@ function CampaignReview({
       onDraw(value.id);
     },
   });
-  const busy = send.isPending || activate.isPending || approve.isPending || pause.isPending || resume.isPending || stop.isPending || draw.isPending;
-  const error = send.error || activate.error || approve.error || pause.error || resume.error || stop.error || draw.error;
+  const takeOver = useMutation({ mutationFn: () => continueSpecialReward(campaign.id, campaign.actorId, campaign.termsHash),
+    onSuccess: () => { setOtp(undefined); setDigits(Array(OTP_LENGTH).fill('')); onChanged(); } });
+  const busy = takeOver.isPending || send.isPending || activate.isPending || approve.isPending || pause.isPending || resume.isPending || stop.isPending || draw.isPending;
+  const error = takeOver.error || send.error || activate.error || approve.error || pause.error || resume.error || stop.error || draw.error;
   const expired = new Date(campaign.endsAt).getTime() <= Date.now();
   return (
     <AdminSidePanel labelledBy="special-reward-review-title" onClose={onClose} closeDisabled={busy} size="md">
-      <header className="flex items-center justify-between border-b border-border p-5">
-        <h2 id="special-reward-review-title" className="text-base font-semibold">
-          {campaign.name}
-        </h2>
-        <button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>
-          Close
-        </button>
-      </header>
-      <div className="space-y-4 p-5 text-sm">
-        <section className="space-y-2 rounded-md border border-border p-4">
-          <p>
-            {campaign.rewardType === 'signup'
-              ? 'New-signup reward'
-              : campaign.rewardType === 'targeted' ? 'Selected riders reward'
-              : campaign.rewardType === 'upload'
-                ? 'Uploaded list reward'
-                : 'Random raffle'}{' '}
-            · {['paused', 'stopped'].includes(campaign.status) ? campaign.status : expired ? 'Expired' : campaign.status.replace(/_/g, ' ')}
-          </p>
-          <p>
-            <strong>{formatMoney(campaign.prize)}</strong> fixed prize × up to {campaign.maxAwards} riders
-          </p>
-          <p>
-            Original budget: {formatMoney(campaign.budget)} · Allocated: {formatMoney(campaign.reservedAmount)}
-          </p>
-          <p>
-            Unallocated budget: {formatMoney(campaign.status === 'stopped' ? 0 : Math.max(0, campaign.budget - campaign.reservedAmount))}
-          </p>
-          <p>
-            Awards reserved: {campaign.reservedAwards} · Credited: {campaign.creditedCount}
-          </p>
-          <p>
-            Available credit: {formatMoney(campaign.availableCredit ?? 0)} · Frozen: {formatMoney(campaign.frozenCredit ?? 0)}
-          </p>
-          <p>
-            Removed: {formatMoney(campaign.removedCredit ?? 0)} · Held for rides: {formatMoney(campaign.rideReservedCredit ?? 0)}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Existing ride reservations settle normally. Any unused released credit follows the reward’s pause or stop state.
-            Pausing preserves credit without extending the campaign dates.
-          </p>
-          <p className="text-xs">
-            {formatDate(campaign.startsAt)} through {formatDate(campaign.endsAt)}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Non-withdrawable ride credit. Inbox, push and SMS/email delivery are tracked separately.{' '}
-            {campaign.requiresApproval &&
-              'A different super administrator must approve issuance after the initiating administrator’s OTP.'}
-          </p>
-        </section>
+      <div className="relative w-full overflow-y-auto bg-white p-4 min-h-full" onClick={event => event.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2"><h3 id="special-reward-review-title" className="text-base font-semibold text-foreground">Reward Details</h3></div>
+          <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="text-muted-foreground hover:text-muted-foreground">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <span className="text-4xl">🎉</span>
+            <div><h4 className="text-xl font-semibold text-foreground">{campaign.name}</h4><span className="text-xs text-muted-foreground">{campaign.rewardType === 'upload' ? 'Uploaded list reward' : campaign.rewardType === 'targeted' ? 'Selected riders reward' : campaign.rewardType === 'signup' ? 'New-signup reward' : 'Random raffle'}</span></div>
+            <span className={`badge ${rewardBadge(campaign)} ml-auto`}>{formatStatus(rewardStatus(campaign))}</span>
+          </div>
+          <p className="text-xs text-muted-foreground">Fixed, non-withdrawable ride credit. Inbox, push and SMS/email delivery are tracked separately.</p>
+          <div className="grid grid-cols-2 gap-2 pt-4 border-t">
+            {[
+              ['Prize Per Rider', formatMoney(campaign.prize)],
+              ['Original Budget', formatMoney(campaign.budget)],
+              ['Allocated', formatMoney(campaign.reservedAmount)],
+              ['Unallocated Budget', formatMoney(campaign.status === 'stopped' ? 0 : Math.max(0, campaign.budget - campaign.reservedAmount))],
+              ['Awards Reserved', `${campaign.reservedAwards} / ${campaign.maxAwards}`],
+              ['Awards Credited', String(campaign.creditedCount)],
+              ['Available Credit', formatMoney(campaign.availableCredit ?? 0)],
+              ['Frozen Credit', formatMoney(campaign.frozenCredit ?? 0)],
+              ['Removed Credit', formatMoney(campaign.removedCredit ?? 0)],
+              ['Held For Rides', formatMoney(campaign.rideReservedCredit ?? 0)],
+              ['Discount Impact', campaign.discountImpactMwk == null ? '—' : formatMoney(campaign.discountImpactMwk)],
+              ['Requires Approval', campaign.requiresApproval ? 'Yes' : 'No'],
+              ['Starts At', formatDate(campaign.startsAt)],
+              ['Expires At', formatDate(campaign.endsAt)],
+            ].map(([label, value]) => <div key={label}><div className="text-xs text-muted-foreground">{label}</div><div className="font-medium">{value}</div></div>)}
+          </div>
+          <p className="text-xs text-muted-foreground">Discount impact is lifetime reward credit used, net of refunds. Existing ride reservations settle normally; unused released credit follows the reward’s pause or stop state. Pausing preserves credit without extending the dates.</p>
+          {campaign.requiresApproval && <p className="text-xs text-muted-foreground">A different super administrator must approve issuance after the issuing administrator’s OTP.</p>}
+        </div>
+        <div className="space-y-4 pt-4 mt-4 border-t">
+        {campaign.status === 'draft' && campaign.rewardType !== 'signup' && <p className="text-xs text-muted-foreground">
+          {campaign.rewardType === 'raffle' ? 'Winners have not been drawn.' : `${campaign.maxAwards} riders selected.`} No credit has been issued. Publish the reward to review and authorize issuance.
+        </p>}
+        {canManage && !owner && !expired && (campaign.status === 'draft' || (campaign.status === 'draw_review' && campaign.drawStatus === 'preview')) && <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">Continue this unpublished reward using your own verification code. Its terms and saved recipients remain unchanged.</p>
+          <button type="button" className="btn-primary" disabled={busy} onClick={() => takeOver.mutate()}>Continue as issuing administrator</button>
+        </div>}
         {campaign.rewardType === 'signup' && campaign.status === 'draft' && canManage && owner && !expired && (
           <div className="space-y-3">
             <p className="text-xs">
@@ -384,7 +415,7 @@ function CampaignReview({
               fixed prize, budget and award cap above.
             </p>
             <button type="button" className="btn-secondary" disabled={busy} onClick={() => send.mutate()}>
-              {otp ? 'Resend verification code' : 'Send admin verification code'}
+              {otp ? 'Resend verification code' : 'Publish reward'}
             </button>
             {otp && (
               <>
@@ -422,13 +453,13 @@ function CampaignReview({
               <button
                 type="button"
                 className="btn-primary"
-                disabled={busy || new Date(campaign.startsAt).getTime() > Date.now()}
+                disabled={busy || (campaign.rewardType === 'raffle' && new Date(campaign.startsAt).getTime() > Date.now())}
                 onClick={() => draw.mutate()}
               >
                 {draw.isPending
                   ? 'Freezing allocation…'
                   : campaign.rewardType !== 'raffle'
-                    ? 'Review & freeze recipient allocation'
+                    ? 'Publish reward'
                     : 'Select and review raffle winners'}
               </button>
             </>
@@ -482,6 +513,8 @@ function CampaignReview({
             {rewardError(error)}
           </p>
         )}
+        <div className="flex justify-end gap-3 pt-4 border-t"><button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>Close</button></div>
+        </div>
       </div>
     </AdminSidePanel>
   );
@@ -489,8 +522,14 @@ function CampaignReview({
 
 export function SpecialRewards() {
   const { user } = useAuth();
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('all');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const statusMenu = useDropdownMenu();
   const cache = useQueryClient();
   const [creating, setCreating] = useState(false);
+  const [editingDraft, setEditingDraft] = useState<CreationDraft<RewardFormDraft>>();
   const [selectedId, setSelectedId] = useState<string>();
   const [drawId, setDrawId] = useState<string>();
   const campaigns = useQuery({
@@ -500,60 +539,83 @@ export function SpecialRewards() {
   });
   const selected = campaigns.data?.find((item) => item.id === selectedId);
   const refresh = () => {
+    void cache.invalidateQueries({ queryKey: ['adminCreationDrafts'] });
     void cache.invalidateQueries({ queryKey: ['adminSpecialRewards'] });
     void cache.invalidateQueries({ queryKey: ['adminWallets'] });
   };
+  const state = rewardStatus;
+  const label = (item: SpecialRewardCampaign) => ({ signup: 'New-signup reward', targeted: 'Selected riders', upload: 'Uploaded list', raffle: 'Random raffle' })[item.rewardType];
+  const badge = rewardBadge;
+  const visible = (campaigns.data ?? []).filter(item => (!search.trim() || `${item.name} ${label(item)}`.toLowerCase().includes(search.trim().toLowerCase()))
+    && (status === 'all' || state(item) === status)
+    && (!from || new Date(item.startsAt) >= new Date(`${from}T00:00:00`))
+    && (!to || new Date(item.startsAt) <= new Date(`${to}T23:59:59.999`)));
+  const open = (id: string) => setSelectedId(id);
+  const actions = (item: SpecialRewardCampaign) => [
+    { label: 'View details', onSelect: () => open(item.id) },
+    ...(hasAdminTier(user, 'super_admin') && ['draft', 'draw_review'].includes(state(item))
+      ? [{ label: 'Continue publication', onSelect: () => open(item.id) }] : []),
+  ];
+  const statusOptions = ['all', 'draft', 'draw_review', 'awaiting_approval', 'active', 'paused', 'stopped', 'expired']
+    .map(value => ({ value, label: value === 'all' ? 'All statuses' : value.replace(/_/g, ' ').replace(/^./, letter => letter.toUpperCase()) }));
   return (
     <section className="space-y-4" aria-label="Special wallet rewards">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
-          Signup rewards, selected riders, uploaded lists, and random raffles issue fixed, non-withdrawable wallet credit with separately tracked inbox, push and SMS/email delivery.
-        </p>
-        {hasAdminTier(user, 'super_admin') && (
-          <button type="button" className="btn-primary" onClick={() => setCreating(true)}>
-            Create Special reward
-          </button>
-        )}
-      </div>
-      {campaigns.isPending ? (
-        <p role="status">Loading Special rewards…</p>
-      ) : campaigns.isError ? (
-        <p role="alert">{rewardError(campaigns.error)}</p>
-      ) : campaigns.data.length === 0 ? (
-        <p className="admin-panel p-6 text-sm text-muted-foreground">No Special reward campaigns yet.</p>
-      ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {campaigns.data.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="admin-panel space-y-2 p-4 text-left hover:bg-muted/30"
-              onClick={() => setSelectedId(item.id)}
-            >
-              <h3 className="text-sm font-semibold">{item.name}</h3>
-              <p className="text-xs">
-                {item.rewardType === 'signup'
-                  ? 'New-signup reward'
-                  : item.rewardType === 'targeted' ? 'Selected riders reward'
-                  : item.rewardType === 'upload'
-                    ? 'Uploaded list reward'
-                    : 'Random raffle'}{' '}
-                · {formatMoney(item.prize)} per rider
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {['paused', 'stopped'].includes(item.status) ? item.status : new Date(item.endsAt).getTime() <= Date.now() ? 'Expired' : item.status.replace(/_/g, ' ')} ·{' '}
-                {item.creditedCount} credited · {item.reservedAwards}/{item.maxAwards} awards reserved · Budget{' '}
-                {formatMoney(item.budget)}
-              </p>
-            </button>
-          ))}
-        </div>
-      )}
+      <MetricsGrid>
+        <MetricCard label="Visible Rewards" value={visible.length} note="based on current filters" />
+        <MetricCard label="Awards Credited" value={visible.reduce((sum, item) => sum + item.creditedCount, 0)} note="successfully issued to riders" />
+        <MetricCard label="Expired Rewards" value={visible.filter(item => state(item) === 'expired').length} note="past expiry date" />
+        <MetricCard label="Reward Budget" value={formatMoney(visible.reduce((sum, item) => sum + item.budget, 0))} note="original budget in current filters" />
+      </MetricsGrid>
+      <DataCard>
+        <DataCardHeader><div className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_220px_176px_176px] lg:items-end">
+            <div className="relative w-full">
+              <InputControl type="text" placeholder="Search by reward name or type..." value={search} onChange={event => setSearch(event.target.value)} className="input-corporate rounded-full" style={{ paddingLeft: '2.6rem' }} />
+              <EcorideSearchIcon sx={{ fontSize: 16 }} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            </div>
+            <div><SelectorMenu menuRef={statusMenu.menuRef} isOpen={statusMenu.isOpen} selectedLabel={statusOptions.find(option => option.value === status)?.label ?? 'All statuses'} options={statusOptions}
+              onToggle={statusMenu.toggleMenu} onSelect={value => { setStatus(value); statusMenu.closeMenu(); }} wrapperClassName="w-full" /></div>
+            <DateInputField id="rewards-from-date" label="From" value={from} onChange={setFrom} inputClassName="input h-10" containerClassName="w-full" />
+            <DateInputField id="rewards-to-date" label="To" value={to} onChange={setTo} inputClassName="input h-10" containerClassName="w-full" />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button type="button" className="btn-secondary text-xs" onClick={() => { setSearch(''); setStatus('all'); setFrom(''); setTo(''); }}>Clear filters</button>
+            {hasAdminTier(user, 'super_admin') && <button type="button" className="btn-green flex items-center gap-2" onClick={() => { setEditingDraft(undefined); setCreating(true); }}>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+              Create Special Reward
+            </button>}
+          </div>
+        </div></DataCardHeader>
+        {campaigns.isPending ? <div className="flex justify-center py-12" role="status" aria-label="Loading Special rewards"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" /></div>
+          : campaigns.isError ? <p role="alert" className="px-4 py-3 text-xs text-destructive">{rewardError(campaigns.error)}</p>
+          : visible.length === 0 ? <div className="card text-center py-12"><div className="text-4xl mb-4">🎉</div><h3 className="text-lg font-medium text-foreground mb-2">No matching rewards</h3><p className="text-muted-foreground mb-4">Create a reward or adjust the filters.</p></div>
+          : <ResponsiveDataSurface mobile={visible.map(item => <div key={item.id} className="admin-mobile-data-card cursor-pointer" role="button" tabIndex={0} aria-label={`View reward ${item.name}`}
+              onClick={() => open(item.id)} onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); open(item.id); } }}>
+              <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3"><span className="text-2xl">🎉</span><div className="min-w-0"><div className="truncate text-sm font-medium text-foreground">{item.name}</div><div className="mt-1 truncate text-xs text-muted-foreground">{label(item)} · {formatMoney(item.prize)} per rider</div></div></div><span className={`badge ${badge(item)}`}>{formatStatus(state(item))}</span></div>
+              <div className="mt-3 grid grid-cols-2 gap-3"><div><p className="admin-mobile-stat-label">Awards</p><p className="admin-mobile-stat-value font-medium">{item.creditedCount} credited · {item.reservedAwards}/{item.maxAwards} reserved</p></div><div><p className="admin-mobile-stat-label">Valid Until</p><p className="admin-mobile-stat-value font-mono">{formatDate(item.endsAt)}</p></div></div>
+              <div className="mt-3"><p className="admin-mobile-stat-label">Reward Budget</p><p className="admin-mobile-stat-value">{formatMoney(item.budget)}</p></div>
+              <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3"><RowActionsMenu items={actions(item)} /></div>
+            </div>)} desktop={<TableSurface id="table-special-rewards-list"><StandardTable><StandardTableHead><tr>
+              <StandardHeadCell className="w-[320px]">Reward</StandardHeadCell><StandardHeadCell className="w-[150px]">Awards</StandardHeadCell><StandardHeadCell className="w-[140px]">Status</StandardHeadCell><StandardHeadCell className="w-[160px]">Reward Budget</StandardHeadCell><StandardHeadCell className="w-[150px]">Valid Until</StandardHeadCell><StandardHeadCell className="sticky-actions-head w-[170px] text-right">Actions</StandardHeadCell>
+            </tr></StandardTableHead><tbody className="divide-y divide-border">{visible.map(item => <tr key={item.id} className="cursor-pointer hover:bg-gray-50" onClick={() => open(item.id)} tabIndex={0} role="button" aria-label={`View reward ${item.name}`}
+              onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); open(item.id); } }}>
+              <td className="px-4 py-2 whitespace-nowrap"><div className="flex items-center"><span className="text-2xl mr-3">🎉</span><div><div className="font-medium text-foreground">{item.name}</div><div className="text-xs text-muted-foreground max-w-xs truncate">{label(item)} · {formatMoney(item.prize)} per rider</div></div></div></td>
+              <td className="px-4 py-2 whitespace-nowrap text-xs"><div>{item.creditedCount} credited</div><div className="text-muted-foreground">{item.reservedAwards}/{item.maxAwards} reserved</div></td>
+              <td className="px-4 py-2 whitespace-nowrap"><span className={`badge ${badge(item)}`}>{formatStatus(state(item))}</span></td>
+              <td className="px-4 py-2 whitespace-nowrap text-xs" data-sort-type="number" data-sort-value={item.budget}>{formatMoney(item.budget)}</td>
+              <td data-sort-type="date" data-sort-value={item.endsAt} className="px-4 py-2 whitespace-nowrap text-xs font-mono text-muted-foreground">{formatDate(item.endsAt)}</td>
+              <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right text-xs font-medium"><RowActionsMenu items={actions(item)} /></td>
+            </tr>)}</tbody></StandardTable></TableSurface>} />}
+      </DataCard>
+      {hasAdminTier(user, 'super_admin') && <CreationDrafts<RewardFormDraft> kind="reward" onOpen={draft => { setEditingDraft(draft); setCreating(true); }} />}
       {creating && (
         <CampaignForm
-          onClose={() => setCreating(false)}
+          key={editingDraft?.id ?? 'new'}
+          initialDraft={editingDraft}
+          onClose={() => { setCreating(false); setEditingDraft(undefined); }}
           onCreated={(id) => {
             setCreating(false);
+            setEditingDraft(undefined);
             setSelectedId(id);
             refresh();
           }}

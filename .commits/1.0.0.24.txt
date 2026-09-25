@@ -1,0 +1,201 @@
+Ecoride Admin v1.0.0.24 Release Notes
+================================================
+
+Release Date: September 25, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.24] - 2026-09-25
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.23.txt`](1.0.0.23.txt), used only for presentation.
+- **Previous documented version:** [`1.0.0.23.txt`](1.0.0.23.txt).
+- **Git baseline:** tag `1.0.0.23`, commit `7288c26d58581da4d9132f89ad30f15a3d777980`.
+- **Recorded branch / HEAD:** `main` / `7288c26d58581da4d9132f89ad30f15a3d777980`.
+- **Version mapping:** `1.0.0.23` → `1.0.0.24`. `package.json` remains `1.0.0`. No version metadata is changed by this notes task.
+- **Scope and attribution:** the previous-release tag equals HEAD, so tracked scope is the incremental working-tree delta. The inventory includes earlier implementation work and existing user-provided material; it does not attribute every path to the note-writing task. Historical notes are unchanged.
+
+| Scope | Paths | Text lines | Binary bytes |
+| --- | ---: | --- | ---: |
+| Tracked baseline to working tree | 6 | `+296/-206` | `0` |
+| Untracked additions | 5 | `+48/-0` | `989,543` |
+| Effective combined scope | 11 | `+344/-206` | `989,543` |
+| Tracked, whitespace ignored | 6 inventoried paths | `+292/-202` | `0` |
+
+Counts exclude `.commits/**`. Tracked text counts use `--no-renames`; new text
+counts include a final unterminated line. Whitespace-normalized counts use
+`-w --ignore-blank-lines` and do not prove semantic equivalence. Binary sizes are
+current file bytes, not line counts or production bundle growth.
+
+Categories: `8` runtime/source paths and `3` binary visual references; no test/configuration source files changed in this repository.
+
+**Read-only scope commands executed** (HEAD resolves to the baseline above):
+
+```bash
+git status --short
+git branch --show-current
+git rev-parse '1.0.0.23^{commit}'
+git rev-parse HEAD
+git diff --no-renames HEAD -- . ':(exclude).commits/**'
+git diff --no-renames HEAD --numstat -- . ':(exclude).commits/**'
+git diff --no-renames -w --ignore-blank-lines HEAD --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+```
+
+Detailed Technical Changes
+==========================
+
+## Shared creation forms and AdminHub refresh
+
+- `creation-drafts-api.ts` centralizes `CreationDraft<T>`, list/save requests and
+  safe operation feedback. `CreationDrafts<T>` renders server-saved unfinished
+  forms with a Continue draft action, retry state and `60,000` ms polling while
+  visible; mounting refetches the list.
+- Normal promotion and Special reward forms explicitly save incomplete inputs to
+  the server. The local editor retains its revision; a stale save displays the
+  API conflict without replacing unsaved input. Shared editing is save-and-refresh,
+  not simultaneous character-by-character collaboration.
+- Promotion local recovery now also stores the shared draft identity/revision.
+  Reopening recovery cannot silently detach it into a duplicate shared draft.
+  Clear Form resets the editor/local recovery but does not delete shared drafts.
+- Reward forms restore their name, type, amount, budget, award cap, dates, audience
+  ranges, selected riders and matched import selection. An expired import still
+  requires server-authorized re-review. Saving a form does not issue credit.
+- Final create requests carry optional `creationDraftId` and `draftRevision` so
+  the companion API can consume the draft atomically and return the same entity
+  on retry. Pending save/create operations guard relevant controls and dismissal.
+- The existing `AdminDataChanged` handler adds `['adminCreationDrafts']` to domain
+  `promotions`, alongside `['promotions']` and `['adminSpecialRewards']`. Successful
+  mutations invalidate the same caches. No new hub, socket or shared primitive is
+  introduced; authorization and persistence remain in the API.
+
+## Reward continuation and publication controls
+
+- `continueSpecialReward(id, expectedActorId, termsHash)` calls the companion
+  continuation endpoint. Another super administrator can explicitly take over an
+  unexpired draft or unauthorized allocation preview. The UI clears stale local
+  OTP input after success and refreshes the campaign/wallet state.
+- Signup and exact-recipient flows expose Publish reward as the entry to the
+  existing review/OTP/approval process. Publication is not a silent credit action.
+  Raffle drawing remains gated by the start time; targeted/upload reviews can be
+  prepared before the start while server issuance waits for schedule eligibility.
+- Review copy distinguishes selected riders from reserved awards and credited
+  awards. The investigated uploaded-list draft retained all `20` selected riders
+  but had not reached authorization/issuance; no live credit was altered.
+
+## Promotion-aligned tables, status and impact
+
+- The exact Normal Promotions implementation in
+  [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx)
+  is the table/detail reference. Special rewards reuse `MetricsGrid`, `MetricCard`,
+  `DataCard`, `DataCardHeader`, search input, `SelectorMenu`, date controls,
+  `ResponsiveDataSurface`, `StandardTable` and `RowActionsMenu`.
+- Special rewards gain search, status and start-date filters, Clear filters and a
+  matching green create action. Metrics report visible rewards, credited awards,
+  expired rewards and original budget for the filtered set. Reward-specific
+  columns retain prize/budget, reserved/credited counts and expiry information.
+- Reward status pills use `formatStatus` for title-case text. The Normal table and mobile presentation display `discountImpactMwk`, meaning
+  lifetime discounts on completed rides. The Special table and mobile cards
+  instead show **Reward Budget** from `campaign.budget`, with numeric sorting;
+  the duplicate budget subtitle is removed. The reward drawer retains consumed
+  credit impact net of refunds. Missing older-API impact values show `—` rather
+  than falsely reporting zero. Lifetime impact differs from period summary metrics.
+- The Special reward drawer follows Promotion Details' heading, icon/title/status
+  arrangement and two-column label/value grid. Reward balances, usage, impact,
+  dates and approval details remain visible; lifecycle and verification controls
+  retain their required behavior.
+
+## Allocation details and nested wallet context
+
+- `wallet-allocation-panel.tsx` replaces the bordered prose summary with the
+  Promotion Details-style header, status and two-column data grid. The existing
+  allocation drawer width and review/OTP/approval behavior are preserved.
+- Recipients use `TableSurface`, `StandardTable`, `StandardHeadCell`, `StatusPill`
+  and `RowActionsMenu`, with Rider, Wallet, Amount, Credit, Push, Contact and
+  Actions columns. Existing `20`-row server pagination remains. Failure/claim
+  details remain visible; ledger identity is available on the amount tooltip.
+- The wallet handle is a keyboard-accessible button using Wallet Audit's
+  mono/primary styling. It opens the existing
+  [`src/components/wallet-audit-drawer.tsx`](../src/components/wallet-audit-drawer.tsx)
+  above the still-mounted allocation drawer. Closing or Escape restores the
+  allocation and focus, preserving its selected batch, page and local state.
+- Deallocation likewise renders as a nested sibling rather than replacing the
+  allocation surface. `AdminSidePanel` continues to own modal stacking, focus
+  restoration and scroll locking. No shared drawer/table component was edited.
+- The three `bugs/*.jpg` files are user-provided visual references, separately
+  inventoried as binary assets; they are not application runtime additions.
+
+Code Files Touched
+==================
+
+| File | Category | Status | Baseline-relative lines / bytes | Responsibility |
+| --- | --- | --- | ---: | --- |
+| [`bugs/allocation-drawer-is-bad.jpg`](../bugs/allocation-drawer-is-bad.jpg) | Binary reference | New (untracked) | `250,743` new bytes | User-provided allocation layout problem reference; not a runtime asset. |
+| [`bugs/promo-drawer-is-good.jpg`](../bugs/promo-drawer-is-good.jpg) | Binary reference | New (untracked) | `127,734` new bytes | User-provided Promotion Details layout reference; not a runtime asset. |
+| [`bugs/promo-ux-is-good.jpg`](../bugs/promo-ux-is-good.jpg) | Binary reference | New (untracked) | `611,066` new bytes | User-provided Normal Promotions table reference; not a runtime asset. |
+| [`src/api.ts`](../src/api.ts) | Runtime/source | Modified | `+4/-0` | Add the reward continuation request. |
+| [`src/components/creation-drafts.tsx`](../src/components/creation-drafts.tsx) | Runtime/source | New (untracked) | `+22/-0` | List shared unfinished drafts with retry, continuation and visible-page polling. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | Runtime/source | Modified | `+180/-118` | Shared form saving/resume, issuer continuation, Publish CTA, standard reward table with Reward Budget and details drawer. |
+| [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx) | Runtime/source | Modified | `+59/-69` | Promotion-style summary, recipient table and nested wallet/deallocation drawers. |
+| [`src/context/signal-r-context.tsx`](../src/context/signal-r-context.tsx) | Runtime/source | Modified | `+1/-1` | Invalidate shared-draft queries on the existing promotions event domain. |
+| [`src/creation-drafts-api.ts`](../src/creation-drafts-api.ts) | Runtime/source | New (untracked) | `+26/-0` | Centralize typed draft list/save calls and safe conflict feedback. |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Runtime/source | Modified | `+46/-18` | Persist shared promotion drafts, preserve local recovery identity and display individual promotion impact. |
+| [`src/types.ts`](../src/types.ts) | Runtime/source | Modified | `+6/-0` | Add optional draft/publication and impact fields to existing contracts. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy with API `1.00.033-beta` and migration
+  `181_AddSharedCreationDrafts.sql`. Older APIs lack shared-draft and continuation
+  endpoints; the UI reports those failures rather than pretending a draft saved.
+  Missing impact fields display `—`.
+- API permissions remain authoritative. Super-admin UI gates do not replace
+  server authorization; taking over a draft does not bypass OTP or independent
+  approval. Shared saves are explicit and are not auto-published by SignalR.
+- Table shells and main detail layouts follow Normal Promotions. Intentional
+  content differences are reward/allocation fields, impact, recipient actions and
+  authorization controls; the allocation's existing wider drawer is retained for
+  its standard scrollable table. Shared primitives are unchanged.
+- No dependency, package version, native permission, deployment configuration,
+  live campaign, commit or tag was changed by this documentation task.
+
+Validation Performed
+====================
+
+**Earlier implementation evidence, not rerun by this notes-only task:**
+
+- **Passed:** `npm run build` (`tsc && vite build`), recorded in
+  `/tmp/ecoride-admin-drafts-build-final.log`; the existing chunk-size advisory
+  remains. **Passed:** `npm run lint`, recorded in
+  `/tmp/ecoride-admin-drafts-lint-final.log`.
+- **Passed:** browser automation using intercepted fixture APIs: matching tables,
+  title-case status and impact values, takeover/Publish CTA, incomplete draft
+  saving/reopening, conflict input preservation, normal promotion drafts, mobile
+  rendering, allocation recipient table and nested Wallet Audit navigation.
+  Escape restored the allocation and focused wallet-handle button. Evidence:
+  `/tmp/ecoride-drafts-ui-nested2.log`; the harness was temporary, not a committed
+  repository test suite.
+- **Reviewed visually:** generated desktop/mobile reward captures and the reward
+  and allocation drawers against the supplied references. The browser checks did
+  not publish a live reward, send OTPs or exercise a real two-client SignalR
+  connection; they do not establish end-to-end production delivery.
+- **Companion limitation:** API full non-container suite reports `1,192` passed
+  and the same `2` known old-prize-bound failures. PostgreSQL migration/locking and
+  container-dependent tests remain unrun locally. See the companion API note for
+  the exact exclusions.
+
+**Notes-only validation:** inventory/count reconciliation, relative-link and
+Markdown structure checks, scoped whitespace checks and hashes of pre-existing
+changed files. Application tests were not repeated merely to write these notes. A subsequent
+user-requested Reward Budget column correction was included in this candidate;
+`npm run build` passed in `/tmp/ecoride-budget-build.log`, and `npm run lint`
+passed in `/tmp/ecoride-budget-lint.log`. The updated fixture browser check also
+passed in `/tmp/ecoride-budget-ui.log`, including the Reward Budget heading and
+`300,000` amount, normal promotion impact and nested wallet focus restoration. Temporary log paths above are evidence references, not repository links.
+
+Markdown links, tables, inventory counts and scoped whitespace were checked. No
+local Markdown renderer was available, so a rendered visual preview of these
+notes was not performed.

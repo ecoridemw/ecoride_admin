@@ -1,3 +1,6 @@
+import { CreationDrafts } from '../../components/creation-drafts';
+import { saveCreationDraft, creationDraftError, type CreationDraft } from '../../creation-drafts-api';
+import { createRequestId } from '../../utils/request-id';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useAdminDialog } from '../../context/admin-dialog-context';
@@ -81,6 +84,7 @@ export interface CreatePromotionDraft {
   version: number;
   formData: PromotionFormData;
   savedAt: string;
+  sharedDraft?: CreationDraft<PromotionFormData>;
 }
 
 function hasPromotionDraftContent(form: PromotionFormData): boolean {
@@ -111,6 +115,7 @@ function readCreatePromotionDraft(): CreatePromotionDraft | null {
         ...defaultFormData,
         ...parsed.formData,
       },
+      sharedDraft: parsed.sharedDraft,
       savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
     };
   } catch {
@@ -118,13 +123,14 @@ function readCreatePromotionDraft(): CreatePromotionDraft | null {
   }
 }
 
-function writeCreatePromotionDraft(formData: PromotionFormData): boolean {
+function writeCreatePromotionDraft(formData: PromotionFormData, sharedDraft?: CreationDraft<PromotionFormData>): boolean {
   if (typeof window === 'undefined') return false;
   try {
     window.localStorage.setItem(
       CREATE_PROMOTION_DRAFT_KEY,
       JSON.stringify({
         formData,
+        sharedDraft,
         version: CREATE_PROMOTION_DRAFT_VERSION,
         savedAt: new Date().toISOString(),
       }),
@@ -272,6 +278,13 @@ function NormalPromotionsPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<PromotionStatusFilter>('all');
+  const [sharedDraft, setSharedDraft] = useState<CreationDraft<PromotionFormData>>();
+  const [sharedDraftId, setSharedDraftId] = useState(createRequestId);
+  const saveDraft = useMutation({
+    mutationFn: () => saveCreationDraft('promotion', sharedDraftId, formData.title || formData.code, formData, sharedDraft?.revision ?? 0),
+    onSuccess: value => { setSharedDraft(value); setDraftStatus('Draft saved and shared with administrators.'); void queryClient.invalidateQueries({ queryKey: ['adminCreationDrafts'] }); },
+    onError: error => setFormError(creationDraftError(error)),
+  });
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const rideTypeMenu = useDropdownMenu();
@@ -283,14 +296,14 @@ function NormalPromotionsPage() {
 
     const timer = window.setTimeout(() => {
       if (hasPromotionDraftContent(formData)) {
-        writeCreatePromotionDraft(formData);
+        writeCreatePromotionDraft(formData, sharedDraft);
       } else {
         removeCreatePromotionDraft();
       }
     }, 300);
 
     return () => window.clearTimeout(timer);
-  }, [formData, modalMode]);
+  }, [formData, modalMode, sharedDraft]);
 
   // Derive labels for the currently selected options to display in the UI
   const rideTypeLabel =
@@ -348,19 +361,16 @@ function NormalPromotionsPage() {
   }, [promotions, searchTerm, statusFilter, fromDate, toDate]);
 
   const persistDraftNow = () => {
-    if (!hasPromotionDraftContent(formData)) {
-      removeCreatePromotionDraft();
-      setDraftStatus('Nothing to save');
-      return;
-    }
-    const saved = writeCreatePromotionDraft(formData);
-    setDraftStatus(saved ? 'Draft saved' : 'Draft could not be saved');
+    setFormError(null);
+    saveDraft.mutate();
   };
 
   const clearDraft = () => {
     removeCreatePromotionDraft();
     setFormData(defaultFormData);
-    setDraftStatus('Draft cleared');
+    setSharedDraft(undefined);
+    setSharedDraftId(createRequestId());
+    setDraftStatus('Form cleared. Shared saved drafts remain available.');
   };
 
   const createMutation = useMutation({
@@ -368,10 +378,11 @@ function NormalPromotionsPage() {
     onSuccess: () => {
       removeCreatePromotionDraft();
       queryClient.invalidateQueries({ queryKey: ['promotions'] });
+      queryClient.invalidateQueries({ queryKey: ['adminCreationDrafts'] });
       closeModal();
     },
     onError: (err: Error) => {
-      setFormError(err.message || 'Failed to Create New Promotion');
+      setFormError(creationDraftError(err));
     },
   });
 
@@ -399,6 +410,7 @@ function NormalPromotionsPage() {
 
   // Close the create/edit/view modal and reset all related state to default values
   const closeModal = () => {
+    if (saveDraft.isPending) return;
     setModalMode('closed');
     setSelectedPromotion(null);
     setFormData(defaultFormData);
@@ -408,9 +420,11 @@ function NormalPromotionsPage() {
 
   const openCreateModal = () => {
     const draft = readCreatePromotionDraft();
+    setSharedDraft(draft?.sharedDraft);
+    setSharedDraftId(draft?.sharedDraft?.id ?? createRequestId());
     if (draft) {
       setFormData(draft.formData);
-      setDraftStatus('Draft restored');
+      setDraftStatus('Local recovery restored. Save draft to share it with administrators.');
     } else {
       setFormData(defaultFormData);
       setDraftStatus('');
@@ -470,6 +484,8 @@ function NormalPromotionsPage() {
 
     if (modalMode === 'create') {
       const request: CreatePromotionRequest = {
+        creationDraftId: sharedDraft?.id,
+        draftRevision: sharedDraft?.revision,
         code: formData.code.toUpperCase().trim(),
         title: formData.title.trim(),
         description: formData.description.trim(),
@@ -714,6 +730,7 @@ function NormalPromotionsPage() {
                     </div>
                   </div>
 
+                  <div className="mt-3"><p className="admin-mobile-stat-label">Discount Impact · Lifetime completed rides</p><p className="admin-mobile-stat-value">{promo.discountImpactMwk == null ? '—' : formatMoney(promo.discountImpactMwk)}</p></div>
                   <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
                     <RowActionsMenu
                       items={[
@@ -754,6 +771,7 @@ function NormalPromotionsPage() {
                     Usage
                   </th> */}
                       <StandardHeadCell className="w-[140px]">Status</StandardHeadCell>
+                      <StandardHeadCell className="w-[160px]"><span title="Lifetime discounts on completed rides">Discount Impact</span></StandardHeadCell>
                       <StandardHeadCell className="w-[150px]">Valid Until</StandardHeadCell>
                       <StandardHeadCell className="sticky-actions-head w-[170px] text-right">Actions</StandardHeadCell>
                     </tr>
@@ -811,6 +829,9 @@ function NormalPromotionsPage() {
                           <td className="px-4 py-2 whitespace-nowrap">
                             <span className={`badge ${status.className}`}>{status.text}</span>
                           </td>
+                          <td className="px-4 py-2 whitespace-nowrap text-xs" data-sort-type="number" data-sort-value={promo.discountImpactMwk ?? ''} title="Lifetime discounts on completed rides">
+                            {promo.discountImpactMwk == null ? '—' : formatMoney(promo.discountImpactMwk)}
+                          </td>
                           <td
                             data-sort-type="date"
                             data-sort-value={promo.expiresAt ?? ''}
@@ -852,9 +873,14 @@ function NormalPromotionsPage() {
         )}
       </DataCard>
 
+      <CreationDrafts<PromotionFormData> kind="promotion" onOpen={draft => {
+        setSharedDraft(draft); setSharedDraftId(draft.id); setFormData({ ...defaultFormData, ...draft.payload });
+        setFormError(null); setDraftStatus('Shared draft opened. Save changes before handing it to another administrator.'); setModalMode('create');
+      }} />
+
       {/* Modal/Edit or Add Promotion Overlay */}
       {modalMode !== 'closed' && (
-        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} size="md">
+        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} closeDisabled={saveDraft.isPending} size="md">
           <div
             className="relative w-full overflow-y-auto bg-white p-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
@@ -1270,6 +1296,7 @@ function NormalPromotionsPage() {
                         <button
                           type="button"
                           onClick={persistDraftNow}
+                          disabled={saveDraft.isPending || createMutation.isPending}
                           className="btn-secondary text-xs py-1.5 px-3"
                           title="Save current progress as draft"
                         >
@@ -1278,10 +1305,11 @@ function NormalPromotionsPage() {
                         <button
                           type="button"
                           onClick={clearDraft}
+                          disabled={saveDraft.isPending || createMutation.isPending}
                           className="btn-secondary text-xs py-1.5 px-3 text-red-600 hover:text-red-700"
-                          title="Clear saved draft"
+                          title="Clear the form without deleting shared drafts"
                         >
-                          Clear Draft
+                          Clear Form
                         </button>
                       </div>
                     )}
@@ -1292,10 +1320,10 @@ function NormalPromotionsPage() {
                     </button>
                     <button
                       type="submit"
-                      disabled={createMutation.isPending || updateMutation.isPending}
+                      disabled={createMutation.isPending || updateMutation.isPending || saveDraft.isPending}
                       className="btn-green"
                     >
-                      {(createMutation.isPending || updateMutation.isPending) && (
+                      {(createMutation.isPending || updateMutation.isPending || saveDraft.isPending) && (
                         <svg
                           className="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline"
                           fill="none"

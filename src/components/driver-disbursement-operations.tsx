@@ -573,7 +573,7 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
         subtitle="Provider initiation only reserves funds. A verified provider success or independently approved manual bank record posts the ledger debit."
         right={
           <div className="flex flex-wrap gap-3">
-            <button type="button" className="btn-primary" onClick={() => setFundingOpen(true)}>
+            <button type="button" className="btn-green" onClick={() => setFundingOpen(true)}>
               Deposit Into Wallet
             </button>
             <Link to="/system-configs" className="btn-secondary inline-flex items-center justify-center">

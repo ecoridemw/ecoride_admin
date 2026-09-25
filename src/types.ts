@@ -1081,6 +1081,7 @@ export interface PendingDriversResponse {
 export type PromotionDiscountType = 'percentage' | 'fixed' | 'upgrade';
 
 export interface Promotion {
+  discountImpactMwk?: number | null;
   id: string;
   code: string;
   title: string;
@@ -1105,6 +1106,8 @@ export interface Promotion {
 }
 
 export interface CreatePromotionRequest {
+  creationDraftId?: string;
+  draftRevision?: number;
   code: string;
   title: string;
   description: string;
@@ -2850,6 +2853,8 @@ export interface PlatformFundingPayment {
 }
 
 export interface SpecialRewardRequest {
+  creationDraftId?: string;
+  draftRevision?: number;
   importReviewId?: string;
   importSnapshotHash?: string;
   importRowIds?: string[];
@@ -2866,6 +2871,7 @@ export interface SpecialRewardRequest {
   userIds?: string[];
 }
 export interface SpecialRewardCampaign {
+  discountImpactMwk?: number;
   id: string;
   actorId: string;
   approverId?: string;

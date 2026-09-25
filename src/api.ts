@@ -4445,3 +4445,7 @@ export async function drawSpecialReward(id: string) {
 export async function matchSpecialRewardRiders(request: MatchSpecialRewardRidersRequest) {
   return (await api.post<MatchSpecialRewardRidersResponse>('/admin/promotions/special/match-riders', request)).data;
 }
+
+export async function continueSpecialReward(id: string, expectedActorId: string, termsHash: string) {
+  return (await api.post<SpecialRewardCampaign>(`/admin/promotions/special/${encodeURIComponent(id)}/continue`, { expectedActorId, termsHash })).data;
+}

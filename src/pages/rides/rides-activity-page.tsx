@@ -655,7 +655,8 @@ export default function RidesActivityPage() {
       <PageHeader
         right={
           canCompleteRides ? (
-            <button type="button" className="btn-red" onClick={() => setBookingOpen(true)}>
+            <button type="button" className="btn-green" onClick={() => setBookingOpen(true)}>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
               Book a Ride for Any Rider
             </button>
           ) : undefined
