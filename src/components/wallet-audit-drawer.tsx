@@ -43,7 +43,10 @@ function utcEndOfDay(value: string): string | undefined {
   return new Date(Date.UTC(year, month - 1, day, 23, 59, 59, 999)).toISOString();
 }
 
-export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSearchItem; onClose: () => void }) {
+export function WalletAuditDrawer({ wallet, onClose }: {
+  wallet: Pick<AdminWalletSearchItem, 'userId' | 'name' | 'email' | 'phone'> & { walletHandle?: string };
+  onClose: () => void;
+}) {
   const [deallocationOpen, setDeallocationOpen] = useState(false);
   const transactionTypeMenu = useDropdownMenu();
   const [transactionType, setTransactionType] = useState('all');
@@ -243,7 +246,7 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
                         <StandardHeadCell className="w-[168px]">Type</StandardHeadCell>
                         <StandardHeadCell className="w-[272px]">Description</StandardHeadCell>
                         <StandardHeadCell className="text-right">Amount</StandardHeadCell>
-                        <StandardHeadCell className="text-right">Balance after</StandardHeadCell>
+                        <StandardHeadCell className="text-right">Balance After</StandardHeadCell>
                         <StandardHeadCell className="w-[160px]">References</StandardHeadCell>
                       </tr>
                     </StandardTableHead>
@@ -258,13 +261,15 @@ export function WalletAuditDrawer({ wallet, onClose }: { wallet: AdminWalletSear
                             {formatDate(transaction.createdAt)}
                           </td>
                           <td className="px-4 py-2">
-                            <StatusPill status={transaction.type}>{formatStatus(transaction.type)}</StatusPill>
+                            <StatusPill status={transaction.type}>
+                              {formatStatus(transaction.type)}
+                            </StatusPill>
                           </td>
                           <td className="px-4 py-2 text-xs text-foreground">
                             {transaction.description}
                             {transaction.metadata ? (
                               <details className="mt-1 text-muted-foreground">
-                                <summary className="cursor-pointer select-none">Ledger metadata</summary>
+                                <summary className="cursor-pointer select-none">Ledger Metadata</summary>
                                 <pre className="mt-1 max-w-xs whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-[10px]">
                                   {transaction.metadata}
                                 </pre>

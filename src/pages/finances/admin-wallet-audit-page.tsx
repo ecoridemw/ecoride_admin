@@ -69,6 +69,7 @@ export default function AdminWalletAuditPage() {
   const { user } = useAuth();
   const canAuditWallets = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const [allocationOpen, setAllocationOpen] = useState(false);
+  const [allocationWallet, setAllocationWallet] = useState<AdminWalletSearchItem | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const deferredSearch = useDeferredValue(searchInput);
   const [page, setPage] = useState(1);
@@ -134,7 +135,10 @@ export default function AdminWalletAuditPage() {
           title="Wallet Audit"
           subtitle="Search wallet handles, inspect total balances and reservations, and reconcile the complete user ledger."
           right={
-            <button type="button" className="btn-primary" onClick={() => setAllocationOpen(true)}>
+            <button type="button" className="btn-primary" onClick={() => {
+              setAllocationWallet(null);
+              setAllocationOpen(true);
+            }}>
               Allocate User Wallet Funds
             </button>
           }
@@ -284,6 +288,13 @@ export default function AdminWalletAuditPage() {
                             label: 'View Wallet',
                             onSelect: () => setSelectedWallet(wallet),
                           },
+                          {
+                            label: 'Allocate User Wallet Funds',
+                            onSelect: () => {
+                              setAllocationWallet(wallet);
+                              setAllocationOpen(true);
+                            },
+                          },
                         ]}
                       />
                     </div>
@@ -405,6 +416,7 @@ export default function AdminWalletAuditPage() {
                           <td
                             className="sticky-actions-cell px-4 py-2 text-right whitespace-nowrap"
                             onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => e.stopPropagation()}
                           >
                             <RowActionsMenu
                               open={openActionsWalletId === wallet.userId}
@@ -417,6 +429,13 @@ export default function AdminWalletAuditPage() {
                                 {
                                   label: 'View Wallet',
                                   onSelect: () => setSelectedWallet(wallet),
+                                },
+                                {
+                                  label: 'Allocate User Wallet Funds',
+                                  onSelect: () => {
+                                    setAllocationWallet(wallet);
+                                    setAllocationOpen(true);
+                                  },
                                 },
                               ]}
                             />
@@ -451,7 +470,16 @@ export default function AdminWalletAuditPage() {
       </div>
 
       {selectedWallet ? <WalletAuditDrawer wallet={selectedWallet} onClose={() => setSelectedWallet(null)} /> : null}
-      {allocationOpen && <WalletAllocationPanel onClose={() => setAllocationOpen(false)} />}
+      {allocationOpen && (
+        <WalletAllocationPanel
+          key={allocationWallet?.userId ?? 'new-allocation'}
+          initialRecipient={allocationWallet ?? undefined}
+          onClose={() => {
+            setAllocationOpen(false);
+            setAllocationWallet(null);
+          }}
+        />
+      )}
     </>
   );
 }

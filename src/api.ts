@@ -2012,6 +2012,10 @@ export async function updatePromotion(id: string, data: UpdatePromotionRequest):
   return response.data;
 }
 
+export async function stopPromotion(id: string): Promise<Promotion> {
+  return (await api.post<Promotion>(`/promotions/admin/${encodeURIComponent(id)}/stop`)).data;
+}
+
 export async function deletePromotion(id: string): Promise<void> {
   await api.delete(`/promotions/admin/${id}`);
 }
@@ -4413,6 +4417,12 @@ export async function approveSpecialReward(id: string) {
 }
 export async function pauseSpecialReward(id: string) {
   return (await api.post<SpecialRewardCampaign>(`/admin/promotions/special/${encodeURIComponent(id)}/pause`)).data;
+}
+export async function resumeSpecialReward(id: string) {
+  return (await api.post<SpecialRewardCampaign>(`/admin/promotions/special/${encodeURIComponent(id)}/resume`)).data;
+}
+export async function stopSpecialReward(id: string) {
+  return (await api.post<SpecialRewardCampaign>(`/admin/promotions/special/${encodeURIComponent(id)}/stop`)).data;
 }
 export async function drawSpecialReward(id: string) {
   return (await api.post<WalletAllocation>(`/admin/promotions/special/${encodeURIComponent(id)}/draw`)).data;

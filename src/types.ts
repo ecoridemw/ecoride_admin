@@ -1097,6 +1097,7 @@ export interface Promotion {
   startsAt: string;
   expiresAt?: string;
   isActive: boolean;
+  stoppedAt?: string;
   isReferralPromo: boolean;
   eligibleRideTypes?: string;
   createdAt: string;
@@ -2838,6 +2839,11 @@ export interface SpecialRewardCampaign {
   reservedAwards: number;
   creditedCount: number;
   status: string;
+  canResume: boolean;
+  availableCredit: number;
+  frozenCredit: number;
+  removedCredit: number;
+  rideReservedCredit: number;
   requiresApproval: boolean;
   termsHash: string;
   drawBatchId?: string;

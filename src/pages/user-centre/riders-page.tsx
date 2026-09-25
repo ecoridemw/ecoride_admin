@@ -28,9 +28,12 @@ import {
   StandardTable,
   StandardTableHead,
   TableSurface,
+  WalletAuditDrawer,
 } from '../../components';
+import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
-import type { ListRidersQuery, RidersListResponse } from '../../types';
+import type { ListRidersQuery, RidersListResponse, RiderSummary } from '../../types';
+import { hasAnyAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMoney } from '../../utils/formatters';
 import { EcorideSearchIcon } from '@/icons-barrel';
@@ -90,6 +93,8 @@ function PlatformValue({ platform, appVersion }: { platform?: string; appVersion
 }
 
 export default function RidersPage() {
+  const { user } = useAuth();
+  const canAuditWallets = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState<ListRidersQuery>({
     page: 1,
@@ -103,6 +108,7 @@ export default function RidersPage() {
   const [profilePicture, setProfilePicture] = useState<{ url: string; name: string } | null>(null);
   const [openActionsRiderId, setOpenActionsRiderId] = useState<string | null>(null);
   const [bookingRider, setBookingRider] = useState<BookingPassenger | null>(null);
+  const [walletRider, setWalletRider] = useState<RiderSummary | null>(null);
   const selectedRiderId = searchParams.get('riderId');
 
   const setSelectedRiderId = (riderId: string | null) => {
@@ -487,6 +493,7 @@ export default function RidersPage() {
                                 }),
                             },
                             { label: 'View Details', onSelect: () => setSelectedRiderId(rider.id) },
+                            ...(canAuditWallets ? [{ label: 'View Wallet', onSelect: () => setWalletRider(rider) }] : []),
                           ]}
                         />
                       </td>
@@ -521,6 +528,13 @@ export default function RidersPage() {
       ) : null}
       {selectedRiderId ? (
         <RiderDetailsDialog riderId={selectedRiderId} onClose={() => setSelectedRiderId(null)} />
+      ) : null}
+      {canAuditWallets && walletRider ? (
+        <WalletAuditDrawer
+          key={walletRider.id}
+          wallet={{ userId: walletRider.id, name: walletRider.fullName, email: walletRider.email, phone: walletRider.phone }}
+          onClose={() => setWalletRider(null)}
+        />
       ) : null}
       <ProfilePicturePortal
         imageUrl={profilePicture?.url ?? null}
