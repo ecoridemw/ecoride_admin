@@ -417,7 +417,14 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
   const attentionCount = payoutItems.filter((item) =>
     ['failed', 'unknown', 'requires_review'].includes(item.status.toLowerCase()),
   ).length;
-  const recentPaid = batches.reduce((total, batch) => total + batch.totalSucceededMwk, 0);
+  const totalSucceededMwk =
+    payoutsQuery.data?.totalSucceededMwk ??
+    payoutItems
+      .filter((item) => ['successful', 'succeeded', 'completed'].includes(item.status.toLowerCase()))
+      .reduce((sum, item) => sum + (item.amount || 0), 0);
+  const totalSucceededCount =
+    payoutsQuery.data?.totalSucceededCount ??
+    payoutItems.filter((item) => ['successful', 'succeeded', 'completed'].includes(item.status.toLowerCase())).length;
   const pendingImports = imports.filter((item) => ['preview', 'submitted'].includes(item.status.toLowerCase())).length;
   const payChanguBalance = payChanguBalanceQuery.data;
 
@@ -635,9 +642,13 @@ export function DriverDisbursementOperations({ canManage }: { canManage: boolean
         />
         <MetricCard label="Needs attention" value={attentionCount.toLocaleString()} note="review-required payouts" />
         <MetricCard
-          label="Recent batch success"
-          value={formatMoney(recentPaid)}
-          note={`from ${batches.length} payout batches`}
+          label="Successful payouts"
+          value={formatMoney(totalSucceededMwk)}
+          note={
+            bounds.fromUtc || bounds.toUtc
+              ? `${totalSucceededCount.toLocaleString()} payouts in selected period`
+              : `${totalSucceededCount.toLocaleString()} all-time payouts`
+          }
         />
         <MetricCard
           label="PayChangu Account Balance"

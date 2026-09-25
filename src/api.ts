@@ -116,6 +116,7 @@ import type {
   TargetedDisbursementRunResponse,
   PayChanguAccountBalanceHealth,
   AdminTransactionListResponse,
+  AdminPayoutGroupResponse,
   CriticalityCaseListResponse,
   CriticalityCase,
   RefundToWalletResult,
@@ -760,10 +761,17 @@ export async function getAdminTransactions(params?: {
   search?: string;
   sortBy?: string;
   sortOrder?: string;
-}): Promise<AdminTransactionListResponse> {
-  const response = await api.get<AdminTransactionListResponse>('/admin/finances/transactions', { params });
+}, signal?: AbortSignal): Promise<AdminTransactionListResponse> {
+  const response = await api.get<AdminTransactionListResponse>('/admin/finances/transactions', { params, signal });
   return response.data;
 }
+
+export async function getAdminPayoutGroup(kind: string, id: string, page: number, signal?: AbortSignal): Promise<AdminPayoutGroupResponse> {
+  return (await api.get<AdminPayoutGroupResponse>(`/admin/finances/transactions/payout-batches/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`, {
+    params: { page, pageSize: 50 }, signal,
+  })).data;
+}
+
 
 export async function detectCriticalityCases(): Promise<{ created: number }> {
   const response = await api.post<{ created: number }>('/admin/criticality/detect');
