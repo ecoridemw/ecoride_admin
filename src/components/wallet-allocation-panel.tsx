@@ -1,3 +1,6 @@
+import { WalletAuditDrawer } from './wallet-audit-drawer';
+import { StatusPill } from './status-pill';
+import { RowActionsMenu } from './row-actions-menu';
 import { WalletDeallocationPanel } from './wallet-deallocation-panel';
 import { RiderImportPreview } from './rider-import-preview';
 import type { RiderImportSelection } from '../rider-imports-api';
@@ -21,6 +24,7 @@ import {
   submitWalletAllocation,
 } from '../api';
 import type {
+  WalletAllocationRecipient,
   WalletAllocationOtp,
   WalletAllocationPreviewRequest,
   WalletAudienceFilter,
@@ -28,12 +32,12 @@ import type {
 } from '../types';
 import { useAuth } from '../context/auth-context';
 import { hasAdminTier } from '../utils/admin-access';
-import { formatDate, formatMoney, formatLocalDateTimeForInput } from '../utils/formatters';
+import { formatDate, formatMoney, formatLocalDateTimeForInput, formatStatus } from '../utils/formatters';
 import { AdminSidePanel } from './admin-side-panel';
 import { AdminPeriodSelector, useAdminPeriod } from './admin-period-selector';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 import { DataSelector } from './data-selector';
-import { DataPagination } from './data-page-primitives';
+import { DataPagination, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from './data-page-primitives';
 import { InputControl, TextAreaField, TextInputField } from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { EcorideCloseIcon } from '@/icons-barrel';
@@ -82,6 +86,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId, initialRecipien
   const { user } = useAuth();
   const canIssue = hasAdminTier(user, 'super_admin');
   const cache = useQueryClient();
+  const [inspectedWallet, setInspectedWallet] = useState<WalletAllocationRecipient>();
   const [deallocation, setDeallocation] = useState<{ userId?: string; recipientId?: string }>();
   const [section, setSection] = useState<'new' | 'history'>('new');
   const [mode, setMode] = useState<SelectionMode>('single');
@@ -231,30 +236,27 @@ export function WalletAllocationPanel({ onClose, initialBatchId, initialRecipien
   const isOwner = user?.id === batch?.actorId;
   const expired = !!batch && new Date(batch.expiresAt).getTime() <= Date.now();
 
-  if (deallocation) return <WalletDeallocationPanel {...deallocation} onClose={() => setDeallocation(undefined)} />;
 
   return (
+    <>
     <AdminSidePanel labelledBy="allocate-wallet-title" onClose={onClose} size="lg" closeDisabled={busy}>
-      <header className="flex items-start justify-between gap-3 border-b border-border p-5">
+      <header className="flex items-center justify-between gap-3 px-4 pt-4 mb-4">
         <div>
           <h2 id="allocate-wallet-title" className="text-base font-semibold">
-            Allocate User Wallet Funds
+            {batchId ? 'Allocation Details' : 'Allocate User Wallet Funds'}
           </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Ride credit cannot be withdrawn or transferred. Credited riders receive an inbox notice; push and contact delivery are tracked separately.
-          </p>
         </div>
         <button
           type="button"
           onClick={onClose}
           disabled={busy}
-          className="admin-icon-button shrink-0"
+          className="text-muted-foreground hover:text-muted-foreground shrink-0"
           aria-label="Close wallet allocation panel"
         >
-          <EcorideCloseIcon sx={{ fontSize: 18 }} />
+          <EcorideCloseIcon sx={{ fontSize: 24 }} />
         </button>
       </header>
-      <div className="space-y-5 p-5">
+      <div className="space-y-4 px-4 pb-4">
         {!batchId && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setDeallocation({})}>Deallocate unused credit / history</button>}
         {!batchId && (
           <ClickableSelectorTab
@@ -560,9 +562,7 @@ export function WalletAllocationPanel({ onClose, initialBatchId, initialRecipien
         )}
         {batchId && (
           <>
-            <button type="button" className="btn-secondary" disabled={busy} onClick={leaveReview}>
-              Back to allocations
-            </button>
+            {!initialBatchId && <button type="button" className="btn-secondary" disabled={busy} onClick={leaveReview}>Back to allocations</button>}
             {batchQuery.isPending ? (
               <p role="status">Loading reviewed allocation…</p>
             ) : batchQuery.isError ? (
@@ -570,67 +570,53 @@ export function WalletAllocationPanel({ onClose, initialBatchId, initialRecipien
             ) : (
               batch && (
                 <>
-                  <section
-                    className="space-y-2 rounded-md border border-border bg-muted/30 p-4 text-sm"
-                    aria-label="Immutable allocation review"
-                  >
-                    <h3 className="font-semibold">
-                      {batch.status === 'preview' ? 'Review before authorization' : 'Allocation progress'}
-                    </h3>
-                    <p>{batch.reason}</p>
-                    <p className="text-xs">
-                      {batch.recipientCount.toLocaleString()} riders × {formatMoney(batch.amountPerUser)} ={' '}
-                      <strong>{formatMoney(batch.totalAmount)}</strong>
-                    </p>
-                    <p className="text-xs">
-                      Budget: {formatMoney(batch.budget)} · Source: Ecoride ride credit · Non-withdrawable and
-                      non-transferable
-                    </p>
-                    <p className="text-xs">
-                      Status: {batch.status.replace(/_/g, ' ')} · Review expires: {formatDate(batch.expiresAt)}
-                    </p>
-                    {!!batch.awaitingClaimCount && <p className="text-xs">Awaiting verified claim: {batch.awaitingClaimCount} · Claim deadline: {formatDate(batch.claimExpiresAt)}</p>}
-                    {batch.requiresApproval && (
-                      <p className="text-xs">
-                        A different super administrator must approve this batch after the initiating administrator
-                        verifies by OTP.
-                      </p>
-                    )}
-                    {batch.status !== 'preview' && (
-                      <p role="status" className="text-xs">
-                        Credited: {batch.creditedCount} · Ineligible: {batch.failedCount} · Push accepted:{' '}
-                        {batch.pushAcceptedCount} · Push awaiting delivery attempt: {batch.pushPendingCount}
-                      </p>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                      Push accepted means queued for delivery; it does not confirm display on a handset. Missing-device
-                      and failed pushes retry without issuing more credit.
-                    </p>
+                  <section className="space-y-4" aria-label="Immutable allocation review">
+                    <div className="flex items-center gap-2">
+                      <span className="text-4xl">🎉</span>
+                      <div><h3 className="text-xl font-semibold text-foreground">{batch.reason}</h3><p className="text-xs text-muted-foreground">{batch.status === 'preview' ? 'Review before authorization' : 'Allocation progress'}</p></div>
+                      <StatusPill status={batch.status} className="ml-auto" />
+                    </div>
+                    <p className="text-xs text-muted-foreground">Ecoride ride credit cannot be withdrawn or transferred. Credited riders receive an inbox notice; push and contact delivery are tracked separately.</p>
+                    <div className="grid grid-cols-2 gap-2 pt-4 border-t">
+                      {[
+                        ['Credit Per Rider', formatMoney(batch.amountPerUser)], ['Total Allocation', formatMoney(batch.totalAmount)],
+                        ['Budget', formatMoney(batch.budget)], ['Recipients', batch.recipientCount.toLocaleString()],
+                        ['Credited', String(batch.creditedCount)], ['Ineligible', String(batch.failedCount)],
+                        ['Push Accepted', String(batch.pushAcceptedCount)], ['Push Awaiting Delivery Attempt', String(batch.pushPendingCount)],
+                        ['Created At', formatDate(batch.createdAt)], ['Review Expires', formatDate(batch.expiresAt)],
+                        ['Requires Approval', batch.requiresApproval ? 'Yes' : 'No'],
+                        ...(batch.awaitingClaimCount ? [['Awaiting Verified Claim', String(batch.awaitingClaimCount)], ['Claim Deadline', formatDate(batch.claimExpiresAt)]] : []),
+                      ].map(([label, value]) => <div key={label}><div className="text-xs text-muted-foreground">{label}</div><div className="font-medium">{value}</div></div>)}
+                    </div>
+                    {batch.requiresApproval && <p className="text-xs text-muted-foreground">A different super administrator must approve this batch after the issuing administrator verifies by OTP.</p>}
+                    <p className="text-xs text-muted-foreground">Push accepted means queued for delivery; it does not confirm display on a handset. Missing-device and failed pushes retry without issuing more credit.</p>
                   </section>
                   {recipients.isError ? (
                     <p role="alert">{allocationError(recipients.error)}</p>
                   ) : (
                     recipients.data && (
                       <>
-                        <div className="divide-y divide-border">
-                          {recipients.data.items.map((item) => (
-                            <div key={item.id} className="py-3 text-xs">
-                              <p className="font-medium">
-                                {item.name} · @{item.walletHandle} · {formatMoney(item.amount)}
-                              </p>
-                              <p>
-                                Credit: {item.status} · Push: {item.pushStatus.replace(/_/g, ' ')}
-                                {item.failureCode ? ` · ${item.failureCode.replace(/_/g, ' ')}` : ''}
-                              </p>
-                              {item.contactStatus && <p>Contact: {item.contactChannel ?? 'not selected'} · {item.contactStatus}</p>}
-                              {item.claimExpiresAt && <p>Claim deadline: {formatDate(item.claimExpiresAt)}</p>}
-                              {item.status === 'credited' && <button type="button" className="btn-secondary mt-2" disabled={busy} onClick={() => setDeallocation({ userId: item.userId, recipientId: item.id })}>Inspect / deallocate unused credit</button>}
-                              {item.ledgerId && (
-                                <p className="break-all font-mono text-muted-foreground">Ledger {item.ledgerId}</p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
+                        <TableSurface id="table-allocation-recipients"><StandardTable><StandardTableHead><tr>
+                          <StandardHeadCell>Rider</StandardHeadCell><StandardHeadCell>Wallet</StandardHeadCell><StandardHeadCell>Amount</StandardHeadCell>
+                          <StandardHeadCell>Credit</StandardHeadCell><StandardHeadCell>Push</StandardHeadCell><StandardHeadCell>Contact</StandardHeadCell>
+                          <StandardHeadCell className="sticky-actions-head text-right">Actions</StandardHeadCell>
+                        </tr></StandardTableHead><tbody className="divide-y divide-border">
+                          {recipients.data.items.map(item => <tr key={item.id} className="hover:bg-muted/40">
+                            <td className="px-4 py-2 text-xs font-medium text-foreground">{item.name}</td>
+                            <td className="px-4 py-2 whitespace-nowrap"><button type="button" className="font-mono text-xs font-semibold text-primary hover:underline" aria-label={`Audit wallet ${item.walletHandle ?? item.name}`} onClick={() => setInspectedWallet(item)}>{item.walletHandle ? `@${item.walletHandle}` : 'View wallet'}</button></td>
+                            <td className="px-4 py-2 whitespace-nowrap text-xs" title={item.ledgerId ? `Ledger ${item.ledgerId}` : undefined}>{formatMoney(item.amount)}</td>
+                            <td className="px-4 py-2 text-xs"><StatusPill status={item.status} tone={item.status === 'credited' ? 'success' : undefined} />
+                              {item.failureCode && <p className="mt-1 text-muted-foreground">{formatStatus(item.failureCode)}</p>}
+                              {item.claimExpiresAt && <p className="mt-1 text-muted-foreground">Claim by {formatDate(item.claimExpiresAt)}</p>}
+                            </td>
+                            <td className="px-4 py-2 text-xs"><StatusPill status={item.pushStatus} /></td>
+                            <td className="px-4 py-2 text-xs">{item.contactStatus ? <><StatusPill status={item.contactStatus} /><p className="mt-1 text-muted-foreground">{formatStatus(item.contactChannel, 'Not selected')}</p></> : '—'}</td>
+                            <td className="sticky-actions-cell px-4 py-2 text-right text-xs"><RowActionsMenu items={[
+                              { label: 'View Wallet', onSelect: () => setInspectedWallet(item) },
+                              ...(item.status === 'credited' ? [{ label: 'Inspect / deallocate unused credit', disabled: busy, onSelect: () => setDeallocation({ userId: item.userId, recipientId: item.id }) }] : []),
+                            ]} /></td>
+                          </tr>)}
+                        </tbody></StandardTable></TableSurface>
                         <AllocationPagination
                           page={recipientPage}
                           count={recipients.data.totalCount}
@@ -725,7 +711,11 @@ export function WalletAllocationPanel({ onClose, initialBatchId, initialRecipien
             )}
           </>
         )}
+        <div className="flex justify-end gap-3 pt-4 border-t"><button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>Close</button></div>
       </div>
     </AdminSidePanel>
+    {inspectedWallet && <WalletAuditDrawer wallet={inspectedWallet} onClose={() => setInspectedWallet(undefined)} />}
+    {deallocation && <WalletDeallocationPanel {...deallocation} onClose={() => setDeallocation(undefined)} />}
+    </>
   );
 }

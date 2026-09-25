@@ -257,7 +257,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
           ['payChanguAccountBalance'],
           ['financeOverview'],
         ],
-        promotions: [['promotions'], ['adminSpecialRewards']],
+        promotions: [['promotions'], ['adminSpecialRewards'], ['adminCreationDrafts']],
       };
       invalidations.enqueue(...(keys[payload.domain] ?? []));
     });

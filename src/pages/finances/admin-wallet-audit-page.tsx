@@ -135,7 +135,7 @@ export default function AdminWalletAuditPage() {
           title="Wallet Audit"
           subtitle="Search wallet handles, inspect total balances and reservations, and reconcile the complete user ledger."
           right={
-            <button type="button" className="btn-primary" onClick={() => {
+            <button type="button" className="btn-green" onClick={() => {
               setAllocationWallet(null);
               setAllocationOpen(true);
             }}>
