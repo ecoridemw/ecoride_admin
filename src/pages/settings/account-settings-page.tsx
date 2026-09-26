@@ -455,7 +455,7 @@ export default function AccountSettingsPage() {
 
       {/* Account Details */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 border-t border-border pt-5 px-5 -mx-5">
-        <div className="">
+        <div className="border-r border-border py-5 -my-5 pr-5">
           <h2 className="mb-2 text-base font-semibold text-foreground">Account Details</h2>
 
           {(profileError || profileSuccess) && (
@@ -470,8 +470,8 @@ export default function AccountSettingsPage() {
             </div>
           )}
 
-          {/* Profile Picture */}
-          <div className="flex flex-col gap-4 bg-blue-50 p-2 rounded-lg sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-4 bg-muted p-2 rounded-lg sm:flex-row sm:items-center">
+            {/* Profile Picture */}
             <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gray-200 text-xl font-semibold text-muted-foreground">
               {effectiveUser?.profilePictureUrl ? (
                 <img src={effectiveUser.profilePictureUrl} alt="" className="h-full w-full object-cover" />
@@ -579,7 +579,7 @@ export default function AccountSettingsPage() {
         </div>
 
         {/* Change Password */}
-        <div className="card">
+        <div className="py-5 -my-5 pl-6 -ml-5">
           <h2 className="mb-2 text-base font-semibold text-foreground">Change Password</h2>
 
           {(passwordError || passwordSuccess) && (
@@ -831,7 +831,7 @@ export default function AccountSettingsPage() {
         </div>
 
         {/* Contact Details */}
-        <div className="card">
+        <div className="border-r border-b border-t border-border pt-5 -mt-5 pr-5 pl-5 -ml-5">
           <h2 className="mb-2 text-base font-semibold text-foreground">Contact Details</h2>
 
           {(contactError || contactSuccess) && (
@@ -970,7 +970,7 @@ export default function AccountSettingsPage() {
         </div>
 
         {/* Settings */}
-        <div className="card">
+        <div className="border-t border-b border-border py-5 pl-5 -ml-4 pr-5 -mr-5">
           <h2 className="mb-2 text-base font-semibold text-foreground">Privacy Settings</h2>
           <div className="flex items-start justify-between gap-3 rounded-2xl bg-gray-50/70 py-2">
             <div>

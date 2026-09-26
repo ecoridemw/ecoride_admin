@@ -514,7 +514,7 @@ export default function RidesActivityPage() {
   const queryClient = useQueryClient();
   const canDeleteRides = hasAdminTier(user, 'super_admin');
   const canCompleteRides = hasAnyAdminTier(user, ['admin', 'super_admin']);
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const scope = searchParams.get('scope') || 'normal'; // normal or corporate
   const isCorporateScope = scope === 'corporate';
   const [page, setPage] = useState(1);
@@ -524,7 +524,17 @@ export default function RidesActivityPage() {
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') ?? '');
   const { period, setPeriod, bounds } = useAdminPeriod({ preset: 'month', from: '', to: '' });
   const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
-  const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
+  const selectedRiderId = searchParams.get('riderId');
+  const setSelectedRiderId = (riderId: string | null) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (riderId) {
+      nextParams.set('riderId', riderId);
+    } else {
+      nextParams.delete('riderId');
+      nextParams.delete('walletAudit');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
   const [ridePendingDeletion, setRidePendingDeletion] = useState<AdminLiveRide | null>(null);
   const [ridePendingCompletion, setRidePendingCompletion] = useState<AdminLiveRide | null>(null);
   const [deletionNotice, setDeletionNotice] = useState('');

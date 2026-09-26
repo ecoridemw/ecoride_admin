@@ -117,6 +117,7 @@ export default function RidersPage() {
       nextParams.set('riderId', riderId);
     } else {
       nextParams.delete('riderId');
+      nextParams.delete('walletAudit');
     }
 
     setSearchParams(nextParams, { replace: true });

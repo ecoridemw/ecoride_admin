@@ -4,13 +4,16 @@ import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
-import { getRider } from '../api';
+import { getAdminWalletAudit, getRider } from '../api';
 import type { RiderDetails } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { formatContactValue } from './contact-cell';
-import { MetricCard, MetricsGrid, StandardTable, StandardHeadCell } from './data-page-primitives';
+import { MetricCard, MetricsGridFive, StandardTable, StandardHeadCell } from './data-page-primitives';
 import { ProfilePicturePortal } from './profile-picture-portal';
+import { WalletAuditDrawer } from './wallet-audit-drawer';
+import { useAuth } from '../context/auth-context';
+import { hasAnyAdminTier } from '../utils/admin-access';
 
 function getInitials(name: string | undefined) {
   if (!name) return '';
@@ -47,6 +50,8 @@ function getRideStatusBadge(status: string) {
 }
 
 export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onClose: () => void }) {
+  const { user } = useAuth();
+  const canAuditWallets = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const [searchParams, setSearchParams] = useSearchParams();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -55,15 +60,47 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
     queryFn: () => getRider(riderId),
     staleTime: 30_000,
   });
+  const walletQuery = useQuery({
+    queryKey: adminQueryKeys.wallets.audit(riderId, { page: 1, pageSize: 1 }),
+    queryFn: () => getAdminWalletAudit(riderId, { page: 1, pageSize: 1 }),
+    staleTime: 30_000,
+  });
   const [profilePicture, setProfilePicture] = useState<{ url: string | undefined; name: string | undefined} | null>(null);
-  // const selectedRiderId = searchParams.get('riderId');
 
-  const setSelectedRiderId = (riderId: string | undefined) => {
+  const isWalletAuditOpen = searchParams.get('walletAudit') === 'true';
+
+  const setWalletAuditOpen = (open: boolean) => {
     const nextParams = new URLSearchParams(searchParams);
-    if (riderId) {
-      nextParams.set('riderId', riderId);
+    if (open) {
+      if (!nextParams.has('riderId')) {
+        nextParams.set('riderId', riderId);
+      }
+      nextParams.set('walletAudit', 'true');
+    } else {
+      nextParams.delete('walletAudit');
+      void walletQuery.refetch();
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const handleClose = () => {
+    if (isWalletAuditOpen) {
+      setWalletAuditOpen(false);
+      return;
+    }
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('walletAudit');
+    setSearchParams(nextParams, { replace: true });
+    onClose();
+  };
+
+  const setSelectedRiderId = (nextRiderId: string | undefined) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextRiderId) {
+      nextParams.set('riderId', nextRiderId);
     } else {
       nextParams.delete('riderId');
+      nextParams.delete('walletAudit');
     }
 
     setSearchParams(nextParams, { replace: true });
@@ -72,7 +109,13 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
   if (typeof document === 'undefined') return null;
 
   return (
-    <AdminSidePanel labelledBy="rider-details-title" onClose={onClose} size="xl">
+    <>
+      <AdminSidePanel
+        labelledBy="rider-details-title"
+        onClose={handleClose}
+        size="xl"
+        closeDisabled={canAuditWallets && isWalletAuditOpen}
+      >
       <div
         ref={dialogRef}
         className="relative z-10 flex w-full flex-col overflow-hidden bg-card text-card-foreground min-h-full"
@@ -124,7 +167,7 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
             ref={closeButtonRef}
             type="button"
             className="admin-icon-button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close rider details"
           >
             <CloseOutlinedIcon sx={{ fontSize: 18 }} />
@@ -141,12 +184,42 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
           ) : riderQuery.data ? (
             <>
               <div className="p-5">
-                <MetricsGrid>
+                <MetricsGridFive>
                   <MetricCard label="Total Rides" value={riderQuery.data.totalRides.toLocaleString()} />
                   <MetricCard label="Total Spent" value={formatMoney(riderQuery.data.totalAmountSpent)} />
+                  <MetricCard
+                    label="Wallet Balance"
+                    value={
+                      walletQuery.isLoading
+                        ? '…'
+                        : walletQuery.isError
+                          ? '—'
+                          : formatMoney(walletQuery.data?.totalDisplayedBalance ?? 0)
+                    }
+                    note={
+                      walletQuery.isLoading ? (
+                        'Loading balance…'
+                      ) : walletQuery.isError ? (
+                        'Failed to load balance'
+                      ) : walletQuery.data ? (
+                        <span className="block">
+                          <span>
+                            {formatMoney(walletQuery.data.rideHubAvailableBalance)} spendable ·{' '}
+                            {formatMoney(walletQuery.data.rideHubReservedBalance)} reserved
+                          </span>
+                          {canAuditWallets ? (
+                            <span className="mt-1 block text-[11px] font-medium text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
+                              View wallet audit →
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : undefined
+                    }
+                    onClick={canAuditWallets ? () => setWalletAuditOpen(true) : undefined}
+                  />
                   <MetricCard label="Joined" value={formatDate(riderQuery.data.createdAt)} />
                   <MetricCard label="Last Ride" value={formatDate(riderQuery.data.lastRideAt)} />
-                </MetricsGrid>
+                </MetricsGridFive>
               </div>
 
               <div className="px-5 pb-6">
@@ -237,5 +310,20 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
         onClose={() => setProfilePicture(null)}
       />
     </AdminSidePanel>
+
+    {canAuditWallets && isWalletAuditOpen ? (
+      <WalletAuditDrawer
+        key={riderId}
+        wallet={{
+          userId: riderId,
+          name: riderQuery.data?.fullName ?? 'Rider',
+          email: riderQuery.data?.email,
+          phone: riderQuery.data?.phone,
+          walletHandle: walletQuery.data?.walletHandle,
+        }}
+        onClose={() => setWalletAuditOpen(false)}
+      />
+    ) : null}
+    </>
   );
 }

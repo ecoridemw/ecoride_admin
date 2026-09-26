@@ -44,3 +44,12 @@ Running `git checkout` or `git restore` on a file wipes out the developer's in-p
 
 * When running validation (`npm run build`, `npm run lint`, etc.), treat failures as diagnostic information only.
 * Never use a validation failure as a justification to discard changes or check out files.
+
+---
+
+## 5. REUSE EXISTING DATA OBJECTS & ENDPOINTS — NO UNNECESSARY DUPLICATION
+
+* **Always inspect and reuse existing data models, API endpoints, and React Query queries first.**
+* Do not hallucinate or propose new backend methods or duplicate fields across unrelated DTOs when existing endpoints (e.g. wallet audits, user details, activity records) already provide the requested data.
+* If a domain model or dedicated query already contains the information needed, consume it directly rather than inflating existing contracts or inventing redundant endpoints.
+
