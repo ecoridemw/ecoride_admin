@@ -1,4 +1,5 @@
 import { WalletDeallocationPanel } from './wallet-deallocation-panel';
+import { WalletAllocationPanel } from './wallet-allocation-panel';
 import { useState } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -48,6 +49,7 @@ export function WalletAuditDrawer({ wallet, onClose }: {
   onClose: () => void;
 }) {
   const [deallocationOpen, setDeallocationOpen] = useState(false);
+  const [allocationOpen, setAllocationOpen] = useState(false);
   const transactionTypeMenu = useDropdownMenu();
   const [transactionType, setTransactionType] = useState('all');
   const [fromDate, setFromDate] = useState('');
@@ -77,7 +79,32 @@ export function WalletAuditDrawer({ wallet, onClose }: {
 
   const audit = auditQuery.data;
 
-  if (deallocationOpen) return <WalletDeallocationPanel userId={wallet.userId} onClose={() => setDeallocationOpen(false)} />;
+  if (deallocationOpen) {
+    return (
+      <WalletDeallocationPanel
+        userId={wallet.userId}
+        onClose={() => {
+          setDeallocationOpen(false);
+          void auditQuery.refetch();
+        }}
+      />
+    );
+  }
+
+  if (allocationOpen) {
+    return (
+      <WalletAllocationPanel
+        initialRecipient={{
+          userId: wallet.userId,
+          name: audit?.name ?? wallet.name,
+        }}
+        onClose={() => {
+          setAllocationOpen(false);
+          void auditQuery.refetch();
+        }}
+      />
+    );
+  }
 
   return (
     <AdminSidePanel size="xl" labelledBy="wallet-audit-title" onClose={onClose}>
@@ -103,7 +130,14 @@ export function WalletAuditDrawer({ wallet, onClose }: {
       </header>
 
       <div className="flex-1 space-y-4 overflow-y-auto p-5">
-        <button type="button" className="btn-secondary" onClick={() => setDeallocationOpen(true)}>Inspect / deallocate unused admin credit</button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="btn-green" onClick={() => setAllocationOpen(true)}>
+            Allocate user wallet funds
+          </button>
+          <button type="button" className="btn-secondary" onClick={() => setDeallocationOpen(true)}>
+            Inspect / deallocate unused admin credit
+          </button>
+        </div>
         {auditQuery.isLoading && !audit ? (
           <div className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground" role="status">
             Loading wallet audit…
