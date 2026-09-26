@@ -666,8 +666,16 @@ export async function getPendingVehicleRequestsCount(): Promise<AdminCountRespon
   return response.data;
 }
 
-export async function getCharts(days = 14): Promise<AdminChartsResponse> {
-  const response = await api.get<AdminChartsResponse>(`/admin/stats/charts?days=${days}`);
+export async function getCharts(
+  query:
+    number | { fromUtc?: string; toUtc?: string; unboundedFrom?: boolean; scope?: 'all' | 'normal' | 'corporate' } = 14,
+  signal?: AbortSignal,
+): Promise<AdminChartsResponse> {
+  const params = typeof query === 'number' ? { days: query } : query;
+  const response = await api.get<AdminChartsResponse>('/admin/stats/charts', { params, signal });
+  if (typeof query !== 'number' && response.data.timezone !== 'Africa/Blantyre') {
+    throw new Error('Dashboard period reporting is temporarily unavailable.');
+  }
   return response.data;
 }
 
@@ -755,27 +763,40 @@ export async function getAdminFinanceLedger(params: {
   return response.data;
 }
 
-export async function getAdminTransactions(params?: {
-  fromUtc?: string;
-  toUtc?: string;
-  intent?: string;
-  status?: string;
-  page?: number;
-  pageSize?: number;
-  search?: string;
-  sortBy?: string;
-  sortOrder?: string;
-}, signal?: AbortSignal): Promise<AdminTransactionListResponse> {
+export async function getAdminTransactions(
+  params?: {
+    fromUtc?: string;
+    toUtc?: string;
+    intent?: string;
+    status?: string;
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    sortBy?: string;
+    sortOrder?: string;
+  },
+  signal?: AbortSignal,
+): Promise<AdminTransactionListResponse> {
   const response = await api.get<AdminTransactionListResponse>('/admin/finances/transactions', { params, signal });
   return response.data;
 }
 
-export async function getAdminPayoutGroup(kind: string, id: string, page: number, signal?: AbortSignal): Promise<AdminPayoutGroupResponse> {
-  return (await api.get<AdminPayoutGroupResponse>(`/admin/finances/transactions/payout-batches/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`, {
-    params: { page, pageSize: 50 }, signal,
-  })).data;
+export async function getAdminPayoutGroup(
+  kind: string,
+  id: string,
+  page: number,
+  signal?: AbortSignal,
+): Promise<AdminPayoutGroupResponse> {
+  return (
+    await api.get<AdminPayoutGroupResponse>(
+      `/admin/finances/transactions/payout-batches/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`,
+      {
+        params: { page, pageSize: 50 },
+        signal,
+      },
+    )
+  ).data;
 }
-
 
 export async function detectCriticalityCases(): Promise<{ created: number }> {
   const response = await api.post<{ created: number }>('/admin/criticality/detect');
@@ -1335,15 +1356,25 @@ export async function getRiders(query: ListRidersQuery = {}): Promise<RidersList
 
   if (query.fromUtc) params.set('fromUtc', query.fromUtc);
   if (query.toUtc) params.set('toUtc', query.toUtc);
-  if (query.acquisitionWindowDays !== undefined) params.set('acquisitionWindowDays', String(query.acquisitionWindowDays));
+  if (query.acquisitionWindowDays !== undefined)
+    params.set('acquisitionWindowDays', String(query.acquisitionWindowDays));
 
   const response = await api.get<RidersListResponse>(`/admin/riders?${params.toString()}`);
   const data = response.data;
   if (!data.sessionMetrics) return data;
-  return { ...data, sessionMetrics: { ...data.sessionMetrics,
-    acquisitionWindowDays: undefined, acquisitionMode: undefined, acquisitionFromUtc: undefined,
-    acquisitionToUtc: undefined, recentlyAcquiredRiders: undefined, recentAcquisitionPercentage: undefined,
-    ...parseRiderAcquisitionMetrics(data.sessionMetrics) } };
+  return {
+    ...data,
+    sessionMetrics: {
+      ...data.sessionMetrics,
+      acquisitionWindowDays: undefined,
+      acquisitionMode: undefined,
+      acquisitionFromUtc: undefined,
+      acquisitionToUtc: undefined,
+      recentlyAcquiredRiders: undefined,
+      recentAcquisitionPercentage: undefined,
+      ...parseRiderAcquisitionMetrics(data.sessionMetrics),
+    },
+  };
 }
 
 export async function getRider(id: string): Promise<RiderDetails> {
@@ -4447,5 +4478,10 @@ export async function matchSpecialRewardRiders(request: MatchSpecialRewardRiders
 }
 
 export async function continueSpecialReward(id: string, expectedActorId: string, termsHash: string) {
-  return (await api.post<SpecialRewardCampaign>(`/admin/promotions/special/${encodeURIComponent(id)}/continue`, { expectedActorId, termsHash })).data;
+  return (
+    await api.post<SpecialRewardCampaign>(`/admin/promotions/special/${encodeURIComponent(id)}/continue`, {
+      expectedActorId,
+      termsHash,
+    })
+  ).data;
 }

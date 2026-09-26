@@ -613,9 +613,7 @@ export default function FinancesPage() {
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2.2fr)_minmax(300px,0.9fr)] pt-5 -mx-5 px-5 border-t border-border">
           <DataCard className="border-r border-border -mt-5 pt-5 pr-5 -mb-4">
             <div className="flex flex-col gap-2">
-              <h2 className="text-sm font-semibold text-foreground">
-                Revenue vs. Disbursements · selected period
-              </h2>
+              <h2 className="text-sm font-semibold text-foreground">Revenue vs. Disbursements · selected period</h2>
               <div className="rounded-2xl bg-muted-fg-bg-color py-2 text-xs text-foreground">
                 <span className="mx-2">
                   Revenue {revenueMetric ? formatCompactMoney(revenueMetric.currentValue) : '0'} • Disbursed{' '}

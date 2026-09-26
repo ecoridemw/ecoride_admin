@@ -150,6 +150,8 @@ Before adding a dependency:
 
 ## Testing and validation
 
+**Do not run `npm run lint` in `ecoride_admin`.** The developer has explicitly disabled agent-run lint checks for this repository. Do not substitute direct ESLint invocation or `npm run lint:fix`. Lint is not an agent completion requirement.
+
 Add or update tests when behaviour changes. Prefer unit tests for access rules, validation, formatters, and business transformations; component tests for UI/permission/loading/error behaviour; integration tests for API/query/context boundaries; and end-to-end tests for critical admin journeys.
 
 Cover success, validation failure, backend failure, permission boundaries, destructive confirmations, important state transitions, audit-sensitive behaviour, and regressions. Never weaken/delete valid tests to fit an incorrect implementation.
@@ -160,7 +162,6 @@ The currently configured completion checks are:
 
 ```bash
 npm install
-npm run lint
 npm run build
 ```
 
@@ -171,7 +172,7 @@ A task is complete only when:
 - Requested behaviour is implemented without weakening authorization/audit boundaries.
 - Existing architecture, design, type-safety, and accessibility conventions are preserved.
 - Relevant tests are added/updated where infrastructure exists or is in scope.
-- Lint, type-check, tests, and build pass as applicable.
+- Type-check, tests, and build pass as applicable; agents must not run lint.
 - No unrelated files, generated output, secrets, privileged config, or debug code are included.
 - API, configuration, deployment, or cross-repository impacts are documented.
 - The final response summarizes files/behaviour, validation run, and any commands not run with reasons.

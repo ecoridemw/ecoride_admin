@@ -261,7 +261,7 @@ function SentCampaigns() {
   );
 }
 
-type MessageFilter = 'all' | 'unread' | 'system';
+type MessageFilter = 'all' | 'unread' | 'system' | 'api_errors';
 
 export default function AdminMessagesPage() {
   const { user } = useAuth();
@@ -498,6 +498,7 @@ export default function AdminMessagesPage() {
   const resolvedCount = scopedMessages.length - unreadCount;
 
   const filteredMessages = useMemo(() => {
+    if (filter === 'api_errors') return scopedMessages.filter((message) => message.type === 'api_error');
     if (filter === 'unread') return scopedMessages.filter((message) => !message.isReadByMe);
     if (filter === 'system')
       return scopedMessages.filter((message) => (message.postedByName ?? '').toLowerCase() === 'system');
@@ -622,6 +623,15 @@ export default function AdminMessagesPage() {
                   >
                     System
                   </button>
+                  {canUseAdminMessageApi ? (
+                    <button
+                      type="button"
+                      onClick={() => setFilter('api_errors')}
+                      className={`rounded-sm px-3 h-5 ${filter === 'api_errors' ? 'bg-background text-foreground' : 'text-foreground'}`}
+                    >
+                      API Errors
+                    </button>
+                  ) : null}
                 </div>
 
                 <button type="button" className="btn-secondary">
@@ -680,8 +690,13 @@ export default function AdminMessagesPage() {
                       </button>
 
                       {isExpanded ? (
-                        <div className="mt-3 rounded-md border border-border bg-background p-3 text-sm text-foreground">
+                        <div className="mt-3 whitespace-pre-wrap break-words rounded-md border border-border bg-background p-3 text-sm text-foreground">
                           {message.message}
+                          {message.type === 'api_error' && typeof message.metadata?.occurredAtUtc === 'string' ? (
+                            <p className="mt-2 text-xs font-mono text-muted-foreground">
+                              Occurred: {formatDateTime(message.metadata.occurredAtUtc)}
+                            </p>
+                          ) : null}
                         </div>
                       ) : null}
                     </article>

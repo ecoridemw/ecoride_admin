@@ -37,7 +37,13 @@ import { AdminSidePanel } from './admin-side-panel';
 import { AdminPeriodSelector, useAdminPeriod } from './admin-period-selector';
 import { ClickableSelectorTab } from './clickable-selector-tabs';
 import { DataSelector } from './data-selector';
-import { DataPagination, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from './data-page-primitives';
+import {
+  DataPagination,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+} from './data-page-primitives';
 import { InputControl, TextAreaField, TextInputField } from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { EcorideCloseIcon } from '@/icons-barrel';
@@ -78,7 +84,11 @@ function AllocationPagination({
   );
 }
 
-export function WalletAllocationPanel({ onClose, initialBatchId, initialRecipient }: {
+export function WalletAllocationPanel({
+  onClose,
+  initialBatchId,
+  initialRecipient,
+}: {
   onClose: () => void;
   initialBatchId?: string;
   initialRecipient?: Pick<WalletAudienceMember, 'userId' | 'name'>;
@@ -94,8 +104,8 @@ export function WalletAllocationPanel({ onClose, initialBatchId, initialRecipien
   const term = useDeferredValue(search);
   const [ranges, setRanges] = useState<Partial<Record<RangeKey, string>>>({});
   const [basis, setBasis] = useState<WalletAudienceFilter['balanceBasis']>('total');
-  const [selected, setSelected] = useState<Pick<WalletAudienceMember, 'userId' | 'name'>[]>(
-    () => initialRecipient ? [initialRecipient] : [],
+  const [selected, setSelected] = useState<Pick<WalletAudienceMember, 'userId' | 'name'>[]>(() =>
+    initialRecipient ? [initialRecipient] : [],
   );
   const [page, setPage] = useState(1);
   const [historyPage, setHistoryPage] = useState(1);
@@ -207,7 +217,8 @@ export function WalletAllocationPanel({ onClose, initialBatchId, initialRecipien
     mutationFn: resumeWalletAllocation,
     onSuccess: (value) => cache.setQueryData(['adminWallets', 'allocation', value.id], value),
   });
-  const busy = matching || preview.isPending || sendOtp.isPending || submit.isPending || approve.isPending || resume.isPending;
+  const busy =
+    matching || preview.isPending || sendOtp.isPending || submit.isPending || approve.isPending || resume.isPending;
   const failure = preview.error || sendOtp.error || submit.error || approve.error || resume.error;
   const resetErrors = () => {
     preview.reset();
@@ -236,486 +247,629 @@ export function WalletAllocationPanel({ onClose, initialBatchId, initialRecipien
   const isOwner = user?.id === batch?.actorId;
   const expired = !!batch && new Date(batch.expiresAt).getTime() <= Date.now();
 
-
   return (
     <>
-    <AdminSidePanel labelledBy="allocate-wallet-title" onClose={onClose} size="lg" closeDisabled={busy}>
-      <header className="flex items-center justify-between gap-3 px-4 pt-4 mb-4">
-        <div>
-          <h2 id="allocate-wallet-title" className="text-base font-semibold">
-            {batchId ? 'Allocation Details' : 'Allocate User Wallet Funds'}
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={busy}
-          className="text-muted-foreground hover:text-muted-foreground shrink-0"
-          aria-label="Close wallet allocation panel"
-        >
-          <EcorideCloseIcon sx={{ fontSize: 24 }} />
-        </button>
-      </header>
-      <div className="space-y-4 px-4 pb-4">
-        {!batchId && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setDeallocation({})}>Deallocate unused credit / history</button>}
-        {!batchId && (
-          <ClickableSelectorTab
-            items={[
-              { value: 'new', label: 'New allocation' },
-              { value: 'history', label: 'Reviews and progress' },
-            ]}
-            activeValue={section}
-            onChange={(value) => {
-              setSection(value);
-              resetErrors();
-            }}
-            ariaLabel="Wallet allocation sections"
-          />
-        )}
-        {failure && (
-          <p className="rounded-md border border-destructive p-3 text-xs text-destructive" role="alert">
-            {allocationError(failure)}
-          </p>
-        )}
-        {!batchId && section === 'new' && (
-          <form
-            className="space-y-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              preview.mutate({
-                requestId,
-                amountPerUser: Number(amount),
-                budget: Number(budget),
-                reason: reason.trim(),
-                ...(mode === 'segment' ? { filter } : mode === 'upload' && importSelection
-                  ? { importReviewId: importSelection.importReviewId, importSnapshotHash: importSelection.importSnapshotHash, importRowIds: importSelection.importRowIds, claimExpiresAt: importSelection.preparedCount ? new Date(claimDeadline).toISOString() : undefined }
-                  : { userIds: selected.map((member) => member.userId) }),
-              });
-            }}
+      <AdminSidePanel labelledBy="allocate-wallet-title" onClose={onClose} size="lg" closeDisabled={busy}>
+        <header className="flex items-center justify-between gap-3 px-4 pt-4 mb-4">
+          <div>
+            <h2 id="allocate-wallet-title" className="text-base font-semibold">
+              {batchId ? 'Allocation Details' : 'Allocate User Wallet Funds'}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="text-muted-foreground hover:text-muted-foreground shrink-0"
+            aria-label="Close wallet allocation panel"
           >
-            <fieldset disabled={busy} className="space-y-4">
-              <legend className="mb-2 text-sm font-semibold">Recipients</legend>
-              <ClickableSelectorTab
-                items={[
-                  { value: 'single', label: 'Single rider' },
-                  { value: 'multiple', label: 'Multiple riders' },
-                  { value: 'segment', label: 'Rider segment' },
-                  { value: 'upload', label: 'Upload CSV / XLSX' },
-                ]}
-                activeValue={mode}
-                onChange={(value) => {
-                  setMode(value as SelectionMode);
-                  setSelected([]);
-                  setPage(1);
-                  setImportSelection(undefined);
-                  editTerms();
-                }}
-                ariaLabel="Recipient selection"
-              />
-              {mode === 'upload' ? (
-                <>
-                  <RiderImportPreview onBusyChange={setMatching} onChange={value => {
-                    setImportSelection(value); setBudget(String((value?.recipientCount ?? 0) * Number(amount)));
-                    if (value?.preparedCount && !claimDeadline) setClaimDeadline(formatLocalDateTimeForInput(new Date(Date.now() + value.defaultClaimDays * 86_400_000)));
-                    editTerms();
-                  }} />
-                  {!!importSelection?.preparedCount && <>
-                    <p className="text-xs text-muted-foreground">{importSelection.recipientCount - importSelection.preparedCount} riders eligible for immediate credit; {importSelection.preparedCount} awards await verified claim. Unclaimed awards expire at this deadline.</p>
-                    <SplitDateTimeField label="Claim deadline" dateId="allocation-claim-date" timeId="allocation-claim-time"
-                      dateValue={claimDeadline.split('T')[0] ?? ''} timeValue={claimDeadline.split('T')[1] ?? ''}
-                      onDateChange={date => { setClaimDeadline(`${date}T${claimDeadline.split('T')[1] || '00:00'}`); editTerms(); }}
-                      onTimeChange={time => { setClaimDeadline(`${claimDeadline.split('T')[0] || ''}T${time}`); editTerms(); }}
-                      helperText="Your local time; included in the immutable review." dateInputProps={{ required: true }} timeInputProps={{ required: true }} />
-                  </>}
-                </>
-              ) : (
-                <TextInputField
-                  label="Search name, wallet handle, phone, email or user ID"
-                  value={search}
+            <EcorideCloseIcon sx={{ fontSize: 24 }} />
+          </button>
+        </header>
+        <div className="space-y-4 px-4 pb-4">
+          {!batchId && (
+            <button type="button" className="btn-secondary" disabled={busy} onClick={() => setDeallocation({})}>
+              Deallocate unused credit / history
+            </button>
+          )}
+          {!batchId && (
+            <ClickableSelectorTab
+              items={[
+                { value: 'new', label: 'New allocation' },
+                { value: 'history', label: 'Reviews and progress' },
+              ]}
+              activeValue={section}
+              onChange={(value) => {
+                setSection(value);
+                resetErrors();
+              }}
+              ariaLabel="Wallet allocation sections"
+            />
+          )}
+          {failure && (
+            <p className="rounded-md border border-destructive p-3 text-xs text-destructive" role="alert">
+              {allocationError(failure)}
+            </p>
+          )}
+          {!batchId && section === 'new' && (
+            <form
+              className="space-y-5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                preview.mutate({
+                  requestId,
+                  amountPerUser: Number(amount),
+                  budget: Number(budget),
+                  reason: reason.trim(),
+                  ...(mode === 'segment'
+                    ? { filter }
+                    : mode === 'upload' && importSelection
+                      ? {
+                          importReviewId: importSelection.importReviewId,
+                          importSnapshotHash: importSelection.importSnapshotHash,
+                          importRowIds: importSelection.importRowIds,
+                          claimExpiresAt: importSelection.preparedCount
+                            ? new Date(claimDeadline).toISOString()
+                            : undefined,
+                        }
+                      : { userIds: selected.map((member) => member.userId) }),
+                });
+              }}
+            >
+              <fieldset disabled={busy} className="space-y-4">
+                <legend className="mb-2 text-sm font-semibold">Recipients</legend>
+                <ClickableSelectorTab
+                  items={[
+                    { value: 'single', label: 'Single rider' },
+                    { value: 'multiple', label: 'Multiple riders' },
+                    { value: 'segment', label: 'Rider segment' },
+                    { value: 'upload', label: 'Upload CSV / XLSX' },
+                  ]}
+                  activeValue={mode}
                   onChange={(value) => {
-                    setSearch(value);
+                    setMode(value as SelectionMode);
+                    setSelected([]);
                     setPage(1);
+                    setImportSelection(undefined);
                     editTerms();
                   }}
+                  ariaLabel="Recipient selection"
                 />
-              )}
-              {mode === 'segment' && (
-                <>
-                  <DataSelector
-                    label="Balance basis"
-                    value={basis ?? 'total'}
-                    onChange={(value) => {
-                      setBasis(value as WalletAudienceFilter['balanceBasis']);
-                      setPage(1);
-                      editTerms();
-                    }}
-                    options={[
-                      { value: 'total', label: 'Total wallet balance (including reservations)' },
-                      { value: 'cash_available', label: 'Cash available to transfer or withdraw' },
-                      { value: 'restricted', label: 'Non-withdrawable ride credit' },
-                    ]}
-                  />
-                  <WalletAudienceRanges
-                    value={ranges}
-                    onChange={(value) => {
-                      setRanges(value);
-                      setPage(1);
-                      editTerms();
-                    }}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Ranges are inclusive and combine together. Blank bounds have no limit. Rating includes the default
-                    rating. Spend uses the effective fare of completed rides.
-                  </p>
-                  <AdminPeriodSelector
-                    label="Registration"
-                    value={joined.period}
-                    onChange={(value) => {
-                      joined.setPeriod(value);
-                      setPage(1);
-                      editTerms();
-                    }}
-                  />
-                  <AdminPeriodSelector
-                    label="Last wallet transaction"
-                    value={activity.period}
-                    onChange={(value) => {
-                      activity.setPeriod(value);
-                      setPage(1);
-                      editTerms();
-                    }}
-                  />
-                  <AdminPeriodSelector
-                    label="Completed trips and spend observation period"
-                    value={observation.period}
-                    onChange={(value) => {
-                      observation.setPeriod(value);
-                      setPage(1);
-                      editTerms();
-                    }}
-                  />
-                </>
-              )}
-              {mode !== 'segment' && selectedCount > 0 && (
-                <div className="flex flex-wrap gap-2" aria-label="Selected riders">
-                  {selected.map((member) => (
-                    <button
-                      key={member.userId}
-                      type="button"
-                      className="btn-secondary"
-                      aria-label={`Remove ${member.name}`}
-                      onClick={() => {
-                        setSelected((current) => current.filter((item) => item.userId !== member.userId));
+                {mode === 'upload' ? (
+                  <>
+                    <RiderImportPreview
+                      onBusyChange={setMatching}
+                      onChange={(value) => {
+                        setImportSelection(value);
+                        setBudget(String((value?.recipientCount ?? 0) * Number(amount)));
+                        if (value?.preparedCount && !claimDeadline)
+                          setClaimDeadline(
+                            formatLocalDateTimeForInput(new Date(Date.now() + value.defaultClaimDays * 86_400_000)),
+                          );
                         editTerms();
                       }}
-                    >
-                      {member.name} ×
-                    </button>
-                  ))}
-                </div>
-              )}
-              {mode !== 'upload' &&
-                (audience.isFetching ? (
-                  <p role="status" className="text-xs">
-                    Searching riders…
-                  </p>
-                ) : audience.isError ? (
-                  <p role="alert" className="text-xs text-destructive">
-                    {allocationError(audience.error)}
-                  </p>
-                ) : (
-                  audience.data && (
-                    <>
-                      <p className="text-xs text-muted-foreground">
-                        {audience.data.totalCount.toLocaleString()} eligible active riders.{' '}
-                        {mode === 'segment'
-                          ? 'Review includes all matching riders across every page.'
-                          : `${selected.length} selected across pages.`}
-                      </p>
-                      <div className="divide-y divide-border rounded-md border border-border">
-                        {audience.data.items.map((member) => (
-                          <label key={member.userId} className="flex items-start gap-3 p-3 text-xs">
-                            {mode !== 'segment' && (
-                              <InputControl
-                                type={mode === 'single' ? 'radio' : 'checkbox'}
-                                name="allocation-recipient"
-                                checked={selected.some((item) => item.userId === member.userId)}
-                                onChange={(event) => {
-                                  setSelected((current) =>
-                                    mode === 'single'
-                                      ? [member]
-                                      : event.target.checked
-                                        ? [...current, member]
-                                        : current.filter((item) => item.userId !== member.userId),
-                                  );
-                                  editTerms();
-                                }}
-                              />
-                            )}
-                            <span className="min-w-0">
-                              <span className="font-medium">{member.name}</span>{' '}
-                              <span className="text-muted-foreground">@{member.walletHandle}</span>
-                              <span className="mt-1 block text-muted-foreground">
-                                Balance {formatMoney(member.balance)} · Rating {member.rating} · {member.trips} trips ·
-                                Spend {formatMoney(member.spend)}
-                              </span>
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                      <AllocationPagination page={page} count={audience.data.totalCount} onChange={setPage} />
-                    </>
-                  )
-                ))}
-            </fieldset>
-            <fieldset disabled={busy} className="space-y-3">
-              <legend className="mb-2 text-sm font-semibold">Amount and purpose</legend>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <TextInputField
-                  label="Credit per rider (MWK)"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  required
-                  value={amount}
-                  onChange={(value) => {
-                    setAmount(value);
-                    if (mode !== 'segment' && selectedCount > 0) {
-                      setBudget(String(selectedCount * (Number(value) || 0)));
-                    }
-                    editTerms();
-                  }}
-                />
-                <TextInputField
-                  label="Maximum batch budget (MWK)"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  required
-                  value={budget}
-                  onChange={(value) => {
-                    setBudget(value);
-                    editTerms();
-                  }}
-                />
-              </div>
-              <TextAreaField
-                label="Reason (shown in the wallet ledger)"
-                value={reason}
-                required
-                minLength={3}
-                maxLength={500}
-                onChange={(value) => {
-                  setReason(value);
-                  editTerms();
-                }}
-              />
-              <p className="text-xs text-muted-foreground">
-                Funded by Ecoride as non-withdrawable ride credit. Contact delivery uses SMS, or email for email-only riders. Reviewing does not issue funds. Only a super administrator can authorize issuance by OTP.
-              </p>
-              <button
-                type="submit"
-                className="btn-primary"
-                disabled={
-                  busy ||
-                  (mode !== 'upload' && (audience.isFetching || audience.isError || search !== term)) ||
-                  (mode === 'segment' ? !!dateError || !audience.data?.totalCount : selectedCount === 0)
-                }
-              >
-                {preview.isPending ? 'Freezing review…' : 'Review allocation'}
-              </button>
-            </fieldset>
-          </form>
-        )}
-        {!batchId && section === 'history' && (
-          <>
-            {history.isPending ? (
-              <p role="status">Loading allocations…</p>
-            ) : history.isError ? (
-              <p role="alert">{allocationError(history.error)}</p>
-            ) : (
-              <>
-                <p className="text-xs text-muted-foreground">
-                  Newest reviews first. Open a review to verify, approve or inspect credit and push progress.
-                </p>
-                <div className="divide-y divide-border">
-                  {history.data.items.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => openReview(item.id)}
-                      className="block w-full p-3 text-left text-xs hover:bg-muted"
-                    >
-                      <span className="font-medium">{item.reason}</span>
-                      <span className="mt-1 block">
-                        {formatMoney(item.totalAmount)} · {item.recipientCount} riders ·{' '}
-                        {item.status.replace(/_/g, ' ')}
-                      </span>
-                      <span className="text-muted-foreground">{formatDate(item.createdAt)}</span>
-                    </button>
-                  ))}
-                </div>
-                <AllocationPagination page={historyPage} count={history.data.totalCount} onChange={setHistoryPage} />
-              </>
-            )}
-          </>
-        )}
-        {batchId && (
-          <>
-            {!initialBatchId && <button type="button" className="btn-secondary" disabled={busy} onClick={leaveReview}>Back to allocations</button>}
-            {batchQuery.isPending ? (
-              <p role="status">Loading reviewed allocation…</p>
-            ) : batchQuery.isError ? (
-              <p role="alert">{allocationError(batchQuery.error)}</p>
-            ) : (
-              batch && (
-                <>
-                  <section className="space-y-4" aria-label="Immutable allocation review">
-                    <div className="flex items-center gap-2">
-                      <span className="text-4xl">🎉</span>
-                      <div><h3 className="text-xl font-semibold text-foreground">{batch.reason}</h3><p className="text-xs text-muted-foreground">{batch.status === 'preview' ? 'Review before authorization' : 'Allocation progress'}</p></div>
-                      <StatusPill status={batch.status} className="ml-auto" />
-                    </div>
-                    <p className="text-xs text-muted-foreground">Ecoride ride credit cannot be withdrawn or transferred. Credited riders receive an inbox notice; push and contact delivery are tracked separately.</p>
-                    <div className="grid grid-cols-2 gap-2 pt-4 border-t">
-                      {[
-                        ['Credit Per Rider', formatMoney(batch.amountPerUser)], ['Total Allocation', formatMoney(batch.totalAmount)],
-                        ['Budget', formatMoney(batch.budget)], ['Recipients', batch.recipientCount.toLocaleString()],
-                        ['Credited', String(batch.creditedCount)], ['Ineligible', String(batch.failedCount)],
-                        ['Push Accepted', String(batch.pushAcceptedCount)], ['Push Awaiting Delivery Attempt', String(batch.pushPendingCount)],
-                        ['Created At', formatDate(batch.createdAt)], ['Review Expires', formatDate(batch.expiresAt)],
-                        ['Requires Approval', batch.requiresApproval ? 'Yes' : 'No'],
-                        ...(batch.awaitingClaimCount ? [['Awaiting Verified Claim', String(batch.awaitingClaimCount)], ['Claim Deadline', formatDate(batch.claimExpiresAt)]] : []),
-                      ].map(([label, value]) => <div key={label}><div className="text-xs text-muted-foreground">{label}</div><div className="font-medium">{value}</div></div>)}
-                    </div>
-                    {batch.requiresApproval && <p className="text-xs text-muted-foreground">A different super administrator must approve this batch after the issuing administrator verifies by OTP.</p>}
-                    <p className="text-xs text-muted-foreground">Push accepted means queued for delivery; it does not confirm display on a handset. Missing-device and failed pushes retry without issuing more credit.</p>
-                  </section>
-                  {recipients.isError ? (
-                    <p role="alert">{allocationError(recipients.error)}</p>
-                  ) : (
-                    recipients.data && (
+                    />
+                    {!!importSelection?.preparedCount && (
                       <>
-                        <TableSurface id="table-allocation-recipients"><StandardTable><StandardTableHead><tr>
-                          <StandardHeadCell>Rider</StandardHeadCell><StandardHeadCell>Wallet</StandardHeadCell><StandardHeadCell>Amount</StandardHeadCell>
-                          <StandardHeadCell>Credit</StandardHeadCell><StandardHeadCell>Push</StandardHeadCell><StandardHeadCell>Contact</StandardHeadCell>
-                          <StandardHeadCell className="sticky-actions-head text-right">Actions</StandardHeadCell>
-                        </tr></StandardTableHead><tbody className="divide-y divide-border">
-                          {recipients.data.items.map(item => <tr key={item.id} className="hover:bg-muted/40">
-                            <td className="px-4 py-2 text-xs font-medium text-foreground">{item.name}</td>
-                            <td className="px-4 py-2 whitespace-nowrap"><button type="button" className="font-mono text-xs font-semibold text-primary hover:underline" aria-label={`Audit wallet ${item.walletHandle ?? item.name}`} onClick={() => setInspectedWallet(item)}>{item.walletHandle ? `@${item.walletHandle}` : 'View wallet'}</button></td>
-                            <td className="px-4 py-2 whitespace-nowrap text-xs" title={item.ledgerId ? `Ledger ${item.ledgerId}` : undefined}>{formatMoney(item.amount)}</td>
-                            <td className="px-4 py-2 text-xs"><StatusPill status={item.status} tone={item.status === 'credited' ? 'success' : undefined} />
-                              {item.failureCode && <p className="mt-1 text-muted-foreground">{formatStatus(item.failureCode)}</p>}
-                              {item.claimExpiresAt && <p className="mt-1 text-muted-foreground">Claim by {formatDate(item.claimExpiresAt)}</p>}
-                            </td>
-                            <td className="px-4 py-2 text-xs"><StatusPill status={item.pushStatus} /></td>
-                            <td className="px-4 py-2 text-xs">{item.contactStatus ? <><StatusPill status={item.contactStatus} /><p className="mt-1 text-muted-foreground">{formatStatus(item.contactChannel, 'Not selected')}</p></> : '—'}</td>
-                            <td className="sticky-actions-cell px-4 py-2 text-right text-xs"><RowActionsMenu items={[
-                              { label: 'View Wallet', onSelect: () => setInspectedWallet(item) },
-                              ...(item.status === 'credited' ? [{ label: 'Inspect / deallocate unused credit', disabled: busy, onSelect: () => setDeallocation({ userId: item.userId, recipientId: item.id }) }] : []),
-                            ]} /></td>
-                          </tr>)}
-                        </tbody></StandardTable></TableSurface>
-                        <AllocationPagination
-                          page={recipientPage}
-                          count={recipients.data.totalCount}
-                          onChange={setRecipientPage}
+                        <p className="text-xs text-muted-foreground">
+                          {importSelection.recipientCount - importSelection.preparedCount} riders eligible for immediate
+                          credit; {importSelection.preparedCount} awards await verified claim. Unclaimed awards expire
+                          at this deadline.
+                        </p>
+                        <SplitDateTimeField
+                          label="Claim deadline"
+                          dateId="allocation-claim-date"
+                          timeId="allocation-claim-time"
+                          dateValue={claimDeadline.split('T')[0] ?? ''}
+                          timeValue={claimDeadline.split('T')[1] ?? ''}
+                          onDateChange={(date) => {
+                            setClaimDeadline(`${date}T${claimDeadline.split('T')[1] || '00:00'}`);
+                            editTerms();
+                          }}
+                          onTimeChange={(time) => {
+                            setClaimDeadline(`${claimDeadline.split('T')[0] || ''}T${time}`);
+                            editTerms();
+                          }}
+                          helperText="Your local time; included in the immutable review."
+                          dateInputProps={{ required: true }}
+                          timeInputProps={{ required: true }}
                         />
                       </>
-                    )
-                  )}
-                  {batch.status === 'preview' && (
-                    <div className="space-y-3">
-                      {expired ? (
-                        <p role="alert" className="text-xs">
-                          This review expired. Go back and review a new allocation.
-                        </p>
-                      ) : !isOwner ? (
-                        <p className="text-xs">The administrator who created this review must authorize it.</p>
-                      ) : !canIssue ? (
-                        <p className="text-xs">
-                          Issuing wallet credit requires a super administrator to create and verify their own review.
-                        </p>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            className="btn-secondary"
-                            disabled={busy}
-                            onClick={() => sendOtp.mutate(batch.id)}
-                          >
-                            {sendOtp.isPending
-                              ? 'Sending code…'
-                              : otp
-                                ? 'Resend verification code'
-                                : 'Send admin verification code'}
-                          </button>
-                          {otp && (
-                            <>
-                              <p className="text-xs">
-                                Code sent to {otp.destinationMasked}. Expires {formatDate(otp.expiresAt)}.
-                              </p>
-                              <OtpCodeInput
-                                digits={digits}
-                                onDigitsChange={setDigits}
-                                autoFocusKey={otp.otpId}
-                                disabled={busy}
-                              />
-                              <button
-                                type="button"
-                                className="btn-primary"
-                                disabled={busy || digits.join('').length !== OTP_LENGTH}
-                                onClick={() => submit.mutate()}
-                              >
-                                {submit.isPending
-                                  ? 'Authorizing…'
-                                  : batch.requiresApproval
-                                    ? 'Verify and request approval'
-                                    : `Verify and allocate ${formatMoney(batch.totalAmount)}`}
-                              </button>
-                            </>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  )}
-                  {batch.status === 'awaiting_approval' && canIssue && !isOwner && (
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      disabled={busy || expired}
-                      onClick={() => approve.mutate(batch.id)}
-                    >
-                      {expired ? 'Review expired' : `Approve and allocate ${formatMoney(batch.totalAmount)}`}
-                    </button>
-                  )}
-                  {batch.status === 'paused' && canIssue && (isOwner || batch.approverId === user?.id) && (
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      disabled={busy}
-                      onClick={() => resume.mutate(batch.id)}
-                    >
-                      Resume authorized allocation
-                    </button>
-                  )}
-                  {batch.status === 'queued' && (
-                    <p className="text-xs" role="status">
-                      The allocation worker will process this batch automatically. You can close this panel and return
-                      to Reviews and progress.
+                    )}
+                  </>
+                ) : (
+                  <TextInputField
+                    label="Search name, wallet handle, phone, email or user ID"
+                    value={search}
+                    onChange={(value) => {
+                      setSearch(value);
+                      setPage(1);
+                      editTerms();
+                    }}
+                  />
+                )}
+                {mode === 'segment' && (
+                  <>
+                    <DataSelector
+                      label="Balance basis"
+                      value={basis ?? 'total'}
+                      onChange={(value) => {
+                        setBasis(value as WalletAudienceFilter['balanceBasis']);
+                        setPage(1);
+                        editTerms();
+                      }}
+                      options={[
+                        { value: 'total', label: 'Total wallet balance (including reservations)' },
+                        { value: 'cash_available', label: 'Cash available to transfer or withdraw' },
+                        { value: 'restricted', label: 'Non-withdrawable ride credit' },
+                      ]}
+                    />
+                    <WalletAudienceRanges
+                      value={ranges}
+                      onChange={(value) => {
+                        setRanges(value);
+                        setPage(1);
+                        editTerms();
+                      }}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Ranges are inclusive and combine together. Blank bounds have no limit. Rating includes the default
+                      rating. Spend uses the effective fare of completed rides.
                     </p>
-                  )}
+                    <AdminPeriodSelector
+                      label="Registration"
+                      value={joined.period}
+                      onChange={(value) => {
+                        joined.setPeriod(value);
+                        setPage(1);
+                        editTerms();
+                      }}
+                    />
+                    <AdminPeriodSelector
+                      label="Last wallet transaction"
+                      value={activity.period}
+                      onChange={(value) => {
+                        activity.setPeriod(value);
+                        setPage(1);
+                        editTerms();
+                      }}
+                    />
+                    <AdminPeriodSelector
+                      label="Completed trips and spend observation period"
+                      value={observation.period}
+                      onChange={(value) => {
+                        observation.setPeriod(value);
+                        setPage(1);
+                        editTerms();
+                      }}
+                    />
+                  </>
+                )}
+                {mode !== 'segment' && selectedCount > 0 && (
+                  <div className="flex flex-wrap gap-2" aria-label="Selected riders">
+                    {selected.map((member) => (
+                      <button
+                        key={member.userId}
+                        type="button"
+                        className="btn-secondary"
+                        aria-label={`Remove ${member.name}`}
+                        onClick={() => {
+                          setSelected((current) => current.filter((item) => item.userId !== member.userId));
+                          editTerms();
+                        }}
+                      >
+                        {member.name} ×
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {mode !== 'upload' &&
+                  (audience.isFetching ? (
+                    <p role="status" className="text-xs">
+                      Searching riders…
+                    </p>
+                  ) : audience.isError ? (
+                    <p role="alert" className="text-xs text-destructive">
+                      {allocationError(audience.error)}
+                    </p>
+                  ) : (
+                    audience.data && (
+                      <>
+                        <p className="text-xs text-muted-foreground">
+                          {audience.data.totalCount.toLocaleString()} eligible active riders.{' '}
+                          {mode === 'segment'
+                            ? 'Review includes all matching riders across every page.'
+                            : `${selected.length} selected across pages.`}
+                        </p>
+                        <div className="divide-y divide-border rounded-md border border-border">
+                          {audience.data.items.map((member) => (
+                            <label key={member.userId} className="flex items-start gap-3 p-3 text-xs">
+                              {mode !== 'segment' && (
+                                <InputControl
+                                  type={mode === 'single' ? 'radio' : 'checkbox'}
+                                  name="allocation-recipient"
+                                  checked={selected.some((item) => item.userId === member.userId)}
+                                  onChange={(event) => {
+                                    setSelected((current) =>
+                                      mode === 'single'
+                                        ? [member]
+                                        : event.target.checked
+                                          ? [...current, member]
+                                          : current.filter((item) => item.userId !== member.userId),
+                                    );
+                                    editTerms();
+                                  }}
+                                />
+                              )}
+                              <span className="min-w-0">
+                                <span className="font-medium">{member.name}</span>{' '}
+                                <span className="text-muted-foreground">@{member.walletHandle}</span>
+                                <span className="mt-1 block text-muted-foreground">
+                                  Balance {formatMoney(member.balance)} · Rating {member.rating} · {member.trips} trips
+                                  · Spend {formatMoney(member.spend)}
+                                </span>
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                        <AllocationPagination page={page} count={audience.data.totalCount} onChange={setPage} />
+                      </>
+                    )
+                  ))}
+              </fieldset>
+              <fieldset disabled={busy} className="space-y-3">
+                <legend className="mb-2 text-sm font-semibold">Amount and purpose</legend>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <TextInputField
+                    label="Credit per rider (MWK)"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    required
+                    value={amount}
+                    onChange={(value) => {
+                      setAmount(value);
+                      if (mode !== 'segment' && selectedCount > 0) {
+                        setBudget(String(selectedCount * (Number(value) || 0)));
+                      }
+                      editTerms();
+                    }}
+                  />
+                  <TextInputField
+                    label="Maximum batch budget (MWK)"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    required
+                    value={budget}
+                    onChange={(value) => {
+                      setBudget(value);
+                      editTerms();
+                    }}
+                  />
+                </div>
+                <TextAreaField
+                  label="Reason (shown in the wallet ledger)"
+                  value={reason}
+                  required
+                  minLength={3}
+                  maxLength={500}
+                  onChange={(value) => {
+                    setReason(value);
+                    editTerms();
+                  }}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Funded by Ecoride as non-withdrawable ride credit. Contact delivery uses SMS, or email for email-only
+                  riders. Reviewing does not issue funds. Only a super administrator can authorize issuance by OTP.
+                </p>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={
+                    busy ||
+                    (mode !== 'upload' && (audience.isFetching || audience.isError || search !== term)) ||
+                    (mode === 'segment' ? !!dateError || !audience.data?.totalCount : selectedCount === 0)
+                  }
+                >
+                  {preview.isPending ? 'Freezing review…' : 'Review allocation'}
+                </button>
+              </fieldset>
+            </form>
+          )}
+          {!batchId && section === 'history' && (
+            <>
+              {history.isPending ? (
+                <p role="status">Loading allocations…</p>
+              ) : history.isError ? (
+                <p role="alert">{allocationError(history.error)}</p>
+              ) : (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    Newest reviews first. Open a review to verify, approve or inspect credit and push progress.
+                  </p>
+                  <div className="divide-y divide-border">
+                    {history.data.items.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => openReview(item.id)}
+                        className="block w-full p-3 text-left text-xs hover:bg-muted"
+                      >
+                        <span className="font-medium">{item.reason}</span>
+                        <span className="mt-1 block">
+                          {formatMoney(item.totalAmount)} · {item.recipientCount} riders ·{' '}
+                          {item.status.replace(/_/g, ' ')}
+                        </span>
+                        <span className="text-muted-foreground">{formatDate(item.createdAt)}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <AllocationPagination page={historyPage} count={history.data.totalCount} onChange={setHistoryPage} />
                 </>
-              )
-            )}
-          </>
-        )}
-        <div className="flex justify-end gap-3 pt-4 border-t"><button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>Close</button></div>
-      </div>
-    </AdminSidePanel>
-    {inspectedWallet && <WalletAuditDrawer wallet={inspectedWallet} onClose={() => setInspectedWallet(undefined)} />}
-    {deallocation && <WalletDeallocationPanel {...deallocation} onClose={() => setDeallocation(undefined)} />}
+              )}
+            </>
+          )}
+          {batchId && (
+            <>
+              {!initialBatchId && (
+                <button type="button" className="btn-secondary" disabled={busy} onClick={leaveReview}>
+                  Back to allocations
+                </button>
+              )}
+              {batchQuery.isPending ? (
+                <p role="status">Loading reviewed allocation…</p>
+              ) : batchQuery.isError ? (
+                <p role="alert">{allocationError(batchQuery.error)}</p>
+              ) : (
+                batch && (
+                  <>
+                    <section className="space-y-4" aria-label="Immutable allocation review">
+                      <div className="flex items-center gap-2">
+                        <span className="text-4xl">🎉</span>
+                        <div>
+                          <h3 className="text-xl font-semibold text-foreground">{batch.reason}</h3>
+                          <p className="text-xs text-muted-foreground">
+                            {batch.status === 'preview' ? 'Review before authorization' : 'Allocation progress'}
+                          </p>
+                        </div>
+                        <StatusPill status={batch.status} className="ml-auto" />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Ecoride ride credit cannot be withdrawn or transferred. Credited riders receive an inbox notice;
+                        push and contact delivery are tracked separately.
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 pt-4 border-t">
+                        {[
+                          ['Credit Per Rider', formatMoney(batch.amountPerUser)],
+                          ['Total Allocation', formatMoney(batch.totalAmount)],
+                          ['Budget', formatMoney(batch.budget)],
+                          ['Recipients', batch.recipientCount.toLocaleString()],
+                          ['Credited', String(batch.creditedCount)],
+                          ['Ineligible', String(batch.failedCount)],
+                          ['Push Accepted', String(batch.pushAcceptedCount)],
+                          ['Push Awaiting Delivery Attempt', String(batch.pushPendingCount)],
+                          ['Created At', formatDate(batch.createdAt)],
+                          ['Review Expires', formatDate(batch.expiresAt)],
+                          ['Requires Approval', batch.requiresApproval ? 'Yes' : 'No'],
+                          ...(batch.awaitingClaimCount
+                            ? [
+                                ['Awaiting Verified Claim', String(batch.awaitingClaimCount)],
+                                ['Claim Deadline', formatDate(batch.claimExpiresAt)],
+                              ]
+                            : []),
+                        ].map(([label, value]) => (
+                          <div key={label}>
+                            <div className="text-xs text-muted-foreground">{label}</div>
+                            <div className="font-medium">{value}</div>
+                          </div>
+                        ))}
+                      </div>
+                      {batch.requiresApproval && (
+                        <p className="text-xs text-muted-foreground">
+                          A different super administrator must approve this batch after the issuing administrator
+                          verifies by OTP.
+                        </p>
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        Push accepted means queued for delivery; it does not confirm display on a handset.
+                        Missing-device and failed pushes retry without issuing more credit.
+                      </p>
+                    </section>
+                    {recipients.isError ? (
+                      <p role="alert">{allocationError(recipients.error)}</p>
+                    ) : (
+                      recipients.data && (
+                        <>
+                          <TableSurface id="table-allocation-recipients">
+                            <StandardTable>
+                              <StandardTableHead>
+                                <tr>
+                                  <StandardHeadCell>Rider</StandardHeadCell>
+                                  <StandardHeadCell>Wallet</StandardHeadCell>
+                                  <StandardHeadCell>Amount</StandardHeadCell>
+                                  <StandardHeadCell>Credit</StandardHeadCell>
+                                  <StandardHeadCell>Push</StandardHeadCell>
+                                  <StandardHeadCell>Contact</StandardHeadCell>
+                                  <StandardHeadCell className="sticky-actions-head text-right">
+                                    Actions
+                                  </StandardHeadCell>
+                                </tr>
+                              </StandardTableHead>
+                              <tbody className="divide-y divide-border">
+                                {recipients.data.items.map((item) => (
+                                  <tr key={item.id} className="hover:bg-muted/40">
+                                    <td className="px-4 py-2 text-xs font-medium text-foreground">{item.name}</td>
+                                    <td className="px-4 py-2 whitespace-nowrap">
+                                      <button
+                                        type="button"
+                                        className="font-mono text-xs font-semibold text-primary hover:underline"
+                                        aria-label={`Audit wallet ${item.walletHandle ?? item.name}`}
+                                        onClick={() => setInspectedWallet(item)}
+                                      >
+                                        {item.walletHandle ? `@${item.walletHandle}` : 'View wallet'}
+                                      </button>
+                                    </td>
+                                    <td
+                                      className="px-4 py-2 whitespace-nowrap text-xs"
+                                      title={item.ledgerId ? `Ledger ${item.ledgerId}` : undefined}
+                                    >
+                                      {formatMoney(item.amount)}
+                                    </td>
+                                    <td className="px-4 py-2 text-xs">
+                                      <StatusPill
+                                        status={item.status}
+                                        tone={item.status === 'credited' ? 'success' : undefined}
+                                      />
+                                      {item.failureCode && (
+                                        <p className="mt-1 text-muted-foreground">{formatStatus(item.failureCode)}</p>
+                                      )}
+                                      {item.claimExpiresAt && (
+                                        <p className="mt-1 text-muted-foreground">
+                                          Claim by {formatDate(item.claimExpiresAt)}
+                                        </p>
+                                      )}
+                                    </td>
+                                    <td className="px-4 py-2 text-xs">
+                                      <StatusPill status={item.pushStatus} />
+                                    </td>
+                                    <td className="px-4 py-2 text-xs">
+                                      {item.contactStatus ? (
+                                        <>
+                                          <StatusPill status={item.contactStatus} />
+                                          <p className="mt-1 text-muted-foreground">
+                                            {formatStatus(item.contactChannel, 'Not selected')}
+                                          </p>
+                                        </>
+                                      ) : (
+                                        '—'
+                                      )}
+                                    </td>
+                                    <td className="sticky-actions-cell px-4 py-2 text-right text-xs">
+                                      <RowActionsMenu
+                                        items={[
+                                          { label: 'View Wallet', onSelect: () => setInspectedWallet(item) },
+                                          ...(item.status === 'credited'
+                                            ? [
+                                                {
+                                                  label: 'Inspect / deallocate unused credit',
+                                                  disabled: busy,
+                                                  onSelect: () =>
+                                                    setDeallocation({ userId: item.userId, recipientId: item.id }),
+                                                },
+                                              ]
+                                            : []),
+                                        ]}
+                                      />
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </StandardTable>
+                          </TableSurface>
+                          <AllocationPagination
+                            page={recipientPage}
+                            count={recipients.data.totalCount}
+                            onChange={setRecipientPage}
+                          />
+                        </>
+                      )
+                    )}
+                    {batch.status === 'preview' && (
+                      <div className="space-y-3">
+                        {expired ? (
+                          <p role="alert" className="text-xs">
+                            This review expired. Go back and review a new allocation.
+                          </p>
+                        ) : !isOwner ? (
+                          <p className="text-xs">The administrator who created this review must authorize it.</p>
+                        ) : !canIssue ? (
+                          <p className="text-xs">
+                            Issuing wallet credit requires a super administrator to create and verify their own review.
+                          </p>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              disabled={busy}
+                              onClick={() => sendOtp.mutate(batch.id)}
+                            >
+                              {sendOtp.isPending
+                                ? 'Sending code…'
+                                : otp
+                                  ? 'Resend verification code'
+                                  : 'Send admin verification code'}
+                            </button>
+                            {otp && (
+                              <>
+                                <p className="text-xs">
+                                  Code sent to {otp.destinationMasked}. Expires {formatDate(otp.expiresAt)}.
+                                </p>
+                                <OtpCodeInput
+                                  digits={digits}
+                                  onDigitsChange={setDigits}
+                                  autoFocusKey={otp.otpId}
+                                  disabled={busy}
+                                />
+                                <button
+                                  type="button"
+                                  className="btn-primary"
+                                  disabled={busy || digits.join('').length !== OTP_LENGTH}
+                                  onClick={() => submit.mutate()}
+                                >
+                                  {submit.isPending
+                                    ? 'Authorizing…'
+                                    : batch.requiresApproval
+                                      ? 'Verify and request approval'
+                                      : `Verify and allocate ${formatMoney(batch.totalAmount)}`}
+                                </button>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
+                    {batch.status === 'awaiting_approval' && canIssue && !isOwner && (
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        disabled={busy || expired}
+                        onClick={() => approve.mutate(batch.id)}
+                      >
+                        {expired ? 'Review expired' : `Approve and allocate ${formatMoney(batch.totalAmount)}`}
+                      </button>
+                    )}
+                    {batch.status === 'paused' && canIssue && (isOwner || batch.approverId === user?.id) && (
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        disabled={busy}
+                        onClick={() => resume.mutate(batch.id)}
+                      >
+                        Resume authorized allocation
+                      </button>
+                    )}
+                    {batch.status === 'queued' && (
+                      <p className="text-xs" role="status">
+                        The allocation worker will process this batch automatically. You can close this panel and return
+                        to Reviews and progress.
+                      </p>
+                    )}
+                  </>
+                )
+              )}
+            </>
+          )}
+          <div className="flex justify-end gap-3 pt-4 border-t">
+            <button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>
+              Close
+            </button>
+          </div>
+        </div>
+      </AdminSidePanel>
+      {inspectedWallet && <WalletAuditDrawer wallet={inspectedWallet} onClose={() => setInspectedWallet(undefined)} />}
+      {deallocation && <WalletDeallocationPanel {...deallocation} onClose={() => setDeallocation(undefined)} />}
     </>
   );
 }

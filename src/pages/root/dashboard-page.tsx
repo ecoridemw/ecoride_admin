@@ -1,9 +1,10 @@
 import { getRideFare } from '../../utils/ride-fare';
+import { AdminPeriodSelector, useAdminPeriod } from '../../components/admin-period-selector';
 import { RideReassignmentDialog, canReassignRide } from '../../components/ride-reassignment-dialog';
 import type { AdminLiveRide } from '../../api';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useMutation, useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Area,
   AreaChart,
@@ -21,6 +22,7 @@ import {
   getCharts,
   getGrowthFinance,
   getLiveRides,
+  getRideActivity,
   getPulse,
   getPromoStats,
   getStats,
@@ -41,12 +43,10 @@ import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMK, toChartNumber } from '../../utils/formatters';
 import { EcorideArrowRightIcon } from '@/icons-barrel';
 
-const dayOptions = [365, 180, 90, 30, 14, 7, 3] as const;
 const DASHBOARD_LIVE_ACTIVITY_LIMIT = 20;
 const TOP_STATS_CLASS = 'text-sm font-semibold text-foreground mb-1';
 
 // Data interfaces
-type DashboardDayOption = (typeof dayOptions)[number];
 type DashboardChartMetric = 'earnings' | 'rides' | 'userSignups' | 'driverRegistrations' | 'driverApprovals';
 
 // Fucntion to quickly switch between chart metrics with their labels and colors
@@ -60,15 +60,11 @@ const dashboardChartMetrics: Array<{ key: DashboardChartMetric; label: string; c
 
 // Helper functions for formatting chart labels, metric values, and colors
 function formatDashboardChartDate(dateValue: string): string {
-  return formatDate(dateValue, { emptyText: dateValue });
-}
-
-function formatDashboardPeriodLabel(days: number): string {
-  if (days === 365) {
-    return '1yr';
+  // API buckets are Malawi calendar dates, not UTC instants to shift into the browser timezone.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+    return formatDate(`${dateValue}T00:00:00`, { emptyText: dateValue }).split(',')[0];
   }
-
-  return `${days}d`;
+  return formatDate(dateValue, { emptyText: dateValue });
 }
 
 function formatCompactMetricValue(value: number): string {
@@ -171,9 +167,25 @@ export default function DashboardPage() {
 
   const [chartMetric, setChartMetric] = useState<DashboardChartMetric>('rides');
   const [isChartMetricMenuOpen, setIsChartMetricMenuOpen] = useState(false);
-  const [chartDays, setChartDays] = useState<DashboardDayOption>(30);
-  const [ridesSummaryDays, setRidesSummaryDays] = useState<DashboardDayOption>(14);
-  const [earningsSummaryDays, setEarningsSummaryDays] = useState<DashboardDayOption>(14);
+  const {
+    period: chartPeriod,
+    setPeriod: setChartPeriod,
+    bounds: chartBounds,
+  } = useAdminPeriod({ preset: 'month', from: '', to: '' });
+  const {
+    period: ridesPeriod,
+    setPeriod: setRidesPeriod,
+    bounds: ridesBounds,
+  } = useAdminPeriod({
+    preset: 'today',
+    from: '',
+    to: '',
+  });
+  const {
+    period: earningsPeriod,
+    setPeriod: setEarningsPeriod,
+    bounds: earningsBounds,
+  } = useAdminPeriod({ preset: 'today', from: '', to: '' });
   const [expandedLiveRideId, setExpandedLiveRideId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -235,6 +247,33 @@ export default function DashboardPage() {
     refetchInterval: adminPollingTiers.realtime,
   });
 
+  const ridesPeriodQuery = useQuery({
+    queryKey: adminQueryKeys.rideActivity.list({
+      page: 1,
+      pageSize: 1,
+      status: 'all',
+      fromUtc: ridesBounds.fromUtc,
+      toUtc: ridesBounds.toUtc,
+      scope: 'normal',
+      toExclusive: true,
+    }),
+    queryFn: ({ signal }) =>
+      getRideActivity(
+        {
+          page: 1,
+          pageSize: 1,
+          status: 'all',
+          fromUtc: ridesBounds.fromUtc,
+          toUtc: ridesBounds.toUtc,
+          scope: 'normal',
+          toExclusive: true,
+        },
+        signal,
+      ),
+    enabled: !ridesBounds.error,
+    refetchInterval: adminPollingTiers.realtime,
+  });
+
   const formatLiveRideStatus = (status: string | null | undefined) => {
     if (!status) return '—';
     return status
@@ -278,36 +317,37 @@ export default function DashboardPage() {
     refetchInterval: adminPollingTiers.slow,
   });
 
-  const chartDayWindows = useMemo(
-    () => Array.from(new Set([14, chartDays, ridesSummaryDays, earningsSummaryDays])),
-    [chartDays, ridesSummaryDays, earningsSummaryDays],
-  );
-
-  const chartQueries = useQueries({
-    queries: chartDayWindows.map((days) => ({
-      queryKey: adminQueryKeys.dashboard.charts(days),
-      queryFn: () => getCharts(days),
-      refetchInterval: adminPollingTiers.standard,
-    })),
+  const chartQueryParams = {
+    fromUtc: chartBounds.fromUtc,
+    toUtc: chartBounds.toUtc,
+    unboundedFrom: !chartBounds.fromUtc,
+    scope: 'normal' as const,
+  };
+  const chartQuery = useQuery({
+    queryKey: ['adminCharts', chartQueryParams],
+    queryFn: ({ signal }) => getCharts(chartQueryParams, signal),
+    enabled: !chartBounds.error,
+    refetchInterval: adminPollingTiers.standard,
   });
-
-  const chartsByDays = useMemo(() => {
-    const mapped = new Map<number, ReturnType<typeof getCharts> extends Promise<infer T> ? T : never>();
-    chartDayWindows.forEach((days, index) => {
-      const data = chartQueries[index]?.data;
-      if (data) {
-        mapped.set(days, data);
-      }
-    });
-    return mapped;
-  }, [chartDayWindows, chartQueries]);
-
-  const charts = chartsByDays.get(14);
-  const chartData = chartsByDays.get(chartDays);
-  const ridesSummaryCharts = chartsByDays.get(ridesSummaryDays);
-  const earningsSummaryCharts = chartsByDays.get(earningsSummaryDays);
-
-  const chartDaysLabel = chartData?.days ?? chartDays;
+  const earningsQueryParams = {
+    fromUtc: earningsBounds.fromUtc,
+    toUtc: earningsBounds.toUtc,
+    unboundedFrom: !earningsBounds.fromUtc,
+    scope: 'normal' as const,
+  };
+  const earningsQuery = useQuery({
+    queryKey: ['adminCharts', earningsQueryParams],
+    queryFn: ({ signal }) => getCharts(earningsQueryParams, signal),
+    enabled: !earningsBounds.error,
+    refetchInterval: adminPollingTiers.standard,
+  });
+  const chartData = chartBounds.error || chartQuery.isError ? undefined : chartQuery.data;
+  // These driver breakdowns are lifetime snapshots, independent of the chart's selected period.
+  const { data: charts } = useQuery({
+    queryKey: adminQueryKeys.dashboard.charts(1),
+    queryFn: ({ signal }) => getCharts(1, signal),
+    refetchInterval: adminPollingTiers.standard,
+  });
 
   const navigate = useNavigate();
   const handleClick = (internalRoute: string) => {
@@ -343,7 +383,7 @@ export default function DashboardPage() {
           'Earnings',
           'var(--red-card-bg)',
           'Earnings',
-          `Total earnings over the last ${chartDaysLabel} days`,
+          'Normal-ride earnings in the selected Malawi business period',
           chartData?.earningsPerDay ?? [],
         );
       case 'userSignups':
@@ -351,7 +391,7 @@ export default function DashboardPage() {
           'Daily User Signups',
           'var(--blue-card-bg)',
           'User Signups',
-          `New user accounts over the last ${chartDaysLabel} days`,
+          'New user accounts in the selected Malawi business period',
           chartData?.userSignupsPerDay ?? [],
         );
       case 'driverRegistrations':
@@ -359,7 +399,7 @@ export default function DashboardPage() {
           'Driver Registrations',
           'var(--yellow-card-bg)',
           'Driver Registrations',
-          `Driver registrations over the last ${chartDaysLabel} days`,
+          'Driver registrations in the selected Malawi business period',
           chartData?.driverRegistrationsPerDay ?? [],
         );
       case 'driverApprovals':
@@ -367,7 +407,7 @@ export default function DashboardPage() {
           'Driver Approvals',
           'var(--green-card-bg)',
           'Driver Approvals',
-          `Driver approvals over the last ${chartDaysLabel} days`,
+          'Driver approvals in the selected Malawi business period',
           chartData?.driverApprovalsPerDay ?? [],
         );
       case 'rides':
@@ -376,44 +416,23 @@ export default function DashboardPage() {
           'Rides',
           'var(--teal-card-bg)',
           'Rides',
-          `Total rides over the last ${chartDaysLabel} days`,
+          'Normal ride requests in the selected Malawi business period',
           chartData?.ridesPerDay ?? [],
         );
     }
-  }, [chartData, chartDaysLabel, chartMetric]);
+  }, [chartData, chartMetric]);
 
   const chartAxis = useMemo(() => getDashboardChartAxis(chartMetricConfig.series), [chartMetricConfig.series]);
-  const chartTotalLabel = formatDashboardMetricValue(chartMetric, chartMetricConfig.total);
+  const chartTotalLabel = chartData ? formatDashboardMetricValue(chartMetric, chartMetricConfig.total) : '—';
   const activeChartMetric =
     dashboardChartMetrics.find((metricOption) => metricOption.key === chartMetric) ?? dashboardChartMetrics[0];
 
-  const ridesSummarySeries = ridesSummaryCharts?.ridesPerDay ?? [];
-  const ridesToday = stats?.totalRidesToday ?? 0;
-  const ridesYesterday =
-    ridesSummarySeries.length >= 2 ? ridesSummarySeries[ridesSummarySeries.length - 2].value : null;
-  const ridesTodayValue =
-    ridesSummarySeries.length >= 1 ? ridesSummarySeries[ridesSummarySeries.length - 1].value : null;
-  const ridesTrendPct =
-    ridesYesterday !== null && ridesYesterday > 0 && ridesTodayValue !== null
-      ? ((ridesTodayValue - ridesYesterday) / ridesYesterday) * 100
-      : null;
-  const ridesTrendIsUp = ridesTrendPct !== null ? ridesTrendPct >= 0 : true;
+  const ridesInPeriod =
+    ridesBounds.error || ridesPeriodQuery.isError ? undefined : ridesPeriodQuery.data?.metrics.requestedRideCount;
 
-  const earningsSummarySeries = earningsSummaryCharts?.earningsPerDay ?? [];
-  const earningsToday = stats?.totalEarningsToday ?? 0;
-  const earningsYesterday =
-    earningsSummarySeries.length >= 2 ? earningsSummarySeries[earningsSummarySeries.length - 2].value : null;
-  const earningsTodayValue =
-    earningsSummarySeries.length >= 1 ? earningsSummarySeries[earningsSummarySeries.length - 1].value : null;
-  const earningsTrendPct =
-    earningsYesterday !== null && earningsYesterday > 0 && earningsTodayValue !== null
-      ? ((earningsTodayValue - earningsYesterday) / earningsYesterday) * 100
-      : null;
-  const earningsTrendIsUp = earningsTrendPct !== null ? earningsTrendPct >= 0 : true;
-  // const completionRate =
-  //   (stats?.totalDrivers ?? 0) > 0
-  //     ? Math.round(((stats?.activeDrivers ?? 0) / (stats?.totalDrivers ?? 1)) * 100)
-  //     : 0;
+  const earningsSummarySeries =
+    earningsBounds.error || earningsQuery.isError ? undefined : earningsQuery.data?.earningsPerDay;
+  const earningsInPeriod = earningsSummarySeries?.reduce((sum, point) => sum + point.value, 0);
 
   const approvalBreakdown = charts?.driversByApprovalStatus ?? [];
   const approvalTotal = approvalBreakdown.reduce((sum, p) => sum + (p.value ?? 0), 0);
@@ -470,39 +489,26 @@ export default function DashboardPage() {
         {/* Rides Today */}
         <div className="flex flex-col justify-between bg-white py-4 gap-4">
           <div>
-            <h3 className={TOP_STATS_CLASS}>Rides Today</h3>
-            <div className="inline-flex items-center border border-border bg-gray-50 rounded-[16px] p-1 mb-1">
-              {dayOptions.map((d) => (
-                <button
-                  key={`rides_${d}`}
-                  type="button"
-                  onClick={() => setRidesSummaryDays(d)}
-                  className={
-                    ridesSummaryDays === d
-                      ? 'justify-between gap-2 rounded-[14px] px-2 py-0.5 text-left text-xs font-medium bg-[#FF0000] text-white'
-                      : 'justify-between gap-2 rounded-[14px] px-2 py-0.5 text-left text-xs font-medium text-gray-700 hover:bg-gray-200 transition-colors'
-                  }
-                >
-                  {formatDashboardPeriodLabel(d)}
-                </button>
-              ))}
-            </div>
-            <div className="text-xs text-muted-foreground">Trend window: last {ridesSummaryDays} days</div>
+            <h3 className={TOP_STATS_CLASS}>{ridesPeriod.preset === 'today' ? 'Rides Today' : 'Ride Requests'}</h3>
+            <AdminPeriodSelector label="Dashboard rides" value={ridesPeriod} onChange={setRidesPeriod} />
+            <p className="mt-1 text-xs text-muted-foreground">Normal ride requests · Malawi business period</p>
           </div>
 
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-2xl font-semibold text-foreground leading-tight">{ridesToday}</p>
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <small className={`text-xs font-medium ${ridesTrendIsUp ? 'text-green-600' : 'text-[#FF0000]'}`}>
-                  {ridesTrendPct === null
-                    ? '— vs yesterday'
-                    : `${ridesTrendIsUp ? '↑' : '↓'} ${Math.abs(ridesTrendPct).toFixed(0)}% vs yesterday`}
-                </small>
-              </div>
-            </div>
-            <div className="w-24 h-10 text-[#FF0000] flex-shrink-0">
-              <Sparkline values={ridesSummarySeries.map((p) => p.value)} />
+              <p className="text-2xl font-semibold text-foreground leading-tight">
+                {ridesInPeriod?.toLocaleString() ?? '—'}
+              </p>
+              {!ridesBounds.error && ridesPeriodQuery.isLoading ? (
+                <p role="status" className="mt-1 text-xs text-muted-foreground">
+                  Loading ride requests...
+                </p>
+              ) : null}
+              {!ridesBounds.error && ridesPeriodQuery.isError ? (
+                <p role="alert" className="mt-1 text-xs text-red-600">
+                  Failed to load ride requests.
+                </p>
+              ) : null}
             </div>
           </div>
         </div>
@@ -510,40 +516,32 @@ export default function DashboardPage() {
         {/* Earnings Today */}
         <div className="flex flex-col justify-between bg-white py-4">
           <div>
-            <h3 className={TOP_STATS_CLASS}>Earnings Today</h3>
-            <div className="inline-flex items-center border border-border bg-gray-50 rounded-[16px] p-1 mb-1">
-              {dayOptions.map((d) => (
-                <button
-                  key={`earnings_${d}`}
-                  type="button"
-                  onClick={() => setEarningsSummaryDays(d)}
-                  className={
-                    earningsSummaryDays === d
-                      ? 'justify-between gap-2 rounded-[14px] px-2 py-0.5 text-left text-xs font-medium bg-[#FF0000] text-white'
-                      : 'justify-between gap-2 rounded-[14px] px-2 py-0.5 text-left text-xs font-medium text-gray-700 hover:bg-gray-200 transition-colors'
-                  }
-                >
-                  {formatDashboardPeriodLabel(d)}
-                </button>
-              ))}
-            </div>
-            <div className="text-xs text-muted-foreground">Trend window: last {earningsSummaryDays} days</div>
+            <h3 className={TOP_STATS_CLASS}>{earningsPeriod.preset === 'today' ? 'Earnings Today' : 'Earnings'}</h3>
+            <AdminPeriodSelector label="Dashboard earnings" value={earningsPeriod} onChange={setEarningsPeriod} />
+            <p className="mt-1 text-xs text-muted-foreground">Completed normal rides · Malawi business period</p>
           </div>
 
           <div className="mt-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-2xl font-semibold text-foreground leading-tight">{formatMK(earningsToday)}</p>
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <small className={`text-xs font-medium ${earningsTrendIsUp ? 'text-green-600' : 'text-[#FF0000]'}`}>
-                  {earningsTrendPct === null
-                    ? '— vs yesterday'
-                    : `${earningsTrendIsUp ? '↑' : '↓'} ${Math.abs(earningsTrendPct).toFixed(0)}% vs yesterday`}
-                </small>
+              <p className="text-2xl font-semibold text-foreground leading-tight">
+                {earningsInPeriod == null ? '—' : formatMK(earningsInPeriod)}
+              </p>
+              {!earningsBounds.error && earningsQuery.isLoading ? (
+                <p role="status" className="mt-1 text-xs text-muted-foreground">
+                  Loading earnings...
+                </p>
+              ) : null}
+              {!earningsBounds.error && earningsQuery.isError ? (
+                <p role="alert" className="mt-1 text-xs text-red-600">
+                  Failed to load earnings.
+                </p>
+              ) : null}
+            </div>
+            {earningsSummarySeries && earningsSummarySeries.length > 1 ? (
+              <div className="w-24 h-10 text-[#FF0000] flex-shrink-0">
+                <Sparkline values={earningsSummarySeries.map((point) => point.value)} />
               </div>
-            </div>
-            <div className="w-24 h-10 text-[#FF0000] flex-shrink-0">
-              <Sparkline values={earningsSummarySeries.map((p) => p.value)} />
-            </div>
+            ) : null}
           </div>
         </div>
 
@@ -738,25 +736,19 @@ export default function DashboardPage() {
                 <p className="mt-2 text-xs text-muted-foreground">{chartMetricConfig.description}</p>
               </div>
 
-              {/* Days */}
-              <div className="flex flex-wrap items-center  border border-border bg-gray-50 rounded-[16px] p-1">
-                {dayOptions.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => setChartDays(d)}
-                    className={
-                      d === chartDays
-                        ? 'justify-between gap-2 rounded-[14px] px-2 py-0.5 text-left text-xs font-medium bg-[#FF0000] text-white'
-                        : 'justify-between gap-2 rounded-[14px] px-2 py-0.5 text-left text-xs font-medium text-gray-700 hover:bg-gray-100'
-                    }
-                  >
-                    {formatDashboardPeriodLabel(d)}
-                  </button>
-                ))}
-              </div>
+              <AdminPeriodSelector label="Dashboard chart" value={chartPeriod} onChange={setChartPeriod} />
             </div>
 
+            {!chartBounds.error && chartQuery.isLoading ? (
+              <p role="status" className="text-xs text-muted-foreground">
+                Loading chart...
+              </p>
+            ) : null}
+            {!chartBounds.error && chartQuery.isError ? (
+              <p role="alert" className="text-xs text-red-600">
+                Failed to load chart.
+              </p>
+            ) : null}
             <div className="w-full h-[440px] bg-white pt-2">
               <ResponsiveContainer>
                 <AreaChart data={chartMetricConfig.series} margin={{ top: 16, right: 12, left: 0, bottom: 0 }}>
@@ -855,6 +847,7 @@ export default function DashboardPage() {
         <HotspotHeatmap defaultCenter={mapCenters[mapCity]} defaultZoom={12} />
 
         {/* Other KPIs */}
+        <p className="mt-4 text-xs text-muted-foreground">Today's operations · All ride scopes · Malawi time</p>
         <MetricsGridFive>
           <MetricCard
             label="Rider : Driver Ratio"
@@ -1065,7 +1058,9 @@ export default function DashboardPage() {
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">Promotional Usage</h2>
-                <p className="text-xs text-muted-foreground">Monitor top promos</p>
+                <p className="text-xs text-muted-foreground">
+                  Top promos over the last {promoStatsDays} Malawi business days
+                </p>
               </div>
               <button
                 type="button"
@@ -1192,9 +1187,7 @@ export default function DashboardPage() {
                             {formatDateTime(r.acceptedAt)}
                           </td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatRideType(r.rideType)}</td>
-                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
-                            {formatMK(getRideFare(r))}
-                          </td>
+                          <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">{formatMK(getRideFare(r))}</td>
                           <td className="py-3 pr-4 text-gray-700 whitespace-nowrap">
                             {r.etaMinutes == null ? '—' : `${r.etaMinutes}m`}
                           </td>
@@ -1245,9 +1238,7 @@ export default function DashboardPage() {
                                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                                     Fare
                                   </p>
-                                  <p className="mt-1 text-xs text-foreground">
-                                    {formatMK(getRideFare(r))}
-                                  </p>
+                                  <p className="mt-1 text-xs text-foreground">{formatMK(getRideFare(r))}</p>
                                 </div>
                                 <div>
                                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">

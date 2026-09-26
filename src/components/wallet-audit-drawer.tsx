@@ -44,7 +44,10 @@ function utcEndOfDay(value: string): string | undefined {
   return new Date(Date.UTC(year, month - 1, day, 23, 59, 59, 999)).toISOString();
 }
 
-export function WalletAuditDrawer({ wallet, onClose }: {
+export function WalletAuditDrawer({
+  wallet,
+  onClose,
+}: {
   wallet: Pick<AdminWalletSearchItem, 'userId' | 'name' | 'email' | 'phone'> & { walletHandle?: string };
   onClose: () => void;
 }) {
@@ -295,9 +298,7 @@ export function WalletAuditDrawer({ wallet, onClose }: {
                             {formatDate(transaction.createdAt)}
                           </td>
                           <td className="px-4 py-2">
-                            <StatusPill status={transaction.type}>
-                              {formatStatus(transaction.type)}
-                            </StatusPill>
+                            <StatusPill status={transaction.type}>{formatStatus(transaction.type)}</StatusPill>
                           </td>
                           <td className="px-4 py-2 text-xs text-foreground">
                             {transaction.description}

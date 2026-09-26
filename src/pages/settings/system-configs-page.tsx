@@ -794,7 +794,8 @@ export default function SystemConfigsPage() {
           {configSearchInput.trim() && filteredDisplayConfigs.length > 0 ? (
             <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
               <span>
-                Showing {filteredDisplayConfigs.length} configuration{filteredDisplayConfigs.length === 1 ? '' : 's'} matching &ldquo;{configSearchInput.trim()}&rdquo;
+                Showing {filteredDisplayConfigs.length} configuration{filteredDisplayConfigs.length === 1 ? '' : 's'}{' '}
+                matching &ldquo;{configSearchInput.trim()}&rdquo;
                 {selectedConfigCategory !== 'all' ? ` in ${selectedConfigCategory}` : ''}
               </span>
               <button
@@ -865,11 +866,7 @@ export default function SystemConfigsPage() {
                   : 'No configurations are persisted in this category.'}
               </p>
               {configSearchInput.trim() ? (
-                <button
-                  type="button"
-                  onClick={() => setConfigSearchInput('')}
-                  className="btn-secondary text-xs"
-                >
+                <button type="button" onClick={() => setConfigSearchInput('')} className="btn-secondary text-xs">
                   Clear search
                 </button>
               ) : null}
@@ -968,9 +965,7 @@ export default function SystemConfigsPage() {
                         <StandardHeadCell className="w-[250px]">Value</StandardHeadCell>
                         <StandardHeadCell className="w-[350px]">Description</StandardHeadCell>
                         <StandardHeadCell className="w-[120px]">Status</StandardHeadCell>
-                        <StandardHeadCell className="sticky-actions-head w-[96px] text-right">
-                          Actions
-                        </StandardHeadCell>
+                        <StandardHeadCell className="sticky-actions-head w-[96px] text-right">Actions</StandardHeadCell>
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
