@@ -1,0 +1,185 @@
+Ecoride Admin v1.0.0.26 Release Notes
+=====================================
+
+Release Date: September 27, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.26] - 2026-09-27
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.25.txt`](1.0.0.25.txt), selected after inspecting it and [`1.0.0.24.txt`](1.0.0.24.txt); the most recent well-formed local reference is used for presentation only.
+- **Previous documented version:** [`1.0.0.25.txt`](1.0.0.25.txt).
+- **Git baseline:** tag `1.0.0.25`, commit `6af0948745949d817419226c4be6144e659ad809`.
+- **Recorded branch / HEAD:** `main` / `6af0948745949d817419226c4be6144e659ad809`.
+- **Version mapping:** `1.0.0.25` → `1.0.0.26`. `package.json` remains `1.0.0`; this task does not update application metadata.
+- **Scope and attribution:** The baseline tag equals HEAD. Scope is the existing three-file working-tree delta implemented earlier in this conversation. Only this new release note is written by the notes task; application changes and historical notes are preserved.
+
+| Scope | Paths | Text lines | Binary bytes |
+| --- | ---: | --- | ---: |
+| Tracked baseline to working tree | 3 | `+84/-11` | `0` |
+| Untracked additions | 0 | `+0/-0` | `0` |
+| Effective combined scope | 3 | `+84/-11` | `0` |
+| Tracked, whitespace ignored | 3 inventoried paths | `+84/-11` | `0` |
+
+Counts exclude `.commits/**`. Raw counts use `--no-renames`;
+whitespace-normalized counts use `-w --ignore-blank-lines` and do not establish
+semantic equivalence. All three paths are runtime/source; no test, dependency,
+configuration or binary asset changes are included.
+
+**Read-only scope commands executed**, from this repository:
+
+```bash
+git status --short
+git branch --show-current
+git rev-parse HEAD
+git rev-parse '1.0.0.25^{commit}'
+git diff --no-renames 1.0.0.25 -- . ':(exclude).commits/**'
+git diff --no-renames 1.0.0.25 --numstat -- . ':(exclude).commits/**'
+git diff --no-renames -w --ignore-blank-lines 1.0.0.25 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+```
+
+Detailed Technical Changes
+==========================
+
+## Today becomes hourly across all five main-chart metrics
+
+- `dashboard-page.tsx` sends `includeHourly: chartPeriod.preset === 'today'`
+  with its existing bounds, `unboundedFrom` and `scope: 'normal'` chart request.
+  Today selects the corresponding hourly array for Earnings, Rides, Daily User
+  Signups, Driver Registrations and Driver Approvals. Other presets, including
+  a one-day Custom selection, continue using daily arrays.
+- `chartMetricConfig` now depends on `chartPeriod.preset` as well as chart data
+  and metric. Its total continues to sum the currently displayed series.
+  Switching among Today metrics reuses the same five-series response rather
+  than requiring a metric-specific endpoint.
+- `formatDashboardChartDate` recognizes the API's `+02:00` hourly timestamps and
+  formats `HH:mm` using `Intl.DateTimeFormat('en-GB')`,
+  `timeZone: 'Africa/Blantyre'` and `hourCycle: 'h23'`. Browser timezone cannot
+  shift those hour labels. Existing daily date formatting remains unchanged.
+- The existing Recharts `Area` now enables a radius-`3` dot for a one-point
+  series; otherwise dots remain disabled. This makes the first hour after
+  midnight visible instead of relying on a line requiring multiple points.
+  Area interpolation, fill, axes, tooltip treatment and metric colors remain.
+
+## Rides and Earnings summary trends
+
+- Earnings requests opt into hourly data for Today. The card's sparkline selects
+  `earningsPerHour` for Today and its existing daily series for other periods.
+  The headline still sums `earningsPerDay`, preserving its selected-period
+  completed-ride fare semantics.
+- A `ridesTrendQuery` consumes the existing `getCharts` endpoint for the rides
+  card's independently selected bounds. Today uses `ridesPerHour`; other periods
+  use `ridesPerDay`. The headline retains the existing activity endpoint's
+  full-window `metrics.requestedRideCount`, independently of returned rows.
+- Chart requests use `['adminCharts', queryParams]`, carry the abort signal,
+  remain disabled for invalid bounds and use `adminPollingTiers.standard`.
+  Matching Today requests share React Query cache data because their parameter
+  values match. The existing rides headline keeps its realtime polling tier.
+- Both cards render a nonempty trend series, including a single point. The local
+  `Sparkline` adds a radius-`2` circle at its existing plot origin when exactly
+  one finite value exists; its polyline behavior remains intact. The new rides
+  trend uses the existing `--teal-card-bg` token and the earnings trend retains
+  its existing red treatment and dimensions.
+- A failed rides trend has its own inline `role="alert"` message using the
+  dashboard's existing error styling, without replacing a successfully loaded
+  ride count. Invalid/error chart data is not displayed as a previous period.
+  Hourly zero-filling and future-event exclusion are owned by the companion API,
+  not fabricated client-side.
+- The main chart totals Today from elapsed hourly data, whereas card headlines
+  retain their prior daily/full-window sources. If future-dated records exist,
+  those totals can differ; cards and chart also have different polling cadences.
+
+## Typed additive API contract and mixed-version handling
+
+- `getCharts` extends its existing numeric-or-range request type with optional
+  `includeHourly?: boolean`; numeric legacy callers remain supported.
+- `AdminChartsResponse` adds optional `ridesPerHour`, `earningsPerHour`,
+  `userSignupsPerHour`, `driverRegistrationsPerHour` and `driverApprovalsPerHour`
+  arrays. `DailyMetricPoint.date` documents either a calendar date or an offset
+  timestamp. Existing daily fields are not renamed or removed.
+- For an hourly request, `getCharts` requires all five response fields to be
+  arrays. A missing field throws the stable hourly-unavailable error, surfaced
+  through the established query failure state. The existing
+  `timezone === 'Africa/Blantyre'` range-response guard remains.
+- The All-Time and promotion-stat HTTP `400` root cause is fixed in companion
+  API `1.00.035-beta`: legacy local database timestamps are normalized before
+  UTC-to-Malawi conversion. This frontend does not hide those errors by choosing
+  an arbitrary start date or changing the existing All-Time parameters.
+
+## Design reference and preserved interactions
+
+- The exact reference is the existing
+  [`dashboard-page.tsx`](../src/pages/root/dashboard-page.tsx) implementation.
+  It reuses `AdminPeriodSelector`, `useAdminPeriod`, the local `Sparkline`,
+  `ResponsiveContainer`, `AreaChart`, `Area`, axes and `Tooltip`.
+- Layout, typography, selectors, period defaults, menus, scrolling and existing
+  chart colors remain unchanged. The authorized visible additions are hourly
+  Today data/labels, the rides sparkline and single-point markers. No shared
+  primitive or unrelated page was edited; no other visual deviation is intended.
+
+Code Files Touched
+==================
+
+| File | Category | Status | Baseline-relative lines | Responsibility |
+| --- | --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Runtime/source | Modified | `+19/-1` | Type the hourly request option and reject hourly responses missing any required series. |
+| [`src/pages/root/dashboard-page.tsx`](../src/pages/root/dashboard-page.tsx) | Runtime/source | Modified | `+59/-9` | Select hourly Today data, add the rides sparkline, format Malawi hours and render single-point dots. |
+| [`src/types.ts`](../src/types.ts) | Runtime/source | Modified | `+6/-1` | Add five optional hourly arrays and document offset timestamps. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy API `1.00.035-beta` before admin `1.0.0.26`. An older API may ignore the
+  new request flag; the client deliberately rejects a response without all five
+  hourly arrays rather than misrepresenting daily data as hourly activity.
+  Older numeric chart callers remain supported by the new API.
+- No migration, new endpoint in this frontend, package/dependency change,
+  environment setting, authentication adjustment or financial mutation is added.
+  Normal ride scope and platform-wide account/driver metrics remain as before.
+- Query-level deduplication applies to matching parameters; independently chosen
+  card periods can still produce distinct requests. No production performance,
+  database aggregation or live browser behavior is claimed from compilation.
+- No version metadata, historical note, commit, tag or deployment state was
+  changed by this documentation task.
+
+Validation Performed
+====================
+
+**Earlier implementation evidence from this conversation, not rerun to write notes:**
+
+- **Passed:** final `npm run build` (`tsc && vite build`) after all five Today
+  metrics were wired; `/tmp/ecoride-dashboard-admin-build-final.log`.
+  The existing bundle-size advisory remains; no bundle optimization is claimed.
+- **Passed:** scoped `git diff --check` and code-level comparison against the
+  existing dashboard reference. Formatting used the installed Prettier on the
+  three changed source files without unrelated source edits.
+- **Companion API passed:** API build, `10` focused chart/promotion tests and
+  timestamp regressions (`3` each under UTC and America/Los_Angeles). These are
+  backend results, not frontend component/browser test results.
+- **Companion API not green:** full permitted suite reported `1,242` passes and
+  two unchanged `SpecialRewardTests.RejectsPrizeOutsideConfirmedRange` failures.
+  Backend formatting checks reported existing whitespace issues. Neither is
+  represented as a green release gate.
+- **Not run:** browser rendering, visual/accessibility preview, live production
+  requests, end-to-end period switching and performance checks. This repository
+  has no configured test script; no new frontend test harness was introduced.
+  Dependency installation was not repeated for the source-only implementation.
+- **Not run by repository instruction:** `npm run lint`, direct ESLint and lint
+  fixes. Prior notes' historical lint results do not override the current rule.
+- **Companion environment exclusions:** the complete
+  `Ecoride.API.Tests.Integration` namespace and
+  `Ecoride.API.Tests.Unit.Services.DriverMatchingServiceTests`, plus Docker-based
+  migration/integration checks, were not run on this workstation.
+
+**Notes-only validation:** baseline/count reconciliation, relative file links,
+Markdown parsing and table/fence checks, scoped whitespace, and preservation
+hashes for pre-existing changed files and historical notes. Application checks
+were not repeated merely to write notes. A rendered visual preview of these
+notes was not performed. No commit, tag, publication or deployment was performed.
+Temporary logs are evidence references, not repository links or guaranteed
+persistent artifacts.
