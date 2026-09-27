@@ -1,0 +1,215 @@
+Ecoride Admin v1.0.0.25 Release Notes
+=====================================
+
+Release Date: September 27, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.25] - 2026-09-27
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.24.txt`](1.0.0.24.txt), used for presentation only.
+- **Previous documented version:** [`1.0.0.24.txt`](1.0.0.24.txt).
+- **Git baseline:** tag `1.0.0.24`, commit `7509299ea7249041e991206b5c09d6c57291f4eb`.
+- **Recorded branch / HEAD:** `main` / `c5f61a1bab69355b06f6098bd9f8cfc2adf56fc7`.
+- **Version mapping:** `1.0.0.24` → `1.0.0.25`. `package.json` remains `1.0.0`.
+- **Scope and attribution:** The working tree was clean at entry. Scope comprises three existing commits after the previous tag through HEAD. All implementation and reference material predates this notes task; authorship is not attributed to the note writer. Only the requested new note is written in this repository.
+
+| Scope | Paths | Text lines | Binary bytes |
+| --- | ---: | --- | ---: |
+| Tracked baseline to working tree | 32 | `+3,131/-1,375` | `454,531` |
+| Untracked additions | 0 | `+0/-0` | `0` |
+| Effective combined scope | 32 | `+3,131/-1,375` | `454,531` |
+| Tracked, whitespace ignored | 32 inventoried paths | `+2,452/-695` | `454,531` |
+
+Counts exclude `.commits/**`. Raw tracked counts use `--no-renames`; untracked
+text counts include final unterminated lines. Binary bytes are current asset
+size, not line counts or bundle growth. Whitespace-normalized figures use
+`-w --ignore-blank-lines` and do not establish semantic equivalence.
+
+**Read-only scope commands executed** (run from this repository; the full hash
+above identifies the tag comparison):
+
+```bash
+git status --short
+git branch --show-current
+git rev-parse HEAD
+git rev-parse '1.0.0.24^{commit}'
+git diff --no-renames 1.0.0.24 -- . ':(exclude).commits/**'
+git diff --no-renames 1.0.0.24 --numstat -- . ':(exclude).commits/**'
+git diff --no-renames -w --ignore-blank-lines 7509299ea7249041e991206b5c09d6c57291f4eb --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+```
+
+Detailed Technical Changes
+==========================
+
+## Selected-period dashboard and full-window ride metrics
+
+- Dashboard rides and earnings use the existing `AdminPeriodSelector` and
+  `useAdminPeriod`, defaulting to Today; the main chart defaults to This month.
+  Today, week, month, all-time and custom selections determine Malawi business
+  bounds and the displayed total, replacing selectors that only changed trends.
+- Rides use the existing activity API's full-window `requestedRideCount` with a
+  one-row response, `scope: 'normal'` and `toExclusive: true`. Earnings and charts
+  pass date bounds and `unboundedFrom` to `getCharts`; requests support abort
+  signals and period-keyed React Query caching.
+- `getCharts(number | range, signal?)` preserves the numeric `days` caller and
+  adds range requests. For range calls it rejects responses without
+  `timezone === 'Africa/Blantyre'`, preventing an older API's default window from
+  being displayed as a selected-period total. `AdminChartsResponse.timezone` is
+  optional for compatibility with legacy callers.
+- Chart date-only buckets retain their calendar date. Loading/error states show
+  appropriate notices or `—`; UTC yesterday comparisons are removed. Earnings
+  sparklines follow the selected period. Lifetime driver breakdowns retain a
+  separate legacy chart query; pulse KPIs are labelled as all-scope operations.
+- Ride Activity's Total Spend and In Progress cards now aggregate all pages in
+  the selected period/scope, independently of table search/status/pagination.
+  The query sequentially fetches `200` activity rows per page, honors cancellation
+  and uses the realtime polling tier. Completion Rate replaces the loaded-row
+  Completed count and divides full-period completions by `requestedRideCount`.
+  Clicking In Progress or Completion Rate toggles the matching table status,
+  resets page `1` and clears expansion.
+- Large all-time periods can require many sequential requests on each refresh.
+  This is client aggregation over the existing endpoint, not a new server
+  aggregate, transactionally consistent snapshot or measured performance guarantee.
+
+## Rider wallet balance, drill-down and funding entry
+
+- `RiderDetailsDialog` queries the existing `getAdminWalletAudit` using
+  `adminQueryKeys.wallets.audit(riderId, { page: 1, pageSize: 1 })`, with
+  `30,000` ms stale time. `MetricsGridFive` adds Wallet Balance from
+  `totalDisplayedBalance`, plus `rideHubAvailableBalance` and
+  `rideHubReservedBalance`; loading and failure remain distinct.
+- Administrators with `admin` or `super_admin` tiers can open Wallet Audit from
+  the metric. The nested state is represented by `riderId` and `walletAudit=true`
+  search parameters. Closing the nested audit refetches the balance; closing
+  rider details clears the wallet parameter. Ride Activity now also stores rider
+  selection in search parameters so this navigation works from ride context.
+- The Wallet Audit drawer adds Allocate user wallet funds, opening the existing
+  `WalletAllocationPanel` with the selected `userId` and name. Closing allocation
+  or deallocation returns to audit and refetches it. The drawer conditionally
+  renders the operation panel; this change does not introduce another wallet API.
+- Existing allocation review, OTP and authorization remain the operation's
+  authority. The UI action does not immediately credit a wallet. Server access
+  controls still apply to the wallet query; the wallet metric query itself is
+  not gated by `canAuditWallets`, while the drill-down action is.
+
+## Driver search and API error inbox
+
+- Drivers search debounces for `300` ms, trims the submitted value and resets
+  pagination. The returned page is also filtered immediately against name, email,
+  phone digits, license and national ID. Local `0` and international `265`
+  prefixes normalize for phone matching. Enter submits immediately; the labelled
+  clear button removes the search and returns to page `1`.
+- Complete cross-page matching depends on companion API `1.00.034-beta` search
+  support. Client filtering only evaluates already returned rows.
+- Messages adds the API Errors filter for type `api_error`, preserves multiline
+  bodies and displays `metadata.occurredAtUtc` through the existing date formatter.
+  `AdminDataChanged` domain `messages` invalidates `adminQueryKeys.messages.all`.
+- Recipient authorization, sanitization, throttling and persistence belong to
+  the API. Existing read receipts remain; acknowledging an alert does not prove
+  the incident is resolved. The frontend does not read historical server logs.
+
+## Account layout and formatting-only scope
+
+- Account Settings adjusts borders, padding and panel backgrounds for account,
+  password, contact and privacy sections; the profile backdrop uses `bg-muted`.
+- Baseline and current TypeScript/TSX were independently formatted in memory
+  with the installed Prettier and compared through temporary files. `18` of the
+  `29` source files produce identical formatted output. These are labelled
+  **Formatting only** in the matrix; existing shared drafts, reward lifecycle,
+  wallet allocation/deallocation and import behavior are not new features here.
+- Raw line counts include that formatting churn. `-w --ignore-blank-lines`
+  does not remove all line wrapping/punctuation changes and is reported separately;
+  it is not a semantic diff metric. No source file was reformatted by this notes task.
+- `AGENTS.md` and `ANTIGRAVITY_INSTRUCTIONS.md` strengthen endpoint/model reuse and
+  edit boundaries; `AGENTS.md` explicitly disables agent-run lint. The new wallet
+  funding screenshot is a binary visual reference, not a runtime bundle asset.
+
+Code Files Touched
+==================
+
+Categories: `2` documentation/instructions paths, `1` binary reference paths, `29` runtime/source paths.
+
+| File | Category | Status | Baseline-relative lines / bytes | Responsibility |
+| --- | --- | --- | ---: | --- |
+| [`AGENTS.md`](../AGENTS.md) | Documentation/instructions | Modified | `+14/-9` | Document reuse/edit boundaries and ban agent-run lint. |
+| [`ANTIGRAVITY_INSTRUCTIONS.md`](../ANTIGRAVITY_INSTRUCTIONS.md) | Documentation/instructions | Modified | `+9/-0` | Require reuse of existing data objects and endpoints. |
+| [`bugs/add-wallet-funds-button-to-drawer.png`](../bugs/add-wallet-funds-button-to-drawer.png) | Binary reference | Added (tracked) | `454,531 bytes` | User-provided wallet funding visual reference. |
+| [`src/api.ts`](../src/api.ts) | Runtime/source | Modified | `+60/-24` | Extend chart range requests, cancellation and timezone validation. |
+| [`src/components/creation-drafts.tsx`](../src/components/creation-drafts.tsx) | Runtime/source | Modified | `+60/-14` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx) | Runtime/source | Modified | `+1/-6` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/components/layout.tsx`](../src/components/layout.tsx) | Runtime/source | Modified | `+13/-6` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx) | Runtime/source | Modified | `+257/-161` | Show existing wallet audit balances and open nested wallet context. |
+| [`src/components/rider-import-preview.tsx`](../src/components/rider-import-preview.tsx) | Runtime/source | Modified | `+276/-74` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | Runtime/source | Modified | `+621/-193` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx) | Runtime/source | Modified | `+606/-452` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/components/wallet-audit-drawer.tsx`](../src/components/wallet-audit-drawer.tsx) | Runtime/source | Modified | `+41/-6` | Open selected-rider allocation and refresh after wallet operations. |
+| [`src/components/wallet-deallocation-panel.tsx`](../src/components/wallet-deallocation-panel.tsx) | Runtime/source | Modified | `+418/-90` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/components/wallet-recipient-selector.tsx`](../src/components/wallet-recipient-selector.tsx) | Runtime/source | Modified | `+82/-30` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/context/signal-r-context.tsx`](../src/context/signal-r-context.tsx) | Runtime/source | Modified | `+1/-0` | Invalidate Messages on the existing realtime domain. |
+| [`src/creation-drafts-api.ts`](../src/creation-drafts-api.ts) | Runtime/source | Modified | `+15/-3` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/pages/finances/admin-wallet-audit-page.tsx`](../src/pages/finances/admin-wallet-audit-page.tsx) | Runtime/source | Modified | `+8/-4` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/pages/finances/finances-page.tsx`](../src/pages/finances/finances-page.tsx) | Runtime/source | Modified | `+1/-3` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Runtime/source | Modified | `+97/-29` | Aggregate period metrics across pages and persist rider drill-down state. |
+| [`src/pages/root/dashboard-page.tsx`](../src/pages/root/dashboard-page.tsx) | Runtime/source | Modified | `+150/-159` | Use Malawi period selectors for totals and charts. |
+| [`src/pages/services/admin-messages-page.tsx`](../src/pages/services/admin-messages-page.tsx) | Runtime/source | Modified | `+17/-2` | Filter API errors and render occurrence time/multiline details. |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Runtime/source | Modified | `+102/-26` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/pages/settings/account-settings-page.tsx`](../src/pages/settings/account-settings-page.tsx) | Runtime/source | Modified | `+6/-6` | Adjust account-section spacing, borders and backgrounds. |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Runtime/source | Modified | `+4/-9` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/pages/user-centre/drivers-page.tsx`](../src/pages/user-centre/drivers-page.tsx) | Runtime/source | Modified | `+78/-4` | Debounce, clear and locally filter driver search. |
+| [`src/pages/user-centre/riders-page.tsx`](../src/pages/user-centre/riders-page.tsx) | Runtime/source | Modified | `+27/-11` | Clear wallet navigation state when closing rider details. |
+| [`src/rider-imports-api.ts`](../src/rider-imports-api.ts) | Runtime/source | Modified | `+40/-9` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/types.ts`](../src/types.ts) | Runtime/source | Modified | `+1/-0` | Add optional chart timezone marker. |
+| [`src/utils/formatters.ts`](../src/utils/formatters.ts) | Runtime/source | Modified | `+5/-6` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/utils/rider-acquisition.ts`](../src/utils/rider-acquisition.ts) | Runtime/source | Modified | `+41/-13` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/utils/rider-phone-normalizer.ts`](../src/utils/rider-phone-normalizer.ts) | Runtime/source | Modified | `+25/-15` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+| [`src/wallet-deallocations-api.ts`](../src/wallet-deallocations-api.ts) | Runtime/source | Modified | `+55/-11` | Formatting only; baseline/current output is identical after in-memory Prettier normalization. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy API `1.00.034-beta` first. The new range chart client deliberately reports
+  unavailable data from APIs without the Malawi timezone marker. The numeric
+  legacy chart call remains supported. Driver search across all pages requires
+  the new server lookup behavior; the new inbox filter requires API-generated
+  `api_error` messages and existing realtime notification infrastructure.
+- Wallet balance, audit, allocation and deallocation reuse existing endpoints;
+  no new wallet schema or client-side credit authority is introduced. Existing
+  server permissions, OTP/review and approval requirements remain authoritative.
+- No new migration, dependency, package-version or environment change occurs in
+  this repository's release delta. Prior-release shared-draft and wallet server
+  prerequisites still apply; their implementations are not newly introduced by
+  the formatting-only files in this release.
+- Full-period activity aggregation has request cost proportional to period size.
+  Live permissions, nested-drawer accessibility, large-window performance and
+  coupled API deployment were not exercised by this documentation task.
+
+Validation Performed
+====================
+
+- **Passed — notes-only checks:** source/baseline inventory and counts, file links,
+  Markdown parsing, table/fence structure, scoped whitespace and unchanged
+  pre-existing file hashes. In-memory Prettier comparison separated formatting-only
+  source changes from functional differences without modifying application files.
+- **Not run — documentation-only task:** dependency installation, `npm run build`,
+  browser fixtures, visual UI/accessibility checks, performance checks and live
+  API/admin flows. No changed test files are present in this release inventory;
+  no current application test/build pass is inferred from commit messages.
+- **Not run — repository instruction:** `npm run lint`, direct ESLint and lint
+  fixes are prohibited for agents by `AGENTS.md`. Prior notes' lint results are
+  historical; they do not override this current instruction.
+- **Earlier evidence:** `1.0.0.24.txt` records build and fixture-browser results
+  for its own candidate. Those checks were not rerun and do not establish this
+  release's readiness. The companion API's historical two test failures are
+  likewise not a fresh validation of this candidate.
+- **Companion environment limitation:** API Docker/Testcontainers checks remain
+  unrun locally, including `Ecoride.API.Tests.Integration` and
+  `Ecoride.API.Tests.Unit.Services.DriverMatchingServiceTests`.
+
+Markdown was parsed with locally installed Prettier's Markdown parser. A rendered
+visual preview was not performed. No commits, tags or publishing were performed.
