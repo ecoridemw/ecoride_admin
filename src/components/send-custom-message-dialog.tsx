@@ -1,5 +1,5 @@
 import { AdminSidePanel } from './admin-side-panel';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createAdminMessageCampaign,
@@ -50,6 +50,8 @@ export function SendCustomMessageDialog({
   const [acknowledgeInactive, setAcknowledgeInactive] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [clientRequestId] = useState(createRequestId);
+  const [isLoadingAll, setIsLoadingAll] = useState(false);
+  const selectAllRef = useRef<HTMLInputElement>(null);
 
   const recipientsQuery = useQuery({
     queryKey: adminQueryKeys.messages.recipients(audience, search.trim(), includeInactive, page),
@@ -57,7 +59,20 @@ export function SendCustomMessageDialog({
       getAdminMessageRecipients({ audience, search: search.trim() || undefined, includeInactive, page, pageSize: 50 }),
   });
   const recipients = recipientsQuery.data?.items ?? [];
-  const totalPages = Math.max(1, Math.ceil((recipientsQuery.data?.total ?? 0) / 50));
+  const totalRecipients = recipientsQuery.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalRecipients / 50));
+  const maxSelectable = Math.min(500, totalRecipients);
+  const isAllSelected =
+    maxSelectable > 0 &&
+    selected.size >= maxSelectable &&
+    recipients.every((recipient) => selected.has(recipientKey(recipient)));
+  const isIndeterminate = selected.size > 0 && !isAllSelected;
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = isIndeterminate;
+    }
+  }, [isIndeterminate]);
   const selectedRecipients = useMemo(() => [...selected.values()], [selected]);
   const selectedChannels = useMemo(() => [...channels], [channels]);
   const inactiveCount = selectedRecipients.filter((recipient) => !recipient.isActive).length;
@@ -112,6 +127,68 @@ export function SendCustomMessageDialog({
       }
       return next;
     });
+  };
+
+  const handleToggleSelectAll = async () => {
+    if (isAllSelected) {
+      setSelected(new Map());
+      return;
+    }
+
+    setErrorMessage('');
+
+    if (totalRecipients <= recipients.length) {
+      setSelected((current) => {
+        const next = new Map(current);
+        for (const recipient of recipients) {
+          if (next.size >= 500) break;
+          next.set(recipientKey(recipient), recipient);
+        }
+        return next;
+      });
+      return;
+    }
+
+    setIsLoadingAll(true);
+    try {
+      const targetCount = Math.min(500, totalRecipients);
+      const fetchPageSize = 100;
+      const pagesCount = Math.ceil(targetCount / fetchPageSize);
+      const pageNumbers = Array.from({ length: pagesCount }, (_, i) => i + 1);
+
+      const responses = await Promise.all(
+        pageNumbers.map((p) =>
+          getAdminMessageRecipients({
+            audience,
+            search: search.trim() || undefined,
+            includeInactive,
+            page: p,
+            pageSize: fetchPageSize,
+          }),
+        ),
+      );
+
+      const next = new Map(selected);
+      for (const res of responses) {
+        for (const recipient of res.items) {
+          if (next.size >= 500) break;
+          next.set(recipientKey(recipient), recipient);
+        }
+      }
+
+      if (totalRecipients > 500) {
+        setErrorMessage(
+          'A message campaign can include up to 500 recipients. The first 500 matching accounts have been selected.',
+        );
+      }
+
+      setSelected(next);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to select all recipients.';
+      setErrorMessage(message);
+    } finally {
+      setIsLoadingAll(false);
+    }
   };
 
   const canReview = selectedRecipients.length > 0 && selectedChannels.length > 0 && title.trim() && body.trim();
@@ -179,17 +256,45 @@ export function SendCustomMessageDialog({
                   className="w-full text-xs"
                 />
 
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
-                  <InputControl
-                    type="checkbox"
-                    checked={includeInactive}
-                    onChange={(event) => {
-                      setIncludeInactive(event.target.checked);
-                      setPage(1);
-                    }}
-                  />
-                  Include inactive accounts
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2">
+                    <label className="flex cursor-pointer items-center gap-2 font-medium text-foreground">
+                      <InputControl
+                        ref={selectAllRef}
+                        type="checkbox"
+                        checked={isAllSelected}
+                        disabled={isLoadingAll || totalRecipients === 0}
+                        onChange={handleToggleSelectAll}
+                      />
+                      <span>
+                        {isLoadingAll
+                          ? 'Selecting all...'
+                          : `Select all${totalRecipients > 0 ? ` (${totalRecipients > 500 ? '500 of ' + totalRecipients : totalRecipients})` : ''}`}
+                      </span>
+                    </label>
+                    {selected.size > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelected(new Map())}
+                        className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+
+                  <label className="flex cursor-pointer items-center gap-2 text-foreground">
+                    <InputControl
+                      type="checkbox"
+                      checked={includeInactive}
+                      onChange={(event) => {
+                        setIncludeInactive(event.target.checked);
+                        setPage(1);
+                      }}
+                    />
+                    Include inactive accounts
+                  </label>
+                </div>
 
                 <div className="max-h-[330px] space-y-2 overflow-y-auto rounded-md border border-border p-2">
                   {recipientsQuery.isLoading ? (

@@ -25,11 +25,13 @@ import {
   MetricCard,
   MetricsGrid,
   PageHeader,
+  RiderDetailsDialog,
   SendCustomMessageDialog,
   StandardHeadCell,
   StandardTable,
   StandardTableHead,
   TableSurface,
+  toTitleCase,
 } from '../../components';
 import { useAuth } from '../../context/auth-context';
 import { useSignalR } from '../../context/signal-r-context';
@@ -78,6 +80,7 @@ function SentCampaigns() {
   const [sort, setSort] = useState({ key: 'created_at', direction: 'descending' as 'ascending' | 'descending' });
   const [page, setPage] = useState(1);
   const [expandedCampaignId, setExpandedCampaignId] = useState<string | null>(null);
+  const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
   const pageSize = 50;
   const campaignsQuery = useQuery({
     queryKey: [...adminQueryKeys.messages.campaigns(page, pageSize), sort],
@@ -123,23 +126,23 @@ function SentCampaigns() {
           >
             <StandardTableHead>
               <tr>
-                <StandardHeadCell sortKey="created_at" className="w-[155px]">
+                <StandardHeadCell sortKey="created_at" className="w-[150px]">
                   Created
                 </StandardHeadCell>
                 <StandardHeadCell sortKey="message">Message</StandardHeadCell>
-                <StandardHeadCell sortKey="recipients" className="w-[105px]">
+                <StandardHeadCell sortKey="recipients" className="w-[120px]">
                   Recipients
                 </StandardHeadCell>
-                <StandardHeadCell sortKey="channels" className="w-[150px]">
+                <StandardHeadCell sortKey="channels" className="w-[160px]">
                   Channels
                 </StandardHeadCell>
-                <StandardHeadCell sortKey="delivery" className="w-[155px]">
+                <StandardHeadCell sortKey="delivery" className="w-[200px]">
                   Delivery
                 </StandardHeadCell>
-                <StandardHeadCell sortKey="status" className="w-[130px]">
+                <StandardHeadCell sortKey="status" className="w-[120px]">
                   Status
                 </StandardHeadCell>
-                <StandardHeadCell sortKey="sender" className="w-[150px]">
+                <StandardHeadCell sortKey="sender" className="w-[160px]">
                   Sent By
                 </StandardHeadCell>
               </tr>
@@ -167,12 +170,14 @@ function SentCampaigns() {
                       <td className="px-4 py-2 text-foreground">{campaign.recipientCount}</td>
                       <td className="px-4 py-2 uppercase text-muted-foreground">{campaign.channels.join(', ')}</td>
                       <td className="px-4 py-2 text-muted-foreground">
-                        {campaign.queuedCount + campaign.acceptedCount} sent · {campaign.skippedCount} skipped ·{' '}
-                        {campaign.failedCount} failed
+                        {campaign.acceptedCount > 0 ? `${campaign.acceptedCount} sent · ` : ''}
+                        {campaign.queuedCount > 0 ? `${campaign.queuedCount} queued · ` : ''}
+                        {campaign.acceptedCount === 0 && campaign.queuedCount === 0 ? '0 sent · ' : ''}
+                        {campaign.skippedCount} skipped · {campaign.failedCount} failed
                       </td>
                       <td className="px-4 py-2">
                         <span className={campaignStatusPill(campaign.status)}>
-                          {campaign.status.replace(/_/g, ' ')}
+                          {toTitleCase(campaign.status.replace(/_/g, ' '))}
                         </span>
                       </td>
                       <td className="px-4 py-2 text-muted-foreground">{campaign.createdByName}</td>
@@ -192,18 +197,33 @@ function SentCampaigns() {
                                 <StandardTable className="w-full min-w-[800px] table-fixed text-xs">
                                   <StandardTableHead>
                                     <tr>
-                                      <StandardHeadCell>Recipient</StandardHeadCell>
-                                      <StandardHeadCell className="w-[90px]">Audience</StandardHeadCell>
-                                      <StandardHeadCell className="w-[90px]">Channel</StandardHeadCell>
-                                      <StandardHeadCell className="w-[170px]">Destination</StandardHeadCell>
+                                      <StandardHeadCell className="w-[120px]">Recipient</StandardHeadCell>
+                                      <StandardHeadCell className="w-[120px]">Audience</StandardHeadCell>
+                                      <StandardHeadCell className="w-[120px]">Channel</StandardHeadCell>
+                                      <StandardHeadCell className="w-[160px]">Destination</StandardHeadCell>
                                       <StandardHeadCell className="w-[120px]">Status</StandardHeadCell>
-                                      <StandardHeadCell className="w-[160px]">Attempted</StandardHeadCell>
+                                      <StandardHeadCell className="w-[200px]">Attempted</StandardHeadCell>
                                     </tr>
                                   </StandardTableHead>
                                   <tbody className="divide-y divide-border">
                                     {detailQuery.data.deliveries.map((delivery) => (
                                       <tr key={delivery.id}>
-                                        <td className="px-4 py-2 text-foreground">{delivery.recipientName}</td>
+                                        <td className="px-4 py-2 text-foreground">
+                                          {delivery.audience === 'rider' && delivery.userId ? (
+                                            <button
+                                              type="button"
+                                              className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                                              onClick={(event) => {
+                                                event.stopPropagation();
+                                                setSelectedRiderId(delivery.userId);
+                                              }}
+                                            >
+                                              {delivery.recipientName}
+                                            </button>
+                                          ) : (
+                                            delivery.recipientName
+                                          )}
+                                        </td>
                                         <td className="px-4 py-2 capitalize text-muted-foreground">
                                           {delivery.audience}
                                         </td>
@@ -211,11 +231,11 @@ function SentCampaigns() {
                                           {delivery.channel}
                                         </td>
                                         <td className="px-4 py-2 font-mono text-muted-foreground">
-                                          {delivery.destinationMasked ?? '—'}
+                                          {toTitleCase(delivery.destinationMasked ?? '—')}
                                         </td>
                                         <td className="px-4 py-2">
                                           <span className={campaignStatusPill(delivery.status)}>
-                                            {delivery.status.replace(/_/g, ' ')}
+                                            {toTitleCase(delivery.status.replace(/_/g, ' '))}
                                           </span>
                                           {delivery.failureCode ? (
                                             <span className="mt-0.5 block text-[10px] text-muted-foreground">
@@ -257,6 +277,9 @@ function SentCampaigns() {
         onPrev={() => setPage((current) => Math.max(1, current - 1))}
         onNext={() => setPage((current) => Math.min(totalPages, current + 1))}
       />
+      {selectedRiderId ? (
+        <RiderDetailsDialog riderId={selectedRiderId} onClose={() => setSelectedRiderId(null)} />
+      ) : null}
     </DataCard>
   );
 }
@@ -674,8 +697,8 @@ export default function AdminMessagesPage() {
                               {!message.isReadByMe ? <span className="h-2.5 w-2.5 rounded-full bg-teal-600" /> : null}
                               <p className="truncate text-sm font-semibold text-foreground">{message.title}</p>
                             </div>
-                            <p className="mt-1 text-sm text-muted-foreground">Posted by {postedBy}</p>
-                            <p className="mt-2 text-xs text-muted-foreground">
+                            <p className="mt-1 text-xs text-muted-foreground">Posted by {postedBy}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">
                               Read by {message.readByOtherAdminsCount} other admin
                               {message.readByOtherAdminsCount === 1 ? '' : 's'}
                               {message.recipientCount > 0
@@ -690,7 +713,7 @@ export default function AdminMessagesPage() {
                       </button>
 
                       {isExpanded ? (
-                        <div className="mt-3 whitespace-pre-wrap break-words rounded-md border border-border bg-background p-3 text-sm text-foreground">
+                        <div className="mt-4 whitespace-pre-wrap break-words rounded-md border border-border bg-background p-4 text-xs text-foreground">
                           {message.message}
                           {message.type === 'api_error' && typeof message.metadata?.occurredAtUtc === 'string' ? (
                             <p className="mt-2 text-xs font-mono text-muted-foreground">

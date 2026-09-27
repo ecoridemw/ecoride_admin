@@ -524,7 +524,7 @@ export default function DashboardPage() {
       {/* Overview KPIs */}
       <div className="grid grid-cols-1 border-t border-border -mx-5 px-5 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)] gap-8">
         {/* Rides Today */}
-        <div className="flex flex-col justify-between bg-white py-4 gap-4">
+        <div className="flex flex-col justify-between bg-white border-r border-border pr-4 -mb-4 py-4 gap-4">
           <div>
             <h3 className={TOP_STATS_CLASS}>{ridesPeriod.preset === 'today' ? 'Rides Today' : 'Ride Requests'}</h3>
             <AdminPeriodSelector label="Dashboard rides" value={ridesPeriod} onChange={setRidesPeriod} />
@@ -561,7 +561,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Earnings Today */}
-        <div className="flex flex-col justify-between bg-white py-4">
+        <div className="flex flex-col justify-between bg-white border-r border-border -ml-4 pr-4 -mb-4 py-4">
           <div>
             <h3 className={TOP_STATS_CLASS}>{earningsPeriod.preset === 'today' ? 'Earnings Today' : 'Earnings'}</h3>
             <AdminPeriodSelector label="Dashboard earnings" value={earningsPeriod} onChange={setEarningsPeriod} />
