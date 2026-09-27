@@ -514,7 +514,7 @@ export default function RidesActivityPage() {
   const queryClient = useQueryClient();
   const canDeleteRides = hasAdminTier(user, 'super_admin');
   const canCompleteRides = hasAnyAdminTier(user, ['admin', 'super_admin']);
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const scope = searchParams.get('scope') || 'normal'; // normal or corporate
   const isCorporateScope = scope === 'corporate';
   const [page, setPage] = useState(1);
@@ -524,7 +524,17 @@ export default function RidesActivityPage() {
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') ?? '');
   const { period, setPeriod, bounds } = useAdminPeriod({ preset: 'month', from: '', to: '' });
   const [expandedActivityId, setExpandedActivityId] = useState<string | null>(null);
-  const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
+  const selectedRiderId = searchParams.get('riderId');
+  const setSelectedRiderId = (riderId: string | null) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (riderId) {
+      nextParams.set('riderId', riderId);
+    } else {
+      nextParams.delete('riderId');
+      nextParams.delete('walletAudit');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
   const [ridePendingDeletion, setRidePendingDeletion] = useState<AdminLiveRide | null>(null);
   const [ridePendingCompletion, setRidePendingCompletion] = useState<AdminLiveRide | null>(null);
   const [deletionNotice, setDeletionNotice] = useState('');
@@ -586,22 +596,59 @@ export default function RidesActivityPage() {
   });
 
   const activityItems = query.data?.items ?? [];
-  const rides = useMemo(
-    () => activityItems.flatMap((item) => (item.activityType === 'ride' && item.ride ? [item.ride] : [])),
-    [activityItems],
-  );
   const metrics = query.data?.metrics;
   const totalCount = query.data?.totalCount ?? activityItems.length;
   const totalPages = query.data?.totalPages ?? (Math.ceil(totalCount / pageSize) || 1);
-  const totalSpend = useMemo(() => rides.reduce((sum, ride) => sum + (getRideFare(ride) ?? 0), 0), [rides]);
-  const inProgressCount = useMemo(
-    () => rides.filter((ride) => ride.status?.toLowerCase() === 'in_progress').length,
-    [rides],
-  );
-  const completedCount = useMemo(
-    () => rides.filter((ride) => ride.status?.toLowerCase() === 'completed').length,
-    [rides],
-  );
+  const periodMetricsQuery = useQuery({
+    queryKey: [...adminQueryKeys.rideActivity.all, 'periodMetrics', { fromUtc, toUtc, scope }],
+    queryFn: async ({ signal }) => {
+      let totalSpend = 0;
+      let inProgressCount = 0;
+      let completedCount = 0;
+      let activityPage = 1;
+      let activityTotalPages = 1;
+
+      // Match Ride Requests: the whole period and scope, independent of table filters/pagination.
+      do {
+        const response = await getRideActivity(
+          {
+            page: activityPage,
+            pageSize: 200,
+            status: 'all',
+            fromUtc,
+            toUtc,
+            scope: isCorporateScope ? 'corporate' : 'normal',
+            toExclusive: true,
+          },
+          signal,
+        );
+        for (const item of response.items) {
+          if (item.activityType === 'ride') {
+            totalSpend += getRideFare(item.ride) ?? 0;
+            const rideStatus = item.ride.status?.toLowerCase();
+            if (rideStatus === 'in_progress') inProgressCount += 1;
+            if (rideStatus === 'completed') completedCount += 1;
+          }
+        }
+        activityTotalPages = response.totalPages;
+        activityPage += 1;
+      } while (activityPage <= activityTotalPages);
+
+      return { totalSpend, inProgressCount, completedCount };
+    },
+    enabled: !bounds.error,
+    refetchInterval: adminPollingTiers.realtime,
+  });
+  const periodMetrics = bounds.error || periodMetricsQuery.isError ? undefined : periodMetricsQuery.data;
+  const completionRatePercent =
+    periodMetrics != null && !query.isError && metrics && metrics.requestedRideCount > 0
+      ? (periodMetrics.completedCount / metrics.requestedRideCount) * 100
+      : null;
+  const periodMetricsNotice = periodMetricsQuery.isError
+    ? 'Failed to load period totals.'
+    : periodMetricsQuery.isLoading
+      ? 'Loading period totals...'
+      : undefined;
   const displayedActivity = activityItems;
 
   const metricCards = (
@@ -615,20 +662,40 @@ export default function RidesActivityPage() {
       <MetricCard
         icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
         label="Total Spend"
-        value={formatMK(totalSpend)}
-        note="fare total for loaded ride rows"
+        value={periodMetrics == null ? '—' : formatMK(periodMetrics.totalSpend)}
+        note={periodMetricsNotice ?? 'fare total for all ride requests in this window'}
       />
       <MetricCard
         icon={<TimeToLeaveOutlinedIcon sx={{ fontSize: 16 }} />}
         label="In Progress"
-        value={inProgressCount.toLocaleString()}
-        note="ongoing rides in current batch"
+        value={periodMetrics?.inProgressCount.toLocaleString() ?? '—'}
+        note={
+          periodMetricsNotice ??
+          (effectiveStatus === 'in_progress' ? (
+            <span className="block font-medium text-blue-600 dark:text-blue-400">Active filter (click to reset)</span>
+          ) : (
+            'ongoing rides in this window'
+          ))
+        }
+        onClick={() => {
+          setStatus((current) => (current === 'in_progress' ? 'all' : 'in_progress'));
+          setPage(1);
+          setExpandedActivityId(null);
+        }}
       />
       <MetricCard
         icon={<TaskAltOutlinedIcon sx={{ fontSize: 16 }} />}
-        label="Completed"
-        value={completedCount.toLocaleString()}
-        note="completed rides in current batch"
+        label="Completion Rate"
+        value={completionRatePercent == null ? '—' : `${completionRatePercent.toFixed(1)}%`}
+        note={
+          periodMetricsNotice ??
+          `${periodMetrics?.completedCount.toLocaleString() ?? '—'} completed / ${query.isError ? '—' : (metrics?.requestedRideCount.toLocaleString() ?? '—')} requested`
+        }
+        onClick={() => {
+          setStatus((current) => (current === 'completed' ? 'all' : 'completed'));
+          setPage(1);
+          setExpandedActivityId(null);
+        }}
       />
       {!isCorporateScope ? (
         <MetricCard
@@ -656,7 +723,9 @@ export default function RidesActivityPage() {
         right={
           canCompleteRides ? (
             <button type="button" className="btn-green" onClick={() => setBookingOpen(true)}>
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
               Book a Ride for Any Rider
             </button>
           ) : undefined
@@ -892,9 +961,10 @@ export default function RidesActivityPage() {
                     );
                   const displayedStatus =
                     ride.completionOutcome === 'ended_early' ? 'Ended Early' : formatStatus(ride.status);
-                  const rideTerminatedAt = ride.status == 'completed' || ride.completionOutcome == 'ended_early'
-                    ? ride.dropoffTime
-                    : ride.cancelledAt;
+                  const rideTerminatedAt =
+                    ride.status == 'completed' || ride.completionOutcome == 'ended_early'
+                      ? ride.dropoffTime
+                      : ride.cancelledAt;
 
                   return (
                     <Fragment key={activityId}>
@@ -955,9 +1025,7 @@ export default function RidesActivityPage() {
                           {formatDate(rideTerminatedAt)}
                         </td>
                         <td className="px-4 py-2 text-muted-foreground">{formatRideType(ride.rideType)}</td>
-                        <td className="px-4 py-2 font-semibold text-foreground">
-                          {formatMK(getRideFare(ride))}
-                        </td>
+                        <td className="px-4 py-2 font-semibold text-foreground">{formatMK(getRideFare(ride))}</td>
                         <td className="px-4 py-2 text-foreground">
                           {ride.actualDistanceMeters == null
                             ? formatDistance(ride.estimatedDistanceMeters)

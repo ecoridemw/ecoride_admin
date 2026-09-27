@@ -1,4 +1,9 @@
-import { acquisitionDays, acquisitionMatchesSelection, acquisitionPeriodLabel, parseRiderAcquisitionMetrics } from '../../utils/rider-acquisition';
+import {
+  acquisitionDays,
+  acquisitionMatchesSelection,
+  acquisitionPeriodLabel,
+  parseRiderAcquisitionMetrics,
+} from '../../utils/rider-acquisition';
 import { AdminPeriodSelector, useAdminPeriod } from '../../components/admin-period-selector';
 import { InputControl } from '../../components/form-controls';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -117,13 +122,19 @@ export default function RidersPage() {
       nextParams.set('riderId', riderId);
     } else {
       nextParams.delete('riderId');
+      nextParams.delete('walletAudit');
     }
 
     setSearchParams(nextParams, { replace: true });
   };
 
   const { period, setPeriod, bounds } = useAdminPeriod();
-  const request: ListRidersQuery = { ...query, fromUtc: bounds.fromUtc, toUtc: bounds.toUtc, acquisitionWindowDays: acquisitionDays(bounds) };
+  const request: ListRidersQuery = {
+    ...query,
+    fromUtc: bounds.fromUtc,
+    toUtc: bounds.toUtc,
+    acquisitionWindowDays: acquisitionDays(bounds),
+  };
   const ridersQuery = useQuery<RidersListResponse>({
     queryKey: adminQueryKeys.riders.list(request),
     queryFn: () => getRiders(request),
@@ -137,8 +148,10 @@ export default function RidersPage() {
   const totalPages = ridersQuery.data?.totalPages ?? 1;
   const sessionMetrics = ridersQuery.data?.sessionMetrics;
   const acquisition = parseRiderAcquisitionMetrics(sessionMetrics);
-  const selectedAcquisition = !bounds.error && !ridersQuery.isPlaceholderData && acquisitionMatchesSelection(acquisition, request)
-    ? acquisition : undefined;
+  const selectedAcquisition =
+    !bounds.error && !ridersQuery.isPlaceholderData && acquisitionMatchesSelection(acquisition, request)
+      ? acquisition
+      : undefined;
   const lifecycleMetrics = ridersQuery.data?.lifecycleMetrics;
   const androidRiders = sessionMetrics?.androidRiders ?? 0;
   const iosRiders = sessionMetrics?.iosRiders ?? 0;
@@ -223,11 +236,7 @@ export default function RidersPage() {
           <MetricCard
             icon={<PersonOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
             label="Recent Acquisitions %"
-            value={
-              selectedAcquisition
-                ? `${selectedAcquisition.recentAcquisitionPercentage.toFixed(1)}%`
-                : '—'
-            }
+            value={selectedAcquisition ? `${selectedAcquisition.recentAcquisitionPercentage.toFixed(1)}%` : '—'}
             note={
               selectedAcquisition
                 ? `${selectedAcquisition.recentlyAcquiredRiders.toLocaleString()} joined ${acquisitionPeriodLabel(period)} · of all matching riders`
@@ -493,7 +502,9 @@ export default function RidersPage() {
                                 }),
                             },
                             { label: 'View Details', onSelect: () => setSelectedRiderId(rider.id) },
-                            ...(canAuditWallets ? [{ label: 'View Wallet', onSelect: () => setWalletRider(rider) }] : []),
+                            ...(canAuditWallets
+                              ? [{ label: 'View Wallet', onSelect: () => setWalletRider(rider) }]
+                              : []),
                           ]}
                         />
                       </td>
@@ -532,7 +543,12 @@ export default function RidersPage() {
       {canAuditWallets && walletRider ? (
         <WalletAuditDrawer
           key={walletRider.id}
-          wallet={{ userId: walletRider.id, name: walletRider.fullName, email: walletRider.email, phone: walletRider.phone }}
+          wallet={{
+            userId: walletRider.id,
+            name: walletRider.fullName,
+            email: walletRider.email,
+            phone: walletRider.phone,
+          }}
           onClose={() => setWalletRider(null)}
         />
       ) : null}

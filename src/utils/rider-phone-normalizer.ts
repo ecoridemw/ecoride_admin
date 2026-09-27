@@ -1,11 +1,5 @@
 import * as XLSX from 'xlsx';
-import {
-  defaultPhoneCountry,
-  phoneDigits,
-  splitPhoneNumber,
-  joinPhoneNumber,
-  phoneCountries,
-} from './phone-countries';
+import { defaultPhoneCountry, phoneDigits, splitPhoneNumber, joinPhoneNumber, phoneCountries } from './phone-countries';
 
 /**
  * Normalizes an uploaded rider phone number to E.164.
@@ -99,16 +93,21 @@ export function riderSheetColumns(workbook: XLSX.WorkBook, sheet: string): Array
 }
 
 export function detectRiderColumns(columns: Array<{ value: string; label: string }>): RiderColumnMapping {
-  const find = (pattern: RegExp) => columns.find(column => pattern.test(column.label.trim()))?.value ?? '';
+  const find = (pattern: RegExp) => columns.find((column) => pattern.test(column.label.trim()))?.value ?? '';
   return {
     name: find(/^(rider( name)?|name|full[ _-]*name|passenger|user|customer)$/i),
-    firstName: find(/^first[ _-]*name$/i), lastName: find(/^(last[ _-]*name|surname)$/i),
+    firstName: find(/^first[ _-]*name$/i),
+    lastName: find(/^(last[ _-]*name|surname)$/i),
     phone: find(/^(phone[ _-]*(no\.?|number)?|mobile|cell|telephone|tel|contact)$/i),
     email: find(/^(e[ _-]*mail([ _-]*address)?)$/i),
   };
 }
 
-export function parseRiderWorksheet(workbook: XLSX.WorkBook, sheet: string, mapping: RiderColumnMapping): ParsedRiderRow[] {
+export function parseRiderWorksheet(
+  workbook: XLSX.WorkBook,
+  sheet: string,
+  mapping: RiderColumnMapping,
+): ParsedRiderRow[] {
   const worksheet = workbook.Sheets[sheet];
   if (!worksheet?.['!ref']) return [];
   if (!mapping.phone && !mapping.email) throw new Error('Select a phone or email column.');
@@ -127,12 +126,23 @@ export function parseRiderWorksheet(workbook: XLSX.WorkBook, sheet: string, mapp
         errors.push('Identity digits lost precision; enter the contact as text.');
       return XLSX.utils.format_cell(cell).trim();
     };
-    const name = mapping.name ? read(mapping.name) : [read(mapping.firstName), read(mapping.lastName)].filter(Boolean).join(' ');
-    const phone = read(mapping.phone, true); const email = read(mapping.email, true);
+    const name = mapping.name
+      ? read(mapping.name)
+      : [read(mapping.firstName), read(mapping.lastName)].filter(Boolean).join(' ');
+    const phone = read(mapping.phone, true);
+    const email = read(mapping.email, true);
     if (!name && !phone && !email && !errors.length) continue;
-    if (name.length > 201 || phone.length > 64 || email.length > 254) errors.push('A name or contact value is too long.');
-    rows.push({ rowNumber: r + 1, sheet, name: name.slice(0, 201), phone: phone.slice(0, 64), email: email.slice(0, 254),
-      normalizedPhone: phone ? normalizeUploadedRiderPhone(phone) : '', parseError: [...new Set(errors)].join(' ') || undefined });
+    if (name.length > 201 || phone.length > 64 || email.length > 254)
+      errors.push('A name or contact value is too long.');
+    rows.push({
+      rowNumber: r + 1,
+      sheet,
+      name: name.slice(0, 201),
+      phone: phone.slice(0, 64),
+      email: email.slice(0, 254),
+      normalizedPhone: phone ? normalizeUploadedRiderPhone(phone) : '',
+      parseError: [...new Set(errors)].join(' ') || undefined,
+    });
   }
   return rows;
 }

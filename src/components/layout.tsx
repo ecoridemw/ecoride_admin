@@ -43,7 +43,18 @@ import {
   EcorideNotificationsActiveIcon,
   EcorideCloseIcon,
 } from '@/icons-barrel';
-import { CalendarTodayRounded, CurrencyExchangeOutlined, DashboardCustomize, Groups2Rounded, HailRounded, HowToRegRounded, MonetizationOnRounded, NextWeekRounded, Person, PersonAddAlt1Rounded } from '@mui/icons-material';
+import {
+  CalendarTodayRounded,
+  CurrencyExchangeOutlined,
+  DashboardCustomize,
+  Groups2Rounded,
+  HailRounded,
+  HowToRegRounded,
+  MonetizationOnRounded,
+  NextWeekRounded,
+  Person,
+  PersonAddAlt1Rounded,
+} from '@mui/icons-material';
 
 /*
  * Admin Dashboard Layout with Left Sidebar Navigation
@@ -935,11 +946,7 @@ function NotificationCenterPanel({
           <button type="button" onClick={onMarkAllRead} className="text-xs font-medium text-primary hover:opacity-80">
             Mark all read
           </button>
-          <button
-            type="button"
-            onClick={onClear}
-            className="text-xs font-medium text-teal-500 hover:text-foreground"
-          >
+          <button type="button" onClick={onClear} className="text-xs font-medium text-teal-500 hover:text-foreground">
             Clear
           </button>
           <button

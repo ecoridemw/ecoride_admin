@@ -242,6 +242,7 @@ export function SignalRProvider({ children }: SignalRProviderProps) {
     newConnection.on('AdminDataChanged', (payload: { domain?: string; entityId?: string }) => {
       if (!payload || typeof payload.domain !== 'string') return;
       const keys: Record<string, Array<readonly unknown[]>> = {
+        messages: [adminQueryKeys.messages.all],
         rides: [adminQueryKeys.rideActivity.all, ['adminLiveRides'], adminQueryKeys.stats.all],
         riders: [adminQueryKeys.riders.all, adminQueryKeys.stats.all],
         drivers: [

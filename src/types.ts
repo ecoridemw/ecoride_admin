@@ -931,6 +931,7 @@ export interface CategoryMetricPoint {
 
 export interface AdminChartsResponse {
   days: number;
+  timezone?: string;
   ridesPerDay: DailyMetricPoint[];
   earningsPerDay: DailyMetricPoint[];
   userSignupsPerDay: DailyMetricPoint[];

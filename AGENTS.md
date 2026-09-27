@@ -10,6 +10,8 @@
 >    Do not second-guess, modify, or roll back working user code simply because a test, linter, or type-checker flagged something on in-progress code. Focus exclusively on the exact task requested.
 > 3. **STRICT EDIT BOUNDARIES:**
 >    Confine edits only to the specific file and block requested. Do not touch shared components or primitives unless explicitly directed.
+> 4. **REUSE EXISTING DATA OBJECTS & ENDPOINTS — NO DUPLICATION OR HALLUCINATED CONTRACTS:**
+>    Always inspect and use existing data objects, queries, and backend endpoints before proposing or introducing new backend contracts or frontend state. If the required domain data (such as wallet balances, audit records, or entity states) already exists in a dedicated API endpoint or query (e.g. `getAdminWalletAudit`), query or consume that existing data source directly. Never hallucinate, duplicate, or append redundant fields onto unrelated DTOs or backend responses when the data is already available elsewhere in the architecture.
 
 ## Purpose and precedence
 
@@ -29,7 +31,7 @@ Before making changes:
 2. Locate and read design sources, especially `private/docs/ideas/design_system.md`, `design_system_v2.md`, theme/CSS/Tailwind files, shared component primitives, typography, spacing, palette, icon, and layout conventions. Search for `design.md`/`design_system.md` additions.
 3. Inspect at least two comparable pages, components, hooks, contexts, query helpers, API methods, or types.
 4. Identify routing, authentication context, SignalR context, React Query/server-state, local-state, naming, validation, error, and access-control patterns.
-5. Search for reusable components, API methods, types, hooks, formatters, access utilities, selectors, and layout primitives before creating new ones.
+5. Search for reusable components, API methods, types, hooks, formatters, access utilities, selectors, and layout primitives before creating new ones. Check whether domain data needed for a feature already exists in an established API client, query, or data model (e.g. wallet audits, user profiles, trip summaries) rather than duplicating data or expanding existing backend contracts unnecessarily.
 6. Inspect function and method syntax, filenames, interfaces/types and implementations, component structure, styling, separation of concerns, and architectural patterns.
 7. Do not introduce a new architecture, router, state/query library, component system, styling system, or HTTP client when an established equivalent exists.
 
@@ -61,6 +63,7 @@ Do not:
 - Use stable domain keys for list rendering.
 - Follow existing form, input formatting, validation, loading, empty, and error-state conventions.
 - Keep components focused and reuse shared data-page primitives, responsive surfaces, status pills, selectors, layout, and action-menu components.
+- Reuse existing data objects and query hooks whenever possible. If an existing React Query key or API endpoint already provides the necessary domain information, consume it directly rather than asking to extend an unrelated response model or duplicating state across components.
 - UI code must not call storage/database facilities directly. API calls belong in the established API/query boundary.
 - Do not create an interface for every component or service. Add abstractions when they support a real dependency boundary, testing, multiple implementations, or an established pattern.
 
@@ -120,13 +123,14 @@ This portal is interconnected with the sibling `ecoride` .NET backend, `ecoride_
 
 Treat API routes, request/response DTOs, auth headers, roles, enums, driver/user models, trip states, pricing, payments, notifications, location payloads, pagination, errors, and date/time formats as compatibility boundaries.
 
-Before changing a contract:
+Before changing or extending a contract:
 
-1. Search all sibling repositories for producers and consumers.
-2. Determine backward compatibility and mixed-deployment impact.
-3. Update affected clients, models, tests, and documentation within scope.
-4. Do not silently rename/remove fields or alter casing, nullability, role/enum values, pagination, or errors.
-5. Document companion changes outside this repository.
+1. Exhaustively verify whether the data is already served by existing endpoints or data models (e.g. dedicated audit, wallet, profile, or activity queries). Do not duplicate data or create redundant methods if an existing endpoint already exposes it.
+2. Search all sibling repositories for producers and consumers.
+3. Determine backward compatibility and mixed-deployment impact.
+4. Update affected clients, models, tests, and documentation within scope.
+5. Do not silently rename/remove fields or alter casing, nullability, role/enum values, pagination, or errors.
+6. Document companion changes outside this repository.
 
 ## Configuration, generated files, and dependencies
 
@@ -146,6 +150,8 @@ Before adding a dependency:
 
 ## Testing and validation
 
+**Do not run `npm run lint` in `ecoride_admin`.** The developer has explicitly disabled agent-run lint checks for this repository. Do not substitute direct ESLint invocation or `npm run lint:fix`. Lint is not an agent completion requirement.
+
 Add or update tests when behaviour changes. Prefer unit tests for access rules, validation, formatters, and business transformations; component tests for UI/permission/loading/error behaviour; integration tests for API/query/context boundaries; and end-to-end tests for critical admin journeys.
 
 Cover success, validation failure, backend failure, permission boundaries, destructive confirmations, important state transitions, audit-sensitive behaviour, and regressions. Never weaken/delete valid tests to fit an incorrect implementation.
@@ -156,7 +162,6 @@ The currently configured completion checks are:
 
 ```bash
 npm install
-npm run lint
 npm run build
 ```
 
@@ -167,7 +172,7 @@ A task is complete only when:
 - Requested behaviour is implemented without weakening authorization/audit boundaries.
 - Existing architecture, design, type-safety, and accessibility conventions are preserved.
 - Relevant tests are added/updated where infrastructure exists or is in scope.
-- Lint, type-check, tests, and build pass as applicable.
+- Type-check, tests, and build pass as applicable; agents must not run lint.
 - No unrelated files, generated output, secrets, privileged config, or debug code are included.
 - API, configuration, deployment, or cross-repository impacts are documented.
 - The final response summarizes files/behaviour, validation run, and any commands not run with reasons.

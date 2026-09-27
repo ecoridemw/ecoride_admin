@@ -123,7 +123,10 @@ function readCreatePromotionDraft(): CreatePromotionDraft | null {
   }
 }
 
-function writeCreatePromotionDraft(formData: PromotionFormData, sharedDraft?: CreationDraft<PromotionFormData>): boolean {
+function writeCreatePromotionDraft(
+  formData: PromotionFormData,
+  sharedDraft?: CreationDraft<PromotionFormData>,
+): boolean {
   if (typeof window === 'undefined') return false;
   try {
     window.localStorage.setItem(
@@ -281,9 +284,20 @@ function NormalPromotionsPage() {
   const [sharedDraft, setSharedDraft] = useState<CreationDraft<PromotionFormData>>();
   const [sharedDraftId, setSharedDraftId] = useState(createRequestId);
   const saveDraft = useMutation({
-    mutationFn: () => saveCreationDraft('promotion', sharedDraftId, formData.title || formData.code, formData, sharedDraft?.revision ?? 0),
-    onSuccess: value => { setSharedDraft(value); setDraftStatus('Draft saved and shared with administrators.'); void queryClient.invalidateQueries({ queryKey: ['adminCreationDrafts'] }); },
-    onError: error => setFormError(creationDraftError(error)),
+    mutationFn: () =>
+      saveCreationDraft(
+        'promotion',
+        sharedDraftId,
+        formData.title || formData.code,
+        formData,
+        sharedDraft?.revision ?? 0,
+      ),
+    onSuccess: (value) => {
+      setSharedDraft(value);
+      setDraftStatus('Draft saved and shared with administrators.');
+      void queryClient.invalidateQueries({ queryKey: ['adminCreationDrafts'] });
+    },
+    onError: (error) => setFormError(creationDraftError(error)),
   });
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -400,11 +414,21 @@ function NormalPromotionsPage() {
   });
 
   const lifecycle = useMutation({
-    mutationFn: ({ promo, action, notify = false }: { promo: Promotion; action: 'pause' | 'resume' | 'stop'; notify?: boolean }) =>
-      action === 'stop' ? stopPromotion(promo.id) : updatePromotion(promo.id, { isActive: action === 'resume', sendRiderPushOverride: notify }),
+    mutationFn: ({
+      promo,
+      action,
+      notify = false,
+    }: {
+      promo: Promotion;
+      action: 'pause' | 'resume' | 'stop';
+      notify?: boolean;
+    }) =>
+      action === 'stop'
+        ? stopPromotion(promo.id)
+        : updatePromotion(promo.id, { isActive: action === 'resume', sendRiderPushOverride: notify }),
     onSuccess: (value) => {
       void queryClient.invalidateQueries({ queryKey: ['promotions'] });
-      setSelectedPromotion(current => current?.id === value.id ? value : current);
+      setSelectedPromotion((current) => (current?.id === value.id ? value : current));
     },
   });
 
@@ -527,11 +551,18 @@ function NormalPromotionsPage() {
   const handleToggleActive = async (promo: Promotion) => {
     if (promo.stoppedAt || lifecycle.isPending) return;
     const action = promo.isActive ? 'pause' : 'resume';
-    if (!await dialog.confirm(`${promo.isActive ? 'Pause' : 'Resume'} promotion "${promo.title}"? Pausing preserves its remaining uses and original dates.`)) return;
+    if (
+      !(await dialog.confirm(
+        `${promo.isActive ? 'Pause' : 'Resume'} promotion "${promo.title}"? Pausing preserves its remaining uses and original dates.`,
+      ))
+    )
+      return;
     let notify = false;
     if (action === 'resume') {
       const choice = await dialog.confirm('Choose whether to notify eligible riders when this promotion resumes.', {
-        title: 'Resume promotion', confirmLabel: 'Resume and notify riders', secondaryLabel: 'Resume silently',
+        title: 'Resume promotion',
+        confirmLabel: 'Resume and notify riders',
+        secondaryLabel: 'Resume silently',
       });
       if (choice === null) return;
       notify = choice;
@@ -541,9 +572,16 @@ function NormalPromotionsPage() {
 
   const handleStop = async (promo: Promotion) => {
     if (promo.stoppedAt || lifecycle.isPending) return;
-    if (await dialog.confirm(`Permanently stop promotion "${promo.title}"? All remaining uses will become unavailable. It cannot be resumed.`, {
-      title: 'Stop promotion', confirmLabel: 'Stop promotion',
-    })) lifecycle.mutate({ promo, action: 'stop' });
+    if (
+      await dialog.confirm(
+        `Permanently stop promotion "${promo.title}"? All remaining uses will become unavailable. It cannot be resumed.`,
+        {
+          title: 'Stop promotion',
+          confirmLabel: 'Stop promotion',
+        },
+      )
+    )
+      lifecycle.mutate({ promo, action: 'stop' });
   };
 
   if (error) {
@@ -659,9 +697,11 @@ function NormalPromotionsPage() {
           </div>
         </DataCardHeader>
 
-        {lifecycle.isError && <p role="alert" className="text-xs text-destructive px-4 py-3">
-          The promotion could not be updated. Refresh its status and try again.
-        </p>}
+        {lifecycle.isError && (
+          <p role="alert" className="text-xs text-destructive px-4 py-3">
+            The promotion could not be updated. Refresh its status and try again.
+          </p>
+        )}
         {/* Promotions Table */}
         {isLoading ? (
           <div className="flex justify-center py-12">
@@ -730,12 +770,21 @@ function NormalPromotionsPage() {
                     </div>
                   </div>
 
-                  <div className="mt-3"><p className="admin-mobile-stat-label">Discount Impact · Lifetime completed rides</p><p className="admin-mobile-stat-value">{promo.discountImpactMwk == null ? '—' : formatMoney(promo.discountImpactMwk)}</p></div>
+                  <div className="mt-3">
+                    <p className="admin-mobile-stat-label">Discount Impact · Lifetime completed rides</p>
+                    <p className="admin-mobile-stat-value">
+                      {promo.discountImpactMwk == null ? '—' : formatMoney(promo.discountImpactMwk)}
+                    </p>
+                  </div>
                   <div className="mt-4 flex items-center justify-end border-t border-gray-700 pt-3">
                     <RowActionsMenu
                       items={[
                         { label: 'View details', onSelect: () => openViewModal(promo) },
-                        { label: 'Edit', disabled: Boolean(promo.stoppedAt) || lifecycle.isPending, onSelect: () => openEditModal(promo) },
+                        {
+                          label: 'Edit',
+                          disabled: Boolean(promo.stoppedAt) || lifecycle.isPending,
+                          onSelect: () => openEditModal(promo),
+                        },
                         {
                           label: promo.isActive ? 'Pause promo' : 'Resume promo',
                           disabled: Boolean(promo.stoppedAt) || lifecycle.isPending,
@@ -771,7 +820,9 @@ function NormalPromotionsPage() {
                     Usage
                   </th> */}
                       <StandardHeadCell className="w-[140px]">Status</StandardHeadCell>
-                      <StandardHeadCell className="w-[160px]"><span title="Lifetime discounts on completed rides">Discount Impact</span></StandardHeadCell>
+                      <StandardHeadCell className="w-[160px]">
+                        <span title="Lifetime discounts on completed rides">Discount Impact</span>
+                      </StandardHeadCell>
                       <StandardHeadCell className="w-[150px]">Valid Until</StandardHeadCell>
                       <StandardHeadCell className="sticky-actions-head w-[170px] text-right">Actions</StandardHeadCell>
                     </tr>
@@ -829,7 +880,12 @@ function NormalPromotionsPage() {
                           <td className="px-4 py-2 whitespace-nowrap">
                             <span className={`badge ${status.className}`}>{status.text}</span>
                           </td>
-                          <td className="px-4 py-2 whitespace-nowrap text-xs" data-sort-type="number" data-sort-value={promo.discountImpactMwk ?? ''} title="Lifetime discounts on completed rides">
+                          <td
+                            className="px-4 py-2 whitespace-nowrap text-xs"
+                            data-sort-type="number"
+                            data-sort-value={promo.discountImpactMwk ?? ''}
+                            title="Lifetime discounts on completed rides"
+                          >
                             {promo.discountImpactMwk == null ? '—' : formatMoney(promo.discountImpactMwk)}
                           </td>
                           <td
@@ -843,7 +899,11 @@ function NormalPromotionsPage() {
                             <RowActionsMenu
                               items={[
                                 { label: 'View details', onSelect: () => openViewModal(promo) },
-                                { label: 'Edit', disabled: Boolean(promo.stoppedAt) || lifecycle.isPending, onSelect: () => openEditModal(promo) },
+                                {
+                                  label: 'Edit',
+                                  disabled: Boolean(promo.stoppedAt) || lifecycle.isPending,
+                                  onSelect: () => openEditModal(promo),
+                                },
                                 {
                                   label: promo.isActive ? 'Pause promo' : 'Resume promo',
                                   disabled: Boolean(promo.stoppedAt) || lifecycle.isPending,
@@ -873,14 +933,26 @@ function NormalPromotionsPage() {
         )}
       </DataCard>
 
-      <CreationDrafts<PromotionFormData> kind="promotion" onOpen={draft => {
-        setSharedDraft(draft); setSharedDraftId(draft.id); setFormData({ ...defaultFormData, ...draft.payload });
-        setFormError(null); setDraftStatus('Shared draft opened. Save changes before handing it to another administrator.'); setModalMode('create');
-      }} />
+      <CreationDrafts<PromotionFormData>
+        kind="promotion"
+        onOpen={(draft) => {
+          setSharedDraft(draft);
+          setSharedDraftId(draft.id);
+          setFormData({ ...defaultFormData, ...draft.payload });
+          setFormError(null);
+          setDraftStatus('Shared draft opened. Save changes before handing it to another administrator.');
+          setModalMode('create');
+        }}
+      />
 
       {/* Modal/Edit or Add Promotion Overlay */}
       {modalMode !== 'closed' && (
-        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} closeDisabled={saveDraft.isPending} size="md">
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-1'}
+          onClose={closeModal}
+          closeDisabled={saveDraft.isPending}
+          size="md"
+        >
           <div
             className="relative w-full overflow-y-auto bg-white p-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
@@ -985,7 +1057,11 @@ function NormalPromotionsPage() {
                   <button onClick={closeModal} className="btn-secondary">
                     Close
                   </button>
-                  <button disabled={Boolean(selectedPromotion.stoppedAt)} onClick={() => openEditModal(selectedPromotion)} className="btn-green">
+                  <button
+                    disabled={Boolean(selectedPromotion.stoppedAt)}
+                    onClick={() => openEditModal(selectedPromotion)}
+                    className="btn-green"
+                  >
                     Edit Promotion
                   </button>
                 </div>

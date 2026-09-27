@@ -9,6 +9,7 @@ import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccount
 import OnlinePredictionOutlinedIcon from '@mui/icons-material/OnlinePredictionOutlined';
 import AndroidIcon from '@mui/icons-material/Android';
 import AppleIcon from '@mui/icons-material/Apple';
+import ClearOutlinedIcon from '@mui/icons-material/ClearOutlined';
 import {
   activateDriver,
   deactivateDriver,
@@ -136,6 +137,15 @@ function driverFinancialPosition(driver: {
   return { label: 'Settled', className: 'badge-gray' };
 }
 
+function useDebouncedValue<T>(value: T, delayMs: number = 300): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+  return debounced;
+}
+
 export default function DriversPage() {
   const dialog = useAdminDialog();
   const { user } = useAuth();
@@ -175,6 +185,15 @@ export default function DriversPage() {
     versionStatus: 'all',
   });
   const [searchInput, setSearchInput] = useState('');
+  const debouncedSearch = useDebouncedValue(searchInput, 300);
+
+  useEffect(() => {
+    const trimmed = debouncedSearch.trim() || undefined;
+    setQuery((prev) => {
+      if (prev.search === trimmed) return prev;
+      return { ...prev, search: trimmed, page: 1 };
+    });
+  }, [debouncedSearch]);
   const [profilePicture, setProfilePicture] = useState<{ url: string; name: string } | null>(null);
   const [openActionsDriverId, setOpenActionsDriverId] = useState<string | null>(null);
   const [disbursementDriver, setDisbursementDriver] = useState<DriverFinancialPositionCandidate | null>(null);
@@ -276,6 +295,39 @@ export default function DriversPage() {
   const displayedDrivers = useMemo(() => {
     let list = data?.drivers ?? [];
 
+    const activeSearch = (searchInput || query.search || '').trim().toLowerCase();
+    if (activeSearch) {
+      const searchDigits = activeSearch.replace(/\D/g, '');
+      const localPhone =
+        searchDigits.length >= 8
+          ? searchDigits.startsWith('0')
+            ? searchDigits.slice(1)
+            : searchDigits.startsWith('265') && searchDigits.length >= 11
+              ? searchDigits.slice(3)
+              : searchDigits
+          : searchDigits.length > 0
+            ? searchDigits
+            : '';
+
+      list = list.filter((driver) => {
+        const fullName = driver.fullName?.toLowerCase() ?? '';
+        const email = driver.email?.toLowerCase() ?? '';
+        const phone = driver.phone?.toLowerCase() ?? '';
+        const phoneDigits = driver.phone ? driver.phone.replace(/\D/g, '') : '';
+        const license = driver.licenseNumber?.toLowerCase() ?? '';
+        const nationalId = driver.nationalId?.toLowerCase() ?? '';
+
+        return (
+          fullName.includes(activeSearch) ||
+          email.includes(activeSearch) ||
+          phone.includes(activeSearch) ||
+          (localPhone !== '' && phoneDigits.includes(localPhone)) ||
+          license.includes(activeSearch) ||
+          nationalId.includes(activeSearch)
+        );
+      });
+    }
+
     if (query.isCorporateDriver !== undefined) {
       list = list.filter((driver) => driver.isCorporateDriver === query.isCorporateDriver);
     }
@@ -299,6 +351,8 @@ export default function DriversPage() {
     return list;
   }, [
     data?.drivers,
+    searchInput,
+    query.search,
     query.isCorporateDriver,
     query.platform,
     query.versionStatus,
@@ -313,7 +367,7 @@ export default function DriversPage() {
 
   const onSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    setQuery((prev) => ({ ...prev, search: searchInput, page: 1 }));
+    setQuery((prev) => ({ ...prev, search: searchInput.trim() || undefined, page: 1 }));
   };
 
   const openDisbursement = (driver: DriverSummary) => {
@@ -437,15 +491,35 @@ export default function DriversPage() {
             <InputControl
               type="text"
               value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
+              onChange={(event) => {
+                const nextValue = event.target.value;
+                setSearchInput(nextValue);
+                if (!nextValue.trim()) {
+                  setQuery((prev) => (prev.search ? { ...prev, search: undefined, page: 1 } : prev));
+                }
+              }}
               placeholder="Search name, email, phone, or license"
-              className="input-corporate rounded-full"
+              className="input-corporate rounded-full pr-8"
               style={{ paddingLeft: '2.6rem' }}
             />
             <EcorideSearchIcon
               sx={{ fontSize: 16 }}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
             />
+            {searchInput ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput('');
+                  setQuery((prev) => ({ ...prev, search: undefined, page: 1 }));
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                title="Clear search"
+                aria-label="Clear search"
+              >
+                <ClearOutlinedIcon sx={{ fontSize: 16 }} />
+              </button>
+            ) : null}
           </form>
 
           <SelectorMenu

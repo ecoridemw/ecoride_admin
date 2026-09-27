@@ -25,25 +25,53 @@ export function parseRiderAcquisitionMetrics(value: unknown): RiderAcquisitionMe
   const mode = data.acquisitionMode;
   const validBound = (bound: unknown): bound is string | null =>
     bound === null || (typeof bound === 'string' && Number.isFinite(Date.parse(bound)));
-  if (typeof days !== 'number' || !Number.isSafeInteger(days) || days < 0 ||
-      typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0 ||
-      typeof percentage !== 'number' || !Number.isFinite(percentage) || percentage < 0 || percentage > 100 ||
-      (mode !== 'selected_period' && mode !== 'legacy_rolling') ||
-      !validBound(data.acquisitionFromUtc) || !validBound(data.acquisitionToUtc)) return undefined;
-  return { acquisitionWindowDays: days, acquisitionMode: mode,
-    acquisitionFromUtc: data.acquisitionFromUtc, acquisitionToUtc: data.acquisitionToUtc,
-    recentlyAcquiredRiders: count, recentAcquisitionPercentage: percentage };
+  if (
+    typeof days !== 'number' ||
+    !Number.isSafeInteger(days) ||
+    days < 0 ||
+    typeof count !== 'number' ||
+    !Number.isSafeInteger(count) ||
+    count < 0 ||
+    typeof percentage !== 'number' ||
+    !Number.isFinite(percentage) ||
+    percentage < 0 ||
+    percentage > 100 ||
+    (mode !== 'selected_period' && mode !== 'legacy_rolling') ||
+    !validBound(data.acquisitionFromUtc) ||
+    !validBound(data.acquisitionToUtc)
+  )
+    return undefined;
+  return {
+    acquisitionWindowDays: days,
+    acquisitionMode: mode,
+    acquisitionFromUtc: data.acquisitionFromUtc,
+    acquisitionToUtc: data.acquisitionToUtc,
+    recentlyAcquiredRiders: count,
+    recentAcquisitionPercentage: percentage,
+  };
 }
 
-export function acquisitionMatchesSelection(metrics: RiderAcquisitionMetrics | undefined, request: ListRidersQuery): boolean {
+export function acquisitionMatchesSelection(
+  metrics: RiderAcquisitionMetrics | undefined,
+  request: ListRidersQuery,
+): boolean {
   const sameBound = (actual: string | null, expected: string | undefined) =>
     expected ? actual !== null && Date.parse(actual) === Date.parse(expected) : actual === null;
-  return !!metrics && metrics.acquisitionMode === 'selected_period' &&
+  return (
+    !!metrics &&
+    metrics.acquisitionMode === 'selected_period' &&
     metrics.acquisitionWindowDays === request.acquisitionWindowDays &&
-    sameBound(metrics.acquisitionFromUtc, request.fromUtc) && sameBound(metrics.acquisitionToUtc, request.toUtc);
+    sameBound(metrics.acquisitionFromUtc, request.fromUtc) &&
+    sameBound(metrics.acquisitionToUtc, request.toUtc)
+  );
 }
 
 export function acquisitionPeriodLabel(period: AdminPeriodSelection): string {
-  return { today: 'today', week: 'this week', month: 'this month', all: 'across all time',
-    custom: period.from && period.to ? 'in the selected custom range' : 'in the selected range' }[period.preset];
+  return {
+    today: 'today',
+    week: 'this week',
+    month: 'this month',
+    all: 'across all time',
+    custom: period.from && period.to ? 'in the selected custom range' : 'in the selected range',
+  }[period.preset];
 }
