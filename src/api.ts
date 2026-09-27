@@ -668,13 +668,31 @@ export async function getPendingVehicleRequestsCount(): Promise<AdminCountRespon
 
 export async function getCharts(
   query:
-    number | { fromUtc?: string; toUtc?: string; unboundedFrom?: boolean; scope?: 'all' | 'normal' | 'corporate' } = 14,
+    | number
+    | {
+        fromUtc?: string;
+        toUtc?: string;
+        unboundedFrom?: boolean;
+        scope?: 'all' | 'normal' | 'corporate';
+        includeHourly?: boolean;
+      } = 14,
   signal?: AbortSignal,
 ): Promise<AdminChartsResponse> {
   const params = typeof query === 'number' ? { days: query } : query;
   const response = await api.get<AdminChartsResponse>('/admin/stats/charts', { params, signal });
   if (typeof query !== 'number' && response.data.timezone !== 'Africa/Blantyre') {
     throw new Error('Dashboard period reporting is temporarily unavailable.');
+  }
+  if (
+    typeof query !== 'number' &&
+    query.includeHourly &&
+    (!Array.isArray(response.data.ridesPerHour) ||
+      !Array.isArray(response.data.earningsPerHour) ||
+      !Array.isArray(response.data.userSignupsPerHour) ||
+      !Array.isArray(response.data.driverRegistrationsPerHour) ||
+      !Array.isArray(response.data.driverApprovalsPerHour))
+  ) {
+    throw new Error('Dashboard hourly reporting is temporarily unavailable.');
   }
   return response.data;
 }

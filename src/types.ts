@@ -920,7 +920,7 @@ export interface AdminShellSummary {
 }
 
 export interface DailyMetricPoint {
-  date: string; // YYYY-MM-DD
+  date: string; // YYYY-MM-DD, or an offset timestamp for hourly buckets
   value: number;
 }
 
@@ -934,6 +934,11 @@ export interface AdminChartsResponse {
   timezone?: string;
   ridesPerDay: DailyMetricPoint[];
   earningsPerDay: DailyMetricPoint[];
+  ridesPerHour?: DailyMetricPoint[];
+  earningsPerHour?: DailyMetricPoint[];
+  userSignupsPerHour?: DailyMetricPoint[];
+  driverRegistrationsPerHour?: DailyMetricPoint[];
+  driverApprovalsPerHour?: DailyMetricPoint[];
   userSignupsPerDay: DailyMetricPoint[];
   driverRegistrationsPerDay: DailyMetricPoint[];
   driverApprovalsPerDay: DailyMetricPoint[];

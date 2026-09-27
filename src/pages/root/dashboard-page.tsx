@@ -60,6 +60,14 @@ const dashboardChartMetrics: Array<{ key: DashboardChartMetric; label: string; c
 
 // Helper functions for formatting chart labels, metric values, and colors
 function formatDashboardChartDate(dateValue: string): string {
+  if (dateValue.endsWith('+02:00')) {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Blantyre',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date(dateValue));
+  }
   // API buckets are Malawi calendar dates, not UTC instants to shift into the browser timezone.
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
     return formatDate(`${dateValue}T00:00:00`, { emptyText: dateValue }).split(',')[0];
@@ -322,6 +330,7 @@ export default function DashboardPage() {
     toUtc: chartBounds.toUtc,
     unboundedFrom: !chartBounds.fromUtc,
     scope: 'normal' as const,
+    includeHourly: chartPeriod.preset === 'today',
   };
   const chartQuery = useQuery({
     queryKey: ['adminCharts', chartQueryParams],
@@ -334,6 +343,7 @@ export default function DashboardPage() {
     toUtc: earningsBounds.toUtc,
     unboundedFrom: !earningsBounds.fromUtc,
     scope: 'normal' as const,
+    includeHourly: earningsPeriod.preset === 'today',
   };
   const earningsQuery = useQuery({
     queryKey: ['adminCharts', earningsQueryParams],
@@ -342,6 +352,19 @@ export default function DashboardPage() {
     refetchInterval: adminPollingTiers.standard,
   });
   const chartData = chartBounds.error || chartQuery.isError ? undefined : chartQuery.data;
+  const ridesTrendQueryParams = {
+    fromUtc: ridesBounds.fromUtc,
+    toUtc: ridesBounds.toUtc,
+    unboundedFrom: !ridesBounds.fromUtc,
+    scope: 'normal' as const,
+    includeHourly: ridesPeriod.preset === 'today',
+  };
+  const ridesTrendQuery = useQuery({
+    queryKey: ['adminCharts', ridesTrendQueryParams],
+    queryFn: ({ signal }) => getCharts(ridesTrendQueryParams, signal),
+    enabled: !ridesBounds.error,
+    refetchInterval: adminPollingTiers.standard,
+  });
   // These driver breakdowns are lifetime snapshots, independent of the chart's selected period.
   const { data: charts } = useQuery({
     queryKey: adminQueryKeys.dashboard.charts(1),
@@ -384,7 +407,7 @@ export default function DashboardPage() {
           'var(--red-card-bg)',
           'Earnings',
           'Normal-ride earnings in the selected Malawi business period',
-          chartData?.earningsPerDay ?? [],
+          (chartPeriod.preset === 'today' ? chartData?.earningsPerHour : chartData?.earningsPerDay) ?? [],
         );
       case 'userSignups':
         return buildConfig(
@@ -392,7 +415,7 @@ export default function DashboardPage() {
           'var(--blue-card-bg)',
           'User Signups',
           'New user accounts in the selected Malawi business period',
-          chartData?.userSignupsPerDay ?? [],
+          (chartPeriod.preset === 'today' ? chartData?.userSignupsPerHour : chartData?.userSignupsPerDay) ?? [],
         );
       case 'driverRegistrations':
         return buildConfig(
@@ -400,7 +423,9 @@ export default function DashboardPage() {
           'var(--yellow-card-bg)',
           'Driver Registrations',
           'Driver registrations in the selected Malawi business period',
-          chartData?.driverRegistrationsPerDay ?? [],
+          (chartPeriod.preset === 'today'
+            ? chartData?.driverRegistrationsPerHour
+            : chartData?.driverRegistrationsPerDay) ?? [],
         );
       case 'driverApprovals':
         return buildConfig(
@@ -408,7 +433,7 @@ export default function DashboardPage() {
           'var(--green-card-bg)',
           'Driver Approvals',
           'Driver approvals in the selected Malawi business period',
-          chartData?.driverApprovalsPerDay ?? [],
+          (chartPeriod.preset === 'today' ? chartData?.driverApprovalsPerHour : chartData?.driverApprovalsPerDay) ?? [],
         );
       case 'rides':
       default:
@@ -417,10 +442,10 @@ export default function DashboardPage() {
           'var(--teal-card-bg)',
           'Rides',
           'Normal ride requests in the selected Malawi business period',
-          chartData?.ridesPerDay ?? [],
+          (chartPeriod.preset === 'today' ? chartData?.ridesPerHour : chartData?.ridesPerDay) ?? [],
         );
     }
-  }, [chartData, chartMetric]);
+  }, [chartData, chartMetric, chartPeriod.preset]);
 
   const chartAxis = useMemo(() => getDashboardChartAxis(chartMetricConfig.series), [chartMetricConfig.series]);
   const chartTotalLabel = chartData ? formatDashboardMetricValue(chartMetric, chartMetricConfig.total) : '—';
@@ -433,6 +458,18 @@ export default function DashboardPage() {
   const earningsSummarySeries =
     earningsBounds.error || earningsQuery.isError ? undefined : earningsQuery.data?.earningsPerDay;
   const earningsInPeriod = earningsSummarySeries?.reduce((sum, point) => sum + point.value, 0);
+  const earningsTrendSeries =
+    earningsBounds.error || earningsQuery.isError
+      ? undefined
+      : earningsPeriod.preset === 'today'
+        ? earningsQuery.data?.earningsPerHour
+        : earningsSummarySeries;
+  const ridesTrendSeries =
+    ridesBounds.error || ridesTrendQuery.isError
+      ? undefined
+      : ridesPeriod.preset === 'today'
+        ? ridesTrendQuery.data?.ridesPerHour
+        : ridesTrendQuery.data?.ridesPerDay;
 
   const approvalBreakdown = charts?.driversByApprovalStatus ?? [];
   const approvalTotal = approvalBreakdown.reduce((sum, p) => sum + (p.value ?? 0), 0);
@@ -509,7 +546,17 @@ export default function DashboardPage() {
                   Failed to load ride requests.
                 </p>
               ) : null}
+              {!ridesBounds.error && ridesTrendQuery.isError ? (
+                <p role="alert" className="mt-1 text-xs text-red-600">
+                  Failed to load ride trend.
+                </p>
+              ) : null}
             </div>
+            {ridesTrendSeries && ridesTrendSeries.length > 0 ? (
+              <div className="w-24 h-10 flex-shrink-0" style={{ color: 'var(--teal-card-bg)' }}>
+                <Sparkline values={ridesTrendSeries.map((point) => point.value)} />
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -537,9 +584,9 @@ export default function DashboardPage() {
                 </p>
               ) : null}
             </div>
-            {earningsSummarySeries && earningsSummarySeries.length > 1 ? (
+            {earningsTrendSeries && earningsTrendSeries.length > 0 ? (
               <div className="w-24 h-10 text-[#FF0000] flex-shrink-0">
-                <Sparkline values={earningsSummarySeries.map((point) => point.value)} />
+                <Sparkline values={earningsTrendSeries.map((point) => point.value)} />
               </div>
             ) : null}
           </div>
@@ -797,7 +844,7 @@ export default function DashboardPage() {
                     stroke={chartMetricConfig.color}
                     strokeWidth={3}
                     fill="url(#dashboardAreaFill)"
-                    dot={false}
+                    dot={chartMetricConfig.series.length === 1 ? { r: 3 } : false}
                     activeDot={{ r: 5, strokeWidth: 0, fill: chartMetricConfig.color }}
                   />
                 </AreaChart>
@@ -1296,6 +1343,9 @@ function Sparkline({ values }: { values: number[] }) {
 
   return (
     <svg viewBox="0 0 112 40" className="w-full h-full" aria-hidden="true">
+      {values.filter((value) => Number.isFinite(value)).length === 1 ? (
+        <circle cx="2" cy="38" r="2" fill="currentColor" />
+      ) : null}
       <polyline
         fill="none"
         stroke="currentColor"
