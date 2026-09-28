@@ -49,38 +49,72 @@ import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate } from '../../utils/formatters';
 import { formatConfigName } from '../../utils/system-config-display';
 import type { DriverAppVersionPolicy } from '../../types';
-import { EcorideAddIcon, EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
+import {
+  EcorideAddIcon,
+  EcorideCloseIcon,
+  EcorideSearchIcon,
+} from '@/icons-barrel';
 
-type TabType = 'configs' | 'pricing' | 'corporate_billing' | 'mobile_money' | 'app_version' | 'maps_limits';
-type ChangelogTarget = { type: 'config'; key: string; title: string } | { type: 'pricing'; id: string; title: string };
+type TabType =
+  | 'configs'
+  | 'pricing'
+  | 'corporate_billing'
+  | 'mobile_money'
+  | 'app_version'
+  | 'maps_limits';
+type ChangelogTarget =
+  | { type: 'config'; key: string; title: string }
+  | { type: 'pricing'; id: string; title: string };
 type ConfigCategory = 'all' | string;
 
-type LocalPendingPricingChange = PendingPricingRuleChange & { localKey: string };
+type LocalPendingPricingChange = PendingPricingRuleChange & {
+  localKey: string;
+};
 
 const RIDE_TYPE_LABELS: Record<string, string> = {
   ecoride_fast: 'Ecoride Fast',
   ecoride_luxury: 'Ecoride Luxury',
 };
 
-const pricingRideTypeOptions = Object.entries(RIDE_TYPE_LABELS).map(([value, label]) => ({ value, label }));
+const pricingRideTypeOptions = Object.entries(RIDE_TYPE_LABELS).map(
+  ([value, label]) => ({ value, label }),
+);
 
-function requiresSuperAdminConfig(key: string, category?: string | null): boolean {
+function requiresSuperAdminConfig(
+  key: string,
+  category?: string | null,
+): boolean {
   return category === 'Disbursements' || key === 'Safety:DistressPhoneNumber';
 }
 
-function validateConfigValue(configKey: string, dataType: string, value: string): string | null {
+function validateConfigValue(
+  configKey: string,
+  dataType: string,
+  value: string,
+): string | null {
   if (configKey === 'DriverPresence:OnlineDurationHours') {
     const hours = Number(value);
-    if (!/^\d+$/.test(value.trim()) || !Number.isInteger(hours) || hours < 1 || hours > 168) {
+    if (
+      !/^\d+$/.test(value.trim()) ||
+      !Number.isInteger(hours) ||
+      hours < 1 ||
+      hours > 168
+    ) {
       return 'Driver online duration must be a whole number of hours from 1 to 168.';
     }
   }
 
-  if (configKey === 'Safety:DistressPhoneNumber' && !/^\+[1-9][0-9 ()-]{7,20}$/.test(value)) {
+  if (
+    configKey === 'Safety:DistressPhoneNumber' &&
+    !/^\+[1-9][0-9 ()-]{7,20}$/.test(value)
+  ) {
     return 'Enter the distress number in international format, for example +265 893 236 026.';
   }
 
-  if (configKey.startsWith('Support:') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+  if (
+    configKey.startsWith('Support:') &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+  ) {
     return 'Enter a valid support email address.';
   }
 
@@ -117,7 +151,14 @@ function ConfigValueInput({
   onChange: (nextValue: string) => void;
 }) {
   if (configKey === 'Safety:DistressPhoneNumber') {
-    return <PhoneInputControl aria-label="Distress phone number" value={value} onChange={onChange} required />;
+    return (
+      <PhoneInputControl
+        aria-label="Distress phone number"
+        value={value}
+        onChange={onChange}
+        required
+      />
+    );
   }
 
   if (configKey === 'Disbursements:Cadence') {
@@ -141,7 +182,15 @@ function ConfigValueInput({
         ariaLabel="Configuration value"
         value={value}
         onChange={onChange}
-        options={['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => ({
+        options={[
+          'Monday',
+          'Tuesday',
+          'Wednesday',
+          'Thursday',
+          'Friday',
+          'Saturday',
+          'Sunday',
+        ].map((day) => ({
           value: day,
           label: day,
         }))}
@@ -226,7 +275,9 @@ function ConfigValue({ value }: { value: string }) {
   const normalized = value.trim().toLowerCase();
   if (normalized === 'true' || normalized === 'false') {
     return (
-      <span className={`badge text-xs ${normalized === 'true' ? 'badge-deep-green' : 'badge-red'}`}>
+      <span
+        className={`badge text-xs ${normalized === 'true' ? 'badge-deep-green' : 'badge-red'}`}
+      >
         {normalized === 'true' ? 'True' : 'False'}
       </span>
     );
@@ -250,20 +301,23 @@ export default function SystemConfigsPage() {
   const configCategoryMenu = useDropdownMenu();
 
   const [activeTab, setActiveTab] = useState<TabType>('configs');
-  const [selectedConfigCategory, setSelectedConfigCategory] = useState<ConfigCategory>('all');
+  const [selectedConfigCategory, setSelectedConfigCategory] =
+    useState<ConfigCategory>('all');
   const [configSearchInput, setConfigSearchInput] = useState('');
   const [sendEmailNotification, setSendEmailNotification] = useState(false);
 
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
-  const [editingConfig, setEditingConfig] = useState<SystemConfiguration | null>(null);
+  const [editingConfig, setEditingConfig] =
+    useState<SystemConfiguration | null>(null);
   const [configFormError, setConfigFormError] = useState('');
-  const [configForm, setConfigForm] = useState<CreateUpdateSystemConfigurationDto>({
-    key: '',
-    value: '',
-    description: '',
-    dataType: 'string',
-    isActive: true,
-  });
+  const [configForm, setConfigForm] =
+    useState<CreateUpdateSystemConfigurationDto>({
+      key: '',
+      value: '',
+      description: '',
+      dataType: 'string',
+      isActive: true,
+    });
 
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<PricingRule | null>(null);
@@ -280,10 +334,15 @@ export default function SystemConfigsPage() {
     effectiveUntil: null,
   });
 
-  const [pendingConfigChanges, setPendingConfigChanges] = useState<PendingSystemConfigurationChange[]>([]);
-  const [pendingPricingChanges, setPendingPricingChanges] = useState<LocalPendingPricingChange[]>([]);
+  const [pendingConfigChanges, setPendingConfigChanges] = useState<
+    PendingSystemConfigurationChange[]
+  >([]);
+  const [pendingPricingChanges, setPendingPricingChanges] = useState<
+    LocalPendingPricingChange[]
+  >([]);
 
-  const [changelogTarget, setChangelogTarget] = useState<ChangelogTarget | null>(null);
+  const [changelogTarget, setChangelogTarget] =
+    useState<ChangelogTarget | null>(null);
 
   const { data: configs = [], isLoading: configsLoading } = useQuery({
     queryKey: adminQueryKeys.configs.system,
@@ -295,33 +354,51 @@ export default function SystemConfigsPage() {
     queryFn: getPricingRules,
   });
 
-  const { data: configCatalogue = [], isLoading: configCatalogueLoading } = useQuery({
-    queryKey: adminQueryKeys.configs.catalogue,
-    queryFn: getConfigCatalogue,
-  });
+  const { data: configCatalogue = [], isLoading: configCatalogueLoading } =
+    useQuery({
+      queryKey: adminQueryKeys.configs.catalogue,
+      queryFn: getConfigCatalogue,
+    });
 
-  const { data: paymentProviders = [], isLoading: paymentProvidersLoading } = useQuery({
-    queryKey: adminQueryKeys.configs.paymentProviders,
-    queryFn: getPaymentProviders,
-  });
+  const { data: paymentProviders = [], isLoading: paymentProvidersLoading } =
+    useQuery({
+      queryKey: adminQueryKeys.configs.paymentProviders,
+      queryFn: getPaymentProviders,
+    });
 
-  const { data: configChangelog = [], isLoading: configChangelogLoading } = useQuery({
-    queryKey: adminQueryKeys.configs.systemChangelog(changelogTarget?.type === 'config' ? changelogTarget.key : null),
-    queryFn: () => getSystemConfigurationChangelog((changelogTarget as { type: 'config'; key: string }).key),
-    enabled: !!changelogTarget && changelogTarget.type === 'config',
-  });
+  const { data: configChangelog = [], isLoading: configChangelogLoading } =
+    useQuery({
+      queryKey: adminQueryKeys.configs.systemChangelog(
+        changelogTarget?.type === 'config' ? changelogTarget.key : null,
+      ),
+      queryFn: () =>
+        getSystemConfigurationChangelog(
+          (changelogTarget as { type: 'config'; key: string }).key,
+        ),
+      enabled: !!changelogTarget && changelogTarget.type === 'config',
+    });
 
-  const { data: pricingChangelog = [], isLoading: pricingChangelogLoading } = useQuery({
-    queryKey: adminQueryKeys.configs.pricingChangelog(changelogTarget?.type === 'pricing' ? changelogTarget.id : null),
-    queryFn: () => getPricingRuleChangelog((changelogTarget as { type: 'pricing'; id: string }).id),
-    enabled: !!changelogTarget && changelogTarget.type === 'pricing',
-  });
+  const { data: pricingChangelog = [], isLoading: pricingChangelogLoading } =
+    useQuery({
+      queryKey: adminQueryKeys.configs.pricingChangelog(
+        changelogTarget?.type === 'pricing' ? changelogTarget.id : null,
+      ),
+      queryFn: () =>
+        getPricingRuleChangelog(
+          (changelogTarget as { type: 'pricing'; id: string }).id,
+        ),
+      enabled: !!changelogTarget && changelogTarget.type === 'pricing',
+    });
 
   const tabs: ScrollableTabNavItem<TabType>[] = [
     { value: 'configs', label: 'General Settings', count: configs.length },
     { value: 'pricing', label: 'Pricing Rules', count: pricingRules.length },
     { value: 'corporate_billing', label: 'Corporate Billing', count: 1 },
-    { value: 'mobile_money', label: 'Mobile Money Settings', count: paymentProviders.length },
+    {
+      value: 'mobile_money',
+      label: 'Mobile Money Settings',
+      count: paymentProviders.length,
+    },
     { value: 'app_version', label: 'Driver App Version Policy', count: 1 },
     { value: 'maps_limits', label: 'Maps Limits + Policy' },
   ];
@@ -330,27 +407,38 @@ export default function SystemConfigsPage() {
     () =>
       new Set([
         ...configs.map((config) => config.key),
-        ...pendingConfigChanges.filter((change) => change.operation === 'create').map((change) => change.key),
+        ...pendingConfigChanges
+          .filter((change) => change.operation === 'create')
+          .map((change) => change.key),
       ]),
     [configs, pendingConfigChanges],
   );
 
   const configCatalogueOptions = configCatalogue
     .filter((entry) => !configuredKeys.has(entry.key))
-    .filter((entry) => isSuperAdmin || !requiresSuperAdminConfig(entry.key, entry.category))
+    .filter(
+      (entry) =>
+        isSuperAdmin || !requiresSuperAdminConfig(entry.key, entry.category),
+    )
     .map((entry) => ({
       value: entry.key,
       label: `${entry.category} · ${formatConfigName(entry.label || entry.key)}`,
       description: `${entry.key} · ${entry.dataType} · default ${entry.defaultValue}`,
     }));
 
-  const selectedCatalogueEntry = configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
+  const selectedCatalogueEntry =
+    configCatalogue.find((entry) => entry.key === configForm.key) ?? null;
 
   const confirmChangesMutation = useMutation({
-    mutationFn: (payload: ConfirmSystemChangesRequest) => confirmSystemChanges(payload),
+    mutationFn: (payload: ConfirmSystemChangesRequest) =>
+      confirmSystemChanges(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.configs.system });
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.configs.pricing });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.configs.system,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.configs.pricing,
+      });
       setPendingConfigChanges([]);
       setPendingPricingChanges([]);
       setSendEmailNotification(false);
@@ -358,16 +446,25 @@ export default function SystemConfigsPage() {
   });
 
   const toggleProviderMutation = useMutation({
-    mutationFn: ({ code, isActive }: { code: string; isActive: boolean }) => setPaymentProviderActive(code, isActive),
+    mutationFn: ({ code, isActive }: { code: string; isActive: boolean }) =>
+      setPaymentProviderActive(code, isActive),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.configs.paymentProviders });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.configs.paymentProviders,
+      });
     },
   });
 
   const resetConfigForm = () => {
     setEditingConfig(null);
     setConfigFormError('');
-    setConfigForm({ key: '', value: '', description: '', dataType: 'string', isActive: true });
+    setConfigForm({
+      key: '',
+      value: '',
+      description: '',
+      dataType: 'string',
+      isActive: true,
+    });
   };
 
   const resetPricingForm = () => {
@@ -386,16 +483,24 @@ export default function SystemConfigsPage() {
     });
   };
 
-  const upsertPendingConfigChange = (nextChange: PendingSystemConfigurationChange) => {
+  const upsertPendingConfigChange = (
+    nextChange: PendingSystemConfigurationChange,
+  ) => {
     setPendingConfigChanges((current) => {
-      const withoutKey = current.filter((change) => change.key !== nextChange.key);
+      const withoutKey = current.filter(
+        (change) => change.key !== nextChange.key,
+      );
       return [...withoutKey, nextChange];
     });
   };
 
-  const upsertPendingPricingChange = (nextChange: LocalPendingPricingChange) => {
+  const upsertPendingPricingChange = (
+    nextChange: LocalPendingPricingChange,
+  ) => {
     setPendingPricingChanges((current) => {
-      const withoutKey = current.filter((change) => change.localKey !== nextChange.localKey);
+      const withoutKey = current.filter(
+        (change) => change.localKey !== nextChange.localKey,
+      );
       return [...withoutKey, nextChange];
     });
   };
@@ -409,13 +514,18 @@ export default function SystemConfigsPage() {
       return;
     }
 
-    const validationError = validateConfigValue(configForm.key, configForm.dataType, configForm.value.trim());
+    const validationError = validateConfigValue(
+      configForm.key,
+      configForm.dataType,
+      configForm.value.trim(),
+    );
     if (validationError) {
       setConfigFormError(validationError);
       return;
     }
 
-    const operation: PendingSystemConfigurationChange['operation'] = editingConfig ? 'update' : 'create';
+    const operation: PendingSystemConfigurationChange['operation'] =
+      editingConfig ? 'update' : 'create';
     upsertPendingConfigChange({
       operation,
       key: configForm.key.trim(),
@@ -483,7 +593,10 @@ export default function SystemConfigsPage() {
   };
 
   const confirmPendingChanges = () => {
-    if (pendingConfigChanges.length === 0 && pendingPricingChanges.length === 0) {
+    if (
+      pendingConfigChanges.length === 0 &&
+      pendingPricingChanges.length === 0
+    ) {
       return;
     }
 
@@ -507,7 +620,13 @@ export default function SystemConfigsPage() {
     // new Map each config to an array built like this:
     // key: config.key, value: { shallow spread (shallow copied the original config object) => config.value, description: config.description, dataType: config.dataType, isActive: config.isActive, createdAt: config.createdAt, updatedAt: config.updatedAt, pendingOperation: null or any 3 of valid values }
     const byKey = new Map(
-      configs.map((c) => [c.key, { ...c, pendingOperation: null as null | 'create' | 'update' | 'delete' }]),
+      configs.map((c) => [
+        c.key,
+        {
+          ...c,
+          pendingOperation: null as null | 'create' | 'update' | 'delete',
+        },
+      ]),
     );
 
     // Loop through the pending changes and apply them to the byKey map
@@ -544,15 +663,21 @@ export default function SystemConfigsPage() {
       }
     }
 
-    return Array.from(byKey.values()).sort((a, b) => a.key.localeCompare(b.key));
+    return Array.from(byKey.values()).sort((a, b) =>
+      a.key.localeCompare(b.key),
+    );
   }, [configs, pendingConfigChanges]);
 
-  const catalogueByKey = useMemo(() => new Map(configCatalogue.map((entry) => [entry.key, entry])), [configCatalogue]);
+  const catalogueByKey = useMemo(
+    () => new Map(configCatalogue.map((entry) => [entry.key, entry])),
+    [configCatalogue],
+  );
 
   const configCategories = useMemo(() => {
     const counts = new Map<string, number>();
     for (const config of displayConfigs) {
-      const category = config.category ?? catalogueByKey.get(config.key)?.category ?? 'Other';
+      const category =
+        config.category ?? catalogueByKey.get(config.key)?.category ?? 'Other';
       counts.set(category, (counts.get(category) ?? 0) + 1);
     }
 
@@ -593,7 +718,10 @@ export default function SystemConfigsPage() {
       const catalogueEntry = catalogueByKey.get(config.key);
       const category = config.category ?? catalogueEntry?.category ?? 'Other';
 
-      if (selectedConfigCategory !== 'all' && category !== selectedConfigCategory) {
+      if (
+        selectedConfigCategory !== 'all' &&
+        category !== selectedConfigCategory
+      ) {
         return false;
       }
 
@@ -601,7 +729,9 @@ export default function SystemConfigsPage() {
         return true;
       }
 
-      const formattedName = formatConfigName(config.label || catalogueEntry?.label || config.key);
+      const formattedName = formatConfigName(
+        config.label || catalogueEntry?.label || config.key,
+      );
       const rawKey = config.key;
       const configLabel = config.label ?? '';
       const catalogueLabel = catalogueEntry?.label ?? '';
@@ -617,11 +747,22 @@ export default function SystemConfigsPage() {
         catalogueDesc.toLowerCase().includes(normalizedSearch)
       );
     });
-  }, [catalogueByKey, displayConfigs, selectedConfigCategory, configSearchInput]);
+  }, [
+    catalogueByKey,
+    displayConfigs,
+    selectedConfigCategory,
+    configSearchInput,
+  ]);
 
   const displayPricingRules = useMemo(() => {
     const byId = new Map(
-      pricingRules.map((r) => [r.id, { ...r, pendingOperation: null as null | 'create' | 'update' | 'delete' }]),
+      pricingRules.map((r) => [
+        r.id,
+        {
+          ...r,
+          pendingOperation: null as null | 'create' | 'update' | 'delete',
+        },
+      ]),
     );
 
     for (const pending of pendingPricingChanges) {
@@ -671,18 +812,31 @@ export default function SystemConfigsPage() {
     return Array.from(byId.values());
   }, [pricingRules, pendingPricingChanges]);
 
-  const pendingTotal = pendingConfigChanges.length + pendingPricingChanges.length;
-  const changelogEntries = changelogTarget?.type === 'config' ? configChangelog : pricingChangelog;
-  const changelogLoading = changelogTarget?.type === 'config' ? configChangelogLoading : pricingChangelogLoading;
+  const pendingTotal =
+    pendingConfigChanges.length + pendingPricingChanges.length;
+  const changelogEntries =
+    changelogTarget?.type === 'config' ? configChangelog : pricingChangelog;
+  const changelogLoading =
+    changelogTarget?.type === 'config'
+      ? configChangelogLoading
+      : pricingChangelogLoading;
 
   return (
     <div className="space-y-4">
       <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
-        <ScrollableTabNav className="px-5" items={tabs} activeValue={activeTab} onChange={setActiveTab} />
+        <ScrollableTabNav
+          className="px-5"
+          items={tabs}
+          activeValue={activeTab}
+          onChange={setActiveTab}
+        />
       </div>
 
       {/* <div className="mb-4 flex items-start justify-between gap-4"> */}
-      <PageHeader title="System Configurations" subtitle="Manage system-wide settings and pricing rules." />
+      <PageHeader
+        title="System Configurations"
+        subtitle="Manage system-wide settings and pricing rules."
+      />
       {/* <div className="flex flex-col items-end gap-3"> */}
       {/* </div> */}
       {/* </div> */}
@@ -699,8 +853,10 @@ export default function SystemConfigsPage() {
 
       {confirmChangesMutation.isSuccess && confirmChangesMutation.data ? (
         <div className="mb-3 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">
-          Applied {confirmChangesMutation.data.appliedSummaries.length} staged change
-          {confirmChangesMutation.data.appliedSummaries.length === 1 ? '' : 's'}.
+          Applied {confirmChangesMutation.data.appliedSummaries.length} staged
+          change
+          {confirmChangesMutation.data.appliedSummaries.length === 1 ? '' : 's'}
+          .
           {confirmChangesMutation.data.adminHubNotificationSent
             ? ' Admin notification sent.'
             : ' Admin notification could not be sent.'}
@@ -779,14 +935,20 @@ export default function SystemConfigsPage() {
             </div>
             {/* Confirmations */}
             <div className="flex justify-end items-center gap-2 shrink-0">
-              <span className="px-2 py-0.5 text-xs font-semibold text-foreground">Pending Changes: {pendingTotal}</span>
+              <span className="px-2 py-0.5 text-xs font-semibold text-foreground">
+                Pending Changes: {pendingTotal}
+              </span>
               <button
                 type="button"
                 onClick={confirmPendingChanges}
-                disabled={pendingTotal === 0 || confirmChangesMutation.isPending}
+                disabled={
+                  pendingTotal === 0 || confirmChangesMutation.isPending
+                }
                 className="btn-green disabled:opacity-50"
               >
-                {confirmChangesMutation.isPending ? 'Confirming...' : 'Confirm Changes'}
+                {confirmChangesMutation.isPending
+                  ? 'Confirming...'
+                  : 'Confirm Changes'}
               </button>
             </div>
           </div>
@@ -794,9 +956,12 @@ export default function SystemConfigsPage() {
           {configSearchInput.trim() && filteredDisplayConfigs.length > 0 ? (
             <div className="mb-3 flex items-center gap-2 text-xs text-muted-foreground">
               <span>
-                Showing {filteredDisplayConfigs.length} configuration{filteredDisplayConfigs.length === 1 ? '' : 's'}{' '}
-                matching &ldquo;{configSearchInput.trim()}&rdquo;
-                {selectedConfigCategory !== 'all' ? ` in ${selectedConfigCategory}` : ''}
+                Showing {filteredDisplayConfigs.length} configuration
+                {filteredDisplayConfigs.length === 1 ? '' : 's'} matching
+                &ldquo;{configSearchInput.trim()}&rdquo;
+                {selectedConfigCategory !== 'all'
+                  ? ` in ${selectedConfigCategory}`
+                  : ''}
               </span>
               <button
                 type="button"
@@ -866,7 +1031,11 @@ export default function SystemConfigsPage() {
                   : 'No configurations are persisted in this category.'}
               </p>
               {configSearchInput.trim() ? (
-                <button type="button" onClick={() => setConfigSearchInput('')} className="btn-secondary text-xs">
+                <button
+                  type="button"
+                  onClick={() => setConfigSearchInput('')}
+                  className="btn-secondary text-xs"
+                >
                   Clear search
                 </button>
               ) : null}
@@ -880,15 +1049,21 @@ export default function SystemConfigsPage() {
                   <div key={config.id} className="admin-mobile-data-card">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground" title={config.key}>
-                          {formatConfigName(config.label || catalogueEntry?.label || config.key)}
+                        <p
+                          className="truncate text-sm font-semibold text-foreground"
+                          title={config.key}
+                        >
+                          {formatConfigName(
+                            config.label || catalogueEntry?.label || config.key,
+                          )}
                         </p>
                         <p className="mt-1 break-words text-2xl md:text-xs lg:text-xs xl-text-xs sm:text-xs font-semibold text-muted-foreground">
                           <ConfigValue value={config.value} />
                         </p>
                         {!config.isActive && config.effectiveValue ? (
                           <p className="mt-1 text-xs font-medium text-blue-700">
-                            Effective fallback: <ConfigValue value={config.effectiveValue} />
+                            Effective fallback:{' '}
+                            <ConfigValue value={config.effectiveValue} />
                           </p>
                         ) : null}
                       </div>
@@ -911,7 +1086,9 @@ export default function SystemConfigsPage() {
                     </div>
 
                     {config.description ? (
-                      <p className="mt-3 text-xs text-muted-foreground">{config.description}</p>
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        {config.description}
+                      </p>
                     ) : null}
 
                     <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
@@ -923,11 +1100,17 @@ export default function SystemConfigsPage() {
                               setChangelogTarget({
                                 type: 'config',
                                 key: config.key,
-                                title: formatConfigName(config.label || catalogueEntry?.label || config.key),
+                                title: formatConfigName(
+                                  config.label ||
+                                    catalogueEntry?.label ||
+                                    config.key,
+                                ),
                               }),
                           },
-                          ...(!requiresSuperAdminConfig(config.key, config.category ?? catalogueEntry?.category) ||
-                          isSuperAdmin
+                          ...(!requiresSuperAdminConfig(
+                            config.key,
+                            config.category ?? catalogueEntry?.category,
+                          ) || isSuperAdmin
                             ? [
                                 {
                                   label: 'Edit',
@@ -946,7 +1129,8 @@ export default function SystemConfigsPage() {
                                 {
                                   label: 'Stage Delete',
                                   tone: 'danger',
-                                  onSelect: () => handleStageConfigDelete(config),
+                                  onSelect: () =>
+                                    handleStageConfigDelete(config),
                                 } as const,
                               ]
                             : []),
@@ -961,11 +1145,21 @@ export default function SystemConfigsPage() {
                   <StandardTable>
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell className="w-[200px]">Key</StandardHeadCell>
-                        <StandardHeadCell className="w-[250px]">Value</StandardHeadCell>
-                        <StandardHeadCell className="w-[350px]">Description</StandardHeadCell>
-                        <StandardHeadCell className="w-[120px]">Status</StandardHeadCell>
-                        <StandardHeadCell className="sticky-actions-head w-[96px] text-right">Actions</StandardHeadCell>
+                        <StandardHeadCell className="w-[200px]">
+                          Key
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[250px]">
+                          Value
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[350px]">
+                          Description
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[120px]">
+                          Status
+                        </StandardHeadCell>
+                        <StandardHeadCell className="sticky-actions-head w-[96px] text-right">
+                          Actions
+                        </StandardHeadCell>
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border bg-white dark:bg-slate-950">
@@ -974,8 +1168,15 @@ export default function SystemConfigsPage() {
                         return (
                           <tr key={config.id} className="hover:bg-muted/40">
                             <td className="px-4 py-2 text-xs text-foreground">
-                              <div className="font-semibold text-xs" title={config.key}>
-                                {formatConfigName(config.label || catalogueEntry?.label || config.key)}
+                              <div
+                                className="font-semibold text-xs"
+                                title={config.key}
+                              >
+                                {formatConfigName(
+                                  config.label ||
+                                    catalogueEntry?.label ||
+                                    config.key,
+                                )}
                               </div>
                             </td>
                             <td className="px-4 py-2 text-xs font-semibold text-foreground">
@@ -984,7 +1185,8 @@ export default function SystemConfigsPage() {
                               </div>
                               {!config.isActive && config.effectiveValue ? (
                                 <div className="mt-1 whitespace-nowrap text-xs font-medium text-blue-700">
-                                  Effective: <ConfigValue value={config.effectiveValue} />
+                                  Effective:{' '}
+                                  <ConfigValue value={config.effectiveValue} />
                                 </div>
                               ) : null}
                             </td>
@@ -1019,7 +1221,11 @@ export default function SystemConfigsPage() {
                                       setChangelogTarget({
                                         type: 'config',
                                         key: config.key,
-                                        title: formatConfigName(config.label || catalogueEntry?.label || config.key),
+                                        title: formatConfigName(
+                                          config.label ||
+                                            catalogueEntry?.label ||
+                                            config.key,
+                                        ),
                                       }),
                                   },
                                   ...(!requiresSuperAdminConfig(
@@ -1044,7 +1250,8 @@ export default function SystemConfigsPage() {
                                         {
                                           label: 'Stage Delete',
                                           tone: 'danger',
-                                          onSelect: () => handleStageConfigDelete(config),
+                                          onSelect: () =>
+                                            handleStageConfigDelete(config),
                                         } as const,
                                       ]
                                     : []),
@@ -1078,14 +1285,20 @@ export default function SystemConfigsPage() {
             </button>
 
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 text-xs font-semibold text-foreground">Pending Changes: {pendingTotal}</span>
+              <span className="px-2 py-0.5 text-xs font-semibold text-foreground">
+                Pending Changes: {pendingTotal}
+              </span>
               <button
                 type="button"
                 onClick={confirmPendingChanges}
-                disabled={pendingTotal === 0 || confirmChangesMutation.isPending}
+                disabled={
+                  pendingTotal === 0 || confirmChangesMutation.isPending
+                }
                 className="btn-green disabled:opacity-50"
               >
-                {confirmChangesMutation.isPending ? 'Confirming...' : 'Confirm Changes'}
+                {confirmChangesMutation.isPending
+                  ? 'Confirming...'
+                  : 'Confirm Changes'}
               </button>
             </div>
           </div>
@@ -1094,7 +1307,9 @@ export default function SystemConfigsPage() {
             <p>Loading pricing rules...</p>
           ) : !displayPricingRules.length ? (
             <div className="admin-panel p-8 text-center">
-              <p className="text-muted-foreground">No pricing rules configured yet.</p>
+              <p className="text-muted-foreground">
+                No pricing rules configured yet.
+              </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Add a pricing rule to set base fare, per km rate, etc.
               </p>
@@ -1117,7 +1332,9 @@ export default function SystemConfigsPage() {
                         {rule.isActive ? 'Active' : 'Inactive'}
                       </span>
                       {rule.pendingOperation ? (
-                        <span className={`rounded-full px-2 py-0.5 text-xs ${pendingBadge(rule.pendingOperation)}`}>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-xs ${pendingBadge(rule.pendingOperation)}`}
+                        >
                           Pending {rule.pendingOperation}
                         </span>
                       ) : null}
@@ -1133,7 +1350,9 @@ export default function SystemConfigsPage() {
                                     setChangelogTarget({
                                       type: 'pricing',
                                       id: rule.id,
-                                      title: RIDE_TYPE_LABELS[rule.rideType] || rule.rideType,
+                                      title:
+                                        RIDE_TYPE_LABELS[rule.rideType] ||
+                                        rule.rideType,
                                     }),
                                 },
                               ]
@@ -1151,8 +1370,12 @@ export default function SystemConfigsPage() {
                                 surgeMultiplier: rule.surgeMultiplier,
                                 luxuryMarkupPercent: rule.luxuryMarkupPercent,
                                 isActive: rule.isActive,
-                                effectiveFrom: rule.effectiveFrom ? rule.effectiveFrom.split('T')[0] : null,
-                                effectiveUntil: rule.effectiveUntil ? rule.effectiveUntil.split('T')[0] : null,
+                                effectiveFrom: rule.effectiveFrom
+                                  ? rule.effectiveFrom.split('T')[0]
+                                  : null,
+                                effectiveUntil: rule.effectiveUntil
+                                  ? rule.effectiveUntil.split('T')[0]
+                                  : null,
                               });
                               setIsPricingModalOpen(true);
                             },
@@ -1160,7 +1383,8 @@ export default function SystemConfigsPage() {
                           {
                             label: 'Delete',
                             tone: 'danger',
-                            onSelect: () => handleStagePricingDelete(rule as PricingRule),
+                            onSelect: () =>
+                              handleStagePricingDelete(rule as PricingRule),
                           },
                         ]}
                       />
@@ -1168,22 +1392,48 @@ export default function SystemConfigsPage() {
                   </div>
 
                   <MetricsGrid>
-                    <MetricCard label="Base Fare" value={`MWK ${rule.baseFare.toLocaleString()}`} />
-                    <MetricCard label="Per Km Rate" value={`MWK ${rule.perKmRate.toLocaleString()}`} />
-                    <MetricCard label="Per Minute Rate" value={`MWK ${rule.perMinuteRate.toLocaleString()}`} />
-                    <MetricCard label="Minimum Fare" value={`MWK ${rule.minimumFare.toLocaleString()}`} />
+                    <MetricCard
+                      label="Base Fare"
+                      value={`MWK ${rule.baseFare.toLocaleString()}`}
+                    />
+                    <MetricCard
+                      label="Per Km Rate"
+                      value={`MWK ${rule.perKmRate.toLocaleString()}`}
+                    />
+                    <MetricCard
+                      label="Per Minute Rate"
+                      value={`MWK ${rule.perMinuteRate.toLocaleString()}`}
+                    />
+                    <MetricCard
+                      label="Minimum Fare"
+                      value={`MWK ${rule.minimumFare.toLocaleString()}`}
+                    />
                   </MetricsGrid>
                   <MetricsGrid extraClass="pt-4 mb-3">
-                    <MetricCard label="Surge Multiplier" value={`${rule.surgeMultiplier}x`} />
-                    <MetricCard label="Luxury Markup" value={`${rule.luxuryMarkupPercent}%`} />
-                    <MetricCard label="Effective From" value={formatDate(rule.effectiveFrom)} />
+                    <MetricCard
+                      label="Surge Multiplier"
+                      value={`${rule.surgeMultiplier}x`}
+                    />
+                    <MetricCard
+                      label="Luxury Markup"
+                      value={`${rule.luxuryMarkupPercent}%`}
+                    />
+                    <MetricCard
+                      label="Effective From"
+                      value={formatDate(rule.effectiveFrom)}
+                    />
                     <MetricCard
                       label="Effective Until"
-                      value={formatDate(rule.effectiveUntil, { emptyText: 'No end date' })}
+                      value={formatDate(rule.effectiveUntil, {
+                        emptyText: 'No end date',
+                      })}
                     />
                   </MetricsGrid>
                   <span className="mt-3 text-xs">Last updated:</span>
-                  <span className="mt-3 text-xs font-mono text-muted-foreground"> {formatDate(rule.updatedAt)}</span>
+                  <span className="mt-3 text-xs font-mono text-muted-foreground">
+                    {' '}
+                    {formatDate(rule.updatedAt)}
+                  </span>
                 </div>
               ))}
             </div>
@@ -1195,13 +1445,19 @@ export default function SystemConfigsPage() {
         <div className="space-y-3">
           <div className="-mx-5 flex items-start justify-between gap-4 border-t border-border px-5 pt-5">
             <div>
-              <h2 className="text-sm font-semibold text-foreground">Mobile Money Providers</h2>
+              <h2 className="text-sm font-semibold text-foreground">
+                Mobile Money Providers
+              </h2>
               <p className="mt-0 text-xs text-muted-foreground">
-                Enable or disable supported mobile money operators used for rider payments and collections.
+                Enable or disable supported mobile money operators used for
+                rider payments and collections.
               </p>
             </div>
             {toggleProviderMutation.isPending ? (
-              <span role="status" className="shrink-0 text-xs text-muted-foreground">
+              <span
+                role="status"
+                className="shrink-0 text-xs text-muted-foreground"
+              >
                 Updating…
               </span>
             ) : null}
@@ -1211,45 +1467,72 @@ export default function SystemConfigsPage() {
             <StandardTable className="w-full min-w-[720px] text-sm">
               <StandardTableHead>
                 <tr>
-                  <StandardHeadCell className="w-[140px]">Provider</StandardHeadCell>
-                  <StandardHeadCell className="w-[130px]">Code</StandardHeadCell>
-                  <StandardHeadCell className="w-[130px]">Phone Prefix</StandardHeadCell>
-                  <StandardHeadCell className="w-[280px]">Operator</StandardHeadCell>
-                  <StandardHeadCell className="w-[150px] text-right">Activation</StandardHeadCell>
+                  <StandardHeadCell className="w-[140px]">
+                    Provider
+                  </StandardHeadCell>
+                  <StandardHeadCell className="w-[130px]">
+                    Code
+                  </StandardHeadCell>
+                  <StandardHeadCell className="w-[130px]">
+                    Phone Prefix
+                  </StandardHeadCell>
+                  <StandardHeadCell className="w-[280px]">
+                    Operator
+                  </StandardHeadCell>
+                  <StandardHeadCell className="w-[150px] text-right">
+                    Activation
+                  </StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border">
                 {paymentProvidersLoading ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-xs text-muted-foreground">
+                    <td
+                      colSpan={5}
+                      className="p-8 text-center text-xs text-muted-foreground"
+                    >
                       Loading mobile money providers…
                     </td>
                   </tr>
                 ) : !paymentProviders.length ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-xs text-muted-foreground">
+                    <td
+                      colSpan={5}
+                      className="p-8 text-center text-xs text-muted-foreground"
+                    >
                       No mobile money providers found.
                     </td>
                   </tr>
                 ) : (
                   paymentProviders.map((provider) => (
                     <tr key={provider.code} className="hover:bg-muted/40">
-                      <td className="px-4 py-3 font-bold text-xs text-foreground">{provider.name}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{provider.code}</td>
+                      <td className="px-4 py-3 font-semibold text-xs text-foreground">
+                        {provider.name}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                        {provider.code}
+                      </td>
                       <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
                         {provider.phonePrefix || '—'}
                       </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">{provider.operatorId || '—'}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                        {provider.operatorId || '—'}
+                      </td>
                       <td className="px-4 py-3">
                         <label className="flex items-center justify-end gap-3">
-                          <span className={`badge ${provider.isActive ? 'badge-green' : 'badge-red'}`}>
+                          <span
+                            className={`badge ${provider.isActive ? 'badge-green' : 'badge-red'}`}
+                          >
                             {provider.isActive ? 'Active' : 'Inactive'}
                           </span>
                           <InputControl
                             type="checkbox"
                             checked={provider.isActive}
                             onChange={(event) =>
-                              toggleProviderMutation.mutate({ code: provider.code, isActive: event.target.checked })
+                              toggleProviderMutation.mutate({
+                                code: provider.code,
+                                isActive: event.target.checked,
+                              })
                             }
                             aria-label={`Toggle ${provider.name} active`}
                           />
@@ -1267,14 +1550,21 @@ export default function SystemConfigsPage() {
       {activeTab === 'app_version' && <DriverAppVersionPolicySection />}
 
       {isConfigModalOpen && (
-        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setIsConfigModalOpen(false)} size="md">
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-1'}
+          onClose={() => setIsConfigModalOpen(false)}
+          size="md"
+        >
           <div
             className="relative w-full overflow-y-auto bg-white text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <form onSubmit={handleSubmitConfig}>
               <div className="bg-white p-4 sm:p-5">
-                <h3 id={panelTitleId + '-1'} className="mb-4 text-base font-semibold text-foreground">
+                <h3
+                  id={panelTitleId + '-1'}
+                  className="mb-4 text-base font-semibold text-foreground"
+                >
                   {editingConfig ? 'Edit Configuration' : 'Add Configuration'}
                 </h3>
                 {configFormError ? (
@@ -1283,7 +1573,9 @@ export default function SystemConfigsPage() {
                   </div>
                 ) : null}
                 <div className="mb-4 border-t border-border px-5 -mx-5">
-                  <label className="mb-2 pt-4 block text-xs font-semibold text-foreground">Key</label>
+                  <label className="mb-2 pt-4 block text-xs font-semibold text-foreground">
+                    Key
+                  </label>
                   {editingConfig ? (
                     <InputControl
                       aria-label="Configuration key"
@@ -1307,7 +1599,9 @@ export default function SystemConfigsPage() {
                       options={configCatalogueOptions}
                       onToggle={configKeyMenu.toggleMenu}
                       onSelect={(value) => {
-                        const entry = configCatalogue.find((item) => item.key === value);
+                        const entry = configCatalogue.find(
+                          (item) => item.key === value,
+                        );
                         if (entry) {
                           setConfigFormError('');
                           setConfigForm((current) => ({
@@ -1315,7 +1609,9 @@ export default function SystemConfigsPage() {
                             key: entry.key,
                             description: entry.description,
                             dataType: entry.dataType,
-                            value: editingConfig ? current.value : entry.defaultValue,
+                            value: editingConfig
+                              ? current.value
+                              : entry.defaultValue,
                           }));
                         }
                         configKeyMenu.closeMenu();
@@ -1323,32 +1619,48 @@ export default function SystemConfigsPage() {
                       showDescriptions
                       wrapperClassName="w-full"
                       menuClassName="max-h-72 overflow-y-auto"
-                      disabled={configCatalogueLoading || configCatalogueOptions.length === 0}
+                      disabled={
+                        configCatalogueLoading ||
+                        configCatalogueOptions.length === 0
+                      }
                     />
                   )}
                 </div>
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-foreground">Value</label>
+                  <label className="mb-2 block text-xs font-semibold text-foreground">
+                    Value
+                  </label>
                   <ConfigValueInput
                     configKey={configForm.key}
                     dataType={configForm.dataType}
                     value={configForm.value}
-                    onChange={(value) => setConfigForm({ ...configForm, value })}
+                    onChange={(value) =>
+                      setConfigForm({ ...configForm, value })
+                    }
                   />
                 </div>
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-foreground">Description</label>
+                  <label className="mb-2 block text-xs font-semibold text-foreground">
+                    Description
+                  </label>
                   <InputControl
                     aria-label="Configuration description"
                     type="text"
                     className="input-corporate"
                     value={configForm.description}
-                    onChange={(e) => setConfigForm({ ...configForm, description: e.target.value })}
+                    onChange={(e) =>
+                      setConfigForm({
+                        ...configForm,
+                        description: e.target.value,
+                      })
+                    }
                     required
                   />
                 </div>
                 <div className="mb-4">
-                  <label className="mb-2 block text-xs font-semibold text-foreground">Data Type</label>
+                  <label className="mb-2 block text-xs font-semibold text-foreground">
+                    Data Type
+                  </label>
                   <InputControl
                     aria-label="Configuration data type"
                     type="text"
@@ -1363,16 +1675,27 @@ export default function SystemConfigsPage() {
                     type="checkbox"
                     className="mr-2 leading-tight"
                     checked={configForm.isActive}
-                    onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })}
+                    onChange={(e) =>
+                      setConfigForm({
+                        ...configForm,
+                        isActive: e.target.checked,
+                      })
+                    }
                   />
-                  <label className="text-xs font-semibold text-foreground">Active</label>
+                  <label className="text-xs font-semibold text-foreground">
+                    Active
+                  </label>
                 </div>
               </div>
               <div className="bg-gray-50 px-4 pb-4 py-4 sm:flex sm:flex-row-reverse gap-3">
                 <button type="submit" className="btn-green">
                   Stage
                 </button>
-                <button type="button" onClick={() => setIsConfigModalOpen(false)} className="btn-outline">
+                <button
+                  type="button"
+                  onClick={() => setIsConfigModalOpen(false)}
+                  className="btn-outline"
+                >
                   Cancel
                 </button>
               </div>
@@ -1382,23 +1705,34 @@ export default function SystemConfigsPage() {
       )}
 
       {isPricingModalOpen && (
-        <AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => setIsPricingModalOpen(false)} size="md">
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-2'}
+          onClose={() => setIsPricingModalOpen(false)}
+          size="md"
+        >
           <div
             className="relative w-full overflow-y-auto bg-white text-left min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <form onSubmit={handleSubmitPricing}>
               <div className="bg-white p-4 sm:p-5">
-                <h3 id={panelTitleId + '-2'} className="mb-4 text-base font-semibold text-foreground">
+                <h3
+                  id={panelTitleId + '-2'}
+                  className="mb-4 text-base font-semibold text-foreground"
+                >
                   {editingRule ? 'Edit Pricing Rule' : 'Add Pricing Rule'}
                 </h3>
 
                 <div className="mb-4 border-t border-border px-5 -mx-5">
-                  <label className="mb-2 mt-4 block text-xs font-semibold text-foreground">Ride Type</label>
+                  <label className="mb-2 mt-4 block text-xs font-semibold text-foreground">
+                    Ride Type
+                  </label>
                   <SelectorMenu
                     menuRef={pricingRideTypeMenu.menuRef}
                     isOpen={pricingRideTypeMenu.isOpen}
-                    selectedLabel={RIDE_TYPE_LABELS[pricingForm.rideType] ?? 'Ecoride Fast'}
+                    selectedLabel={
+                      RIDE_TYPE_LABELS[pricingForm.rideType] ?? 'Ecoride Fast'
+                    }
                     options={pricingRideTypeOptions}
                     onToggle={pricingRideTypeMenu.toggleMenu}
                     onSelect={(value) => {
@@ -1411,30 +1745,46 @@ export default function SystemConfigsPage() {
 
                 <div className="mb-4 grid grid-cols-2 gap-4">
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">Base Fare (MWK)</label>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                      Base Fare (MWK)
+                    </label>
                     <InputControl
                       aria-label="Base fare"
                       type="number"
                       className="input-corporate"
                       value={pricingForm.baseFare}
-                      onChange={(e) => setPricingForm({ ...pricingForm, baseFare: parseFloat(e.target.value) || 0 })}
+                      onChange={(e) =>
+                        setPricingForm({
+                          ...pricingForm,
+                          baseFare: parseFloat(e.target.value) || 0,
+                        })
+                      }
                       required
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">Per KM Rate (MWK)</label>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                      Per KM Rate (MWK)
+                    </label>
                     <InputControl
                       aria-label="Per kilometre rate"
                       type="number"
                       step="0.01"
                       className="input-corporate"
                       value={pricingForm.perKmRate}
-                      onChange={(e) => setPricingForm({ ...pricingForm, perKmRate: parseFloat(e.target.value) || 0 })}
+                      onChange={(e) =>
+                        setPricingForm({
+                          ...pricingForm,
+                          perKmRate: parseFloat(e.target.value) || 0,
+                        })
+                      }
                       required
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">Per Minute Rate (MWK)</label>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                      Per Minute Rate (MWK)
+                    </label>
                     <InputControl
                       aria-label="Per minute rate"
                       type="number"
@@ -1442,25 +1792,37 @@ export default function SystemConfigsPage() {
                       className="input-corporate"
                       value={pricingForm.perMinuteRate}
                       onChange={(e) =>
-                        setPricingForm({ ...pricingForm, perMinuteRate: parseFloat(e.target.value) || 0 })
+                        setPricingForm({
+                          ...pricingForm,
+                          perMinuteRate: parseFloat(e.target.value) || 0,
+                        })
                       }
                       required
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">Minimum Fare (MWK)</label>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                      Minimum Fare (MWK)
+                    </label>
                     <InputControl
                       aria-label="Minimum fare"
                       type="number"
                       step="0.01"
                       className="input-corporate"
                       value={pricingForm.minimumFare}
-                      onChange={(e) => setPricingForm({ ...pricingForm, minimumFare: parseFloat(e.target.value) || 0 })}
+                      onChange={(e) =>
+                        setPricingForm({
+                          ...pricingForm,
+                          minimumFare: parseFloat(e.target.value) || 0,
+                        })
+                      }
                       required
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">Surge Multiplier</label>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                      Surge Multiplier
+                    </label>
                     <InputControl
                       aria-label="Surge multiplier"
                       type="number"
@@ -1468,13 +1830,18 @@ export default function SystemConfigsPage() {
                       className="input-corporate"
                       value={pricingForm.surgeMultiplier}
                       onChange={(e) =>
-                        setPricingForm({ ...pricingForm, surgeMultiplier: parseFloat(e.target.value) || 1 })
+                        setPricingForm({
+                          ...pricingForm,
+                          surgeMultiplier: parseFloat(e.target.value) || 1,
+                        })
                       }
                       required
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-semibold text-foreground">Luxury Markup %</label>
+                    <label className="mb-2 block text-xs font-semibold text-foreground">
+                      Luxury Markup %
+                    </label>
                     <InputControl
                       aria-label="Luxury markup percent"
                       type="number"
@@ -1482,7 +1849,10 @@ export default function SystemConfigsPage() {
                       className="input-corporate"
                       value={pricingForm.luxuryMarkupPercent}
                       onChange={(e) =>
-                        setPricingForm({ ...pricingForm, luxuryMarkupPercent: parseFloat(e.target.value) || 0 })
+                        setPricingForm({
+                          ...pricingForm,
+                          luxuryMarkupPercent: parseFloat(e.target.value) || 0,
+                        })
                       }
                       required
                     />
@@ -1493,7 +1863,12 @@ export default function SystemConfigsPage() {
                   <DateInputField
                     label="Effective From"
                     value={pricingForm.effectiveFrom || ''}
-                    onChange={(value) => setPricingForm({ ...pricingForm, effectiveFrom: value || null })}
+                    onChange={(value) =>
+                      setPricingForm({
+                        ...pricingForm,
+                        effectiveFrom: value || null,
+                      })
+                    }
                     helperText="Leave blank for immediate effect"
                     labelClassName="mb-2 text-xs font-semibold text-foreground"
                     inputClassName="input-corporate"
@@ -1501,7 +1876,12 @@ export default function SystemConfigsPage() {
                   <DateInputField
                     label="Effective Until"
                     value={pricingForm.effectiveUntil || ''}
-                    onChange={(value) => setPricingForm({ ...pricingForm, effectiveUntil: value || null })}
+                    onChange={(value) =>
+                      setPricingForm({
+                        ...pricingForm,
+                        effectiveUntil: value || null,
+                      })
+                    }
                     helperText="Leave blank for no end date"
                     labelClassName="mb-2 text-xs font-semibold text-foreground"
                     inputClassName="input-corporate"
@@ -1514,9 +1894,16 @@ export default function SystemConfigsPage() {
                     type="checkbox"
                     className="mr-2 leading-tight"
                     checked={pricingForm.isActive}
-                    onChange={(e) => setPricingForm({ ...pricingForm, isActive: e.target.checked })}
+                    onChange={(e) =>
+                      setPricingForm({
+                        ...pricingForm,
+                        isActive: e.target.checked,
+                      })
+                    }
                   />
-                  <label className="text-xs font-semibold text-foreground">Active</label>
+                  <label className="text-xs font-semibold text-foreground">
+                    Active
+                  </label>
                 </div>
               </div>
 
@@ -1541,13 +1928,20 @@ export default function SystemConfigsPage() {
       )}
 
       {changelogTarget && (
-        <AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={() => setChangelogTarget(null)} size="md">
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-3'}
+          onClose={() => setChangelogTarget(null)}
+          size="md"
+        >
           <div
             className="relative w-full overflow-hidden bg-white min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-border px-5 py-3">
-              <h3 id={panelTitleId + '-3'} className="text-sm font-semibold text-foreground">
+              <h3
+                id={panelTitleId + '-3'}
+                className="text-sm font-semibold text-foreground"
+              >
                 Changelog: {changelogTarget.title}
               </h3>
               <button
@@ -1559,21 +1953,31 @@ export default function SystemConfigsPage() {
             </div>
             <div className="max-h-[70dvh] overflow-y-auto p-5">
               {changelogLoading ? (
-                <p className="text-sm text-muted-foreground">Loading changelog...</p>
+                <p className="text-sm text-muted-foreground">
+                  Loading changelog...
+                </p>
               ) : changelogEntries.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No changelog entries found.</p>
+                <p className="text-sm text-muted-foreground">
+                  No changelog entries found.
+                </p>
               ) : (
                 <div className="space-y-3">
                   {changelogEntries.map((entry) => (
                     <div key={entry.auditId} className="">
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>{entry.actorName || entry.actorEmail || 'system'}</span>
-                        <span className="font-mono">{formatDate(entry.createdAt)}</span>
+                        <span>
+                          {entry.actorName || entry.actorEmail || 'system'}
+                        </span>
+                        <span className="font-mono">
+                          {formatDate(entry.createdAt)}
+                        </span>
                       </div>
                       <p className="mt-2 text-xs font-semibold text-foreground">
                         {entry.description || formatChangelogLine(entry)}
                       </p>
-                      <p className="mt-1 text-xs text-muted-foreground">{formatChangelogLine(entry)}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {formatChangelogLine(entry)}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -1603,18 +2007,25 @@ function DriverAppVersionPolicySection() {
   }, [policy]);
 
   const updateMutation = useMutation({
-    mutationFn: (data: DriverAppVersionPolicy) => updateDriverAppVersionPolicy(data),
+    mutationFn: (data: DriverAppVersionPolicy) =>
+      updateDriverAppVersionPolicy(data),
     onSuccess: (updated) => {
       setForm(updated);
       setSaveSuccess(true);
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.configs.driverAppVersionPolicy });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
+      });
       queryClient.invalidateQueries({ queryKey: ['system-configurations'] });
       setTimeout(() => setSaveSuccess(false), 4000);
     },
   });
 
   if (isLoading || !form) {
-    return <div className="p-12 text-center text-xs text-muted-foreground">Loading driver app version policy...</div>;
+    return (
+      <div className="p-12 text-center text-xs text-muted-foreground">
+        Loading driver app version policy...
+      </div>
+    );
   }
 
   const currentRef = form.currentVersion.trim() || 'Not configured';
@@ -1631,11 +2042,15 @@ function DriverAppVersionPolicySection() {
       <div className="space-y-2">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-border pt-5 gap-2 -mx-5 px-5">
           <div>
-            <h3 className="text-xsm font-semibold text-foreground">Driver App Version Control & Enforcement</h3>
+            <h3 className="text-xsm font-semibold text-foreground">
+              Driver App Version Control & Enforcement
+            </h3>
             <p className="text-xs text-muted-foreground">
               Define standard release version reference (
-              <span className="font-mono font-semibold text-primary">{currentRef}</span>), platform minimum required
-              versions, and SMS download links.
+              <span className="font-mono font-semibold text-primary">
+                {currentRef}
+              </span>
+              ), platform minimum required versions, and SMS download links.
             </p>
           </div>
           <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium badge-blue self-start sm:self-auto">
@@ -1652,74 +2067,108 @@ function DriverAppVersionPolicySection() {
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block font-semibold text-foreground mb-1">Standard Current Driver Version</label>
+              <label className="block font-semibold text-foreground mb-1">
+                Standard Current Driver Version
+              </label>
               <InputControl
                 type="text"
                 value={form.currentVersion || ''}
-                onChange={(e) => setForm({ ...form, currentVersion: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, currentVersion: e.target.value })
+                }
                 className="input w-full font-mono font-semibold"
                 placeholder="1.0.26.78"
                 required
               />
-              <span className="text-xs text-muted-foreground mt-1 block">Baseline reference (e.g. 1.0.26.78)</span>
+              <span className="text-xs text-muted-foreground mt-1 block">
+                Baseline reference (e.g. 1.0.26.78)
+              </span>
             </div>
 
             <div>
-              <label className="block font-semibold text-foreground mb-1">Min Required Android Version</label>
+              <label className="block font-semibold text-foreground mb-1">
+                Min Required Android Version
+              </label>
               <InputControl
                 type="text"
                 value={form.minVersionAndroid}
-                onChange={(e) => setForm({ ...form, minVersionAndroid: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, minVersionAndroid: e.target.value })
+                }
                 className="input w-full font-mono"
                 required
               />
-              <span className="text-xs text-muted-foreground mt-1 block">Android drivers below this are gated</span>
+              <span className="text-xs text-muted-foreground mt-1 block">
+                Android drivers below this are gated
+              </span>
             </div>
 
             <div>
-              <label className="block font-semibold text-foreground mb-1">Min Required iOS Version</label>
+              <label className="block font-semibold text-foreground mb-1">
+                Min Required iOS Version
+              </label>
               <InputControl
                 type="text"
                 value={form.minVersionIos}
-                onChange={(e) => setForm({ ...form, minVersionIos: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, minVersionIos: e.target.value })
+                }
                 className="input w-full font-mono"
                 required
               />
-              <span className="text-xs text-muted-foreground mt-1 block">iOS drivers below this are gated</span>
+              <span className="text-xs text-muted-foreground mt-1 block">
+                iOS drivers below this are gated
+              </span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-foreground mb-1">Android Driver App Download URL</label>
+              <label className="block font-semibold text-foreground mb-1">
+                Android Driver App Download URL
+              </label>
               <InputControl
                 type="url"
                 value={form.androidDownloadUrl || ''}
-                onChange={(e) => setForm({ ...form, androidDownloadUrl: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, androidDownloadUrl: e.target.value })
+                }
                 className="input w-full font-mono text-xs"
                 placeholder="https://ecoride.co.za/download/driver/android"
               />
-              <span className="text-xs text-muted-foreground mt-1 block">Appended to SMS for Android drivers</span>
+              <span className="text-xs text-muted-foreground mt-1 block">
+                Appended to SMS for Android drivers
+              </span>
             </div>
 
             <div>
-              <label className="block font-semibold text-foreground mb-1">iOS Driver App Download URL</label>
+              <label className="block font-semibold text-foreground mb-1">
+                iOS Driver App Download URL
+              </label>
               <InputControl
                 type="url"
                 value={form.iosDownloadUrl || ''}
-                onChange={(e) => setForm({ ...form, iosDownloadUrl: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, iosDownloadUrl: e.target.value })
+                }
                 className="input w-full font-mono text-xs"
                 placeholder="https://apps.apple.com/za/app/ecoride-driver/id6765518718"
               />
-              <span className="text-xs text-muted-foreground mt-1 block">Appended to SMS for iOS drivers</span>
+              <span className="text-xs text-muted-foreground mt-1 block">
+                Appended to SMS for iOS drivers
+              </span>
             </div>
           </div>
 
           <div>
-            <label className="block font-semibold text-foreground mb-1">Mandatory Version Update Message</label>
+            <label className="block font-semibold text-foreground mb-1">
+              Mandatory Version Update Message
+            </label>
             <TextAreaControl
               value={form.mandatoryUpdateMessage || ''}
-              onChange={(e) => setForm({ ...form, mandatoryUpdateMessage: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, mandatoryUpdateMessage: e.target.value })
+              }
               rows={4}
               className="input w-full text-xs"
               placeholder="Please update your Ecoride Driver App to continue accepting rides."
@@ -1731,21 +2180,31 @@ function DriverAppVersionPolicySection() {
               type="checkbox"
               id="enforceMin"
               checked={form.enforceMinVersion}
-              onChange={(e) => setForm({ ...form, enforceMinVersion: e.target.checked })}
+              onChange={(e) =>
+                setForm({ ...form, enforceMinVersion: e.target.checked })
+              }
               className="h-4 w-4 rounded text-primary"
             />
             <label htmlFor="enforceMin" className="cursor-pointer">
-              <span className="font-semibold block text-foreground">Strict Version Gate Enforcement</span>
+              <span className="font-semibold block text-foreground">
+                Strict Version Gate Enforcement
+              </span>
               <span className="text-muted-foreground text-[11px]">
-                When checked, drivers on outdated versions will be automatically blocked from going online or receiving
-                ride requests.
+                When checked, drivers on outdated versions will be automatically
+                blocked from going online or receiving ride requests.
               </span>
             </label>
           </div>
 
           <div className="flex justify-end pt-0">
-            <button type="submit" disabled={updateMutation.isPending} className="btn-primary">
-              {updateMutation.isPending ? 'Saving Policy...' : 'Save App Version Policy'}
+            <button
+              type="submit"
+              disabled={updateMutation.isPending}
+              className="btn-primary"
+            >
+              {updateMutation.isPending
+                ? 'Saving Policy...'
+                : 'Save App Version Policy'}
             </button>
           </div>
         </form>

@@ -1,8 +1,21 @@
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { AdminSidePanel } from '../components/admin-side-panel';
 
 type DialogResult = string | boolean | null;
-type DialogOptions = { title?: string; confirmLabel?: string; secondaryLabel?: string };
+type DialogOptions = {
+  title?: string;
+  confirmLabel?: string;
+  secondaryLabel?: string;
+};
 type DialogRequest = DialogOptions & {
   id: number;
   owner: string;
@@ -51,12 +64,20 @@ export function AdminDialogProvider({ children }: { children: ReactNode }) {
   return (
     <DialogContext.Provider value={{ request, cancelOwner }}>
       {children}
-      {active && <DialogPanel key={active.id} request={active} finish={finish} />}
+      {active && (
+        <DialogPanel key={active.id} request={active} finish={finish} />
+      )}
     </DialogContext.Provider>
   );
 }
 
-function DialogPanel({ request, finish }: { request: DialogRequest; finish: (value: DialogResult) => void }) {
+function DialogPanel({
+  request,
+  finish,
+}: {
+  request: DialogRequest;
+  finish: (value: DialogResult) => void;
+}) {
   const titleId = useId();
   const inputId = useId();
   const [value, setValue] = useState(request.initialValue ?? '');
@@ -70,12 +91,18 @@ function DialogPanel({ request, finish }: { request: DialogRequest; finish: (val
         }}
       >
         <h2 id={titleId} className="text-base font-semibold text-foreground">
-          {request.title ?? (request.kind === 'alert' ? 'Operation update' : 'Confirm action')}
+          {request.title ??
+            (request.kind === 'alert' ? 'Operation update' : 'Confirm action')}
         </h2>
-        <p className="mt-3 whitespace-pre-line text-sm text-muted-foreground">{request.message}</p>
+        <p className="mt-3 whitespace-pre-line text-sm text-muted-foreground">
+          {request.message}
+        </p>
         {request.kind === 'prompt' && (
           <div className="mt-5">
-            <label htmlFor={inputId} className="mb-1 block text-xs font-semibold text-foreground">
+            <label
+              htmlFor={inputId}
+              className="mb-1 block text-xs font-semibold text-foreground"
+            >
               Value
             </label>
             <input
@@ -88,17 +115,26 @@ function DialogPanel({ request, finish }: { request: DialogRequest; finish: (val
         )}
         <div className="mt-auto flex flex-wrap justify-end gap-2 pt-6">
           {request.kind !== 'alert' && (
-            <button type="button" className="btn-secondary" onClick={() => finish(null)}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => finish(null)}
+            >
               Cancel
             </button>
           )}
           {request.secondaryLabel && (
-            <button type="button" className="btn-secondary" onClick={() => finish(false)}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => finish(false)}
+            >
               {request.secondaryLabel}
             </button>
           )}
           <button type="submit" className="btn-primary">
-            {request.confirmLabel ?? (request.kind === 'alert' ? 'Done' : 'Confirm')}
+            {request.confirmLabel ??
+              (request.kind === 'alert' ? 'Done' : 'Confirm')}
           </button>
         </div>
       </form>
@@ -121,6 +157,7 @@ export function useAdminDialog() {
       request({ owner, kind: 'prompt', message, initialValue }).then((value) =>
         typeof value === 'string' ? value : null,
       ),
-    alert: (message: string) => request({ owner, kind: 'alert', message }).then(() => undefined),
+    alert: (message: string) =>
+      request({ owner, kind: 'alert', message }).then(() => undefined),
   };
 }

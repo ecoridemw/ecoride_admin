@@ -1,6 +1,16 @@
 import { PhoneInputControl } from '@/components/phone-input-control';
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
-import { EcorideSearchIcon, EcorideCloseIcon, EcorideLockOpenIcon } from '@/icons-barrel';
+import {
+  forwardRef,
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type TextareaHTMLAttributes,
+} from 'react';
+import {
+  EcorideSearchIcon,
+  EcorideCloseIcon,
+  EcorideLockOpenIcon,
+} from '@/icons-barrel';
 
 function joinClasses(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(' ');
@@ -15,13 +25,29 @@ function joinClasses(...classes: Array<string | false | null | undefined>) {
 export const InputControl = forwardRef<
   HTMLInputElement,
   InputHTMLAttributes<HTMLInputElement> & { onClear?: () => void }
->(function InputControl({ className, type = 'text', onClear, ...inputProps }, ref) {
+>(function InputControl(
+  { className, type = 'text', onClear, ...inputProps },
+  ref,
+) {
   const isChoice = type === 'checkbox' || type === 'radio';
   const isFile = type === 'file';
-  const hasNativeTrailingControl = ['number', 'date', 'time', 'datetime-local', 'month', 'week'].includes(type);
+  const hasNativeTrailingControl = [
+    'number',
+    'date',
+    'time',
+    'datetime-local',
+    'month',
+    'week',
+  ].includes(type);
   const hasClearableValue =
-    type === 'number' ? inputProps.value !== undefined && inputProps.value !== '' : Boolean(inputProps.value);
-  const showClear = Boolean(onClear) && hasClearableValue && !inputProps.disabled && !inputProps.readOnly;
+    type === 'number'
+      ? inputProps.value !== undefined && inputProps.value !== ''
+      : Boolean(inputProps.value);
+  const showClear =
+    Boolean(onClear) &&
+    hasClearableValue &&
+    !inputProps.disabled &&
+    !inputProps.readOnly;
 
   const inputElement = (
     <input
@@ -29,7 +55,8 @@ export const InputControl = forwardRef<
       ref={ref}
       type={type}
       className={joinClasses(
-        isChoice && 'h-4 w-4 rounded border-border text-primary focus:ring-primary/30',
+        isChoice &&
+          'h-4 w-4 rounded border-border text-primary focus:ring-primary/30',
         !isChoice && !isFile && 'input',
         isFile &&
           'text-xs text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-xs file:font-medium file:text-foreground',
@@ -71,13 +98,23 @@ export const InputControl = forwardRef<
 });
 
 /** Low-level textarea primitive for composite fields with an external label. */
-export const TextAreaControl = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
-  function TextAreaControl({ className, ...textAreaProps }, ref) {
-    return <textarea {...textAreaProps} ref={ref} className={joinClasses('input', className)} />;
-  },
-);
+export const TextAreaControl = forwardRef<
+  HTMLTextAreaElement,
+  TextareaHTMLAttributes<HTMLTextAreaElement>
+>(function TextAreaControl({ className, ...textAreaProps }, ref) {
+  return (
+    <textarea
+      {...textAreaProps}
+      ref={ref}
+      className={joinClasses('input', className)}
+    />
+  );
+});
 
-type SharedInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
+type SharedInputProps = Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'value' | 'onChange'
+> & {
   label: string;
   containerClassName?: string;
   labelClassName?: string;
@@ -108,13 +145,20 @@ export function TextInputField({
   const generatedId = useId();
   const inputId = inputProps.id ?? generatedId;
   const effectiveDisabled = isLocked || inputProps.disabled;
-  const showClear = allowClear && Boolean(value) && !effectiveDisabled && !inputProps.readOnly;
+  const showClear =
+    allowClear && Boolean(value) && !effectiveDisabled && !inputProps.readOnly;
   const showUnlock = isLocked && onUnlock;
 
   return (
     <div className={joinClasses('block min-w-0', containerClassName)}>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <label htmlFor={inputId} className={joinClasses('block text-xs text-foreground', labelClassName)}>
+        <label
+          htmlFor={inputId}
+          className={joinClasses(
+            'block text-xs text-foreground',
+            labelClassName,
+          )}
+        >
           {label}
         </label>
         {showUnlock ? (
@@ -137,7 +181,11 @@ export function TextInputField({
             disabled={effectiveDisabled}
             value={value}
             onChange={onChange}
-            className={joinClasses('input-corporate w-full', showClear && 'pr-8', inputClassName)}
+            className={joinClasses(
+              'input-corporate w-full',
+              showClear && 'pr-8',
+              inputClassName,
+            )}
           />
         ) : (
           <InputControl
@@ -147,7 +195,11 @@ export function TextInputField({
             type={type}
             value={value}
             onChange={(event) => onChange(event.target.value)}
-            className={joinClasses('input-corporate w-full', showClear && 'pr-8', inputClassName)}
+            className={joinClasses(
+              'input-corporate w-full',
+              showClear && 'pr-8',
+              inputClassName,
+            )}
           />
         )}
         {showClear ? (
@@ -199,7 +251,14 @@ export function NumberInputField({
   return (
     <label className={joinClasses('block min-w-0', containerClassName)}>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className={joinClasses('block text-xs text-foreground', labelClassName)}>{label}</span>
+        <span
+          className={joinClasses(
+            'block text-xs text-foreground',
+            labelClassName,
+          )}
+        >
+          {label}
+        </span>
         {showUnlock ? (
           <button
             type="button"
@@ -218,7 +277,11 @@ export function NumberInputField({
         type="number"
         min={min}
         value={value ?? ''}
-        onChange={(event) => onChange(event.target.value === '' ? undefined : Number(event.target.value))}
+        onChange={(event) =>
+          onChange(
+            event.target.value === '' ? undefined : Number(event.target.value),
+          )
+        }
         onClear={
           allowClear
             ? () => {
@@ -251,7 +314,12 @@ export function TextAreaField({
 }) {
   return (
     <label className={joinClasses('block min-w-0', containerClassName)}>
-      <span className={joinClasses('mb-1 block text-xs font-medium text-muted-foreground', labelClassName)}>
+      <span
+        className={joinClasses(
+          'mb-1 block text-xs font-medium text-muted-foreground',
+          labelClassName,
+        )}
+      >
         {label}
       </span>
       <TextAreaControl
@@ -320,7 +388,10 @@ export const HiddenFileInput = forwardRef<
   );
 });
 
-export interface SearchInputControlProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value'> {
+export interface SearchInputControlProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'value'
+> {
   value: string;
   onValueChange?: (value: string) => void;
   onClear?: () => void;
@@ -335,7 +406,10 @@ export interface SearchInputControlProps extends Omit<InputHTMLAttributes<HTMLIn
  * left padding (paddingLeft: 2.6rem), trailing clear button (EcorideCloseIcon) when non-empty,
  * or shortcut badge (e.g. ⌘K or ESC) when empty.
  */
-export const SearchInputControl = forwardRef<HTMLInputElement, SearchInputControlProps>(function SearchInputControl(
+export const SearchInputControl = forwardRef<
+  HTMLInputElement,
+  SearchInputControlProps
+>(function SearchInputControl(
   {
     value,
     onChange,
@@ -357,7 +431,12 @@ export const SearchInputControl = forwardRef<HTMLInputElement, SearchInputContro
   };
 
   return (
-    <div className={joinClasses('relative flex items-center w-full', wrapperClassName)}>
+    <div
+      className={joinClasses(
+        'relative flex items-center w-full',
+        wrapperClassName,
+      )}
+    >
       <EcorideSearchIcon
         sx={{ fontSize: 16 }}
         className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground pointer-events-none z-10 flex-shrink-0"
@@ -373,7 +452,9 @@ export const SearchInputControl = forwardRef<HTMLInputElement, SearchInputContro
         }}
         placeholder={placeholder}
         className={joinClasses(
-          variant === 'pill' ? 'input-corporate rounded-full' : 'input rounded-lg',
+          variant === 'pill'
+            ? 'input-corporate rounded-full'
+            : 'input rounded-lg',
           'w-full text-xs pr-10',
           className,
         )}

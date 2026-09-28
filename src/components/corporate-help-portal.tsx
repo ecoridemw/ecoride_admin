@@ -31,11 +31,15 @@ export interface HelpTopicDetails {
   bestPractices: string[];
 }
 
-export const CORPORATE_HELP_TOPICS: Record<CorporateHelpTopic, HelpTopicDetails> = {
+export const CORPORATE_HELP_TOPICS: Record<
+  CorporateHelpTopic,
+  HelpTopicDetails
+> = {
   travel_policy: {
     id: 'travel_policy',
     title: 'Corporate Travel Policy',
-    subtitle: 'Enforce fare caps, surge multipliers, timing windows, and geographic boundaries across company rides.',
+    subtitle:
+      'Enforce fare caps, surge multipliers, timing windows, and geographic boundaries across company rides.',
     icon: RuleOutlinedIcon,
     overview:
       'The Corporate Travel Policy governs when, where, and under what conditions company employees can request business rides. These rules are automatically checked by the API during fare estimation and ride request dispatch.',
@@ -71,7 +75,8 @@ export const CORPORATE_HELP_TOPICS: Record<CorporateHelpTopic, HelpTopicDetails>
   cost_centres: {
     id: 'cost_centres',
     title: 'Cost Centres & Project Allocations',
-    subtitle: 'Assign travel expenditure to operational departments, GL accounts, and client project codes.',
+    subtitle:
+      'Assign travel expenditure to operational departments, GL accounts, and client project codes.',
     icon: ReceiptLongOutlinedIcon,
     overview:
       'Cost Centres and Project Codes provide financial tracking by mapping every corporate ride to a specific organizational unit or project account code. This ensures accurate expense distribution for accounting, ERP integration, and monthly billing statements.',
@@ -102,7 +107,8 @@ export const CORPORATE_HELP_TOPICS: Record<CorporateHelpTopic, HelpTopicDetails>
   budget_controls: {
     id: 'budget_controls',
     title: 'Budget Controls & Limits',
-    subtitle: 'Configure scoped budget ceilings with automated warning alerts or strict hard stops.',
+    subtitle:
+      'Configure scoped budget ceilings with automated warning alerts or strict hard stops.',
     icon: AccountBalanceWalletOutlinedIcon,
     overview:
       'Budget Controls allow administrators to establish monetary spending caps across flexible organizational scopes—Company, Department, Individual Employee, or Specific Project. Limits prevent unexpected expense overruns through real-time balance tracking.',
@@ -133,7 +139,8 @@ export const CORPORATE_HELP_TOPICS: Record<CorporateHelpTopic, HelpTopicDetails>
   approvals: {
     id: 'approvals',
     title: 'Approval Workflows & Policy Decisions',
-    subtitle: 'Review, approve, or reject ride fare exceptions, surge overrides, and out-of-policy requests.',
+    subtitle:
+      'Review, approve, or reject ride fare exceptions, surge overrides, and out-of-policy requests.',
     icon: ShieldOutlinedIcon,
     overview:
       'The Approvals workflow captures ride requests that violate travel policy conditions or exceed manager fare thresholds. Designated corporate administrators can review complete ride route estimates, estimated fares, and employee justifications before granting exceptions.',
@@ -163,7 +170,8 @@ export const CORPORATE_HELP_TOPICS: Record<CorporateHelpTopic, HelpTopicDetails>
   duty_of_care: {
     id: 'duty_of_care',
     title: 'Duty of Care & Traveler Safety',
-    subtitle: 'Monitor active employee rides in real time and trigger safety escalations when trips run overdue.',
+    subtitle:
+      'Monitor active employee rides in real time and trigger safety escalations when trips run overdue.',
     icon: LocalTaxiOutlinedIcon,
     overview:
       'Duty of Care provides real-time visibility into active employee trips, ensuring staff safety during business hours and late-night travel. The platform automatically monitors ride progress against estimated arrival times.',
@@ -193,14 +201,16 @@ export const CORPORATE_HELP_TOPICS: Record<CorporateHelpTopic, HelpTopicDetails>
   shift_manifests: {
     id: 'shift_manifests',
     title: 'Shift Manifests & Group Commutes',
-    subtitle: 'Coordinate scheduled multi-stop shuttle transport for staff shift rotations.',
+    subtitle:
+      'Coordinate scheduled multi-stop shuttle transport for staff shift rotations.',
     icon: GroupOutlinedIcon,
     overview:
       'Shift Manifests automate repetitive group commute transportation for factory, hotel, hospital, or corporate night shifts. Administrators define route stops, employee pickup windows, and driver assignments.',
     keyPoints: [
       {
         label: 'Scheduled Route Stops',
-        description: 'Defines sequential pickup locations and employee assignments along a shared route window.',
+        description:
+          'Defines sequential pickup locations and employee assignments along a shared route window.',
       },
       {
         label: 'Driver Progress Tracking',
@@ -222,7 +232,8 @@ export const CORPORATE_HELP_TOPICS: Record<CorporateHelpTopic, HelpTopicDetails>
   guest_trips: {
     id: 'guest_trips',
     title: 'Visitor & Guest Vouchers',
-    subtitle: 'Dispatch single-use travel SMS links for visiting clients, interview candidates, or contractors.',
+    subtitle:
+      'Dispatch single-use travel SMS links for visiting clients, interview candidates, or contractors.',
     icon: PersonPinOutlinedIcon,
     overview:
       'Guest Vouchers enable companies to provide transportation for non-employee visitors without creating permanent user accounts. Guests receive a secure, time-limited SMS link to request their ride.',
@@ -252,7 +263,8 @@ export const CORPORATE_HELP_TOPICS: Record<CorporateHelpTopic, HelpTopicDetails>
   anomalies: {
     id: 'anomalies',
     title: 'Anomaly Detection & Anti-Fraud',
-    subtitle: 'Identify unusual travel patterns, surge spikes, duplicate vouchers, and suspicious route deviations.',
+    subtitle:
+      'Identify unusual travel patterns, surge spikes, duplicate vouchers, and suspicious route deviations.',
     icon: WarningAmberOutlinedIcon,
     overview:
       'Anomaly Detection employs heuristic monitoring to highlight unusual corporate travel events that warrant internal audit. The system flags potential policy abuse, unexpected pickup locations, and excessive fare anomalies.',
@@ -315,11 +327,16 @@ export function CorporateHelpPortal({
 
   if (!isOpen || !topic || typeof document === 'undefined') return null;
 
-  const topicData = CORPORATE_HELP_TOPICS[topic] || CORPORATE_HELP_TOPICS.travel_policy;
+  const topicData =
+    CORPORATE_HELP_TOPICS[topic] || CORPORATE_HELP_TOPICS.travel_policy;
   const TopicIcon = topicData.icon;
 
   return (
-    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
+    <AdminSidePanel
+      labelledBy={panelTitleId + '-1'}
+      onClose={onClose}
+      size="md"
+    >
       {/* Backdrop click handler */}
 
       <div className="relative z-10 flex w-full flex-col overflow-hidden border border-border bg-card min-h-full">
@@ -330,10 +347,15 @@ export function CorporateHelpPortal({
               <TopicIcon sx={{ fontSize: 22 }} />
             </div>
             <div>
-              <h2 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
+              <h2
+                id={panelTitleId + '-1'}
+                className="text-base font-semibold text-foreground"
+              >
                 {topicData.title}
               </h2>
-              <p className="text-xs text-muted-foreground">{topicData.subtitle}</p>
+              <p className="text-xs text-muted-foreground">
+                {topicData.subtitle}
+              </p>
             </div>
           </div>
           <button
@@ -350,18 +372,31 @@ export function CorporateHelpPortal({
         <div className="space-y-6 overflow-y-auto p-6 text-sm text-foreground">
           {/* Overview */}
           <div className="text-xs leading-relaxed text-foreground">
-            <h3 className="text-xs font-semibold text-foreground">Purpose of this Feature</h3>
-            <p className="mt-2 text-xs text-muted-foreground leading-snug">{topicData.overview}</p>
+            <h3 className="text-xs font-semibold text-foreground">
+              Purpose of this Feature
+            </h3>
+            <p className="mt-2 text-xs text-muted-foreground leading-snug">
+              {topicData.overview}
+            </p>
           </div>
 
           {/* Key Points */}
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-foreground">Core Capabilities &amp; Governance Rules</h3>
+            <h3 className="text-xs font-semibold text-foreground">
+              Core Capabilities &amp; Governance Rules
+            </h3>
             <div className="grid gap-2 sm:grid-cols-2">
               {topicData.keyPoints.map((point) => (
-                <div key={point.label} className="rounded-xl border border-border bg-background p-4 shadow-2xs">
-                  <p className="text-xs font-semibold text-foreground">{point.label}</p>
-                  <p className="mt-1 text-xs text-muted-foreground leading-snug">{point.description}</p>
+                <div
+                  key={point.label}
+                  className="rounded-xl border border-border bg-background p-4 shadow-2xs"
+                >
+                  <p className="text-xs font-semibold text-foreground">
+                    {point.label}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground leading-snug">
+                    {point.description}
+                  </p>
                 </div>
               ))}
             </div>
@@ -369,10 +404,15 @@ export function CorporateHelpPortal({
 
           {/* Best Practices */}
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-foreground">Recommended Administrative Practices</h3>
+            <h3 className="text-xs font-semibold text-foreground">
+              Recommended Administrative Practices
+            </h3>
             <ul className="space-y-2">
               {topicData.bestPractices.map((practice, index) => (
-                <li key={index} className="flex items-start gap-2.5 text-xs text-muted-foreground">
+                <li
+                  key={index}
+                  className="flex items-start gap-2.5 text-xs text-muted-foreground"
+                >
                   <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[10px] font-semibold text-foreground">
                     {index + 1}
                   </span>
@@ -388,7 +428,11 @@ export function CorporateHelpPortal({
           <span className="text-xs font-semibold text-foreground">
             Ecoride Corporate Governance &amp; Administration System
           </span>
-          <button type="button" className="btn-primary text-xs" onClick={onClose}>
+          <button
+            type="button"
+            className="btn-primary text-xs"
+            onClick={onClose}
+          >
             Got it, thanks
           </button>
         </div>

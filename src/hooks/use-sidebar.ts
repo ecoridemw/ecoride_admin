@@ -47,7 +47,10 @@ export function useSidebar() {
   }, [isDesktop]);
 
   const isOverlay = useMemo(() => !isDesktop, [isDesktop]);
-  const isSidebarOpen = useMemo(() => (isDesktop ? true : isMobileOpen), [isDesktop, isMobileOpen]);
+  const isSidebarOpen = useMemo(
+    () => (isDesktop ? true : isMobileOpen),
+    [isDesktop, isMobileOpen],
+  );
 
   const openSidebar = () => setIsMobileOpen(true);
   const closeSidebar = () => setIsMobileOpen(false);

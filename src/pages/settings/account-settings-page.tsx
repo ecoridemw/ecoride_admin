@@ -13,12 +13,18 @@ import {
   uploadAdminMyProfilePicture,
 } from '../../api';
 import { PageHeader } from '../../components';
-import OtpCodeInput, { OTP_LENGTH, formatOtpCountdown } from '../../components/otp-code-input';
+import OtpCodeInput, {
+  OTP_LENGTH,
+  formatOtpCountdown,
+} from '../../components/otp-code-input';
 import { useAuth } from '../../context/auth-context';
 import type { User } from '../../types';
 import { hasAdminTier, getPrimaryAdminRole } from '../../utils/admin-access';
 import { getPasswordStrengthUI } from '../../utils/password-strength';
-import { MAX_ADMIN_PROFILE_PICTURE_LABEL, validateAdminProfileImageFile } from '../../utils/profile-picture.ts';
+import {
+  MAX_ADMIN_PROFILE_PICTURE_LABEL,
+  validateAdminProfileImageFile,
+} from '../../utils/profile-picture.ts';
 import { EcorideBackButtonIcon, EcorideExitButtonIcon } from '@/icons-barrel';
 
 const PRIVACY_MASK_KEY = 'ecoride_admin_privacy_mask_my_details';
@@ -69,7 +75,8 @@ export default function AccountSettingsPage() {
       return;
     }
 
-    const currentAdminRoles = user?.adminRoles?.join(',') ?? user?.adminRole ?? '';
+    const currentAdminRoles =
+      user?.adminRoles?.join(',') ?? user?.adminRole ?? '';
     const nextAdminRoles = me.adminRoles?.join(',') ?? me.adminRole ?? '';
 
     if (
@@ -97,10 +104,14 @@ export default function AccountSettingsPage() {
   const [profileSuccess, setProfileSuccess] = useState('');
   const profilePictureInputRef = useRef<HTMLInputElement>(null);
 
-  const [contactField, setContactField] = useState<'email' | 'phone' | null>(null);
+  const [contactField, setContactField] = useState<'email' | 'phone' | null>(
+    null,
+  );
   const [pendingContactValue, setPendingContactValue] = useState('');
   const [contactOtpSentTo, setContactOtpSentTo] = useState('');
-  const [contactOtpDigits, setContactOtpDigits] = useState<string[]>(() => Array(OTP_LENGTH).fill(''));
+  const [contactOtpDigits, setContactOtpDigits] = useState<string[]>(() =>
+    Array(OTP_LENGTH).fill(''),
+  );
   const [requestingContactOtp, setRequestingContactOtp] = useState(false);
   const [confirmingContactOtp, setConfirmingContactOtp] = useState(false);
   const [contactError, setContactError] = useState('');
@@ -113,14 +124,19 @@ export default function AccountSettingsPage() {
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [showResetPasswordFlow, setShowResetPasswordFlow] = useState(false);
-  const [resetOtpDigits, setResetOtpDigits] = useState<string[]>(() => Array(OTP_LENGTH).fill(''));
+  const [resetOtpDigits, setResetOtpDigits] = useState<string[]>(() =>
+    Array(OTP_LENGTH).fill(''),
+  );
   const [resetPassword, setResetPassword] = useState('');
   const [resetConfirmPassword, setResetConfirmPassword] = useState('');
-  const [resetOtpRequestedAt, setResetOtpRequestedAt] = useState<number | null>(null);
+  const [resetOtpRequestedAt, setResetOtpRequestedAt] = useState<number | null>(
+    null,
+  );
   const [resetFlowError, setResetFlowError] = useState('');
   const [resetFlowSuccess, setResetFlowSuccess] = useState('');
   const [isRequestingResetOtp, setIsRequestingResetOtp] = useState(false);
-  const [isSubmittingResetPassword, setIsSubmittingResetPassword] = useState(false);
+  const [isSubmittingResetPassword, setIsSubmittingResetPassword] =
+    useState(false);
   const [resetClock, setResetClock] = useState(() => Date.now());
 
   useEffect(() => {
@@ -132,9 +148,11 @@ export default function AccountSettingsPage() {
   const lastNameLocked = Boolean(effectiveUser?.lastName?.trim());
   const canEditNames = !firstNameLocked || !lastNameLocked;
   const namesReadyToSave =
-    (firstNameLocked || Boolean(firstName.trim())) && (lastNameLocked || Boolean(lastName.trim()));
+    (firstNameLocked || Boolean(firstName.trim())) &&
+    (lastNameLocked || Boolean(lastName.trim()));
   const hasNameChanges =
-    (!firstNameLocked && Boolean(firstName.trim())) || (!lastNameLocked && Boolean(lastName.trim()));
+    (!firstNameLocked && Boolean(firstName.trim())) ||
+    (!lastNameLocked && Boolean(lastName.trim()));
 
   const displayEmail = useMemo(() => {
     const email = effectiveUser?.email ?? '';
@@ -143,14 +161,24 @@ export default function AccountSettingsPage() {
   }, [effectiveUser?.email, maskMyDetails]);
 
   const contactOtpValue = contactOtpDigits.join('');
-  const contactFieldLabel = contactField === 'email' ? 'email address' : 'phone number';
+  const contactFieldLabel =
+    contactField === 'email' ? 'email address' : 'phone number';
   const resetOtpValue = resetOtpDigits.join('');
-  const resetPasswordStrength = useMemo(() => getPasswordStrengthUI(resetPassword), [resetPassword]);
+  const resetPasswordStrength = useMemo(
+    () => getPasswordStrengthUI(resetPassword),
+    [resetPassword],
+  );
   const resetResendAvailableInSeconds = resetOtpRequestedAt
-    ? Math.max(0, Math.ceil((resetOtpRequestedAt + 30 * 1000 - resetClock) / 1000))
+    ? Math.max(
+        0,
+        Math.ceil((resetOtpRequestedAt + 30 * 1000 - resetClock) / 1000),
+      )
     : 0;
   const resetChallengeExpiresInSeconds = resetOtpRequestedAt
-    ? Math.max(0, Math.ceil((resetOtpRequestedAt + 5 * 60 * 1000 - resetClock) / 1000))
+    ? Math.max(
+        0,
+        Math.ceil((resetOtpRequestedAt + 5 * 60 * 1000 - resetClock) / 1000),
+      )
     : 0;
 
   const applyAdminUser = (nextUser: User) => {
@@ -180,7 +208,9 @@ export default function AccountSettingsPage() {
     setContactOtpDigits(Array(OTP_LENGTH).fill(''));
   };
 
-  const clearContactFlow = ({ clearSuccess = false }: { clearSuccess?: boolean } = {}) => {
+  const clearContactFlow = ({
+    clearSuccess = false,
+  }: { clearSuccess?: boolean } = {}) => {
     setContactField(null);
     setPendingContactValue('');
     setContactOtpSentTo('');
@@ -191,7 +221,9 @@ export default function AccountSettingsPage() {
     }
   };
 
-  const resetPasswordRecoveryFlow = ({ clearSuccess = false }: { clearSuccess?: boolean } = {}) => {
+  const resetPasswordRecoveryFlow = ({
+    clearSuccess = false,
+  }: { clearSuccess?: boolean } = {}) => {
     setResetOtpDigits(Array(OTP_LENGTH).fill(''));
     setResetPassword('');
     setResetConfirmPassword('');
@@ -206,7 +238,9 @@ export default function AccountSettingsPage() {
     const email = effectiveUser?.email?.trim();
 
     if (!email) {
-      setResetFlowError('This admin account does not have an email address available for recovery.');
+      setResetFlowError(
+        'This admin account does not have an email address available for recovery.',
+      );
       return;
     }
 
@@ -222,7 +256,12 @@ export default function AccountSettingsPage() {
       setResetConfirmPassword('');
       setResetFlowSuccess(`We sent a 6-digit reset code to ${email}.`);
     } catch (err) {
-      setResetFlowError(getErrorMessage(err, 'Unable to send the password reset OTP right now.'));
+      setResetFlowError(
+        getErrorMessage(
+          err,
+          'Unable to send the password reset OTP right now.',
+        ),
+      );
     } finally {
       setIsRequestingResetOtp(false);
     }
@@ -235,17 +274,23 @@ export default function AccountSettingsPage() {
     setResetFlowSuccess('');
 
     if (!email) {
-      setResetFlowError('This admin account does not have an email address available for recovery.');
+      setResetFlowError(
+        'This admin account does not have an email address available for recovery.',
+      );
       return;
     }
 
     if (!resetOtpRequestedAt) {
-      setResetFlowError('Send a reset code before trying to reset your password.');
+      setResetFlowError(
+        'Send a reset code before trying to reset your password.',
+      );
       return;
     }
 
     if (resetChallengeExpiresInSeconds <= 0) {
-      setResetFlowError('This reset code has expired. Request a new code to continue.');
+      setResetFlowError(
+        'This reset code has expired. Request a new code to continue.',
+      );
       return;
     }
 
@@ -274,9 +319,13 @@ export default function AccountSettingsPage() {
       });
       resetPasswordRecoveryFlow();
       setShowResetPasswordFlow(false);
-      setResetFlowSuccess('Password reset completed successfully. Your current session remains active.');
+      setResetFlowSuccess(
+        'Password reset completed successfully. Your current session remains active.',
+      );
     } catch (err) {
-      setResetFlowError(getErrorMessage(err, 'Unable to reset the password right now.'));
+      setResetFlowError(
+        getErrorMessage(err, 'Unable to reset the password right now.'),
+      );
     } finally {
       setIsSubmittingResetPassword(false);
     }
@@ -284,14 +333,20 @@ export default function AccountSettingsPage() {
 
   const startContactChange = (field: 'email' | 'phone') => {
     setContactField(field);
-    setPendingContactValue(field === 'email' ? (effectiveUser?.email ?? '') : (effectiveUser?.phone ?? ''));
+    setPendingContactValue(
+      field === 'email'
+        ? (effectiveUser?.email ?? '')
+        : (effectiveUser?.phone ?? ''),
+    );
     setContactOtpSentTo('');
     resetContactOtpDigits();
     setContactError('');
     setContactSuccess('');
   };
 
-  const handleProfilePictureSelection = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleProfilePictureSelection = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const file = event.target.files?.[0] ?? null;
     event.target.value = '';
 
@@ -325,7 +380,9 @@ export default function AccountSettingsPage() {
     setProfileSuccess('');
 
     if (!canEditNames) {
-      setProfileError('Your first and last names are already set and cannot be changed.');
+      setProfileError(
+        'Your first and last names are already set and cannot be changed.',
+      );
       return;
     }
 
@@ -354,9 +411,18 @@ export default function AccountSettingsPage() {
       return;
     }
 
-    const currentValue = contactField === 'email' ? (effectiveUser?.email ?? '') : (effectiveUser?.phone ?? '');
-    const nextValue = contactField === 'email' ? pendingContactValue.trim().toLowerCase() : pendingContactValue.trim();
-    const normalizedCurrentValue = contactField === 'email' ? currentValue.trim().toLowerCase() : currentValue.trim();
+    const currentValue =
+      contactField === 'email'
+        ? (effectiveUser?.email ?? '')
+        : (effectiveUser?.phone ?? '');
+    const nextValue =
+      contactField === 'email'
+        ? pendingContactValue.trim().toLowerCase()
+        : pendingContactValue.trim();
+    const normalizedCurrentValue =
+      contactField === 'email'
+        ? currentValue.trim().toLowerCase()
+        : currentValue.trim();
 
     setContactError('');
     setContactSuccess('');
@@ -380,15 +446,21 @@ export default function AccountSettingsPage() {
       if (!response.requiresOtp) {
         await refreshAdminUser();
         clearContactFlow();
-        setContactSuccess(response.message || `Your ${contactFieldLabel} was updated.`);
+        setContactSuccess(
+          response.message || `Your ${contactFieldLabel} was updated.`,
+        );
         return;
       }
 
       setContactOtpSentTo(response.otpSentTo ?? nextValue);
       resetContactOtpDigits();
-      setContactSuccess(`Verification code sent to ${response.otpSentTo ?? nextValue}.`);
+      setContactSuccess(
+        `Verification code sent to ${response.otpSentTo ?? nextValue}.`,
+      );
     } catch (err) {
-      setContactError(getErrorMessage(err, `Failed to start ${contactFieldLabel} change`));
+      setContactError(
+        getErrorMessage(err, `Failed to start ${contactFieldLabel} change`),
+      );
     } finally {
       setRequestingContactOtp(false);
     }
@@ -399,7 +471,10 @@ export default function AccountSettingsPage() {
       return;
     }
 
-    const nextValue = contactField === 'email' ? pendingContactValue.trim().toLowerCase() : pendingContactValue.trim();
+    const nextValue =
+      contactField === 'email'
+        ? pendingContactValue.trim().toLowerCase()
+        : pendingContactValue.trim();
 
     setContactError('');
     setContactSuccess('');
@@ -423,9 +498,13 @@ export default function AccountSettingsPage() {
       );
       await refreshAdminUser();
       clearContactFlow();
-      setContactSuccess(response.message || `Your ${contactFieldLabel} was updated.`);
+      setContactSuccess(
+        response.message || `Your ${contactFieldLabel} was updated.`,
+      );
     } catch (err) {
-      setContactError(getErrorMessage(err, `Failed to verify the new ${contactFieldLabel}`));
+      setContactError(
+        getErrorMessage(err, `Failed to verify the new ${contactFieldLabel}`),
+      );
     } finally {
       setConfirmingContactOtp(false);
     }
@@ -444,7 +523,11 @@ export default function AccountSettingsPage() {
           title="Account Settings"
           subtitle="Manage your account, password, and privacy preferences."
           right={
-            <button type="button" className="btn-secondary flex items-center gap-2" onClick={() => navigate(-1)}>
+            <button
+              type="button"
+              className="btn-secondary flex items-center gap-2"
+              onClick={() => navigate(-1)}
+            >
               <EcorideBackButtonIcon sx={{ fontSize: 20 }} />
               Back
             </button>
@@ -456,15 +539,21 @@ export default function AccountSettingsPage() {
       {/* Account Details */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 border-t border-border pt-5 px-5 -mx-5">
         <div className="border-r border-border py-5 -my-5 pr-5">
-          <h2 className="mb-2 text-base font-semibold text-foreground">Account Details</h2>
+          <h2 className="mb-2 text-base font-semibold text-foreground">
+            Account Details
+          </h2>
 
           {(profileError || profileSuccess) && (
             <div
               className={`mb-4 rounded-lg border p-3 ${
-                profileError ? 'border-red-200 bg-red-50' : 'border-green-200 bg-green-50'
+                profileError
+                  ? 'border-red-200 bg-red-50'
+                  : 'border-green-200 bg-green-50'
               }`}
             >
-              <p className={`text-xs ${profileError ? 'text-red-600' : 'text-green-700'}`}>
+              <p
+                className={`text-xs ${profileError ? 'text-red-600' : 'text-green-700'}`}
+              >
                 {profileError || profileSuccess}
               </p>
             </div>
@@ -474,7 +563,11 @@ export default function AccountSettingsPage() {
             {/* Profile Picture */}
             <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gray-200 text-xl font-semibold text-muted-foreground">
               {effectiveUser?.profilePictureUrl ? (
-                <img src={effectiveUser.profilePictureUrl} alt="" className="h-full w-full object-cover" />
+                <img
+                  src={effectiveUser.profilePictureUrl}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 <span>{getInitials(firstName, lastName)}</span>
               )}
@@ -520,7 +613,10 @@ export default function AccountSettingsPage() {
 
           <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="account-first-name" className="mb-1 block text-xs text-foreground">
+              <label
+                htmlFor="account-first-name"
+                className="mb-1 block text-xs text-foreground"
+              >
                 First name
               </label>
               <InputControl
@@ -539,7 +635,10 @@ export default function AccountSettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="account-last-name" className="mb-1 block text-xs text-foreground">
+              <label
+                htmlFor="account-last-name"
+                className="mb-1 block text-xs text-foreground"
+              >
                 Last name
               </label>
               <InputControl
@@ -562,7 +661,12 @@ export default function AccountSettingsPage() {
             <button
               type="button"
               className="btn-green"
-              disabled={savingProfile || !canEditNames || !namesReadyToSave || !hasNameChanges}
+              disabled={
+                savingProfile ||
+                !canEditNames ||
+                !namesReadyToSave ||
+                !hasNameChanges
+              }
               onClick={() => {
                 void handleSaveNames();
               }}
@@ -580,15 +684,21 @@ export default function AccountSettingsPage() {
 
         {/* Change Password */}
         <div className="py-5 -my-5 pl-6 -ml-5">
-          <h2 className="mb-2 text-base font-semibold text-foreground">Change Password</h2>
+          <h2 className="mb-2 text-base font-semibold text-foreground">
+            Change Password
+          </h2>
 
           {(passwordError || passwordSuccess) && (
             <div
               className={`mb-4 rounded-lg border p-3 ${
-                passwordError ? 'border-red-200 bg-red-50' : 'border-green-200 bg-green-50'
+                passwordError
+                  ? 'border-red-200 bg-red-50'
+                  : 'border-green-200 bg-green-50'
               }`}
             >
-              <p className={`text-xs ${passwordError ? 'text-red-600' : 'text-green-700'}`}>
+              <p
+                className={`text-xs ${passwordError ? 'text-red-600' : 'text-green-700'}`}
+              >
                 {passwordError || passwordSuccess}
               </p>
             </div>
@@ -596,7 +706,10 @@ export default function AccountSettingsPage() {
 
           <div className="space-y-4">
             <div>
-              <label htmlFor="account-current-password" className="mb-1 block text-xs text-foreground">
+              <label
+                htmlFor="account-current-password"
+                className="mb-1 block text-xs text-foreground"
+              >
                 Current password
               </label>
               <InputControl
@@ -610,7 +723,10 @@ export default function AccountSettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="account-new-password" className="mb-1 block text-xs text-foreground">
+              <label
+                htmlFor="account-new-password"
+                className="mb-1 block text-xs text-foreground"
+              >
                 New password
               </label>
               <InputControl
@@ -624,7 +740,10 @@ export default function AccountSettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="account-confirm-password" className="mb-1 block text-xs text-foreground">
+              <label
+                htmlFor="account-confirm-password"
+                className="mb-1 block text-xs text-foreground"
+              >
                 Confirm new password
               </label>
               <InputControl
@@ -647,7 +766,9 @@ export default function AccountSettingsPage() {
                   setPasswordSuccess('');
 
                   if (!newPassword || newPassword.length < 8) {
-                    setPasswordError('New password must be at least 8 characters');
+                    setPasswordError(
+                      'New password must be at least 8 characters',
+                    );
                     return;
                   }
                   if (newPassword !== confirmPassword) {
@@ -663,7 +784,9 @@ export default function AccountSettingsPage() {
                     setConfirmPassword('');
                     setPasswordSuccess('Password updated.');
                   } catch (err) {
-                    setPasswordError(getErrorMessage(err, 'Failed to change password'));
+                    setPasswordError(
+                      getErrorMessage(err, 'Failed to change password'),
+                    );
                   } finally {
                     setSavingPassword(false);
                   }
@@ -676,9 +799,12 @@ export default function AccountSettingsPage() {
             <div className="rounded-2xl p-0">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="text-sm font-semibold text-foreground">Forgot your password?</div>
+                  <div className="text-sm font-semibold text-foreground">
+                    Forgot your password?
+                  </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Reset it here with a one-time code sent to your admin email, without leaving your current session.
+                    Reset it here with a one-time code sent to your admin email,
+                    without leaving your current session.
                   </p>
                 </div>
                 <button
@@ -713,7 +839,10 @@ export default function AccountSettingsPage() {
                   ) : null}
 
                   <div>
-                    <label htmlFor="account-reset-recovery-email" className="mb-1 block text-xs text-foreground">
+                    <label
+                      htmlFor="account-reset-recovery-email"
+                      className="mb-1 block text-xs text-foreground"
+                    >
                       Recovery email
                     </label>
                     <InputControl
@@ -724,7 +853,8 @@ export default function AccountSettingsPage() {
                       disabled
                     />
                     <p className="mt-1 text-xs text-muted-foreground">
-                      This reset flow always uses the email linked to your admin account.
+                      This reset flow always uses the email linked to your admin
+                      account.
                     </p>
                   </div>
 
@@ -738,17 +868,25 @@ export default function AccountSettingsPage() {
                           void handleRequestPasswordResetOtp();
                         }}
                       >
-                        {isRequestingResetOtp ? 'Sending...' : 'Send Reset Code'}
+                        {isRequestingResetOtp
+                          ? 'Sending...'
+                          : 'Send Reset Code'}
                       </button>
                     </div>
                   ) : (
                     <>
                       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary-100 bg-primary-50/40 px-3 py-2 text-xs text-gray-700">
-                        <span>Reset code expires in {formatOtpCountdown(resetChallengeExpiresInSeconds)}.</span>
+                        <span>
+                          Reset code expires in{' '}
+                          {formatOtpCountdown(resetChallengeExpiresInSeconds)}.
+                        </span>
                         <button
                           type="button"
                           className="text-xs font-semibold text-primary-700 disabled:text-muted-foreground"
-                          disabled={isRequestingResetOtp || resetResendAvailableInSeconds > 0}
+                          disabled={
+                            isRequestingResetOtp ||
+                            resetResendAvailableInSeconds > 0
+                          }
                           onClick={() => {
                             void handleRequestPasswordResetOtp();
                           }}
@@ -760,17 +898,23 @@ export default function AccountSettingsPage() {
                       </div>
 
                       <div>
-                        <label className="mb-2 block text-xs text-foreground">Reset code</label>
+                        <label className="mb-2 block text-xs text-foreground">
+                          Reset code
+                        </label>
                         <OtpCodeInput
                           digits={resetOtpDigits}
                           onDigitsChange={setResetOtpDigits}
                           autoFocusKey={resetOtpRequestedAt}
                           disabled={isSubmittingResetPassword}
+                          extraClasses="otp-code-input-alt"
                         />
                       </div>
 
                       <div>
-                        <label htmlFor="account-reset-password" className="mb-1 block text-xs text-foreground">
+                        <label
+                          htmlFor="account-reset-password"
+                          className="mb-1 block text-xs text-foreground"
+                        >
                           New password
                         </label>
                         <InputControl
@@ -780,15 +924,22 @@ export default function AccountSettingsPage() {
                           className="input"
                           value={resetPassword}
                           disabled={isSubmittingResetPassword}
-                          onChange={(event) => setResetPassword(event.target.value)}
+                          onChange={(event) =>
+                            setResetPassword(event.target.value)
+                          }
                         />
                         {resetPassword ? (
-                          <p className="mt-1 text-xs text-muted-foreground">Strength: {resetPasswordStrength.label}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Strength: {resetPasswordStrength.label}
+                          </p>
                         ) : null}
                       </div>
 
                       <div>
-                        <label htmlFor="account-reset-confirm-password" className="mb-1 block text-xs text-foreground">
+                        <label
+                          htmlFor="account-reset-confirm-password"
+                          className="mb-1 block text-xs text-foreground"
+                        >
                           Confirm new password
                         </label>
                         <InputControl
@@ -798,7 +949,9 @@ export default function AccountSettingsPage() {
                           className="input"
                           value={resetConfirmPassword}
                           disabled={isSubmittingResetPassword}
-                          onChange={(event) => setResetConfirmPassword(event.target.value)}
+                          onChange={(event) =>
+                            setResetConfirmPassword(event.target.value)
+                          }
                         />
                       </div>
 
@@ -807,7 +960,9 @@ export default function AccountSettingsPage() {
                           type="button"
                           className="btn-outline"
                           disabled={isSubmittingResetPassword}
-                          onClick={() => resetPasswordRecoveryFlow({ clearSuccess: true })}
+                          onClick={() =>
+                            resetPasswordRecoveryFlow({ clearSuccess: true })
+                          }
                         >
                           Clear
                         </button>
@@ -819,7 +974,9 @@ export default function AccountSettingsPage() {
                             void handleResetPasswordFromAccount();
                           }}
                         >
-                          {isSubmittingResetPassword ? 'Resetting...' : 'Reset Password'}
+                          {isSubmittingResetPassword
+                            ? 'Resetting...'
+                            : 'Reset Password'}
                         </button>
                       </div>
                     </>
@@ -832,15 +989,21 @@ export default function AccountSettingsPage() {
 
         {/* Contact Details */}
         <div className="border-r border-b border-t border-border pt-5 -mt-5 pr-5 pl-5 -ml-5">
-          <h2 className="mb-2 text-base font-semibold text-foreground">Contact Details</h2>
+          <h2 className="mb-2 text-base font-semibold text-foreground">
+            Contact Details
+          </h2>
 
           {(contactError || contactSuccess) && (
             <div
               className={`mb-4 rounded-lg border p-3 ${
-                contactError ? 'border-red-200 bg-red-50' : 'border-green-200 bg-green-50'
+                contactError
+                  ? 'border-red-200 bg-red-50'
+                  : 'border-green-200 bg-green-50'
               }`}
             >
-              <p className={`text-xs ${contactError ? 'text-red-600' : 'text-green-700'}`}>
+              <p
+                className={`text-xs ${contactError ? 'text-red-600' : 'text-green-700'}`}
+              >
                 {contactError || contactSuccess}
               </p>
             </div>
@@ -865,7 +1028,9 @@ export default function AccountSettingsPage() {
             <div className="flex items-center justify-between gap-3 rounded-2xl bg-gray-50/70 pt-2">
               <div>
                 <div className="text-xs text-foreground">Phone Number</div>
-                <div className="text-sm text-foreground">{effectiveUser?.phone?.trim() || '—'}</div>
+                <div className="text-sm text-foreground">
+                  {effectiveUser?.phone?.trim() || '—'}
+                </div>
               </div>
               <button
                 type="button"
@@ -881,10 +1046,12 @@ export default function AccountSettingsPage() {
               <div className="rounded-2xl border border-primary-100 bg-primary-50/40 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="text-sm font-semibold text-foreground">Verify your new {contactFieldLabel}</div>
+                    <div className="text-sm font-semibold text-foreground">
+                      Verify your new {contactFieldLabel}
+                    </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      We only send this OTP to the new {contactFieldLabel}. Finish this change before starting another
-                      one.
+                      We only send this OTP to the new {contactFieldLabel}.
+                      Finish this change before starting another one.
                     </p>
                   </div>
                   <button
@@ -899,7 +1066,11 @@ export default function AccountSettingsPage() {
                 <div className="mt-4">
                   <TextInputField
                     id="account-contact-value"
-                    label={contactField === 'email' ? 'New email address' : 'New phone number'}
+                    label={
+                      contactField === 'email'
+                        ? 'New email address'
+                        : 'New phone number'
+                    }
                     type={contactField === 'email' ? 'email' : 'tel'}
                     inputClassName="input"
                     value={pendingContactValue}
@@ -929,7 +1100,9 @@ export default function AccountSettingsPage() {
                   </div>
                 ) : (
                   <>
-                    <p className="mt-4 text-xs text-muted-foreground">Code sent to {contactOtpSentTo}.</p>
+                    <p className="mt-4 text-xs text-muted-foreground">
+                      Code sent to {contactOtpSentTo}.
+                    </p>
 
                     <div className="mt-4">
                       <OtpCodeInput
@@ -937,6 +1110,7 @@ export default function AccountSettingsPage() {
                         onDigitsChange={setContactOtpDigits}
                         autoFocusKey={contactOtpSentTo}
                         disabled={requestingContactOtp || confirmingContactOtp}
+                        extraClasses="otp-code-input-alt"
                       />
                     </div>
 
@@ -959,7 +1133,9 @@ export default function AccountSettingsPage() {
                           void handleConfirmContactChange();
                         }}
                       >
-                        {confirmingContactOtp ? 'Verifying...' : 'Verify and Save'}
+                        {confirmingContactOtp
+                          ? 'Verifying...'
+                          : 'Verify and Save'}
                       </button>
                     </div>
                   </>
@@ -971,11 +1147,17 @@ export default function AccountSettingsPage() {
 
         {/* Settings */}
         <div className="border-t border-b border-border py-5 pl-5 -ml-4 pr-5 -mr-5">
-          <h2 className="mb-2 text-base font-semibold text-foreground">Privacy Settings</h2>
+          <h2 className="mb-2 text-base font-semibold text-foreground">
+            Privacy Settings
+          </h2>
           <div className="flex items-start justify-between gap-3 rounded-2xl bg-gray-50/70 py-2">
             <div>
-              <div className="text-sm font-semibold text-foreground">Mask my details on this device</div>
-              <div className="mt-0 text-xs text-muted-foreground">Masks your email display in the admin portal UI.</div>
+              <div className="text-sm font-semibold text-foreground">
+                Mask my details on this device
+              </div>
+              <div className="mt-0 text-xs text-muted-foreground">
+                Masks your email display in the admin portal UI.
+              </div>
             </div>
             <button
               type="button"
@@ -988,7 +1170,9 @@ export default function AccountSettingsPage() {
           {/* <h2 className="my-2 text-base font-semibold text-foreground">Grant Admin Access</h2> */}
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl bg-gray-50/70">
             <div>
-              <div className="text-sm font-semibold text-foreground">Grant Admin Access</div>
+              <div className="text-sm font-semibold text-foreground">
+                Grant Admin Access
+              </div>
               <div className="text-xs text-muted-foreground">
                 {isSuperAdmin
                   ? 'Grant admin access to another user to access the portal'
@@ -998,7 +1182,11 @@ export default function AccountSettingsPage() {
               </div>
             </div>
             {canGrantAdmin && (
-              <button type="button" className="btn-secondary" onClick={() => navigate('/grant-admin')}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => navigate('/grant-admin')}
+              >
                 Grant Admin
               </button>
             )}
@@ -1007,7 +1195,11 @@ export default function AccountSettingsPage() {
       </div>
 
       <div className="mt-8 flex items-center justify-end">
-        <button type="button" className="btn-secondary flex items-center gap-2" onClick={handleLogout}>
+        <button
+          type="button"
+          className="btn-secondary flex items-center gap-2"
+          onClick={handleLogout}
+        >
           <EcorideExitButtonIcon sx={{ fontSize: 20 }} />
           Logout
         </button>

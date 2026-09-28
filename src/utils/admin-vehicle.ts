@@ -16,14 +16,17 @@ export function vehicleEditRequest(vehicle: Vehicle): VehicleRequest {
 
 export function vehicleActionError(error: unknown, fallback: string): string {
   if (!axios.isAxiosError(error)) return fallback;
-  if (error.response?.status === 403) return 'You do not have permission to manage this vehicle.';
-  if (error.response?.status === 404) return 'Vehicle information is unavailable. Refresh the page and try again.';
+  if (error.response?.status === 403)
+    return 'You do not have permission to manage this vehicle.';
+  if (error.response?.status === 404)
+    return 'Vehicle information is unavailable. Refresh the page and try again.';
   // Only expected validation failures may supply user-facing detail. Provider and
   // server failures use a stable message, never a raw exception or stack trace.
   if (error.response?.status === 400 || error.response?.status === 409) {
     const data: unknown = error.response.data;
     if (data && typeof data === 'object') {
-      const message = 'error' in data ? data.error : 'message' in data ? data.message : null;
+      const message =
+        'error' in data ? data.error : 'message' in data ? data.message : null;
       if (typeof message === 'string' && message.trim()) return message;
     }
   }

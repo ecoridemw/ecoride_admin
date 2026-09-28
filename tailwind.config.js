@@ -44,7 +44,8 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        plusjakartasans: ['"Plus Jakarta Sans"', 'sans-serif'],
         poppins: ['Poppins', 'sans-serif'],
       },
       fontSize: {

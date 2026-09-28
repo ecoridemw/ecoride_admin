@@ -6,8 +6,11 @@ export const walletAudienceRangeFields = [
   ['Completed-ride spend (MWK)', 'minSpend', 'maxSpend'],
   ['Completed trips', 'minTrips', 'maxTrips'],
 ] as const;
-export type WalletAudienceRangeKey = (typeof walletAudienceRangeFields)[number][1 | 2];
-export type WalletAudienceRangesValue = Partial<Record<WalletAudienceRangeKey, string>>;
+export type WalletAudienceRangeKey = (typeof walletAudienceRangeFields)[number][
+  1 | 2];
+export type WalletAudienceRangesValue = Partial<
+  Record<WalletAudienceRangeKey, string>
+>;
 
 export function WalletAudienceRanges({
   value,

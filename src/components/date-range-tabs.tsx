@@ -3,7 +3,10 @@ import { DayPicker, type DateRange } from 'react-day-picker';
 import 'react-day-picker/dist/style.css';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 
-export type DateRangeTab<Value extends string = string> = { value: Value; label: string };
+export type DateRangeTab<Value extends string = string> = {
+  value: Value;
+  label: string;
+};
 
 function toDate(value: string | undefined) {
   return value ? new Date(`${value}T12:00:00`) : undefined;
@@ -36,8 +39,13 @@ export function DateRangeTabs<Value extends string>({
   label?: string;
 }) {
   const calendar = useDropdownMenu();
-  const selectedRange = useMemo<DateRange | undefined>(() => ({ from: toDate(from), to: toDate(to) }), [from, to]);
-  const [draftRange, setDraftRange] = useState<DateRange | undefined>(selectedRange);
+  const selectedRange = useMemo<DateRange | undefined>(
+    () => ({ from: toDate(from), to: toDate(to) }),
+    [from, to],
+  );
+  const [draftRange, setDraftRange] = useState<DateRange | undefined>(
+    selectedRange,
+  );
 
   useEffect(() => setDraftRange(selectedRange), [selectedRange]);
 
@@ -48,7 +56,10 @@ export function DateRangeTabs<Value extends string>({
   };
 
   return (
-    <div className="date-range-tabs flex min-w-0 max-w-full items-center gap-2" aria-label={label}>
+    <div
+      className="date-range-tabs flex min-w-0 max-w-full items-center gap-2"
+      aria-label={label}
+    >
       <div className="date-range-tabs-scroll min-w-0 flex-1">
         <div className="date-range-tabs-list" role="tablist" aria-label={label}>
           {tabs.map((tab) => {
@@ -79,11 +90,17 @@ export function DateRangeTabs<Value extends string>({
           aria-expanded={calendar.isOpen}
           aria-haspopup="dialog"
         >
-          <span className="truncate">{from && to ? `${from} – ${to}` : 'Choose a date range'}</span>
+          <span className="truncate">
+            {from && to ? `${from} – ${to}` : 'Choose a date range'}
+          </span>
         </button>
 
         {calendar.isOpen ? (
-          <div className="date-range-calendar" role="dialog" aria-label="Choose a custom date range">
+          <div
+            className="date-range-calendar"
+            role="dialog"
+            aria-label="Choose a custom date range"
+          >
             <DayPicker
               mode="range"
               selected={draftRange}

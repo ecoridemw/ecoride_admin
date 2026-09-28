@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800;900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -155,6 +155,7 @@ select:-webkit-autofill:active {
   box-shadow: 0 0 0 1000px #ffffff inset !important;
   -webkit-text-fill-color: #111827 !important; /* Match input text color */
   font-family:
+    'Plus Jakarta Sans',
     'Inter',
     -apple-system,
     BlinkMacSystemFont,
@@ -182,6 +183,7 @@ html.dark select:-webkit-autofill:active {
   box-shadow: 0 0 0 1000px var(--admin-dark-surface) inset !important;
   -webkit-text-fill-color: #f9fafb !important;
   font-family:
+    'Plus Jakarta Sans',
     'Inter',
     -apple-system,
     BlinkMacSystemFont,
@@ -195,6 +197,7 @@ html.dark select:-webkit-autofill:active {
 input:-webkit-autofill::first-line,
 textarea:-webkit-autofill::first-line {
   font-family:
+    'Plus Jakarta Sans',
     'Inter',
     -apple-system,
     BlinkMacSystemFont,
@@ -247,6 +250,7 @@ body,
 body {
   @apply text-foreground dark:bg-gray-950 dark:text-gray-100;
   font-family:
+    'Plus Jakarta Sans',
     'Inter',
     -apple-system,
     BlinkMacSystemFont,
@@ -272,6 +276,7 @@ textarea,
 [role='dialog'],
 [role='tooltip'] {
   font-family:
+    'Plus Jakarta Sans',
     'Inter',
     -apple-system,
     BlinkMacSystemFont,
@@ -320,7 +325,14 @@ html.dark [class*='divide-gray-'] > :not([hidden]) ~ :not([hidden]) {
   border-color: var(--admin-dark-border) !important;
 }
 
-html.dark :is(.text-black, .text-gray-700, .text-foreground, .text-foreground, .text-gray-950) {
+html.dark
+  :is(
+    .text-black,
+    .text-gray-700,
+    .text-foreground,
+    .text-foreground,
+    .text-gray-950
+  ) {
   color: var(--admin-dark-text-primary) !important;
 }
 
@@ -361,7 +373,13 @@ html.dark
   color: var(--admin-dark-text-secondary) !important;
 }
 
-html.dark :is(.hover\:bg-white:hover, .hover\:bg-gray-50:hover, .hover\:bg-gray-100:hover, .hover\:bg-gray-200:hover) {
+html.dark
+  :is(
+    .hover\:bg-white:hover,
+    .hover\:bg-gray-50:hover,
+    .hover\:bg-gray-100:hover,
+    .hover\:bg-gray-200:hover
+  ) {
   background-color: var(--admin-dark-hover-surface) !important;
 }
 
@@ -373,7 +391,15 @@ html.dark :is(.ecoride-data-label, .admin-mobile-stat-label) {
   color: var(--admin-dark-text-secondary) !important;
 }
 
-html.dark :is(.card, .card-elevated, .admin-panel, .admin-panel-muted, .admin-table-shell, .admin-icon-button) {
+html.dark
+  :is(
+    .card,
+    .card-elevated,
+    .admin-panel,
+    .admin-panel-muted,
+    .admin-table-shell,
+    .admin-icon-button
+  ) {
   background-color: var(--admin-dark-surface) !important;
   border-color: var(--admin-dark-surface) !important;
 }
@@ -691,6 +717,11 @@ textarea {
   @apply grid w-full justify-center gap-1 sm:gap-2;
 }
 
+/* Code digits keep a circular shape at every available width. */
+.otp-code-input-alt {
+  @apply grid w-full justify-start gap-1 sm:gap-2;
+}
+
 .otp-code-digit {
   @apply aspect-square w-full min-h-0 min-w-0 border border-border bg-card p-0 text-center text-lg font-semibold text-foreground outline-none sm:text-xl;
   border-radius: 50%;
@@ -869,7 +900,7 @@ input[type='datetime-local'] {
 }
 
 .btn-login {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-semibold leading-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-semibold leading-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
   background-color: var(--green-card-bg);
   border-color: var(--green-card-bg-hover);
   border-radius: var(--admin-radius);
@@ -994,10 +1025,10 @@ input[type='datetime-local'] {
 }
 
 .input-login {
-  @apply w-full px-3 h-10 border border-border outline-none 
+  @apply w-full px-3 h-10 border border-white outline-none 
          transition-all duration-300 ease-in-out
-         focus:ring-2 focus:ring-[var(--status-success-bg-deep)] focus:ring-offset-1 focus:ring-offset-white focus:bg-white/10
-         text-sm bg-white/95 text-foreground
+         focus:ring-1 focus:ring-[var(--status-success-bg-deep)] focus:ring-offset-1 focus:ring-offset-[var(--status-success-bg-deep)] focus:bg-white/10
+         text-sm bg-white/25 text-foreground
          dark:bg-gray-900 text-white dark:border-gray-700 dark:focus:ring-offset-gray-900;
   border-radius: var(--admin-radius-lg);
   box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.02);
@@ -1007,7 +1038,7 @@ input[type='datetime-local'] {
   @apply w-full px-3 h-9 border border-border outline-none 
          transition-all duration-300 ease-in-out
          focus:ring-2 focus:ring-[#2196F3] focus:ring-offset-1 focus:ring-offset-white
-         text-xs bg-white text-foreground
+         text-sm bg-white text-foreground
          dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700 dark:focus:ring-offset-gray-900;
   border-radius: var(--admin-radius);
   box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.02);
@@ -1517,7 +1548,8 @@ html.dark .date-input {
 .date-input::-webkit-calendar-picker-indicator {
   cursor: pointer;
   opacity: 0.7;
-  filter: invert(24%) sepia(91%) saturate(3350%) hue-rotate(350deg) brightness(96%) contrast(94%);
+  filter: invert(24%) sepia(91%) saturate(3350%) hue-rotate(350deg)
+    brightness(96%) contrast(94%);
 }
 
 html.dark .date-input::-webkit-calendar-picker-indicator {

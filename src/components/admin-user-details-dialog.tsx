@@ -4,7 +4,11 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { getAdminUserActivity } from '../api';
 import type { AdminUserSummary } from '../types';
-import { getAdminRoleLabel, getScopeLabel, getApprovalPrivilegeLabels } from '../utils/admin-user-display';
+import {
+  getAdminRoleLabel,
+  getScopeLabel,
+  getApprovalPrivilegeLabels,
+} from '../utils/admin-user-display';
 import { formatDate } from '../utils/formatters';
 import {
   DataPagination,
@@ -38,7 +42,11 @@ export function AdminUserDetailsDialog({
   const user = query.data?.user ?? initialUser;
 
   return (
-    <AdminSidePanel labelledBy="admin-details-title" onClose={onClose} size="md">
+    <AdminSidePanel
+      labelledBy="admin-details-title"
+      onClose={onClose}
+      size="md"
+    >
       <div
         ref={panel}
         tabIndex={-1}
@@ -47,8 +55,13 @@ export function AdminUserDetailsDialog({
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Admin Details</p>
-            <h3 id="admin-details-title" className="text-xl font-semibold text-foreground">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Admin Details
+            </p>
+            <h3
+              id="admin-details-title"
+              className="text-xl font-semibold text-foreground"
+            >
               {user?.fullName || user?.email || 'Admin account'}
             </h3>
             <p className="text-xs text-muted-foreground">
@@ -56,15 +69,30 @@ export function AdminUserDetailsDialog({
               {user?.phone ? ` - ${user.phone}` : ''}
             </p>
           </div>
-          <button type="button" onClick={onClose} className="btn-secondary text-xs">
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-secondary text-xs"
+          >
             Close
           </button>
         </div>
-        {query.isLoading && <p className="text-xs text-muted-foreground">Loading admin activity…</p>}
+        {query.isLoading && (
+          <p className="text-xs text-muted-foreground">
+            Loading admin activity…
+          </p>
+        )}
         {query.isError && (
-          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p
+            role="alert"
+            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
             Admin activity is unavailable.{' '}
-            <button type="button" className="btn-secondary text-xs" onClick={() => void query.refetch()}>
+            <button
+              type="button"
+              className="btn-secondary text-xs"
+              onClick={() => void query.refetch()}
+            >
               Retry
             </button>
           </p>
@@ -72,13 +100,21 @@ export function AdminUserDetailsDialog({
         {user && (
           <>
             <MetricsGrid>
-              <MetricCard label="Tier" value={getAdminRoleLabel(user.adminRole)} />
-              <MetricCard label="Status" value={user.isActive ? 'Active' : 'Inactive'} />
+              <MetricCard
+                label="Tier"
+                value={getAdminRoleLabel(user.adminRole)}
+              />
+              <MetricCard
+                label="Status"
+                value={user.isActive ? 'Active' : 'Inactive'}
+              />
               <MetricCard label="Scope" value={getScopeLabel(user)} />
               <MetricCard label="Created" value={formatDate(user.createdAt)} />
             </MetricsGrid>
             <div className="mt-4 rounded-lg border border-border bg-gray-50 p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Approval Privileges</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Approval Privileges
+              </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {getApprovalPrivilegeLabels(user).map((label) => (
                   <span key={label} className="badge badge-blue">
@@ -92,11 +128,22 @@ export function AdminUserDetailsDialog({
         {query.data && (
           <div className="mt-4 space-y-3">
             <MetricsGrid>
-              <MetricCard label="Recorded actions" value={query.data.totalActions} />
-              <MetricCard label="Actions in 30 days" value={query.data.recentActions} />
-              <MetricCard label="Last action" value={formatDate(query.data.lastActionAt)} />
+              <MetricCard
+                label="Recorded actions"
+                value={query.data.totalActions}
+              />
+              <MetricCard
+                label="Actions in 30 days"
+                value={query.data.recentActions}
+              />
+              <MetricCard
+                label="Last action"
+                value={formatDate(query.data.lastActionAt)}
+              />
             </MetricsGrid>
-            <p className="text-xs font-semibold text-foreground">Admin Actions</p>
+            <p className="text-xs font-semibold text-foreground">
+              Admin Actions
+            </p>
             <p className="text-xs text-muted-foreground">
               {query.data.canViewAllActions
                 ? 'Existing audit records and admin-authored ride events.'
@@ -115,10 +162,16 @@ export function AdminUserDetailsDialog({
                 <tbody className="divide-y divide-border">
                   {query.data.actions.map((action) => (
                     <tr key={action.id}>
-                      <td className="px-4 py-2" data-sort-type="date" data-sort-value={action.occurredAt}>
+                      <td
+                        className="px-4 py-2"
+                        data-sort-type="date"
+                        data-sort-value={action.occurredAt}
+                      >
                         {formatDate(action.occurredAt)}
                       </td>
-                      <td className="px-4 py-2">{toTitleCase(action.action.replace(/_/g, ' '))}</td>
+                      <td className="px-4 py-2">
+                        {toTitleCase(action.action.replace(/_/g, ' '))}
+                      </td>
                       <td className="px-4 py-2">
                         {action.entityType.toLowerCase() === 'ride' ? (
                           <Link
@@ -132,14 +185,18 @@ export function AdminUserDetailsDialog({
                           action.entityType
                         )}
                       </td>
-                      <td className="px-4 py-2 text-muted-foreground">{action.description}</td>
+                      <td className="px-4 py-2 text-muted-foreground">
+                        {action.description}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </StandardTable>
             </TableSurface>
             {!query.data.actions.length && (
-              <p className="text-xs text-muted-foreground">No recorded actions are available.</p>
+              <p className="text-xs text-muted-foreground">
+                No recorded actions are available.
+              </p>
             )}
             <DataPagination
               page={page}

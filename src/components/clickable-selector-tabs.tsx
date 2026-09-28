@@ -56,21 +56,33 @@ export function ClickableSelectorTab<Value extends string>({
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => onChange(item.value)}
                 onKeyDown={(event) => {
-                  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                  if (
+                    !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
+                      event.key,
+                    )
+                  )
+                    return;
                   event.preventDefault();
                   const enabled = items.filter((entry) => !entry.disabled);
-                  const index = enabled.findIndex((entry) => entry.value === item.value);
+                  const index = enabled.findIndex(
+                    (entry) => entry.value === item.value,
+                  );
                   const nextIndex =
                     event.key === 'Home'
                       ? 0
                       : event.key === 'End'
                         ? enabled.length - 1
-                        : (index + (event.key === 'ArrowRight' ? 1 : -1) + enabled.length) % enabled.length;
+                        : (index +
+                            (event.key === 'ArrowRight' ? 1 : -1) +
+                            enabled.length) %
+                          enabled.length;
                   const next = enabled[nextIndex];
                   if (!next) return;
                   onChange(next.value);
                   const buttons =
-                    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+                    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                      'button:not(:disabled)',
+                    );
                   buttons?.[nextIndex]?.focus();
                 }}
                 className={

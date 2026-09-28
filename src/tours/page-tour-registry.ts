@@ -8,29 +8,69 @@ export const PAGE_TOUR_ROUTE_MANIFEST = [
   { pageId: 'messages', canonicalPath: '/messages', aliases: [] },
   { pageId: 'grant-admin', canonicalPath: '/grant-admin', aliases: [] },
   { pageId: 'calendar', canonicalPath: '/calendar', aliases: [] },
-  { pageId: 'pending-approvals', canonicalPath: '/pending-approvals', aliases: ['/vehicle-requests'] },
-  { pageId: 'drivers-directory', canonicalPath: '/drivers', aliases: ['/drivers/deactivated'] },
+  {
+    pageId: 'pending-approvals',
+    canonicalPath: '/pending-approvals',
+    aliases: ['/vehicle-requests'],
+  },
+  {
+    pageId: 'drivers-directory',
+    canonicalPath: '/drivers',
+    aliases: ['/drivers/deactivated'],
+  },
   { pageId: 'driver-register', canonicalPath: '/drivers/new', aliases: [] },
   { pageId: 'driver-detail', canonicalPath: '/drivers/:id', aliases: [] },
-  { pageId: 'driver-live-tracking', canonicalPath: '/drivers/:id/live-tracking', aliases: [] },
+  {
+    pageId: 'driver-live-tracking',
+    canonicalPath: '/drivers/:id/live-tracking',
+    aliases: [],
+  },
   { pageId: 'riders-directory', canonicalPath: '/riders', aliases: [] },
   { pageId: 'rides-activity', canonicalPath: '/rides-activity', aliases: [] },
   { pageId: 'finances', canonicalPath: '/finances', aliases: [] },
-  { pageId: 'transactions', canonicalPath: '/finances/transactions', aliases: ['/finances/payments'] },
-  { pageId: 'disbursements', canonicalPath: '/finances/disbursements', aliases: [] },
+  {
+    pageId: 'transactions',
+    canonicalPath: '/finances/transactions',
+    aliases: ['/finances/payments'],
+  },
+  {
+    pageId: 'disbursements',
+    canonicalPath: '/finances/disbursements',
+    aliases: [],
+  },
   { pageId: 'wallet-audit', canonicalPath: '/admin/wallets', aliases: [] },
   { pageId: 'promotions', canonicalPath: '/promotions', aliases: [] },
-  { pageId: 'marketing-showcases', canonicalPath: '/marketing-showcases', aliases: [] },
+  {
+    pageId: 'marketing-showcases',
+    canonicalPath: '/marketing-showcases',
+    aliases: [],
+  },
   { pageId: 'fleets', canonicalPath: '/fleets', aliases: [] },
   { pageId: 'corporate-program', canonicalPath: '/corporate', aliases: [] },
-  { pageId: 'corporate-company-detail', canonicalPath: '/corporate/:companyId', aliases: [] },
+  {
+    pageId: 'corporate-company-detail',
+    canonicalPath: '/corporate/:companyId',
+    aliases: [],
+  },
   { pageId: 'criticality', canonicalPath: '/criticality', aliases: [] },
   { pageId: 'super-admin', canonicalPath: '/super-admin', aliases: [] },
   { pageId: 'system-configs', canonicalPath: '/system-configs', aliases: [] },
-  { pageId: 'company-profile', canonicalPath: '/company-detail', aliases: ['/company-profile'] },
+  {
+    pageId: 'company-profile',
+    canonicalPath: '/company-detail',
+    aliases: ['/company-profile'],
+  },
   { pageId: 'company-rides', canonicalPath: '/company-rides', aliases: [] },
-  { pageId: 'company-spending', canonicalPath: '/company-spending', aliases: [] },
-  { pageId: 'company-employees', canonicalPath: '/company-employees', aliases: [] },
+  {
+    pageId: 'company-spending',
+    canonicalPath: '/company-spending',
+    aliases: [],
+  },
+  {
+    pageId: 'company-employees',
+    canonicalPath: '/company-employees',
+    aliases: [],
+  },
   { pageId: 'company-drivers', canonicalPath: '/company-drivers', aliases: [] },
   {
     pageId: 'company-policies',
@@ -40,9 +80,11 @@ export const PAGE_TOUR_ROUTE_MANIFEST = [
   { pageId: 'company-billing', canonicalPath: '/company-billing', aliases: [] },
 ] as const;
 
-export type PageTourPageId = (typeof PAGE_TOUR_ROUTE_MANIFEST)[number]['pageId'];
+export type PageTourPageId =
+  (typeof PAGE_TOUR_ROUTE_MANIFEST)[number]['pageId'];
 
-export type PageTourTarget = string | { current: HTMLElement | null } | (() => HTMLElement | null);
+export type PageTourTarget =
+  string | { current: HTMLElement | null } | (() => HTMLElement | null);
 
 export interface PageTourStepDefinition {
   id: string;
@@ -80,7 +122,9 @@ const PAGE_DATA = '[data-tour="page-data"]';
 const PAGE_PRIMARY_ACTION = '[data-tour="page-primary-action"]';
 const PAGE_CONTENT = '[data-tour="page-content"]';
 
-function firstAvailableTarget(...selectors: string[]): () => HTMLElement | null {
+function firstAvailableTarget(
+  ...selectors: string[]
+): () => HTMLElement | null {
   return () => {
     if (typeof document === 'undefined') return null;
     for (const selector of selectors) {
@@ -202,7 +246,13 @@ function dashboardDefinition(user: User): PageTourDefinition {
       step(
         'dashboard-operations',
         'analysis',
-        firstAvailableTarget('#dashboard-live-map', '#table-dashboard-rides', PAGE_TABLE, PAGE_DATA, PAGE_CONTENT),
+        firstAvailableTarget(
+          '#dashboard-live-map',
+          '#table-dashboard-rides',
+          PAGE_TABLE,
+          PAGE_DATA,
+          PAGE_CONTENT,
+        ),
         'Maps, trends, and activity',
         'Move through the charts, live map, promotional analysis, and ride activity to investigate changes.',
       ),
@@ -211,7 +261,10 @@ function dashboardDefinition(user: User): PageTourDefinition {
   );
 }
 
-const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefinition> = {
+const DEFINITIONS: Record<
+  Exclude<PageTourPageId, 'dashboard'>,
+  PageTourDefinition
+> = {
   account: definition('account', [
     step(
       'account',
@@ -223,14 +276,24 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'account',
       'profile',
-      firstAvailableTarget('#account-first-name', 'form', '.card', PAGE_CONTENT),
+      firstAvailableTarget(
+        '#account-first-name',
+        'form',
+        '.card',
+        PAGE_CONTENT,
+      ),
       'Profile and identity',
       'Keep your name and profile picture current so privileged activity remains attributable.',
     ),
     step(
       'account',
       'security',
-      firstAvailableTarget('#account-current-password', '#account-reset-password', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#account-current-password',
+        '#account-reset-password',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Password and recovery',
       'Change your password or use the verified in-session recovery flow when required.',
     ),
@@ -276,14 +339,22 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'grant-admin',
       'form',
-      firstAvailableTarget('#table-granted-admin-accounts', 'form', PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-granted-admin-accounts',
+        'form',
+        PAGE_CONTENT,
+      ),
       'Role and identity',
       'Choose the correct admin tier and provide the required fleet or company association. Review linked identities carefully.',
     ),
     step(
       'grant-admin',
       'verification',
-      firstAvailableTarget('#grant-admin-otp-title', '#table-granted-admin-accounts', PAGE_CONTENT),
+      firstAvailableTarget(
+        '#grant-admin-otp-title',
+        '#table-granted-admin-accounts',
+        PAGE_CONTENT,
+      ),
       'Verified grant',
       'High-impact grants may require an OTP. Confirm the preview before completing access delegation.',
     ),
@@ -299,7 +370,11 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'calendar',
       'actions',
-      firstAvailableTarget(PAGE_PRIMARY_ACTION, 'a[href*="pending-approvals"]', PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_PRIMARY_ACTION,
+        'a[href*="pending-approvals"]',
+        PAGE_CONTENT,
+      ),
       'Create and review work',
       'Create an inspection or task, or jump directly to the vehicle review queue.',
     ),
@@ -336,7 +411,12 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'pending-approvals',
       'filters',
-      firstAvailableTarget(PAGE_FILTERS, '#pending-approvals-from-date', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_FILTERS,
+        '#pending-approvals-from-date',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Narrow the review set',
       'Search and date filters help isolate the records that require action.',
     ),
@@ -378,7 +458,11 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'drivers-directory',
       'directory',
-      firstAvailableTarget('#table-drivers-directory', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-drivers-directory',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
       'Driver directory',
       'Open a driver for full detail. Selection enables carefully scoped bulk communication actions.',
     ),
@@ -401,14 +485,25 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'driver-register',
       'licence',
-      firstAvailableTarget('#licenseExpiry', '#licenseFileInput', 'form', PAGE_CONTENT),
+      firstAvailableTarget(
+        '#licenseExpiry',
+        '#licenseFileInput',
+        'form',
+        PAGE_CONTENT,
+      ),
       'Licence evidence',
       'Record licence validity and attach an accepted image or PDF when required.',
     ),
     step(
       'driver-register',
       'vehicle',
-      firstAvailableTarget('#vehicleYear', '#cofNumber', '#insuranceNumber', 'form', PAGE_CONTENT),
+      firstAvailableTarget(
+        '#vehicleYear',
+        '#cofNumber',
+        '#insuranceNumber',
+        'form',
+        PAGE_CONTENT,
+      ),
       'Vehicle and compliance',
       'Complete vehicle, certificate of fitness, and insurance information before registering.',
     ),
@@ -431,14 +526,24 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'driver-detail',
       'profile',
-      firstAvailableTarget('#account-first-name', '.card', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#account-first-name',
+        '.card',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Profile and compliance',
       'Review personal information, licence validity, performance, access controls, and app-version intelligence.',
     ),
     step(
       'driver-detail',
       'vehicles',
-      firstAvailableTarget('#table-driver-vehicles', PAGE_TABLE, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-driver-vehicles',
+        PAGE_TABLE,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Vehicles',
       'Inspect linked vehicles and their compliance documents before adding or changing records.',
     ),
@@ -461,14 +566,22 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'driver-live-tracking',
       'map',
-      firstAvailableTarget('#driver-live-tracking-map', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#driver-live-tracking-map',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Location and route context',
       'Use the map and breadcrumbs to understand recent movement without treating an old location as live.',
     ),
     step(
       'driver-live-tracking',
       'state',
-      firstAvailableTarget('#driver-live-tracking-state', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#driver-live-tracking-state',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Operational state',
       'Review location age, reporting source, driver status, and active-ride context together.',
     ),
@@ -528,7 +641,11 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'rides-activity',
       'table',
-      firstAvailableTarget('#table-rides-activity-log', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-rides-activity-log',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
       'Inspect each ride',
       'Expand rows for route context and use row actions for permitted investigations or corrections.',
     ),
@@ -634,7 +751,12 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'wallet-audit',
       'results',
-      firstAvailableTarget('#table-wallet-search-results', PAGE_TABLE, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-wallet-search-results',
+        PAGE_TABLE,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Inspect results',
       'Open a result to compare current balances with the complete underlying ledger.',
     ),
@@ -650,7 +772,12 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'promotions',
       'filters',
-      firstAvailableTarget(PAGE_FILTERS, '#promotions-from-date', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_FILTERS,
+        '#promotions-from-date',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Filter the catalogue',
       'Use status, dates, and search controls to find active or historical promotions.',
     ),
@@ -687,7 +814,11 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'marketing-showcases',
       'table',
-      firstAvailableTarget('#table-marketing-showcases', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-marketing-showcases',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
       'Publishing catalogue',
       'Inspect preview, targeting, schedule, priority, and lifecycle actions for each item.',
     ),
@@ -717,7 +848,12 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'fleets',
       'directory',
-      firstAvailableTarget('#table-fleets-directory', PAGE_TABLE, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-fleets-directory',
+        PAGE_TABLE,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Fleet directory',
       'Open a fleet for its details and use row actions for permitted lifecycle changes.',
     ),
@@ -747,14 +883,23 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'corporate-program',
       'directory',
-      firstAvailableTarget('#table-corporate-companies', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-companies',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
       'Company directory',
       'Open a company to manage profile, billing, drivers, policy, invoices, and payment reconciliation.',
     ),
     step(
       'corporate-program',
       'onboarding',
-      firstAvailableTarget(PAGE_PRIMARY_ACTION, '#company-admin-onboarding-title', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        PAGE_PRIMARY_ACTION,
+        '#company-admin-onboarding-title',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Onboard corporate accounts',
       'Company creation and employee imports affect tenant-scoped access. Review every association before saving.',
     ),
@@ -770,14 +915,23 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'corporate-company-detail',
       'profile',
-      firstAvailableTarget('#table-corporate-company-profile', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-company-profile',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Company profile and artwork',
       'Maintain authoritative client details and the artwork presented in the Rider corporate hub.',
     ),
     step(
       'corporate-company-detail',
       'billing',
-      firstAvailableTarget('#table-corporate-invoices', PAGE_TABLE, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-invoices',
+        PAGE_TABLE,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Billing documents',
       'Review invoices and digital logbooks for the selected reporting period.',
     ),
@@ -812,7 +966,11 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'criticality',
       'cases',
-      firstAvailableTarget('#table-criticality-cases', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-criticality-cases',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
       'Case queue',
       'Open a case to review evidence and move it through remedy, communication, verification, and closure.',
     ),
@@ -849,7 +1007,11 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'super-admin',
       'table',
-      firstAvailableTarget('#table-super-admin-users', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-super-admin-users',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
       'Review privileges',
       'Use row actions to inspect details or edit narrowly scoped approval privileges.',
     ),
@@ -872,14 +1034,23 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'system-configs',
       'workspace',
-      firstAvailableTarget('#table-system-configs-keys', PAGE_TABLE, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-system-configs-keys',
+        PAGE_TABLE,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Database-backed settings',
       'Inspect effective source, data type, activity state, and changelog before editing or staging deletion.',
     ),
     step(
       'system-configs',
       'audit',
-      firstAvailableTarget('#table-system-configs-audit', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-system-configs-audit',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Audit every change',
       'Pricing and configuration changes affect live platform behaviour. Confirm values and preserve their changelog.',
     ),
@@ -895,21 +1066,34 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'company-profile',
       'profile',
-      firstAvailableTarget('#table-corporate-company-profile', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-company-profile',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Company identity',
       'Keep company and corporate hub details accurate for employees and administrators.',
     ),
     step(
       'company-profile',
       'billing',
-      firstAvailableTarget('#table-corporate-invoices', PAGE_TABLE, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-invoices',
+        PAGE_TABLE,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Invoices and logbooks',
       'Download issued documents and review the balances attached to each invoice.',
     ),
     step(
       'company-profile',
       'payments',
-      firstAvailableTarget('#table-corporate-payment-reconciliation', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-payment-reconciliation',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Payment reconciliation',
       'Submitted payments remain pending until Ecoride verifies and clears them.',
     ),
@@ -939,7 +1123,11 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'company-rides',
       'history',
-      firstAvailableTarget('#table-corporate-ride-history', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-ride-history',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
       'Ride records',
       'Expand a row for route context and export records only when authorised.',
     ),
@@ -969,7 +1157,11 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'company-spending',
       'table',
-      firstAvailableTarget('#table-corporate-department-spending', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-department-spending',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
       'Department ledger',
       'Use the table to compare ride volume, spend, distance, and budget context.',
     ),
@@ -992,7 +1184,11 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'company-employees',
       'roster',
-      firstAvailableTarget('#table-corporate-employees-list', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-employees-list',
+        PAGE_TABLE,
+        PAGE_CONTENT,
+      ),
       'Roster records',
       'Review linkage, department, status, and ride eligibility before editing an employee.',
     ),
@@ -1015,7 +1211,12 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'company-drivers',
       'directory',
-      firstAvailableTarget('#table-corporate-preferred-drivers', PAGE_TABLE, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-preferred-drivers',
+        PAGE_TABLE,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Driver eligibility',
       'Check driver and vehicle context before relying on preferred corporate assignment.',
     ),
@@ -1038,14 +1239,22 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'company-policies',
       'policy',
-      firstAvailableTarget('#table-corporate-travel-policy', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-travel-policy',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Travel policy',
       'Set ride types, time windows, fare and distance limits, surge caps, and approval thresholds.',
     ),
     step(
       'company-policies',
       'cost-centres',
-      firstAvailableTarget('#table-corporate-cost-centres', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-cost-centres',
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Cost centres and projects',
       'Create active codes that employees and finance teams can use for allocation.',
     ),
@@ -1075,7 +1284,12 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
     step(
       'company-billing',
       'invoices',
-      firstAvailableTarget('#table-corporate-finance-invoices', PAGE_TABLE, PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget(
+        '#table-corporate-finance-invoices',
+        PAGE_TABLE,
+        PAGE_DATA,
+        PAGE_CONTENT,
+      ),
       'Invoices and logbooks',
       'Download issued documents and use the exact invoice number when making a transfer.',
     ),
@@ -1091,31 +1305,45 @@ const DEFINITIONS: Record<Exclude<PageTourPageId, 'dashboard'>, PageTourDefiniti
 
 function matchesDynamicPath(
   pathname: string,
-  pattern: '/drivers/:id' | '/drivers/:id/live-tracking' | '/corporate/:companyId',
+  pattern:
+    '/drivers/:id' | '/drivers/:id/live-tracking' | '/corporate/:companyId',
 ): boolean {
   if (pattern === '/drivers/:id/live-tracking') {
     const prefix = '/drivers/';
     const suffix = pathname.slice(prefix.length);
     const segments = suffix.split('/');
     return (
-      pathname.startsWith(prefix) && segments.length === 2 && segments[0].length > 0 && segments[1] === 'live-tracking'
+      pathname.startsWith(prefix) &&
+      segments.length === 2 &&
+      segments[0].length > 0 &&
+      segments[1] === 'live-tracking'
     );
   }
   const prefix = pattern === '/drivers/:id' ? '/drivers/' : '/corporate/';
   const suffix = pathname.slice(prefix.length);
-  return pathname.startsWith(prefix) && suffix.length > 0 && !suffix.includes('/');
+  return (
+    pathname.startsWith(prefix) && suffix.length > 0 && !suffix.includes('/')
+  );
 }
 
-export function resolvePageTour(pathname: string, user: User): PageTourDefinition | null {
+export function resolvePageTour(
+  pathname: string,
+  user: User,
+): PageTourDefinition | null {
   if (pathname === '/') return dashboardDefinition(user);
   if (pathname === '/drivers/new') return DEFINITIONS['driver-register'];
-  if (pathname === '/drivers/deactivated') return DEFINITIONS['drivers-directory'];
-  if (matchesDynamicPath(pathname, '/drivers/:id/live-tracking')) return DEFINITIONS['driver-live-tracking'];
-  if (matchesDynamicPath(pathname, '/drivers/:id')) return DEFINITIONS['driver-detail'];
-  if (matchesDynamicPath(pathname, '/corporate/:companyId')) return DEFINITIONS['corporate-company-detail'];
+  if (pathname === '/drivers/deactivated')
+    return DEFINITIONS['drivers-directory'];
+  if (matchesDynamicPath(pathname, '/drivers/:id/live-tracking'))
+    return DEFINITIONS['driver-live-tracking'];
+  if (matchesDynamicPath(pathname, '/drivers/:id'))
+    return DEFINITIONS['driver-detail'];
+  if (matchesDynamicPath(pathname, '/corporate/:companyId'))
+    return DEFINITIONS['corporate-company-detail'];
 
   for (const route of PAGE_TOUR_ROUTE_MANIFEST) {
-    if (route.pageId === 'dashboard' || route.canonicalPath.includes(':')) continue;
+    if (route.pageId === 'dashboard' || route.canonicalPath.includes(':'))
+      continue;
     const aliases: readonly string[] = route.aliases;
     if (pathname === route.canonicalPath || aliases.includes(pathname)) {
       return DEFINITIONS[route.pageId];

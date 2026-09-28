@@ -7,7 +7,13 @@ import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import type { DatesSetArg, EventClickArg, EventContentArg, EventDropArg, EventInput } from '@fullcalendar/core';
+import type {
+  DatesSetArg,
+  EventClickArg,
+  EventContentArg,
+  EventDropArg,
+  EventInput,
+} from '@fullcalendar/core';
 import { DayPicker } from 'react-day-picker';
 import dayjs from 'dayjs';
 import 'react-day-picker/dist/style.css';
@@ -20,7 +26,11 @@ import {
 } from '../../api';
 import { CalendarTaskDrawer } from '../../components/calendar-task-drawer';
 import { SchedulingPanel } from '../../components/scheduling-panel';
-import { PageHeader, ScrollableTabNav, type ScrollableTabNavItem } from '../../components';
+import {
+  PageHeader,
+  ScrollableTabNav,
+  type ScrollableTabNavItem,
+} from '../../components';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate } from '../../utils/formatters';
 import {
@@ -54,7 +64,9 @@ type TaskDrawerState = {
   initialDate?: Date | null;
 };
 
-type RescheduleEventArg = EventDropArg | { event: EventDropArg['event']; revert: EventDropArg['revert'] };
+type RescheduleEventArg =
+  | EventDropArg
+  | { event: EventDropArg['event']; revert: EventDropArg['revert'] };
 
 const viewItems: Array<ScrollableTabNavItem<CalendarViewMode>> = [
   { value: 'dayGridMonth', label: 'Month' },
@@ -145,33 +157,55 @@ function getEventAccentClass(colorToken: string) {
 }
 
 function isSameDay(date: Date | string, selectedDate: Date) {
-  return dayjs(date).format('YYYY-MM-DD') === dayjs(selectedDate).format('YYYY-MM-DD');
+  return (
+    dayjs(date).format('YYYY-MM-DD') ===
+    dayjs(selectedDate).format('YYYY-MM-DD')
+  );
 }
 
-function compareEventStarts(left: AdminCalendarEventResponse, right: AdminCalendarEventResponse) {
+function compareEventStarts(
+  left: AdminCalendarEventResponse,
+  right: AdminCalendarEventResponse,
+) {
   return dayjs(left.startAt).valueOf() - dayjs(right.startAt).valueOf();
 }
 
-function isRangeCovered(hydratedRange: CalendarRangeState, requestedRange: CalendarRangeState) {
+function isRangeCovered(
+  hydratedRange: CalendarRangeState,
+  requestedRange: CalendarRangeState,
+) {
   const hydratedStart = dayjs(hydratedRange.fromDate).startOf('day');
   const hydratedEnd = dayjs(hydratedRange.toDate).endOf('day');
   const requestedStart = dayjs(requestedRange.fromDate).startOf('day');
   const requestedEnd = dayjs(requestedRange.toDate).endOf('day');
 
-  return !requestedStart.isBefore(hydratedStart) && !requestedEnd.isAfter(hydratedEnd);
+  return (
+    !requestedStart.isBefore(hydratedStart) &&
+    !requestedEnd.isAfter(hydratedEnd)
+  );
 }
 
-function mergeCalendarRanges(currentRange: CalendarRangeState, nextRange: CalendarRangeState): CalendarRangeState {
-  const fromDate = dayjs(nextRange.fromDate).isBefore(dayjs(currentRange.fromDate))
+function mergeCalendarRanges(
+  currentRange: CalendarRangeState,
+  nextRange: CalendarRangeState,
+): CalendarRangeState {
+  const fromDate = dayjs(nextRange.fromDate).isBefore(
+    dayjs(currentRange.fromDate),
+  )
     ? nextRange.fromDate
     : currentRange.fromDate;
 
-  const toDate = dayjs(nextRange.toDate).isAfter(dayjs(currentRange.toDate)) ? nextRange.toDate : currentRange.toDate;
+  const toDate = dayjs(nextRange.toDate).isAfter(dayjs(currentRange.toDate))
+    ? nextRange.toDate
+    : currentRange.toDate;
 
   return { fromDate, toDate };
 }
 
-function eventIntersectsRange(event: AdminCalendarEventResponse, range: CalendarRangeState) {
+function eventIntersectsRange(
+  event: AdminCalendarEventResponse,
+  range: CalendarRangeState,
+) {
   const eventStart = dayjs(event.startAt);
   const eventEnd = dayjs(event.endAt || event.startAt);
   const rangeStart = dayjs(range.fromDate).startOf('day');
@@ -180,11 +214,17 @@ function eventIntersectsRange(event: AdminCalendarEventResponse, range: Calendar
   return !eventEnd.isBefore(rangeStart) && !eventStart.isAfter(rangeEnd);
 }
 
-function matchesStatusFilter(event: AdminCalendarEventResponse, statusFilter: CalendarStatusFilter) {
+function matchesStatusFilter(
+  event: AdminCalendarEventResponse,
+  statusFilter: CalendarStatusFilter,
+) {
   return statusFilter === 'all' || event.status === statusFilter;
 }
 
-function matchesSearchQuery(event: AdminCalendarEventResponse, normalizedSearchQuery: string) {
+function matchesSearchQuery(
+  event: AdminCalendarEventResponse,
+  normalizedSearchQuery: string,
+) {
   if (!normalizedSearchQuery) {
     return true;
   }
@@ -206,7 +246,9 @@ function matchesSearchQuery(event: AdminCalendarEventResponse, normalizedSearchQ
   return haystack.includes(normalizedSearchQuery);
 }
 
-function buildCalendarEventInputs(events: AdminCalendarEventResponse[]): EventInput[] {
+function buildCalendarEventInputs(
+  events: AdminCalendarEventResponse[],
+): EventInput[] {
   return events.map((event) => ({
     id: event.id,
     title: event.title,
@@ -218,7 +260,8 @@ function buildCalendarEventInputs(events: AdminCalendarEventResponse[]): EventIn
       `admin-calendar-event-type--${event.eventType}`,
       `admin-calendar-event-status--${event.status || 'scheduled'}`,
     ],
-    backgroundColor: calendarColorMap[event.colorToken] ?? calendarColorMap.amber,
+    backgroundColor:
+      calendarColorMap[event.colorToken] ?? calendarColorMap.amber,
     borderColor: calendarColorMap[event.colorToken] ?? calendarColorMap.amber,
     textColor: '#0f172a',
     editable:
@@ -248,7 +291,8 @@ function formatSelectedPanelCopy(event: AdminCalendarEventResponse | null) {
   if (!event) {
     return {
       heading: 'Selected item',
-      empty: 'Select a calendar event or an item from the right rail to inspect its schedule and context.',
+      empty:
+        'Select a calendar event or an item from the right rail to inspect its schedule and context.',
     };
   }
 
@@ -273,17 +317,28 @@ export default function CalendarPage() {
   const [statusFilter, setStatusFilter] = useState<CalendarStatusFilter>('all');
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
-  const [visibleRange, setVisibleRange] = useState<CalendarRangeState>(getInitialRange);
-  const [hydratedRange, setHydratedRange] = useState<CalendarRangeState>(getInitialRange);
+  const [visibleRange, setVisibleRange] =
+    useState<CalendarRangeState>(getInitialRange);
+  const [hydratedRange, setHydratedRange] =
+    useState<CalendarRangeState>(getInitialRange);
   const [searchQuery, setSearchQuery] = useState('');
-  const [calendarTitle, setCalendarTitle] = useState(formatDate(new Date().toISOString()));
+  const [calendarTitle, setCalendarTitle] = useState(
+    formatDate(new Date().toISOString()),
+  );
   const [mutationMessage, setMutationMessage] = useState<string | null>(null);
-  const [meetingDrawerState, setMeetingDrawerState] = useState<MeetingDrawerState | null>(null);
-  const [taskDrawerState, setTaskDrawerState] = useState<TaskDrawerState | null>(null);
-  const deferredSearchQuery = useDeferredValue(searchQuery.trim().toLowerCase());
+  const [meetingDrawerState, setMeetingDrawerState] =
+    useState<MeetingDrawerState | null>(null);
+  const [taskDrawerState, setTaskDrawerState] =
+    useState<TaskDrawerState | null>(null);
+  const deferredSearchQuery = useDeferredValue(
+    searchQuery.trim().toLowerCase(),
+  );
 
   const calendarWindowQuery = useQuery({
-    queryKey: adminQueryKeys.calendar.window(hydratedRange.fromDate, hydratedRange.toDate),
+    queryKey: adminQueryKeys.calendar.window(
+      hydratedRange.fromDate,
+      hydratedRange.toDate,
+    ),
     queryFn: () =>
       getAdminCalendarRange({
         fromDate: hydratedRange.fromDate,
@@ -310,18 +365,26 @@ export default function CalendarPage() {
     });
   }, [visibleRange]);
 
-  const hydratedEvents = useMemo(() => calendarWindowQuery.data?.events ?? [], [calendarWindowQuery.data?.events]);
+  const hydratedEvents = useMemo(
+    () => calendarWindowQuery.data?.events ?? [],
+    [calendarWindowQuery.data?.events],
+  );
 
   const filteredHydratedEvents = useMemo(
     () =>
       hydratedEvents.filter(
-        (event) => matchesStatusFilter(event, statusFilter) && matchesSearchQuery(event, deferredSearchQuery),
+        (event) =>
+          matchesStatusFilter(event, statusFilter) &&
+          matchesSearchQuery(event, deferredSearchQuery),
       ),
     [deferredSearchQuery, hydratedEvents, statusFilter],
   );
 
   const calendarEvents = useMemo(
-    () => filteredHydratedEvents.filter((event) => eventIntersectsRange(event, visibleRange)).sort(compareEventStarts),
+    () =>
+      filteredHydratedEvents
+        .filter((event) => eventIntersectsRange(event, visibleRange))
+        .sort(compareEventStarts),
     [filteredHydratedEvents, visibleRange],
   );
 
@@ -334,7 +397,10 @@ export default function CalendarPage() {
       .slice(0, 8);
   }, [filteredHydratedEvents]);
 
-  const fullCalendarEvents = useMemo(() => buildCalendarEventInputs(calendarEvents), [calendarEvents]);
+  const fullCalendarEvents = useMemo(
+    () => buildCalendarEventInputs(calendarEvents),
+    [calendarEvents],
+  );
 
   const selectedEvent = useMemo(() => {
     return hydratedEvents.find((event) => event.id === selectedEventId) ?? null;
@@ -346,7 +412,11 @@ export default function CalendarPage() {
       .sort(compareEventStarts);
   }, [filteredHydratedEvents, selectedDate]);
 
-  const updateStatusMutation = useMutation<unknown, Error, { event: AdminCalendarEventResponse; status: string }>({
+  const updateStatusMutation = useMutation<
+    unknown,
+    Error,
+    { event: AdminCalendarEventResponse; status: string }
+  >({
     mutationFn: ({ event, status }) => {
       if (event.eventType === 'admin_task') {
         return updateAdminCalendarTask(event.sourceId, { status });
@@ -354,17 +424,24 @@ export default function CalendarPage() {
       return updateVerificationMeeting(event.sourceId, { status });
     },
     onSuccess: (_, variables) => {
-      const action = variables.status === 'completed' ? 'completed' : 'cancelled';
-      const label = variables.event.eventType === 'admin_task' ? 'Task' : 'Inspection';
+      const action =
+        variables.status === 'completed' ? 'completed' : 'cancelled';
+      const label =
+        variables.event.eventType === 'admin_task' ? 'Task' : 'Inspection';
       setMutationMessage(`${label} marked as ${action}.`);
-      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.all });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.calendar.all,
+      });
     },
     onError: () => {
       setMutationMessage('Unable to update the status right now.');
     },
   });
 
-  const handleUpdateStatus = (event: AdminCalendarEventResponse, status: string) => {
+  const handleUpdateStatus = (
+    event: AdminCalendarEventResponse,
+    status: string,
+  ) => {
     updateStatusMutation.mutate({ event, status });
   };
 
@@ -377,7 +454,15 @@ export default function CalendarPage() {
       end: Date;
     }
   >({
-    mutationFn: ({ event, start, end }: { event: AdminCalendarEventResponse; start: Date; end: Date }) => {
+    mutationFn: ({
+      event,
+      start,
+      end,
+    }: {
+      event: AdminCalendarEventResponse;
+      start: Date;
+      end: Date;
+    }) => {
       if (event.eventType === 'admin_task') {
         return updateAdminCalendarTask(event.sourceId, {
           startAt: dayjs(start).format('YYYY-MM-DDTHH:mm:ss'),
@@ -392,11 +477,14 @@ export default function CalendarPage() {
       });
     },
     onSuccess: (_result, variables) => {
-      const label = variables.event.eventType === 'admin_task' ? 'Task' : 'Meeting';
+      const label =
+        variables.event.eventType === 'admin_task' ? 'Task' : 'Meeting';
       setMutationMessage(
         `${label} moved to ${formatEventDateLabel(variables.start)} at ${formatEventTimeLabel(variables.start, variables.end)}.`,
       );
-      void queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.all });
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.calendar.all,
+      });
       setSelectedEventId(variables.event.id);
     },
     onError: () => {
@@ -431,7 +519,8 @@ export default function CalendarPage() {
   };
 
   const handleEventClick = (args: EventClickArg) => {
-    const rawEvent = args.event.extendedProps.calendarEvent as AdminCalendarEventResponse | undefined;
+    const rawEvent = args.event.extendedProps.calendarEvent as
+      AdminCalendarEventResponse | undefined;
     if (!rawEvent) {
       return;
     }
@@ -442,18 +531,25 @@ export default function CalendarPage() {
   };
 
   const handleCalendarItemMove = (args: RescheduleEventArg) => {
-    const rawEvent = args.event.extendedProps.calendarEvent as AdminCalendarEventResponse | undefined;
+    const rawEvent = args.event.extendedProps.calendarEvent as
+      AdminCalendarEventResponse | undefined;
     if (!rawEvent || !rawEvent.canEdit || !args.event.start) {
       args.revert();
       return;
     }
 
-    if (rawEvent.eventType === 'verification_meeting' && rawEvent.status !== 'scheduled') {
+    if (
+      rawEvent.eventType === 'verification_meeting' &&
+      rawEvent.status !== 'scheduled'
+    ) {
       args.revert();
       return;
     }
 
-    if (rawEvent.eventType === 'admin_task' && ['completed', 'cancelled'].includes(rawEvent.status)) {
+    if (
+      rawEvent.eventType === 'admin_task' &&
+      ['completed', 'cancelled'].includes(rawEvent.status)
+    ) {
       args.revert();
       return;
     }
@@ -490,7 +586,10 @@ export default function CalendarPage() {
       return;
     }
 
-    setMeetingDrawerState({ meetingId: selectedEvent.sourceId, initialDate: dayjs(selectedEvent.startAt).toDate() });
+    setMeetingDrawerState({
+      meetingId: selectedEvent.sourceId,
+      initialDate: dayjs(selectedEvent.startAt).toDate(),
+    });
   };
 
   const selectedPanelCopy = formatSelectedPanelCopy(selectedEvent);
@@ -503,11 +602,16 @@ export default function CalendarPage() {
 
   // Render the content of each calendar event
   const renderEventContent = (args: EventContentArg) => {
-    const rawEvent = args.event.extendedProps.calendarEvent as AdminCalendarEventResponse | undefined;
+    const rawEvent = args.event.extendedProps.calendarEvent as
+      AdminCalendarEventResponse | undefined;
     const isCompleted = rawEvent?.status === 'completed';
     const isCancelled = rawEvent?.status === 'cancelled';
-    const eventTypeLabel = rawEvent ? getEventTypeLabel(rawEvent.eventType) : 'Inspection';
-    const accentClass = rawEvent ? getEventAccentClass(rawEvent.colorToken) : getEventAccentClass('amber');
+    const eventTypeLabel = rawEvent
+      ? getEventTypeLabel(rawEvent.eventType)
+      : 'Inspection';
+    const accentClass = rawEvent
+      ? getEventAccentClass(rawEvent.colorToken)
+      : getEventAccentClass('amber');
 
     return (
       <div
@@ -517,7 +621,9 @@ export default function CalendarPage() {
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-80" />
             <span className="truncate text-[10px] font-mono font-semibold uppercase tracking-[0.08em] text-current/75">
-              {args.event.start ? formatDate(args.event.start.toISOString()) : 'Scheduled'}
+              {args.event.start
+                ? formatDate(args.event.start.toISOString())
+                : 'Scheduled'}
             </span>
           </div>
           {rawEvent?.canEdit && !isCompleted && !isCancelled && (
@@ -580,7 +686,11 @@ export default function CalendarPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setMeetingDrawerState({ initialDate: buildDefaultDrawerDate(selectedDate) })}
+            onClick={() =>
+              setMeetingDrawerState({
+                initialDate: buildDefaultDrawerDate(selectedDate),
+              })
+            }
             className="inline-flex h-8 items-center gap-2 rounded-md border border-border bg-white px-3 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 hover:text-foreground dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
           >
             <EcorideAddIcon sx={{ fontSize: 20 }} />
@@ -588,7 +698,12 @@ export default function CalendarPage() {
           </button>
           <button
             type="button"
-            onClick={() => setTaskDrawerState({ mode: 'create', initialDate: buildDefaultDrawerDate(selectedDate) })}
+            onClick={() =>
+              setTaskDrawerState({
+                mode: 'create',
+                initialDate: buildDefaultDrawerDate(selectedDate),
+              })
+            }
             className="inline-flex h-8 items-center gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 text-xs font-semibold text-sky-700 shadow-sm hover:bg-sky-100 hover:text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200"
           >
             <EcorideAddIcon sx={{ fontSize: 20 }} />
@@ -614,7 +729,9 @@ export default function CalendarPage() {
                 </span> */}
                 <div className="min-w-0">
                   <p className="text-base font-semibold">Calendar window</p>
-                  <h2 className="truncate text-xs font-semibold text-foreground dark:text-white">{calendarTitle}</h2>
+                  <h2 className="truncate text-xs font-semibold text-foreground dark:text-white">
+                    {calendarTitle}
+                  </h2>
                 </div>
               </div>
 
@@ -717,7 +834,11 @@ export default function CalendarPage() {
                 eventResize={handleCalendarItemMove}
                 datesSet={handleDatesSet}
                 eventContent={renderEventContent}
-                eventTimeFormat={{ hour: 'numeric', minute: '2-digit', meridiem: 'short' }}
+                eventTimeFormat={{
+                  hour: 'numeric',
+                  minute: '2-digit',
+                  meridiem: 'short',
+                }}
               />
             )}
           </div>
@@ -727,7 +848,9 @@ export default function CalendarPage() {
               Hydrated window: {formatEventDateLabel(hydratedRange.fromDate)} to{' '}
               {formatEventDateLabel(hydratedRange.toDate)}
             </span>
-            {deferredSearchQuery ? <span>Filtering loaded data for “{searchQuery.trim()}”</span> : null}
+            {deferredSearchQuery ? (
+              <span>Filtering loaded data for “{searchQuery.trim()}”</span>
+            ) : null}
           </div>
 
           {calendarWindowQuery.isError ? (
@@ -740,8 +863,12 @@ export default function CalendarPage() {
         <aside className="space-y-4">
           <div className="rounded-lg border border-border bg-white p-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]">
             <div className="border-b border-border pb-3 dark:border-[var(--admin-dark-border)]">
-              <p className="text-xs font-semibold text-muted-foreground dark:text-white/50">Schedule helpers</p>
-              <h3 className="mt-1 text-xs font-semibold text-foreground dark:text-white">Queue and date navigator</h3>
+              <p className="text-xs font-semibold text-muted-foreground dark:text-white/50">
+                Schedule helpers
+              </p>
+              <h3 className="mt-1 text-xs font-semibold text-foreground dark:text-white">
+                Queue and date navigator
+              </h3>
             </div>
 
             <div className="pt-3">
@@ -797,16 +924,22 @@ export default function CalendarPage() {
                       <div className="mt-3 space-y-2 text-xs text-muted-foreground dark:text-white/65">
                         <div className="flex items-center gap-2">
                           <EcorideTimeIcon sx={{ fontSize: 15 }} />
-                          <span>{formatEventTimeLabel(event.startAt, event.endAt)}</span>
+                          <span>
+                            {formatEventTimeLabel(event.startAt, event.endAt)}
+                          </span>
                         </div>
                         <div className="flex items-center gap-2">
                           <EcorideLocationOnIcon sx={{ fontSize: 15 }} />
-                          <span className="truncate">{formatCalendarContextLabel(event)}</span>
+                          <span className="truncate">
+                            {formatCalendarContextLabel(event)}
+                          </span>
                         </div>
                       </div>
                       <div className="mt-3 flex items-center justify-between gap-2 border-t border-gray-100 pt-2 text-[11px] font-semibold text-muted-foreground dark:border-white/10 dark:text-white/45">
                         <span>{getEventTypeLabel(event.eventType)}</span>
-                        <span>{event.scheduledByAdminName ?? 'Admin team'}</span>
+                        <span>
+                          {event.scheduledByAdminName ?? 'Admin team'}
+                        </span>
                       </div>
                     </button>
                   ))
@@ -816,7 +949,11 @@ export default function CalendarPage() {
               <div className="admin-day-picker mt-4 space-y-0">
                 <div className="rounded-lg border border-border bg-gray-50 p-2 text-xs dark:border-[var(--admin-dark-border)] dark:bg-slate-950/40">
                   <div>
-                    <DayPicker mode="single" selected={selectedDate} onSelect={(date) => date && focusDate(date)} />
+                    <DayPicker
+                      mode="single"
+                      selected={selectedDate}
+                      onSelect={(date) => date && focusDate(date)}
+                    />
                   </div>
                 </div>
               </div>
@@ -826,13 +963,16 @@ export default function CalendarPage() {
           <div className="rounded-lg border border-border bg-white px-4 py-4 shadow-sm dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)]">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground dark:text-white/50">Day agenda</p>
+                <p className="text-xs font-semibold text-muted-foreground dark:text-white/50">
+                  Day agenda
+                </p>
                 <h4 className="mt-1 text-xs font-semibold text-foreground dark:text-white">
                   {formatEventDateLabel(selectedDate)}
                 </h4>
               </div>
               <span className="rounded-md border border-border bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:border-[var(--admin-dark-border)] dark:bg-white/5 dark:text-white/70">
-                {selectedDateEvents.length} item{selectedDateEvents.length === 1 ? '' : 's'}
+                {selectedDateEvents.length} item
+                {selectedDateEvents.length === 1 ? '' : 's'}
               </span>
             </div>
 
@@ -849,7 +989,9 @@ export default function CalendarPage() {
                     onClick={() => setSelectedEventId(event.id)}
                     className="w-full rounded-lg border border-border px-3 py-3 text-left hover:border-gray-300 hover:bg-slate-50 dark:border-[var(--admin-dark-border)] dark:hover:bg-white/5"
                   >
-                    <p className="text-xs font-semibold text-foreground dark:text-white">{event.title}</p>
+                    <p className="text-xs font-semibold text-foreground dark:text-white">
+                      {event.title}
+                    </p>
                     <p className="mt-1 text-xs text-muted-foreground dark:text-white/55">
                       {formatEventTimeLabel(event.startAt, event.endAt)}
                     </p>
@@ -877,11 +1019,15 @@ export default function CalendarPage() {
               {/* Edit button */}
               {selectedEvent?.canEdit ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  {!['completed', 'cancelled'].includes(selectedEvent.status) && (
+                  {!['completed', 'cancelled'].includes(
+                    selectedEvent.status,
+                  ) && (
                     <>
                       <button
                         type="button"
-                        onClick={() => handleUpdateStatus(selectedEvent, 'completed')}
+                        onClick={() =>
+                          handleUpdateStatus(selectedEvent, 'completed')
+                        }
                         disabled={updateStatusMutation.isPending}
                         className="inline-flex items-center gap-1.5 rounded-md bg-teal-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-teal-700 disabled:opacity-50"
                       >
@@ -889,11 +1035,16 @@ export default function CalendarPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleUpdateStatus(selectedEvent, 'cancelled')}
+                        onClick={() =>
+                          handleUpdateStatus(selectedEvent, 'cancelled')
+                        }
                         disabled={updateStatusMutation.isPending}
                         className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-gray-100 hover:text-foreground dark:hover:bg-white/10 dark:hover:text-white disabled:opacity-50"
                       >
-                        Cancel {selectedEvent.eventType === 'admin_task' ? 'Task' : 'Inspection'}
+                        Cancel{' '}
+                        {selectedEvent.eventType === 'admin_task'
+                          ? 'Task'
+                          : 'Inspection'}
                       </button>
                     </>
                   )}
@@ -903,7 +1054,9 @@ export default function CalendarPage() {
                     className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:border-gray-300 hover:bg-gray-50 hover:text-foreground dark:border-[var(--admin-dark-border)] dark:bg-[var(--admin-dark-surface)] dark:text-white/80 dark:hover:text-white"
                   >
                     <EcorideEditIcon sx={{ fontSize: 14 }} />
-                    {selectedEvent.eventType === 'admin_task' ? 'Edit task' : 'Edit inspection'}
+                    {selectedEvent.eventType === 'admin_task'
+                      ? 'Edit task'
+                      : 'Edit inspection'}
                   </button>
                 </div>
               ) : null}
@@ -918,13 +1071,20 @@ export default function CalendarPage() {
                     >
                       {formatStatusLabel(selectedEvent.status)}
                     </span>
-                    <span className="text-xs text-muted-foreground dark:text-white/55">Internal task</span>
+                    <span className="text-xs text-muted-foreground dark:text-white/55">
+                      Internal task
+                    </span>
                   </div>
 
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
                       <EcorideTimeIcon sx={{ fontSize: 16 }} />
-                      <span>{formatEventTimeLabel(selectedEvent.startAt, selectedEvent.endAt)}</span>
+                      <span>
+                        {formatEventTimeLabel(
+                          selectedEvent.startAt,
+                          selectedEvent.endAt,
+                        )}
+                      </span>
                     </div>
                     <div className="flex items-start gap-2">
                       <EcorideLocationOnIcon sx={{ fontSize: 16 }} />
@@ -947,7 +1107,8 @@ export default function CalendarPage() {
                       {selectedEvent.scheduledByAdminName ?? 'Admin team'}
                     </p>
                     <p className="mt-3 text-xs text-muted-foreground dark:text-white/55">
-                      This task is only visible to its creator, owner, watchers, and super admins.
+                      This task is only visible to its creator, owner, watchers,
+                      and super admins.
                     </p>
                   </div>
                 </div>
@@ -967,7 +1128,12 @@ export default function CalendarPage() {
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
                       <EcorideTimeIcon sx={{ fontSize: 16 }} />
-                      <span>{formatEventTimeLabel(selectedEvent.startAt, selectedEvent.endAt)}</span>
+                      <span>
+                        {formatEventTimeLabel(
+                          selectedEvent.startAt,
+                          selectedEvent.endAt,
+                        )}
+                      </span>
                     </div>
                     <div className="flex items-start gap-2">
                       <EcorideLocationOnIcon sx={{ fontSize: 16 }} />
@@ -1035,12 +1201,20 @@ export default function CalendarPage() {
               meetingId={meetingDrawerState.meetingId ?? undefined}
               initialDate={meetingDrawerState.initialDate ?? selectedDate}
               driverOptions={meetingDriverOptions}
-              driverOptionsLoading={pendingDriversQuery.isLoading || pendingDriversQuery.isFetching}
-              driverOptionsError={pendingDriversQuery.isError ? (pendingDriversQuery.error as Error).message : null}
+              driverOptionsLoading={
+                pendingDriversQuery.isLoading || pendingDriversQuery.isFetching
+              }
+              driverOptionsError={
+                pendingDriversQuery.isError
+                  ? (pendingDriversQuery.error as Error).message
+                  : null
+              }
               onClose={() => setMeetingDrawerState(null)}
               onScheduled={() => {
                 setMeetingDrawerState(null);
-                void queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.all });
+                void queryClient.invalidateQueries({
+                  queryKey: adminQueryKeys.calendar.all,
+                });
               }}
             />,
             document.body,
@@ -1056,7 +1230,9 @@ export default function CalendarPage() {
               onClose={() => setTaskDrawerState(null)}
               onSaved={() => {
                 setTaskDrawerState(null);
-                void queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.all });
+                void queryClient.invalidateQueries({
+                  queryKey: adminQueryKeys.calendar.all,
+                });
               }}
             />,
             document.body,

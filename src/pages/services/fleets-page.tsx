@@ -6,7 +6,14 @@ import { InputControl, TextAreaControl } from '../../components/form-controls';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getFleets, createFleet, updateFleet, deleteFleet, getFleetVehicles, getFleetDrivers } from '../../api';
+import {
+  getFleets,
+  createFleet,
+  updateFleet,
+  deleteFleet,
+  getFleetVehicles,
+  getFleetDrivers,
+} from '../../api';
 import {
   DataCard,
   DataCardHeader,
@@ -22,13 +29,30 @@ import {
   type ScrollableTabNavItem,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
-import type { Fleet, CreateFleetRequest, UpdateFleetRequest } from '../../types';
-import { formatDate as formatAdminDate, formatMoney } from '../../utils/formatters';
+import type {
+  Fleet,
+  CreateFleetRequest,
+  UpdateFleetRequest,
+} from '../../types';
+import {
+  formatDate as formatAdminDate,
+  formatMoney,
+} from '../../utils/formatters';
 import { toTitleCase, toLowerCase } from '../../utils/input-formatters';
-import { EcorideCloseIcon, EcorideFleetsIcon, EcorideAddIcon, EcorideSearchIcon } from '@/icons-barrel';
+import {
+  EcorideCloseIcon,
+  EcorideFleetsIcon,
+  EcorideAddIcon,
+  EcorideSearchIcon,
+} from '@/icons-barrel';
 
 type ModalMode = 'create' | 'edit' | 'view' | null;
-type FleetSortBy = 'fleetName' | 'totalEarnings' | 'totalTrips' | 'totalDrivers' | 'totalVehicles';
+type FleetSortBy =
+  | 'fleetName'
+  | 'totalEarnings'
+  | 'totalTrips'
+  | 'totalDrivers'
+  | 'totalVehicles';
 
 const fleetSortOptions: Array<{ value: FleetSortBy; label: string }> = [
   { value: 'totalEarnings', label: 'Earnings' },
@@ -73,7 +97,8 @@ export default function FleetsPage() {
 
   // Update mutation
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateFleetRequest }) => updateFleet(id, data),
+    mutationFn: ({ id, data }: { id: string; data: UpdateFleetRequest }) =>
+      updateFleet(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['fleets'] });
       closeModal();
@@ -162,7 +187,13 @@ export default function FleetsPage() {
 
     const searched = source.filter((fleet) => {
       if (!normalizedSearch) return true;
-      const searchableText = [fleet.fleetName, fleet.fleetCode, fleet.ownerName, fleet.contactEmail, fleet.contactPhone]
+      const searchableText = [
+        fleet.fleetName,
+        fleet.fleetCode,
+        fleet.ownerName,
+        fleet.contactEmail,
+        fleet.contactPhone,
+      ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
@@ -172,7 +203,9 @@ export default function FleetsPage() {
 
     const sorted = [...searched].sort((a, b) => {
       if (sortBy === 'fleetName') {
-        return sortOrder === 'asc' ? a.fleetName.localeCompare(b.fleetName) : b.fleetName.localeCompare(a.fleetName);
+        return sortOrder === 'asc'
+          ? a.fleetName.localeCompare(b.fleetName)
+          : b.fleetName.localeCompare(a.fleetName);
       }
 
       const numericA =
@@ -198,13 +231,18 @@ export default function FleetsPage() {
     return sorted;
   }, [fleets, searchTerm, sortBy, sortOrder]);
 
-  const sortFilterLabel = fleetSortOptions.find((option) => option.value === sortBy)?.label ?? 'Earnings';
+  const sortFilterLabel =
+    fleetSortOptions.find((option) => option.value === sortBy)?.label ??
+    'Earnings';
 
   return (
     <div className="space-y-4">
       {/* Header */}
       {/* <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"> */}
-      <PageHeader title="Fleet Management" subtitle="Manage vehicle fleets and their drivers." />
+      <PageHeader
+        title="Fleet Management"
+        subtitle="Manage vehicle fleets and their drivers."
+      />
       {/* </div> */}
 
       {/* Loading */}
@@ -217,10 +255,20 @@ export default function FleetsPage() {
       {/* Empty state */}
       {!isLoading && fleets?.length === 0 && (
         <div className="admin-panel text-center py-12">
-          <EcorideFleetsIcon sx={{ fontSize: 60 }} className="mx-auto text-muted-foreground" />
-          <h3 className="mt-2 text-xs font-medium text-foreground">No fleets yet</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Get started by creating a new fleet.</p>
-          <button onClick={openCreateModal} className="btn-blue inline-flex items-center gap-2 mt-4">
+          <EcorideFleetsIcon
+            sx={{ fontSize: 60 }}
+            className="mx-auto text-muted-foreground"
+          />
+          <h3 className="mt-2 text-xs font-medium text-foreground">
+            No fleets yet
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Get started by creating a new fleet.
+          </p>
+          <button
+            onClick={openCreateModal}
+            className="btn-blue inline-flex items-center gap-2 mt-4"
+          >
             <EcorideAddIcon sx={{ fontSize: 20 }} />
             Create Fleet
           </button>
@@ -230,7 +278,9 @@ export default function FleetsPage() {
       {/* Fleets grid */}
       {fleets && fleets.length > 0 && filteredFleets.length === 0 && (
         <div className="admin-panel py-12 text-center">
-          <p className="text-xs text-foreground">No fleets match your current search/filter.</p>
+          <p className="text-xs text-foreground">
+            No fleets match your current search/filter.
+          </p>
         </div>
       )}
 
@@ -239,7 +289,10 @@ export default function FleetsPage() {
           {/* Search and Filter */}
           <div className="mb-2 flex w-full flex-col gap-2 md:flex-row md:items-end">
             {/* Create Fleet */}
-            <button onClick={openCreateModal} className="inline-flex items-center gap-2 btn-blue">
+            <button
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-2 btn-blue"
+            >
               <EcorideAddIcon sx={{ fontSize: 20 }} />
               Create Fleet
             </button>
@@ -261,10 +314,16 @@ export default function FleetsPage() {
 
             <div className="w-full md:w-56">
               <div className="mb-0 flex items-center justify-between">
-                <label className="mb-0 block text-xs font-medium text-foreground">Sort by</label>
+                <label className="mb-0 block text-xs font-medium text-foreground">
+                  Sort by
+                </label>
                 <button
                   type="button"
-                  onClick={() => setSortOrder((current) => (current === 'asc' ? 'desc' : 'asc'))}
+                  onClick={() =>
+                    setSortOrder((current) =>
+                      current === 'asc' ? 'desc' : 'asc',
+                    )
+                  }
                   className="text-green-600 text-xs mb-1 underline font-semibold"
                 >
                   {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
@@ -293,13 +352,21 @@ export default function FleetsPage() {
               <div key={fleet.id} className="admin-mobile-data-card">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="truncate text-xs font-semibold text-foreground">{fleet.fleetName}</h3>
-                    <p className="text-xs text-muted-foreground">Code: {fleet.fleetCode}</p>
+                    <h3 className="truncate text-xs font-semibold text-foreground">
+                      {fleet.fleetName}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Code: {fleet.fleetCode}
+                    </p>
                     {fleet.ownerName ? (
-                      <p className="mt-1 text-xs text-muted-foreground">Owner: {fleet.ownerName}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Owner: {fleet.ownerName}
+                      </p>
                     ) : null}
                   </div>
-                  <span className={`badge ${fleet.isActive ? 'badge-green' : 'badge-red'}`}>
+                  <span
+                    className={`badge ${fleet.isActive ? 'badge-green' : 'badge-red'}`}
+                  >
                     {fleet.isActive ? 'Active' : 'Inactive'}
                   </span>
                 </div>
@@ -309,19 +376,25 @@ export default function FleetsPage() {
                     <p className="admin-mobile-stat-label">Vehicles</p>
                     <p className="admin-mobile-stat-value font-medium">
                       {fleet.totalVehicles}{' '}
-                      <span className="text-xs text-muted-foreground">({fleet.activeVehicles ?? 0} active)</span>
+                      <span className="text-xs text-muted-foreground">
+                        ({fleet.activeVehicles ?? 0} active)
+                      </span>
                     </p>
                   </div>
                   <div>
                     <p className="admin-mobile-stat-label">Drivers</p>
                     <p className="admin-mobile-stat-value font-medium">
                       {fleet.totalDrivers}{' '}
-                      <span className="text-xs text-muted-foreground">({fleet.activeDrivers ?? 0} active)</span>
+                      <span className="text-xs text-muted-foreground">
+                        ({fleet.activeDrivers ?? 0} active)
+                      </span>
                     </p>
                   </div>
                   <div>
                     <p className="admin-mobile-stat-label">Total Earnings</p>
-                    <p className="admin-mobile-stat-value font-medium">{formatCurrency(fleet.totalEarnings ?? 0)}</p>
+                    <p className="admin-mobile-stat-value font-medium">
+                      {formatCurrency(fleet.totalEarnings ?? 0)}
+                    </p>
                   </div>
                   <div>
                     <p className="admin-mobile-stat-label">Platform</p>
@@ -336,14 +409,22 @@ export default function FleetsPage() {
                   <p className="admin-mobile-stat-value font-medium">
                     {formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}
                   </p>
-                  <p className="mt-1 text-xs font-mono text-muted-foreground">Created {formatDate(fleet.createdAt)}</p>
+                  <p className="mt-1 text-xs font-mono text-muted-foreground">
+                    Created {formatDate(fleet.createdAt)}
+                  </p>
                 </div>
 
                 <div className="mt-2 flex items-center justify-end border-t border-gray-100 pt-3">
                   <RowActionsMenu
                     items={[
-                      { label: 'View fleet', onSelect: () => openViewModal(fleet) },
-                      { label: 'Edit fleet', onSelect: () => openEditModal(fleet) },
+                      {
+                        label: 'View fleet',
+                        onSelect: () => openViewModal(fleet),
+                      },
+                      {
+                        label: 'Edit fleet',
+                        onSelect: () => openEditModal(fleet),
+                      },
                       {
                         label: 'Delete fleet',
                         tone: 'danger',
@@ -360,33 +441,63 @@ export default function FleetsPage() {
                 <StandardTable>
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell className="w-[240px]">Fleet</StandardHeadCell>
-                      <StandardHeadCell className="w-[180px]">Owner</StandardHeadCell>
-                      <StandardHeadCell className="w-[130px]">Vehicles</StandardHeadCell>
-                      <StandardHeadCell className="w-[130px]">Drivers</StandardHeadCell>
-                      <StandardHeadCell className="w-[140px]">Total Earnings</StandardHeadCell>
-                      <StandardHeadCell className="w-[130px]">Platform (10%)</StandardHeadCell>
-                      <StandardHeadCell className="w-[150px]">Fleet/Drivers (90%)</StandardHeadCell>
-                      <StandardHeadCell className="w-[110px]">Status</StandardHeadCell>
-                      <StandardHeadCell className="w-[130px]">Created</StandardHeadCell>
-                      <StandardHeadCell className="sticky-actions-head w-[130px] text-right">Actions</StandardHeadCell>
+                      <StandardHeadCell className="w-[240px]">
+                        Fleet
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[180px]">
+                        Owner
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[130px]">
+                        Vehicles
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[130px]">
+                        Drivers
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[140px]">
+                        Total Earnings
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[130px]">
+                        Platform (10%)
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[150px]">
+                        Fleet/Drivers (90%)
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[110px]">
+                        Status
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[130px]">
+                        Created
+                      </StandardHeadCell>
+                      <StandardHeadCell className="sticky-actions-head w-[130px] text-right">
+                        Actions
+                      </StandardHeadCell>
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
                     {filteredFleets.map((fleet) => (
                       <tr key={fleet.id} className="hover:bg-gray-50">
                         <td className="px-4 py-2">
-                          <p className="font-medium text-foreground">{fleet.fleetName}</p>
-                          <p className="text-xs text-muted-foreground">Code: {fleet.fleetCode}</p>
+                          <p className="font-medium text-foreground">
+                            {fleet.fleetName}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Code: {fleet.fleetCode}
+                          </p>
                         </td>
-                        <td className="px-4 py-2 text-xs text-gray-700">{fleet.ownerName || '—'}</td>
+                        <td className="px-4 py-2 text-xs text-gray-700">
+                          {fleet.ownerName || '—'}
+                        </td>
                         <td className="px-4 py-2 text-xs text-foreground">
                           {fleet.totalVehicles}{' '}
-                          <span className="text-muted-foreground">({fleet.activeVehicles ?? 0} active)</span>
+                          <span className="text-muted-foreground">
+                            ({fleet.activeVehicles ?? 0} active)
+                          </span>
                         </td>
                         <td className="px-4 py-2 text-xs text-foreground">
                           {fleet.totalDrivers}{' '}
-                          <span className="text-muted-foreground">({fleet.activeDrivers ?? 0} active)</span>
+                          <span className="text-muted-foreground">
+                            ({fleet.activeDrivers ?? 0} active)
+                          </span>
                         </td>
                         <td className="px-4 py-2 text-xs text-foreground">
                           {formatCurrency(fleet.totalEarnings ?? 0)}
@@ -398,7 +509,9 @@ export default function FleetsPage() {
                           {formatCurrency((fleet.totalEarnings ?? 0) * 0.9)}
                         </td>
                         <td className="px-4 py-2">
-                          <span className={`badge ${fleet.isActive ? 'badge-green' : 'badge-red'}`}>
+                          <span
+                            className={`badge ${fleet.isActive ? 'badge-green' : 'badge-red'}`}
+                          >
                             {fleet.isActive ? 'Active' : 'Inactive'}
                           </span>
                         </td>
@@ -412,8 +525,14 @@ export default function FleetsPage() {
                         <td className="sticky-actions-cell px-4 py-2 text-right">
                           <RowActionsMenu
                             items={[
-                              { label: 'View fleet', onSelect: () => openViewModal(fleet) },
-                              { label: 'Edit fleet', onSelect: () => openEditModal(fleet) },
+                              {
+                                label: 'View fleet',
+                                onSelect: () => openViewModal(fleet),
+                              },
+                              {
+                                label: 'Edit fleet',
+                                onSelect: () => openEditModal(fleet),
+                              },
                               {
                                 label: 'Delete fleet',
                                 tone: 'danger',
@@ -436,22 +555,36 @@ export default function FleetsPage() {
 
       {/* Create/Edit Modal */}
       {(modalMode === 'create' || modalMode === 'edit') && (
-        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} size="sm">
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-1'}
+          onClose={closeModal}
+          size="sm"
+        >
           <div
             className="w-full overflow-y-auto border border-border bg-card p-6 space-y-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
+            <h3
+              id={panelTitleId + '-1'}
+              className="text-base font-semibold text-foreground"
+            >
               {modalMode === 'create' ? 'Create New Fleet' : 'Edit Fleet'}
             </h3>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">Fleet Name *</label>
+                <label className="block text-xs font-semibold text-foreground mb-1">
+                  Fleet Name *
+                </label>
                 <InputControl
                   type="text"
                   value={formData.fleetName}
-                  onChange={(e) => setFormData({ ...formData, fleetName: toTitleCase(e.target.value) })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      fleetName: toTitleCase(e.target.value),
+                    })
+                  }
                   required
                   className="input-corporate"
                   placeholder="Enter fleet name"
@@ -459,43 +592,68 @@ export default function FleetsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Owner Name</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Owner Name
+                </label>
                 <InputControl
                   type="text"
                   value={formData.ownerName}
-                  onChange={(e) => setFormData({ ...formData, ownerName: toTitleCase(e.target.value) })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      ownerName: toTitleCase(e.target.value),
+                    })
+                  }
                   className="input-corporate"
                   placeholder="Enter owner name"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Contact Email</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Contact Email
+                </label>
                 <InputControl
                   type="email"
                   value={formData.contactEmail}
-                  onChange={(e) => setFormData({ ...formData, contactEmail: toLowerCase(e.target.value) })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      contactEmail: toLowerCase(e.target.value),
+                    })
+                  }
                   className="input-corporate"
                   placeholder="contact@fleet.com"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Contact Phone</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Contact Phone
+                </label>
                 <PhoneInputControl
                   aria-label="Contact phone"
                   value={formData.contactPhone ?? ''}
-                  onChange={(contactPhone) => setFormData({ ...formData, contactPhone })}
+                  onChange={(contactPhone) =>
+                    setFormData({ ...formData, contactPhone })
+                  }
                   className="input-corporate"
                   placeholder="+265912345678"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Address</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Address
+                </label>
                 <TextAreaControl
                   value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: toTitleCase(e.target.value) })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      address: toTitleCase(e.target.value),
+                    })
+                  }
                   rows={2}
                   className="input-corporate"
                   placeholder="Fleet headquarters address"
@@ -512,7 +670,9 @@ export default function FleetsPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={createMutation.isPending || updateMutation.isPending}
+                  disabled={
+                    createMutation.isPending || updateMutation.isPending
+                  }
                   className="w-full btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
                 >
                   {createMutation.isPending || updateMutation.isPending
@@ -530,15 +690,26 @@ export default function FleetsPage() {
       {/* View Modal */}
       {modalMode === 'view' &&
         selectedFleet &&
-        createPortal(<FleetDetailModal fleet={selectedFleet} onClose={closeModal} />, document.body)}
+        createPortal(
+          <FleetDetailModal fleet={selectedFleet} onClose={closeModal} />,
+          document.body,
+        )}
     </div>
   );
 }
 
 // Fleet Detail Modal Component
-function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => void }) {
+function FleetDetailModal({
+  fleet,
+  onClose,
+}: {
+  fleet: Fleet;
+  onClose: () => void;
+}) {
   const panelTitleId = useId();
-  const [activeTab, setActiveTab] = useState<'vehicles' | 'drivers'>('vehicles');
+  const [activeTab, setActiveTab] = useState<'vehicles' | 'drivers'>(
+    'vehicles',
+  );
   const tabs: ScrollableTabNavItem<'vehicles' | 'drivers'>[] = [
     {
       value: 'vehicles',
@@ -569,7 +740,11 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
   };
 
   return (
-    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="xl">
+    <AdminSidePanel
+      labelledBy={panelTitleId + '-1'}
+      onClose={onClose}
+      size="xl"
+    >
       <div
         className="flex w-full flex-col overflow-hidden bg-white min-h-full"
         onClick={(event) => event.stopPropagation()}
@@ -578,34 +753,51 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
         <div className="p-4">
           <div className="flex items-start justify-between">
             <div>
-              <h3 id={panelTitleId + '-1'} className="text-xl font-semibold text-foreground">
+              <h3
+                id={panelTitleId + '-1'}
+                className="text-xl font-semibold text-foreground"
+              >
                 {fleet.fleetName}
               </h3>
               <p className="text-xs text-muted-foreground">
                 Fleet Code: <strong>{fleet.fleetCode}</strong>
               </p>
             </div>
-            <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
-              <EcorideCloseIcon sx={{ fontSize: 18 }} className="text-muted-foreground" />
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-gray-100 rounded-lg"
+            >
+              <EcorideCloseIcon
+                sx={{ fontSize: 18 }}
+                className="text-muted-foreground"
+              />
             </button>
           </div>
 
           {/* Fleet info */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-2">
             <div>
-              <p className="text-2xl font-semibold text-accent-600">{fleet.totalVehicles}</p>
+              <p className="text-2xl font-semibold text-accent-600">
+                {fleet.totalVehicles}
+              </p>
               <p className="text-xs text-muted-foreground">Total Vehicles</p>
             </div>
             <div>
-              <p className="text-2xl font-semibold text-green-600">{fleet.activeVehicles ?? 0}</p>
+              <p className="text-2xl font-semibold text-green-600">
+                {fleet.activeVehicles ?? 0}
+              </p>
               <p className="text-xs text-muted-foreground">Active Vehicles</p>
             </div>
             <div>
-              <p className="text-2xl font-semibold text-accent-600">{fleet.totalDrivers}</p>
+              <p className="text-2xl font-semibold text-accent-600">
+                {fleet.totalDrivers}
+              </p>
               <p className="text-xs text-muted-foreground">Total Drivers</p>
             </div>
             <div>
-              <p className="text-2xl font-semibold text-green-600">{fleet.activeDrivers ?? 0}</p>
+              <p className="text-2xl font-semibold text-green-600">
+                {fleet.activeDrivers ?? 0}
+              </p>
               <p className="text-xs text-muted-foreground">Active Drivers</p>
             </div>
           </div>
@@ -613,7 +805,12 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
 
         {/* Tabs */}
         <div className="border-t border-gray-100 px-4 py-4">
-          <ScrollableTabNav items={tabs} activeValue={activeTab} onChange={setActiveTab} className="w-full" />
+          <ScrollableTabNav
+            items={tabs}
+            activeValue={activeTab}
+            onChange={setActiveTab}
+            className="w-full"
+          />
         </div>
 
         {/* Content */}
@@ -628,27 +825,41 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
               )}
 
               {!vehiclesLoading && vehicles?.length === 0 && (
-                <p className="text-center font-semibold text-muted-foreground py-8">No vehicles in this fleet</p>
+                <p className="text-center font-semibold text-muted-foreground py-8">
+                  No vehicles in this fleet
+                </p>
               )}
 
               {vehicles && vehicles.length > 0 && (
                 <div className="space-y-3">
                   {vehicles.map((vehicle) => (
-                    <div key={vehicle.id} className="bg-gray-50 rounded-lg p-4 flex items-center justify-between">
+                    <div
+                      key={vehicle.id}
+                      className="bg-gray-50 rounded-lg p-4 flex items-center justify-between"
+                    >
                       <div>
                         <p className="font-medium text-foreground">
                           {vehicle.year} {vehicle.make} {vehicle.model}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {vehicle.licensePlate} • {vehicle.color} • {vehicle.vehicleType}
+                          {vehicle.licensePlate} • {vehicle.color} •{' '}
+                          {vehicle.vehicleType}
                         </p>
-                        <p className="text-xs text-muted-foreground">Code: {vehicle.vehicleCode}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Code: {vehicle.vehicleCode}
+                        </p>
                       </div>
                       <div className="text-right">
-                        <span className={`badge ${vehicle.isActive ? 'badge-green' : 'badge-gray'}`}>
+                        <span
+                          className={`badge ${vehicle.isActive ? 'badge-green' : 'badge-gray'}`}
+                        >
                           {vehicle.isActive ? 'Active' : 'Inactive'}
                         </span>
-                        {vehicle.driverName && <p className="text-xs text-foreground mt-1">{vehicle.driverName}</p>}
+                        {vehicle.driverName && (
+                          <p className="text-xs text-foreground mt-1">
+                            {vehicle.driverName}
+                          </p>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -667,16 +878,25 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
               )}
 
               {!driversLoading && drivers?.length === 0 && (
-                <p className="text-center font-semibold text-muted-foreground py-8">No drivers in this fleet</p>
+                <p className="text-center font-semibold text-muted-foreground py-8">
+                  No drivers in this fleet
+                </p>
               )}
 
               {drivers && drivers.length > 0 && (
                 <div className="space-y-3">
                   {drivers.map((driver) => (
-                    <div key={driver.id} className="bg-gray-50 rounded-lg p-4 flex items-center justify-between">
+                    <div
+                      key={driver.id}
+                      className="bg-gray-50 rounded-lg p-4 flex items-center justify-between"
+                    >
                       <div className="flex items-center gap-3">
                         {driver.profilePictureUrl ? (
-                          <img src={driver.profilePictureUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
+                          <img
+                            src={driver.profilePictureUrl}
+                            alt=""
+                            className="w-10 h-10 rounded-full object-cover"
+                          />
                         ) : (
                           <div className="w-10 h-10 rounded-full bg-accent-100 flex items-center justify-center text-accent-700 font-medium">
                             {driver.firstName?.[0]}
@@ -687,11 +907,15 @@ function FleetDetailModal({ fleet, onClose }: { fleet: Fleet; onClose: () => voi
                           <p className="font-medium text-foreground">
                             {driver.firstName} {driver.lastName}
                           </p>
-                          <p className="text-xs text-muted-foreground">{driver.phone || driver.email}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {driver.phone || driver.email}
+                          </p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className={`badge ${driver.status === 'online' ? 'badge-green' : 'badge-gray'}`}>
+                        <span
+                          className={`badge ${driver.status === 'online' ? 'badge-green' : 'badge-gray'}`}
+                        >
                           {driver.status}
                         </span>
                         <p className="text-xs font-mono text-muted-foreground mt-1">

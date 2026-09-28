@@ -23,9 +23,13 @@ import type {
 } from '../../types';
 import { hasAdminTier, getPrimaryAdminRole } from '../../utils/admin-access';
 import { toTitleCase, toLowerCase } from '../../utils/input-formatters';
-import { MAX_ADMIN_PROFILE_PICTURE_LABEL, validateAdminProfileImageFile } from '../../utils/profile-picture.ts';
+import {
+  MAX_ADMIN_PROFILE_PICTURE_LABEL,
+  validateAdminProfileImageFile,
+} from '../../utils/profile-picture.ts';
 
-type AdminRoleType = 'admin' | 'super_admin' | 'corporate_admin' | 'fleet_manager';
+type AdminRoleType =
+  'admin' | 'super_admin' | 'corporate_admin' | 'fleet_manager';
 
 const adminRoleOptions: Array<{ value: AdminRoleType; label: string }> = [
   { value: 'admin', label: 'Admin' },
@@ -36,7 +40,10 @@ const adminRoleOptions: Array<{ value: AdminRoleType; label: string }> = [
 
 function getRequestErrorMessage(error: unknown, fallback: string): string {
   if (!error || typeof error !== 'object') return fallback;
-  const requestError = error as { message?: string; response?: { data?: { error?: string } } };
+  const requestError = error as {
+    message?: string;
+    response?: { data?: { error?: string } };
+  };
   return requestError.response?.data?.error ?? requestError.message ?? fallback;
 }
 
@@ -47,14 +54,20 @@ export default function GrantAdminPage() {
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
 
   const [email, setEmail] = useState('');
-  const [adminRole, setAdminRole] = useState<AdminRoleType>(isCorporateAdmin ? 'corporate_admin' : 'admin');
-  const [companyId, setCompanyId] = useState<string>(isCorporateAdmin && user?.companyId ? user.companyId : '');
+  const [adminRole, setAdminRole] = useState<AdminRoleType>(
+    isCorporateAdmin ? 'corporate_admin' : 'admin',
+  );
+  const [companyId, setCompanyId] = useState<string>(
+    isCorporateAdmin && user?.companyId ? user.companyId : '',
+  );
   const [fleetId, setFleetId] = useState<string>('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [isUnlockedManually, setIsUnlockedManually] = useState(false);
-  const [profilePictureFile, setProfilePictureFile] = useState<File | null>(null);
+  const [profilePictureFile, setProfilePictureFile] = useState<File | null>(
+    null,
+  );
 
   useEffect(() => {
     setIsUnlockedManually(false);
@@ -77,8 +90,10 @@ export default function GrantAdminPage() {
   const [error, setError] = useState('');
   const [result, setResult] = useState<GrantAdminAccessResponse | null>(null);
   const [resultNote, setResultNote] = useState('');
-  const [pendingGrant, setPendingGrant] = useState<GrantAdminAccessRequest | null>(null);
-  const [otpChallenge, setOtpChallenge] = useState<GrantAdminAccessOtpResponse | null>(null);
+  const [pendingGrant, setPendingGrant] =
+    useState<GrantAdminAccessRequest | null>(null);
+  const [otpChallenge, setOtpChallenge] =
+    useState<GrantAdminAccessOtpResponse | null>(null);
   const [otpDigits, setOtpDigits] = useState<string[]>(Array(6).fill(''));
 
   // Fetch companies for corporate_admin selection
@@ -110,25 +125,50 @@ export default function GrantAdminPage() {
       const last4 = digits.slice(-4);
       return `${initial}.${surname}-${last4}@ecoride`;
     }
-    return adminRole === 'corporate_admin' ? `${initial}.${surname}-[4 email characters]@ecoride` : null;
+    return adminRole === 'corporate_admin'
+      ? `${initial}.${surname}-[4 email characters]@ecoride`
+      : null;
   };
 
   const passwordPreview = computePassword();
-  const hasAnyNewAdminIdentityField = Boolean(firstName.trim() || lastName.trim() || phone.trim());
-  const hasCompleteNewAdminIdentity = Boolean(
-    firstName.trim() && lastName.trim() && (adminRole === 'corporate_admin' || phone.trim()),
+  const hasAnyNewAdminIdentityField = Boolean(
+    firstName.trim() || lastName.trim() || phone.trim(),
   );
-  const adminRoleLabel = adminRoleOptions.find((option) => option.value === adminRole)?.label ?? 'admin';
-  const fleetOptions = fleets.map((fleet) => ({ value: fleet.id, label: `${fleet.fleetName} (${fleet.fleetCode})` }));
-  const companyOptions = companies.map((company) => ({ value: company.id, label: company.companyName }));
-  const fleetLabel = fleetOptions.find((option) => option.value === fleetId)?.label ?? 'Select a fleet...';
-  const companyLabel = companyOptions.find((option) => option.value === companyId)?.label ?? 'Select a company...';
+  const hasCompleteNewAdminIdentity = Boolean(
+    firstName.trim() &&
+    lastName.trim() &&
+    (adminRole === 'corporate_admin' || phone.trim()),
+  );
+  const adminRoleLabel =
+    adminRoleOptions.find((option) => option.value === adminRole)?.label ??
+    'admin';
+  const fleetOptions = fleets.map((fleet) => ({
+    value: fleet.id,
+    label: `${fleet.fleetName} (${fleet.fleetCode})`,
+  }));
+  const companyOptions = companies.map((company) => ({
+    value: company.id,
+    label: company.companyName,
+  }));
+  const fleetLabel =
+    fleetOptions.find((option) => option.value === fleetId)?.label ??
+    'Select a fleet...';
+  const companyLabel =
+    companyOptions.find((option) => option.value === companyId)?.label ??
+    'Select a company...';
   const normalizedEmail = email.trim().toLowerCase();
   const normalizedPhone = phone.trim();
-  const previewReady = normalizedEmail.includes('@') || normalizedPhone.replace(/\D/g, '').length >= 8;
+  const previewReady =
+    normalizedEmail.includes('@') ||
+    normalizedPhone.replace(/\D/g, '').length >= 8;
 
   const previewQuery = useQuery({
-    queryKey: ['grantAdminPreview', normalizedEmail, normalizedPhone, adminRole],
+    queryKey: [
+      'grantAdminPreview',
+      normalizedEmail,
+      normalizedPhone,
+      adminRole,
+    ],
     queryFn: () =>
       previewGrantAdminAccess({
         email: normalizedEmail,
@@ -141,7 +181,8 @@ export default function GrantAdminPage() {
     staleTime: 15000,
   });
 
-  const preview = previewQuery.data as GrantAdminAccessPreviewResponse | undefined;
+  const preview = previewQuery.data as
+    GrantAdminAccessPreviewResponse | undefined;
   const isPreviewLocked = preview?.lockIdentityFields === true;
   const identityFieldsLocked = isPreviewLocked && !isUnlockedManually;
 
@@ -294,7 +335,10 @@ export default function GrantAdminPage() {
   return (
     <div>
       <div className="border-b border-border pb-3 px-5 -mx-5">
-        <PageHeader title="Grant Admin" subtitle="Grant and manage admin access for platform administration." />
+        <PageHeader
+          title="Grant Admin"
+          subtitle="Grant and manage admin access for platform administration."
+        />
 
         {error && (
           <div className="my-4 p-4 bg-red-50 border border-red-200 rounded-lg">
@@ -305,14 +349,20 @@ export default function GrantAdminPage() {
         {result && (
           <div className="my-4 p-4 bg-green-50 border border-green-200 rounded-lg">
             <p className="text-xs text-green-700">
-              {result.created ? 'Admin account created.' : 'Admin access granted.'} ({result.email})
+              {result.created
+                ? 'Admin account created.'
+                : 'Admin access granted.'}{' '}
+              ({result.email})
             </p>
             {result.temporaryPassword && (
               <p className="mt-2 text-xs text-green-700">
-                Temporary password: <span className="font-mono">{result.temporaryPassword}</span>
+                Temporary password:{' '}
+                <span className="font-mono">{result.temporaryPassword}</span>
               </p>
             )}
-            {resultNote && <p className="mt-2 text-xs text-green-700">{resultNote}</p>}
+            {resultNote && (
+              <p className="mt-2 text-xs text-green-700">{resultNote}</p>
+            )}
             {result.linkedConsumerLinked ? (
               <p className="mt-2 text-xs text-green-700">
                 Linked to consumer account{' '}
@@ -323,29 +373,40 @@ export default function GrantAdminPage() {
                 .
               </p>
             ) : null}
-            {result.notice ? <p className="mt-2 text-xs text-green-700">{result.notice}</p> : null}
+            {result.notice ? (
+              <p className="mt-2 text-xs text-green-700">{result.notice}</p>
+            ) : null}
           </div>
         )}
 
         {preview?.notice ? (
           <div className="my-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-medium text-amber-800">{preview.notice}</p>
+              <p className="text-xs font-medium text-amber-800">
+                {preview.notice}
+              </p>
               {isPreviewLocked ? (
                 <button
                   type="button"
                   onClick={() => setIsUnlockedManually(!isUnlockedManually)}
                   className="btn-secondary text-xs px-2 py-0.5 flex items-center gap-1.5 font-semibold text-amber-900 border-amber-300 bg-amber-100 hover:bg-amber-200"
                 >
-                  {isUnlockedManually ? '🔒 Relock Consumer Identity Fields' : '🔓 Unlock Fields to Edit'}
+                  {isUnlockedManually
+                    ? '🔒 Relock Consumer Identity Fields'
+                    : '🔓 Unlock Fields to Edit'}
                 </button>
               ) : null}
             </div>
             {preview.linkedConsumerMatchFound ? (
               <p className="mt-2 text-xs text-amber-700">
-                Consumer match: {preview.linkedConsumerName || 'Existing consumer account'}
-                {preview.linkedConsumerPhone ? ` · ${preview.linkedConsumerPhone}` : ''}
-                {preview.linkedConsumerRoles?.length ? ` · Roles: ${preview.linkedConsumerRoles.join(', ')}` : ''}
+                Consumer match:{' '}
+                {preview.linkedConsumerName || 'Existing consumer account'}
+                {preview.linkedConsumerPhone
+                  ? ` · ${preview.linkedConsumerPhone}`
+                  : ''}
+                {preview.linkedConsumerRoles?.length
+                  ? ` · Roles: ${preview.linkedConsumerRoles.join(', ')}`
+                  : ''}
               </p>
             ) : null}
           </div>
@@ -355,15 +416,22 @@ export default function GrantAdminPage() {
           <div className="my-4 rounded-lg border border-sky-200 bg-sky-50 p-4">
             <p className="text-xs text-sky-800">
               An admin account already exists for this person
-              {preview.existingAdminEmail ? ` (${preview.existingAdminEmail})` : ''}. Submitting will update access
-              instead of creating a new admin row.
+              {preview.existingAdminEmail
+                ? ` (${preview.existingAdminEmail})`
+                : ''}
+              . Submitting will update access instead of creating a new admin
+              row.
             </p>
           </div>
         ) : null}
       </div>
 
       {/* Form To Grant Admin Access */}
-      <form id="table-granted-admin-accounts" onSubmit={onSubmit} className="space-y-4 max-w-2xl my-4">
+      <form
+        id="table-granted-admin-accounts"
+        onSubmit={onSubmit}
+        className="space-y-4 max-w-2xl my-4"
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <TextInputField
@@ -377,7 +445,9 @@ export default function GrantAdminPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Admin Tier *</label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">
+              Admin Tier *
+            </label>
             {isCorporateAdmin ? (
               <InputControl
                 type="text"
@@ -409,7 +479,9 @@ export default function GrantAdminPage() {
 
           {adminRole === 'fleet_manager' && (
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Fleet *</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">
+                Fleet *
+              </label>
               <SelectorMenu
                 menuRef={fleetMenu.menuRef}
                 isOpen={fleetMenu.isOpen}
@@ -423,14 +495,17 @@ export default function GrantAdminPage() {
                 wrapperClassName="w-full"
               />
               <p className="mt-1 text-xs text-muted-foreground">
-                Fleet managers can manage drivers and vehicles for their assigned fleet
+                Fleet managers can manage drivers and vehicles for their
+                assigned fleet
               </p>
             </div>
           )}
 
           {adminRole === 'corporate_admin' && (
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-gray-700 mb-1">Company *</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">
+                Company *
+              </label>
               {isCorporateAdmin ? (
                 <InputControl
                   type="text"
@@ -464,11 +539,15 @@ export default function GrantAdminPage() {
               value={firstName}
               onChange={(val) => setFirstName(toTitleCase(val))}
               isLocked={identityFieldsLocked}
-              onUnlock={isPreviewLocked ? () => setIsUnlockedManually(true) : undefined}
+              onUnlock={
+                isPreviewLocked ? () => setIsUnlockedManually(true) : undefined
+              }
               placeholder="Required when creating a new admin user"
             />
             {identityFieldsLocked ? (
-              <p className="mt-1 text-xs text-muted-foreground">Prefilled from the matched consumer account.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Prefilled from the matched consumer account.
+              </p>
             ) : null}
           </div>
 
@@ -478,22 +557,30 @@ export default function GrantAdminPage() {
               value={lastName}
               onChange={(val) => setLastName(toTitleCase(val))}
               isLocked={identityFieldsLocked}
-              onUnlock={isPreviewLocked ? () => setIsUnlockedManually(true) : undefined}
+              onUnlock={
+                isPreviewLocked ? () => setIsUnlockedManually(true) : undefined
+              }
               placeholder="Required when creating a new admin user"
             />
             {identityFieldsLocked ? (
-              <p className="mt-1 text-xs text-muted-foreground">Locked to keep sibling account identity aligned.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Locked to keep sibling account identity aligned.
+              </p>
             ) : null}
           </div>
 
           <div className="md:col-span-2">
             <TextInputField
-              label={adminRole === 'corporate_admin' ? 'Phone (Optional)' : 'Phone'}
+              label={
+                adminRole === 'corporate_admin' ? 'Phone (Optional)' : 'Phone'
+              }
               type="tel"
               value={phone}
               onChange={setPhone}
               isLocked={identityFieldsLocked}
-              onUnlock={isPreviewLocked ? () => setIsUnlockedManually(true) : undefined}
+              onUnlock={
+                isPreviewLocked ? () => setIsUnlockedManually(true) : undefined
+              }
               placeholder="+265912345678"
             />
             <p className="mt-1 text-xs text-muted-foreground">
@@ -506,7 +593,9 @@ export default function GrantAdminPage() {
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-gray-700 mb-1">Profile Picture</label>
+            <label className="block text-xs font-medium text-gray-700 mb-1">
+              Profile Picture
+            </label>
             <InputControl
               ref={profilePictureInputRef}
               type="file"
@@ -531,12 +620,18 @@ export default function GrantAdminPage() {
               }}
             />
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className="btn-secondary" onClick={() => profilePictureInputRef.current?.click()}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => profilePictureInputRef.current?.click()}
+              >
                 {profilePictureFile ? 'Replace Picture' : 'Choose Picture'}
               </button>
               {profilePictureFile ? (
                 <>
-                  <span className="text-xs text-muted-foreground">{profilePictureFile.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {profilePictureFile.name}
+                  </span>
                   <button
                     type="button"
                     className="btn-secondary"
@@ -557,13 +652,21 @@ export default function GrantAdminPage() {
               )}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              Single PNG or JPEG image only. Max {MAX_ADMIN_PROFILE_PICTURE_LABEL}.
+              Single PNG or JPEG image only. Max{' '}
+              {MAX_ADMIN_PROFILE_PICTURE_LABEL}.
             </p>
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-gray-700 mb-1">Initial Password</label>
-            <InputControl type="text" className="input placeholder-sm" value={passwordPreview ?? ''} readOnly />
+            <label className="block text-xs font-medium text-gray-700 mb-1">
+              Initial Password
+            </label>
+            <InputControl
+              type="text"
+              className="input placeholder-sm"
+              value={passwordPreview ?? ''}
+              readOnly
+            />
             <p className="mt-1 text-xs text-muted-foreground">
               {passwordPreview
                 ? phone.trim()
@@ -577,11 +680,20 @@ export default function GrantAdminPage() {
         </div>
 
         <div className="flex items-center justify-end gap-2">
-          <button type="button" className="btn-secondary" onClick={handleClear} disabled={isSubmitting}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={handleClear}
+            disabled={isSubmitting}
+          >
             Clear Fields
           </button>
           <button type="submit" className="btn-primary" disabled={isSubmitting}>
-            {isSubmitting ? (isCorporateAdmin ? 'Sending code…' : 'Granting…') : 'Grant Admin'}
+            {isSubmitting
+              ? isCorporateAdmin
+                ? 'Sending code…'
+                : 'Granting…'
+              : 'Grant Admin'}
           </button>
         </div>
       </form>
@@ -605,22 +717,28 @@ export default function GrantAdminPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <div>
-              <h2 id="grant-admin-otp-title" className="text-base font-semibold text-foreground">
+              <h2
+                id="grant-admin-otp-title"
+                className="text-base font-semibold text-foreground"
+              >
                 Verify this corporate admin grant
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                {otpChallenge.message} Destination: {otpChallenge.emailHint}. The code verifies the corporate admin who
-                is granting access.
+                {otpChallenge.message} Destination: {otpChallenge.emailHint}.
+                The code verifies the corporate admin who is granting access.
               </p>
             </div>
             {error ? (
-              <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</p>
+              <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                {error}
+              </p>
             ) : null}
             <OtpCodeInput
               digits={otpDigits}
               onDigitsChange={setOtpDigits}
               autoFocusKey={otpChallenge.emailHint}
               disabled={isSubmitting}
+              extraClasses="otp-code-input-alt"
             />
             <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
               <button
@@ -634,7 +752,12 @@ export default function GrantAdminPage() {
                     setOtpChallenge(await requestGrantAdminOtp(pendingGrant));
                     setOtpDigits(Array(6).fill(''));
                   } catch (err) {
-                    setError(getRequestErrorMessage(err, 'Failed to resend verification code'));
+                    setError(
+                      getRequestErrorMessage(
+                        err,
+                        'Failed to resend verification code',
+                      ),
+                    );
                   } finally {
                     setIsSubmitting(false);
                   }
@@ -658,7 +781,12 @@ export default function GrantAdminPage() {
                 type="button"
                 className="btn-primary"
                 disabled={isSubmitting || otpDigits.join('').length !== 6}
-                onClick={() => void completeGrant({ ...pendingGrant, otpCode: otpDigits.join('') })}
+                onClick={() =>
+                  void completeGrant({
+                    ...pendingGrant,
+                    otpCode: otpDigits.join(''),
+                  })
+                }
               >
                 {isSubmitting ? 'Verifying…' : 'Verify and grant admin'}
               </button>

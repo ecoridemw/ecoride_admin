@@ -40,13 +40,27 @@ export async function listWalletGrants(
   recipientId?: string,
   signal?: AbortSignal,
 ): Promise<WalletGrant[]> {
-  return (await api.get<WalletGrant[]>(`${route}/grants`, { params: { userId, recipientId }, signal })).data;
+  return (
+    await api.get<WalletGrant[]>(`${route}/grants`, {
+      params: { userId, recipientId },
+      signal,
+    })
+  ).data;
 }
-export async function listWalletDeallocations(signal?: AbortSignal): Promise<WalletDeallocation[]> {
+export async function listWalletDeallocations(
+  signal?: AbortSignal,
+): Promise<WalletDeallocation[]> {
   return (await api.get<WalletDeallocation[]>(route, { signal })).data;
 }
-export async function getWalletDeallocation(id: string, signal?: AbortSignal): Promise<WalletDeallocation> {
-  return (await api.get<WalletDeallocation>(`${route}/${encodeURIComponent(id)}`, { signal })).data;
+export async function getWalletDeallocation(
+  id: string,
+  signal?: AbortSignal,
+): Promise<WalletDeallocation> {
+  return (
+    await api.get<WalletDeallocation>(`${route}/${encodeURIComponent(id)}`, {
+      signal,
+    })
+  ).data;
 }
 export async function previewWalletDeallocation(request: {
   requestId: string;
@@ -55,27 +69,52 @@ export async function previewWalletDeallocation(request: {
 }): Promise<WalletDeallocation> {
   return (await api.post<WalletDeallocation>(`${route}/preview`, request)).data;
 }
-export async function requestWalletDeallocationOtp(id: string): Promise<WalletAllocationOtp> {
-  return (await api.post<WalletAllocationOtp>(`${route}/${encodeURIComponent(id)}/otp`)).data;
+export async function requestWalletDeallocationOtp(
+  id: string,
+): Promise<WalletAllocationOtp> {
+  return (
+    await api.post<WalletAllocationOtp>(
+      `${route}/${encodeURIComponent(id)}/otp`,
+    )
+  ).data;
 }
 export async function submitWalletDeallocation(
   id: string,
   request: { otpId: string; otpCode: string; snapshotHash: string },
 ): Promise<WalletDeallocation> {
-  return (await api.post<WalletDeallocation>(`${route}/${encodeURIComponent(id)}/submit`, request)).data;
+  return (
+    await api.post<WalletDeallocation>(
+      `${route}/${encodeURIComponent(id)}/submit`,
+      request,
+    )
+  ).data;
 }
-export async function approveWalletDeallocation(id: string): Promise<WalletDeallocation> {
-  return (await api.post<WalletDeallocation>(`${route}/${encodeURIComponent(id)}/approve`)).data;
+export async function approveWalletDeallocation(
+  id: string,
+): Promise<WalletDeallocation> {
+  return (
+    await api.post<WalletDeallocation>(
+      `${route}/${encodeURIComponent(id)}/approve`,
+    )
+  ).data;
 }
 export async function reconcileWalletGrants(
   userId: string,
   apply = false,
-): Promise<{ status: string; detail: string; balance: number; reserved: number }> {
+): Promise<{
+  status: string;
+  detail: string;
+  balance: number;
+  reserved: number;
+}> {
   return (
-    await api.post<{ status: string; detail: string; balance: number; reserved: number }>(
-      `${route}/reconcile/${encodeURIComponent(userId)}`,
-      undefined,
-      { params: { apply } },
-    )
+    await api.post<{
+      status: string;
+      detail: string;
+      balance: number;
+      reserved: number;
+    }>(`${route}/reconcile/${encodeURIComponent(userId)}`, undefined, {
+      params: { apply },
+    })
   ).data;
 }

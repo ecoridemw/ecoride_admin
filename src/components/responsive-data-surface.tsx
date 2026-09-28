@@ -23,10 +23,22 @@ export function ResponsiveDataSurface({
     <div
       id={id}
       data-tour="page-data"
-      className={joinClasses('min-w-0 overflow-hidden rounded-[var(--admin-radius)] bg-card', className)}
+      className={joinClasses(
+        'min-w-0 overflow-hidden rounded-[var(--admin-radius)] bg-card',
+        className,
+      )}
     >
-      <div className={joinClasses('sm:hidden divide-y divide-border', mobileClassName)}>{mobile}</div>
-      <div className={joinClasses('hidden sm:block', desktopClassName)}>{desktop}</div>
+      <div
+        className={joinClasses(
+          'sm:hidden divide-y divide-border',
+          mobileClassName,
+        )}
+      >
+        {mobile}
+      </div>
+      <div className={joinClasses('hidden sm:block', desktopClassName)}>
+        {desktop}
+      </div>
     </div>
   );
 }

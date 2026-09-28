@@ -12,7 +12,10 @@ export default function DisbursementsPage() {
   if (!isAdminTier) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Driver Disbursements" subtitle="This workspace is available to finance administrators." />
+        <PageHeader
+          title="Driver Disbursements"
+          subtitle="This workspace is available to finance administrators."
+        />
         <div className="admin-panel p-8 text-center text-sm text-muted-foreground">
           You do not have access to driver financial operations.
         </div>
@@ -31,8 +34,8 @@ export default function DisbursementsPage() {
 
       {!canManage ? (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/90 dark:border-blue-700 dark:bg-blue-50/5 p-3 text-xs text-blue-900 shadow-sm backdrop-blur-sm">
-          You have read-only payout oversight. Execution, reconciliation, approval, reversal, and retry actions require
-          a super administrator.
+          You have read-only payout oversight. Execution, reconciliation,
+          approval, reversal, and retry actions require a super administrator.
         </div>
       ) : null}
 

@@ -1226,18 +1226,24 @@ const identityCountries = [
   'ZM',
   'ZW',
 ] as const;
-export const riderPhoneCountries: readonly PhoneCountry[] = identityCountries.map((iso2) => {
-  const country = phoneCountries.find((item) => item.iso2 === iso2);
-  if (!country) throw new Error(`Missing calling code for ${iso2}`);
-  if (iso2 === 'AU') return { ...country, name: 'Australia / Cocos / Christmas Is.' };
-  if (iso2 === 'CD') return { ...country, name: 'Congo, Dem. Rep.' };
-  return country;
-});
+export const riderPhoneCountries: readonly PhoneCountry[] =
+  identityCountries.map((iso2) => {
+    const country = phoneCountries.find((item) => item.iso2 === iso2);
+    if (!country) throw new Error(`Missing calling code for ${iso2}`);
+    if (iso2 === 'AU')
+      return { ...country, name: 'Australia / Cocos / Christmas Is.' };
+    if (iso2 === 'CD') return { ...country, name: 'Congo, Dem. Rep.' };
+    return country;
+  });
 export const defaultPhoneCountry = riderPhoneCountries[0];
-const longestCodesFirst = [...phoneCountries].sort((a, b) => b.dialCode.length - a.dialCode.length);
+const longestCodesFirst = [...phoneCountries].sort(
+  (a, b) => b.dialCode.length - a.dialCode.length,
+);
 
 export function phoneDigits(value: string): string {
-  return value.replace(/(?:ext\.?|extension|x|#|;)\s*\d+.*$/i, '').replace(/\D/g, '');
+  return value
+    .replace(/(?:ext\.?|extension|x|#|;)\s*\d+.*$/i, '')
+    .replace(/\D/g, '');
 }
 
 /** Stored backend phones may omit '+'. Never interpret a short national entry as a calling code. */
@@ -1248,29 +1254,44 @@ export function splitPhoneNumber(
   country: PhoneCountry;
   national: string;
 } {
-  const international = value.trim().startsWith('+') || value.trim().startsWith('00');
+  const international =
+    value.trim().startsWith('+') || value.trim().startsWith('00');
   let digits = phoneDigits(value);
   if (value.trim().startsWith('00')) digits = digits.slice(2);
   const country =
     international || digits.length > 10
-      ? longestCodesFirst.find((item) => digits.startsWith(item.dialCode.slice(1)))
+      ? longestCodesFirst.find((item) =>
+          digits.startsWith(item.dialCode.slice(1)),
+        )
       : undefined;
   if (country) {
     return {
-      country: riderPhoneCountries.find((item) => item.dialCode === country.dialCode) ?? country,
+      country:
+        riderPhoneCountries.find(
+          (item) => item.dialCode === country.dialCode,
+        ) ?? country,
       national: digits.slice(country.dialCode.length - 1),
     };
   }
   // Keep unrecognised international imports intact until a country is selected.
-  if (international) return { country: { name: 'International', iso2: '', dialCode: '+' }, national: digits };
+  if (international)
+    return {
+      country: { name: 'International', iso2: '', dialCode: '+' },
+      national: digits,
+    };
   return { country: fallback, national: digits.replace(/^0+/, '') };
 }
 
-export function joinPhoneNumber(country: PhoneCountry, national: string): string {
+export function joinPhoneNumber(
+  country: PhoneCountry,
+  national: string,
+): string {
   // Apply the rider's trunk-prefix behavior to its enabled countries. Imported
   // countries may have significant leading zeroes; preserve their national digits.
   const raw = phoneDigits(national);
-  const nationalDigits = riderPhoneCountries.some((item) => item.dialCode === country.dialCode)
+  const nationalDigits = riderPhoneCountries.some(
+    (item) => item.dialCode === country.dialCode,
+  )
     ? raw.replace(/^0+/, '')
     : raw;
   const digits = nationalDigits.slice(0, 15 - (country.dialCode.length - 1));

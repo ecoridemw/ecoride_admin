@@ -31,8 +31,14 @@ export function ContactCell({
 
   return (
     <div className={className}>
-      {showEmail ? <p className={primaryClassName}>{normalizeContact(email, fallback)}</p> : null}
-      {showPhone ? <p className={secondaryClassName}>{normalizeContact(phone, fallback)}</p> : null}
+      {showEmail ? (
+        <p className={primaryClassName}>{normalizeContact(email, fallback)}</p>
+      ) : null}
+      {showPhone ? (
+        <p className={secondaryClassName}>
+          {normalizeContact(phone, fallback)}
+        </p>
+      ) : null}
     </div>
   );
 }

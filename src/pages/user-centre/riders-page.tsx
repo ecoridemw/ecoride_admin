@@ -4,7 +4,10 @@ import {
   acquisitionPeriodLabel,
   parseRiderAcquisitionMetrics,
 } from '../../utils/rider-acquisition';
-import { AdminPeriodSelector, useAdminPeriod } from '../../components/admin-period-selector';
+import {
+  AdminPeriodSelector,
+  useAdminPeriod,
+} from '../../components/admin-period-selector';
 import { InputControl } from '../../components/form-controls';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -37,7 +40,11 @@ import {
 } from '../../components';
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
-import type { ListRidersQuery, RidersListResponse, RiderSummary } from '../../types';
+import type {
+  ListRidersQuery,
+  RidersListResponse,
+  RiderSummary,
+} from '../../types';
 import { hasAnyAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMoney } from '../../utils/formatters';
@@ -80,9 +87,20 @@ function formatPlatformRatio(androidRiders: number, iosRiders: number) {
   return `${ratio} : 1`;
 }
 
-function PlatformValue({ platform, appVersion }: { platform?: string; appVersion?: string }) {
+function PlatformValue({
+  platform,
+  appVersion,
+}: {
+  platform?: string;
+  appVersion?: string;
+}) {
   const normalizedPlatform = platform?.toLowerCase();
-  const Icon = normalizedPlatform === 'android' ? AndroidIcon : normalizedPlatform === 'ios' ? AppleIcon : null;
+  const Icon =
+    normalizedPlatform === 'android'
+      ? AndroidIcon
+      : normalizedPlatform === 'ios'
+        ? AppleIcon
+        : null;
 
   if (!Icon) return <span className="text-sm text-muted-foreground">—</span>;
 
@@ -91,8 +109,14 @@ function PlatformValue({ platform, appVersion }: { platform?: string; appVersion
       className="inline-flex items-center gap-1.5 text-sm text-foreground"
       title={`${normalizedPlatform}${appVersion ? ` ${appVersion}` : ''}`}
     >
-      {appVersion ? <span className="font-medium">v{appVersion.replace(/^v/i, '')}</span> : null}
-      <Icon sx={{ fontSize: 16 }} className="text-muted-foreground" aria-label={normalizedPlatform} />
+      {appVersion ? (
+        <span className="font-medium">v{appVersion.replace(/^v/i, '')}</span>
+      ) : null}
+      <Icon
+        sx={{ fontSize: 16 }}
+        className="text-muted-foreground"
+        aria-label={normalizedPlatform}
+      />
     </div>
   );
 }
@@ -110,9 +134,16 @@ export default function RidersPage() {
   const [searchInput, setSearchInput] = useState('');
   const statusMenu = useDropdownMenu();
   const sortMenu = useDropdownMenu();
-  const [profilePicture, setProfilePicture] = useState<{ url: string; name: string } | null>(null);
-  const [openActionsRiderId, setOpenActionsRiderId] = useState<string | null>(null);
-  const [bookingRider, setBookingRider] = useState<BookingPassenger | null>(null);
+  const [profilePicture, setProfilePicture] = useState<{
+    url: string;
+    name: string;
+  } | null>(null);
+  const [openActionsRiderId, setOpenActionsRiderId] = useState<string | null>(
+    null,
+  );
+  const [bookingRider, setBookingRider] = useState<BookingPassenger | null>(
+    null,
+  );
   const [walletRider, setWalletRider] = useState<RiderSummary | null>(null);
   const selectedRiderId = searchParams.get('riderId');
 
@@ -149,7 +180,9 @@ export default function RidersPage() {
   const sessionMetrics = ridersQuery.data?.sessionMetrics;
   const acquisition = parseRiderAcquisitionMetrics(sessionMetrics);
   const selectedAcquisition =
-    !bounds.error && !ridersQuery.isPlaceholderData && acquisitionMatchesSelection(acquisition, request)
+    !bounds.error &&
+    !ridersQuery.isPlaceholderData &&
+    acquisitionMatchesSelection(acquisition, request)
       ? acquisition
       : undefined;
   const lifecycleMetrics = ridersQuery.data?.lifecycleMetrics;
@@ -199,7 +232,10 @@ export default function RidersPage() {
                     {lifecycleMetrics.activePercentage.toFixed(1)}%
                   </span>
                   {' / '}
-                  <span className="text-red-600" aria-label="Permanently deleted accounts">
+                  <span
+                    className="text-red-600"
+                    aria-label="Permanently deleted accounts"
+                  >
                     {lifecycleMetrics.deletedPercentage.toFixed(1)}%
                   </span>
                 </>
@@ -210,8 +246,10 @@ export default function RidersPage() {
             note={
               lifecycleMetrics ? (
                 <>
-                  {lifecycleMetrics.recentlyActiveRiders.toLocaleString()} active /{' '}
-                  {lifecycleMetrics.permanentlyDeletedRiders.toLocaleString()} permanently deleted
+                  {lifecycleMetrics.recentlyActiveRiders.toLocaleString()}{' '}
+                  active /{' '}
+                  {lifecycleMetrics.permanentlyDeletedRiders.toLocaleString()}{' '}
+                  permanently deleted
                   {/* {' · last '} */}
                   {/* {lifecycleMetrics.windowDays} days · global population {lifecycleMetrics.population.toLocaleString()} */}
                   {/* {!lifecycleMetrics.hasFullDeletionWindow && ( */}
@@ -236,7 +274,11 @@ export default function RidersPage() {
           <MetricCard
             icon={<PersonOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
             label="Recent Acquisitions %"
-            value={selectedAcquisition ? `${selectedAcquisition.recentAcquisitionPercentage.toFixed(1)}%` : '—'}
+            value={
+              selectedAcquisition
+                ? `${selectedAcquisition.recentAcquisitionPercentage.toFixed(1)}%`
+                : '—'
+            }
             note={
               selectedAcquisition
                 ? `${selectedAcquisition.recentlyAcquiredRiders.toLocaleString()} joined ${acquisitionPeriodLabel(period)} · of all matching riders`
@@ -245,7 +287,11 @@ export default function RidersPage() {
           />
           <MetricCard
             label="Android : iOS in Riders"
-            value={sessionMetrics ? formatPlatformRatio(androidRiders, iosRiders) : '—'}
+            value={
+              sessionMetrics
+                ? formatPlatformRatio(androidRiders, iosRiders)
+                : '—'
+            }
             note={
               sessionMetrics
                 ? `${androidRiders.toLocaleString()} Android · ${iosRiders.toLocaleString()} iOS · ${sessionMetrics.otherOrUnknownRiders.toLocaleString()} other`
@@ -286,7 +332,12 @@ export default function RidersPage() {
                 selectedLabel={
                   riderStatusOptions.find(
                     (option) =>
-                      option.value === (query.isActive === undefined ? 'all' : query.isActive ? 'active' : 'inactive'),
+                      option.value ===
+                      (query.isActive === undefined
+                        ? 'all'
+                        : query.isActive
+                          ? 'active'
+                          : 'inactive'),
                   )?.label ?? 'All riders'
                 }
                 options={riderStatusOptions}
@@ -306,13 +357,17 @@ export default function RidersPage() {
                 menuRef={sortMenu.menuRef}
                 isOpen={sortMenu.isOpen}
                 selectedLabel={
-                  riderSortOptions.find((option) => option.value === (query.sortBy ?? 'created_at'))?.label ??
-                  'Newest first'
+                  riderSortOptions.find(
+                    (option) => option.value === (query.sortBy ?? 'created_at'),
+                  )?.label ?? 'Newest first'
                 }
                 options={riderSortOptions}
                 onToggle={sortMenu.toggleMenu}
                 onSelect={(selectedValue) => {
-                  const value = (selectedValue || 'created_at') as Exclude<ListRidersQuery['sortBy'], undefined>;
+                  const value = (selectedValue || 'created_at') as Exclude<
+                    ListRidersQuery['sortBy'],
+                    undefined
+                  >;
                   const nextSortOrder: Record<string, 'asc' | 'desc'> = {
                     created_at: 'desc',
                     name: 'asc',
@@ -357,7 +412,8 @@ export default function RidersPage() {
                 sortMode="server"
                 sort={{
                   key: query.sortBy ?? 'created_at',
-                  direction: query.sortOrder === 'asc' ? 'ascending' : 'descending',
+                  direction:
+                    query.sortOrder === 'asc' ? 'ascending' : 'descending',
                 }}
                 onSortChange={(sort) =>
                   setQuery((current) => ({
@@ -374,28 +430,48 @@ export default function RidersPage() {
                     <StandardHeadCell sortKey="name" className="w-[224px]">
                       Rider
                     </StandardHeadCell>
-                    <StandardHeadCell sortKey="status" className="w-[100px] text-left">
+                    <StandardHeadCell
+                      sortKey="status"
+                      className="w-[100px] text-left"
+                    >
                       Status
                     </StandardHeadCell>
-                    <StandardHeadCell sortKey="app_version" className="w-[120px]">
+                    <StandardHeadCell
+                      sortKey="app_version"
+                      className="w-[120px]"
+                    >
                       App Version
                     </StandardHeadCell>
-                    <StandardHeadCell sortKey="rides" className="w-[100px] text-right">
+                    <StandardHeadCell
+                      sortKey="rides"
+                      className="w-[100px] text-right"
+                    >
                       Total Rides
                     </StandardHeadCell>
-                    <StandardHeadCell sortKey="spent" className="w-[120px] text-right">
+                    <StandardHeadCell
+                      sortKey="spent"
+                      className="w-[120px] text-right"
+                    >
                       Total Spent
                     </StandardHeadCell>
-                    <StandardHeadCell sortKey="created_at" className="w-[140px]">
+                    <StandardHeadCell
+                      sortKey="created_at"
+                      className="w-[140px]"
+                    >
                       Joined
                     </StandardHeadCell>
                     <StandardHeadCell sortKey="last_ride" className="w-[160px]">
                       Last Ride
                     </StandardHeadCell>
-                    <StandardHeadCell sortKey="last_session" className="w-[180px]">
+                    <StandardHeadCell
+                      sortKey="last_session"
+                      className="w-[180px]"
+                    >
                       Last Session
                     </StandardHeadCell>
-                    <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
+                    <StandardHeadCell className="sticky-actions-head w-[80px] text-right">
+                      Actions
+                    </StandardHeadCell>
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border">
@@ -411,7 +487,12 @@ export default function RidersPage() {
                             <button
                               type="button"
                               className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full"
-                              onClick={() => setProfilePicture({ url: rider.profilePictureUrl!, name: rider.fullName })}
+                              onClick={() =>
+                                setProfilePicture({
+                                  url: rider.profilePictureUrl!,
+                                  name: rider.fullName,
+                                })
+                              }
                               aria-label={`View ${rider.fullName}'s profile picture`}
                             >
                               <img
@@ -454,7 +535,10 @@ export default function RidersPage() {
                         </span>
                       </td>
                       <td className="px-4 py-2">
-                        <PlatformValue platform={rider.platform} appVersion={rider.appVersion} />
+                        <PlatformValue
+                          platform={rider.platform}
+                          appVersion={rider.appVersion}
+                        />
                       </td>
                       <td className="px-4 py-2 text-right text-xs text-foreground">
                         {rider.totalRides.toLocaleString()}
@@ -488,7 +572,11 @@ export default function RidersPage() {
                           open={openActionsRiderId === rider.id}
                           onOpenChange={(open) =>
                             setOpenActionsRiderId((current) =>
-                              open ? rider.id : current === rider.id ? null : current,
+                              open
+                                ? rider.id
+                                : current === rider.id
+                                  ? null
+                                  : current,
                             )
                           }
                           items={[
@@ -501,9 +589,17 @@ export default function RidersPage() {
                                   phone: rider.phone,
                                 }),
                             },
-                            { label: 'View Details', onSelect: () => setSelectedRiderId(rider.id) },
+                            {
+                              label: 'View Details',
+                              onSelect: () => setSelectedRiderId(rider.id),
+                            },
                             ...(canAuditWallets
-                              ? [{ label: 'View Wallet', onSelect: () => setWalletRider(rider) }]
+                              ? [
+                                  {
+                                    label: 'View Wallet',
+                                    onSelect: () => setWalletRider(rider),
+                                  },
+                                ]
                               : []),
                           ]}
                         />
@@ -520,10 +616,22 @@ export default function RidersPage() {
             totalPages={Math.max(totalPages, 1)}
             canPrev={(query.page ?? 1) > 1}
             canNext={(query.page ?? 1) < totalPages}
-            onPrev={() => setQuery((current) => ({ ...current, page: Math.max((current.page ?? 1) - 1, 1) }))}
-            onNext={() => setQuery((current) => ({ ...current, page: (current.page ?? 1) + 1 }))}
+            onPrev={() =>
+              setQuery((current) => ({
+                ...current,
+                page: Math.max((current.page ?? 1) - 1, 1),
+              }))
+            }
+            onNext={() =>
+              setQuery((current) => ({
+                ...current,
+                page: (current.page ?? 1) + 1,
+              }))
+            }
             pageSize={query.pageSize ?? 12}
-            onPageSizeChange={(size) => setQuery((current) => ({ ...current, pageSize: size, page: 1 }))}
+            onPageSizeChange={(size) =>
+              setQuery((current) => ({ ...current, pageSize: size, page: 1 }))
+            }
             pageSizeOptions={[12, 24, 48, 96]}
             totalCount={ridersQuery.data?.totalCount}
           />
@@ -538,7 +646,10 @@ export default function RidersPage() {
         />
       ) : null}
       {selectedRiderId ? (
-        <RiderDetailsDialog riderId={selectedRiderId} onClose={() => setSelectedRiderId(null)} />
+        <RiderDetailsDialog
+          riderId={selectedRiderId}
+          onClose={() => setSelectedRiderId(null)}
+        />
       ) : null}
       {canAuditWallets && walletRider ? (
         <WalletAuditDrawer

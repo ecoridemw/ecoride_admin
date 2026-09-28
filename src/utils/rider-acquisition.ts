@@ -12,11 +12,15 @@ export type RiderAcquisitionMetrics = {
 
 export function acquisitionDays(bounds: AdminPeriodBounds): number {
   if (!bounds.fromUtc || !bounds.toUtc || bounds.error) return 0;
-  return Math.round((Date.parse(bounds.toUtc) - Date.parse(bounds.fromUtc)) / 86_400_000);
+  return Math.round(
+    (Date.parse(bounds.toUtc) - Date.parse(bounds.fromUtc)) / 86_400_000,
+  );
 }
 
 /** A TypeScript response annotation does not validate incoming JSON. */
-export function parseRiderAcquisitionMetrics(value: unknown): RiderAcquisitionMetrics | undefined {
+export function parseRiderAcquisitionMetrics(
+  value: unknown,
+): RiderAcquisitionMetrics | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const data = value as Record<string, unknown>;
   const days = data.acquisitionWindowDays;
@@ -24,7 +28,8 @@ export function parseRiderAcquisitionMetrics(value: unknown): RiderAcquisitionMe
   const percentage = data.recentAcquisitionPercentage;
   const mode = data.acquisitionMode;
   const validBound = (bound: unknown): bound is string | null =>
-    bound === null || (typeof bound === 'string' && Number.isFinite(Date.parse(bound)));
+    bound === null ||
+    (typeof bound === 'string' && Number.isFinite(Date.parse(bound)));
   if (
     typeof days !== 'number' ||
     !Number.isSafeInteger(days) ||
@@ -56,7 +61,9 @@ export function acquisitionMatchesSelection(
   request: ListRidersQuery,
 ): boolean {
   const sameBound = (actual: string | null, expected: string | undefined) =>
-    expected ? actual !== null && Date.parse(actual) === Date.parse(expected) : actual === null;
+    expected
+      ? actual !== null && Date.parse(actual) === Date.parse(expected)
+      : actual === null;
   return (
     !!metrics &&
     metrics.acquisitionMode === 'selected_period' &&
@@ -72,6 +79,9 @@ export function acquisitionPeriodLabel(period: AdminPeriodSelection): string {
     week: 'this week',
     month: 'this month',
     all: 'across all time',
-    custom: period.from && period.to ? 'in the selected custom range' : 'in the selected range',
+    custom:
+      period.from && period.to
+        ? 'in the selected custom range'
+        : 'in the selected range',
   }[period.preset];
 }

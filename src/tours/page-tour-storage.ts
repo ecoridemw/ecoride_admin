@@ -18,11 +18,16 @@ function encodeKeyPart(value: string): string {
   return encodeURIComponent(value.trim());
 }
 
-export function buildPageTourStorageKey(userId: string, pageId: string): string {
+export function buildPageTourStorageKey(
+  userId: string,
+  pageId: string,
+): string {
   return `${storagePrefix}:tour:${encodeKeyPart(userId)}:${encodeKeyPart(pageId)}`;
 }
 
-function isPageTourStorageRecord(value: unknown): value is PageTourStorageRecord {
+function isPageTourStorageRecord(
+  value: unknown,
+): value is PageTourStorageRecord {
   if (!value || typeof value !== 'object') return false;
   const candidate = value as Partial<PageTourStorageRecord>;
   return (
@@ -56,7 +61,10 @@ function writeRaw(key: string, value: string): void {
   }
 }
 
-export function readPageTourRecord(userId: string, pageId: string): PageTourStorageRecord | null {
+export function readPageTourRecord(
+  userId: string,
+  pageId: string,
+): PageTourStorageRecord | null {
   const raw = readRaw(buildPageTourStorageKey(userId, pageId));
   if (!raw) return null;
 
@@ -68,12 +76,21 @@ export function readPageTourRecord(userId: string, pageId: string): PageTourStor
   }
 }
 
-export function hasShownPageTour(userId: string, pageId: string, revision: number): boolean {
+export function hasShownPageTour(
+  userId: string,
+  pageId: string,
+  revision: number,
+): boolean {
   const record = readPageTourRecord(userId, pageId);
   return Boolean(record?.shown && record.revision >= revision);
 }
 
-export function markPageTourShown(userId: string, pageId: string, revision: number, outcome: PageTourOutcome): void {
+export function markPageTourShown(
+  userId: string,
+  pageId: string,
+  revision: number,
+  outcome: PageTourOutcome,
+): void {
   const now = new Date().toISOString();
   const existing = readPageTourRecord(userId, pageId);
   const next: PageTourStorageRecord = {

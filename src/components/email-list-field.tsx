@@ -13,8 +13,12 @@ export function parseEmailEntries(values: string[]): ParsedEmailEntries {
     .flatMap((value) => value.split(/[;,]/))
     .map((value) => value.trim().toLowerCase())
     .filter(Boolean);
-  const emails = Array.from(new Set(entries.filter((value) => EMAIL_PATTERN.test(value))));
-  const invalidEmails = Array.from(new Set(entries.filter((value) => !EMAIL_PATTERN.test(value))));
+  const emails = Array.from(
+    new Set(entries.filter((value) => EMAIL_PATTERN.test(value))),
+  );
+  const invalidEmails = Array.from(
+    new Set(entries.filter((value) => !EMAIL_PATTERN.test(value))),
+  );
   return { emails, invalidEmails };
 }
 
@@ -57,13 +61,19 @@ export function EmailListField({
 
   return (
     <div className="min-w-0">
-      <label className="mb-1 block text-xs font-medium text-muted-foreground" htmlFor="company-contact-emails">
+      <label
+        className="mb-1 block text-xs font-medium text-muted-foreground"
+        htmlFor="company-contact-emails"
+      >
         {label}
         {required ? ' *' : ''}
       </label>
       <div className="rounded-md border border-border bg-background p-2 focus-within:ring-2 focus-within:ring-primary/30">
         {emails.length > 0 ? (
-          <div className="mb-2 flex flex-wrap gap-1.5" aria-label="Selected company contact emails">
+          <div
+            className="mb-2 flex flex-wrap gap-1.5"
+            aria-label="Selected company contact emails"
+          >
             {emails.map((email) => (
               <span
                 key={email}
@@ -75,7 +85,9 @@ export function EmailListField({
                   className="rounded-full p-0.5 hover:bg-primary/15 focus:outline-none focus:ring-2 focus:ring-primary/40"
                   aria-label={`Remove ${email}`}
                   disabled={disabled}
-                  onClick={() => onEmailsChange(emails.filter((value) => value !== email))}
+                  onClick={() =>
+                    onEmailsChange(emails.filter((value) => value !== email))
+                  }
                 >
                   <EcorideCloseIcon sx={{ fontSize: 14 }} />
                 </button>
@@ -91,7 +103,11 @@ export function EmailListField({
           className="border-0 bg-transparent px-1 py-1 shadow-none focus:ring-0"
           value={draft}
           disabled={disabled}
-          placeholder={emails.length === 0 ? 'admin@company.com; finance@company.com' : 'Add another email'}
+          placeholder={
+            emails.length === 0
+              ? 'admin@company.com; finance@company.com'
+              : 'Add another email'
+          }
           onChange={(event) => onDraftChange(event.target.value)}
           onBlur={commitDraft}
           onKeyDown={(event) => {
@@ -103,7 +119,8 @@ export function EmailListField({
         />
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Separate addresses with a comma or semicolon. They become removable badges when you leave the field.
+        Separate addresses with a comma or semicolon. They become removable
+        badges when you leave the field.
       </p>
     </div>
   );

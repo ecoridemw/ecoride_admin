@@ -20,7 +20,9 @@ interface InsuranceCompanyJson {
 /**
  * Parse a single insurance company JSON file into InsuranceCompany format
  */
-function parseInsuranceCompanyJson(data: InsuranceCompanyJson): InsuranceCompany | null {
+function parseInsuranceCompanyJson(
+  data: InsuranceCompanyJson,
+): InsuranceCompany | null {
   const entries = Object.entries(data);
   if (entries.length === 0) return null;
 
@@ -55,7 +57,13 @@ function formatDisplayName(code: string): string {
 export function getLocalInsuranceCompanies(): InsuranceCompany[] {
   const companies: InsuranceCompany[] = [];
 
-  const jsonFiles = [nicoData, oldMutualData, outsuranceData, primeData, reunionData] as InsuranceCompanyJson[];
+  const jsonFiles = [
+    nicoData,
+    oldMutualData,
+    outsuranceData,
+    primeData,
+    reunionData,
+  ] as InsuranceCompanyJson[];
 
   for (const data of jsonFiles) {
     const company = parseInsuranceCompanyJson(data);
@@ -71,9 +79,13 @@ export function getLocalInsuranceCompanies(): InsuranceCompany[] {
 /**
  * Get insurance company by code
  */
-export function getInsuranceCompanyByCode(code: string): InsuranceCompany | undefined {
+export function getInsuranceCompanyByCode(
+  code: string,
+): InsuranceCompany | undefined {
   const normalizedCode = code.trim().toLowerCase();
-  return getLocalInsuranceCompanies().find((company) => company.code.toLowerCase() === normalizedCode);
+  return getLocalInsuranceCompanies().find(
+    (company) => company.code.toLowerCase() === normalizedCode,
+  );
 }
 
 /**

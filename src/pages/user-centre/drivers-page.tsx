@@ -41,7 +41,11 @@ import {
 } from '../../components';
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
-import type { DriverFinancialPositionCandidate, DriverSummary, ListDriversQuery } from '../../types';
+import type {
+  DriverFinancialPositionCandidate,
+  DriverSummary,
+  ListDriversQuery,
+} from '../../types';
 import { hasAdminTier } from '../../utils/admin-access';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatMK } from '../../utils/formatters';
@@ -98,9 +102,12 @@ const platformFilterOptions = [
   { value: 'ios', label: 'Apple (iOS)' },
 ];
 
-type DriverDirectoryView = 'active' | 'deactivated' | 'flagged' | 'restricted' | 'unrestricted';
+type DriverDirectoryView =
+  'active' | 'deactivated' | 'flagged' | 'restricted' | 'unrestricted';
 
-function normalizeDriverPlatform(platform?: string): 'android' | 'ios' | 'other' {
+function normalizeDriverPlatform(
+  platform?: string,
+): 'android' | 'ios' | 'other' {
   const normalizedPlatform = (platform ?? '').trim().toLowerCase();
   if (
     normalizedPlatform.includes('ios') ||
@@ -120,7 +127,10 @@ function driverFinancialPosition(driver: {
 }) {
   const status = driver.financialPositionStatus;
   if (status === 'payout_pending') {
-    return { label: `Payout pending · ${formatMK(driver.pendingDisbursementAmount)}`, className: 'badge-yellow' };
+    return {
+      label: `Payout pending · ${formatMK(driver.pendingDisbursementAmount)}`,
+      className: 'badge-yellow',
+    };
   }
   if (status === 'method_required') {
     return { label: 'Method required', className: 'badge-yellow' };
@@ -129,10 +139,16 @@ function driverFinancialPosition(driver: {
     return { label: 'Payout hold', className: 'badge-red' };
   }
   if (status === 'due') {
-    return { label: `Due ${formatMK(driver.currentNetBalance)}`, className: 'badge-green' };
+    return {
+      label: `Due ${formatMK(driver.currentNetBalance)}`,
+      className: 'badge-green',
+    };
   }
   if (status === 'owing') {
-    return { label: `Owing ${formatMK(Math.abs(driver.currentNetBalance))}`, className: 'badge-red' };
+    return {
+      label: `Owing ${formatMK(Math.abs(driver.currentNetBalance))}`,
+      className: 'badge-red',
+    };
   }
   return { label: 'Settled', className: 'badge-gray' };
 }
@@ -175,7 +191,9 @@ export default function DriversPage() {
   const isRestrictedView = view === 'restricted';
   const isUnrestrictedView = view === 'unrestricted';
 
-  const [query, setQuery] = useState<ListDriversQuery & { approvalStatus?: string }>({
+  const [query, setQuery] = useState<
+    ListDriversQuery & { approvalStatus?: string }
+  >({
     page: 1,
     pageSize: 100,
     sortBy: 'created_at',
@@ -194,25 +212,53 @@ export default function DriversPage() {
       return { ...prev, search: trimmed, page: 1 };
     });
   }, [debouncedSearch]);
-  const [profilePicture, setProfilePicture] = useState<{ url: string; name: string } | null>(null);
-  const [openActionsDriverId, setOpenActionsDriverId] = useState<string | null>(null);
-  const [disbursementDriver, setDisbursementDriver] = useState<DriverFinancialPositionCandidate | null>(null);
-  const [restrictTarget, setRestrictTarget] = useState<DriverSummary | null>(null);
+  const [profilePicture, setProfilePicture] = useState<{
+    url: string;
+    name: string;
+  } | null>(null);
+  const [openActionsDriverId, setOpenActionsDriverId] = useState<string | null>(
+    null,
+  );
+  const [disbursementDriver, setDisbursementDriver] =
+    useState<DriverFinancialPositionCandidate | null>(null);
+  const [restrictTarget, setRestrictTarget] = useState<DriverSummary | null>(
+    null,
+  );
   const [smsTarget, setSmsTarget] = useState<DriverSummary | null>(null);
-  const [selectedDriversById, setSelectedDriversById] = useState<Map<string, DriverSummary>>(new Map());
-  const selectedDriverIds = useMemo(() => new Set(selectedDriversById.keys()), [selectedDriversById]);
-  const [bulkSmsDrivers, setBulkSmsDrivers] = useState<DriverSummary[] | null>(null);
+  const [selectedDriversById, setSelectedDriversById] = useState<
+    Map<string, DriverSummary>
+  >(new Map());
+  const selectedDriverIds = useMemo(
+    () => new Set(selectedDriversById.keys()),
+    [selectedDriversById],
+  );
+  const [bulkSmsDrivers, setBulkSmsDrivers] = useState<DriverSummary[] | null>(
+    null,
+  );
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [statusActionError, setStatusActionError] = useState<string | null>(null);
+  const [statusActionError, setStatusActionError] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     setQuery((prev) => ({
       ...prev,
-      isActive: isFlaggedView || isRestrictedView || isUnrestrictedView ? undefined : isActiveView,
+      isActive:
+        isFlaggedView || isRestrictedView || isUnrestrictedView
+          ? undefined
+          : isActiveView,
       approvalStatus:
-        isFlaggedView || isRestrictedView || isUnrestrictedView ? undefined : isActiveView ? 'approved' : undefined,
+        isFlaggedView || isRestrictedView || isUnrestrictedView
+          ? undefined
+          : isActiveView
+            ? 'approved'
+            : undefined,
       status: isFlaggedView ? 'flagged' : undefined,
-      isRestricted: isRestrictedView ? true : isUnrestrictedView ? false : undefined,
+      isRestricted: isRestrictedView
+        ? true
+        : isUnrestrictedView
+          ? false
+          : undefined,
       page: 1,
     }));
   }, [isActiveView, isFlaggedView, isRestrictedView, isUnrestrictedView]);
@@ -229,12 +275,14 @@ export default function DriversPage() {
     refetchInterval: adminPollingTiers.frequent,
   });
 
-  const { data: driverAppVersionPolicy, error: driverAppVersionPolicyError } = useQuery({
-    queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
-    queryFn: getDriverAppVersionPolicy,
-    staleTime: adminPollingTiers.slow,
-  });
-  const currentDriverAppVersion = driverAppVersionPolicy?.currentVersion.trim() || null;
+  const { data: driverAppVersionPolicy, error: driverAppVersionPolicyError } =
+    useQuery({
+      queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
+      queryFn: getDriverAppVersionPolicy,
+      staleTime: adminPollingTiers.slow,
+    });
+  const currentDriverAppVersion =
+    driverAppVersionPolicy?.currentVersion.trim() || null;
   const versionComplianceFilterOptions = useMemo(
     () => buildVersionComplianceFilterOptions(currentDriverAppVersion),
     [currentDriverAppVersion],
@@ -270,23 +318,31 @@ export default function DriversPage() {
     },
     onError: (mutationError) => {
       setStatusActionError(
-        mutationError instanceof Error ? mutationError.message : 'Could not return this driver Online.',
+        mutationError instanceof Error
+          ? mutationError.message
+          : 'Could not return this driver Online.',
       );
     },
   });
 
-  const activeDriversCount = stats?.activeDrivers ?? (isActiveView ? data?.totalCount : undefined);
+  const activeDriversCount =
+    stats?.activeDrivers ?? (isActiveView ? data?.totalCount : undefined);
   const deactivatedDriversCount = stats
     ? Math.max(stats.totalDrivers - stats.activeDrivers, 0)
     : !isActiveView && !isFlaggedView
       ? data?.totalCount
       : undefined;
   const flaggedAccountsCount =
-    stats?.flaggedDriversCount ?? (stats?.pendingKycCount ?? 0) + (stats?.expiringLicensesCount ?? 0);
+    stats?.flaggedDriversCount ??
+    (stats?.pendingKycCount ?? 0) + (stats?.expiringLicensesCount ?? 0);
 
   const tabs: ScrollableTabNavItem<DriverDirectoryView>[] = [
     { value: 'active', label: 'Active Drivers', count: activeDriversCount },
-    { value: 'deactivated', label: 'Deactivated/Removed', count: deactivatedDriversCount },
+    {
+      value: 'deactivated',
+      label: 'Deactivated/Removed',
+      count: deactivatedDriversCount,
+    },
     { value: 'flagged', label: 'Flagged Drivers', count: flaggedAccountsCount },
     { value: 'restricted', label: 'Restricted Access' },
     { value: 'unrestricted', label: 'Unrestricted Access' },
@@ -295,7 +351,9 @@ export default function DriversPage() {
   const displayedDrivers = useMemo(() => {
     let list = data?.drivers ?? [];
 
-    const activeSearch = (searchInput || query.search || '').trim().toLowerCase();
+    const activeSearch = (searchInput || query.search || '')
+      .trim()
+      .toLowerCase();
     if (activeSearch) {
       const searchDigits = activeSearch.replace(/\D/g, '');
       const localPhone =
@@ -329,17 +387,29 @@ export default function DriversPage() {
     }
 
     if (query.isCorporateDriver !== undefined) {
-      list = list.filter((driver) => driver.isCorporateDriver === query.isCorporateDriver);
+      list = list.filter(
+        (driver) => driver.isCorporateDriver === query.isCorporateDriver,
+      );
     }
 
     if (query.platform) {
-      list = list.filter((driver) => normalizeDriverPlatform(driver.platform) === query.platform);
+      list = list.filter(
+        (driver) => normalizeDriverPlatform(driver.platform) === query.platform,
+      );
     }
 
     if (currentDriverAppVersion && query.versionStatus === 'outdated') {
-      list = list.filter((driver) => isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion));
-    } else if (currentDriverAppVersion && query.versionStatus === 'up_to_date') {
-      list = list.filter((driver) => !isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion));
+      list = list.filter((driver) =>
+        isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion),
+      );
+    } else if (
+      currentDriverAppVersion &&
+      query.versionStatus === 'up_to_date'
+    ) {
+      list = list.filter(
+        (driver) =>
+          !isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion),
+      );
     }
 
     if (query.isRestricted === true) {
@@ -363,11 +433,18 @@ export default function DriversPage() {
   ]);
   const statusValue = query.status ?? '';
   const sortValue = query.sortBy ?? 'created_at';
-  const corporateValue = query.isCorporateDriver === undefined ? '' : String(query.isCorporateDriver);
+  const corporateValue =
+    query.isCorporateDriver === undefined
+      ? ''
+      : String(query.isCorporateDriver);
 
   const onSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    setQuery((prev) => ({ ...prev, search: searchInput.trim() || undefined, page: 1 }));
+    setQuery((prev) => ({
+      ...prev,
+      search: searchInput.trim() || undefined,
+      page: 1,
+    }));
   };
 
   const openDisbursement = (driver: DriverSummary) => {
@@ -435,7 +512,11 @@ export default function DriversPage() {
         subtitle="Operational view of onboarding, availability, and account health."
         right={
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <button type="button" className="btn btn-secondary text-xs" onClick={() => navigate('/#live-driver-map')}>
+            <button
+              type="button"
+              className="btn btn-secondary text-xs"
+              onClick={() => navigate('/#live-driver-map')}
+            >
               View Live Driver Map
             </button>
             <button
@@ -451,8 +532,12 @@ export default function DriversPage() {
       />
 
       {driverAppVersionPolicyError ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800" role="status">
-          Driver app-version policy is unavailable. Version compliance labels and filters are paused until it reloads.
+        <div
+          className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800"
+          role="status"
+        >
+          Driver app-version policy is unavailable. Version compliance labels
+          and filters are paused until it reloads.
         </div>
       ) : null}
 
@@ -495,7 +580,11 @@ export default function DriversPage() {
                 const nextValue = event.target.value;
                 setSearchInput(nextValue);
                 if (!nextValue.trim()) {
-                  setQuery((prev) => (prev.search ? { ...prev, search: undefined, page: 1 } : prev));
+                  setQuery((prev) =>
+                    prev.search
+                      ? { ...prev, search: undefined, page: 1 }
+                      : prev,
+                  );
                 }
               }}
               placeholder="Search name, email, phone, or license"
@@ -526,12 +615,18 @@ export default function DriversPage() {
             menuRef={statusMenu.menuRef}
             isOpen={statusMenu.isOpen}
             selectedLabel={
-              driverStatusFilterOptions.find((option) => option.value === statusValue)?.label ?? 'All statuses'
+              driverStatusFilterOptions.find(
+                (option) => option.value === statusValue,
+              )?.label ?? 'All statuses'
             }
             options={driverStatusFilterOptions}
             onToggle={statusMenu.toggleMenu}
             onSelect={(value) => {
-              setQuery((prev) => ({ ...prev, status: value || undefined, page: 1 }));
+              setQuery((prev) => ({
+                ...prev,
+                status: value || undefined,
+                page: 1,
+              }));
               statusMenu.closeMenu();
             }}
             wrapperClassName="w-full"
@@ -540,7 +635,10 @@ export default function DriversPage() {
           <SelectorMenu
             menuRef={sortMenu.menuRef}
             isOpen={sortMenu.isOpen}
-            selectedLabel={driverSortOptions.find((option) => option.value === sortValue)?.label ?? 'Newest'}
+            selectedLabel={
+              driverSortOptions.find((option) => option.value === sortValue)
+                ?.label ?? 'Newest'
+            }
             options={driverSortOptions}
             onToggle={sortMenu.toggleMenu}
             onSelect={(value) => {
@@ -568,7 +666,9 @@ export default function DriversPage() {
             menuRef={corporateMenu.menuRef}
             isOpen={corporateMenu.isOpen}
             selectedLabel={
-              corporateFilterOptions.find((option) => option.value === corporateValue)?.label ?? 'All drivers'
+              corporateFilterOptions.find(
+                (option) => option.value === corporateValue,
+              )?.label ?? 'All drivers'
             }
             options={corporateFilterOptions}
             onToggle={corporateMenu.toggleMenu}
@@ -587,8 +687,9 @@ export default function DriversPage() {
             menuRef={versionMenu.menuRef}
             isOpen={versionMenu.isOpen}
             selectedLabel={
-              versionComplianceFilterOptions.find((option) => option.value === (query.versionStatus || 'all'))?.label ??
-              'All App Versions'
+              versionComplianceFilterOptions.find(
+                (option) => option.value === (query.versionStatus || 'all'),
+              )?.label ?? 'All App Versions'
             }
             options={versionComplianceFilterOptions}
             onToggle={versionMenu.toggleMenu}
@@ -607,7 +708,9 @@ export default function DriversPage() {
             menuRef={platformMenu.menuRef}
             isOpen={platformMenu.isOpen}
             selectedLabel={
-              platformFilterOptions.find((option) => option.value === (query.platform ?? ''))?.label ?? 'All Platforms'
+              platformFilterOptions.find(
+                (option) => option.value === (query.platform ?? ''),
+              )?.label ?? 'All Platforms'
             }
             options={platformFilterOptions}
             onToggle={platformMenu.toggleMenu}
@@ -627,7 +730,8 @@ export default function DriversPage() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/90 dark:border-blue-700 dark:bg-blue-50/5 p-3 text-xs text-blue-900 shadow-sm backdrop-blur-sm">
             <div className="flex items-center gap-3">
               <span className="text-foreground">
-                {selectedDriverIds.size} driver{selectedDriverIds.size === 1 ? '' : 's'} selected
+                {selectedDriverIds.size} driver
+                {selectedDriverIds.size === 1 ? '' : 's'} selected
               </span>
               <button
                 type="button"
@@ -662,7 +766,8 @@ export default function DriversPage() {
                 sortMode="server"
                 sort={{
                   key: query.sortBy ?? 'created_at',
-                  direction: query.sortOrder === 'asc' ? 'ascending' : 'descending',
+                  direction:
+                    query.sortOrder === 'asc' ? 'ascending' : 'descending',
                 }}
                 onSortChange={(next) =>
                   setQuery((current) => ({
@@ -681,7 +786,9 @@ export default function DriversPage() {
                         aria-label="Select all drivers"
                         checked={
                           displayedDrivers.length > 0 &&
-                          displayedDrivers.every((driver) => selectedDriverIds.has(driver.id))
+                          displayedDrivers.every((driver) =>
+                            selectedDriverIds.has(driver.id),
+                          )
                         }
                         onChange={(e) => {
                           setSelectedDriversById((current) => {
@@ -703,11 +810,17 @@ export default function DriversPage() {
                       <span className="inline-flex items-center gap-1">
                         Driver
                         <span className="text-[10px]">
-                          {query.sortBy === 'name' ? (query.sortOrder === 'asc' ? '▲' : '▼') : '↕'}
+                          {query.sortBy === 'name'
+                            ? query.sortOrder === 'asc'
+                              ? '▲'
+                              : '▼'
+                            : '↕'}
                         </span>
                       </span>
                     </StandardHeadCell>
-                    <StandardHeadCell className="w-[90px] text-left">Status</StandardHeadCell>
+                    <StandardHeadCell className="w-[90px] text-left">
+                      Status
+                    </StandardHeadCell>
                     <StandardHeadCell
                       className="w-[120px] cursor-pointer select-none hover:text-foreground"
                       sortKey="app_version"
@@ -715,20 +828,32 @@ export default function DriversPage() {
                       <span className="inline-flex items-center gap-1">
                         App Version
                         <span className="text-[10px]">
-                          {query.sortBy === 'app_version' ? (query.sortOrder === 'desc' ? '▼' : '▲') : '↕'}
+                          {query.sortBy === 'app_version'
+                            ? query.sortOrder === 'desc'
+                              ? '▼'
+                              : '▲'
+                            : '↕'}
                         </span>
                       </span>
                     </StandardHeadCell>
-                    <StandardHeadCell className="w-[130px] whitespace-nowrap">Access Status</StandardHeadCell>
-                    <StandardHeadCell className="w-[100px] text-left whitespace-nowrap">Profile</StandardHeadCell>
+                    <StandardHeadCell className="w-[120px]">
+                      Access Status
+                    </StandardHeadCell>
+                    <StandardHeadCell className="w-[90px]">
+                      Profile
+                    </StandardHeadCell>
                     <StandardHeadCell
-                      className="w-[70px] text-right cursor-pointer select-none hover:text-foreground whitespace-nowrap"
+                      className="w-[54px]"
                       sortKey="vehicles"
                     >
                       <span className="inline-flex items-center justify-end gap-1 w-full whitespace-nowrap">
                         Vehicles
                         <span className="text-[10px]">
-                          {query.sortBy === 'vehicles' ? (query.sortOrder === 'desc' ? '▼' : '▲') : '↕'}
+                          {query.sortBy === 'vehicles'
+                            ? query.sortOrder === 'desc'
+                              ? '▼'
+                              : '▲'
+                            : '↕'}
                         </span>
                       </span>
                     </StandardHeadCell>
@@ -739,7 +864,8 @@ export default function DriversPage() {
                       <span className="inline-flex items-center justify-end gap-1 w-full">
                         Rating (Trips)
                         <span className="text-[10px]">
-                          {query.sortBy === 'performance' || query.sortBy === 'trips'
+                          {query.sortBy === 'performance' ||
+                          query.sortBy === 'trips'
                             ? query.sortOrder === 'desc'
                               ? '▼'
                               : '▲'
@@ -747,9 +873,15 @@ export default function DriversPage() {
                         </span>
                       </span>
                     </StandardHeadCell>
-                    <StandardHeadCell className="w-[96px] text-right">Earnings</StandardHeadCell>
-                    <StandardHeadCell className="w-[132px]">Financial Position</StandardHeadCell>
-                    <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
+                    <StandardHeadCell className="w-[96px] text-right">
+                      Earnings
+                    </StandardHeadCell>
+                    <StandardHeadCell className="w-[132px]">
+                      Financial Position
+                    </StandardHeadCell>
+                    <StandardHeadCell className="sticky-actions-head w-[80px] text-right">
+                      Actions
+                    </StandardHeadCell>
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border">
@@ -759,7 +891,10 @@ export default function DriversPage() {
                       className="hover:bg-muted/40"
                       onLongPress={() => setOpenActionsDriverId(driver.id)}
                     >
-                      <td className="w-[40px] px-2 text-center" onClick={(e) => e.stopPropagation()}>
+                      <td
+                        className="w-[40px] px-2 text-center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <InputControl
                           type="checkbox"
                           aria-label={`Select ${driver.fullName}`}
@@ -782,7 +917,10 @@ export default function DriversPage() {
                               type="button"
                               className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full"
                               onClick={() =>
-                                setProfilePicture({ url: driver.profilePictureUrl!, name: driver.fullName })
+                                setProfilePicture({
+                                  url: driver.profilePictureUrl!,
+                                  name: driver.fullName,
+                                })
                               }
                               aria-label={`View ${driver.fullName}'s profile picture`}
                             >
@@ -824,8 +962,12 @@ export default function DriversPage() {
                         </div>
                       </td>
                       <td className="px-4 py-2 justify-items-end">
-                        <span className={`badge ${driver.isActive ? getStatusBadge(driver.status) : 'badge-red'}`}>
-                          {driver.isActive ? titleCase(driver.status) : 'Inactive'}
+                        <span
+                          className={`badge ${driver.isActive ? getStatusBadge(driver.status) : 'badge-red'}`}
+                        >
+                          {driver.isActive
+                            ? titleCase(driver.status)
+                            : 'Inactive'}
                         </span>
                       </td>
                       {/* App Version Cell */}
@@ -839,37 +981,56 @@ export default function DriversPage() {
                       {/* Access Status Cell */}
                       <td className="px-4 py-2">
                         {driver.isAccessRestricted ? (
-                          <span className="badge badge-red" title={driver.restrictionReason || 'Restricted'}>
+                          <span
+                            className="badge badge-red"
+                            title={driver.restrictionReason || 'Restricted'}
+                          >
                             🔒 Restricted
                           </span>
                         ) : (
-                          <span className="badge badge-green">Unrestricted</span>
+                          <span className="badge badge-green">
+                            Unrestricted
+                          </span>
                         )}
                       </td>
                       <td className="px-4 py-2 justify-items-end">
-                        <span className={`badge ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}>
-                          {driver.isCorporateDriver ? 'Corporate' : 'Individual'}
+                        <span
+                          className={`badge ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}
+                        >
+                          {driver.isCorporateDriver
+                            ? 'Corporate'
+                            : 'Individual'}
                         </span>
                       </td>
                       {/* Vehicle Count */}
-                      <td className="px-4 py-2 text-right text-xs text-foreground">{driver.vehicleCount}</td>
+                      <td className="px-4 py-2 text-right text-xs text-foreground">
+                        {driver.vehicleCount}
+                      </td>
                       {/* Rating (Trips) */}
                       <td className="px-4 py-2 text-right text-xs">
                         <div className="inline-flex items-center justify-end gap-1.5 font-medium">
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             ★ {driver.rating.toFixed(2)}
                           </span>
-                          <span className="font-mono text-xs text-muted-foreground">{driver.totalTrips}</span>
+                          <span className="font-mono text-xs text-muted-foreground">
+                            {driver.totalTrips}
+                          </span>
                         </div>
                       </td>
                       {/* Total earnings */}
                       <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
-                        {driver.totalEarnings != null ? formatMK(driver.totalEarnings) : '—'}
+                        {driver.totalEarnings != null
+                          ? formatMK(driver.totalEarnings)
+                          : '—'}
                       </td>
                       <td className="px-4 py-2">
                         {(() => {
                           const position = driverFinancialPosition(driver);
-                          return <span className={`badge ${position.className}`}>{position.label}</span>;
+                          return (
+                            <span className={`badge ${position.className}`}>
+                              {position.label}
+                            </span>
+                          );
                         })()}
                       </td>
                       {/* Vehicle count */}
@@ -878,7 +1039,11 @@ export default function DriversPage() {
                           open={openActionsDriverId === driver.id}
                           onOpenChange={(open) =>
                             setOpenActionsDriverId((current) =>
-                              open ? driver.id : current === driver.id ? null : current,
+                              open
+                                ? driver.id
+                                : current === driver.id
+                                  ? null
+                                  : current,
                             )
                           }
                           items={[
@@ -888,10 +1053,15 @@ export default function DriversPage() {
                             },
                             {
                               label: 'View Live Map',
-                              onSelect: () => navigate(`/drivers/${encodeURIComponent(driver.id)}/live-tracking`),
+                              onSelect: () =>
+                                navigate(
+                                  `/drivers/${encodeURIComponent(driver.id)}/live-tracking`,
+                                ),
                             },
                             {
-                              label: driver.isAccessRestricted ? 'Lift Restriction' : 'Restrict Access / Deactivate',
+                              label: driver.isAccessRestricted
+                                ? 'Lift Restriction'
+                                : 'Restrict Access / Deactivate',
                               onSelect: () => setRestrictTarget(driver),
                             },
                             {
@@ -902,23 +1072,30 @@ export default function DriversPage() {
                               ? [
                                   {
                                     label: 'Trigger Disbursement',
-                                    disabled: !isDriverOwed(driver.currentNetBalance),
+                                    disabled: !isDriverOwed(
+                                      driver.currentNetBalance,
+                                    ),
                                     onSelect: () => openDisbursement(driver),
                                   },
                                 ]
                               : []),
-                            ...(isSuperAdmin && driver.status.toLowerCase() === 'on_trip' && !driver.inProgressRideId
+                            ...(isSuperAdmin &&
+                            driver.status.toLowerCase() === 'on_trip' &&
+                            !driver.inProgressRideId
                               ? [
                                   {
                                     label: 'Return Online (stale On Trip)',
-                                    disabled: releaseStaleOnTripMutation.isPending,
+                                    disabled:
+                                      releaseStaleOnTripMutation.isPending,
                                     onSelect: async () => {
                                       if (
                                         await dialog.confirm(
                                           'This driver has no linked in-progress ride. Return them Online?',
                                         )
                                       ) {
-                                        releaseStaleOnTripMutation.mutate(driver.id);
+                                        releaseStaleOnTripMutation.mutate(
+                                          driver.id,
+                                        );
                                       }
                                     },
                                   },
@@ -930,14 +1107,19 @@ export default function DriversPage() {
                                   tone: 'danger',
                                   disabled: deactivateMutation.isPending,
                                   onSelect: async () => {
-                                    if (await dialog.confirm('Deactivate this driver?'))
+                                    if (
+                                      await dialog.confirm(
+                                        'Deactivate this driver?',
+                                      )
+                                    )
                                       deactivateMutation.mutate(driver.id);
                                   },
                                 }
                               : {
                                   label: 'Activate Driver',
                                   disabled: activateMutation.isPending,
-                                  onSelect: () => activateMutation.mutate(driver.id),
+                                  onSelect: () =>
+                                    activateMutation.mutate(driver.id),
                                 },
                           ]}
                           // triggerClassName="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -952,8 +1134,12 @@ export default function DriversPage() {
             {/* HNo drivers */}
             {displayedDrivers.length === 0 ? (
               <div className="rounded-md border border-dashed border-border p-10 text-center">
-                <p className="text-sm font-medium text-foreground">No drivers found</p>
-                <p className="mt-1 text-xs text-muted-foreground">Adjust filters or register a new driver.</p>
+                <p className="text-sm font-medium text-foreground">
+                  No drivers found
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Adjust filters or register a new driver.
+                </p>
               </div>
             ) : null}
 
@@ -963,10 +1149,19 @@ export default function DriversPage() {
                 totalPages={data.totalPages}
                 canPrev={data.hasPreviousPage}
                 canNext={data.hasNextPage}
-                onPrev={() => setQuery((prev) => ({ ...prev, page: Math.max((prev.page ?? 1) - 1, 1) }))}
-                onNext={() => setQuery((prev) => ({ ...prev, page: (prev.page ?? 1) + 1 }))}
+                onPrev={() =>
+                  setQuery((prev) => ({
+                    ...prev,
+                    page: Math.max((prev.page ?? 1) - 1, 1),
+                  }))
+                }
+                onNext={() =>
+                  setQuery((prev) => ({ ...prev, page: (prev.page ?? 1) + 1 }))
+                }
                 pageSize={query.pageSize ?? 10}
-                onPageSizeChange={(size) => setQuery((prev) => ({ ...prev, pageSize: size, page: 1 }))}
+                onPageSizeChange={(size) =>
+                  setQuery((prev) => ({ ...prev, pageSize: size, page: 1 }))
+                }
                 pageSizeOptions={[10, 20, 50, 100]}
                 totalCount={data.totalCount}
               />
@@ -980,7 +1175,10 @@ export default function DriversPage() {
         onClose={() => setProfilePicture(null)}
       />
       {disbursementDriver ? (
-        <TargetedDisbursementDialog drivers={[disbursementDriver]} onClose={() => setDisbursementDriver(null)} />
+        <TargetedDisbursementDialog
+          drivers={[disbursementDriver]}
+          onClose={() => setDisbursementDriver(null)}
+        />
       ) : null}
       {restrictTarget ? (
         <RestrictDriverAccessDialog
@@ -1023,7 +1221,11 @@ export default function DriversPage() {
       {toastMsg && (
         <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-xl backdrop-blur-md">
           <span>✓ {toastMsg}</span>
-          <button type="button" className="text-emerald-400 hover:text-white" onClick={() => setToastMsg(null)}>
+          <button
+            type="button"
+            className="text-emerald-400 hover:text-white"
+            onClick={() => setToastMsg(null)}
+          >
             ✕
           </button>
         </div>
@@ -1031,7 +1233,11 @@ export default function DriversPage() {
       {statusActionError && (
         <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-3 rounded-xl border border-red-300 bg-red-950/90 px-4 py-3 text-xs font-semibold text-red-200 shadow-xl backdrop-blur-md">
           <span>{statusActionError}</span>
-          <button type="button" className="text-red-300 hover:text-white" onClick={() => setStatusActionError(null)}>
+          <button
+            type="button"
+            className="text-red-300 hover:text-white"
+            onClick={() => setStatusActionError(null)}
+          >
             ✕
           </button>
         </div>
@@ -1054,7 +1260,9 @@ export default function DriversPage() {
 // }
 
 function titleCase(value: string) {
-  return value.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+  return value
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 function getStatusBadge(status: string) {
@@ -1077,21 +1285,35 @@ function DriverPlatformValue({
   referenceVersion: string | null;
 }) {
   const normPlatform = (platform || '').toLowerCase();
-  const Icon = normPlatform.includes('ios') || normPlatform.includes('apple') ? AppleIcon : AndroidIcon;
-  const platformLabel = normPlatform.includes('ios') || normPlatform.includes('apple') ? 'iOS' : 'Android';
-  const isOutdated = referenceVersion ? isDriverVersionOutdated(appVersion, referenceVersion) : null;
+  const Icon =
+    normPlatform.includes('ios') || normPlatform.includes('apple')
+      ? AppleIcon
+      : AndroidIcon;
+  const platformLabel =
+    normPlatform.includes('ios') || normPlatform.includes('apple')
+      ? 'iOS'
+      : 'Android';
+  const isOutdated = referenceVersion
+    ? isDriverVersionOutdated(appVersion, referenceVersion)
+    : null;
 
   return (
     <div className="flex flex-col gap-0.5">
       <div className="inline-flex items-center gap-1.5 text-xs font-mono">
         {appVersion ? (
-          <span className={`font-semibold ${isOutdated ? 'text-red-600' : 'text-emerald-700'}`}>
+          <span
+            className={`font-semibold ${isOutdated ? 'text-red-600' : 'text-emerald-700'}`}
+          >
             v{appVersion.replace(/^v/i, '')}
           </span>
         ) : (
           <span className="text-muted-foreground">—</span>
         )}
-        <Icon sx={{ fontSize: 16 }} className="text-muted-foreground" aria-label={platformLabel} />
+        <Icon
+          sx={{ fontSize: 16 }}
+          className="text-muted-foreground"
+          aria-label={platformLabel}
+        />
       </div>
       {appVersion && referenceVersion ? (
         isOutdated ? (
@@ -1099,10 +1321,14 @@ function DriverPlatformValue({
             Outdated (&lt; v{referenceVersion})
           </span>
         ) : (
-          <span className="text-[10px] font-medium text-emerald-600">Current</span>
+          <span className="text-[10px] font-medium text-emerald-600">
+            Current
+          </span>
         )
       ) : appVersion ? (
-        <span className="text-[10px] font-medium text-muted-foreground">Policy unavailable</span>
+        <span className="text-[10px] font-medium text-muted-foreground">
+          Policy unavailable
+        </span>
       ) : null}
     </div>
   );

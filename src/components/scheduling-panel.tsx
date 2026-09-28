@@ -11,7 +11,11 @@ import {
   removeDriversFromMeeting,
   updateVerificationMeeting,
 } from '../api';
-import type { CreateVerificationMeetingRequest, PendingDriverInfo, VerificationMeetingResponse } from '../api';
+import type {
+  CreateVerificationMeetingRequest,
+  PendingDriverInfo,
+  VerificationMeetingResponse,
+} from '../api';
 import { adminQueryKeys } from '../utils/admin-query';
 import { EcorideCloseIcon } from '@/icons-barrel';
 import { InputControl, TextAreaControl } from './form-controls';
@@ -27,11 +31,36 @@ interface CityConfig {
 }
 
 const CITY_CONFIGS: CityConfig[] = [
-  { key: 'blantyre', label: 'Blantyre', center: { lat: -15.786, lng: 35.005 }, zoom: 13 },
-  { key: 'lilongwe', label: 'Lilongwe', center: { lat: -13.962, lng: 33.779 }, zoom: 13 },
-  { key: 'zomba', label: 'Zomba', center: { lat: -15.386, lng: 35.338 }, zoom: 14 },
-  { key: 'mzuzu', label: 'Mzuzu', center: { lat: -11.455, lng: 34.018 }, zoom: 14 },
-  { key: 'mangochi', label: 'Mangochi', center: { lat: -14.479, lng: 35.264 }, zoom: 14 },
+  {
+    key: 'blantyre',
+    label: 'Blantyre',
+    center: { lat: -15.786, lng: 35.005 },
+    zoom: 13,
+  },
+  {
+    key: 'lilongwe',
+    label: 'Lilongwe',
+    center: { lat: -13.962, lng: 33.779 },
+    zoom: 13,
+  },
+  {
+    key: 'zomba',
+    label: 'Zomba',
+    center: { lat: -15.386, lng: 35.338 },
+    zoom: 14,
+  },
+  {
+    key: 'mzuzu',
+    label: 'Mzuzu',
+    center: { lat: -11.455, lng: 34.018 },
+    zoom: 14,
+  },
+  {
+    key: 'mangochi',
+    label: 'Mangochi',
+    center: { lat: -14.479, lng: 35.264 },
+    zoom: 14,
+  },
 ];
 
 const DEFAULT_CITY = CITY_CONFIGS[0];
@@ -45,7 +74,9 @@ function formatLabelValue(value: string) {
   return value
     .split('_')
     .filter(Boolean)
-    .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1).toLowerCase()}`)
+    .map(
+      (part) => `${part.charAt(0).toUpperCase()}${part.slice(1).toLowerCase()}`,
+    )
     .join(' ');
 }
 
@@ -94,23 +125,32 @@ export function SchedulingPanel({
     googleMapsApiKey: GOOGLE_MAPS_API_KEY,
   });
 
-  const initialSchedule = useMemo(() => buildInitialSchedule(initialDate), [initialDate]);
+  const initialSchedule = useMemo(
+    () => buildInitialSchedule(initialDate),
+    [initialDate],
+  );
   const today = dayjs().format('YYYY-MM-DD');
 
   const [meetingDate, setMeetingDate] = useState(initialSchedule.meetingDate);
   const [meetingTime, setMeetingTime] = useState(initialSchedule.meetingTime);
-  const [meetingEndTime, setMeetingEndTime] = useState(initialSchedule.meetingEndTime);
+  const [meetingEndTime, setMeetingEndTime] = useState(
+    initialSchedule.meetingEndTime,
+  );
   const [locationName, setLocationName] = useState('');
   const [locationAddress, setLocationAddress] = useState('');
-  const [inspectionReason, setInspectionReason] = useState('Vehicle inspection');
+  const [inspectionReason, setInspectionReason] =
+    useState('Vehicle inspection');
   const [notes, setNotes] = useState('');
-  const [driverNotificationChannel, setDriverNotificationChannel] = useState<'push' | 'email'>('push');
+  const [driverNotificationChannel, setDriverNotificationChannel] = useState<
+    'push' | 'email'
+  >('push');
   const [selectedCity, setSelectedCity] = useState<CityKey>(DEFAULT_CITY.key);
   const [lat, setLat] = useState(DEFAULT_CITY.center.lat);
   const [lng, setLng] = useState(DEFAULT_CITY.center.lng);
   const [mapZoom, setMapZoom] = useState(DEFAULT_CITY.zoom);
   const [pinSet, setPinSet] = useState(false);
-  const [selectedDriverIds, setSelectedDriverIds] = useState<string[]>(driverIds);
+  const [selectedDriverIds, setSelectedDriverIds] =
+    useState<string[]>(driverIds);
   const [errorMsg, setErrorMsg] = useState('');
 
   const mergedDriverOptions = useMemo(() => {
@@ -183,7 +223,9 @@ export function SchedulingPanel({
     setInspectionReason(meeting.inspectionReason ?? 'Vehicle inspection');
     setNotes(meeting.notes ?? '');
     setDriverNotificationChannel(meeting.driverNotificationChannel ?? 'push');
-    setSelectedDriverIds(meeting.attendees.map((attendee) => attendee.driverId));
+    setSelectedDriverIds(
+      meeting.attendees.map((attendee) => attendee.driverId),
+    );
 
     if (meeting.locationLatitude != null && meeting.locationLongitude != null) {
       setLat(meeting.locationLatitude);
@@ -240,8 +282,12 @@ export function SchedulingPanel({
           driverNotificationChannel: req.driverNotificationChannel,
         });
 
-        const existingDriverIds = new Set(meetingQuery.data.attendees.map((attendee) => attendee.driverId));
-        const nextDriverIds = (req.driverIds ?? []).filter((driverId) => !existingDriverIds.has(driverId));
+        const existingDriverIds = new Set(
+          meetingQuery.data.attendees.map((attendee) => attendee.driverId),
+        );
+        const nextDriverIds = (req.driverIds ?? []).filter(
+          (driverId) => !existingDriverIds.has(driverId),
+        );
 
         if (nextDriverIds.length > 0) {
           await inviteDriversToMeeting(meetingId, {
@@ -279,9 +325,15 @@ export function SchedulingPanel({
       return { meeting: createdMeeting };
     },
     onSuccess: async ({ meeting, removeWarning }) => {
-      await queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.all });
-      await queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.pendingDrivers });
-      await queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.meeting(meeting.id) });
+      await queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.calendar.all,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.calendar.pendingDrivers,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.calendar.meeting(meeting.id),
+      });
 
       if (removeWarning) {
         setErrorMsg(removeWarning);
@@ -313,8 +365,16 @@ export function SchedulingPanel({
       lookup.set(attendee.driverId, attendee.driverName);
     });
 
-    return selectedDriverIds.map((driverId) => lookup.get(driverId) ?? driverId);
-  }, [driverIds, driverNames, driverOptions, meetingQuery.data?.attendees, selectedDriverIds]);
+    return selectedDriverIds.map(
+      (driverId) => lookup.get(driverId) ?? driverId,
+    );
+  }, [
+    driverIds,
+    driverNames,
+    driverOptions,
+    meetingQuery.data?.attendees,
+    selectedDriverIds,
+  ]);
 
   const remainingSelectedDrivers = Math.max(0, resolvedDriverNames.length - 5);
 
@@ -383,11 +443,21 @@ export function SchedulingPanel({
       {/* Backdrop */}
 
       {/* Panel */}
-      <AdminSidePanel labelledBy={panelTitleId} onClose={onClose} closeDisabled={mutation.isPending} size="md">
+      <AdminSidePanel
+        labelledBy={panelTitleId}
+        onClose={onClose}
+        closeDisabled={mutation.isPending}
+        size="md"
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border pl-4 pr-2 py-2 dark:border-gray-700">
-          <h2 id={panelTitleId} className="text-lg font-semibold text-foreground dark:text-gray-100">
-            {isEditMode ? 'Edit Verification Appointment' : 'Schedule Verification Appointment'}
+          <h2
+            id={panelTitleId}
+            className="text-lg font-semibold text-foreground dark:text-gray-100"
+          >
+            {isEditMode
+              ? 'Edit Verification Appointment'
+              : 'Schedule Verification Appointment'}
           </h2>
           <button
             type="button"
@@ -402,18 +472,24 @@ export function SchedulingPanel({
         {/* Driver summary */}
         <div className="border-b border-gray-100 bg-blue-50 px-4 py-2 dark:border-gray-700 dark:bg-blue-950/30">
           <p className="text-xs font-medium text-blue-800 dark:text-blue-300">
-            {selectedDriverIds.length} driver{selectedDriverIds.length !== 1 ? 's' : ''} selected
+            {selectedDriverIds.length} driver
+            {selectedDriverIds.length !== 1 ? 's' : ''} selected
           </p>
           {displayNames.length > 0 && (
             <p className="mt-0.5 text-xs text-blue-600 dark:text-blue-400">
               {displayNames.join(', ')}
-              {remainingSelectedDrivers > 0 && ` and ${remainingSelectedDrivers} more`}
+              {remainingSelectedDrivers > 0 &&
+                ` and ${remainingSelectedDrivers} more`}
             </p>
           )}
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col gap-3 px-4 py-2">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex flex-1 flex-col gap-3 px-4 py-2"
+        >
           {errorMsg && (
             <div className="rounded-md bg-red-50 p-3 text-xs text-red-800 dark:bg-red-900/30 dark:text-red-300">
               {errorMsg}
@@ -439,7 +515,9 @@ export function SchedulingPanel({
               <div className="mb-4 flex items-center justify-between gap-3">
                 {/* Drivers header */}
                 <div>
-                  <p className="text-base mb-1 font-semibold text-gray-700 dark:text-gray-300">Drivers</p>
+                  <p className="text-base mb-1 font-semibold text-gray-700 dark:text-gray-300">
+                    Drivers
+                  </p>
                   <p className="text-xs text-muted-foreground dark:text-muted-foreground max-w-[220px] lg:max-w-[280px]">
                     {isEditMode
                       ? 'Update invitees for this meeting. Uncheck a current attendee to remove them on save.'
@@ -459,7 +537,8 @@ export function SchedulingPanel({
                 ) : (
                   mergedDriverOptions.map((driver) => {
                     const checked = selectedDriverIds.includes(driver.driverId);
-                    const pendingRemoval = driver.isExistingAttendee && !checked;
+                    const pendingRemoval =
+                      driver.isExistingAttendee && !checked;
 
                     return (
                       <label
@@ -472,7 +551,9 @@ export function SchedulingPanel({
                           onChange={() => {
                             setSelectedDriverIds((current) =>
                               current.includes(driver.driverId)
-                                ? current.filter((driverId) => driverId !== driver.driverId)
+                                ? current.filter(
+                                    (driverId) => driverId !== driver.driverId,
+                                  )
                                 : [...current, driver.driverId],
                             );
                           }}
@@ -483,11 +564,16 @@ export function SchedulingPanel({
                             {driver.name}
                           </span>
                           <span className="block text-xs text-muted-foreground dark:text-muted-foreground">
-                            {driver.approvalStatus ? formatLabelValue(driver.approvalStatus) : 'Invited attendee'}
-                            {driver.alreadyInvited && driver.lastMeetingInvitedTo
+                            {driver.approvalStatus
+                              ? formatLabelValue(driver.approvalStatus)
+                              : 'Invited attendee'}
+                            {driver.alreadyInvited &&
+                            driver.lastMeetingInvitedTo
                               ? ` · already invited to ${driver.lastMeetingInvitedTo}`
                               : ''}
-                            {driver.isExistingAttendee && checked ? ' · currently invited' : ''}
+                            {driver.isExistingAttendee && checked
+                              ? ' · currently invited'
+                              : ''}
                             {pendingRemoval ? ' · will be removed on save' : ''}
                           </span>
                         </span>
@@ -499,7 +585,8 @@ export function SchedulingPanel({
             </div>
           ) : (
             <div className="rounded-md bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
-              Driver options are not available in this context. Selected drivers will still be scheduled.
+              Driver options are not available in this context. Selected drivers
+              will still be scheduled.
             </div>
           )}
 
@@ -535,7 +622,10 @@ export function SchedulingPanel({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-reason">
+            <label
+              className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
+              htmlFor="sp-reason"
+            >
               Inspection Reason <span className="text-red-500">*</span>
             </label>
             <InputControl
@@ -552,7 +642,10 @@ export function SchedulingPanel({
 
           {/* Location name */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-location">
+            <label
+              className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
+              htmlFor="sp-location"
+            >
               Location Name <span className="text-red-500">*</span>
             </label>
             <InputControl
@@ -568,7 +661,10 @@ export function SchedulingPanel({
 
           {/* Address */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-address">
+            <label
+              className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
+              htmlFor="sp-address"
+            >
               Address (optional)
             </label>
             <InputControl
@@ -583,7 +679,8 @@ export function SchedulingPanel({
 
           <div>
             <p className="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">
-              Driver Notification Channel <span className="text-red-500">*</span>
+              Driver Notification Channel{' '}
+              <span className="text-red-500">*</span>
             </p>
             <div className="inline-flex overflow-hidden rounded-md border border-gray-300 dark:border-gray-600">
               {(['push', 'email'] as const).map((channel) => {
@@ -605,17 +702,23 @@ export function SchedulingPanel({
               })}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              Choose exactly one driver-facing delivery channel. Push is intended for the in-app home banner flow.
+              Choose exactly one driver-facing delivery channel. Push is
+              intended for the in-app home banner flow.
             </p>
           </div>
 
           {/* Map */}
           <div>
             <p className="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">
-              Google Maps Location <span className="font-normal text-muted-foreground">(click map or drag marker)</span>
+              Google Maps Location{' '}
+              <span className="font-normal text-muted-foreground">
+                (click map or drag marker)
+              </span>
             </p>
             <div className="mb-2 flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-medium text-muted-foreground">Quick jump:</span>
+              <span className="text-xs font-medium text-muted-foreground">
+                Quick jump:
+              </span>
               {CITY_CONFIGS.map((city) => (
                 <button
                   key={city.key}
@@ -634,12 +737,16 @@ export function SchedulingPanel({
             <div className="h-[240px] overflow-hidden rounded-lg border border-border dark:border-gray-700">
               {!GOOGLE_MAPS_API_KEY ? (
                 <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-muted-foreground dark:bg-gray-800 dark:text-muted-foreground">
-                  Add <span className="mx-1 font-semibold">VITE_GOOGLE_MAPS_API_KEY</span> to enable Google Maps in the
-                  scheduler.
+                  Add{' '}
+                  <span className="mx-1 font-semibold">
+                    VITE_GOOGLE_MAPS_API_KEY
+                  </span>{' '}
+                  to enable Google Maps in the scheduler.
                 </div>
               ) : loadError ? (
                 <div className="flex h-full items-center justify-center bg-red-50 px-4 text-center text-xs text-red-600 dark:bg-red-950/30 dark:text-red-300">
-                  Failed to load Google Maps. Check the API key and allowed referrers.
+                  Failed to load Google Maps. Check the API key and allowed
+                  referrers.
                 </div>
               ) : !isMapLoaded ? (
                 <div className="flex h-full items-center justify-center bg-gray-50 px-4 text-center text-xs text-muted-foreground dark:bg-gray-800 dark:text-muted-foreground">
@@ -685,7 +792,8 @@ export function SchedulingPanel({
                 </p>
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  Pick a point on the map or use a city preset to attach a Google Maps link.
+                  Pick a point on the map or use a city preset to attach a
+                  Google Maps link.
                 </p>
               )}
               {pinSet && (
@@ -703,7 +811,10 @@ export function SchedulingPanel({
 
           {/* Notes */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300" htmlFor="sp-notes">
+            <label
+              className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300"
+              htmlFor="sp-notes"
+            >
               Notes (optional)
             </label>
             <TextAreaControl
@@ -733,7 +844,11 @@ export function SchedulingPanel({
             </button>
             <button
               type="submit"
-              disabled={mutation.isPending || meetingQuery.isLoading || driverOptionsLoading}
+              disabled={
+                mutation.isPending ||
+                meetingQuery.isLoading ||
+                driverOptionsLoading
+              }
               className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
               {mutation.isPending

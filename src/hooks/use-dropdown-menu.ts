@@ -26,7 +26,10 @@ export function useDropdownMenu(
     const handleOutside = (event: Event) => {
       const target = event.target as Node;
 
-      if (!menuRef.current?.contains(target) && !outsideRef?.current?.contains(target)) {
+      if (
+        !menuRef.current?.contains(target) &&
+        !outsideRef?.current?.contains(target)
+      ) {
         setLocalOpen(false);
         onOpenChange?.(false);
       }

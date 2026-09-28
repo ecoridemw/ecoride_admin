@@ -7,7 +7,10 @@ function joinClasses(...classes: Array<string | false | null | undefined>) {
 
 type DateLikeInputType = 'date' | 'time' | 'datetime-local';
 
-type DateInputFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange'> & {
+type DateInputFieldProps = Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'type' | 'value' | 'onChange'
+> & {
   id?: string;
   type?: DateLikeInputType;
   label: string;
@@ -33,8 +36,18 @@ export function DateInputField({
   ...inputProps
 }: DateInputFieldProps) {
   return (
-    <label htmlFor={id} className={joinClasses('block min-w-0', containerClassName)}>
-      <span className={joinClasses('mb-1 block text-xs text-foreground', labelClassName)}>{label}</span>
+    <label
+      htmlFor={id}
+      className={joinClasses('block min-w-0', containerClassName)}
+    >
+      <span
+        className={joinClasses(
+          'mb-1 block text-xs text-foreground',
+          labelClassName,
+        )}
+      >
+        {label}
+      </span>
       <InputControl
         {...inputProps}
         id={id}
@@ -42,9 +55,14 @@ export function DateInputField({
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={joinClasses('input-corporate !text-xs min-w-0 max-w-full', inputClassName)}
+        className={joinClasses(
+          'input-corporate !text-xs min-w-0 max-w-full',
+          inputClassName,
+        )}
       />
-      {helperText ? <span className="mt-1 block text-xs text-foreground">{helperText}</span> : null}
+      {helperText ? (
+        <span className="mt-1 block text-xs text-foreground">{helperText}</span>
+      ) : null}
     </label>
   );
 }
@@ -77,12 +95,24 @@ export function SplitDateTimeField({
   labelClassName?: string;
   dateInputClassName?: string;
   timeInputClassName?: string;
-  dateInputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange' | 'id'>;
-  timeInputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange' | 'id'>;
+  dateInputProps?: Omit<
+    InputHTMLAttributes<HTMLInputElement>,
+    'type' | 'value' | 'onChange' | 'id'
+  >;
+  timeInputProps?: Omit<
+    InputHTMLAttributes<HTMLInputElement>,
+    'type' | 'value' | 'onChange' | 'id'
+  >;
 }) {
   return (
     <div className={joinClasses('min-w-0', className)}>
-      <label htmlFor={dateId} className={joinClasses('mb-1 block text-xs font-medium text-foreground', labelClassName)}>
+      <label
+        htmlFor={dateId}
+        className={joinClasses(
+          'mb-1 block text-xs font-medium text-foreground',
+          labelClassName,
+        )}
+      >
         {label}
       </label>
       <div className="grid !text-xs min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
@@ -92,7 +122,10 @@ export function SplitDateTimeField({
           type="date"
           value={dateValue}
           onChange={(event) => onDateChange(event.target.value)}
-          className={joinClasses('input-corporate !text-xs min-w-0 max-w-full', dateInputClassName)}
+          className={joinClasses(
+            'input-corporate !text-xs min-w-0 max-w-full',
+            dateInputClassName,
+          )}
         />
         <InputControl
           {...timeInputProps}
@@ -100,10 +133,15 @@ export function SplitDateTimeField({
           type="time"
           value={timeValue}
           onChange={(event) => onTimeChange(event.target.value)}
-          className={joinClasses('input-corporate !text-xs min-w-0 max-w-full', timeInputClassName)}
+          className={joinClasses(
+            'input-corporate !text-xs min-w-0 max-w-full',
+            timeInputClassName,
+          )}
         />
       </div>
-      {helperText ? <p className="mt-1 text-xs text-muted-foreground">{helperText}</p> : null}
+      {helperText ? (
+        <p className="mt-1 text-xs text-muted-foreground">{helperText}</p>
+      ) : null}
     </div>
   );
 }

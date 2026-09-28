@@ -28,7 +28,9 @@ export function RootFeatureItem({
 }: RootFeatureItemProps) {
   return (
     <div className={`flex items-start gap-4 ${className}`.trim()}>
-      <div className="w-12 h-12 bg-white/0 rounded-[12px] flex items-center justify-center flex-shrink-0">{icon}</div>
+      <div className="w-12 h-12 bg-white/0 rounded-[12px] flex items-center justify-center flex-shrink-0">
+        {icon}
+      </div>
       <div>
         <h3 className={titleClassName}>{title}</h3>
         <p className={descriptionClassName}>{description}</p>

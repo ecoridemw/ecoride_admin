@@ -20,7 +20,11 @@ export function ProfilePicturePortal({
         {alt} profile picture
       </h2>
       <div className="relative flex min-h-full items-center justify-center p-6">
-        <img src={imageUrl} alt={alt} className="max-h-[85dvh] max-w-full rounded-xl object-contain shadow-2xl" />
+        <img
+          src={imageUrl}
+          alt={alt}
+          className="max-h-[85dvh] max-w-full rounded-xl object-contain shadow-2xl"
+        />
         <button
           type="button"
           onClick={onClose}

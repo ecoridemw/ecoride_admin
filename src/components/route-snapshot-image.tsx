@@ -12,13 +12,22 @@ export function RouteSnapshotImage({
 }) {
   const [attempt, setAttempt] = useState(0);
   const [failedUrl, setFailedUrl] = useState<string>();
-  const requestUrl = attempt === 0 ? src : `${src}${src.includes('?') ? '&' : '?'}retry=${attempt}`;
+  const requestUrl =
+    attempt === 0
+      ? src
+      : `${src}${src.includes('?') ? '&' : '?'}retry=${attempt}`;
 
   if (failedUrl === requestUrl) {
     return (
       <div className="space-y-2" role="alert">
-        <p className="text-xs text-muted-foreground">Route snapshot could not be loaded.</p>
-        <button type="button" className="btn-secondary" onClick={() => setAttempt((value) => value + 1)}>
+        <p className="text-xs text-muted-foreground">
+          Route snapshot could not be loaded.
+        </p>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => setAttempt((value) => value + 1)}
+        >
           Retry route snapshot
         </button>
       </div>

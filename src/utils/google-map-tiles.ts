@@ -1,10 +1,20 @@
 import { googleMapsTilesApiKey } from './map-tiles';
 
 export type GoogleTileSession = { session: string; expiresAt: number };
-export type TileViewport = { north: number; south: number; east: number; west: number; zoom: number };
+export type TileViewport = {
+  north: number;
+  south: number;
+  east: number;
+  west: number;
+  zoom: number;
+};
 
-export async function createGoogleTileSession(isDarkMode: boolean, signal: AbortSignal): Promise<GoogleTileSession> {
-  if (!googleMapsTilesApiKey) throw new Error('Google basemap key is not configured.');
+export async function createGoogleTileSession(
+  isDarkMode: boolean,
+  signal: AbortSignal,
+): Promise<GoogleTileSession> {
+  if (!googleMapsTilesApiKey)
+    throw new Error('Google basemap key is not configured.');
   const response = await fetch(
     `https://tile.googleapis.com/v1/createSession?key=${encodeURIComponent(googleMapsTilesApiKey)}`,
     {
@@ -19,10 +29,24 @@ export async function createGoogleTileSession(isDarkMode: boolean, signal: Abort
           ? {
               styles: [
                 { elementType: 'geometry', stylers: [{ color: '#080c15' }] },
-                { elementType: 'labels.text.fill', stylers: [{ color: '#a9b4c7' }] },
-                { elementType: 'labels.text.stroke', stylers: [{ color: '#080c15' }] },
-                { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#374151' }] },
-                { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#172536' }] },
+                {
+                  elementType: 'labels.text.fill',
+                  stylers: [{ color: '#a9b4c7' }],
+                },
+                {
+                  elementType: 'labels.text.stroke',
+                  stylers: [{ color: '#080c15' }],
+                },
+                {
+                  featureType: 'road',
+                  elementType: 'geometry',
+                  stylers: [{ color: '#374151' }],
+                },
+                {
+                  featureType: 'water',
+                  elementType: 'geometry',
+                  stylers: [{ color: '#172536' }],
+                },
               ],
             }
           : {}),
@@ -61,8 +85,13 @@ export async function getGoogleViewportAttribution(
   signal: AbortSignal,
 ): Promise<string> {
   const params = new URLSearchParams({ session, key: googleMapsTilesApiKey });
-  Object.entries(viewport).forEach(([name, value]) => params.set(name, String(value)));
-  const response = await fetch(`https://tile.googleapis.com/tile/v1/viewport?${params}`, { signal });
+  Object.entries(viewport).forEach(([name, value]) =>
+    params.set(name, String(value)),
+  );
+  const response = await fetch(
+    `https://tile.googleapis.com/tile/v1/viewport?${params}`,
+    { signal },
+  );
   if (!response.ok) throw new Error('Basemap attribution is unavailable.');
   const data: unknown = await response.json();
   if (

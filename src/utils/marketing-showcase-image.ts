@@ -52,7 +52,10 @@ export function formatMarketingImageBytes(bytes: number): string {
 }
 
 export function validateMarketingImageFile(file: File): string | null {
-  if (!ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase()) && !ALLOWED_IMAGE_EXTENSION.test(file.name)) {
+  if (
+    !ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase()) &&
+    !ALLOWED_IMAGE_EXTENSION.test(file.name)
+  ) {
     return 'Select a JPEG, PNG, or WebP image.';
   }
 
@@ -60,27 +63,44 @@ export function validateMarketingImageFile(file: File): string | null {
   return null;
 }
 
-export function validateMarketingImageDimensions(width: number, height: number): string | null {
-  if (width < MARKETING_SHOWCASE_MIN_WIDTH || height < MARKETING_SHOWCASE_MIN_HEIGHT) {
+export function validateMarketingImageDimensions(
+  width: number,
+  height: number,
+): string | null {
+  if (
+    width < MARKETING_SHOWCASE_MIN_WIDTH ||
+    height < MARKETING_SHOWCASE_MIN_HEIGHT
+  ) {
     return `The source image must be at least ${MARKETING_SHOWCASE_MIN_WIDTH}×${MARKETING_SHOWCASE_MIN_HEIGHT} px.`;
   }
 
   return null;
 }
 
-export async function prepareMarketingImageSource(file: File): Promise<MarketingImageSource> {
+export async function prepareMarketingImageSource(
+  file: File,
+): Promise<MarketingImageSource> {
   const fileError = validateMarketingImageFile(file);
   if (fileError) throw new Error(fileError);
 
   const objectUrl = URL.createObjectURL(file);
   try {
-    const dimensions = await new Promise<{ width: number; height: number }>((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
-      image.onerror = () => reject(new Error('The selected file is not a valid, decodable image.'));
-      image.src = objectUrl;
-    });
-    const dimensionError = validateMarketingImageDimensions(dimensions.width, dimensions.height);
+    const dimensions = await new Promise<{ width: number; height: number }>(
+      (resolve, reject) => {
+        const image = new Image();
+        image.onload = () =>
+          resolve({ width: image.naturalWidth, height: image.naturalHeight });
+        image.onerror = () =>
+          reject(
+            new Error('The selected file is not a valid, decodable image.'),
+          );
+        image.src = objectUrl;
+      },
+    );
+    const dimensionError = validateMarketingImageDimensions(
+      dimensions.width,
+      dimensions.height,
+    );
     if (dimensionError) throw new Error(dimensionError);
     return { file, objectUrl, ...dimensions };
   } catch (error) {
@@ -89,7 +109,10 @@ export async function prepareMarketingImageSource(file: File): Promise<Marketing
   }
 }
 
-export function maximumMarketingCropZoom(width: number, height: number): number {
+export function maximumMarketingCropZoom(
+  width: number,
+  height: number,
+): number {
   return Math.max(1, Math.min(4, Math.max(width / 300, height / 150)));
 }
 
@@ -99,7 +122,10 @@ export function calculateMarketingCropRect(
   position: MarketingCropPosition,
 ): MarketingCropRect {
   const sourceRatio = width / height;
-  const baseWidth = sourceRatio >= MARKETING_SHOWCASE_ASPECT_RATIO ? height * MARKETING_SHOWCASE_ASPECT_RATIO : width;
+  const baseWidth =
+    sourceRatio >= MARKETING_SHOWCASE_ASPECT_RATIO
+      ? height * MARKETING_SHOWCASE_ASPECT_RATIO
+      : width;
   const baseHeight = baseWidth / MARKETING_SHOWCASE_ASPECT_RATIO;
   const maximumZoom = maximumMarketingCropZoom(width, height);
   const zoom = clamp(position.zoom, 1, maximumZoom);
@@ -107,17 +133,23 @@ export function calculateMarketingCropRect(
   const cropHeight = baseHeight / zoom;
   const horizontalTravel = (width - cropWidth) / 2;
   const verticalTravel = (height - cropHeight) / 2;
-  const x = horizontalTravel - (clamp(position.x, -100, 100) / 100) * horizontalTravel;
-  const y = verticalTravel - (clamp(position.y, -100, 100) / 100) * verticalTravel;
+  const x =
+    horizontalTravel - (clamp(position.x, -100, 100) / 100) * horizontalTravel;
+  const y =
+    verticalTravel - (clamp(position.y, -100, 100) / 100) * verticalTravel;
 
   return { x, y, width: cropWidth, height: cropHeight };
 }
 
-function canvasToWebp(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+function canvasToWebp(
+  canvas: HTMLCanvasElement,
+  quality: number,
+): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
-        if (!blob) reject(new Error('The browser could not export the cropped image.'));
+        if (!blob)
+          reject(new Error('The browser could not export the cropped image.'));
         else resolve(blob);
       },
       'image/webp',
@@ -132,7 +164,10 @@ async function renderCrop(
   outputWidth: number,
   quality: number,
 ): Promise<Blob> {
-  const normalizedWidth = Math.max(MARKETING_SHOWCASE_EXPORT_MIN_WIDTH, Math.floor(outputWidth / 2) * 2);
+  const normalizedWidth = Math.max(
+    MARKETING_SHOWCASE_EXPORT_MIN_WIDTH,
+    Math.floor(outputWidth / 2) * 2,
+  );
   const canvas = document.createElement('canvas');
   canvas.width = normalizedWidth;
   canvas.height = normalizedWidth / MARKETING_SHOWCASE_ASPECT_RATIO;
@@ -140,7 +175,17 @@ async function renderCrop(
   if (!context) throw new Error('The browser does not support image cropping.');
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = 'high';
-  context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height);
+  context.drawImage(
+    image,
+    crop.x,
+    crop.y,
+    crop.width,
+    crop.height,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
   return canvasToWebp(canvas, quality);
 }
 
@@ -149,16 +194,26 @@ export async function exportMarketingShowcaseCrop(
   image: HTMLImageElement,
   position: MarketingCropPosition,
 ): Promise<ProcessedMarketingImage> {
-  const crop = calculateMarketingCropRect(source.width, source.height, position);
-  const initialWidth = Math.floor(Math.min(MARKETING_SHOWCASE_TARGET_WIDTH, crop.width) / 2) * 2;
+  const crop = calculateMarketingCropRect(
+    source.width,
+    source.height,
+    position,
+  );
+  const initialWidth =
+    Math.floor(Math.min(MARKETING_SHOWCASE_TARGET_WIDTH, crop.width) / 2) * 2;
   let outputWidth = Math.max(MARKETING_SHOWCASE_EXPORT_MIN_WIDTH, initialWidth);
   let blob = await renderCrop(image, crop, outputWidth, 0.96);
   const initialExportBytes = blob.size;
   const needsCompression = blob.size > MARKETING_SHOWCASE_MAX_BYTES;
 
   if (needsCompression) {
-    const widths = [outputWidth, 1400, MARKETING_SHOWCASE_EXPORT_MIN_WIDTH].filter(
-      (width, index, values) => width <= outputWidth && values.indexOf(width) === index,
+    const widths = [
+      outputWidth,
+      1400,
+      MARKETING_SHOWCASE_EXPORT_MIN_WIDTH,
+    ].filter(
+      (width, index, values) =>
+        width <= outputWidth && values.indexOf(width) === index,
     );
     const qualities = [0.88, 0.8, 0.72, 0.64, 0.56];
 
@@ -173,10 +228,13 @@ export async function exportMarketingShowcaseCrop(
   }
 
   if (blob.size > MARKETING_SHOWCASE_MAX_BYTES) {
-    throw new Error('The cropped image could not be reduced below 5 MB. Try a less detailed source image.');
+    throw new Error(
+      'The cropped image could not be reduced below 5 MB. Try a less detailed source image.',
+    );
   }
 
-  const baseName = source.file.name.replace(/\.[^.]+$/, '') || 'marketing-showcase';
+  const baseName =
+    source.file.name.replace(/\.[^.]+$/, '') || 'marketing-showcase';
   const file = new File([blob], `${baseName}-2x1.webp`, {
     type: 'image/webp',
     lastModified: Date.now(),

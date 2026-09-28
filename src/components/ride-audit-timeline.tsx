@@ -2,7 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { getRideAuditHistory, type AdminRideAuditEntry } from '../api';
 import { formatDate } from '../utils/formatters';
-import { StandardTable, StandardTableHead, StandardHeadCell, TableSurface, toTitleCase } from './data-page-primitives';
+import {
+  StandardTable,
+  StandardTableHead,
+  StandardHeadCell,
+  TableSurface,
+  toTitleCase,
+} from './data-page-primitives';
 
 const stageLabels: Record<string, string> = {
   ride_requested: 'Requested',
@@ -20,9 +26,11 @@ const stageLabels: Record<string, string> = {
 const actorLink =
   'font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300';
 function Description({ entry }: { entry: AdminRideAuditEntry }) {
-  const name = entry.relatedDriverName ?? (entry.driverId ? entry.actorName : undefined);
+  const name =
+    entry.relatedDriverName ?? (entry.driverId ? entry.actorName : undefined);
   const id = entry.relatedDriverId ?? entry.driverId;
-  if (!name || !id || !entry.description.includes(name)) return <>{entry.description}</>;
+  if (!name || !id || !entry.description.includes(name))
+    return <>{entry.description}</>;
   const at = entry.description.indexOf(name);
   return (
     <>
@@ -48,12 +56,23 @@ export function RideAuditTimeline({
   });
   return (
     <div className="space-y-3">
-      <p className="text-xs font-semibold text-foreground">Ride Audit Timeline</p>
-      {query.isLoading && <p className="text-xs text-muted-foreground">Loading ride history…</p>}
+      <p className="text-xs font-semibold text-foreground">
+        Ride Audit Timeline
+      </p>
+      {query.isLoading && (
+        <p className="text-xs text-muted-foreground">Loading ride history…</p>
+      )}
       {query.isError && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
           Ride history is unavailable.{' '}
-          <button type="button" className="btn-secondary text-xs" onClick={() => void query.refetch()}>
+          <button
+            type="button"
+            className="btn-secondary text-xs"
+            onClick={() => void query.refetch()}
+          >
             Retry
           </button>
         </p>
@@ -72,19 +91,31 @@ export function RideAuditTimeline({
             <tbody className="divide-y divide-border">
               {query.data.timeline.map((entry) => (
                 <tr key={entry.id}>
-                  <td className="px-4 py-2 font-mono" data-sort-type="date" data-sort-value={entry.occurredAt}>
+                  <td
+                    className="px-4 py-2 font-mono"
+                    data-sort-type="date"
+                    data-sort-value={entry.occurredAt}
+                  >
                     {formatDate(entry.occurredAt)}
                   </td>
                   <td className="px-4 py-2">
-                    {stageLabels[entry.eventType] ?? toTitleCase(entry.eventType.replace(/_/g, ' '))}
+                    {stageLabels[entry.eventType] ??
+                      toTitleCase(entry.eventType.replace(/_/g, ' '))}
                   </td>
                   <td className="px-4 py-2">
                     {entry.actorType === 'admin' && entry.actorId ? (
-                      <button type="button" className={actorLink} onClick={() => onAdminSelected(entry.actorId!)}>
+                      <button
+                        type="button"
+                        className={actorLink}
+                        onClick={() => onAdminSelected(entry.actorId!)}
+                      >
                         {entry.actorName || 'Admin account'}
                       </button>
                     ) : entry.driverId ? (
-                      <Link className={actorLink} to={`/drivers/${entry.driverId}`}>
+                      <Link
+                        className={actorLink}
+                        to={`/drivers/${entry.driverId}`}
+                      >
                         {entry.actorName || 'Driver'}
                       </Link>
                     ) : (

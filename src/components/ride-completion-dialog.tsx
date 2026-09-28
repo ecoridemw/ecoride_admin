@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { useMutation } from '@tanstack/react-query';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
-import { adminCompleteRide, type AdminCompleteRideResponse, type AdminLiveRide } from '../api';
+import {
+  adminCompleteRide,
+  type AdminCompleteRideResponse,
+  type AdminLiveRide,
+} from '../api';
 import { NumberInputField, TextAreaField } from './form-controls';
 
 type ApiError = {
@@ -12,7 +16,11 @@ type ApiError = {
 
 function getErrorMessage(error: unknown): string {
   const apiError = error as ApiError;
-  return apiError.response?.data?.error ?? apiError.message ?? 'Could not complete this ride.';
+  return (
+    apiError.response?.data?.error ??
+    apiError.message ??
+    'Could not complete this ride.'
+  );
 }
 
 function formatMoney(value: number | null | undefined): string {
@@ -46,12 +54,18 @@ export function RideCompletionDialog({
   });
 
   return (
-    <AdminSidePanel labelledBy="complete-ride-title" onClose={onClose} closeDisabled={mutation.isPending} size="md">
+    <AdminSidePanel
+      labelledBy="complete-ride-title"
+      onClose={onClose}
+      closeDisabled={mutation.isPending}
+      size="md"
+    >
       <form
         className="space-y-4 p-6"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!mutation.isPending && reason.trim().length >= 3) mutation.mutate();
+          if (!mutation.isPending && reason.trim().length >= 3)
+            mutation.mutate();
         }}
       >
         <div className="flex items-start gap-3">
@@ -63,30 +77,37 @@ export function RideCompletionDialog({
               Complete ride
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              This emergency action finalizes the normal ride ledger, waives pending additional fare, releases the
-              driver, and records your identity and reason in the audit trail.
+              This emergency action finalizes the normal ride ledger, waives
+              pending additional fare, releases the driver, and records your
+              identity and reason in the audit trail.
             </p>
           </div>
         </div>
 
         <div className="grid gap-3 rounded-lg border border-border bg-muted/40 p-4 text-xs sm:grid-cols-2">
           <p>
-            <span className="font-semibold">Ride:</span> <span className="font-mono">{ride.id}</span>
+            <span className="font-semibold">Ride:</span>{' '}
+            <span className="font-mono">{ride.id}</span>
           </p>
           <p>
-            <span className="font-semibold">Driver:</span> {ride.driverName || 'Unassigned'}
+            <span className="font-semibold">Driver:</span>{' '}
+            {ride.driverName || 'Unassigned'}
           </p>
           <p>
-            <span className="font-semibold">Status:</span> {ride.status.replace(/_/g, ' ')}
+            <span className="font-semibold">Status:</span>{' '}
+            {ride.status.replace(/_/g, ' ')}
           </p>
           <p>
-            <span className="font-semibold">Payment:</span> {ride.paymentType.replace(/_/g, ' ')}
+            <span className="font-semibold">Payment:</span>{' '}
+            {ride.paymentType.replace(/_/g, ' ')}
           </p>
           <p>
-            <span className="font-semibold">Current fare:</span> {formatMoney(ride.actualFare ?? ride.fare)}
+            <span className="font-semibold">Current fare:</span>{' '}
+            {formatMoney(ride.actualFare ?? ride.fare)}
           </p>
           <p>
-            <span className="font-semibold">Pending additional:</span> {formatMoney(ride.pendingAdditionalFare)}
+            <span className="font-semibold">Pending additional:</span>{' '}
+            {formatMoney(ride.pendingAdditionalFare)}
           </p>
         </div>
 
@@ -119,14 +140,19 @@ export function RideCompletionDialog({
               placeholder="Blank means exact recalculated fare"
             />
             <p className="mt-1 text-[11px] text-muted-foreground">
-              A shortfall becomes RideHub debt; an excess is recorded as change returned.
+              A shortfall becomes RideHub debt; an excess is recorded as change
+              returned.
             </p>
-            <p className="mt-3 rounded-lg border border-border bg-muted/40 p-3 text-sm" aria-live="polite">
+            <p
+              className="mt-3 rounded-lg border border-border bg-muted/40 p-3 text-sm"
+              aria-live="polite"
+            >
               {cashReceived === undefined ? (
                 'Cash collection will equal the final recalculated fare.'
               ) : (
                 <>
-                  Cash collection to record: <strong>{formatMoney(cashReceived)}</strong>.
+                  Cash collection to record:{' '}
+                  <strong>{formatMoney(cashReceived)}</strong>.
                 </>
               )}
             </p>
@@ -134,16 +160,28 @@ export function RideCompletionDialog({
         ) : null}
 
         {error ? (
-          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          <p
+            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+            role="alert"
+          >
             {error}
           </p>
         ) : null}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" className="btn-secondary" disabled={mutation.isPending} onClick={onClose}>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={mutation.isPending}
+            onClick={onClose}
+          >
             Cancel
           </button>
-          <button type="submit" className="btn-primary" disabled={mutation.isPending || reason.trim().length < 3}>
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={mutation.isPending || reason.trim().length < 3}
+          >
             {mutation.isPending ? 'Completing ride…' : 'Confirm completion'}
           </button>
         </div>

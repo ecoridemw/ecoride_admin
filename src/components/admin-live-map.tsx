@@ -61,7 +61,12 @@ function SetView({ center, zoom }: { center: [number, number]; zoom: number }) {
 
 function HeatLayer({ points }: { points: Array<[number, number, number]> }) {
   const map = useMap();
-  const heatRef = useRef<(L.Layer & { setLatLngs: (values: Array<[number, number, number]>) => void }) | null>(null);
+  const heatRef = useRef<
+    | (L.Layer & {
+        setLatLngs: (values: Array<[number, number, number]>) => void;
+      })
+    | null
+  >(null);
 
   useEffect(() => {
     // Zoom-reactive radius: smaller dots at higher zoom, larger at lower zoom
@@ -122,13 +127,22 @@ export default function AdminLiveMap({
   autoFit?: boolean;
 }) {
   const isDarkMode = useDarkMode();
-  const tileConfig = useMemo(() => getLeafletTileConfig(isDarkMode), [isDarkMode]);
+  const tileConfig = useMemo(
+    () => getLeafletTileConfig(isDarkMode),
+    [isDarkMode],
+  );
   const { connection, isConnected } = useSignalR();
-  const [locationsByDriverId, setLocationsByDriverId] = useState<Record<string, DriverLocation>>({});
+  const [locationsByDriverId, setLocationsByDriverId] = useState<
+    Record<string, DriverLocation>
+  >({});
   const [heatMode, setHeatMode] = useState<'supply' | 'demand'>('supply');
 
   const { data: driversResponse } = useQuery({
-    queryKey: adminQueryKeys.drivers.list({ page: 1, pageSize: 200, isActive: true }),
+    queryKey: adminQueryKeys.drivers.list({
+      page: 1,
+      pageSize: 200,
+      isActive: true,
+    }),
     queryFn: () => getDrivers({ page: 1, pageSize: 200, isActive: true }),
     refetchInterval: adminPollingTiers.slow,
     staleTime: adminPollingTiers.standard,
@@ -174,7 +188,11 @@ export default function AdminLiveMap({
 
   const availableMarkers = useMemo(() => {
     return drivers
-      .filter((d) => String(d.status).toLowerCase() === 'online' && !engagedDriverIds.has(d.id))
+      .filter(
+        (d) =>
+          String(d.status).toLowerCase() === 'online' &&
+          !engagedDriverIds.has(d.id),
+      )
       .map((d) => {
         const loc = locationsByDriverId[d.id];
         if (!loc) return null;
@@ -210,14 +228,29 @@ export default function AdminLiveMap({
   const heatPoints = useMemo(() => {
     if (heatMode === 'demand') {
       const points = (rideMapPositions?.positions ?? [])
-        .filter((r) => Number.isFinite(r.originLatitude) && Number.isFinite(r.originLongitude))
-        .map((r) => [r.originLatitude, r.originLongitude, 1] as [number, number, number]);
+        .filter(
+          (r) =>
+            Number.isFinite(r.originLatitude) &&
+            Number.isFinite(r.originLongitude),
+        )
+        .map(
+          (r) =>
+            [r.originLatitude, r.originLongitude, 1] as [
+              number,
+              number,
+              number,
+            ],
+        );
       return points;
     }
 
     // Supply heat (proxy): engaged drivers contribute more weight.
-    const engaged = engagedMarkers.map((m) => [m.position[0], m.position[1], 1] as [number, number, number]);
-    const available = availableMarkers.map((m) => [m.position[0], m.position[1], 0.4] as [number, number, number]);
+    const engaged = engagedMarkers.map(
+      (m) => [m.position[0], m.position[1], 1] as [number, number, number],
+    );
+    const available = availableMarkers.map(
+      (m) => [m.position[0], m.position[1], 0.4] as [number, number, number],
+    );
     return [...available, ...engaged];
   }, [availableMarkers, engagedMarkers, heatMode, rideMapPositions?.positions]);
 
@@ -237,16 +270,26 @@ export default function AdminLiveMap({
         <HeatLayer points={heatPoints} />
 
         {availableMarkers.map((m) => (
-          <Marker key={`avail_${m.id}`} position={m.position} icon={availableIcon} />
+          <Marker
+            key={`avail_${m.id}`}
+            position={m.position}
+            icon={availableIcon}
+          />
         ))}
 
         {engagedMarkers.map((m) => (
-          <Marker key={`eng_${m.id}`} position={m.position} icon={engagedIcon} />
+          <Marker
+            key={`eng_${m.id}`}
+            position={m.position}
+            icon={engagedIcon}
+          />
         ))}
       </MapContainer>
 
       <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-3 py-2 border border-border">
-        <div className="text-xs font-semibold text-foreground uppercase">Live Map</div>
+        <div className="text-xs font-semibold text-foreground uppercase">
+          Live Map
+        </div>
         <div className="mt-1 space-y-1 text-xs text-gray-700">
           <div className="flex items-center gap-2">
             <span className="inline-block w-2.5 h-2.5 bg-green-500" />
@@ -269,7 +312,9 @@ export default function AdminLiveMap({
             type="button"
             onClick={() => setHeatMode('demand')}
             className={`px-2 py-0.5.5 text-xs font-semibold transition-colors ${
-              heatMode === 'demand' ? 'bg-[#FF0000] text-white' : 'text-gray-700 hover:bg-gray-100'
+              heatMode === 'demand'
+                ? 'bg-[#FF0000] text-white'
+                : 'text-gray-700 hover:bg-gray-100'
             }`}
           >
             Demand
@@ -278,7 +323,9 @@ export default function AdminLiveMap({
             type="button"
             onClick={() => setHeatMode('supply')}
             className={`px-2 py-0.5.5 text-xs font-semibold transition-colors ${
-              heatMode === 'supply' ? 'bg-[#FF0000] text-white' : 'text-gray-700 hover:bg-gray-100'
+              heatMode === 'supply'
+                ? 'bg-[#FF0000] text-white'
+                : 'text-gray-700 hover:bg-gray-100'
             }`}
           >
             Supply
@@ -288,7 +335,9 @@ export default function AdminLiveMap({
 
       <div className="absolute bottom-3 left-3">
         <div className="inline-flex items-center gap-2 px-3 py-2 bg-white/90 backdrop-blur border border-border text-xs text-gray-700">
-          <span className={`w-2 h-2 ${isConnected ? 'bg-green-500' : 'bg-yellow-500 animate-pulse'}`} />
+          <span
+            className={`w-2 h-2 ${isConnected ? 'bg-green-500' : 'bg-yellow-500 animate-pulse'}`}
+          />
           {isConnected ? 'Receiving live updates' : 'Waiting for live updates'}
         </div>
       </div>

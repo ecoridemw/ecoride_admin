@@ -1,4 +1,5 @@
-export type DriverDocumentCropPresetKey = 'license' | 'cof' | 'insurance' | 'profilePicture';
+export type DriverDocumentCropPresetKey =
+  'license' | 'cof' | 'insurance' | 'profilePicture';
 
 export interface DriverDocumentCropPreset {
   key: DriverDocumentCropPresetKey;
@@ -11,12 +12,16 @@ export interface DriverDocumentCropPreset {
   badgeLabel: string;
 }
 
-export const DRIVER_DOCUMENT_PRESETS: Record<DriverDocumentCropPresetKey, DriverDocumentCropPreset> = {
+export const DRIVER_DOCUMENT_PRESETS: Record<
+  DriverDocumentCropPresetKey,
+  DriverDocumentCropPreset
+> = {
   license: {
     key: 'license',
     aspectRatio: 16 / 10,
     title: "Crop Driver's License",
-    subtitle: "Drag to reposition and use zoom or rotation to frame a clear 16:10 scan of the driver's license.",
+    subtitle:
+      "Drag to reposition and use zoom or rotation to frame a clear 16:10 scan of the driver's license.",
     targetWidth: 1600,
     targetHeight: 1000,
     maxBytes: 2 * 1024 * 1024,
@@ -26,7 +31,8 @@ export const DRIVER_DOCUMENT_PRESETS: Record<DriverDocumentCropPresetKey, Driver
     key: 'cof',
     aspectRatio: 1,
     title: 'Crop Certificate of Fitness (COF)',
-    subtitle: 'Drag to reposition and use zoom or rotation to frame the 1:1 Certificate of Fitness badge.',
+    subtitle:
+      'Drag to reposition and use zoom or rotation to frame the 1:1 Certificate of Fitness badge.',
     targetWidth: 1200,
     targetHeight: 1200,
     maxBytes: 2 * 1024 * 1024,
@@ -36,7 +42,8 @@ export const DRIVER_DOCUMENT_PRESETS: Record<DriverDocumentCropPresetKey, Driver
     key: 'insurance',
     aspectRatio: 1,
     title: 'Crop Insurance Badge',
-    subtitle: 'Drag to reposition and use zoom or rotation to frame the 1:1 Insurance badge / certificate.',
+    subtitle:
+      'Drag to reposition and use zoom or rotation to frame the 1:1 Insurance badge / certificate.',
     targetWidth: 1200,
     targetHeight: 1200,
     maxBytes: 2 * 1024 * 1024,
@@ -46,7 +53,8 @@ export const DRIVER_DOCUMENT_PRESETS: Record<DriverDocumentCropPresetKey, Driver
     key: 'profilePicture',
     aspectRatio: 1,
     title: 'Crop Driver Profile Picture',
-    subtitle: 'Drag to center and zoom on the driver’s face for their official driver profile picture.',
+    subtitle:
+      'Drag to center and zoom on the driver’s face for their official driver profile picture.',
     targetWidth: 800,
     targetHeight: 800,
     maxBytes: 2 * 1024 * 1024,
@@ -54,7 +62,13 @@ export const DRIVER_DOCUMENT_PRESETS: Record<DriverDocumentCropPresetKey, Driver
   },
 };
 
-const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp']);
+const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/bmp',
+]);
 const ALLOWED_IMAGE_EXTENSIONS = /\.(jpe?g|png|webp|gif|bmp)$/i;
 
 export interface DocumentImageSource {
@@ -100,7 +114,10 @@ export function formatDocumentBytes(bytes: number): string {
 }
 
 export function validateDocumentImageFile(file: File): string | null {
-  if (!ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase()) && !ALLOWED_IMAGE_EXTENSIONS.test(file.name)) {
+  if (
+    !ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase()) &&
+    !ALLOWED_IMAGE_EXTENSIONS.test(file.name)
+  ) {
     return 'Select a valid image file (JPEG, PNG, WebP, GIF, BMP).';
   }
 
@@ -116,24 +133,31 @@ export function validateDocumentImageFile(file: File): string | null {
   return null;
 }
 
-export async function prepareDocumentImageSource(file: File): Promise<DocumentImageSource> {
+export async function prepareDocumentImageSource(
+  file: File,
+): Promise<DocumentImageSource> {
   const fileError = validateDocumentImageFile(file);
   if (fileError) throw new Error(fileError);
 
   const objectUrl = URL.createObjectURL(file);
   try {
-    const dimensions = await new Promise<{ width: number; height: number }>((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => {
-        if (image.naturalWidth < 10 || image.naturalHeight < 10) {
-          reject(new Error('The selected image is too small or corrupted.'));
-        } else {
-          resolve({ width: image.naturalWidth, height: image.naturalHeight });
-        }
-      };
-      image.onerror = () => reject(new Error('The selected file is not a valid, decodable image.'));
-      image.src = objectUrl;
-    });
+    const dimensions = await new Promise<{ width: number; height: number }>(
+      (resolve, reject) => {
+        const image = new Image();
+        image.onload = () => {
+          if (image.naturalWidth < 10 || image.naturalHeight < 10) {
+            reject(new Error('The selected image is too small or corrupted.'));
+          } else {
+            resolve({ width: image.naturalWidth, height: image.naturalHeight });
+          }
+        };
+        image.onerror = () =>
+          reject(
+            new Error('The selected file is not a valid, decodable image.'),
+          );
+        image.src = objectUrl;
+      },
+    );
 
     return { file, objectUrl, ...dimensions };
   } catch (error) {
@@ -153,7 +177,9 @@ export function calculateEffectiveDimensions(
   height: number,
   rotation: DocumentRotation,
 ): { width: number; height: number } {
-  return rotation === 90 || rotation === 270 ? { width: height, height: width } : { width, height };
+  return rotation === 90 || rotation === 270
+    ? { width: height, height: width }
+    : { width, height };
 }
 
 export function calculateDocumentCropRect(
@@ -166,7 +192,10 @@ export function calculateDocumentCropRect(
   const effective = calculateEffectiveDimensions(width, height, rotation);
   const sourceRatio = effective.width / effective.height;
 
-  const baseWidth = sourceRatio >= aspectRatio ? effective.height * aspectRatio : effective.width;
+  const baseWidth =
+    sourceRatio >= aspectRatio
+      ? effective.height * aspectRatio
+      : effective.width;
   const baseHeight = baseWidth / aspectRatio;
 
   const maxZoom = maximumDocumentCropZoom(effective.width, effective.height);
@@ -178,13 +207,19 @@ export function calculateDocumentCropRect(
   const horizontalTravel = (effective.width - cropWidth) / 2;
   const verticalTravel = (effective.height - cropHeight) / 2;
 
-  const x = horizontalTravel - (clamp(position.x, -100, 100) / 100) * horizontalTravel;
-  const y = verticalTravel - (clamp(position.y, -100, 100) / 100) * verticalTravel;
+  const x =
+    horizontalTravel - (clamp(position.x, -100, 100) / 100) * horizontalTravel;
+  const y =
+    verticalTravel - (clamp(position.y, -100, 100) / 100) * verticalTravel;
 
   return { x, y, width: cropWidth, height: cropHeight };
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement, mimeType: string, quality: number): Promise<Blob> {
+function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  mimeType: string,
+  quality: number,
+): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
@@ -204,22 +239,36 @@ export async function exportDriverDocumentCrop(
   rotation: DocumentRotation = 0,
 ): Promise<ProcessedDocumentImage> {
   const preset = DRIVER_DOCUMENT_PRESETS[presetKey];
-  const crop = calculateDocumentCropRect(source.width, source.height, position, preset.aspectRatio, rotation);
+  const crop = calculateDocumentCropRect(
+    source.width,
+    source.height,
+    position,
+    preset.aspectRatio,
+    rotation,
+  );
 
-  const targetWidth = Math.min(preset.targetWidth, Math.max(800, Math.round(crop.width)));
+  const targetWidth = Math.min(
+    preset.targetWidth,
+    Math.max(800, Math.round(crop.width)),
+  );
   const targetHeight = Math.round(targetWidth / preset.aspectRatio);
 
   const canvas = document.createElement('canvas');
   canvas.width = targetWidth;
   canvas.height = targetHeight;
   const ctx = canvas.getContext('2d', { alpha: false });
-  if (!ctx) throw new Error('Browser canvas is not supported in this environment.');
+  if (!ctx)
+    throw new Error('Browser canvas is not supported in this environment.');
 
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
   // Create an offscreen rotated canvas if rotation != 0
-  const effective = calculateEffectiveDimensions(source.width, source.height, rotation);
+  const effective = calculateEffectiveDimensions(
+    source.width,
+    source.height,
+    rotation,
+  );
   const rotatedCanvas = document.createElement('canvas');
   rotatedCanvas.width = effective.width;
   rotatedCanvas.height = effective.height;
@@ -250,7 +299,17 @@ export async function exportDriverDocumentCrop(
   rotCtx.restore();
 
   // Draw cropped slice onto destination canvas
-  ctx.drawImage(rotatedCanvas, crop.x, crop.y, crop.width, crop.height, 0, 0, targetWidth, targetHeight);
+  ctx.drawImage(
+    rotatedCanvas,
+    crop.x,
+    crop.y,
+    crop.width,
+    crop.height,
+    0,
+    0,
+    targetWidth,
+    targetHeight,
+  );
 
   // Attempt JPEG export first with high quality
   const quality = 0.92;
@@ -273,7 +332,8 @@ export async function exportDriverDocumentCrop(
     );
   }
 
-  const baseName = source.file.name.replace(/\.[^.]+$/, '') || `driver-${presetKey}`;
+  const baseName =
+    source.file.name.replace(/\.[^.]+$/, '') || `driver-${presetKey}`;
   const fileName = `${baseName}-cropped.jpg`;
   const file = new File([blob], fileName, {
     type: 'image/jpeg',

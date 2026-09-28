@@ -1,10 +1,18 @@
-import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  type ReactNode,
+} from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 interface PageRefreshContextValue {
   isRefreshing: boolean;
   refreshPageData: () => Promise<void>;
-  registerPageRefreshHandler: (handler: () => Promise<void> | void) => () => void;
+  registerPageRefreshHandler: (
+    handler: () => Promise<void> | void,
+  ) => () => void;
 }
 
 const PageRefreshContext = createContext<PageRefreshContextValue | null>(null);
@@ -12,12 +20,17 @@ const PageRefreshContext = createContext<PageRefreshContextValue | null>(null);
 export function PageRefreshProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [customHandler, setCustomHandler] = useState<(() => Promise<void> | void) | null>(null);
+  const [customHandler, setCustomHandler] = useState<
+    (() => Promise<void> | void) | null
+  >(null);
 
-  const registerPageRefreshHandler = useCallback((handler: () => Promise<void> | void) => {
-    setCustomHandler(() => handler);
-    return () => setCustomHandler(null);
-  }, []);
+  const registerPageRefreshHandler = useCallback(
+    (handler: () => Promise<void> | void) => {
+      setCustomHandler(() => handler);
+      return () => setCustomHandler(null);
+    },
+    [],
+  );
 
   const refreshPageData = useCallback(async () => {
     if (isRefreshing) return;
@@ -43,7 +56,9 @@ export function PageRefreshProvider({ children }: { children: ReactNode }) {
   }, [customHandler, isRefreshing, queryClient]);
 
   return (
-    <PageRefreshContext.Provider value={{ isRefreshing, refreshPageData, registerPageRefreshHandler }}>
+    <PageRefreshContext.Provider
+      value={{ isRefreshing, refreshPageData, registerPageRefreshHandler }}
+    >
       {children}
     </PageRefreshContext.Provider>
   );

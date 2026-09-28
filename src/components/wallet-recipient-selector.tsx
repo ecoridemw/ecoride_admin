@@ -22,7 +22,8 @@ export function WalletRecipientSelector({
   const filter = { search: term.trim() || undefined };
   const audience = useQuery({
     queryKey: ['adminWallets', 'allocationAudience', filter, page],
-    queryFn: ({ signal }) => searchWalletAllocationAudience(filter, page, signal),
+    queryFn: ({ signal }) =>
+      searchWalletAllocationAudience(filter, page, signal),
   });
   const totalCount = audience.data?.totalCount ?? 0;
   return (
@@ -42,7 +43,9 @@ export function WalletRecipientSelector({
             type="button"
             className="btn-secondary"
             aria-label={`Remove ${member.name}`}
-            onClick={() => onChange(value.filter((item) => item.userId !== member.userId))}
+            onClick={() =>
+              onChange(value.filter((item) => item.userId !== member.userId))
+            }
           >
             {member.name} ×
           </button>
@@ -59,25 +62,34 @@ export function WalletRecipientSelector({
       ) : (
         <>
           <p className="text-xs text-muted-foreground">
-            {totalCount.toLocaleString()} eligible active riders. {value.length} selected across pages.
+            {totalCount.toLocaleString()} eligible active riders. {value.length}{' '}
+            selected across pages.
           </p>
           <div className="divide-y divide-border rounded-md border border-border">
             {audience.data?.items.map((member) => (
-              <label key={member.userId} className="flex items-start gap-3 p-3 text-xs">
+              <label
+                key={member.userId}
+                className="flex items-start gap-3 p-3 text-xs"
+              >
                 <InputControl
                   type="checkbox"
                   checked={value.some((item) => item.userId === member.userId)}
                   onChange={(event) =>
                     onChange(
-                      event.target.checked ? [...value, member] : value.filter((item) => item.userId !== member.userId),
+                      event.target.checked
+                        ? [...value, member]
+                        : value.filter((item) => item.userId !== member.userId),
                     )
                   }
                 />
                 <span className="min-w-0">
                   <span className="font-medium">{member.name}</span>{' '}
-                  <span className="text-muted-foreground">@{member.walletHandle}</span>
+                  <span className="text-muted-foreground">
+                    @{member.walletHandle}
+                  </span>
                   <span className="mt-1 block text-muted-foreground">
-                    Balance {formatMoney(member.balance)} · Rating {member.rating} · {member.trips} trips · Spend{' '}
+                    Balance {formatMoney(member.balance)} · Rating{' '}
+                    {member.rating} · {member.trips} trips · Spend{' '}
                     {formatMoney(member.spend)}
                   </span>
                 </span>

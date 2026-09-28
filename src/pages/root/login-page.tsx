@@ -2,7 +2,10 @@ import { InputControl } from '../../components/form-controls';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHeader, RootFeatureItem } from '../../components';
-import OtpCodeInput, { OTP_LENGTH, formatOtpCountdown } from '../../components/otp-code-input';
+import OtpCodeInput, {
+  OTP_LENGTH,
+  formatOtpCountdown,
+} from '../../components/otp-code-input';
 import { isCorporatePortal } from '../../config/portal-scope';
 import { useAuth } from '../../context/auth-context';
 import type { AdminLoginChallenge } from '../../types';
@@ -17,15 +20,20 @@ import {
 } from '@/icons-barrel';
 
 // Icons as Image components
-const EcorideIcon = () => <img src={logo} alt="Ecoride" className="w-12 h-12 object-contain" />;
+const EcorideIcon = () => (
+  <img src={logo} alt="Ecoride" className="w-12 h-12 object-contain" />
+);
 
-const INPUT_LABEL_CLASS = 'block flex flex-col text-xs text-white items-center justify-content mb-1';
+const INPUT_LABEL_CLASS =
+  'block flex flex-col text-xs text-white items-center justify-content mb-1';
 
 // const EmailIcon = (props: any) => (
 //   <EcorideEmailIcon sx={{ color: 'gray', fontSize: 16 }} {...props} />
 // );
 
-const ForwardIcon = () => <EcorideForwardIcon sx={{ color: 'white', fontSize: 16 }} />;
+const ForwardIcon = () => (
+  <EcorideForwardIcon sx={{ color: 'white', fontSize: 16 }} />
+);
 
 // const LockIcon = (props: any) => (
 //   <EcoridePasswordIcon sx={{ color: 'gray', fontSize: 16 }} {...props} />
@@ -34,9 +42,9 @@ const ForwardIcon = () => <EcorideForwardIcon sx={{ color: 'white', fontSize: 16
 const EyeIcon = ({ open }: { open: boolean }) => (
   <>
     {open ? (
-      <EcorideFieldOnIcon sx={{ color: 'gray', fontSize: 16 }} />
+      <EcorideFieldOnIcon sx={{ color: 'white', fontSize: 16 }} />
     ) : (
-      <EcorideFieldOffIcon sx={{ color: 'gray', fontSize: 16 }} />
+      <EcorideFieldOffIcon sx={{ color: 'white', fontSize: 16 }} />
     )}
   </>
 );
@@ -46,9 +54,13 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [otpDigits, setOtpDigits] = useState<string[]>(() => Array(OTP_LENGTH).fill(''));
-  const [loginChallenge, setLoginChallenge] = useState<AdminLoginChallenge | null>(null);
-  const [pendingExistingChallenge, setPendingExistingChallenge] = useState<AdminLoginChallenge | null>(null);
+  const [otpDigits, setOtpDigits] = useState<string[]>(() =>
+    Array(OTP_LENGTH).fill(''),
+  );
+  const [loginChallenge, setLoginChallenge] =
+    useState<AdminLoginChallenge | null>(null);
+  const [pendingExistingChallenge, setPendingExistingChallenge] =
+    useState<AdminLoginChallenge | null>(null);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -83,12 +95,25 @@ export default function LoginPage() {
 
   const otpValue = otpDigits.join('');
   const resendAvailableInSeconds = activeChallenge
-    ? Math.max(0, Math.ceil((new Date(activeChallenge.resendAvailableAt).getTime() - currentTime) / 1000))
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(activeChallenge.resendAvailableAt).getTime() -
+            currentTime) /
+            1000,
+        ),
+      )
     : 0;
   const challengeExpiresInSeconds = activeChallenge
-    ? Math.max(0, Math.ceil((new Date(activeChallenge.expiresAt).getTime() - currentTime) / 1000))
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(activeChallenge.expiresAt).getTime() - currentTime) / 1000,
+        ),
+      )
     : 0;
-  const challengeDestination = activeChallenge?.deliveryDestination ?? email.trim();
+  const challengeDestination =
+    activeChallenge?.deliveryDestination ?? email.trim();
 
   const resetOtpDigits = () => {
     setOtpDigits(Array(OTP_LENGTH).fill(''));
@@ -200,7 +225,9 @@ export default function LoginPage() {
     setError('');
 
     try {
-      const refreshedChallenge = await resendLoginOtp(loginChallenge.challengeToken);
+      const refreshedChallenge = await resendLoginOtp(
+        loginChallenge.challengeToken,
+      );
       setLoginChallenge(refreshedChallenge);
       resetOtpDigits();
       setCurrentTime(Date.now());
@@ -231,7 +258,10 @@ export default function LoginPage() {
   return (
     <div className="relative isolate min-h-screen lg:flex flex">
       {isCorporatePortal && (
-        <div className="pointer-events-none absolute inset-0 z-0 bg-[#2197F3]/45" aria-hidden="true" />
+        <div
+          className="pointer-events-none absolute inset-0 z-0 bg-[#2197F3]/45"
+          aria-hidden="true"
+        />
       )}
 
       {/* Left Panel - Branding */}
@@ -240,8 +270,12 @@ export default function LoginPage() {
           <div className="flex items-center gap-2 mb-0">
             <EcorideIcon />
             <div className="mb-0.5">
-              <span className="text-3xl font-semibold text-white font-poppins">ecoride</span>
-              <span className="text-white text-3xl ml-2">{portalName.toLowerCase()} portal</span>
+              <span className="text-3xl font-semibold text-white font-poppins">
+                ecoride
+              </span>
+              <span className="text-white text-3xl ml-2">
+                {portalName.toLowerCase()} portal
+              </span>
             </div>
           </div>
           {/* <p className="max-w-xl text-red-50/90 text-xl leading-relaxed">Manage approvals, live operations, and reporting from one calmer control room</p> */}
@@ -255,20 +289,28 @@ export default function LoginPage() {
           />
 
           <RootFeatureItem
-            icon={<EcorideDashboardIcon sx={{ color: 'white', fontSize: 24 }} />}
+            icon={
+              <EcorideDashboardIcon sx={{ color: 'white', fontSize: 24 }} />
+            }
             title="Analytics Dashboard"
             description="Real-time insights and reports on driver behavior"
           />
 
           <RootFeatureItem
-            icon={<EcorideNotificationsActiveIcon sx={{ color: 'white', fontSize: 24 }} />}
+            icon={
+              <EcorideNotificationsActiveIcon
+                sx={{ color: 'white', fontSize: 24 }}
+              />
+            }
             title="Real-time Notifications"
             description="Instant alerts for pending approvals of new registrants"
           />
         </div>
 
         <div className="relative z-10">
-          <p className="text-red-100 text-sm">© 2026 Ecoride - {portalName} Portal v1.0.0.0. All rights reserved.</p>
+          <p className="text-red-100 text-sm">
+            © 2026 Ecoride - {portalName} Portal v1.0.0.0. All rights reserved.
+          </p>
         </div>
       </div>
 
@@ -277,14 +319,20 @@ export default function LoginPage() {
         <div className="w-full max-w-md">
           {/* Mobile Logo */}
           <div className="relative z-10 lg:hidden flex flex-row items-center justify-center mb-6 backdrop-blur-md">
-            <img src={logo} alt="Ecoride" className="w-16 h-16 object-contain" />
+            <img
+              src={logo}
+              alt="Ecoride"
+              className="w-16 h-16 object-contain"
+            />
             <div className="text-start ml-4">
-              <span className="text-2xl font-semibold text-white block font-poppins">Ecoride</span>
+              <span className="text-2xl font-semibold text-white block font-poppins">
+                Ecoride
+              </span>
               <span className="text-white/80 text-2xl block">{portalName}</span>
             </div>
           </div>
 
-          <div className="rounded-[12px] shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl p-6 sm:p-6">
+          <div className="rounded-[12px] border border-white shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl pb-6 px-6 sm:pb-6 sm:px-6 pt-4 sm:pt-4">
             <div className="mb-4 flex flex-col items-center justify-center text-center [&>div]:w-full [&>div]:justify-center">
               {!loginChallenge ? (
                 <PageHeader
@@ -329,7 +377,9 @@ export default function LoginPage() {
                       An OTP has already been sent.{' '}
                       {resendAvailableInSeconds > 0
                         ? `You can request a new code in ${resendAvailableInSeconds} ${
-                            resendAvailableInSeconds === 1 ? 'second' : 'seconds'
+                            resendAvailableInSeconds === 1
+                              ? 'second'
+                              : 'seconds'
                           }.`
                         : 'You can request a new code now.'}
                     </p>
@@ -351,7 +401,12 @@ export default function LoginPage() {
               <div className="mb-4 p-4 bg-red-50 border border-red-100 rounded-[12px]">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-red-100 rounded-[12px] flex items-center justify-center flex-shrink-0">
-                    <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg
+                      className="w-5 h-5 text-red-600"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -388,10 +443,11 @@ export default function LoginPage() {
                         onDigitsChange={setOtpDigits}
                         autoFocusKey={loginChallenge.challengeToken}
                         disabled={isLoading || challengeExpiresInSeconds <= 0}
+                        extraClasses="otp-code-input"
                       />
                     </div>
 
-                    <div className="mt-4 flex-row items-center justify-center gap-3 text-xs space-y-3">
+                    <div className="mt-4 flex flex-col items-center justify-center gap-3 text-xs space-y-0">
                       <div className="text-slate-500 text-center">
                         {challengeExpiresInSeconds > 0
                           ? `This code expires in ${formatOtpCountdown(challengeExpiresInSeconds)}`
@@ -401,7 +457,7 @@ export default function LoginPage() {
                         type="button"
                         onClick={handleResendOtp}
                         disabled={isResending || resendAvailableInSeconds > 0}
-                        className="btn-blue inline-flex items-center rounded-[12px] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="btn-blue inline-flex items-center justify-center rounded-[12px] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {isResending
                           ? 'Resending...'
@@ -420,7 +476,10 @@ export default function LoginPage() {
                     >
                       {isLoading ? (
                         <>
-                          <div className="spinner" style={{ width: 20, height: 20, borderWidth: 2 }}></div>
+                          <div
+                            className="spinner"
+                            style={{ width: 20, height: 20, borderWidth: 2 }}
+                          ></div>
                           <span>Verifying OTP...</span>
                         </>
                       ) : (
@@ -447,8 +506,8 @@ export default function LoginPage() {
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="input-login"
-                        style={{ paddingLeft: '0.7rem' }}
+                        className="input-login text-sm text-center"
+                        // style={{ paddingLeft: '0.7rem' }}
                         placeholder=""
                         autoComplete="email"
                       />
@@ -466,16 +525,18 @@ export default function LoginPage() {
                         type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="input-login text-xs"
-                        style={{ paddingLeft: '0.7rem' }}
+                        className="input-login text-sm text-center px-10"
+                        // style={{ paddingLeft: '0.7rem' }}
                         placeholder=""
                         autoComplete="current-password"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center hover:opacity-70 transition"
+                        aria-label={
+                          showPassword ? 'Hide password' : 'Show password'
+                        }
+                        className="text-white absolute inset-y-0 right-0 pr-3 flex items-center hover:opacity-70 transition"
                       >
                         <EyeIcon open={showPassword} />
                       </button>
@@ -506,7 +567,10 @@ export default function LoginPage() {
                   >
                     {isLoading ? (
                       <>
-                        <div className="spinner" style={{ width: 20, height: 20, borderWidth: 2 }}></div>
+                        <div
+                          className="spinner"
+                          style={{ width: 20, height: 20, borderWidth: 2 }}
+                        ></div>
                         <span>Signing in...</span>
                       </>
                     ) : (

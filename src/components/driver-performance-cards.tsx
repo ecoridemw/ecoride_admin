@@ -23,10 +23,15 @@ export function DriverPerformanceCards({ driverId }: { driverId: string }) {
   });
   const data = query.isError ? undefined : query.data;
   const metrics = data?.metrics;
-  const rate = (value: number | undefined) => (value === undefined ? '—' : `${(value * 100).toFixed(1)}%`);
+  const rate = (value: number | undefined) =>
+    value === undefined ? '—' : `${(value * 100).toFixed(1)}%`;
 
   return (
-    <section className="mb-4 space-y-4" aria-label="Driver performance" aria-busy={query.isFetching}>
+    <section
+      className="mb-4 space-y-4"
+      aria-label="Driver performance"
+      aria-busy={query.isFetching}
+    >
       <ClickableSelectorTab
         items={periods}
         activeValue={period}
@@ -37,11 +42,17 @@ export function DriverPerformanceCards({ driverId }: { driverId: string }) {
         <MetricCard
           label="Earnings / trips"
           value={formatMK(data?.earnings)}
-          note={data ? `${data.completedTrips.toLocaleString()} completed trips` : 'Completed trips'}
+          note={
+            data
+              ? `${data.completedTrips.toLocaleString()} completed trips`
+              : 'Completed trips'
+          }
         />
         <MetricCard
           label="Effectiveness"
-          value={rate(data?.onlineHoursAvailable ? metrics?.effectivenessRate : undefined)}
+          value={rate(
+            data?.onlineHoursAvailable ? metrics?.effectivenessRate : undefined,
+          )}
           note={
             metrics
               ? `${metrics.drivenHours.toFixed(1)} h driven / ${data?.onlineHoursAvailable ? `${metrics.onlineHours.toFixed(1)} h online` : 'online hours unavailable'}`
@@ -77,9 +88,18 @@ export function DriverPerformanceCards({ driverId }: { driverId: string }) {
         />
       </MetricsGridFive>
       {query.isError ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4" role="alert">
-          <p className="text-xs text-red-600">Driver performance is temporarily unavailable.</p>
-          <button type="button" className="btn-secondary mt-2" onClick={() => void query.refetch()}>
+        <div
+          className="rounded-lg border border-red-200 bg-red-50 p-4"
+          role="alert"
+        >
+          <p className="text-xs text-red-600">
+            Driver performance is temporarily unavailable.
+          </p>
+          <button
+            type="button"
+            className="btn-secondary mt-2"
+            onClick={() => void query.refetch()}
+          >
             Retry
           </button>
         </div>

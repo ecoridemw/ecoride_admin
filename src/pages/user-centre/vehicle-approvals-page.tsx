@@ -6,7 +6,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { batchReviewVehicleRequests, getDriver, getVehicleRequests, reviewVehicleRequest } from '../../api';
+import {
+  batchReviewVehicleRequests,
+  getDriver,
+  getVehicleRequests,
+  reviewVehicleRequest,
+} from '../../api';
 import {
   DateInputField,
   PageHeader,
@@ -16,7 +21,11 @@ import {
 } from '../../components';
 import { SchedulingPanel } from '../../components/scheduling-panel';
 import { useAuth } from '../../context/auth-context';
-import type { DriverVehicleRequest, Vehicle, VehicleRequestStatus } from '../../types';
+import type {
+  DriverVehicleRequest,
+  Vehicle,
+  VehicleRequestStatus,
+} from '../../types';
 import { hasAdminTier } from '../../utils/admin-access';
 import { formatDate as formatAdminDate } from '../../utils/formatters';
 import { adminQueryKeys } from '../../utils/admin-query';
@@ -26,8 +35,16 @@ type TabStatus = 'pending' | 'reviewed';
 // Inline document image preview component
 function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (!src) return <p className="text-xs text-muted-foreground italic">No image uploaded</p>;
-  if (failed) return <p className="text-xs text-muted-foreground italic">Preview unavailable</p>;
+  if (!src)
+    return (
+      <p className="text-xs text-muted-foreground italic">No image uploaded</p>
+    );
+  if (failed)
+    return (
+      <p className="text-xs text-muted-foreground italic">
+        Preview unavailable
+      </p>
+    );
   return (
     <div className="overflow-hidden rounded-lg border-[3px] border-border bg-white w-[300px]">
       <div className="aspect-square">
@@ -52,18 +69,24 @@ export default function VehicleApprovalsPage() {
     hasAdminTier(user, 'fleet_manager') ||
     user?.approvalPrivileges?.canApproveVehicleRequests === true;
   const [activeTab, setActiveTab] = useState<TabStatus>('pending');
-  const [selectedRequest, setSelectedRequest] = useState<DriverVehicleRequest | null>(null);
-  const [expandedRequestId, setExpandedRequestId] = useState<string | null>(null);
+  const [selectedRequest, setSelectedRequest] =
+    useState<DriverVehicleRequest | null>(null);
+  const [expandedRequestId, setExpandedRequestId] = useState<string | null>(
+    null,
+  );
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
-  const [selectedRequestIds, setSelectedRequestIds] = useState<Set<string>>(new Set());
+  const [selectedRequestIds, setSelectedRequestIds] = useState<Set<string>>(
+    new Set(),
+  );
   const [showBatchRejectModal, setShowBatchRejectModal] = useState(false);
   const [batchRejectionReason, setBatchRejectionReason] = useState('');
   const [batchMessage, setBatchMessage] = useState('');
   const [batchError, setBatchError] = useState('');
-  const [inspectionTarget, setInspectionTarget] = useState<{ driverId: string; driverName?: string | null } | null>(
-    null,
-  );
+  const [inspectionTarget, setInspectionTarget] = useState<{
+    driverId: string;
+    driverName?: string | null;
+  } | null>(null);
   const [contextDriverId, setContextDriverId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [fromDate, setFromDate] = useState('');
@@ -85,16 +108,24 @@ export default function VehicleApprovalsPage() {
   });
 
   const pendingRequests = useMemo(
-    () => (allVehicleRequests ?? []).filter((request) => request.status === 'pending'),
+    () =>
+      (allVehicleRequests ?? []).filter(
+        (request) => request.status === 'pending',
+      ),
     [allVehicleRequests],
   );
 
   const reviewedRequests = useMemo(
     () =>
       (allVehicleRequests ?? [])
-        .filter((request) => request.status === 'approved' || request.status === 'rejected')
+        .filter(
+          (request) =>
+            request.status === 'approved' || request.status === 'rejected',
+        )
         .sort(
-          (a, b) => new Date(b.reviewedAt || b.createdAt).getTime() - new Date(a.reviewedAt || a.createdAt).getTime(),
+          (a, b) =>
+            new Date(b.reviewedAt || b.createdAt).getTime() -
+            new Date(a.reviewedAt || a.createdAt).getTime(),
         ),
     [allVehicleRequests],
   );
@@ -113,9 +144,12 @@ export default function VehicleApprovalsPage() {
 
   // Approve mutation
   const approveMutation = useMutation({
-    mutationFn: (request: DriverVehicleRequest) => reviewVehicleRequest(request.id, { approved: true }),
+    mutationFn: (request: DriverVehicleRequest) =>
+      reviewVehicleRequest(request.id, { approved: true }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.vehicles.requests,
+      });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setSelectedRequest(null);
     },
@@ -126,7 +160,9 @@ export default function VehicleApprovalsPage() {
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
       reviewVehicleRequest(id, { approved: false, rejectionReason: reason }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.vehicles.requests,
+      });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setSelectedRequest(null);
       setShowRejectModal(false);
@@ -142,7 +178,9 @@ export default function VehicleApprovalsPage() {
         rejectionReason: variables.rejectionReason,
       }),
     onSuccess: (result, variables) => {
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.requests });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.vehicles.requests,
+      });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setSelectedRequestIds(new Set());
       setShowBatchRejectModal(false);
@@ -154,19 +192,29 @@ export default function VehicleApprovalsPage() {
       );
     },
     onError: (error) => {
-      setBatchError((error as Error).message || 'Failed to review selected vehicle requests.');
+      setBatchError(
+        (error as Error).message ||
+          'Failed to review selected vehicle requests.',
+      );
     },
   });
 
   const handleApprove = async (request: DriverVehicleRequest) => {
-    if (await dialog.confirm(`Approve this ${request.requestType} request from ${request.driverName || 'driver'}?`)) {
+    if (
+      await dialog.confirm(
+        `Approve this ${request.requestType} request from ${request.driverName || 'driver'}?`,
+      )
+    ) {
       approveMutation.mutate(request);
     }
   };
 
   const handleReject = () => {
     if (selectedRequest && rejectionReason.trim()) {
-      rejectMutation.mutate({ id: selectedRequest.id, reason: rejectionReason });
+      rejectMutation.mutate({
+        id: selectedRequest.id,
+        reason: rejectionReason,
+      });
     }
   };
 
@@ -192,7 +240,10 @@ export default function VehicleApprovalsPage() {
       return;
     }
 
-    batchReviewMutation.mutate({ approved: false, rejectionReason: batchRejectionReason.trim() });
+    batchReviewMutation.mutate({
+      approved: false,
+      rejectionReason: batchRejectionReason.trim(),
+    });
   };
 
   const formatDate = (dateStr: string) => {
@@ -206,7 +257,9 @@ export default function VehicleApprovalsPage() {
       rejected: 'bg-red-100 text-red-800',
     };
     return (
-      <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${classes[status]}`}>
+      <span
+        className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${classes[status]}`}
+      >
         {status.charAt(0).toUpperCase() + status.slice(1)}
       </span>
     );
@@ -215,15 +268,31 @@ export default function VehicleApprovalsPage() {
   const getRequestTypeBadge = (type: string) => {
     const labels: Record<string, { label: string; color: string }> = {
       add: { label: 'Add Vehicle', color: 'bg-blue-100 text-blue-800' },
-      update: { label: 'Update Vehicle', color: 'bg-purple-100 text-purple-800' },
+      update: {
+        label: 'Update Vehicle',
+        color: 'bg-purple-100 text-purple-800',
+      },
       remove: { label: 'Remove Vehicle', color: 'bg-gray-100 text-foreground' },
-      link_fleet: { label: 'Link Fleet', color: 'bg-indigo-100 text-indigo-800' },
+      link_fleet: {
+        label: 'Link Fleet',
+        color: 'bg-indigo-100 text-indigo-800',
+      },
     };
-    const config = labels[type] || { label: type, color: 'bg-gray-100 text-foreground' };
-    return <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${config.color}`}>{config.label}</span>;
+    const config = labels[type] || {
+      label: type,
+      color: 'bg-gray-100 text-foreground',
+    };
+    return (
+      <span
+        className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${config.color}`}
+      >
+        {config.label}
+      </span>
+    );
   };
 
-  const currentRequests = activeTab === 'pending' ? pendingRequests : reviewedRequests;
+  const currentRequests =
+    activeTab === 'pending' ? pendingRequests : reviewedRequests;
 
   const navigate = useNavigate();
 
@@ -268,17 +337,24 @@ export default function VehicleApprovalsPage() {
   }, [currentRequests, fromDate, searchTerm, toDate]);
 
   const selectableRequests = useMemo(
-    () => (canApproveVehicleRequests ? filteredRequests.filter((request) => request.status === 'pending') : []),
+    () =>
+      canApproveVehicleRequests
+        ? filteredRequests.filter((request) => request.status === 'pending')
+        : [],
     [canApproveVehicleRequests, filteredRequests],
   );
 
   const selectedRequests = useMemo(
-    () => selectableRequests.filter((request) => selectedRequestIds.has(request.id)),
+    () =>
+      selectableRequests.filter((request) =>
+        selectedRequestIds.has(request.id),
+      ),
     [selectableRequests, selectedRequestIds],
   );
 
   const allSelectableRequestsSelected =
-    selectableRequests.length > 0 && selectableRequests.every((request) => selectedRequestIds.has(request.id));
+    selectableRequests.length > 0 &&
+    selectableRequests.every((request) => selectedRequestIds.has(request.id));
 
   const toggleRequestSelection = (requestId: string) => {
     setBatchMessage('');
@@ -298,7 +374,10 @@ export default function VehicleApprovalsPage() {
     setBatchMessage('');
     setBatchError('');
     setSelectedRequestIds((previous) => {
-      if (selectableRequests.length > 0 && selectableRequests.every((request) => previous.has(request.id))) {
+      if (
+        selectableRequests.length > 0 &&
+        selectableRequests.every((request) => previous.has(request.id))
+      ) {
         return new Set();
       }
       return new Set(selectableRequests.map((request) => request.id));
@@ -309,13 +388,21 @@ export default function VehicleApprovalsPage() {
     if (!contextDriverId) return [];
     return (allVehicleRequests ?? [])
       .filter((request) => request.driverId === contextDriverId)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
   }, [allVehicleRequests, contextDriverId]);
 
   const getVehicleRideCount = (vehicle: Vehicle): number | null => {
-    const maybeVehicle = vehicle as Vehicle & { rideCount?: number; totalTrips?: number };
-    if (typeof maybeVehicle.rideCount === 'number') return maybeVehicle.rideCount;
-    if (typeof maybeVehicle.totalTrips === 'number') return maybeVehicle.totalTrips;
+    const maybeVehicle = vehicle as Vehicle & {
+      rideCount?: number;
+      totalTrips?: number;
+    };
+    if (typeof maybeVehicle.rideCount === 'number')
+      return maybeVehicle.rideCount;
+    if (typeof maybeVehicle.totalTrips === 'number')
+      return maybeVehicle.totalTrips;
     return null;
   };
 
@@ -391,7 +478,8 @@ export default function VehicleApprovalsPage() {
         </div>
 
         <p className="text-xs text-muted-foreground">
-          Showing {filteredRequests.length} request{filteredRequests.length === 1 ? '' : 's'}
+          Showing {filteredRequests.length} request
+          {filteredRequests.length === 1 ? '' : 's'}
         </p>
 
         {batchError && (
@@ -415,19 +503,24 @@ export default function VehicleApprovalsPage() {
                 onChange={toggleAllSelectableRequests}
                 className="h-4 w-4 rounded border-gray-300 text-accent-600 focus:ring-accent-500"
               />
-              Select all {selectableRequests.length} pending request{selectableRequests.length === 1 ? '' : 's'}
+              Select all {selectableRequests.length} pending request
+              {selectableRequests.length === 1 ? '' : 's'}
             </label>
 
             {selectedRequests.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-muted-foreground">{selectedRequests.length} selected</span>
+                <span className="text-xs text-muted-foreground">
+                  {selectedRequests.length} selected
+                </span>
                 <button
                   type="button"
                   onClick={handleBatchApprove}
                   disabled={batchReviewMutation.isPending}
                   className="btn-green text-xs disabled:opacity-50"
                 >
-                  {batchReviewMutation.isPending ? 'Approving...' : 'Approve Selected'}
+                  {batchReviewMutation.isPending
+                    ? 'Approving...'
+                    : 'Approve Selected'}
                 </button>
                 <button
                   type="button"
@@ -470,7 +563,9 @@ export default function VehicleApprovalsPage() {
             />
           </svg>
           <h3 className="mt-2 text-xs font-medium text-foreground">
-            {activeTab === 'pending' ? 'No pending requests' : 'No reviewed requests'}
+            {activeTab === 'pending'
+              ? 'No pending requests'
+              : 'No reviewed requests'}
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
             {activeTab === 'pending'
@@ -516,7 +611,9 @@ export default function VehicleApprovalsPage() {
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${request.isDriverActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}
                       >
-                        {request.isDriverActive ? 'Active Driver' : 'Inactive Driver'}
+                        {request.isDriverActive
+                          ? 'Active Driver'
+                          : 'Inactive Driver'}
                       </span>
                     )}
                   </div>
@@ -533,7 +630,10 @@ export default function VehicleApprovalsPage() {
                         {request.driverName || 'Unknown Driver'}
                       </button>
                       <p className="text-xs mt-1 text-muted-foreground">
-                        Submitted <span className="font-mono">{formatDate(request.createdAt)}</span>
+                        Submitted{' '}
+                        <span className="font-mono">
+                          {formatDate(request.createdAt)}
+                        </span>
                       </p>
                     </div>
                     {/* <Link
@@ -556,7 +656,8 @@ export default function VehicleApprovalsPage() {
                   {request.status === 'rejected' && request.rejectionReason && (
                     <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 flex items-center">
                       <p className="text-xs text-red-800">
-                        <strong>Rejection reason:</strong> {request.rejectionReason}
+                        <strong>Rejection reason:</strong>{' '}
+                        {request.rejectionReason}
                       </p>
                     </div>
                   )}
@@ -565,10 +666,16 @@ export default function VehicleApprovalsPage() {
                   <div className="flex flex-wrap gap-2 pt-2">
                     <button
                       type="button"
-                      onClick={() => setExpandedRequestId((current) => (current === request.id ? null : request.id))}
+                      onClick={() =>
+                        setExpandedRequestId((current) =>
+                          current === request.id ? null : request.id,
+                        )
+                      }
                       className="rounded-lg border border-gray-300 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
                     >
-                      {expandedRequestId === request.id ? 'Hide details' : 'View details'}
+                      {expandedRequestId === request.id
+                        ? 'Hide details'
+                        : 'View details'}
                     </button>
                     <button
                       type="button"
@@ -583,56 +690,92 @@ export default function VehicleApprovalsPage() {
                   {expandedRequestId === request.id && (
                     <div className="space-y-2 pt-1">
                       {/* Vehicle Details */}
-                      {(request.make || request.vehicleCode || request.licensePlate) && (
+                      {(request.make ||
+                        request.vehicleCode ||
+                        request.licensePlate) && (
                         <div className="bg-gray-50 rounded-lg p-4">
-                          <p className="text-sm font-semibold text-gray-700 mb-1">Vehicle Details</p>
+                          <p className="text-sm font-semibold text-gray-700 mb-1">
+                            Vehicle Details
+                          </p>
                           <div className="grid grid-cols-2 gap-1 text-xs">
                             {request.vehicleCode && (
                               <div>
-                                <span className="text-muted-foreground">Code:</span>{' '}
-                                <span className="font-medium">{request.vehicleCode}</span>
+                                <span className="text-muted-foreground">
+                                  Code:
+                                </span>{' '}
+                                <span className="font-medium">
+                                  {request.vehicleCode}
+                                </span>
                               </div>
                             )}
                             {request.make && (
                               <div>
-                                <span className="text-muted-foreground">Make:</span>{' '}
-                                <span className="font-medium">{request.make}</span>
+                                <span className="text-muted-foreground">
+                                  Make:
+                                </span>{' '}
+                                <span className="font-medium">
+                                  {request.make}
+                                </span>
                               </div>
                             )}
                             {request.model && (
                               <div>
-                                <span className="text-muted-foreground">Model:</span>{' '}
-                                <span className="font-medium">{request.model}</span>
+                                <span className="text-muted-foreground">
+                                  Model:
+                                </span>{' '}
+                                <span className="font-medium">
+                                  {request.model}
+                                </span>
                               </div>
                             )}
                             {request.year && (
                               <div>
-                                <span className="text-muted-foreground">Year:</span>{' '}
-                                <span className="font-medium">{request.year}</span>
+                                <span className="text-muted-foreground">
+                                  Year:
+                                </span>{' '}
+                                <span className="font-medium">
+                                  {request.year}
+                                </span>
                               </div>
                             )}
                             {request.color && (
                               <div>
-                                <span className="text-muted-foreground">Color:</span>{' '}
-                                <span className="font-medium">{request.color}</span>
+                                <span className="text-muted-foreground">
+                                  Color:
+                                </span>{' '}
+                                <span className="font-medium">
+                                  {request.color}
+                                </span>
                               </div>
                             )}
                             {request.licensePlate && (
                               <div>
-                                <span className="text-muted-foreground">License:</span>{' '}
-                                <span className="font-medium">{request.licensePlate}</span>
+                                <span className="text-muted-foreground">
+                                  License:
+                                </span>{' '}
+                                <span className="font-medium">
+                                  {request.licensePlate}
+                                </span>
                               </div>
                             )}
                             {request.vehicleType && (
                               <div>
-                                <span className="text-muted-foreground">Type:</span>{' '}
-                                <span className="font-medium">{request.vehicleType}</span>
+                                <span className="text-muted-foreground">
+                                  Type:
+                                </span>{' '}
+                                <span className="font-medium">
+                                  {request.vehicleType}
+                                </span>
                               </div>
                             )}
                             {request.capacity && (
                               <div>
-                                <span className="text-muted-foreground">Capacity:</span>{' '}
-                                <span className="font-medium">{request.capacity} passengers</span>
+                                <span className="text-muted-foreground">
+                                  Capacity:
+                                </span>{' '}
+                                <span className="font-medium">
+                                  {request.capacity} passengers
+                                </span>
                               </div>
                             )}
                           </div>
@@ -651,12 +794,17 @@ export default function VehicleApprovalsPage() {
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {/* COF */}
                             <div className="bg-gray-50 rounded-lg px-4 pt-3 pb-4">
-                              <p className="text-sm font-semibold text-gray-700 mb-1">Certificate of Fitness</p>
+                              <p className="text-sm font-semibold text-gray-700 mb-1">
+                                Certificate of Fitness
+                              </p>
                               {request.cofNumber || request.cofExpiryDate ? (
                                 <div className="text-xs text-muted-foreground space-y-1 mb-2">
                                   {request.cofNumber && (
                                     <p>
-                                      Number: <span className="font-medium text-gray-700">{request.cofNumber}</span>
+                                      Number:{' '}
+                                      <span className="font-medium text-gray-700">
+                                        {request.cofNumber}
+                                      </span>
                                     </p>
                                   )}
                                   {request.cofExpiryDate && (
@@ -671,7 +819,10 @@ export default function VehicleApprovalsPage() {
                                   )}
                                 </div>
                               ) : null}
-                              <DocImagePreview src={request.cofPictureUrl} alt="Certificate of Fitness" />
+                              <DocImagePreview
+                                src={request.cofPictureUrl}
+                                alt="Certificate of Fitness"
+                              />
                               {request.cofPictureUrl && (
                                 <a
                                   href={request.cofPictureUrl}
@@ -691,16 +842,21 @@ export default function VehicleApprovalsPage() {
                                 {request.insuranceProvider && (
                                   <span>
                                     Provider:{' '}
-                                    <span className="font-semibold text-gray-700">{request.insuranceProvider}</span>
+                                    <span className="font-semibold text-gray-700">
+                                      {request.insuranceProvider}
+                                    </span>
                                   </span>
                                 )}
                               </p>
-                              {request.insuranceNumber || request.insuranceDocumentExpiryDate ? (
+                              {request.insuranceNumber ||
+                              request.insuranceDocumentExpiryDate ? (
                                 <div className="text-xs text-muted-foreground space-y-1 mb-2">
                                   {request.insuranceNumber && (
                                     <p>
                                       Number:{' '}
-                                      <span className="font-medium text-gray-700">{request.insuranceNumber}</span>
+                                      <span className="font-medium text-gray-700">
+                                        {request.insuranceNumber}
+                                      </span>
                                     </p>
                                   )}
                                   {request.insuranceDocumentExpiryDate && (
@@ -709,13 +865,18 @@ export default function VehicleApprovalsPage() {
                                       <span
                                         className={`font-medium ${new Date(request.insuranceDocumentExpiryDate) < new Date() ? 'text-red-600' : new Date(request.insuranceDocumentExpiryDate) < new Date(Date.now() + 60 * 86400_000) ? 'text-amber-600' : 'text-gray-700'}`}
                                       >
-                                        {formatAdminDate(request.insuranceDocumentExpiryDate)}
+                                        {formatAdminDate(
+                                          request.insuranceDocumentExpiryDate,
+                                        )}
                                       </span>
                                     </p>
                                   )}
                                 </div>
                               ) : null}
-                              <DocImagePreview src={request.insurancePictureUrl} alt="Insurance Badge" />
+                              <DocImagePreview
+                                src={request.insurancePictureUrl}
+                                alt="Insurance Badge"
+                              />
                               {request.insurancePictureUrl && (
                                 <a
                                   href={request.insurancePictureUrl}
@@ -734,8 +895,12 @@ export default function VehicleApprovalsPage() {
                       {/* Reviewed info */}
                       {request.reviewedAt && (
                         <p className="text-xs text-muted-foreground">
-                          Reviewed <span className="font-mono">{formatDate(request.reviewedAt)}</span>
-                          {request.reviewedByName && ` by ${request.reviewedByName}`}
+                          Reviewed{' '}
+                          <span className="font-mono">
+                            {formatDate(request.reviewedAt)}
+                          </span>
+                          {request.reviewedByName &&
+                            ` by ${request.reviewedByName}`}
                         </p>
                       )}
                     </div>
@@ -765,7 +930,10 @@ export default function VehicleApprovalsPage() {
                         {
                           label: 'Schedule Inspection',
                           onSelect: () =>
-                            setInspectionTarget({ driverId: request.driverId, driverName: request.driverName }),
+                            setInspectionTarget({
+                              driverId: request.driverId,
+                              driverName: request.driverName,
+                            }),
                         },
                       ]}
                     />
@@ -779,7 +947,10 @@ export default function VehicleApprovalsPage() {
                         {
                           label: 'Schedule Inspection',
                           onSelect: () =>
-                            setInspectionTarget({ driverId: request.driverId, driverName: request.driverName }),
+                            setInspectionTarget({
+                              driverId: request.driverId,
+                              driverName: request.driverName,
+                            }),
                         },
                       ]}
                     />
@@ -805,11 +976,15 @@ export default function VehicleApprovalsPage() {
             className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground mb-2">
+            <h3
+              id={panelTitleId + '-1'}
+              className="text-base font-semibold text-foreground mb-2"
+            >
               Reject Selected Requests
             </h3>
             <p className="text-xs text-muted-foreground mb-3">
-              This reason will be sent by SMS to each selected driver so they can update the request in the driver app.
+              This reason will be sent by SMS to each selected driver so they
+              can update the request in the driver app.
             </p>
             <TextAreaControl
               value={batchRejectionReason}
@@ -818,7 +993,9 @@ export default function VehicleApprovalsPage() {
               rows={4}
               className="input mb-3 h-24 w-full resize-none"
             />
-            {batchError && <p className="mt-2 text-xs text-red-600">{batchError}</p>}
+            {batchError && (
+              <p className="mt-2 text-xs text-red-600">{batchError}</p>
+            )}
             <div className="flex gap-3 mt-4">
               <button
                 onClick={() => {
@@ -831,10 +1008,14 @@ export default function VehicleApprovalsPage() {
               </button>
               <button
                 onClick={handleBatchReject}
-                disabled={!batchRejectionReason.trim() || batchReviewMutation.isPending}
+                disabled={
+                  !batchRejectionReason.trim() || batchReviewMutation.isPending
+                }
                 className="btn-danger flex-1 text-xs"
               >
-                {batchReviewMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
+                {batchReviewMutation.isPending
+                  ? 'Rejecting...'
+                  : 'Confirm Rejection'}
               </button>
             </div>
           </div>
@@ -856,11 +1037,15 @@ export default function VehicleApprovalsPage() {
             className="w-full overflow-y-auto border border-border bg-card p-6 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3 id={panelTitleId + '-2'} className="text-base font-semibold text-foreground mb-2">
+            <h3
+              id={panelTitleId + '-2'}
+              className="text-base font-semibold text-foreground mb-2"
+            >
               Reject Request
             </h3>
             <p className="text-xs text-muted-foreground mb-3">
-              Please provide a reason for rejecting this {selectedRequest.requestType} request.
+              Please provide a reason for rejecting this{' '}
+              {selectedRequest.requestType} request.
             </p>
             <TextAreaControl
               value={rejectionReason}
@@ -885,7 +1070,9 @@ export default function VehicleApprovalsPage() {
                 disabled={!rejectionReason.trim() || rejectMutation.isPending}
                 className="btn-danger flex-1 text-xs"
               >
-                {rejectMutation.isPending ? 'Rejecting...' : 'Confirm Rejection'}
+                {rejectMutation.isPending
+                  ? 'Rejecting...'
+                  : 'Confirm Rejection'}
               </button>
             </div>
           </div>
@@ -897,7 +1084,11 @@ export default function VehicleApprovalsPage() {
         createPortal(
           <SchedulingPanel
             driverIds={[inspectionTarget.driverId]}
-            driverNames={inspectionTarget.driverName ? [inspectionTarget.driverName] : undefined}
+            driverNames={
+              inspectionTarget.driverName
+                ? [inspectionTarget.driverName]
+                : undefined
+            }
             onClose={() => setInspectionTarget(null)}
             onScheduled={() => setInspectionTarget(null)}
           />,
@@ -906,12 +1097,24 @@ export default function VehicleApprovalsPage() {
 
       {/*  The actual modal */}
       {contextDriverId && typeof document !== 'undefined' && (
-        <AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={() => setContextDriverId(null)} size="xl">
-          <div className="w-full overflow-y-auto bg-white p-5 min-h-full" onClick={(event) => event.stopPropagation()}>
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-3'}
+          onClose={() => setContextDriverId(null)}
+          size="xl"
+        >
+          <div
+            className="w-full overflow-y-auto bg-white p-5 min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Driver Context</p>
-                <h3 id={panelTitleId + '-3'} className="text-xl font-semibold text-foreground">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Driver Context
+                </p>
+                <h3
+                  id={panelTitleId + '-3'}
+                  className="text-xl font-semibold text-foreground"
+                >
                   {contextDriver?.fullName || 'Loading driver...'}
                 </h3>
                 {contextDriver && (
@@ -929,11 +1132,16 @@ export default function VehicleApprovalsPage() {
               </button>
             </div>
 
-            {contextDriverLoading && <p className="text-xs text-muted-foreground">Loading driver context...</p>}
+            {contextDriverLoading && (
+              <p className="text-xs text-muted-foreground">
+                Loading driver context...
+              </p>
+            )}
 
             {contextDriverError && (
               <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                Failed to load driver context: {(contextDriverError as Error).message || 'Unknown error'}
+                Failed to load driver context:{' '}
+                {(contextDriverError as Error).message || 'Unknown error'}
               </p>
             )}
 
@@ -942,33 +1150,53 @@ export default function VehicleApprovalsPage() {
               <div className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="rounded-lg border border-border bg-gray-50 p-3">
-                    <p className="text-xs text-muted-foreground">Driver Status</p>
-                    <p className="text-sm font-semibold text-foreground">{contextDriver.status}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Driver Status
+                    </p>
+                    <p className="text-sm font-semibold text-foreground">
+                      {contextDriver.status}
+                    </p>
                   </div>
                   <div className="rounded-lg border border-border bg-gray-50 p-3">
-                    <p className="text-xs text-muted-foreground">Total Rides (Driver)</p>
-                    <p className="text-sm font-semibold text-foreground">{contextDriver.totalTrips.toLocaleString()}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Total Rides (Driver)
+                    </p>
+                    <p className="text-sm font-semibold text-foreground">
+                      {contextDriver.totalTrips.toLocaleString()}
+                    </p>
                   </div>
                   <div className="rounded-lg border border-border bg-gray-50 p-3">
-                    <p className="text-xs text-muted-foreground">Cars Owned/Driven</p>
-                    <p className="text-sm font-semibold text-foreground">{contextDriver.vehicles.length}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Cars Owned/Driven
+                    </p>
+                    <p className="text-sm font-semibold text-foreground">
+                      {contextDriver.vehicles.length}
+                    </p>
                   </div>
                 </div>
 
                 {/* Owned/Driven Cars */}
                 <div className="rounded-lg">
-                  <h4 className="mb-2 text-sm font-semibold text-foreground">Owned/Driven Cars</h4>
+                  <h4 className="mb-2 text-sm font-semibold text-foreground">
+                    Owned/Driven Cars
+                  </h4>
                   {contextDriver.vehicles.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No registered vehicles found for this driver.</p>
+                    <p className="text-xs text-muted-foreground">
+                      No registered vehicles found for this driver.
+                    </p>
                   ) : (
                     <div className="space-y-2">
                       {contextDriver.vehicles.map((vehicle) => {
                         const rideCount = getVehicleRideCount(vehicle);
                         return (
-                          <div key={vehicle.id} className="rounded-md border border-border bg-gray-50 p-3">
+                          <div
+                            key={vehicle.id}
+                            className="rounded-md border border-border bg-gray-50 p-3"
+                          >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <p className="text-sm font-medium text-foreground">
-                                {vehicle.year} {vehicle.make} {vehicle.model} • {vehicle.licensePlate}
+                                {vehicle.year} {vehicle.make} {vehicle.model} •{' '}
+                                {vehicle.licensePlate}
                               </p>
                               <span
                                 className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${vehicle.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}`}
@@ -977,7 +1205,8 @@ export default function VehicleApprovalsPage() {
                               </span>
                             </div>
                             <p className="mt-1 text-xs text-muted-foreground">
-                              Type: {vehicle.vehicleType} • Capacity: {vehicle.capacity}
+                              Type: {vehicle.vehicleType} • Capacity:{' '}
+                              {vehicle.capacity}
                               {rideCount !== null
                                 ? ` • Rides on this car: ${rideCount}`
                                 : ' • Rides on this car: unavailable in current API payload'}
@@ -991,23 +1220,38 @@ export default function VehicleApprovalsPage() {
 
                 {/* Vehicle request history */}
                 <div className="rounded-lg">
-                  <h4 className="mb-2 text-sm font-semibold text-foreground">Vehicle Request History</h4>
+                  <h4 className="mb-2 text-sm font-semibold text-foreground">
+                    Vehicle Request History
+                  </h4>
                   {driverContextVehicleRequests.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No vehicle requests found for this driver.</p>
+                    <p className="text-xs text-muted-foreground">
+                      No vehicle requests found for this driver.
+                    </p>
                   ) : (
                     <div className="space-y-2">
-                      {driverContextVehicleRequests.slice(0, 8).map((request) => (
-                        <div key={request.id} className="rounded-md border border-border bg-gray-50 p-3">
-                          <p className="text-xs font-medium text-foreground">
-                            {request.requestType.toUpperCase()} • {request.status.toUpperCase()} •{' '}
-                            <span className="font-mono">{formatDate(request.createdAt)}</span>
-                          </p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {request.make || 'Unknown make'} {request.model || ''}{' '}
-                            {request.licensePlate ? `• ${request.licensePlate}` : ''}
-                          </p>
-                        </div>
-                      ))}
+                      {driverContextVehicleRequests
+                        .slice(0, 8)
+                        .map((request) => (
+                          <div
+                            key={request.id}
+                            className="rounded-md border border-border bg-gray-50 p-3"
+                          >
+                            <p className="text-xs font-medium text-foreground">
+                              {request.requestType.toUpperCase()} •{' '}
+                              {request.status.toUpperCase()} •{' '}
+                              <span className="font-mono">
+                                {formatDate(request.createdAt)}
+                              </span>
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {request.make || 'Unknown make'}{' '}
+                              {request.model || ''}{' '}
+                              {request.licensePlate
+                                ? `• ${request.licensePlate}`
+                                : ''}
+                            </p>
+                          </div>
+                        ))}
                     </div>
                   )}
                 </div>

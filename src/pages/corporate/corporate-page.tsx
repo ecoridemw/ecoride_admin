@@ -42,8 +42,15 @@ import {
   parseEmailEntries,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
-import type { Company, CreateCompanyRequest, UpdateCompanyRequest } from '../../types';
-import { formatDate as formatAdminDate, formatMoney } from '../../utils/formatters';
+import type {
+  Company,
+  CreateCompanyRequest,
+  UpdateCompanyRequest,
+} from '../../types';
+import {
+  formatDate as formatAdminDate,
+  formatMoney,
+} from '../../utils/formatters';
 import { adminQueryKeys } from '../../utils/admin-query';
 import {
   EcorideAddIcon,
@@ -57,7 +64,8 @@ import {
 import { useNavigate } from 'react-router-dom';
 
 type ModalMode = 'create' | 'edit' | 'view' | 'upload' | 'admins' | null;
-type CompanySortBy = 'companyName' | 'totalEmployees' | 'totalRides' | 'totalSpend';
+type CompanySortBy =
+  'companyName' | 'totalEmployees' | 'totalRides' | 'totalSpend';
 
 type CorporateAdminDraft = {
   email: string;
@@ -85,10 +93,13 @@ type CreateCompanyVariables = {
 };
 
 const MAX_COMPANY_CONTACTS = 20;
-const companyContactCountOptions = Array.from({ length: MAX_COMPANY_CONTACTS }, (_, index) => ({
-  value: String(index + 1),
-  label: `${index + 1} ${index === 0 ? 'person' : 'people'}`,
-}));
+const companyContactCountOptions = Array.from(
+  { length: MAX_COMPANY_CONTACTS },
+  (_, index) => ({
+    value: String(index + 1),
+    label: `${index + 1} ${index === 0 ? 'person' : 'people'}`,
+  }),
+);
 
 function createCompanyContactDraft(index: number): CompanyContactDraft {
   return {
@@ -101,8 +112,14 @@ function createCompanyContactDraft(index: number): CompanyContactDraft {
   };
 }
 
-function resizeCompanyContacts(contacts: CompanyContactDraft[], count: number): CompanyContactDraft[] {
-  const boundedCount = Math.min(MAX_COMPANY_CONTACTS, Math.max(1, Math.trunc(count)));
+function resizeCompanyContacts(
+  contacts: CompanyContactDraft[],
+  count: number,
+): CompanyContactDraft[] {
+  const boundedCount = Math.min(
+    MAX_COMPANY_CONTACTS,
+    Math.max(1, Math.trunc(count)),
+  );
   if (boundedCount <= contacts.length) return contacts.slice(0, boundedCount);
   return [
     ...contacts,
@@ -112,7 +129,10 @@ function resizeCompanyContacts(contacts: CompanyContactDraft[], count: number): 
   ];
 }
 
-function validateCompanyContact(contact: CompanyContactDraft, contacts: CompanyContactDraft[]): string | null {
+function validateCompanyContact(
+  contact: CompanyContactDraft,
+  contacts: CompanyContactDraft[],
+): string | null {
   if (!contact.firstName.trim() || !contact.lastName.trim()) {
     return 'Enter the contact person’s first and last name.';
   }
@@ -123,9 +143,12 @@ function validateCompanyContact(contact: CompanyContactDraft, contacts: CompanyC
   }
 
   const duplicateEmail = contacts.some(
-    (candidate) => candidate.id !== contact.id && candidate.email.trim().toLowerCase() === parsedEmail.emails[0],
+    (candidate) =>
+      candidate.id !== contact.id &&
+      candidate.email.trim().toLowerCase() === parsedEmail.emails[0],
   );
-  if (duplicateEmail) return 'Each contact person must use a unique email address.';
+  if (duplicateEmail)
+    return 'Each contact person must use a unique email address.';
 
   if (!/^\+?[0-9][0-9 ()-]{6,19}$/.test(contact.phone.trim())) {
     return 'Enter a valid phone number, including the country code where applicable.';
@@ -136,11 +159,15 @@ function validateCompanyContact(contact: CompanyContactDraft, contacts: CompanyC
 
 function getRequestErrorMessage(error: unknown, fallback: string): string {
   if (!error || typeof error !== 'object') return fallback;
-  const requestError = error as { message?: string; response?: { data?: { error?: string } } };
+  const requestError = error as {
+    message?: string;
+    response?: { data?: { error?: string } };
+  };
   return requestError.response?.data?.error ?? requestError.message ?? fallback;
 }
 
-const CREATE_CORPORATE_COMPANY_DRAFT_KEY = 'ecoride_draft_create_corporate_company';
+const CREATE_CORPORATE_COMPANY_DRAFT_KEY =
+  'ecoride_draft_create_corporate_company';
 const CREATE_CORPORATE_COMPANY_DRAFT_VERSION = 1;
 
 export interface CreateCorporateCompanyDraft {
@@ -157,7 +184,11 @@ function hasCorporateCompanyDraftContent(
   companyContacts: CompanyContactDraft[],
 ): boolean {
   const hasContacts = companyContacts.some(
-    (c) => c.firstName.trim() || c.lastName.trim() || c.email.trim() || c.phone.trim(),
+    (c) =>
+      c.firstName.trim() ||
+      c.lastName.trim() ||
+      c.email.trim() ||
+      c.phone.trim(),
   );
   return Boolean(
     formData.companyName.trim() ||
@@ -190,10 +221,14 @@ function readCreateCorporateCompanyDraft(): CreateCorporateCompanyDraft | null {
       },
       contactEmailDraft: parsed.contactEmailDraft ?? '',
       companyContacts:
-        Array.isArray(parsed.companyContacts) && parsed.companyContacts.length > 0
+        Array.isArray(parsed.companyContacts) &&
+        parsed.companyContacts.length > 0
           ? parsed.companyContacts
           : [createCompanyContactDraft(0)],
-      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
+      savedAt:
+        typeof parsed.savedAt === 'string'
+          ? parsed.savedAt
+          : new Date().toISOString(),
     };
   } catch {
     return null;
@@ -253,7 +288,9 @@ export default function CorporatePage() {
     taxId: '',
   });
   const [contactEmailDraft, setContactEmailDraft] = useState('');
-  const [companyContacts, setCompanyContacts] = useState<CompanyContactDraft[]>(() => [createCompanyContactDraft(0)]);
+  const [companyContacts, setCompanyContacts] = useState<CompanyContactDraft[]>(
+    () => [createCompanyContactDraft(0)],
+  );
   const [draftStatus, setDraftStatus] = useState('');
   const [formError, setFormError] = useState('');
   const [adminDrafts, setAdminDrafts] = useState<CorporateAdminDraft[]>([]);
@@ -268,8 +305,18 @@ export default function CorporatePage() {
     if (modalMode !== 'create') return;
 
     const timer = window.setTimeout(() => {
-      if (hasCorporateCompanyDraftContent(formData, contactEmailDraft, companyContacts)) {
-        writeCreateCorporateCompanyDraft({ formData, contactEmailDraft, companyContacts });
+      if (
+        hasCorporateCompanyDraftContent(
+          formData,
+          contactEmailDraft,
+          companyContacts,
+        )
+      ) {
+        writeCreateCorporateCompanyDraft({
+          formData,
+          contactEmailDraft,
+          companyContacts,
+        });
       } else {
         removeCreateCorporateCompanyDraft();
       }
@@ -279,12 +326,22 @@ export default function CorporatePage() {
   }, [formData, contactEmailDraft, companyContacts, modalMode]);
 
   const persistDraftNow = () => {
-    if (!hasCorporateCompanyDraftContent(formData, contactEmailDraft, companyContacts)) {
+    if (
+      !hasCorporateCompanyDraftContent(
+        formData,
+        contactEmailDraft,
+        companyContacts,
+      )
+    ) {
       removeCreateCorporateCompanyDraft();
       setDraftStatus('Nothing to save');
       return;
     }
-    const saved = writeCreateCorporateCompanyDraft({ formData, contactEmailDraft, companyContacts });
+    const saved = writeCreateCorporateCompanyDraft({
+      formData,
+      contactEmailDraft,
+      companyContacts,
+    });
     setDraftStatus(saved ? 'Draft saved' : 'Draft could not be saved');
   };
 
@@ -306,12 +363,17 @@ export default function CorporatePage() {
 
   // Fetch corporate commission rate from system config
   const { data: commissionConfig } = useQuery({
-    queryKey: adminQueryKeys.configs.singleSystem('Platform:CorporateRidePlatformCommissionRate'),
-    queryFn: () => getSystemConfiguration('Platform:CorporateRidePlatformCommissionRate'),
+    queryKey: adminQueryKeys.configs.singleSystem(
+      'Platform:CorporateRidePlatformCommissionRate',
+    ),
+    queryFn: () =>
+      getSystemConfiguration('Platform:CorporateRidePlatformCommissionRate'),
     staleTime: 60_000,
   });
 
-  const corporateCommissionRate = commissionConfig?.isActive ? parseFloat(commissionConfig.value) || 0.1 : 0.1;
+  const corporateCommissionRate = commissionConfig?.isActive
+    ? parseFloat(commissionConfig.value) || 0.1
+    : 0.1;
   const corporateCommissionPct = Math.round(corporateCommissionRate * 100);
   const driverFleetPct = 100 - corporateCommissionPct;
 
@@ -332,8 +394,12 @@ export default function CorporatePage() {
     mutationFn: ({ request }: CreateCompanyVariables) => createCompany(request),
     onSuccess: (company, variables) => {
       removeCreateCorporateCompanyDraft();
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companies });
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.stats });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.corporateAdmin.companies,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.corporateAdmin.stats,
+      });
       setSelectedCompany(company);
       setAdminDrafts(
         variables.contacts.map((contact) => ({
@@ -349,25 +415,34 @@ export default function CorporatePage() {
       setDraftStatus('');
       setModalMode('admins');
     },
-    onError: (error) => setFormError(getRequestErrorMessage(error, 'Failed to create company')),
+    onError: (error) =>
+      setFormError(getRequestErrorMessage(error, 'Failed to create company')),
   });
 
   // Update mutation
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateCompanyRequest }) => updateCompany(id, data),
+    mutationFn: ({ id, data }: { id: string; data: UpdateCompanyRequest }) =>
+      updateCompany(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companies });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.corporateAdmin.companies,
+      });
       closeModal();
     },
-    onError: (error) => setFormError(getRequestErrorMessage(error, 'Failed to update company')),
+    onError: (error) =>
+      setFormError(getRequestErrorMessage(error, 'Failed to update company')),
   });
 
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteCompany(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companies });
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.stats });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.corporateAdmin.companies,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.corporateAdmin.stats,
+      });
     },
   });
 
@@ -451,10 +526,17 @@ export default function CorporatePage() {
     setFormError('');
 
     if (modalMode === 'create') {
-      const incompleteContact = companyContacts.find((contact) => !contact.isSaved);
+      const incompleteContact = companyContacts.find(
+        (contact) => !contact.isSaved,
+      );
       if (incompleteContact) {
-        const contactNumber = companyContacts.findIndex((contact) => contact.id === incompleteContact.id) + 1;
-        setFormError(`Add contact person ${contactNumber} before creating the company.`);
+        const contactNumber =
+          companyContacts.findIndex(
+            (contact) => contact.id === incompleteContact.id,
+          ) + 1;
+        setFormError(
+          `Add contact person ${contactNumber} before creating the company.`,
+        );
         return;
       }
 
@@ -476,7 +558,10 @@ export default function CorporatePage() {
       return;
     }
 
-    const parsedEmails = parseEmailEntries([...(formData.contactEmails ?? []), contactEmailDraft]);
+    const parsedEmails = parseEmailEntries([
+      ...(formData.contactEmails ?? []),
+      contactEmailDraft,
+    ]);
     if (parsedEmails.invalidEmails.length > 0) {
       setFormError(
         `Invalid email${parsedEmails.invalidEmails.length === 1 ? '' : 's'}: ${parsedEmails.invalidEmails.join(', ')}`,
@@ -498,9 +583,16 @@ export default function CorporatePage() {
     }
   };
 
-  const updateCompanyContact = (id: string, changes: Partial<CompanyContactDraft>) => {
+  const updateCompanyContact = (
+    id: string,
+    changes: Partial<CompanyContactDraft>,
+  ) => {
     setCompanyContacts((current) =>
-      current.map((contact) => (contact.id === id ? { ...contact, ...changes, error: undefined } : contact)),
+      current.map((contact) =>
+        contact.id === id
+          ? { ...contact, ...changes, error: undefined }
+          : contact,
+      ),
     );
   };
 
@@ -509,7 +601,8 @@ export default function CorporatePage() {
       current.map((contact) => {
         if (contact.id !== id) return contact;
         const validationError = validateCompanyContact(contact, current);
-        if (validationError) return { ...contact, isSaved: false, error: validationError };
+        if (validationError)
+          return { ...contact, isSaved: false, error: validationError };
 
         return {
           ...contact,
@@ -525,8 +618,15 @@ export default function CorporatePage() {
     setFormError('');
   };
 
-  const updateAdminDraft = (email: string, changes: Partial<CorporateAdminDraft>) => {
-    setAdminDrafts((current) => current.map((draft) => (draft.email === email ? { ...draft, ...changes } : draft)));
+  const updateAdminDraft = (
+    email: string,
+    changes: Partial<CorporateAdminDraft>,
+  ) => {
+    setAdminDrafts((current) =>
+      current.map((draft) =>
+        draft.email === email ? { ...draft, ...changes } : draft,
+      ),
+    );
   };
 
   const handleGrantCompanyAdmins = async (event: React.FormEvent) => {
@@ -536,15 +636,22 @@ export default function CorporatePage() {
     setFormError('');
     const incomplete = adminDrafts.find(
       (draft) =>
-        draft.status !== 'granted' && (!draft.firstName.trim() || !draft.lastName.trim() || !draft.phone.trim()),
+        draft.status !== 'granted' &&
+        (!draft.firstName.trim() ||
+          !draft.lastName.trim() ||
+          !draft.phone.trim()),
     );
     if (incomplete) {
-      setFormError(`First name, last name, and phone number are required for ${incomplete.email}.`);
+      setFormError(
+        `First name, last name, and phone number are required for ${incomplete.email}.`,
+      );
       return;
     }
 
     setIsGrantingAdmins(true);
-    for (const draft of adminDrafts.filter((value) => value.status !== 'granted')) {
+    for (const draft of adminDrafts.filter(
+      (value) => value.status !== 'granted',
+    )) {
       updateAdminDraft(draft.email, { status: 'granting', error: undefined });
       try {
         const result = await grantAdminAccess({
@@ -563,7 +670,10 @@ export default function CorporatePage() {
       } catch (error) {
         updateAdminDraft(draft.email, {
           status: 'failed',
-          error: getRequestErrorMessage(error, 'Failed to grant corporate admin access'),
+          error: getRequestErrorMessage(
+            error,
+            'Failed to grant corporate admin access',
+          ),
         });
       }
     }
@@ -617,16 +727,28 @@ export default function CorporatePage() {
       }
 
       const numericA =
-        sortBy === 'totalEmployees' ? a.totalEmployees : sortBy === 'totalRides' ? a.totalRides : a.totalSpend;
+        sortBy === 'totalEmployees'
+          ? a.totalEmployees
+          : sortBy === 'totalRides'
+            ? a.totalRides
+            : a.totalSpend;
       const numericB =
-        sortBy === 'totalEmployees' ? b.totalEmployees : sortBy === 'totalRides' ? b.totalRides : b.totalSpend;
+        sortBy === 'totalEmployees'
+          ? b.totalEmployees
+          : sortBy === 'totalRides'
+            ? b.totalRides
+            : b.totalSpend;
 
       return sortOrder === 'asc' ? numericA - numericB : numericB - numericA;
     });
   }, [companies, searchTerm, sortBy, sortOrder]);
 
-  const sortFilterLabel = companySortOptions.find((option) => option.value === sortBy)?.label ?? 'Earnings';
-  const savedCompanyContactCount = companyContacts.filter((contact) => contact.isSaved).length;
+  const sortFilterLabel =
+    companySortOptions.find((option) => option.value === sortBy)?.label ??
+    'Earnings';
+  const savedCompanyContactCount = companyContacts.filter(
+    (contact) => contact.isSaved,
+  ).length;
 
   return (
     <div className="space-y-4">
@@ -635,15 +757,28 @@ export default function CorporatePage() {
       <PageHeader
         title="Corporate Program"
         subtitle="Manage corporate clients and employee riders."
-        right={<CorporateHelpButton onClick={() => setHelpTopic('travel_policy')} label="Program Guidance" />}
+        right={
+          <CorporateHelpButton
+            onClick={() => setHelpTopic('travel_policy')}
+            label="Program Guidance"
+          />
+        }
       />
       {/* </div> */}
 
       {/* Stats Cards */}
       {stats && (
         <MetricsGrid>
-          <MetricCard label="Companies" value={stats.totalCompanies} note="total onboarded organisations" />
-          <MetricCard label="Corporate Users" value={stats.totalCorporateUsers} note="all registered staff riders" />
+          <MetricCard
+            label="Companies"
+            value={stats.totalCompanies}
+            note="total onboarded organisations"
+          />
+          <MetricCard
+            label="Corporate Users"
+            value={stats.totalCorporateUsers}
+            note="all registered staff riders"
+          />
           <MetricCard
             label="Total Spend"
             value={formatCurrency(stats.totalCorporateSpend)}
@@ -669,10 +804,20 @@ export default function CorporatePage() {
       {/* Empty state */}
       {!isLoading && companies?.length === 0 && (
         <div className="text-center py-12 admin-panel">
-          <EcorideInfoIcon sx={{ fontSize: 48 }} className="mx-auto text-muted-foreground" />
-          <h3 className="mt-2 text-xs font-medium text-foreground">No companies yet</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Get started by adding a corporate client.</p>
-          <button onClick={openCreateModal} className="mt-4 inline-flex items-center gap-2 btn-blue">
+          <EcorideInfoIcon
+            sx={{ fontSize: 48 }}
+            className="mx-auto text-muted-foreground"
+          />
+          <h3 className="mt-2 text-xs font-medium text-foreground">
+            No companies yet
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Get started by adding a corporate client.
+          </p>
+          <button
+            onClick={openCreateModal}
+            className="mt-4 inline-flex items-center gap-2 btn-blue"
+          >
             <EcorideAddIcon sx={{ fontSize: 20 }} />
             Add Company
           </button>
@@ -682,7 +827,9 @@ export default function CorporatePage() {
       {/* Companies list */}
       {companies && companies.length > 0 && filteredCompanies.length === 0 && (
         <div className="admin-panel py-10 text-center">
-          <p className="text-xs text-foreground">No companies match your current search/filter.</p>
+          <p className="text-xs text-foreground">
+            No companies match your current search/filter.
+          </p>
         </div>
       )}
 
@@ -690,7 +837,10 @@ export default function CorporatePage() {
         <DataCard>
           <div className="mb-2 flex w-full flex-col gap-2 md:flex-row md:items-end">
             {/* Add Company Button */}
-            <button onClick={openCreateModal} className="inline-flex py-4 items-center gap-2 btn-blue">
+            <button
+              onClick={openCreateModal}
+              className="inline-flex py-4 items-center gap-2 btn-blue"
+            >
               <EcorideAddIcon sx={{ fontSize: 20 }} />
               Add Company
             </button>
@@ -706,10 +856,16 @@ export default function CorporatePage() {
 
             <div className="w-full md:w-56">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-medium text-foreground">Sort by</label>
+                <label className="block text-xs font-medium text-foreground">
+                  Sort by
+                </label>
                 <button
                   type="button"
-                  onClick={() => setSortOrder((current) => (current === 'asc' ? 'desc' : 'asc'))}
+                  onClick={() =>
+                    setSortOrder((current) =>
+                      current === 'asc' ? 'desc' : 'asc',
+                    )
+                  }
                   className="mb-1 text-xs underline text-green-600 font-semibold"
                 >
                   {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
@@ -738,16 +894,24 @@ export default function CorporatePage() {
               <div key={company.id} className="admin-mobile-data-card">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">{company.companyName}</p>
-                    <p className="truncate font-mono text-xs text-muted-foreground">{company.companyCode}</p>
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {company.companyName}
+                    </p>
+                    <p className="truncate font-mono text-xs text-muted-foreground">
+                      {company.companyCode}
+                    </p>
                     {company.contactEmail ? (
                       <p className="truncate text-xs text-muted-foreground">
                         {company.contactEmail}
-                        {company.contactEmails.length > 1 ? ` +${company.contactEmails.length - 1}` : ''}
+                        {company.contactEmails.length > 1
+                          ? ` +${company.contactEmails.length - 1}`
+                          : ''}
                       </p>
                     ) : null}
                   </div>
-                  <StatusPill status={company.isActive ? 'active' : 'inactive'} />
+                  <StatusPill
+                    status={company.isActive ? 'active' : 'inactive'}
+                  />
                 </div>
 
                 <div className="mt-3 grid grid-cols-2 gap-3">
@@ -755,21 +919,29 @@ export default function CorporatePage() {
                     <p className="admin-mobile-stat-label">Employees</p>
                     <p className="admin-mobile-stat-value font-medium">
                       {company.totalEmployees}{' '}
-                      <span className="text-xs text-muted-foreground">({company.activeEmployees} active)</span>
+                      <span className="text-xs text-muted-foreground">
+                        ({company.activeEmployees} active)
+                      </span>
                     </p>
                   </div>
                   <div>
                     <p className="admin-mobile-stat-label">Rides</p>
-                    <p className="admin-mobile-stat-value font-medium">{company.totalRides}</p>
+                    <p className="admin-mobile-stat-value font-medium">
+                      {company.totalRides}
+                    </p>
                   </div>
                   <div>
                     <p className="admin-mobile-stat-label">Total Spend</p>
-                    <p className="admin-mobile-stat-value font-medium">{formatCurrency(company.totalSpend)}</p>
+                    <p className="admin-mobile-stat-value font-medium">
+                      {formatCurrency(company.totalSpend)}
+                    </p>
                   </div>
                   <div>
                     <p className="admin-mobile-stat-label">Platform</p>
                     <p className="admin-mobile-stat-value font-medium">
-                      {formatCurrency(company.totalSpend * corporateCommissionRate)}
+                      {formatCurrency(
+                        company.totalSpend * corporateCommissionRate,
+                      )}
                     </p>
                   </div>
                 </div>
@@ -777,18 +949,33 @@ export default function CorporatePage() {
                 <div className="mt-2">
                   <p className="admin-mobile-stat-label">Driver/Fleet</p>
                   <p className="admin-mobile-stat-value font-medium">
-                    {formatCurrency(company.totalSpend * (1 - corporateCommissionRate))}
+                    {formatCurrency(
+                      company.totalSpend * (1 - corporateCommissionRate),
+                    )}
                   </p>
                 </div>
 
                 <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-3">
                   <RowActionsMenu
                     items={[
-                      { label: 'Billing & operations', onSelect: () => navigate(`/corporate/${company.id}`) },
-                      { label: 'Company profile', onSelect: () => openViewModal(company) },
-                      { label: 'Upload CSV', onSelect: () => openUploadModal(company) },
+                      {
+                        label: 'Billing & operations',
+                        onSelect: () => navigate(`/corporate/${company.id}`),
+                      },
+                      {
+                        label: 'Company profile',
+                        onSelect: () => openViewModal(company),
+                      },
+                      {
+                        label: 'Upload CSV',
+                        onSelect: () => openUploadModal(company),
+                      },
                       { label: 'Edit', onSelect: () => openEditModal(company) },
-                      { label: 'Delete', tone: 'danger', onSelect: () => handleDelete(company) },
+                      {
+                        label: 'Delete',
+                        tone: 'danger',
+                        onSelect: () => handleDelete(company),
+                      },
                     ]}
                   />
                 </div>
@@ -799,15 +986,33 @@ export default function CorporatePage() {
                 <StandardTable>
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell className="w-[270px]">Company</StandardHeadCell>
-                      <StandardHeadCell className="w-[100px]">Code</StandardHeadCell>
-                      <StandardHeadCell className="w-[140px]">Employees</StandardHeadCell>
-                      <StandardHeadCell className="w-[80px]">Rides</StandardHeadCell>
-                      <StandardHeadCell className="w-[120px]">Total Spend</StandardHeadCell>
-                      <StandardHeadCell className="w-[140px]">Platform ({corporateCommissionPct}%)</StandardHeadCell>
-                      <StandardHeadCell className="w-[160px]">Driver/Fleet ({driverFleetPct}%)</StandardHeadCell>
-                      <StandardHeadCell className="w-[110px]">Status</StandardHeadCell>
-                      <StandardHeadCell className="sticky-actions-head w-[140px] text-right">Actions</StandardHeadCell>
+                      <StandardHeadCell className="w-[270px]">
+                        Company
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[100px]">
+                        Code
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[140px]">
+                        Employees
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[80px]">
+                        Rides
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[120px]">
+                        Total Spend
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[140px]">
+                        Platform ({corporateCommissionPct}%)
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[160px]">
+                        Driver/Fleet ({driverFleetPct}%)
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[110px]">
+                        Status
+                      </StandardHeadCell>
+                      <StandardHeadCell className="sticky-actions-head w-[140px] text-right">
+                        Actions
+                      </StandardHeadCell>
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border bg-card">
@@ -815,44 +1020,80 @@ export default function CorporatePage() {
                       <tr key={company.id} className="hover:bg-gray-50">
                         <td className="px-4 py-2 whitespace-nowrap">
                           <div>
-                            <p className="font-medium text-foreground">{company.companyName}</p>
+                            <p className="font-medium text-foreground">
+                              {company.companyName}
+                            </p>
                             {company.contactEmail && (
                               <p className="text-xs text-muted-foreground">
                                 {company.contactEmail}
-                                {company.contactEmails.length > 1 ? ` +${company.contactEmails.length - 1}` : ''}
+                                {company.contactEmails.length > 1
+                                  ? ` +${company.contactEmails.length - 1}`
+                                  : ''}
                               </p>
                             )}
                           </div>
                         </td>
                         <td className="px-4 py-2 whitespace-nowrap">
-                          <span className="font-mono text-xs text-foreground">{company.companyCode}</span>
+                          <span className="font-mono text-xs text-foreground">
+                            {company.companyCode}
+                          </span>
                         </td>
                         <td className="px-4 py-2 whitespace-nowrap">
-                          <span className="text-foreground">{company.totalEmployees}</span>
-                          <span className="text-muted-foreground text-xs"> ({company.activeEmployees} active)</span>
+                          <span className="text-foreground">
+                            {company.totalEmployees}
+                          </span>
+                          <span className="text-muted-foreground text-xs">
+                            {' '}
+                            ({company.activeEmployees} active)
+                          </span>
                         </td>
-                        <td className="px-4 py-2 whitespace-nowrap text-foreground">{company.totalRides}</td>
+                        <td className="px-4 py-2 whitespace-nowrap text-foreground">
+                          {company.totalRides}
+                        </td>
                         <td className="px-4 py-2 whitespace-nowrap text-foreground">
                           {formatCurrency(company.totalSpend)}
                         </td>
                         <td className="px-4 py-2 whitespace-nowrap text-foreground">
-                          {formatCurrency(company.totalSpend * corporateCommissionRate)}
+                          {formatCurrency(
+                            company.totalSpend * corporateCommissionRate,
+                          )}
                         </td>
                         <td className="px-4 py-2 whitespace-nowrap text-foreground">
-                          {formatCurrency(company.totalSpend * (1 - corporateCommissionRate))}
+                          {formatCurrency(
+                            company.totalSpend * (1 - corporateCommissionRate),
+                          )}
                         </td>
                         {/* Status pill */}
                         <td className="px-4 py-2 whitespace-nowrap">
-                          <StatusPill status={company.isActive ? 'active' : 'inactive'} />
+                          <StatusPill
+                            status={company.isActive ? 'active' : 'inactive'}
+                          />
                         </td>
                         <td className="sticky-actions-cell px-4 py-2 whitespace-nowrap text-right">
                           <RowActionsMenu
                             items={[
-                              { label: 'Billing & operations', onSelect: () => navigate(`/corporate/${company.id}`) },
-                              { label: 'Company profile', onSelect: () => openViewModal(company) },
-                              { label: 'Upload CSV', onSelect: () => openUploadModal(company) },
-                              { label: 'Edit', onSelect: () => openEditModal(company) },
-                              { label: 'Delete', tone: 'danger', onSelect: () => handleDelete(company) },
+                              {
+                                label: 'Billing & operations',
+                                onSelect: () =>
+                                  navigate(`/corporate/${company.id}`),
+                              },
+                              {
+                                label: 'Company profile',
+                                onSelect: () => openViewModal(company),
+                              },
+                              {
+                                label: 'Upload CSV',
+                                onSelect: () => openUploadModal(company),
+                              },
+                              {
+                                label: 'Edit',
+                                onSelect: () => openEditModal(company),
+                              },
+                              {
+                                label: 'Delete',
+                                tone: 'danger',
+                                onSelect: () => handleDelete(company),
+                              },
                             ]}
                           />
                         </td>
@@ -866,18 +1107,29 @@ export default function CorporatePage() {
         </DataCard>
       )}
 
-      <CorporateHelpPortal topic={helpTopic} isOpen={Boolean(helpTopic)} onClose={() => setHelpTopic(null)} />
+      <CorporateHelpPortal
+        topic={helpTopic}
+        isOpen={Boolean(helpTopic)}
+        onClose={() => setHelpTopic(null)}
+      />
 
       {/* Create/Edit Modal */}
       {(modalMode === 'create' || modalMode === 'edit') && (
-        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={closeModal} size="md">
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-1'}
+          onClose={closeModal}
+          size="md"
+        >
           <div
             className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
+                <h3
+                  id={panelTitleId + '-1'}
+                  className="text-base font-semibold text-foreground"
+                >
                   {modalMode === 'create' ? 'Add New Company' : 'Edit Company'}
                 </h3>
                 {modalMode === 'create' && draftStatus && (
@@ -890,7 +1142,10 @@ export default function CorporatePage() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {formError ? (
-                <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
+                <p
+                  className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                  role="alert"
+                >
                   {formError}
                 </p>
               ) : null}
@@ -898,7 +1153,9 @@ export default function CorporatePage() {
               <TextInputField
                 label="Company Name *"
                 value={formData.companyName}
-                onChange={(value) => setFormData({ ...formData, companyName: value })}
+                onChange={(value) =>
+                  setFormData({ ...formData, companyName: value })
+                }
                 required
                 placeholder="Enter company name"
               />
@@ -907,11 +1164,15 @@ export default function CorporatePage() {
                 <section className="space-y-4 rounded-xl border border-border bg-muted/20 p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                      <h4 id="company-contacts-heading" className="text-sm font-semibold text-foreground">
+                      <h4
+                        id="company-contacts-heading"
+                        className="text-sm font-semibold text-foreground"
+                      >
                         Company contact people
                       </h4>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Add the people who should receive Corporate Admin access after the company is created.
+                        Add the people who should receive Corporate Admin access
+                        after the company is created.
                       </p>
                     </div>
                     <span
@@ -930,7 +1191,9 @@ export default function CorporatePage() {
                     onChange={(value) => {
                       const count = Number(value);
                       if (!Number.isInteger(count)) return;
-                      setCompanyContacts((current) => resizeCompanyContacts(current, count));
+                      setCompanyContacts((current) =>
+                        resizeCompanyContacts(current, count),
+                      );
                       setFormError('');
                     }}
                     options={companyContactCountOptions}
@@ -947,19 +1210,29 @@ export default function CorporatePage() {
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="badge badge-green">Person {index + 1}</span>
+                              <span className="badge badge-green">
+                                Person {index + 1}
+                              </span>
                               <p className="truncate text-xs font-semibold text-foreground">
                                 {contact.firstName} {contact.lastName}
                               </p>
                             </div>
-                            <p className="mt-1 truncate text-xs text-muted-foreground">{contact.email}</p>
-                            <p className="truncate font-mono text-xs text-muted-foreground">{contact.phone}</p>
+                            <p className="mt-1 truncate text-xs text-muted-foreground">
+                              {contact.email}
+                            </p>
+                            <p className="truncate font-mono text-xs text-muted-foreground">
+                              {contact.phone}
+                            </p>
                           </div>
                           <button
                             type="button"
                             className="btn-secondary shrink-0"
                             disabled={createMutation.isPending}
-                            onClick={() => updateCompanyContact(contact.id, { isSaved: false })}
+                            onClick={() =>
+                              updateCompanyContact(contact.id, {
+                                isSaved: false,
+                              })
+                            }
                           >
                             Edit person
                           </button>
@@ -977,14 +1250,18 @@ export default function CorporatePage() {
                             <TextInputField
                               label="First Name *"
                               value={contact.firstName}
-                              onChange={(firstName) => updateCompanyContact(contact.id, { firstName })}
+                              onChange={(firstName) =>
+                                updateCompanyContact(contact.id, { firstName })
+                              }
                               placeholder="First name"
                               required
                             />
                             <TextInputField
                               label="Last Name *"
                               value={contact.lastName}
-                              onChange={(lastName) => updateCompanyContact(contact.id, { lastName })}
+                              onChange={(lastName) =>
+                                updateCompanyContact(contact.id, { lastName })
+                              }
                               placeholder="Last name"
                               required
                             />
@@ -992,7 +1269,9 @@ export default function CorporatePage() {
                               label="Email Address *"
                               type="email"
                               value={contact.email}
-                              onChange={(email) => updateCompanyContact(contact.id, { email })}
+                              onChange={(email) =>
+                                updateCompanyContact(contact.id, { email })
+                              }
                               placeholder="person@company.com"
                               required
                             />
@@ -1000,13 +1279,18 @@ export default function CorporatePage() {
                               label="Phone Number *"
                               type="tel"
                               value={contact.phone}
-                              onChange={(phone) => updateCompanyContact(contact.id, { phone })}
+                              onChange={(phone) =>
+                                updateCompanyContact(contact.id, { phone })
+                              }
                               placeholder="+265912345678"
                               required
                             />
                           </div>
                           {contact.error ? (
-                            <p className="mt-2 text-xs text-red-700" role="alert">
+                            <p
+                              className="mt-2 text-xs text-red-700"
+                              role="alert"
+                            >
                               {contact.error}
                             </p>
                           ) : null}
@@ -1025,8 +1309,9 @@ export default function CorporatePage() {
                   </div>
 
                   <p className="text-xs text-muted-foreground">
-                    The first saved person becomes the company’s primary contact. Every saved person is carried into the
-                    Corporate Admin account step with their own phone number.
+                    The first saved person becomes the company’s primary
+                    contact. Every saved person is carried into the Corporate
+                    Admin account step with their own phone number.
                   </p>
                 </section>
               ) : (
@@ -1051,7 +1336,9 @@ export default function CorporatePage() {
                     label="Primary Contact Phone"
                     type="tel"
                     value={formData.contactPhone ?? ''}
-                    onChange={(value) => setFormData({ ...formData, contactPhone: value })}
+                    onChange={(value) =>
+                      setFormData({ ...formData, contactPhone: value })
+                    }
                     placeholder="+265912345678"
                   />
                 </>
@@ -1060,7 +1347,9 @@ export default function CorporatePage() {
               <TextAreaField
                 label="Billing Address"
                 value={formData.billingAddress ?? ''}
-                onChange={(value) => setFormData({ ...formData, billingAddress: value })}
+                onChange={(value) =>
+                  setFormData({ ...formData, billingAddress: value })
+                }
                 rows={2}
                 inputClassName="h-20 resize-none py-2"
                 placeholder="Company billing address"
@@ -1109,7 +1398,8 @@ export default function CorporatePage() {
                     disabled={
                       createMutation.isPending ||
                       updateMutation.isPending ||
-                      (modalMode === 'create' && savedCompanyContactCount !== companyContacts.length)
+                      (modalMode === 'create' &&
+                        savedCompanyContactCount !== companyContacts.length)
                     }
                     className="btn-blue inline-flex items-center gap-2 justify-center disabled:opacity-50"
                   >
@@ -1136,17 +1426,23 @@ export default function CorporatePage() {
         >
           <section className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full">
             <div>
-              <h2 id="company-admin-onboarding-title" className="text-base font-semibold text-foreground">
+              <h2
+                id="company-admin-onboarding-title"
+                className="text-base font-semibold text-foreground"
+              >
                 Add administrators for {selectedCompany.companyName}
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                The company has been created. Review the saved contact people, then create or grant each Corporate Admin
-                account.
+                The company has been created. Review the saved contact people,
+                then create or grant each Corporate Admin account.
               </p>
             </div>
 
             {formError ? (
-              <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
+              <p
+                className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                role="alert"
+              >
                 {formError}
               </p>
             ) : null}
@@ -1154,14 +1450,17 @@ export default function CorporatePage() {
             <form onSubmit={handleGrantCompanyAdmins} className="space-y-4">
               <div className="space-y-3">
                 {adminDrafts.map((draft, index) => {
-                  const locked = draft.status === 'granted' || draft.status === 'granting';
+                  const locked =
+                    draft.status === 'granted' || draft.status === 'granting';
                   return (
                     <fieldset
                       key={draft.email}
                       className="rounded-lg border border-border p-4"
                       disabled={locked || isGrantingAdmins}
                     >
-                      <legend className="px-1 text-xs font-semibold text-foreground">Administrator {index + 1}</legend>
+                      <legend className="px-1 text-xs font-semibold text-foreground">
+                        Administrator {index + 1}
+                      </legend>
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <span className="inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                           {draft.email}
@@ -1177,7 +1476,9 @@ export default function CorporatePage() {
                                   : 'warning'
                           }
                         >
-                          {draft.status === 'granting' ? 'Creating account…' : draft.status}
+                          {draft.status === 'granting'
+                            ? 'Creating account…'
+                            : draft.status}
                         </StatusPill>
                       </div>
                       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -1188,7 +1489,10 @@ export default function CorporatePage() {
                           onChange={(firstName) =>
                             updateAdminDraft(draft.email, {
                               firstName,
-                              status: draft.status === 'failed' ? 'pending' : draft.status,
+                              status:
+                                draft.status === 'failed'
+                                  ? 'pending'
+                                  : draft.status,
                             })
                           }
                           placeholder="Administrator first name"
@@ -1200,7 +1504,10 @@ export default function CorporatePage() {
                           onChange={(lastName) =>
                             updateAdminDraft(draft.email, {
                               lastName,
-                              status: draft.status === 'failed' ? 'pending' : draft.status,
+                              status:
+                                draft.status === 'failed'
+                                  ? 'pending'
+                                  : draft.status,
                             })
                           }
                           placeholder="Administrator last name"
@@ -1213,7 +1520,10 @@ export default function CorporatePage() {
                           onChange={(phone) =>
                             updateAdminDraft(draft.email, {
                               phone,
-                              status: draft.status === 'failed' ? 'pending' : draft.status,
+                              status:
+                                draft.status === 'failed'
+                                  ? 'pending'
+                                  : draft.status,
                             })
                           }
                           placeholder="+265912345678"
@@ -1224,10 +1534,15 @@ export default function CorporatePage() {
                       <p className="mt-2 text-xs text-muted-foreground">
                         The temporary password uses the final four phone digits.
                       </p>
-                      {draft.error ? <p className="mt-2 text-xs text-red-700">{draft.error}</p> : null}
+                      {draft.error ? (
+                        <p className="mt-2 text-xs text-red-700">
+                          {draft.error}
+                        </p>
+                      ) : null}
                       {draft.status === 'granted' ? (
                         <p className="mt-2 text-xs text-emerald-700">
-                          Corporate Admin access granted and the corporate portal email was sent.
+                          Corporate Admin access granted and the corporate
+                          portal email was sent.
                         </p>
                       ) : null}
                     </fieldset>
@@ -1236,11 +1551,22 @@ export default function CorporatePage() {
               </div>
 
               <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5">
-                <button type="button" className="btn-secondary" disabled={isGrantingAdmins} onClick={closeModal}>
-                  {adminDrafts.every((draft) => draft.status === 'granted') ? 'Done' : 'Finish Later'}
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={isGrantingAdmins}
+                  onClick={closeModal}
+                >
+                  {adminDrafts.every((draft) => draft.status === 'granted')
+                    ? 'Done'
+                    : 'Finish Later'}
                 </button>
                 {adminDrafts.some((draft) => draft.status !== 'granted') ? (
-                  <button type="submit" className="btn-primary" disabled={isGrantingAdmins}>
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    disabled={isGrantingAdmins}
+                  >
                     {isGrantingAdmins
                       ? 'Granting Corporate Admin access…'
                       : adminDrafts.some((draft) => draft.status === 'failed')
@@ -1255,16 +1581,26 @@ export default function CorporatePage() {
       )}
 
       {/* View Modal */}
-      {modalMode === 'view' && selectedCompany && <CompanyDetailModal company={selectedCompany} onClose={closeModal} />}
+      {modalMode === 'view' && selectedCompany && (
+        <CompanyDetailModal company={selectedCompany} onClose={closeModal} />
+      )}
 
       {/* Upload Modal */}
-      {modalMode === 'upload' && selectedCompany && <CsvUploadModal company={selectedCompany} onClose={closeModal} />}
+      {modalMode === 'upload' && selectedCompany && (
+        <CsvUploadModal company={selectedCompany} onClose={closeModal} />
+      )}
     </div>
   );
 }
 
 // Company Detail Modal
-function CompanyDetailModal({ company, onClose }: { company: Company; onClose: () => void }) {
+function CompanyDetailModal({
+  company,
+  onClose,
+}: {
+  company: Company;
+  onClose: () => void;
+}) {
   const panelTitleId = useId();
   // Fetch company users
   const { data: users, isLoading } = useQuery({
@@ -1277,7 +1613,11 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
   };
 
   return (
-    <AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={onClose} size="md">
+    <AdminSidePanel
+      labelledBy={panelTitleId + '-3'}
+      onClose={onClose}
+      size="md"
+    >
       <div
         className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
@@ -1286,12 +1626,20 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
         <div className="p-4 border-b border-border">
           <div className="flex items-start justify-between">
             <div>
-              <h3 id={panelTitleId + '-3'} className="text-xl font-semibold text-foreground">
+              <h3
+                id={panelTitleId + '-3'}
+                className="text-xl font-semibold text-foreground"
+              >
                 {company.companyName}
               </h3>
-              <p className="text-xs text-muted-foreground">Company Code: {company.companyCode}</p>
+              <p className="text-xs text-muted-foreground">
+                Company Code: {company.companyCode}
+              </p>
               {company.contactEmails.length > 0 ? (
-                <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Company contact emails">
+                <div
+                  className="mt-2 flex flex-wrap gap-1.5"
+                  aria-label="Company contact emails"
+                >
                   {company.contactEmails.map((email) => (
                     <span
                       key={email}
@@ -1303,27 +1651,41 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                 </div>
               ) : null}
             </div>
-            <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
-              <EcorideCloseIcon sx={{ fontSize: 18 }} className="text-muted-foreground" />
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-gray-100 rounded-lg"
+            >
+              <EcorideCloseIcon
+                sx={{ fontSize: 18 }}
+                className="text-muted-foreground"
+              />
             </button>
           </div>
 
           {/* Company stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
             <div>
-              <p className="text-base font-semibold text-accent-600">{company.totalEmployees}</p>
+              <p className="text-base font-semibold text-accent-600">
+                {company.totalEmployees}
+              </p>
               <p className="text-xs text-muted-foreground">Total Employees</p>
             </div>
             <div>
-              <p className="text-base font-semibold text-green-600">{company.activeEmployees}</p>
+              <p className="text-base font-semibold text-green-600">
+                {company.activeEmployees}
+              </p>
               <p className="text-xs text-muted-foreground">Active Employees</p>
             </div>
             <div>
-              <p className="text-base font-semibold text-accent-600">{company.totalRides}</p>
+              <p className="text-base font-semibold text-accent-600">
+                {company.totalRides}
+              </p>
               <p className="text-xs text-muted-foreground">Total Rides</p>
             </div>
             <div>
-              <p className="text-base font-semibold text-accent-600">{formatCurrency(company.totalSpend)}</p>
+              <p className="text-base font-semibold text-accent-600">
+                {formatCurrency(company.totalSpend)}
+              </p>
               <p className="text-xs text-muted-foreground">Total Spend</p>
             </div>
           </div>
@@ -1340,7 +1702,9 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
           )}
 
           {!isLoading && users?.length === 0 && (
-            <p className="text-center text-muted-foreground py-8">No users yet. Upload a CSV to add employees.</p>
+            <p className="text-center text-muted-foreground py-8">
+              No users yet. Upload a CSV to add employees.
+            </p>
           )}
 
           {users && users.length > 0 && (
@@ -1360,7 +1724,11 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                         secondaryClassName="text-xs text-muted-foreground"
                         fallbackText="-"
                       />
-                      {user.employeeId ? <p className="text-xs text-muted-foreground">ID: {user.employeeId}</p> : null}
+                      {user.employeeId ? (
+                        <p className="text-xs text-muted-foreground">
+                          ID: {user.employeeId}
+                        </p>
+                      ) : null}
                     </div>
                     <StatusPill status={user.isLinked ? 'linked' : 'unlinked'}>
                       {user.isLinked ? 'Linked' : 'Not Linked'}
@@ -1370,15 +1738,21 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                   <div className="mt-3 grid grid-cols-2 gap-3">
                     <div>
                       <p className="admin-mobile-stat-label">Department</p>
-                      <p className="admin-mobile-stat-value">{user.department || '-'}</p>
+                      <p className="admin-mobile-stat-value">
+                        {user.department || '-'}
+                      </p>
                     </div>
                     <div>
                       <p className="admin-mobile-stat-label">Rides</p>
-                      <p className="admin-mobile-stat-value">{user.totalRides}</p>
+                      <p className="admin-mobile-stat-value">
+                        {user.totalRides}
+                      </p>
                     </div>
                     <div className="col-span-2">
                       <p className="admin-mobile-stat-label">Spend</p>
-                      <p className="admin-mobile-stat-value font-medium">{formatCurrency(user.totalSpend)}</p>
+                      <p className="admin-mobile-stat-value font-medium">
+                        {formatCurrency(user.totalSpend)}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -1388,12 +1762,24 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                   <StandardTable>
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell className="w-[240px]">Name</StandardHeadCell>
-                        <StandardHeadCell className="w-[240px]">Contact</StandardHeadCell>
-                        <StandardHeadCell className="w-[160px]">Department</StandardHeadCell>
-                        <StandardHeadCell className="w-[120px]">Linked</StandardHeadCell>
-                        <StandardHeadCell className="w-[120px]">Rides</StandardHeadCell>
-                        <StandardHeadCell className="w-[120px]">Spend</StandardHeadCell>
+                        <StandardHeadCell className="w-[240px]">
+                          Name
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[240px]">
+                          Contact
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[160px]">
+                          Department
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[120px]">
+                          Linked
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[120px]">
+                          Rides
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[120px]">
+                          Spend
+                        </StandardHeadCell>
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border bg-card">
@@ -1405,7 +1791,9 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                                 {user.firstName} {user.lastName}
                               </p>
                               {user.employeeId && (
-                                <p className="text-xs text-muted-foreground">ID: {user.employeeId}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  ID: {user.employeeId}
+                                </p>
                               )}
                             </div>
                           </td>
@@ -1418,14 +1806,22 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
                               fallbackText="-"
                             />
                           </td>
-                          <td className="px-4 py-2 text-xs text-foreground">{user.department || '-'}</td>
+                          <td className="px-4 py-2 text-xs text-foreground">
+                            {user.department || '-'}
+                          </td>
                           <td className="px-4 py-2">
-                            <StatusPill status={user.isLinked ? 'linked' : 'unlinked'}>
+                            <StatusPill
+                              status={user.isLinked ? 'linked' : 'unlinked'}
+                            >
                               {user.isLinked ? 'Yes' : 'No'}
                             </StatusPill>
                           </td>
-                          <td className="px-4 py-2 text-xs text-foreground">{user.totalRides}</td>
-                          <td className="px-4 py-2 text-xs text-foreground">{formatCurrency(user.totalSpend)}</td>
+                          <td className="px-4 py-2 text-xs text-foreground">
+                            {user.totalRides}
+                          </td>
+                          <td className="px-4 py-2 text-xs text-foreground">
+                            {formatCurrency(user.totalSpend)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1451,7 +1847,13 @@ function CompanyDetailModal({ company, onClose }: { company: Company; onClose: (
 }
 
 // XLSX Upload Modal
-function CsvUploadModal({ company, onClose }: { company: Company; onClose: () => void }) {
+function CsvUploadModal({
+  company,
+  onClose,
+}: {
+  company: Company;
+  onClose: () => void;
+}) {
   const panelTitleId = useId();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1468,10 +1870,18 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
   const uploadMutation = useMutation({
     mutationFn: (file: File) => uploadCorporateXlsx(company.id, file),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.csvImports(company.id) });
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companyUsers(company.id) });
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.companies });
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporateAdmin.stats });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.corporateAdmin.csvImports(company.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.corporateAdmin.companyUsers(company.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.corporateAdmin.companies,
+      });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.corporateAdmin.stats,
+      });
       setSelectedFile(null);
     },
   });
@@ -1504,7 +1914,11 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
   };
 
   return (
-    <AdminSidePanel labelledBy={panelTitleId + '-4'} onClose={onClose} size="md">
+    <AdminSidePanel
+      labelledBy={panelTitleId + '-4'}
+      onClose={onClose}
+      size="md"
+    >
       <div
         className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
         onClick={(event) => event.stopPropagation()}
@@ -1513,13 +1927,24 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
         <div className="p-4 border-b border-border">
           <div className="flex items-start justify-between">
             <div>
-              <h3 id={panelTitleId + '-4'} className="text-xl font-semibold text-foreground">
+              <h3
+                id={panelTitleId + '-4'}
+                className="text-xl font-semibold text-foreground"
+              >
                 Upload Employee XLSX
               </h3>
-              <p className="text-xs text-muted-foreground">{company.companyName}</p>
+              <p className="text-xs text-muted-foreground">
+                {company.companyName}
+              </p>
             </div>
-            <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
-              <EcorideCloseIcon sx={{ fontSize: 18 }} className="text-muted-foreground" />
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-gray-100 rounded-lg"
+            >
+              <EcorideCloseIcon
+                sx={{ fontSize: 18 }}
+                className="text-muted-foreground"
+              />
             </button>
           </div>
         </div>
@@ -1529,11 +1954,15 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
           {/* Download template */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <div className="flex items-start gap-3">
-              <EcorideInfoIcon sx={{ fontSize: 18 }} className="mt-0.5 text-blue-600" />
+              <EcorideInfoIcon
+                sx={{ fontSize: 18 }}
+                className="mt-0.5 text-blue-600"
+              />
               <div className="flex-1">
                 <p className="text-xs text-blue-800">
-                  Download the XLSX template to see the required format. Include columns: phone, first_name, last_name,
-                  email, employee_id, department, job_title.
+                  Download the XLSX template to see the required format. Include
+                  columns: phone, first_name, last_name, email, employee_id,
+                  department, job_title.
                 </p>
                 <button
                   onClick={handleDownloadTemplate}
@@ -1555,7 +1984,9 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
             className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
-              dragOver ? 'border-accent-500 bg-accent-50' : 'border-gray-300 hover:border-accent-400 hover:bg-gray-50'
+              dragOver
+                ? 'border-accent-500 bg-accent-50'
+                : 'border-gray-300 hover:border-accent-400 hover:bg-gray-50'
             }`}
           >
             <HiddenFileInput
@@ -1564,9 +1995,14 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
               allowSameFile={false}
               onFile={(file) => setSelectedFile(file)}
             />
-            <EcorideArrowUpIcon sx={{ fontSize: 48 }} className="mx-auto text-muted-foreground" />
+            <EcorideArrowUpIcon
+              sx={{ fontSize: 48 }}
+              className="mx-auto text-muted-foreground"
+            />
             <p className="mt-2 text-xs text-foreground">
-              {selectedFile ? selectedFile.name : 'Click to select or drag and drop an XLSX file'}
+              {selectedFile
+                ? selectedFile.name
+                : 'Click to select or drag and drop an XLSX file'}
             </p>
           </div>
 
@@ -1574,10 +2010,17 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
           {selectedFile && (
             <div className="flex items-center justify-between bg-gray-50 rounded-lg p-4">
               <div className="flex items-center gap-3">
-                <EcorideInfoIcon sx={{ fontSize: 28 }} className="text-accent-600" />
+                <EcorideInfoIcon
+                  sx={{ fontSize: 28 }}
+                  className="text-accent-600"
+                />
                 <div>
-                  <p className="font-medium text-foreground">{selectedFile.name}</p>
-                  <p className="text-xs text-muted-foreground">{(selectedFile.size / 1024).toFixed(1)} KB</p>
+                  <p className="font-medium text-foreground">
+                    {selectedFile.name}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {(selectedFile.size / 1024).toFixed(1)} KB
+                  </p>
                 </div>
               </div>
               <button
@@ -1594,28 +2037,41 @@ function CsvUploadModal({ company, onClose }: { company: Company; onClose: () =>
           {uploadMutation.isSuccess && uploadMutation.data && (
             <div className="bg-green-50 border border-green-200 rounded-lg p-4">
               <p className="text-xs text-green-800">
-                ✓ Successfully processed {uploadMutation.data.successfulRows} of {uploadMutation.data.totalRows} rows
-                {uploadMutation.data.failedRows > 0 && ` (${uploadMutation.data.failedRows} failed)`}
+                ✓ Successfully processed {uploadMutation.data.successfulRows} of{' '}
+                {uploadMutation.data.totalRows} rows
+                {uploadMutation.data.failedRows > 0 &&
+                  ` (${uploadMutation.data.failedRows} failed)`}
               </p>
             </div>
           )}
 
           {uploadMutation.isError && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-xs text-red-800">Failed to upload CSV. Please check the format and try again.</p>
+              <p className="text-xs text-red-800">
+                Failed to upload CSV. Please check the format and try again.
+              </p>
             </div>
           )}
 
           {/* Import history */}
           {imports && imports.length > 0 && (
             <div>
-              <h4 className="font-medium text-foreground mb-3">Import History</h4>
+              <h4 className="font-medium text-foreground mb-3">
+                Import History
+              </h4>
               <div className="space-y-2">
                 {imports.slice(0, 5).map((imp) => (
-                  <div key={imp.id} className="flex items-center justify-between bg-gray-50 rounded-lg p-3 text-xs">
+                  <div
+                    key={imp.id}
+                    className="flex items-center justify-between bg-gray-50 rounded-lg p-3 text-xs"
+                  >
                     <div>
-                      <p className="font-medium text-foreground">{imp.filename}</p>
-                      <p className="text-xs font-mono text-muted-foreground">{formatDate(imp.createdAt)}</p>
+                      <p className="font-medium text-foreground">
+                        {imp.filename}
+                      </p>
+                      <p className="text-xs font-mono text-muted-foreground">
+                        {formatDate(imp.createdAt)}
+                      </p>
                     </div>
                     <div className="text-right">
                       <StatusPill status={imp.status} />

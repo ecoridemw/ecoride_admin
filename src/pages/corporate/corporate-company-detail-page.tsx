@@ -32,7 +32,12 @@ import {
   type ProcessedMarketingImage,
 } from '../../utils/marketing-showcase-image';
 import { analyzeCorporateHubArtwork } from '../../utils/corporate-hub-artwork';
-import type { Company, CorporateHubArtworkTextTones, CorporateHubTextTone, CorporatePolicy } from '../../types';
+import type {
+  Company,
+  CorporateHubArtworkTextTones,
+  CorporateHubTextTone,
+  CorporatePolicy,
+} from '../../types';
 // import { formatDate, formatMoney } from '../../utils/formatters';
 import { getCorporatePeriodQuery } from '../../utils/corporate-reporting';
 
@@ -55,7 +60,8 @@ const defaultPolicy: CorporatePolicy = {
   isActive: true,
 };
 
-const riderTextColor = (tone: CorporateHubTextTone | undefined) => (tone === 'dark' ? '#141414' : '#ffffff');
+const riderTextColor = (tone: CorporateHubTextTone | undefined) =>
+  tone === 'dark' ? '#141414' : '#ffffff';
 
 const riderTextScrim = (tone: CorporateHubTextTone | undefined) =>
   tone === 'dark'
@@ -83,11 +89,14 @@ export default function CorporateCompanyDetailPage() {
   const [policy, setPolicy] = useState<CorporatePolicy>(defaultPolicy);
 
   // Decoration artwork state & crop dialog
-  const [cropSource, setCropSource] = useState<MarketingImageSource | null>(null);
+  const [cropSource, setCropSource] = useState<MarketingImageSource | null>(
+    null,
+  );
   const [imageError, setImageError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const isPlatformAdmin = !isCorporatePortal && hasAnyAdminTier(user, ['admin', 'super_admin']);
+  const isPlatformAdmin =
+    !isCorporatePortal && hasAnyAdminTier(user, ['admin', 'super_admin']);
 
   const companies = useQuery({
     queryKey: ['companies'],
@@ -101,18 +110,32 @@ export default function CorporateCompanyDetailPage() {
   });
 
   const company: Company | undefined = useMemo(() => {
-    return singleCompany.data ?? companies.data?.find((item) => item.id === activeCompanyId);
+    return (
+      singleCompany.data ??
+      companies.data?.find((item) => item.id === activeCompanyId)
+    );
   }, [companies.data, singleCompany.data, activeCompanyId]);
 
   const summary = useQuery({
-    queryKey: ['corporateBillingSummary', activeCompanyId, from, to, isPlatformAdmin],
+    queryKey: [
+      'corporateBillingSummary',
+      activeCompanyId,
+      from,
+      to,
+      isPlatformAdmin,
+    ],
     queryFn: () =>
-      isPlatformAdmin ? getAdminCorporateBillingSummary(activeCompanyId, from, to) : getCorporateBilling(from, to),
+      isPlatformAdmin
+        ? getAdminCorporateBillingSummary(activeCompanyId, from, to)
+        : getCorporateBilling(from, to),
     enabled: Boolean(activeCompanyId && from && to),
   });
   const policyQuery = useQuery({
     queryKey: ['corporatePolicy', activeCompanyId, isPlatformAdmin],
-    queryFn: () => (isPlatformAdmin ? getAdminCorporateTravelPolicy(activeCompanyId) : getCorporatePolicy()),
+    queryFn: () =>
+      isPlatformAdmin
+        ? getAdminCorporateTravelPolicy(activeCompanyId)
+        : getCorporatePolicy(),
     enabled: Boolean(activeCompanyId),
   });
 
@@ -126,7 +149,8 @@ export default function CorporateCompanyDetailPage() {
   }, [policyQuery.data]);
   useEffect(() => {
     const defaultAccount =
-      summary.data?.bankAccounts.find((account) => account.isDefault) ?? summary.data?.bankAccounts[0];
+      summary.data?.bankAccounts.find((account) => account.isDefault) ??
+      summary.data?.bankAccounts[0];
     if (!defaultAccount) return;
     setInvoiceBankId((current) => current || defaultAccount.id);
     setPaymentBankId((current) => current || defaultAccount.id);
@@ -134,10 +158,14 @@ export default function CorporateCompanyDetailPage() {
 
   const refreshCompanyData = () => {
     void queryClient.invalidateQueries({ queryKey: ['companies'] });
-    void queryClient.invalidateQueries({ queryKey: ['company', activeCompanyId] });
+    void queryClient.invalidateQueries({
+      queryKey: ['company', activeCompanyId],
+    });
   };
   const refreshFinance = () => {
-    void queryClient.invalidateQueries({ queryKey: ['corporateBillingSummary'] });
+    void queryClient.invalidateQueries({
+      queryKey: ['corporateBillingSummary'],
+    });
     void queryClient.invalidateQueries({ queryKey: ['adminCorporateBilling'] });
   };
 
@@ -147,7 +175,9 @@ export default function CorporateCompanyDetailPage() {
         periodStart: from,
         periodEnd: to,
         bankAccountId: invoiceBankId,
-        dueAt: invoiceDueAt ? new Date(`${invoiceDueAt}T23:59:59`).toISOString() : undefined,
+        dueAt: invoiceDueAt
+          ? new Date(`${invoiceDueAt}T23:59:59`).toISOString()
+          : undefined,
         notes: invoiceNotes || undefined,
       }),
     onSuccess: () => {
@@ -174,26 +204,40 @@ export default function CorporateCompanyDetailPage() {
     },
   });
   const reconcileMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: 'cleared' | 'rejected' }) =>
-      reconcileAdminCorporatePayment(id, status),
+    mutationFn: ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: 'cleared' | 'rejected';
+    }) => reconcileAdminCorporatePayment(id, status),
     onSuccess: refreshFinance,
   });
   const policyMutation = useMutation({
     mutationFn: () =>
-      isPlatformAdmin ? saveAdminCorporateTravelPolicy(activeCompanyId, policy) : saveCorporatePolicy(policy),
+      isPlatformAdmin
+        ? saveAdminCorporateTravelPolicy(activeCompanyId, policy)
+        : saveCorporatePolicy(policy),
     onSuccess: (saved) => {
       setPolicy({
         ...saved,
         enablePerRideDetails: saved.enablePerRideDetails ?? false,
       });
       void queryClient.invalidateQueries({ queryKey: ['corporatePolicy'] });
-      void queryClient.invalidateQueries({ queryKey: ['adminCorporatePolicy', activeCompanyId] });
+      void queryClient.invalidateQueries({
+        queryKey: ['adminCorporatePolicy', activeCompanyId],
+      });
     },
   });
 
   const uploadDecorationMutation = useMutation({
-    mutationFn: ({ file, tones }: { file: File; tones: CorporateHubArtworkTextTones }) =>
-      uploadCompanyHubDecoration(activeCompanyId, file, tones),
+    mutationFn: ({
+      file,
+      tones,
+    }: {
+      file: File;
+      tones: CorporateHubArtworkTextTones;
+    }) => uploadCompanyHubDecoration(activeCompanyId, file, tones),
     onSuccess: () => {
       setCropSource(null);
       setImageError('');
@@ -231,9 +275,18 @@ export default function CorporateCompanyDetailPage() {
   };
 
   const operationError =
-    invoiceMutation.error ?? paymentMutation.error ?? reconcileMutation.error ?? policyMutation.error ?? summary.error;
+    invoiceMutation.error ??
+    paymentMutation.error ??
+    reconcileMutation.error ??
+    policyMutation.error ??
+    summary.error;
 
-  if (!activeCompanyId) return <p className="text-sm text-red-700">Company id is missing or unassigned.</p>;
+  if (!activeCompanyId)
+    return (
+      <p className="text-sm text-red-700">
+        Company id is missing or unassigned.
+      </p>
+    );
 
   return (
     <div className="space-y-4">
@@ -251,21 +304,26 @@ export default function CorporateCompanyDetailPage() {
 
       {operationError ? (
         <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {operationError.message || 'The corporate operation could not be completed.'}
+          {operationError.message ||
+            'The corporate operation could not be completed.'}
         </p>
       ) : null}
       {imageError ? (
-        <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{imageError}</p>
+        <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {imageError}
+        </p>
       ) : null}
 
       {/* Corporate Hub Decoration Artwork Card */}
       <DataCard className="mt-4 border-t px-5 -mx-5 border-border pt-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-sm font-semibold">Rider App Corporate Hub Decoration Artwork</h2>
+            <h2 className="text-sm font-semibold">
+              Rider App Corporate Hub Decoration Artwork
+            </h2>
             <p className="mt-0 text-xs text-foreground">
-              Hot-swap the custom 2:1 decoration artwork displayed in the Ecoride Rider App when employees access your
-              Corporate Hub.
+              Hot-swap the custom 2:1 decoration artwork displayed in the
+              Ecoride Rider App when employees access your Corporate Hub.
             </p>
           </div>
           <div className="flex gap-2">
@@ -276,7 +334,9 @@ export default function CorporateCompanyDetailPage() {
                 disabled={deleteDecorationMutation.isPending}
                 onClick={() => deleteDecorationMutation.mutate()}
               >
-                {deleteDecorationMutation.isPending ? 'Clearing…' : 'Clear Custom Artwork'}
+                {deleteDecorationMutation.isPending
+                  ? 'Clearing…'
+                  : 'Clear Custom Artwork'}
               </button>
             )}
             <button
@@ -285,7 +345,9 @@ export default function CorporateCompanyDetailPage() {
               disabled={uploadDecorationMutation.isPending}
               onClick={() => fileInputRef.current?.click()}
             >
-              {uploadDecorationMutation.isPending ? 'Uploading…' : 'Upload Decoration Image'}
+              {uploadDecorationMutation.isPending
+                ? 'Uploading…'
+                : 'Upload Decoration Image'}
             </button>
             <HiddenFileInput
               ref={fileInputRef}
@@ -349,15 +411,21 @@ export default function CorporateCompanyDetailPage() {
                     : undefined,
                 }}
               >
-                <p className="text-[10px] font-medium uppercase tracking-wide opacity-90">Amount spent</p>
-                <p className="text-xl font-semibold">MWK {(company?.totalSpend ?? 0).toLocaleString()}</p>
+                <p className="text-[10px] font-medium uppercase tracking-wide opacity-90">
+                  Amount spent
+                </p>
+                <p className="text-xl font-semibold">
+                  MWK {(company?.totalSpend ?? 0).toLocaleString()}
+                </p>
               </div>
             </div>
           </div>
         </div>
       </DataCard>
 
-      {isPlatformAdmin ? <CorporateDriverAssignmentsCard companyId={activeCompanyId} /> : null}
+      {isPlatformAdmin ? (
+        <CorporateDriverAssignmentsCard companyId={activeCompanyId} />
+      ) : null}
 
       {/* <DataCard>
         <div className="flex flex-wrap items-end justify-between gap-3">

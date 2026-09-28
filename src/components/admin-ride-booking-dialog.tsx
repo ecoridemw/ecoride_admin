@@ -1,5 +1,11 @@
 import { AdminSidePanel } from './admin-side-panel';
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckboxField, TextInputField } from './form-controls';
 import { DataSelector } from './data-selector';
@@ -40,7 +46,8 @@ function useSearchResults() {
     boundaryProps: {
       ref: areaRef,
       onBlur: (event: FocusEvent<HTMLDivElement>) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+        if (!event.currentTarget.contains(event.relatedTarget))
+          setIsOpen(false);
       },
       onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => {
         if (event.key === 'Escape' && isOpen) {
@@ -48,8 +55,14 @@ function useSearchResults() {
           event.stopPropagation();
           setIsOpen(false);
         }
-        if (event.key === 'ArrowDown' && event.target instanceof HTMLInputElement && isOpen) {
-          const option = areaRef.current?.querySelector<HTMLButtonElement>('[role="option"]:not(:disabled)');
+        if (
+          event.key === 'ArrowDown' &&
+          event.target instanceof HTMLInputElement &&
+          isOpen
+        ) {
+          const option = areaRef.current?.querySelector<HTMLButtonElement>(
+            '[role="option"]:not(:disabled)',
+          );
           if (option) {
             event.preventDefault();
             option.focus();
@@ -61,30 +74,39 @@ function useSearchResults() {
 }
 
 function operationError(error: unknown) {
-  const failure = error as { response?: { status?: number; data?: { error?: string } } };
+  const failure = error as {
+    response?: { status?: number; data?: { error?: string } };
+  };
   const status = failure.response?.status;
   return status && [400, 403, 404, 409, 410, 429].includes(status)
-    ? (failure.response?.data?.error ?? 'Check the booking details and try again.')
+    ? (failure.response?.data?.error ??
+        'Check the booking details and try again.')
     : 'The booking service is temporarily unavailable. Retry to check this request safely.';
 }
 
 function createClientUuid() {
   const cryptoApi = globalThis.crypto;
-  if (typeof cryptoApi?.randomUUID === 'function') return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.randomUUID === 'function')
+    return cryptoApi.randomUUID();
 
   if (typeof cryptoApi?.getRandomValues === 'function') {
     const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    const hex = Array.from(bytes, (byte) =>
+      byte.toString(16).padStart(2, '0'),
+    ).join('');
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   }
 
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
-    const random = Math.floor(Math.random() * 16);
-    const value = character === 'x' ? random : (random & 0x3) | 0x8;
-    return value.toString(16);
-  });
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(
+    /[xy]/g,
+    (character) => {
+      const random = Math.floor(Math.random() * 16);
+      const value = character === 'x' ? random : (random & 0x3) | 0x8;
+      return value.toString(16);
+    },
+  );
 }
 
 function PassengerField({
@@ -108,7 +130,9 @@ function PassengerField({
     queryFn: ({ signal }) => searchBookingRiders(term, signal),
     enabled: term.length >= 2,
   });
-  const options = (riders.data ?? []).filter((rider) => !corporateOnly || rider.isCorporate);
+  const options = (riders.data ?? []).filter(
+    (rider) => !corporateOnly || rider.isCorporate,
+  );
   return (
     <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
       <h3 className="text-sm font-semibold">{label}</h3>
@@ -126,24 +150,40 @@ function PassengerField({
           <>
             <DataSelector
               label="Matching riders"
-              isOpen={results.isOpen && !riders.isFetching && options.length > 0}
+              isOpen={
+                results.isOpen && !riders.isFetching && options.length > 0
+              }
               onOpenChange={results.setIsOpen}
               outsideRef={results.areaRef}
               value={value.userId ?? ''}
               placeholder={riders.isFetching ? 'Searching…' : 'Select a rider'}
-              options={options.map((rider) => ({ value: rider.userId, label: `${rider.name} · ${rider.phone}` }))}
+              options={options.map((rider) => ({
+                value: rider.userId,
+                label: `${rider.name} · ${rider.phone}`,
+              }))}
               onChange={(id) => {
                 const rider = options.find((item) => item.userId === id);
-                if (rider) onChange({ userId: id, name: rider.name, phone: rider.phone });
+                if (rider)
+                  onChange({
+                    userId: id,
+                    name: rider.name,
+                    phone: rider.phone,
+                  });
               }}
             />
             {!riders.isFetching && !riders.isError && options.length === 0 && (
-              <p className="text-xs text-muted-foreground">No matching riders.</p>
+              <p className="text-xs text-muted-foreground">
+                No matching riders.
+              </p>
             )}
             {riders.isError && (
               <p className="text-xs text-red-700" role="alert">
                 Rider search is unavailable.{' '}
-                <button type="button" className="btn-secondary" onClick={() => void riders.refetch()}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => void riders.refetch()}
+                >
                   Retry search
                 </button>
               </p>
@@ -157,7 +197,11 @@ function PassengerField({
             {value.name}
             {value.phone ? ` · ${value.phone}` : ''}
           </span>
-          <button className="btn-secondary" type="button" onClick={() => onChange({})}>
+          <button
+            className="btn-secondary"
+            type="button"
+            onClick={() => onChange({})}
+          >
             Change rider
           </button>
         </div>
@@ -187,10 +231,13 @@ function PassengerField({
             <CheckboxField
               label="Prepare a new account if this phone is not registered"
               checked={value.createAccount ?? false}
-              onChange={(createAccount) => onChange({ ...value, createAccount })}
+              onChange={(createAccount) =>
+                onChange({ ...value, createAccount })
+              }
             />
             <p className="text-xs text-muted-foreground">
-              An SMS opens the ride in Ecoride. A new rider confirms their details through a single-use setup link.
+              An SMS opens the ride in Ecoride. A new rider confirms their
+              details through a single-use setup link.
             </p>
           </>
         )
@@ -246,13 +293,26 @@ function LocationField({
       {!value && search.trim().length >= 3 && term === search && (
         <DataSelector
           label={`${label} search results`}
-          isOpen={results.isOpen && !loading && !places.isFetching && !places.isError && (places.data?.length ?? 0) > 0}
+          isOpen={
+            results.isOpen &&
+            !loading &&
+            !places.isFetching &&
+            !places.isError &&
+            (places.data?.length ?? 0) > 0
+          }
           onOpenChange={results.setIsOpen}
           outsideRef={results.areaRef}
           value=""
-          placeholder={loading || places.isFetching ? 'Loading locations…' : 'Choose the exact location'}
+          placeholder={
+            loading || places.isFetching
+              ? 'Loading locations…'
+              : 'Choose the exact location'
+          }
           disabled={loading || places.isFetching}
-          options={(places.data ?? []).map((place) => ({ value: place.placeId, label: place.description }))}
+          options={(places.data ?? []).map((place) => ({
+            value: place.placeId,
+            label: place.description,
+          }))}
           onChange={(id) => {
             const version = ++selection.current;
             setLoading(true);
@@ -263,7 +323,8 @@ function LocationField({
                 setSearch(place.address);
               })
               .catch(() => {
-                if (version === selection.current) setError('Could not load this location. Select it again.');
+                if (version === selection.current)
+                  setError('Could not load this location. Select it again.');
               })
               .finally(() => {
                 if (version === selection.current) setLoading(false);
@@ -276,19 +337,29 @@ function LocationField({
           Choose the exact {label.toLowerCase()} from the search results.
         </p>
       )}
-      {value && <p className="text-xs text-muted-foreground">Selected: {value.address}</p>}
+      {value && (
+        <p className="text-xs text-muted-foreground">
+          Selected: {value.address}
+        </p>
+      )}
       {!value &&
         term === search &&
         search.trim().length >= 3 &&
         !places.isFetching &&
         !places.isError &&
         places.data?.length === 0 && (
-          <p className="text-xs text-muted-foreground">No locations found. Try a nearby landmark or fuller address.</p>
+          <p className="text-xs text-muted-foreground">
+            No locations found. Try a nearby landmark or fuller address.
+          </p>
         )}
       {(error || places.isError) && (
         <p className="text-xs text-red-700" role="alert">
           {error || 'Location search is unavailable.'}{' '}
-          <button type="button" className="btn-secondary" onClick={() => void places.refetch()}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => void places.refetch()}
+          >
             Retry search
           </button>
         </p>
@@ -309,13 +380,21 @@ export function AdminRideBookingDialog({
   initialLeadPassenger?: BookingPassenger;
 }) {
   const queryClient = useQueryClient();
-  const [kind, setKind] = useState<BookingRequest['kind']>(corporateOnly ? 'corporate' : 'individual');
-  const [lead, setLead] = useState<BookingPassenger>(() => initialLeadPassenger ?? {});
-  const [passengers, setPassengers] = useState<{ key: string; value: BookingPassenger }[]>([]);
+  const [kind, setKind] = useState<BookingRequest['kind']>(
+    corporateOnly ? 'corporate' : 'individual',
+  );
+  const [lead, setLead] = useState<BookingPassenger>(
+    () => initialLeadPassenger ?? {},
+  );
+  const [passengers, setPassengers] = useState<
+    { key: string; value: BookingPassenger }[]
+  >([]);
   const [payer, setPayer] = useState<BookingPassenger>({});
   const [origin, setOrigin] = useState<BookingLocation>();
   const [destination, setDestination] = useState<BookingLocation>();
-  const [stops, setStops] = useState<{ key: string; value?: BookingLocation }[]>([]);
+  const [stops, setStops] = useState<
+    { key: string; value?: BookingLocation }[]
+  >([]);
   const [rideType, setRideType] = useState('ecoride_fast');
   const [payment, setPayment] = useState('cash');
   const [schedule, setSchedule] = useState('');
@@ -334,11 +413,26 @@ export function AdminRideBookingDialog({
   const [submitted, setSubmitted] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
   const driverTerm = useDebounced(driverSearch);
-  const corporatePayer = kind === 'corporate' ? (payer.userId ?? lead.userId) : undefined;
+  const corporatePayer =
+    kind === 'corporate' ? (payer.userId ?? lead.userId) : undefined;
   const drivers = useQuery({
-    queryKey: ['bookingDrivers', driverTerm, passengers.length + 1, corporatePayer, rideType],
-    queryFn: ({ signal }) => searchBookingDrivers(driverTerm, passengers.length + 1, corporatePayer, signal, rideType),
-    enabled: !result && !bookingId && (kind !== 'corporate' || !!corporatePayer),
+    queryKey: [
+      'bookingDrivers',
+      driverTerm,
+      passengers.length + 1,
+      corporatePayer,
+      rideType,
+    ],
+    queryFn: ({ signal }) =>
+      searchBookingDrivers(
+        driverTerm,
+        passengers.length + 1,
+        corporatePayer,
+        signal,
+        rideType,
+      ),
+    enabled:
+      !result && !bookingId && (kind !== 'corporate' || !!corporatePayer),
     refetchInterval: 15000,
   });
   const booking = useQuery({
@@ -362,7 +456,10 @@ export function AdminRideBookingDialog({
       setError('');
       return;
     }
-    if (schedule && (Number.isNaN(Date.parse(schedule)) || Date.parse(schedule) <= Date.now())) {
+    if (
+      schedule &&
+      (Number.isNaN(Date.parse(schedule)) || Date.parse(schedule) <= Date.now())
+    ) {
       setError('');
       return;
     }
@@ -390,8 +487,11 @@ export function AdminRideBookingDialog({
     setError('');
     try {
       const quote = await estimateAdminBooking(request);
-      const fare = quote.options.find((option) => option.rideType === request.ride.rideType)?.pricing.totalFare;
-      if (fare === undefined || !Number.isFinite(fare)) throw new Error('Quote unavailable');
+      const fare = quote.options.find(
+        (option) => option.rideType === request.ride.rideType,
+      )?.pricing.totalFare;
+      if (fare === undefined || !Number.isFinite(fare))
+        throw new Error('Quote unavailable');
       setReview({ ...request, maximumFare: fare });
     } catch (failure) {
       setError(operationError(failure));
@@ -411,7 +511,8 @@ export function AdminRideBookingDialog({
       void queryClient.invalidateQueries({ queryKey: ['corporateAdmin'] });
     } catch (failure) {
       setError(operationError(failure));
-      const status = (failure as { response?: { status?: number } }).response?.status;
+      const status = (failure as { response?: { status?: number } }).response
+        ?.status;
       if (status && [400, 403, 404, 409].includes(status)) setSubmitted(false);
     } finally {
       setBusy(false);
@@ -422,7 +523,10 @@ export function AdminRideBookingDialog({
     setBusy(true);
     setError('');
     try {
-      const updated = await resendBookingInvitation(current.bookingId, invitationId);
+      const updated = await resendBookingInvitation(
+        current.bookingId,
+        invitationId,
+      );
       queryClient.setQueryData(['adminBooking', current.bookingId], updated);
     } catch (failure) {
       setError(operationError(failure));
@@ -431,7 +535,12 @@ export function AdminRideBookingDialog({
     }
   };
   return (
-    <AdminSidePanel labelledBy="book-ride-title" onClose={onClose} size="md" closeDisabled={busy}>
+    <AdminSidePanel
+      labelledBy="book-ride-title"
+      onClose={onClose}
+      size="md"
+      closeDisabled={busy}
+    >
       <div
         ref={dialog}
         onKeyDown={(event) => {
@@ -443,7 +552,11 @@ export function AdminRideBookingDialog({
           ].filter((element) => element.offsetParent !== null);
           const first = controls[0];
           const last = controls[controls.length - 1];
-          if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) {
+          if (
+            event.shiftKey &&
+            (document.activeElement === first ||
+              document.activeElement === dialog.current)
+          ) {
             event.preventDefault();
             last?.focus();
           } else if (!event.shiftKey && document.activeElement === last) {
@@ -456,21 +569,30 @@ export function AdminRideBookingDialog({
       >
         <div>
           <h2 id="book-ride-title" className="text-base font-semibold">
-            {current || bookingId ? 'Booking details' : review ? 'Review booking' : 'Book a ride'}
+            {current || bookingId
+              ? 'Booking details'
+              : review
+                ? 'Review booking'
+                : 'Book a ride'}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            One ride with a lead rider. Drivers receive an offer and confirm availability.
+            One ride with a lead rider. Drivers receive an offer and confirm
+            availability.
           </p>
         </div>
         {current ? (
           <>
             <p className="text-sm" role="status">
-              Ride booked · <StatusPill status={current.status} /> · MWK {current.fare.toLocaleString()}
+              Ride booked · <StatusPill status={current.status} /> · MWK{' '}
+              {current.fare.toLocaleString()}
             </p>
-            <p className="text-xs text-muted-foreground">Ride reference: {current.rideId}</p>
+            <p className="text-xs text-muted-foreground">
+              Ride reference: {current.rideId}
+            </p>
             {current.paymentType === 'mobile_money' && (
               <p className="text-sm text-muted-foreground">
-                The lead rider completes the existing mobile money payment flow in the app.
+                The lead rider completes the existing mobile money payment flow
+                in the app.
               </p>
             )}
             {current.invitations.map((invitation) => (
@@ -481,7 +603,8 @@ export function AdminRideBookingDialog({
                 <div className="space-y-1 text-sm">
                   <p>
                     {invitation.name}
-                    {invitation.isLead ? ' · Lead rider' : ''} · {invitation.maskedPhone}
+                    {invitation.isLead ? ' · Lead rider' : ''} ·{' '}
+                    {invitation.maskedPhone}
                   </p>
                   <StatusPill status={invitation.deliveryStatus} />
                 </div>
@@ -506,12 +629,16 @@ export function AdminRideBookingDialog({
             )}
           </>
         ) : bookingId ? (
-          <p role="status">{booking.isError ? 'Could not load this booking.' : 'Loading booking…'}</p>
+          <p role="status">
+            {booking.isError
+              ? 'Could not load this booking.'
+              : 'Loading booking…'}
+          </p>
         ) : review ? (
           <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4 text-sm">
             <p>
-              {review.kind} · {review.passengers.length + 1} passenger(s) · Lead:{' '}
-              {review.leadPassenger.name || review.leadPassenger.phone}
+              {review.kind} · {review.passengers.length + 1} passenger(s) ·
+              Lead: {review.leadPassenger.name || review.leadPassenger.phone}
             </p>
             <p>
               {review.ride.origin.address} → {review.ride.destination.address}
@@ -521,20 +648,28 @@ export function AdminRideBookingDialog({
                 Stop {i + 1}: {stop.address}
               </p>
             ))}
-            <p>Pickup: {review.ride.scheduledAt ? new Date(review.ride.scheduledAt).toLocaleString() : 'Now'}</p>
             <p>
-              Estimated fare: <strong>MWK {review.maximumFare?.toLocaleString()}</strong> ·{' '}
+              Pickup:{' '}
+              {review.ride.scheduledAt
+                ? new Date(review.ride.scheduledAt).toLocaleString()
+                : 'Now'}
+            </p>
+            <p>
+              Estimated fare:{' '}
+              <strong>MWK {review.maximumFare?.toLocaleString()}</strong> ·{' '}
               {review.ride.paymentType.replace(/_/g, ' ')}
             </p>
             <p>
-              Payer: {kind === 'corporate' ? (payer.name ?? lead.name) : lead.name}.{' '}
+              Payer:{' '}
+              {kind === 'corporate' ? (payer.name ?? lead.name) : lead.name}.{' '}
               {driver
                 ? 'Selected driver receives the first offer; matching can fall back to another eligible driver.'
                 : 'Ecoride finds an eligible driver.'}
             </p>
             <p className="text-xs text-muted-foreground">
-              Every passenger receives an SMS link. New accounts require the recipient to confirm setup. Additional trip
-              charges follow the existing fare rules.
+              Every passenger receives an SMS link. New accounts require the
+              recipient to confirm setup. Additional trip charges follow the
+              existing fare rules.
             </p>
           </div>
         ) : (
@@ -581,7 +716,9 @@ export function AdminRideBookingDialog({
                   value={passenger.value}
                   onChange={(value) =>
                     setPassengers((items) =>
-                      items.map((item) => (item.key === passenger.key ? { ...item, value } : item)),
+                      items.map((item) =>
+                        item.key === passenger.key ? { ...item, value } : item,
+                      ),
                     )
                   }
                 />
@@ -589,7 +726,9 @@ export function AdminRideBookingDialog({
                   type="button"
                   className="btn-secondary"
                   onClick={() => {
-                    setPassengers((items) => items.filter((item) => item.key !== passenger.key));
+                    setPassengers((items) =>
+                      items.filter((item) => item.key !== passenger.key),
+                    );
                     setDriver('');
                   }}
                 >
@@ -602,14 +741,22 @@ export function AdminRideBookingDialog({
                 type="button"
                 className="btn-secondary"
                 onClick={() => {
-                  setPassengers((items) => [...items, { key: createClientUuid(), value: {} }]);
+                  setPassengers((items) => [
+                    ...items,
+                    { key: createClientUuid(), value: {} },
+                  ]);
                   setDriver('');
                 }}
               >
                 Add passenger
               </button>
             )}
-            <LocationField showValidation={validating} label="Pickup" value={origin} onChange={setOrigin} />
+            <LocationField
+              showValidation={validating}
+              label="Pickup"
+              value={origin}
+              onChange={setOrigin}
+            />
             {stops.map((stop, i) => (
               <div key={stop.key} className="space-y-2">
                 <LocationField
@@ -617,13 +764,21 @@ export function AdminRideBookingDialog({
                   label={`Stop ${i + 1}`}
                   value={stop.value}
                   onChange={(value) =>
-                    setStops((items) => items.map((item) => (item.key === stop.key ? { ...item, value } : item)))
+                    setStops((items) =>
+                      items.map((item) =>
+                        item.key === stop.key ? { ...item, value } : item,
+                      ),
+                    )
                   }
                 />
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => setStops((items) => items.filter((item) => item.key !== stop.key))}
+                  onClick={() =>
+                    setStops((items) =>
+                      items.filter((item) => item.key !== stop.key),
+                    )
+                  }
                 >
                   Remove stop {i + 1}
                 </button>
@@ -633,7 +788,9 @@ export function AdminRideBookingDialog({
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={() => setStops((items) => [...items, { key: createClientUuid() }])}
+                onClick={() =>
+                  setStops((items) => [...items, { key: createClientUuid() }])
+                }
               >
                 Add stop
               </button>
@@ -651,11 +808,14 @@ export function AdminRideBookingDialog({
               onChange={setSchedule}
               helperText={`Leave blank for now. Times use ${Intl.DateTimeFormat().resolvedOptions().timeZone}.`}
             />
-            {validating && schedule && (Number.isNaN(Date.parse(schedule)) || Date.parse(schedule) <= Date.now()) && (
-              <p className="text-xs text-red-700" role="alert">
-                Choose a future pickup time.
-              </p>
-            )}
+            {validating &&
+              schedule &&
+              (Number.isNaN(Date.parse(schedule)) ||
+                Date.parse(schedule) <= Date.now()) && (
+                <p className="text-xs text-red-700" role="alert">
+                  Choose a future pickup time.
+                </p>
+              )}
             {kind !== 'corporate' && (
               <DataSelector
                 label="Ride type"
@@ -678,33 +838,49 @@ export function AdminRideBookingDialog({
                   setDriverSearch(text);
                   driverResults.setIsOpen(text.trim().length > 0);
                 }}
-                onFocus={() => driverResults.setIsOpen(driverSearch.trim().length > 0)}
+                onFocus={() =>
+                  driverResults.setIsOpen(driverSearch.trim().length > 0)
+                }
               />
               <DataSelector
                 label="Driver preference"
                 value={driver}
                 onChange={setDriver}
-                isOpen={driverResults.isOpen && driverTerm === driverSearch && !drivers.isFetching}
+                isOpen={
+                  driverResults.isOpen &&
+                  driverTerm === driverSearch &&
+                  !drivers.isFetching
+                }
                 onOpenChange={driverResults.setIsOpen}
                 outsideRef={driverResults.areaRef}
                 disabled={drivers.isFetching || driverTerm !== driverSearch}
-                placeholder={drivers.isFetching ? 'Searching drivers…' : undefined}
+                placeholder={
+                  drivers.isFetching ? 'Searching drivers…' : undefined
+                }
                 options={[
                   { value: '', label: 'Find a driver automatically' },
-                  ...(!drivers.isError && driverTerm === driverSearch ? (drivers.data ?? []) : []).map((item) => ({
+                  ...(!drivers.isError && driverTerm === driverSearch
+                    ? (drivers.data ?? [])
+                    : []
+                  ).map((item) => ({
                     value: item.driverId,
                     label: `${item.name} · ${item.vehicle} · ${item.capacity} seats`,
                   })),
                 ]}
               />
-              {!drivers.isFetching && !drivers.isError && driverTerm === driverSearch && drivers.data?.length === 0 && (
-                <p className="text-xs text-muted-foreground">
-                  No matching available drivers. Automatic matching remains available.
-                </p>
-              )}
+              {!drivers.isFetching &&
+                !drivers.isError &&
+                driverTerm === driverSearch &&
+                drivers.data?.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    No matching available drivers. Automatic matching remains
+                    available.
+                  </p>
+                )}
               {drivers.isError && (
                 <p className="text-xs text-muted-foreground">
-                  Driver search is temporarily unavailable. Automatic matching remains available.
+                  Driver search is temporarily unavailable. Automatic matching
+                  remains available.
                 </p>
               )}
             </div>
@@ -724,7 +900,8 @@ export function AdminRideBookingDialog({
             />
             {kind !== 'corporate' && payment === 'mobile_money' && (
               <p className="text-xs text-muted-foreground">
-                The lead rider selects their mobile money provider and completes payment in the app.
+                The lead rider selects their mobile money provider and completes
+                payment in the app.
               </p>
             )}
             {kind !== 'corporate' && lead.userId && (
@@ -736,7 +913,12 @@ export function AdminRideBookingDialog({
             )}
             {kind === 'corporate' && (
               <>
-                <TextInputField label="Ride purpose" value={purpose} onChange={setPurpose} maxLength={500} />
+                <TextInputField
+                  label="Ride purpose"
+                  value={purpose}
+                  onChange={setPurpose}
+                  maxLength={500}
+                />
                 <TextInputField
                   label="Cost centre (if required by company policy)"
                   value={costCentre}
@@ -748,12 +930,20 @@ export function AdminRideBookingDialog({
           </fieldset>
         )}
         {error && (
-          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          <p
+            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+            role="alert"
+          >
             {error}
           </p>
         )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={busy}
+            onClick={onClose}
+          >
             {current || bookingId ? 'Close' : 'Cancel'}
           </button>
           {review && !current && !submitted && (
@@ -786,7 +976,11 @@ export function AdminRideBookingDialog({
             </button>
           )}
           {bookingId && !current && booking.isError && (
-            <button type="button" className="btn-primary" onClick={() => void booking.refetch()}>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => void booking.refetch()}
+            >
               Retry
             </button>
           )}

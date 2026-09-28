@@ -1,5 +1,5 @@
 import { AdminSidePanel } from './admin-side-panel';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createAdminMessageCampaign,
@@ -20,7 +20,9 @@ const CHANNELS: Array<{ value: Channel; label: string }> = [
   { value: 'email', label: 'Email' },
 ];
 
-function recipientKey(recipient: Pick<AdminMessageRecipient, 'audience' | 'userId'>) {
+function recipientKey(
+  recipient: Pick<AdminMessageRecipient, 'audience' | 'userId'>,
+) {
   return `${recipient.audience}:${recipient.userId}`;
 }
 
@@ -42,7 +44,9 @@ export function SendCustomMessageDialog({
   const [search, setSearch] = useState('');
   const [includeInactive, setIncludeInactive] = useState(false);
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<Map<string, AdminMessageRecipient>>(new Map());
+  const [selected, setSelected] = useState<Map<string, AdminMessageRecipient>>(
+    new Map(),
+  );
   const [channels, setChannels] = useState<Set<Channel>>(new Set(['push']));
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -50,23 +54,53 @@ export function SendCustomMessageDialog({
   const [acknowledgeInactive, setAcknowledgeInactive] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [clientRequestId] = useState(createRequestId);
+  const [isLoadingAll, setIsLoadingAll] = useState(false);
+  const selectAllRef = useRef<HTMLInputElement>(null);
 
   const recipientsQuery = useQuery({
-    queryKey: adminQueryKeys.messages.recipients(audience, search.trim(), includeInactive, page),
+    queryKey: adminQueryKeys.messages.recipients(
+      audience,
+      search.trim(),
+      includeInactive,
+      page,
+    ),
     queryFn: () =>
-      getAdminMessageRecipients({ audience, search: search.trim() || undefined, includeInactive, page, pageSize: 50 }),
+      getAdminMessageRecipients({
+        audience,
+        search: search.trim() || undefined,
+        includeInactive,
+        page,
+        pageSize: 50,
+      }),
   });
   const recipients = recipientsQuery.data?.items ?? [];
-  const totalPages = Math.max(1, Math.ceil((recipientsQuery.data?.total ?? 0) / 50));
+  const totalRecipients = recipientsQuery.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalRecipients / 50));
+  const maxSelectable = Math.min(500, totalRecipients);
+  const isAllSelected =
+    maxSelectable > 0 &&
+    selected.size >= maxSelectable &&
+    recipients.every((recipient) => selected.has(recipientKey(recipient)));
+  const isIndeterminate = selected.size > 0 && !isAllSelected;
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = isIndeterminate;
+    }
+  }, [isIndeterminate]);
   const selectedRecipients = useMemo(() => [...selected.values()], [selected]);
   const selectedChannels = useMemo(() => [...channels], [channels]);
-  const inactiveCount = selectedRecipients.filter((recipient) => !recipient.isActive).length;
+  const inactiveCount = selectedRecipients.filter(
+    (recipient) => !recipient.isActive,
+  ).length;
   const unavailableCounts = useMemo(
     () =>
       Object.fromEntries(
         selectedChannels.map((channel) => [
           channel,
-          selectedRecipients.filter((recipient) => !channelAvailable(recipient, channel)).length,
+          selectedRecipients.filter(
+            (recipient) => !channelAvailable(recipient, channel),
+          ).length,
         ]),
       ) as Record<Channel, number>,
     [selectedChannels, selectedRecipients],
@@ -94,16 +128,22 @@ export function SendCustomMessageDialog({
       );
       onClose();
     },
-    onError: (error: Error) => setErrorMessage(error.message || 'Unable to queue this message.'),
+    onError: (error: Error) =>
+      setErrorMessage(error.message || 'Unable to queue this message.'),
   });
 
-  const toggleRecipient = (recipient: AdminMessageRecipient, checked: boolean) => {
+  const toggleRecipient = (
+    recipient: AdminMessageRecipient,
+    checked: boolean,
+  ) => {
     setSelected((current) => {
       const next = new Map(current);
       const key = recipientKey(recipient);
       if (checked) {
         if (next.size >= 500 && !next.has(key)) {
-          setErrorMessage('A message campaign can include up to 500 recipients.');
+          setErrorMessage(
+            'A message campaign can include up to 500 recipients.',
+          );
           return current;
         }
         next.set(key, recipient);
@@ -114,7 +154,74 @@ export function SendCustomMessageDialog({
     });
   };
 
-  const canReview = selectedRecipients.length > 0 && selectedChannels.length > 0 && title.trim() && body.trim();
+  const handleToggleSelectAll = async () => {
+    if (isAllSelected) {
+      setSelected(new Map());
+      return;
+    }
+
+    setErrorMessage('');
+
+    if (totalRecipients <= recipients.length) {
+      setSelected((current) => {
+        const next = new Map(current);
+        for (const recipient of recipients) {
+          if (next.size >= 500) break;
+          next.set(recipientKey(recipient), recipient);
+        }
+        return next;
+      });
+      return;
+    }
+
+    setIsLoadingAll(true);
+    try {
+      const targetCount = Math.min(500, totalRecipients);
+      const fetchPageSize = 100;
+      const pagesCount = Math.ceil(targetCount / fetchPageSize);
+      const pageNumbers = Array.from({ length: pagesCount }, (_, i) => i + 1);
+
+      const responses = await Promise.all(
+        pageNumbers.map((p) =>
+          getAdminMessageRecipients({
+            audience,
+            search: search.trim() || undefined,
+            includeInactive,
+            page: p,
+            pageSize: fetchPageSize,
+          }),
+        ),
+      );
+
+      const next = new Map(selected);
+      for (const res of responses) {
+        for (const recipient of res.items) {
+          if (next.size >= 500) break;
+          next.set(recipientKey(recipient), recipient);
+        }
+      }
+
+      if (totalRecipients > 500) {
+        setErrorMessage(
+          'A message campaign can include up to 500 recipients. The first 500 matching accounts have been selected.',
+        );
+      }
+
+      setSelected(next);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to select all recipients.';
+      setErrorMessage(message);
+    } finally {
+      setIsLoadingAll(false);
+    }
+  };
+
+  const canReview =
+    selectedRecipients.length > 0 &&
+    selectedChannels.length > 0 &&
+    title.trim() &&
+    body.trim();
   const canSend = canReview && (inactiveCount === 0 || acknowledgeInactive);
 
   return (
@@ -130,16 +237,22 @@ export function SendCustomMessageDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="border-b border-border pb-4">
-          <h3 id="custom-message-title" className="text-base font-semibold text-foreground">
+          <h3
+            id="custom-message-title"
+            className="text-base font-semibold text-foreground"
+          >
             {confirming ? 'Confirm Custom Message' : 'Compose Custom Message'}
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            Send one shared message to selected drivers and riders using their contact details on file.
+            Send one shared message to selected drivers and riders using their
+            contact details on file.
           </p>
         </div>
 
         {errorMessage ? (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">{errorMessage}</div>
+          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+            {errorMessage}
+          </div>
         ) : null}
 
         {!confirming ? (
@@ -162,7 +275,9 @@ export function SendCustomMessageDialog({
                       </button>
                     ))}
                   </div>
-                  <span className="text-xs font-semibold text-foreground">{selected.size}/500 selected</span>
+                  <span className="text-xs font-semibold text-foreground">
+                    {selected.size}/500 selected
+                  </span>
                 </div>
 
                 <InputControl
@@ -179,25 +294,59 @@ export function SendCustomMessageDialog({
                   className="w-full text-xs"
                 />
 
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
-                  <InputControl
-                    type="checkbox"
-                    checked={includeInactive}
-                    onChange={(event) => {
-                      setIncludeInactive(event.target.checked);
-                      setPage(1);
-                    }}
-                  />
-                  Include inactive accounts
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2">
+                    <label className="flex cursor-pointer items-center gap-2 font-medium text-foreground">
+                      <InputControl
+                        ref={selectAllRef}
+                        type="checkbox"
+                        checked={isAllSelected}
+                        disabled={isLoadingAll || totalRecipients === 0}
+                        onChange={handleToggleSelectAll}
+                      />
+                      <span>
+                        {isLoadingAll
+                          ? 'Selecting all...'
+                          : `Select all${totalRecipients > 0 ? ` (${totalRecipients > 500 ? '500 of ' + totalRecipients : totalRecipients})` : ''}`}
+                      </span>
+                    </label>
+                    {selected.size > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelected(new Map())}
+                        className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+
+                  <label className="flex cursor-pointer items-center gap-2 text-foreground">
+                    <InputControl
+                      type="checkbox"
+                      checked={includeInactive}
+                      onChange={(event) => {
+                        setIncludeInactive(event.target.checked);
+                        setPage(1);
+                      }}
+                    />
+                    Include inactive accounts
+                  </label>
+                </div>
 
                 <div className="max-h-[330px] space-y-2 overflow-y-auto rounded-md border border-border p-2">
                   {recipientsQuery.isLoading ? (
-                    <p className="p-4 text-xs text-muted-foreground">Loading recipients...</p>
+                    <p className="p-4 text-xs text-muted-foreground">
+                      Loading recipients...
+                    </p>
                   ) : recipientsQuery.isError ? (
-                    <p className="p-4 text-xs text-red-600">Unable to load recipients.</p>
+                    <p className="p-4 text-xs text-red-600">
+                      Unable to load recipients.
+                    </p>
                   ) : recipients.length === 0 ? (
-                    <p className="p-4 text-xs text-muted-foreground">No recipients match this search.</p>
+                    <p className="p-4 text-xs text-muted-foreground">
+                      No recipients match this search.
+                    </p>
                   ) : (
                     recipients.map((recipient) => {
                       const key = recipientKey(recipient);
@@ -209,14 +358,20 @@ export function SendCustomMessageDialog({
                           <InputControl
                             type="checkbox"
                             checked={selected.has(key)}
-                            onChange={(event) => toggleRecipient(recipient, event.target.checked)}
+                            onChange={(event) =>
+                              toggleRecipient(recipient, event.target.checked)
+                            }
                           />
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-2">
                               <span className="truncate text-xs font-semibold text-foreground">
                                 {recipient.fullName}
                               </span>
-                              {!recipient.isActive ? <span className="badge badge-yellow">Inactive</span> : null}
+                              {!recipient.isActive ? (
+                                <span className="badge badge-yellow">
+                                  Inactive
+                                </span>
+                              ) : null}
                               {recipient.driverStatus ? (
                                 <span className="badge badge-gray capitalize">
                                   {recipient.driverStatus.replace(/_/g, ' ')}
@@ -224,8 +379,12 @@ export function SendCustomMessageDialog({
                               ) : null}
                             </span>
                             <span className="mt-1 block text-[11px] text-muted-foreground">
-                              Push {recipient.hasPushDevice ? 'available' : 'unavailable'} · SMS{' '}
-                              {recipient.maskedPhone ?? 'unavailable'} · Email {recipient.maskedEmail ?? 'unavailable'}
+                              Push{' '}
+                              {recipient.hasPushDevice
+                                ? 'available'
+                                : 'unavailable'}{' '}
+                              · SMS {recipient.maskedPhone ?? 'unavailable'} ·
+                              Email {recipient.maskedEmail ?? 'unavailable'}
                             </span>
                           </span>
                         </label>
@@ -239,7 +398,9 @@ export function SendCustomMessageDialog({
                     type="button"
                     className="btn-secondary"
                     disabled={page <= 1}
-                    onClick={() => setPage((current) => Math.max(1, current - 1))}
+                    onClick={() =>
+                      setPage((current) => Math.max(1, current - 1))
+                    }
                   >
                     Previous
                   </button>
@@ -250,7 +411,9 @@ export function SendCustomMessageDialog({
                     type="button"
                     className="btn-secondary"
                     disabled={page >= totalPages}
-                    onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                    onClick={() =>
+                      setPage((current) => Math.min(totalPages, current + 1))
+                    }
                   >
                     Next
                   </button>
@@ -259,7 +422,9 @@ export function SendCustomMessageDialog({
 
               <div className="space-y-4">
                 <div>
-                  <p className="mb-2 text-xs font-medium text-foreground">Delivery channels</p>
+                  <p className="mb-2 text-xs font-medium text-foreground">
+                    Delivery channels
+                  </p>
                   <div className="space-y-2">
                     {CHANNELS.map((channel) => (
                       <label
@@ -285,7 +450,9 @@ export function SendCustomMessageDialog({
                 </div>
 
                 <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-foreground">Title</span>
+                  <span className="mb-1 block text-xs font-medium text-foreground">
+                    Title
+                  </span>
                   <InputControl
                     value={title}
                     maxLength={120}
@@ -293,11 +460,15 @@ export function SendCustomMessageDialog({
                     className="w-full text-xs"
                     placeholder="Important update"
                   />
-                  <span className="mt-1 block text-right text-[11px] text-muted-foreground">{title.length}/120</span>
+                  <span className="mt-1 block text-right text-[11px] text-muted-foreground">
+                    {title.length}/120
+                  </span>
                 </label>
 
                 <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-foreground">Message</span>
+                  <span className="mb-1 block text-xs font-medium text-foreground">
+                    Message
+                  </span>
                   <TextAreaControl
                     value={body}
                     maxLength={1000}
@@ -307,23 +478,32 @@ export function SendCustomMessageDialog({
                     placeholder="Write the message recipients should receive..."
                   />
                   <span className="mt-1 flex justify-between text-[11px] text-muted-foreground">
-                    <span>Use {'{FirstName}'} to personalize each delivery.</span>
+                    <span>
+                      Use {'{FirstName}'} to personalize each delivery.
+                    </span>
                     <span>{body.length}/1000</span>
                   </span>
                 </label>
 
                 <div className="admin-panel-muted space-y-1 p-3 text-xs">
-                  <p className="font-semibold text-foreground">Delivery preview</p>
+                  <p className="font-semibold text-foreground">
+                    Delivery preview
+                  </p>
                   <p className="text-muted-foreground">
-                    {selectedRecipients.length} recipient{selectedRecipients.length === 1 ? '' : 's'} ·{' '}
-                    {selectedChannels.length} channel{selectedChannels.length === 1 ? '' : 's'} ·{' '}
-                    {selectedRecipients.length * selectedChannels.length} delivery attempts
+                    {selectedRecipients.length} recipient
+                    {selectedRecipients.length === 1 ? '' : 's'} ·{' '}
+                    {selectedChannels.length} channel
+                    {selectedChannels.length === 1 ? '' : 's'} ·{' '}
+                    {selectedRecipients.length * selectedChannels.length}{' '}
+                    delivery attempts
                   </p>
                   {selectedChannels.map((channel) =>
                     unavailableCounts[channel] > 0 ? (
                       <p key={channel} className="text-amber-700">
-                        {unavailableCounts[channel]} recipient{unavailableCounts[channel] === 1 ? '' : 's'} cannot
-                        receive {channel.toUpperCase()} and will be recorded as skipped.
+                        {unavailableCounts[channel]} recipient
+                        {unavailableCounts[channel] === 1 ? '' : 's'} cannot
+                        receive {channel.toUpperCase()} and will be recorded as
+                        skipped.
                       </p>
                     ) : null,
                   )}
@@ -335,35 +515,53 @@ export function SendCustomMessageDialog({
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
               <div className="admin-panel-muted p-3">
-                <p className="text-[10px] uppercase text-muted-foreground">Recipients</p>
-                <p className="font-semibold text-foreground">{selectedRecipients.length}</p>
+                <p className="text-[10px] uppercase text-muted-foreground">
+                  Recipients
+                </p>
+                <p className="font-semibold text-foreground">
+                  {selectedRecipients.length}
+                </p>
               </div>
               <div className="admin-panel-muted p-3">
-                <p className="text-[10px] uppercase text-muted-foreground">Channels</p>
-                <p className="font-semibold uppercase text-foreground">{selectedChannels.join(', ')}</p>
+                <p className="text-[10px] uppercase text-muted-foreground">
+                  Channels
+                </p>
+                <p className="font-semibold uppercase text-foreground">
+                  {selectedChannels.join(', ')}
+                </p>
               </div>
               <div className="admin-panel-muted p-3">
-                <p className="text-[10px] uppercase text-muted-foreground">Attempts</p>
-                <p className="font-semibold text-foreground">{selectedRecipients.length * selectedChannels.length}</p>
+                <p className="text-[10px] uppercase text-muted-foreground">
+                  Attempts
+                </p>
+                <p className="font-semibold text-foreground">
+                  {selectedRecipients.length * selectedChannels.length}
+                </p>
               </div>
               <div className="admin-panel-muted p-3">
-                <p className="text-[10px] uppercase text-muted-foreground">Inactive</p>
+                <p className="text-[10px] uppercase text-muted-foreground">
+                  Inactive
+                </p>
                 <p className="font-semibold text-foreground">{inactiveCount}</p>
               </div>
             </div>
             <div className="rounded-md border border-border bg-background p-4">
               <p className="text-sm font-semibold text-foreground">{title}</p>
-              <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{body}</p>
+              <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
+                {body}
+              </p>
             </div>
             {inactiveCount > 0 ? (
               <label className="flex cursor-pointer items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                 <InputControl
                   type="checkbox"
                   checked={acknowledgeInactive}
-                  onChange={(event) => setAcknowledgeInactive(event.target.checked)}
+                  onChange={(event) =>
+                    setAcknowledgeInactive(event.target.checked)
+                  }
                 />
-                I understand that {inactiveCount} inactive account{inactiveCount === 1 ? '' : 's'} are included in this
-                campaign.
+                I understand that {inactiveCount} inactive account
+                {inactiveCount === 1 ? '' : 's'} are included in this campaign.
               </label>
             ) : null}
           </div>
@@ -377,7 +575,9 @@ export function SendCustomMessageDialog({
               disabled={!canSend || sendMutation.isPending}
               onClick={() => sendMutation.mutate()}
             >
-              {sendMutation.isPending ? 'Queuing Message...' : 'Send Message Now'}
+              {sendMutation.isPending
+                ? 'Queuing Message...'
+                : 'Send Message Now'}
             </button>
           ) : (
             <button

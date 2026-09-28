@@ -8,7 +8,8 @@
 // for better organization and maintainability.
 
 // User Data Fetch
-export type AdminRole = 'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
+export type AdminRole =
+  'admin' | 'super_admin' | 'fleet_manager' | 'corporate_admin';
 
 export interface UserRoleSummary {
   role: 'rider' | 'driver' | 'admin';
@@ -232,7 +233,12 @@ export interface AdminPasswordResetRequest {
 }
 
 export type DriverRestrictionReasonType =
-  'outdated_app_version' | 'compliance_pending' | 'safety_flag' | 'administrative_hold' | 'arbitrary_block' | 'other';
+  | 'outdated_app_version'
+  | 'compliance_pending'
+  | 'safety_flag'
+  | 'administrative_hold'
+  | 'arbitrary_block'
+  | 'other';
 
 export type DriverCapability = 'accept_rides' | 'go_online' | 'payouts' | 'all';
 
@@ -436,9 +442,12 @@ export interface Driver {
   corporatePreferences?: DriverCorporatePreference[];
 }
 
-export type AdminMapCity = 'blantyre' | 'lilongwe' | 'zomba' | 'mzuzu' | 'mangochi';
-export type AdminDriverOperationalState = 'available' | 'engaged' | 'busy' | 'offline' | 'unknown';
-export type AdminDriverTrackingSource = 'ride_signalr' | 'driver_rest' | 'ride_snapshot' | 'driver_persisted';
+export type AdminMapCity =
+  'blantyre' | 'lilongwe' | 'zomba' | 'mzuzu' | 'mangochi';
+export type AdminDriverOperationalState =
+  'available' | 'engaged' | 'busy' | 'offline' | 'unknown';
+export type AdminDriverTrackingSource =
+  'ride_signalr' | 'driver_rest' | 'ride_snapshot' | 'driver_persisted';
 
 export interface AdminDriverCoordinate {
   latitude: number;
@@ -618,7 +627,15 @@ export interface Vehicle {
   color: string;
   licensePlate: string;
   licensePlateColor: 'blackyellow' | 'redwhite' | 'blackwhite' | 'bluewhite';
-  vehicleType: 'sedan' | 'suv' | 'van' | 'luxury' | 'compact' | 'truck' | 'other' | 'hatchback';
+  vehicleType:
+    | 'sedan'
+    | 'suv'
+    | 'van'
+    | 'luxury'
+    | 'compact'
+    | 'truck'
+    | 'other'
+    | 'hatchback';
   capacity: number;
   isActive: boolean;
   createdAt: string;
@@ -626,7 +643,11 @@ export interface Vehicle {
   completedRides?: number | null;
   // Compliance documents
   documents?: VehicleDocument[];
-  complianceStatus?: 'compliant' | 'documents_expiring' | 'documents_expired' | 'pending_documents';
+  complianceStatus?:
+    | 'compliant'
+    | 'documents_expiring'
+    | 'documents_expired'
+    | 'pending_documents';
   hasValidCof?: boolean;
   hasValidInsurance?: boolean;
 }
@@ -654,7 +675,11 @@ export interface VehicleAuditEntry {
   actorName?: string | null;
   actorType?: string | null;
   createdAt: string;
-  changes: Array<{ field: string; before: string | null; after: string | null }>;
+  changes: Array<{
+    field: string;
+    before: string | null;
+    after: string | null;
+  }>;
 }
 
 export interface VehicleActivity {
@@ -732,7 +757,11 @@ export interface ApproveDocumentRequest {
 export interface DriverComplianceSummary {
   driverId: string;
   driverName: string;
-  complianceStatus: 'compliant' | 'documents_expiring' | 'documents_expired' | 'pending_documents';
+  complianceStatus:
+    | 'compliant'
+    | 'documents_expiring'
+    | 'documents_expired'
+    | 'pending_documents';
   isDeactivatedForCompliance: boolean;
   vehicles: VehicleComplianceSummary[];
 }
@@ -740,10 +769,12 @@ export interface DriverComplianceSummary {
 export interface VehicleComplianceSummary {
   vehicleId: string;
   licensePlate: string;
-  cofStatus: 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'pending_review';
+  cofStatus:
+    'valid' | 'expiring_soon' | 'expired' | 'missing' | 'pending_review';
   cofExpiryDate?: string;
   cofDaysUntilExpiry?: number;
-  insuranceStatus: 'valid' | 'expiring_soon' | 'expired' | 'missing' | 'pending_review';
+  insuranceStatus:
+    'valid' | 'expiring_soon' | 'expired' | 'missing' | 'pending_review';
   insuranceExpiryDate?: string;
   insuranceDaysUntilExpiry?: number;
 }
@@ -778,7 +809,15 @@ export interface ListRidersQuery {
   acquisitionWindowDays?: number;
   fromUtc?: string;
   toUtc?: string;
-  sortBy?: 'created_at' | 'name' | 'status' | 'rides' | 'spent' | 'app_version' | 'last_ride' | 'last_session';
+  sortBy?:
+    | 'created_at'
+    | 'name'
+    | 'status'
+    | 'rides'
+    | 'spent'
+    | 'app_version'
+    | 'last_ride'
+    | 'last_session';
   sortOrder?: 'asc' | 'desc';
 }
 
@@ -1009,7 +1048,15 @@ export interface VehicleRequest {
   color: string;
   licensePlate: string;
   licensePlateColor: 'blackyellow' | 'redwhite' | 'blackwhite' | 'bluewhite';
-  vehicleType: 'sedan' | 'suv' | 'van' | 'luxury' | 'compact' | 'truck' | 'other' | 'hatchback';
+  vehicleType:
+    | 'sedan'
+    | 'suv'
+    | 'van'
+    | 'luxury'
+    | 'compact'
+    | 'truck'
+    | 'other'
+    | 'hatchback';
   capacity: number;
   // Compliance documents (optional at registration)
   cofDocument?: VehicleDocumentRequest;
@@ -1057,11 +1104,22 @@ export interface ListDriversQuery {
 }
 
 // Approval workflow types
-export type DriverRegistrationCorrectionCode = 'licence' | 'profile' | 'vehicle' | 'support';
+export type DriverRegistrationCorrectionCode =
+  'licence' | 'profile' | 'vehicle' | 'support';
 export type RegistrationFeeSettlementMode =
-  'unpaid' | 'mobile_money' | 'bank_transfer' | 'manual_capture' | 'ledger_deferred' | 'ambiguous';
+  | 'unpaid'
+  | 'mobile_money'
+  | 'bank_transfer'
+  | 'manual_capture'
+  | 'ledger_deferred'
+  | 'ambiguous';
 export type RegistrationFeeRefundStatus =
-  'not_required' | 'action_pending' | 'processing' | 'unknown' | 'failed' | 'succeeded';
+  | 'not_required'
+  | 'action_pending'
+  | 'processing'
+  | 'unknown'
+  | 'failed'
+  | 'succeeded';
 
 export interface DriverApprovalRequest {
   approved: boolean;
@@ -1150,7 +1208,8 @@ export interface UpdatePromotionRequest {
 }
 
 export type MarketingShowcaseAction =
-  { type: 'internalRoute'; target: string } | { type: 'externalUrl'; target: string };
+  | { type: 'internalRoute'; target: string }
+  | { type: 'externalUrl'; target: string };
 
 export interface MarketingShowcaseCard {
   id: string;
@@ -1456,7 +1515,11 @@ export interface CorporateDashboardStats {
   linkedUsers: number;
   totalCorporateRides: number;
   totalCorporateSpend: number;
-  companiesByRides: Array<{ companyName: string; rides: number; spend: number }>;
+  companiesByRides: Array<{
+    companyName: string;
+    rides: number;
+    spend: number;
+  }>;
 }
 
 // =====================================================
@@ -2838,8 +2901,18 @@ export interface PlatformFundingOptions {
   bankDepositEnabled: boolean;
   mockMode: boolean;
   maxAmount: number;
-  bankDetails?: { bankName: string; accountName: string; accountNumber: string; reference?: string };
-  providers: Array<{ name: string; code: string; phonePrefix: string; logoUrl?: string }>;
+  bankDetails?: {
+    bankName: string;
+    accountName: string;
+    accountNumber: string;
+    reference?: string;
+  };
+  providers: Array<{
+    name: string;
+    code: string;
+    phonePrefix: string;
+    logoUrl?: string;
+  }>;
 }
 export interface PlatformFundingRequest {
   requestId: string;

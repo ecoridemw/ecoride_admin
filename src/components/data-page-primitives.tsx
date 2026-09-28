@@ -15,7 +15,11 @@ import { Link } from 'react-router-dom';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
-import { compareTableValues, type TableSortValue, type TableSortDirection as SortDirection } from '../utils/table-sort';
+import {
+  compareTableValues,
+  type TableSortValue,
+  type TableSortDirection as SortDirection,
+} from '../utils/table-sort';
 
 export type StandardTableSort = {
   key: string;
@@ -41,11 +45,15 @@ const TableSortContext = createContext<TableSortContextValue | null>(null);
 function textContent(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(textContent).join(' ');
-  if (isValidElement<{ children?: ReactNode }>(node)) return textContent(node.props.children);
+  if (isValidElement<{ children?: ReactNode }>(node))
+    return textContent(node.props.children);
   return '';
 }
 
-function sortableRowValue(row: ReactNode, column: number): TableSortValue | null {
+function sortableRowValue(
+  row: ReactNode,
+  column: number,
+): TableSortValue | null {
   if (!isValidElement<{ children?: ReactNode }>(row)) return null;
 
   // Some tables use a row component for touch interactions, while expandable
@@ -54,7 +62,9 @@ function sortableRowValue(row: ReactNode, column: number): TableSortValue | null
   const sortableRow =
     row.type === Fragment
       ? Children.toArray(row.props.children).find(
-          (child) => isValidElement<{ children?: ReactNode }>(child) && child.type === 'tr',
+          (child) =>
+            isValidElement<{ children?: ReactNode }>(child) &&
+            child.type === 'tr',
         )
       : row;
   if (!isValidElement<{ children?: ReactNode }>(sortableRow)) return null;
@@ -62,25 +72,42 @@ function sortableRowValue(row: ReactNode, column: number): TableSortValue | null
   const cells = Children.toArray(sortableRow.props.children);
   const cell = cells[column];
   if (
-    !isValidElement<{ children?: ReactNode; 'data-sort-value'?: string | number; 'data-sort-type'?: 'date' | 'text' }>(
-      cell,
-    )
+    !isValidElement<{
+      children?: ReactNode;
+      'data-sort-value'?: string | number;
+      'data-sort-type'?: 'date' | 'text';
+    }>(cell)
   )
     return null;
   return {
-    value: cell.props['data-sort-value'] !== undefined ? String(cell.props['data-sort-value']) : textContent(cell),
+    value:
+      cell.props['data-sort-value'] !== undefined
+        ? String(cell.props['data-sort-value'])
+        : textContent(cell),
     type: cell.props['data-sort-type'],
   };
 }
 
-function sortTableRows(children: ReactNode, column: number, direction: SortDirection): ReactNode {
+function sortTableRows(
+  children: ReactNode,
+  column: number,
+  direction: SortDirection,
+): ReactNode {
   const rows = Children.toArray(children);
-  const sortableRows = rows.map((row, index) => ({ row, index, value: sortableRowValue(row, column) }));
+  const sortableRows = rows.map((row, index) => ({
+    row,
+    index,
+    value: sortableRowValue(row, column),
+  }));
   if (sortableRows.some(({ value }) => value === null)) return children;
 
   return sortableRows
     .sort((left, right) => {
-      const comparison = compareTableValues(left.value!, right.value!, direction);
+      const comparison = compareTableValues(
+        left.value!,
+        right.value!,
+        direction,
+      );
       return comparison === 0 ? left.index - right.index : comparison;
     })
     .map(({ row }) => row);
@@ -141,19 +168,38 @@ export type PageHeaderProps = {
 };
 
 // Page header
-export function PageHeader({ title, subtitle, right, align = 'left', props: titleProps, microProps }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  subtitle,
+  right,
+  align = 'left',
+  props: titleProps,
+  microProps,
+}: PageHeaderProps) {
   const isCentered = align === 'center';
-  const textAlignment = isCentered ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
+  const textAlignment = isCentered
+    ? 'text-center'
+    : align === 'right'
+      ? 'text-right'
+      : 'text-left';
   return (
     <div
       data-tour="page-header"
       className={`flex min-w-0 flex-col gap-4 mb-2 ${
-        isCentered ? 'w-full items-center justify-center sm:justify-center' : 'sm:flex-row sm:justify-between'
+        isCentered
+          ? 'w-full items-center justify-center sm:justify-center'
+          : 'sm:flex-row sm:justify-between'
       } ${AlignmentMap[align]}`}
     >
       <div className={`min-w-0 ${isCentered ? 'w-full' : ''} ${textAlignment}`}>
-        <h1 className={`text-base font-semibold tracking-tight ${titleProps?.className || ''}`}>{title}</h1>
-        {subtitle ? <p className={`${microProps?.className || 'text-xs'}`}>{subtitle}</p> : null}
+        <h1
+          className={`text-base font-semibold tracking-tight ${titleProps?.className || ''}`}
+        >
+          {title}
+        </h1>
+        {subtitle ? (
+          <p className={`${microProps?.className || 'text-xs'}`}>{subtitle}</p>
+        ) : null}
       </div>
       {right ? (
         <div data-tour="page-primary-action" className="min-w-0 max-w-full">
@@ -164,7 +210,13 @@ export function PageHeader({ title, subtitle, right, align = 'left', props: titl
   );
 }
 
-export function MetricsGrid({ extraClass, children }: { extraClass?: string; children: ReactNode }) {
+export function MetricsGrid({
+  extraClass,
+  children,
+}: {
+  extraClass?: string;
+  children: ReactNode;
+}) {
   return (
     <div
       data-tour="page-metrics"
@@ -175,7 +227,13 @@ export function MetricsGrid({ extraClass, children }: { extraClass?: string; chi
   );
 }
 
-export function MetricsGridFive({ extraClass, children }: { extraClass?: string; children: ReactNode }) {
+export function MetricsGridFive({
+  extraClass,
+  children,
+}: {
+  extraClass?: string;
+  children: ReactNode;
+}) {
   return (
     <div
       data-tour="page-metrics"
@@ -207,7 +265,9 @@ export function MetricCard({
       </div> */}
       <span className="text-xl font-semibold text-foreground">{value}</span>
       <span className="text-xs">{label}</span>
-      {note ? <span className="mt-0.5 text-xs text-muted-foreground">{note}</span> : null}
+      {note ? (
+        <span className="mt-0.5 text-xs text-muted-foreground">{note}</span>
+      ) : null}
     </div>
   );
 
@@ -221,7 +281,11 @@ export function MetricCard({
 
   if (onClick) {
     return (
-      <button type="button" className="cursor-pointer focus:outline-none" onClick={onClick}>
+      <button
+        type="button"
+        className="cursor-pointer focus:outline-none"
+        onClick={onClick}
+      >
         {content}
       </button>
     );
@@ -230,9 +294,21 @@ export function MetricCard({
   return content;
 }
 
-export function DataCard({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
+export function DataCard({
+  children,
+  className = '',
+  id,
+}: {
+  children: ReactNode;
+  className?: string;
+  id?: string;
+}) {
   return (
-    <section id={id} data-tour="page-data" className={`min-w-0 space-y-4 pb-4 shadow-0 ${className}`}>
+    <section
+      id={id}
+      data-tour="page-data"
+      className={`min-w-0 space-y-4 pb-4 shadow-0 ${className}`}
+    >
       {children}
     </section>
   );
@@ -281,14 +357,19 @@ export function StandardTable({
   const headerSignature = useMemo(() => {
     const thead = Children.toArray(children).find(
       (child) =>
-        isValidElement<{ children?: ReactNode }>(child) && (child.type === 'thead' || child.type === StandardTableHead),
+        isValidElement<{ children?: ReactNode }>(child) &&
+        (child.type === 'thead' || child.type === StandardTableHead),
     );
-    return textContent(thead).replace(/\s+/g, ' ').trim().toLowerCase() || 'table';
+    return (
+      textContent(thead).replace(/\s+/g, ' ').trim().toLowerCase() || 'table'
+    );
   }, [children]);
   const storageKey = `admin-table-sort:${window.location.pathname}:${id ?? headerSignature}`;
   const storedSort = useMemo(() => {
     try {
-      const parsed = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null') as {
+      const parsed = JSON.parse(
+        sessionStorage.getItem(storageKey) ?? 'null',
+      ) as {
         column?: number | null;
         direction?: SortDirection;
       } | null;
@@ -304,8 +385,12 @@ export function StandardTable({
     }
     return null;
   }, [storageKey]);
-  const [sortColumn, setSortColumn] = useState<number | null>(() => storedSort?.column ?? null);
-  const [sortDirection, setSortDirection] = useState<SortDirection>(() => storedSort?.direction ?? 'ascending');
+  const [sortColumn, setSortColumn] = useState<number | null>(
+    () => storedSort?.column ?? null,
+  );
+  const [sortDirection, setSortDirection] = useState<SortDirection>(
+    () => storedSort?.direction ?? 'ascending',
+  );
   useEffect(() => {
     setSortColumn(storedSort?.column ?? null);
     setSortDirection(storedSort?.direction ?? 'ascending');
@@ -313,7 +398,10 @@ export function StandardTable({
   useEffect(() => {
     if (sortMode !== 'client' || sortColumn === null) return;
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify({ column: sortColumn, direction: sortDirection }));
+      sessionStorage.setItem(
+        storageKey,
+        JSON.stringify({ column: sortColumn, direction: sortDirection }),
+      );
     } catch {
       // Sorting remains usable when browser storage is disabled or full.
     }
@@ -328,7 +416,11 @@ export function StandardTable({
           child.type !== 'tbody'
         )
           return child;
-        return cloneElement(child, undefined, sortTableRows(child.props.children, sortColumn, sortDirection));
+        return cloneElement(
+          child,
+          undefined,
+          sortTableRows(child.props.children, sortColumn, sortDirection),
+        );
       }),
     [children, sortColumn, sortDirection, sortMode],
   );
@@ -338,12 +430,17 @@ export function StandardTable({
       if (key)
         onSortChange?.({
           key,
-          direction: sort?.key === key && sort.direction === 'ascending' ? 'descending' : 'ascending',
+          direction:
+            sort?.key === key && sort.direction === 'ascending'
+              ? 'descending'
+              : 'ascending',
         });
       return;
     }
     if (sortColumn === column) {
-      setSortDirection((current) => (current === 'ascending' ? 'descending' : 'ascending'));
+      setSortDirection((current) =>
+        current === 'ascending' ? 'descending' : 'ascending',
+      );
       return;
     }
     setSortColumn(column);
@@ -360,7 +457,10 @@ export function StandardTable({
         toggleColumn,
       }}
     >
-      <table id={id} className={`standard-data-table w-full table-fixed ${className}`}>
+      <table
+        id={id}
+        className={`standard-data-table w-full table-fixed ${className}`}
+      >
         {sortedChildren}
       </table>
     </TableSortContext.Provider>
@@ -369,7 +469,9 @@ export function StandardTable({
 
 export function StandardTableHead({ children }: { children: ReactNode }) {
   return (
-    <thead className="sticky top-0 z-10 bg-muted-fg-bg-color text-foreground border-b border-border">{children}</thead>
+    <thead className="sticky top-0 z-10 bg-muted-fg-bg-color text-foreground border-b border-border">
+      {children}
+    </thead>
   );
 }
 
@@ -390,9 +492,16 @@ export function StandardHeadCell({
   const sorting = useContext(TableSortContext);
   const column = headerRef.current?.cellIndex ?? null;
   const canSort =
-    sortable && (Boolean(onClick) || (sorting?.mode === 'server' ? Boolean(sortKey) : sorting?.mode === 'client'));
+    sortable &&
+    (Boolean(onClick) ||
+      (sorting?.mode === 'server'
+        ? Boolean(sortKey)
+        : sorting?.mode === 'client'));
   const isSorted =
-    canSort && (sorting?.mode === 'server' ? sorting.key === sortKey : column !== null && sorting?.column === column);
+    canSort &&
+    (sorting?.mode === 'server'
+      ? sorting.key === sortKey
+      : column !== null && sorting?.column === column);
   const direction = isSorted ? sorting?.direction : null;
 
   const justifyClass = className.includes('text-right')
@@ -405,7 +514,7 @@ export function StandardHeadCell({
     <th
       ref={headerRef}
       aria-sort={direction ?? 'none'}
-      className={`px-4 py-2 text-xs font-medium uppercase tracking-wider ${className}`}
+      className={`px-4 py-2 text-xs font-medium tracking-wider ${className}`}
     >
       {canSort ? (
         <button
@@ -416,7 +525,8 @@ export function StandardHeadCell({
               return;
             }
             const cellIndex = headerRef.current?.cellIndex;
-            if (cellIndex !== undefined) sorting?.toggleColumn(cellIndex, sortKey);
+            if (cellIndex !== undefined)
+              sorting?.toggleColumn(cellIndex, sortKey);
           }}
           className={`inline-flex w-full items-center gap-1 text-inherit hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${justifyClass}`}
         >
@@ -426,7 +536,11 @@ export function StandardHeadCell({
               aria-hidden="true"
               className={`text-sm normal-case ${isSorted ? 'text-primary' : 'text-muted-foreground/60'}`}
             >
-              {direction === 'ascending' ? '↑' : direction === 'descending' ? '↓' : '↕'}
+              {direction === 'ascending'
+                ? '↑'
+                : direction === 'descending'
+                  ? '↓'
+                  : '↕'}
             </span>
           )}
         </button>
@@ -471,14 +585,23 @@ export function DataPagination({
           summary
         ) : totalCount !== undefined && pageSize !== undefined ? (
           <p>
-            Showing <span className="font-medium text-foreground">{(page - 1) * pageSize + 1}</span> to{' '}
-            <span className="font-medium text-foreground">{Math.min(page * pageSize, totalCount)}</span> of{' '}
-            <span className="font-medium text-foreground">{totalCount}</span> entries
+            Showing{' '}
+            <span className="font-medium text-foreground">
+              {(page - 1) * pageSize + 1}
+            </span>{' '}
+            to{' '}
+            <span className="font-medium text-foreground">
+              {Math.min(page * pageSize, totalCount)}
+            </span>{' '}
+            of <span className="font-medium text-foreground">{totalCount}</span>{' '}
+            entries
           </p>
         ) : (
           <p>
             Page <span className="font-medium text-foreground">{page}</span> of{' '}
-            <span className="font-medium text-foreground">{Math.max(totalPages, 1)}</span>
+            <span className="font-medium text-foreground">
+              {Math.max(totalPages, 1)}
+            </span>
           </p>
         )}
       </div>
@@ -494,9 +617,17 @@ export function DataPagination({
             >
               <span>{pageSize}</span>
               {menu.isOpen ? (
-                <KeyboardArrowUpIcon aria-hidden="true" className="text-muted-foreground" sx={{ fontSize: 16 }} />
+                <KeyboardArrowUpIcon
+                  aria-hidden="true"
+                  className="text-muted-foreground"
+                  sx={{ fontSize: 16 }}
+                />
               ) : (
-                <KeyboardArrowDownIcon aria-hidden="true" className="text-muted-foreground" sx={{ fontSize: 16 }} />
+                <KeyboardArrowDownIcon
+                  aria-hidden="true"
+                  className="text-muted-foreground"
+                  sx={{ fontSize: 16 }}
+                />
               )}
             </button>
 
@@ -511,7 +642,9 @@ export function DataPagination({
                       menu.closeMenu();
                     }}
                     className={`flex w-full items-center justify-center rounded px-2 py-0.5 text-center text-xs hover:bg-muted font-medium ${
-                      option === pageSize ? 'bg-primary/10 text-primary font-semibold' : 'text-foreground'
+                      option === pageSize
+                        ? 'bg-primary/10 text-primary font-semibold'
+                        : 'text-foreground'
                     }`}
                   >
                     {option}
