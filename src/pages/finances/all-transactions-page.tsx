@@ -580,6 +580,7 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
                 <tbody className="divide-y divide-border">
                   {query.data.items.map((item) => (
                     <tr key={item.id}>
+                      {/* Date & Time */}
                       <td
                         className="px-4 py-2 font-mono"
                         data-sort-type="date"
@@ -587,6 +588,7 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
                       >
                         {formatDate(item.createdAt)}
                       </td>
+                      {/* Driver */}
                       <td className="px-4 py-2">
                         <Link
                           to={`/drivers/${item.driverId}`}
@@ -598,9 +600,11 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
                           {item.maskedPhone}
                         </div>
                       </td>
+                      {/* Amount */}
                       <td className="px-4 py-2 font-semibold text-foreground">
                         {formatMoney(item.amount, item.currency)}
                       </td>
+                      {/* Status */}
                       <td className="px-4 py-2">
                         <span
                           className={getTransactionStatusBadge(item.status)}
@@ -608,18 +612,21 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
                           {toTitleCase(item.status.replace(/_/g, ' '))}
                         </span>
                       </td>
+                      {/* Method & Destination */}
                       <td className="px-4 py-2">
                         {toTitleCase(item.methodType.replace(/_/g, ' '))}
                         <div className="text-muted-foreground">
                           {item.maskedDestination}
                         </div>
                       </td>
+                      {/* Date & Time */}
                       <td className="px-4 py-2">
                         {item.providerCode || '—'}
                         <div className="text-muted-foreground">
                           {item.reference || '—'}
                         </div>
                       </td>
+                      {/* Date & Time */}
                       <td
                         className="px-4 py-2 font-mono"
                         data-sort-type="date"

@@ -1,0 +1,176 @@
+Ecoride Admin v1.0.0.27 Release Notes
+=====================================
+
+Release Date: September 28, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.27] - 2026-09-28
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.26.txt`](1.0.0.26.txt) and [`1.0.0.25.txt`](1.0.0.25.txt), used for presentation only.
+- **Previous documented version:** [`1.0.0.26.txt`](1.0.0.26.txt).
+- **Git baseline:** tag `1.0.0.26`, commit `2de3a9a7e3c37aa6e417c9076c8fa7dc9202fa18`.
+- **Recorded branch / HEAD:** `main` / `a585ee9a1fd9940a34847e2ffd1148b1b3944c69`.
+- **Version mapping:** `1.0.0.26` → `1.0.0.27`. `package.json` remains `1.0.0`.
+- **Scope and attribution:** Scope encompasses 2 commits (`03c6389` and `a585ee9`) since tag `1.0.0.26` up to HEAD, covering platform-wide portal standardization, `AdminSidePanel` drawer migration, responsive dashboard layout fixes, `DD-MM-YYYY` date formatting, and message campaign improvements across 161 files.
+
+| Scope | Paths | Text lines | Binary bytes |
+| --- | ---: | --- | ---: |
+| Tracked baseline to working tree | 161 | `+22,836/-7,159` | `1,304,098` |
+| Untracked additions | 0 | `+0/-0` | `0` |
+| Effective combined scope | 161 | `+22,836/-7,159` | `1,304,098` |
+| Tracked, whitespace ignored | 161 inventoried paths | `+21,843/-6,166` | `1,304,098` |
+
+Counts exclude `.commits/**`. Raw counts use `--no-renames`; whitespace-normalized
+counts use `-w --ignore-blank-lines`. Binary assets include `bugs/custom-message-gaps.png`
+(1,151,067 bytes) and `bugs/want-divide-x-to-be-divide-y.png` (153,031 bytes).
+
+**Read-only scope commands executed**, from this repository:
+
+```bash
+git status --short
+git branch --show-current
+git rev-parse HEAD
+git rev-parse '1.0.0.26^{commit}'
+git diff --no-renames 1.0.0.26 -- . ':(exclude).commits/**'
+git diff --no-renames 1.0.0.26 --numstat -- . ':(exclude).commits/**'
+git diff --no-renames -w --ignore-blank-lines 1.0.0.26 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+```
+
+Detailed Technical Changes
+==========================
+
+## AdminSidePanel Drawer Migration & Portal Standardisation
+
+- Detail entry portals, modal dialogs, and editing interfaces across all platform sections (including Corporate Admin portals) are unified onto `AdminSidePanel`, sliding in from the right edge.
+- Migrated components include:
+  - `AdminUserDetailsDialog`, `RiderDetailsDialog`, `VehicleDetailDialog`, and `DriverOwingForgivenessDialog`
+  - `WalletAllocationPanel`, `WalletDeallocationPanel`, and `WalletAuditDrawer`
+  - `AdminRideBookingDialog`, `RideCompletionDialog`, `RideDeletionDialog`, and `RideReassignmentDialog`
+  - `MarketingShowcaseImageCropDialog` and `MarketingShowcaseDeleteDialog`
+  - `CorporateDriverAssignmentsCard`, `CorporateHelpPortal`, and `CorporateBillingSettings`
+- Reuses `src/components/admin-side-panel.tsx` for semi-transparent backdrops, responsive drawer widths, body scroll locking, keyboard focus trapping/restoration, and nested Escape dismissal, while retaining form pending/dirty-close guards.
+
+## Strict Date Formatting Standard (`DD-MM-YYYY`)
+
+- Strictly standardised date outputs across all table cells, metadata cards, audit timelines, and corporate logbooks to `DD-MM-YYYY` (e.g., `14-07-2026` or `14-07-2026, 15:30:00`).
+- Consistently adopts `formatDate` and `formatAdminDate` from `src/utils/formatters.ts` throughout:
+  - `rides-activity-page.tsx`, `calendar-page.tsx`, and `all-transactions-page.tsx`
+  - `driver-detail-page.tsx`, `drivers-page.tsx`, `pending-drivers-page.tsx`, and `riders-page.tsx`
+  - `corporate-page.tsx`, `corporate-company-detail-page.tsx`, and `corporate-admin-rides-page.tsx`
+  - `admin-wallet-audit-page.tsx` and `ride-audit-timeline.tsx`
+
+## Dashboard KPI Charts Divider & Mobile Responsiveness
+
+- The top overview KPI container in `dashboard-page.tsx` replaces unconditional `divide-x` with responsive `divide-y md:divide-y-0 md:divide-x divide-border`.
+- On mobile (`grid-cols-1`), cards divide vertically using horizontal border lines rather than erroneous vertical lines down the left margin.
+- Adjusted grid gap from `gap-4` to `gap-0 md:gap-4`, ensuring symmetrical 16px vertical padding on both sides of horizontal divider lines on mobile using internal card `py-4`.
+- Updated left padding on `Earnings Today` and pie chart summary cards (`TOP_PIE_CLASS`) to `md:pl-5`, removing the 20px left-indentation on mobile so all 4 cards align flush to the container boundary.
+
+## Custom Message Campaigns & Audience Targeting
+
+- `SendCustomMessageDialog` and `AdminMessagesPage` received major layout and operational refinements:
+  - Fixed visual gaps in message preview and composer surfaces.
+  - Added audience-segmented recipient fetching and multi-page recipient selection supporting companion API v1.00.036-beta (up to 500 recipients per page).
+  - Enhanced campaign status pills, delivery channels (SMS, Push, in-app SignalR), and real-time delivery progress indicators.
+
+## Form Controls & Central Styling Primitives
+
+- Form controls across all portals standardised using central CSS primitives (`.input`, `.input-promotion`, `.input-corporate`, and `.input-login`) in `src/index.css`.
+- Inputs configure consistent border tokens, focus rings (`focus:ring-[var(--status-success-bg-deep)]`), radius (`--admin-radius`, `--admin-radius-lg`), and dark mode overrides (`dark:bg-gray-900`, `dark:border-gray-700`).
+- Standardised label typography: `block text-xs font-semibold text-foreground mb-1` (or centered `INPUT_LABEL_CLASS` on auth forms).
+
+## Real-Time SignalR Context & Driver Tracking Map
+
+- `SignalRContext` and `useAdminDriverTracking` enhanced with exponential reconnection backoff, access token refresh recovery, and resilient invalidation queue draining (`admin-invalidation-queue.ts`).
+- `driver-tracking-map.tsx`, `admin-driver-marker-layer.tsx`, and `admin-basemap-layer.tsx` updated for smooth marker transitions and accurate bearing updates.
+
+Code Files Touched
+==================
+
+### Core Components & Side Panels
+| File | Status | Lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/components/admin-ride-booking-dialog.tsx`](../src/components/admin-ride-booking-dialog.tsx) | Modified | `+279/-85` | Standardise booking form onto `AdminSidePanel` and input primitives. |
+| [`src/components/admin-side-panel.tsx`](../src/components/admin-side-panel.tsx) | Modified | `+13/-2` | Refine focus trapping, backdrop transitions, and Escape key handling. |
+| [`src/components/admin-user-details-dialog.tsx`](../src/components/admin-user-details-dialog.tsx) | Modified | `+76/-19` | Migrate user details view into `AdminSidePanel` with tabbed roles. |
+| [`src/components/corporate-billing-settings.tsx`](../src/components/corporate-billing-settings.tsx) | Modified | `+115/-32` | Standardise corporate billing settings panel and form controls. |
+| [`src/components/corporate-driver-assignments-card.tsx`](../src/components/corporate-driver-assignments-card.tsx) | Modified | `+141/-41` | Refactor driver assignment surface into standard side panel layout. |
+| [`src/components/corporate-help-portal.tsx`](../src/components/corporate-help-portal.tsx) | Modified | `+67/-23` | Migrate corporate support documentation into `AdminSidePanel`. |
+| [`src/components/data-page-primitives.tsx`](../src/components/data-page-primitives.tsx) | Modified | `+178/-45` | Standardise metric cards, page headers, search boxes, and tables. |
+| [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx) | Modified | `+870/-243` | Standardise disbursement drawer, batch selection, and payout summary. |
+| [`src/components/driver-owing-forgiveness-dialog.tsx`](../src/components/driver-owing-forgiveness-dialog.tsx) | Modified | `+98/-25` | Migrate owing forgiveness OTP modal to `AdminSidePanel`. |
+| [`src/components/form-controls.tsx`](../src/components/form-controls.tsx) | Modified | `+105/-24` | Update `InputControl` primitive with focus styling and clear buttons. |
+| [`src/components/hotspot-heatmap.tsx`](../src/components/hotspot-heatmap.tsx) | Modified | `+191/-61` | Standardise hotspot cluster layer, legend controls, and map styling. |
+| [`src/components/layout.tsx`](../src/components/layout.tsx) | Modified | `+220/-57` | Modernize admin shell layout, sidebar navigation, and header controls. |
+| [`src/components/maps/driver-tracking-map.tsx`](../src/components/maps/driver-tracking-map.tsx) | Modified | `+77/-19` | Smooth marker animation and tracking viewport auto-fit logic. |
+| [`src/components/phone-input-control.tsx`](../src/components/phone-input-control.tsx) | Modified | `+94/-74` | Standardise country picker dropdown, international formatting, and validation. |
+| [`src/components/platform-funding-panel.tsx`](../src/components/platform-funding-panel.tsx) | Modified | `+129/-54` | Migrate funding operations to `AdminSidePanel`. |
+| [`src/components/ride-reassignment-dialog.tsx`](../src/components/ride-reassignment-dialog.tsx) | Modified | `+103/-30` | Migrate ride reassignment and driver picker to `AdminSidePanel`. |
+| [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx) | Modified | `+117/-32` | Migrate rider profile modal to right side panel with avatar viewer. |
+| [`src/components/send-custom-message-dialog.tsx`](../src/components/send-custom-message-dialog.tsx) | Modified | `+259/-59` | Message composer panel with multi-cohort recipient selection. |
+| [`src/components/send-driver-update-sms-dialog.tsx`](../src/components/send-driver-update-sms-dialog.tsx) | Modified | `+178/-50` | Bulk driver SMS delivery panel with recipient filter tags. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | Modified | `+385/-124` | Migrate reward management, allocation, and claiming to `AdminSidePanel`. |
+| [`src/components/vehicle-detail-dialog.tsx`](../src/components/vehicle-detail-dialog.tsx) | Modified | `+313/-91` | Migrate vehicle approval and inspection editor to `AdminSidePanel`. |
+| [`src/components/wallet-allocation-panel.tsx`](../src/components/wallet-allocation-panel.tsx) | Modified | `+335/-116` | Admin wallet funding allocation panel with amount preset buttons. |
+| [`src/components/wallet-audit-drawer.tsx`](../src/components/wallet-audit-drawer.tsx) | Modified | `+162/-45` | Real-time wallet audit timeline and transaction balance drawer. |
+| [`src/components/wallet-deallocation-panel.tsx`](../src/components/wallet-deallocation-panel.tsx) | Modified | `+199/-84` | Migrate wallet funds retraction panel to `AdminSidePanel`. |
+
+### Portal Pages
+| File | Status | Lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/pages/root/dashboard-page.tsx`](../src/pages/root/dashboard-page.tsx) | Modified | `+399/-113` | Responsive top KPI dividers (`divide-y`), hourly trend sparklines. |
+| [`src/pages/root/login-page.tsx`](../src/pages/root/login-page.tsx) | Modified | `+98/-34` | Standardise login and OTP challenge forms with input styling. |
+| [`src/pages/root/forgot-password-page.tsx`](../src/pages/root/forgot-password-page.tsx) | Modified | `+120/-35` | Standardise password reset flow and OTP inputs. |
+| [`src/pages/corporate/corporate-page.tsx`](../src/pages/corporate/corporate-page.tsx) | Modified | `+645/-189` | Corporate company listing, company creation drawer, and metrics. |
+| [`src/pages/corporate/corporate-admin-rides-page.tsx`](../src/pages/corporate/corporate-admin-rides-page.tsx) | Modified | `+278/-74` | Corporate ride activity table, date formatting, and filter tabs. |
+| [`src/pages/corporate/corporate-admin-finance-page.tsx`](../src/pages/corporate/corporate-admin-finance-page.tsx) | Modified | `+159/-49` | Corporate invoices and payment reconciliation tables. |
+| [`src/pages/corporate/corporate-admin-dashboard-page.tsx`](../src/pages/corporate/corporate-admin-dashboard-page.tsx) | Modified | `+184/-45` | Corporate overview KPI cards and department breakdown charts. |
+| [`src/pages/finances/finances-page.tsx`](../src/pages/finances/finances-page.tsx) | Modified | `+552/-158` | Driver ledger, platform balance cards, and disbursement batches. |
+| [`src/pages/finances/all-transactions-page.tsx`](../src/pages/finances/all-transactions-page.tsx) | Modified | `+167/-48` | Financial transactions audit table with server-side sorting. |
+| [`src/pages/finances/admin-wallet-audit-page.tsx`](../src/pages/finances/admin-wallet-audit-page.tsx) | Modified | `+103/-27` | Wallet audit records with `DD-MM-YYYY` formatting and filters. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+574/-158` | Live ride activity, trip status badges, and expandable row details. |
+| [`src/pages/rides/calendar-page.tsx`](../src/pages/rides/calendar-page.tsx) | Modified | `+247/-71` | Scheduled ride task calendar and date picker controls. |
+| [`src/pages/services/admin-messages-page.tsx`](../src/pages/services/admin-messages-page.tsx) | Modified | `+319/-137` | Admin message campaign logs, recipient counts, and delivery status. |
+| [`src/pages/services/criticality-centre-page.tsx`](../src/pages/services/criticality-centre-page.tsx) | Modified | `+276/-73` | Criticality incident reports, resolution side panels, and triage. |
+| [`src/pages/services/fleets-page.tsx`](../src/pages/services/fleets-page.tsx) | Modified | `+306/-82` | Fleet manager registry, driver assignments, and vehicle counts. |
+| [`src/pages/services/marketing-showcases-page.tsx`](../src/pages/services/marketing-showcases-page.tsx) | Modified | `+474/-124` | Marketing banner showcase editor, image cropper, and schedules. |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Modified | `+512/-151` | Promotion code creation panel, discount tiers, and redemption logs. |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified | `+663/-204` | Dynamic platform configuration key-value editor side panels. |
+| [`src/pages/settings/account-settings-page.tsx`](../src/pages/settings/account-settings-page.tsx) | Modified | `+274/-82` | Admin profile settings, 2FA configuration, and password changes. |
+| [`src/pages/user-centre/driver-detail-page.tsx`](../src/pages/user-centre/driver-detail-page.tsx) | Modified | `+1080/-352` | Full driver profile, document viewer, vehicle history, and audits. |
+| [`src/pages/user-centre/pending-drivers-page.tsx`](../src/pages/user-centre/pending-drivers-page.tsx) | Modified | `+1578/-786` | Driver approval workflows, document validation, and rejection reasons. |
+| [`src/pages/user-centre/drivers-page.tsx`](../src/pages/user-centre/drivers-page.tsx) | Modified | `+324/-98` | Active drivers table, quick action menus, and status filters. |
+| [`src/pages/user-centre/vehicle-approvals-page.tsx`](../src/pages/user-centre/vehicle-approvals-page.tsx) | Modified | `+359/-115` | Vehicle inspection approvals, COF documents, and insurance checks. |
+
+### API, Context, Hooks & Utilities
+| File | Status | Lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+1593/-560` | Central API client endpoints, type signatures, and DTO mappings. |
+| [`src/context/signal-r-context.tsx`](../src/context/signal-r-context.tsx) | Modified | `+222/-100` | SignalR hub connection manager with reconnection recovery. |
+| [`src/context/admin-dialog-context.tsx`](../src/context/admin-dialog-context.tsx) | Modified | `+48/-11` | Dialog provider managing stacked dialogs and side panels. |
+| [`src/hooks/use-admin-driver-tracking.ts`](../src/hooks/use-admin-driver-tracking.ts) | Modified | `+75/-21` | Real-time driver location stream subscription and cache invalidation. |
+| [`src/utils/formatters.ts`](../src/utils/formatters.ts) | Modified | `+10/-3` | Enforce `DD-MM-YYYY` date and time string formatting standard. |
+| [`src/utils/search-registry.ts`](../src/utils/search-registry.ts) | Modified | `+514/-129` | Global search index registry across drivers, riders, trips, and companies. |
+| [`src/index.css`](../src/index.css) | Modified | `+36/-9` | Standard CSS input primitives, focus states, and divider tokens. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Fully compatible with companion API release `1.00.036-beta`.
+- Replaces legacy centered modals with right-sliding `AdminSidePanel` drawers; anchored controls (menus, pickers, tooltips) remain anchored to their DOM origins.
+- Strict date formatting adheres to `DD-MM-YYYY` across all tables, exports, and panels without altering underlying ISO 8601 API serialization formats.
+- No database migrations, breaking route changes, or dependency upgrades required.
+- No version metadata, historical notes, commits, or tags were created by this documentation task.
+
+Validation Performed
+====================
+
+- **Passed:** `npm run build` (`tsc && vite build`) completed cleanly with 0 TypeScript or bundling errors in 2.24s.
+- **Passed:** Scoped `git diff --no-renames 1.0.0.26 --numstat` baseline reconciliation across all 161 touched files.
+- **Notes-only validation:** Markdown formatting, table structure, relative file links, and diff stat consistency verified.

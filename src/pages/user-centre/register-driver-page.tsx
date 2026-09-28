@@ -1056,7 +1056,7 @@ export default function RegisterDriverPage() {
                       />
                     </div>
                   ) : (
-                    <div className="w-14 h-14 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0">
+                    <div className="w-14 h-14 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-semibold text-xs shrink-0">
                       IMG
                     </div>
                   )}
@@ -1466,7 +1466,7 @@ export default function RegisterDriverPage() {
                           />
                         </div>
                       ) : (
-                        <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0">
+                        <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-semibold text-xs shrink-0">
                           PDF
                         </div>
                       )}
@@ -2019,7 +2019,7 @@ export default function RegisterDriverPage() {
                                 />
                               </div>
                             ) : (
-                              <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0">
+                              <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-semibold text-xs shrink-0">
                                 PDF
                               </div>
                             )}
@@ -2256,7 +2256,7 @@ export default function RegisterDriverPage() {
                                 />
                               </div>
                             ) : (
-                              <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0">
+                              <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-semibold text-xs shrink-0">
                                 PDF
                               </div>
                             )}

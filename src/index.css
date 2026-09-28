@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800;900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -155,6 +155,7 @@ select:-webkit-autofill:active {
   box-shadow: 0 0 0 1000px #ffffff inset !important;
   -webkit-text-fill-color: #111827 !important; /* Match input text color */
   font-family:
+    'Plus Jakarta Sans',
     'Inter',
     -apple-system,
     BlinkMacSystemFont,
@@ -182,6 +183,7 @@ html.dark select:-webkit-autofill:active {
   box-shadow: 0 0 0 1000px var(--admin-dark-surface) inset !important;
   -webkit-text-fill-color: #f9fafb !important;
   font-family:
+    'Plus Jakarta Sans',
     'Inter',
     -apple-system,
     BlinkMacSystemFont,
@@ -195,6 +197,7 @@ html.dark select:-webkit-autofill:active {
 input:-webkit-autofill::first-line,
 textarea:-webkit-autofill::first-line {
   font-family:
+    'Plus Jakarta Sans',
     'Inter',
     -apple-system,
     BlinkMacSystemFont,
@@ -247,6 +250,7 @@ body,
 body {
   @apply text-foreground dark:bg-gray-950 dark:text-gray-100;
   font-family:
+    'Plus Jakarta Sans',
     'Inter',
     -apple-system,
     BlinkMacSystemFont,
@@ -272,6 +276,7 @@ textarea,
 [role='dialog'],
 [role='tooltip'] {
   font-family:
+    'Plus Jakarta Sans',
     'Inter',
     -apple-system,
     BlinkMacSystemFont,

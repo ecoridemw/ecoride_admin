@@ -1506,7 +1506,7 @@ export default function SystemConfigsPage() {
                 ) : (
                   paymentProviders.map((provider) => (
                     <tr key={provider.code} className="hover:bg-muted/40">
-                      <td className="px-4 py-3 font-bold text-xs text-foreground">
+                      <td className="px-4 py-3 font-semibold text-xs text-foreground">
                         {provider.name}
                       </td>
                       <td className="px-4 py-3 font-mono text-xs text-muted-foreground">

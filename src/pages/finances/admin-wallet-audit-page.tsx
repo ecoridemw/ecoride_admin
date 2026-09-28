@@ -472,7 +472,7 @@ export default function AdminWalletAuditPage() {
                           <td className="px-4 py-2 text-right text-xs font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap">
                             {formatMoney(wallet.reservedBalance)}
                           </td>
-                          <td className="px-4 py-2 text-right text-xs font-bold text-foreground whitespace-nowrap">
+                          <td className="px-4 py-2 text-right text-xs font-semibold text-foreground whitespace-nowrap">
                             {formatMoney(wallet.availableBalance)}
                           </td>
                           <td className="px-4 py-2 whitespace-nowrap">
