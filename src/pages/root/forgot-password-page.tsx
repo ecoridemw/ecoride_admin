@@ -3,8 +3,15 @@ import { useEffect, useMemo, useState } from 'react';
 import type { SvgIconProps } from '@mui/material/SvgIcon';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageHeader } from '../../components';
-import OtpCodeInput, { OTP_LENGTH, formatOtpCountdown } from '../../components/otp-code-input';
-import { clearAdminSessionStorage, requestAdminPasswordResetOtp, resetAdminPassword } from '../../api';
+import OtpCodeInput, {
+  OTP_LENGTH,
+  formatOtpCountdown,
+} from '../../components/otp-code-input';
+import {
+  clearAdminSessionStorage,
+  requestAdminPasswordResetOtp,
+  resetAdminPassword,
+} from '../../api';
 import { useAuth } from '../../context/auth-context';
 import { getPasswordStrengthUI } from '../../utils/password-strength';
 import logo from '@/assets/ecoride.svg';
@@ -20,15 +27,25 @@ import {
 const OTP_RESEND_COOLDOWN_SECONDS = 30;
 const OTP_EXPIRY_SECONDS = 5 * 60;
 
-const EcorideIcon = () => <img src={logo} alt="Ecoride" className="w-12 h-12 object-contain" />;
+const EcorideIcon = () => (
+  <img src={logo} alt="Ecoride" className="w-12 h-12 object-contain" />
+);
 
-const EmailIcon = (props: SvgIconProps) => <EcorideEmailIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />;
+const EmailIcon = (props: SvgIconProps) => (
+  <EcorideEmailIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />
+);
 
-const BackIcon = (props: SvgIconProps) => <EcorideBackButtonIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />;
+const BackIcon = (props: SvgIconProps) => (
+  <EcorideBackButtonIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />
+);
 
-const LockIcon = (props: SvgIconProps) => <EcoridePasswordIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />;
+const LockIcon = (props: SvgIconProps) => (
+  <EcoridePasswordIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />
+);
 
-const PinIcon = (props: SvgIconProps) => <EcoridePinIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />;
+const PinIcon = (props: SvgIconProps) => (
+  <EcoridePinIcon sx={{ color: 'gray', fontSize: 20 }} {...props} />
+);
 
 const EyeIcon = ({ open }: { open: boolean }) => (
   <>
@@ -42,7 +59,9 @@ const EyeIcon = ({ open }: { open: boolean }) => (
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
-  const [otpDigits, setOtpDigits] = useState<string[]>(() => Array(OTP_LENGTH).fill(''));
+  const [otpDigits, setOtpDigits] = useState<string[]>(() =>
+    Array(OTP_LENGTH).fill(''),
+  );
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -82,12 +101,26 @@ export default function ForgotPasswordPage() {
 
   const otpValue = otpDigits.join('');
   const resendAvailableInSeconds = otpRequestedAt
-    ? Math.max(0, Math.ceil((otpRequestedAt + OTP_RESEND_COOLDOWN_SECONDS * 1000 - currentTime) / 1000))
+    ? Math.max(
+        0,
+        Math.ceil(
+          (otpRequestedAt + OTP_RESEND_COOLDOWN_SECONDS * 1000 - currentTime) /
+            1000,
+        ),
+      )
     : 0;
   const challengeExpiresInSeconds = otpRequestedAt
-    ? Math.max(0, Math.ceil((otpRequestedAt + OTP_EXPIRY_SECONDS * 1000 - currentTime) / 1000))
+    ? Math.max(
+        0,
+        Math.ceil(
+          (otpRequestedAt + OTP_EXPIRY_SECONDS * 1000 - currentTime) / 1000,
+        ),
+      )
     : 0;
-  const passwordStrength = useMemo(() => getPasswordStrengthUI(newPassword), [newPassword]);
+  const passwordStrength = useMemo(
+    () => getPasswordStrengthUI(newPassword),
+    [newPassword],
+  );
 
   const requestOtp = async () => {
     if (!email.trim()) {
@@ -155,7 +188,9 @@ export default function ForgotPasswordPage() {
       });
       clearAdminSessionStorage();
       setIsResetComplete(true);
-      setInfoMessage('Password updated successfully. Sign in with your new password');
+      setInfoMessage(
+        'Password updated successfully. Sign in with your new password',
+      );
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
@@ -190,7 +225,8 @@ export default function ForgotPasswordPage() {
             </div>
           </div>
           <p className="max-w-sm text-red-50/90 text-lg leading-relaxed">
-            Reset admin access by changing your password using the OTP sent to your email
+            Reset admin access by changing your password using the OTP sent to
+            your email
           </p>
         </div>
 
@@ -200,8 +236,12 @@ export default function ForgotPasswordPage() {
               <EmailIcon sx={{ color: 'white', fontSize: 24 }} />
             </div>
             <div>
-              <h3 className="text-white font-semibold text-lg">Email-based recovery</h3>
-              <p className="text-red-100 mt-1">Admins reset access from the email tied to their admin account</p>
+              <h3 className="text-white font-semibold text-lg">
+                Email-based recovery
+              </h3>
+              <p className="text-red-100 mt-1">
+                Admins reset access from the email tied to their admin account
+              </p>
             </div>
           </div>
 
@@ -210,23 +250,36 @@ export default function ForgotPasswordPage() {
               <PinIcon sx={{ color: 'white', fontSize: 24 }} />
             </div>
             <div>
-              <h3 className="text-white font-semibold text-lg">OTP protected</h3>
-              <p className="text-red-100 mt-1">A password reset only completes after the 6-digit OTP is verified</p>
+              <h3 className="text-white font-semibold text-lg">
+                OTP protected
+              </h3>
+              <p className="text-red-100 mt-1">
+                A password reset only completes after the 6-digit OTP is
+                verified
+              </p>
             </div>
           </div>
         </div>
 
         <div className="relative z-10">
-          <p className="text-red-100 text-sm">© 2026 Ecoride - Admin Portal v1.0.0.0. All rights reserved.</p>
+          <p className="text-red-100 text-sm">
+            © 2026 Ecoride - Admin Portal v1.0.0.0. All rights reserved.
+          </p>
         </div>
       </div>
 
       <div className="flex-1 flex items-center justify-center p-6 sm:p-6">
         <div className="w-full max-w-md">
           <div className="relative z-10 lg:hidden flex flex-col items-center justify-center mb-6 rounded-[20px] border border-white/15 bg-white/10 px-6 py-5 backdrop-blur-md">
-            <img src={logo} alt="Ecoride" className="w-12 h-12 object-contain mb-1" />
+            <img
+              src={logo}
+              alt="Ecoride"
+              className="w-12 h-12 object-contain mb-1"
+            />
             <div className="text-center">
-              <span className="text-2xl font-semibold text-white block">Ecoride</span>
+              <span className="text-2xl font-semibold text-white block">
+                Ecoride
+              </span>
               <span className="text-white/80 text-xl block">Admin</span>
             </div>
           </div>
@@ -258,9 +311,13 @@ export default function ForgotPasswordPage() {
             {isResetComplete ? (
               <div className="space-y-2">
                 <div className="rounded-[24px] border border-green-100 bg-green-50 p-6 text-sm text-green-800">
-                  Your password reset is complete. Return to the sign-in screen and continue with your new password.
+                  Your password reset is complete. Return to the sign-in screen
+                  and continue with your new password.
                 </div>
-                <Link to="/login" className="btn-primary w-full inline-flex items-center justify-center gap-2">
+                <Link
+                  to="/login"
+                  className="btn-primary w-full inline-flex items-center justify-center gap-2"
+                >
                   Back to sign in
                 </Link>
               </div>
@@ -269,12 +326,18 @@ export default function ForgotPasswordPage() {
                 <div className="rounded-[24px] border border-slate-200 bg-slate-50 p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-sm font-medium text-slate-700">OTP Entry</p>
+                      <p className="text-sm font-medium text-slate-700">
+                        OTP Entry
+                      </p>
                       {/* <p className="text-xs text-slate-500 mt-1">Purpose: password reset</p> */}
                     </div>
                     <div className="text-right">
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Timeout</p>
-                      <p className="text-sm font-semibold text-slate-900">5 minutes</p>
+                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                        Timeout
+                      </p>
+                      <p className="text-sm font-semibold text-slate-900">
+                        5 minutes
+                      </p>
                     </div>
                   </div>
 
@@ -309,7 +372,9 @@ export default function ForgotPasswordPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2 pt-2">New password</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2 pt-2">
+                    New password
+                  </label>
                   <div className="relative">
                     <InputControl
                       type={showNewPassword ? 'text' : 'password'}
@@ -324,8 +389,12 @@ export default function ForgotPasswordPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setShowNewPassword((previous) => !previous)}
-                      aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                      onClick={() =>
+                        setShowNewPassword((previous) => !previous)
+                      }
+                      aria-label={
+                        showNewPassword ? 'Hide password' : 'Show password'
+                      }
                       className="absolute inset-y-0 right-0 pr-4 flex items-center hover:opacity-70 transition"
                     >
                       <EyeIcon open={showNewPassword} />
@@ -343,17 +412,23 @@ export default function ForgotPasswordPage() {
                         className={`h-1.5 flex-1 rounded-full ${passwordStrength.score >= 3 ? 'bg-green-500' : 'bg-gray-200'}`}
                       ></div>
                     </div>
-                    <p className="text-xs text-muted-foreground">Strength: {passwordStrength.label}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Strength: {passwordStrength.label}
+                    </p>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Confirm new password</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Confirm new password
+                  </label>
                   <div className="relative">
                     <InputControl
                       type={showConfirmPassword ? 'text' : 'password'}
                       value={confirmPassword}
-                      onChange={(event) => setConfirmPassword(event.target.value)}
+                      onChange={(event) =>
+                        setConfirmPassword(event.target.value)
+                      }
                       className="input-login"
                       style={{ paddingLeft: '2.6rem' }}
                       autoComplete="new-password"
@@ -363,8 +438,14 @@ export default function ForgotPasswordPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setShowConfirmPassword((previous) => !previous)}
-                      aria-label={showConfirmPassword ? 'Hide password confirmation' : 'Show password confirmation'}
+                      onClick={() =>
+                        setShowConfirmPassword((previous) => !previous)
+                      }
+                      aria-label={
+                        showConfirmPassword
+                          ? 'Hide password confirmation'
+                          : 'Show password confirmation'
+                      }
                       className="absolute inset-y-0 right-0 pr-4 flex items-center hover:opacity-70 transition"
                     >
                       <EyeIcon open={showConfirmPassword} />
@@ -378,7 +459,9 @@ export default function ForgotPasswordPage() {
                     disabled={isSubmittingReset}
                     className="btn-login w-full inline-flex items-center justify-center gap-2"
                   >
-                    {isSubmittingReset ? 'Updating password...' : 'Reset password'}
+                    {isSubmittingReset
+                      ? 'Updating password...'
+                      : 'Reset password'}
                   </button>
                   <button
                     type="button"
@@ -392,7 +475,9 @@ export default function ForgotPasswordPage() {
             ) : (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Email Address
+                  </label>
                   <div className="relative">
                     <InputControl
                       type="email"

@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined';
 
@@ -58,8 +66,14 @@ export function RowActionsMenu({
     const menuWidth = menuRef.current?.offsetWidth ?? MENU_WIDTH;
     const menuHeight = menuRef.current?.offsetHeight ?? 0;
 
-    const maxLeft = Math.max(VIEWPORT_MARGIN, window.innerWidth - menuWidth - VIEWPORT_MARGIN);
-    const left = Math.min(Math.max(VIEWPORT_MARGIN, rect.right - menuWidth), maxLeft);
+    const maxLeft = Math.max(
+      VIEWPORT_MARGIN,
+      window.innerWidth - menuWidth - VIEWPORT_MARGIN,
+    );
+    const left = Math.min(
+      Math.max(VIEWPORT_MARGIN, rect.right - menuWidth),
+      maxLeft,
+    );
 
     let top = rect.bottom + MENU_GAP;
     if (
@@ -94,7 +108,10 @@ export function RowActionsMenu({
       const target = event.target as Node | null;
       if (!target) return;
 
-      if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) {
+      if (
+        triggerRef.current?.contains(target) ||
+        menuRef.current?.contains(target)
+      ) {
         return;
       }
 
@@ -122,7 +139,10 @@ export function RowActionsMenu({
     };
   }, [isOpen, setOpen, updateMenuPosition]);
 
-  const handleActionClick = (event: MouseEvent<HTMLButtonElement>, action: RowActionItem) => {
+  const handleActionClick = (
+    event: MouseEvent<HTMLButtonElement>,
+    action: RowActionItem,
+  ) => {
     event.preventDefault();
     event.stopPropagation();
     if (action.disabled) return;
@@ -139,7 +159,9 @@ export function RowActionsMenu({
 
   const trigger = triggerRef.current;
   const isTriggerVisible = trigger
-    ? trigger.offsetWidth > 0 || trigger.offsetHeight > 0 || trigger.getClientRects().length > 0
+    ? trigger.offsetWidth > 0 ||
+      trigger.offsetHeight > 0 ||
+      trigger.getClientRects().length > 0
     : true;
 
   const menu =
@@ -175,7 +197,9 @@ export function RowActionsMenu({
                 disabled={action.disabled}
                 onClick={(event) => handleActionClick(event, action)}
                 className={`block w-full rounded-sm px-3 py-2 text-left text-xs hover:bg-muted ${
-                  action.tone === 'danger' ? 'text-red-600 hover:text-red-700' : 'text-foreground'
+                  action.tone === 'danger'
+                    ? 'text-red-600 hover:text-red-700'
+                    : 'text-foreground'
                 } ${action.disabled ? 'cursor-not-allowed opacity-50' : ''}`}
               >
                 {action.label}
@@ -205,7 +229,10 @@ export function RowActionsMenu({
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
-        className={triggerClassName ?? 'admin-icon-button cursor-pointer text-muted-foreground hover:text-foreground'}
+        className={
+          triggerClassName ??
+          'admin-icon-button cursor-pointer text-muted-foreground hover:text-foreground'
+        }
         onClick={handleTriggerClick}
         onPointerDown={(event) => event.stopPropagation()}
       >

@@ -84,7 +84,10 @@ export default function AllTransactionsPage() {
   const [intent, setIntent] = useState('all');
   const [status, setStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sort, setSort] = useState({ key: 'occurred_at', direction: 'descending' as 'ascending' | 'descending' });
+  const [sort, setSort] = useState({
+    key: 'occurred_at',
+    direction: 'descending' as 'ascending' | 'descending',
+  });
   const sortBy =
     sort.key === 'amount'
       ? sort.direction === 'ascending'
@@ -95,7 +98,11 @@ export default function AllTransactionsPage() {
         : 'newest';
   const [page, setPage] = useState(1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const { period, setPeriod, bounds } = useAdminPeriod({ preset: 'month', from: '', to: '' });
+  const { period, setPeriod, bounds } = useAdminPeriod({
+    preset: 'month',
+    from: '',
+    to: '',
+  });
   const { fromUtc, toUtc } = bounds;
 
   const intentMenu = useDropdownMenu();
@@ -103,7 +110,18 @@ export default function AllTransactionsPage() {
   const sortMenu = useDropdownMenu();
 
   const query = useQuery({
-    queryKey: ['admin', 'finances', 'all-transactions', intent, status, page, searchQuery, sort, fromUtc, toUtc],
+    queryKey: [
+      'admin',
+      'finances',
+      'all-transactions',
+      intent,
+      status,
+      page,
+      searchQuery,
+      sort,
+      fromUtc,
+      toUtc,
+    ],
     queryFn: ({ signal }) =>
       getAdminTransactions(
         {
@@ -124,11 +142,14 @@ export default function AllTransactionsPage() {
   });
 
   const displayedItems = bounds.error ? [] : (query.data?.items ?? []);
-  const summary = !bounds.error && !query.isError ? query.data?.summary : undefined;
+  const summary =
+    !bounds.error && !query.isError ? query.data?.summary : undefined;
   const totalCount = query.data?.totalCount ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / 50));
-  const metric = (value: number | undefined) => (value == null ? '—' : value.toLocaleString());
-  const togglePayout = (id: string) => setExpandedId((current) => (current === id ? null : id));
+  const metric = (value: number | undefined) =>
+    value == null ? '—' : value.toLocaleString();
+  const togglePayout = (id: string) =>
+    setExpandedId((current) => (current === id ? null : id));
 
   return (
     <div className="space-y-4">
@@ -165,15 +186,18 @@ export default function AllTransactionsPage() {
         />
       </MetricsGrid>
       <p className="text-xs text-muted-foreground">
-        Counts cover the selected period and include all statuses. Wallet activity overlaps the movement counts; each
-        payout batch counts once.
+        Counts cover the selected period and include all statuses. Wallet
+        activity overlaps the movement counts; each payout batch counts once.
       </p>
 
       <DataCard>
         <DataCardHeader>
           {/* Search, Filter, and Sort Controls */}
           <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <form onSubmit={(e) => e.preventDefault()} className="relative flex-1">
+            <form
+              onSubmit={(e) => e.preventDefault()}
+              className="relative flex-1"
+            >
               <InputControl
                 type="text"
                 placeholder="Search by customer, intent, phone, provider, reference..."
@@ -196,7 +220,10 @@ export default function AllTransactionsPage() {
               <SelectorMenu
                 menuRef={intentMenu.menuRef}
                 isOpen={intentMenu.isOpen}
-                selectedLabel={intentOptions.find((o) => o.value === intent)?.label ?? 'All Intents'}
+                selectedLabel={
+                  intentOptions.find((o) => o.value === intent)?.label ??
+                  'All Intents'
+                }
                 options={intentOptions}
                 onToggle={intentMenu.toggleMenu}
                 onSelect={(val) => {
@@ -211,7 +238,10 @@ export default function AllTransactionsPage() {
               <SelectorMenu
                 menuRef={statusMenu.menuRef}
                 isOpen={statusMenu.isOpen}
-                selectedLabel={statusOptions.find((o) => o.value === status)?.label ?? 'All Statuses'}
+                selectedLabel={
+                  statusOptions.find((o) => o.value === status)?.label ??
+                  'All Statuses'
+                }
                 options={statusOptions}
                 onToggle={statusMenu.toggleMenu}
                 onSelect={(val) => {
@@ -226,13 +256,19 @@ export default function AllTransactionsPage() {
               <SelectorMenu
                 menuRef={sortMenu.menuRef}
                 isOpen={sortMenu.isOpen}
-                selectedLabel={transactionSortOptions.find((o) => o.value === sortBy)?.label ?? 'Newest (Time)'}
+                selectedLabel={
+                  transactionSortOptions.find((o) => o.value === sortBy)
+                    ?.label ?? 'Newest (Time)'
+                }
                 options={transactionSortOptions}
                 onToggle={sortMenu.toggleMenu}
                 onSelect={(val) => {
                   setSort({
                     key: val.startsWith('amount') ? 'amount' : 'occurred_at',
-                    direction: val === 'oldest' || val === 'amount_asc' ? 'ascending' : 'descending',
+                    direction:
+                      val === 'oldest' || val === 'amount_asc'
+                        ? 'ascending'
+                        : 'descending',
                   });
                   setPage(1);
                   setExpandedId(null);
@@ -255,16 +291,24 @@ export default function AllTransactionsPage() {
         </DataCardHeader>
 
         {bounds.error ? null : query.isLoading ? (
-          <p className="p-8 text-center text-xs text-muted-foreground">Loading transactions…</p>
+          <p className="p-8 text-center text-xs text-muted-foreground">
+            Loading transactions…
+          </p>
         ) : query.error ? (
           <p role="alert" className="p-6 text-xs text-red-600">
             Transactions could not be loaded.{' '}
-            <button type="button" className="btn-secondary text-xs" onClick={() => void query.refetch()}>
+            <button
+              type="button"
+              className="btn-secondary text-xs"
+              onClick={() => void query.refetch()}
+            >
               Retry
             </button>
           </p>
         ) : displayedItems.length === 0 ? (
-          <p className="p-8 text-center text-xs text-muted-foreground">No transactions found matching filters.</p>
+          <p className="p-8 text-center text-xs text-muted-foreground">
+            No transactions found matching filters.
+          </p>
         ) : (
           <TableSurface id="table-all-transactions">
             <StandardTable
@@ -279,9 +323,13 @@ export default function AllTransactionsPage() {
             >
               <StandardTableHead>
                 <tr>
-                  <StandardHeadCell sortKey="occurred_at">Time</StandardHeadCell>
+                  <StandardHeadCell sortKey="occurred_at">
+                    Time
+                  </StandardHeadCell>
                   <StandardHeadCell sortKey="intent">Intent</StandardHeadCell>
-                  <StandardHeadCell sortKey="customer">Customer</StandardHeadCell>
+                  <StandardHeadCell sortKey="customer">
+                    Customer
+                  </StandardHeadCell>
                   <StandardHeadCell sortKey="amount" className="w-[144px]">
                     Amount
                   </StandardHeadCell>
@@ -297,7 +345,10 @@ export default function AllTransactionsPage() {
                   <StandardHeadCell sortKey="case" className="w-[112px]">
                     Case
                   </StandardHeadCell>
-                  <StandardHeadCell sortable={false} className="sticky-actions-head text-right">
+                  <StandardHeadCell
+                    sortable={false}
+                    className="sticky-actions-head text-right"
+                  >
                     Actions
                   </StandardHeadCell>
                 </tr>
@@ -307,9 +358,16 @@ export default function AllTransactionsPage() {
                   <Fragment key={item.id}>
                     <tr
                       className={`${item.payoutGroupId ? 'cursor-pointer ' : ''}hover:bg-muted/40 align-top`}
-                      aria-expanded={item.payoutGroupId ? expandedId === item.id : undefined}
+                      aria-expanded={
+                        item.payoutGroupId ? expandedId === item.id : undefined
+                      }
                       onClick={(event) => {
-                        if (item.payoutGroupId && !(event.target as HTMLElement).closest('a, button, [role="menu"]'))
+                        if (
+                          item.payoutGroupId &&
+                          !(event.target as HTMLElement).closest(
+                            'a, button, [role="menu"]',
+                          )
+                        )
                           togglePayout(item.id);
                       }}
                     >
@@ -321,24 +379,35 @@ export default function AllTransactionsPage() {
                         {formatDate(item.occurredAt)}
                       </td>
                       <td className="px-4 py-2">
-                        <div className="capitalize text-foreground">{item.intent.split('_').join(' ')}</div>
+                        <div className="capitalize text-foreground">
+                          {item.intent.split('_').join(' ')}
+                        </div>
                         <div className="text-xs text-muted-foreground">
-                          {item.direction === 'in' ? 'Inward' : item.direction === 'out' ? 'Outward' : 'Internal'} ·{' '}
-                          {toTitleCase(item.sourceType.split('_').join(' '))}
+                          {item.direction === 'in'
+                            ? 'Inward'
+                            : item.direction === 'out'
+                              ? 'Outward'
+                              : 'Internal'}{' '}
+                          · {toTitleCase(item.sourceType.split('_').join(' '))}
                         </div>
                       </td>
                       <td className="px-4 py-2">
                         <div className="font-semibold text-foreground">
                           {item.userName || item.userEmail || 'Unknown'}
                         </div>
-                        <div className="text-xs text-muted-foreground">{item.maskedPhone}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {item.maskedPhone}
+                        </div>
                         {item.counterpartyName && (
                           <div className="mt-1 text-xs text-muted-foreground">
-                            To {item.counterpartyName} · {item.counterpartyMaskedPhone}
+                            To {item.counterpartyName} ·{' '}
+                            {item.counterpartyMaskedPhone}
                           </div>
                         )}
                         {item.payoutGroupId && (
-                          <div className="text-xs text-muted-foreground">{item.driverPayoutCount} driver payouts</div>
+                          <div className="text-xs text-muted-foreground">
+                            {item.driverPayoutCount} driver payouts
+                          </div>
                         )}
                       </td>
                       <td className="px-4 py-2 font-semibold text-foreground">
@@ -346,12 +415,20 @@ export default function AllTransactionsPage() {
                         {item.feeAmount != null ? (
                           <div className="text-xs font-normal text-muted-foreground">
                             Fee {formatMoney(item.feeAmount, item.currency)}
-                            {item.netAmount != null && <> · Net {formatMoney(item.netAmount, item.currency)}</>}
+                            {item.netAmount != null && (
+                              <>
+                                {' '}
+                                · Net{' '}
+                                {formatMoney(item.netAmount, item.currency)}
+                              </>
+                            )}
                           </div>
                         ) : null}
                       </td>
                       <td className="px-4 py-2">
-                        <span className={getTransactionStatusBadge(item.status)}>
+                        <span
+                          className={getTransactionStatusBadge(item.status)}
+                        >
                           {toTitleCase(item.status.split('_').join(' '))}
                         </span>
                       </td>
@@ -386,7 +463,10 @@ export default function AllTransactionsPage() {
                           <RowActionsMenu
                             items={[
                               {
-                                label: expandedId === item.id ? 'Hide Driver Payouts' : 'View Driver Payouts',
+                                label:
+                                  expandedId === item.id
+                                    ? 'Hide Driver Payouts'
+                                    : 'View Driver Payouts',
                                 onSelect: () => togglePayout(item.id),
                               },
                             ]}
@@ -396,13 +476,22 @@ export default function AllTransactionsPage() {
                         )}
                       </td>
                     </tr>
-                    {expandedId === item.id && item.payoutGroupId && item.payoutGroupKind && (
-                      <tr className="bg-muted/30">
-                        <td className="p-0 text-xs text-muted-foreground" colSpan={9}>
-                          <PayoutBatchDetails key={item.id} id={item.payoutGroupId} kind={item.payoutGroupKind} />
-                        </td>
-                      </tr>
-                    )}
+                    {expandedId === item.id &&
+                      item.payoutGroupId &&
+                      item.payoutGroupKind && (
+                        <tr className="bg-muted/30">
+                          <td
+                            className="p-0 text-xs text-muted-foreground"
+                            colSpan={9}
+                          >
+                            <PayoutBatchDetails
+                              key={item.id}
+                              id={item.payoutGroupId}
+                              kind={item.payoutGroupKind}
+                            />
+                          </td>
+                        </tr>
+                      )}
                   </Fragment>
                 ))}
               </tbody>
@@ -446,21 +535,37 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
     <div className="space-y-5 bg-background/80 p-4">
       <div className="space-y-3">
         <p className="text-xs font-semibold text-foreground">Driver Payouts</p>
-        {query.isLoading && <p className="text-xs text-muted-foreground">Loading driver payouts…</p>}
+        {query.isLoading && (
+          <p className="text-xs text-muted-foreground">
+            Loading driver payouts…
+          </p>
+        )}
         {query.isError && (
-          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p
+            role="alert"
+            className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
             Driver payouts are unavailable.{' '}
-            <button type="button" className="btn-secondary text-xs" onClick={() => void query.refetch()}>
+            <button
+              type="button"
+              className="btn-secondary text-xs"
+              onClick={() => void query.refetch()}
+            >
               Retry
             </button>
           </p>
         )}
         {query.data &&
           (query.data.items.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No driver payouts in this batch.</p>
+            <p className="text-xs text-muted-foreground">
+              No driver payouts in this batch.
+            </p>
           ) : (
             <TableSurface>
-              <StandardTable sortMode="none" className="w-full min-w-[720px] text-xs">
+              <StandardTable
+                sortMode="none"
+                className="w-full min-w-[720px] text-xs"
+              >
                 <StandardTableHead>
                   <tr>
                     <StandardHeadCell>Date / Time</StandardHeadCell>
@@ -475,7 +580,11 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
                 <tbody className="divide-y divide-border">
                   {query.data.items.map((item) => (
                     <tr key={item.id}>
-                      <td className="px-4 py-2 font-mono" data-sort-type="date" data-sort-value={item.createdAt}>
+                      <td
+                        className="px-4 py-2 font-mono"
+                        data-sort-type="date"
+                        data-sort-value={item.createdAt}
+                      >
                         {formatDate(item.createdAt)}
                       </td>
                       <td className="px-4 py-2">
@@ -485,23 +594,31 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
                         >
                           {item.driverName || 'Driver'}
                         </Link>
-                        <div className="text-muted-foreground">{item.maskedPhone}</div>
+                        <div className="text-muted-foreground">
+                          {item.maskedPhone}
+                        </div>
                       </td>
                       <td className="px-4 py-2 font-semibold text-foreground">
                         {formatMoney(item.amount, item.currency)}
                       </td>
                       <td className="px-4 py-2">
-                        <span className={getTransactionStatusBadge(item.status)}>
+                        <span
+                          className={getTransactionStatusBadge(item.status)}
+                        >
                           {toTitleCase(item.status.replace(/_/g, ' '))}
                         </span>
                       </td>
                       <td className="px-4 py-2">
                         {toTitleCase(item.methodType.replace(/_/g, ' '))}
-                        <div className="text-muted-foreground">{item.maskedDestination}</div>
+                        <div className="text-muted-foreground">
+                          {item.maskedDestination}
+                        </div>
                       </td>
                       <td className="px-4 py-2">
                         {item.providerCode || '—'}
-                        <div className="text-muted-foreground">{item.reference || '—'}</div>
+                        <div className="text-muted-foreground">
+                          {item.reference || '—'}
+                        </div>
                       </td>
                       <td
                         className="px-4 py-2 font-mono"
@@ -522,7 +639,9 @@ function PayoutBatchDetails({ id, kind }: { id: string; kind: string }) {
             pageSize={50}
             totalCount={query.data.totalCount}
             totalPages={totalPages}
-            summary={query.data.totalCount === 0 ? 'No driver payouts' : undefined}
+            summary={
+              query.data.totalCount === 0 ? 'No driver payouts' : undefined
+            }
             canPrev={page > 1 && !query.isFetching}
             canNext={page < totalPages && !query.isFetching}
             onPrev={() => setPage((value) => value - 1)}

@@ -69,7 +69,10 @@ export function formatDate(
 
 export const formatDateTime = formatDate;
 
-export function formatStatus(status: string | null | undefined, fallback = NO_VALUE): string {
+export function formatStatus(
+  status: string | null | undefined,
+  fallback = NO_VALUE,
+): string {
   if (!status) return fallback;
 
   return status
@@ -98,7 +101,9 @@ export function formatDateForInput(dateStr: string | undefined): string {
   return formatLocalDateTimeForInput(date);
 }
 
-export function dateStrToUtcIsoStart(dateStr: string | null): string | undefined {
+export function dateStrToUtcIsoStart(
+  dateStr: string | null,
+): string | undefined {
   if (!dateStr) return undefined;
 
   const [year, month, day] = dateStr.split('-').map((part) => Number(part));
@@ -107,7 +112,9 @@ export function dateStrToUtcIsoStart(dateStr: string | null): string | undefined
   return new Date(Date.UTC(year, month - 1, day, 0, 0, 0)).toISOString();
 }
 
-export function dateStrToUtcIsoNextDay(dateStr: string | null): string | undefined {
+export function dateStrToUtcIsoNextDay(
+  dateStr: string | null,
+): string | undefined {
   if (!dateStr) return undefined;
 
   const [year, month, day] = dateStr.split('-').map((part) => Number(part));

@@ -15,6 +15,7 @@ interface OtpCodeInputProps {
   length?: number;
   autoFocusKey?: string | number;
   disabled?: boolean;
+  extraClasses?: string;
 }
 
 export default function OtpCodeInput({
@@ -23,6 +24,7 @@ export default function OtpCodeInput({
   length = OTP_LENGTH,
   autoFocusKey,
   disabled = false,
+  extraClasses,
 }: OtpCodeInputProps) {
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const safeDigits = Array.from({ length }, (_, index) => digits[index] ?? '');
@@ -47,9 +49,14 @@ export default function OtpCodeInput({
   }, [autoFocusKey, disabled]);
 
   const applyOtpString = (value: string) => {
-    const nextDigits = Array.from({ length }, (_, index) => value.replace(/\D/g, '').slice(0, length)[index] ?? '');
+    const nextDigits = Array.from(
+      { length },
+      (_, index) => value.replace(/\D/g, '').slice(0, length)[index] ?? '',
+    );
     onDigitsChange(nextDigits);
-    focusInput(Math.min(value.replace(/\D/g, '').slice(0, length).length, length - 1));
+    focusInput(
+      Math.min(value.replace(/\D/g, '').slice(0, length).length, length - 1),
+    );
   };
 
   const handleChange = (index: number, value: string) => {
@@ -69,7 +76,10 @@ export default function OtpCodeInput({
     }
   };
 
-  const handleKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (
+    index: number,
+    event: React.KeyboardEvent<HTMLInputElement>,
+  ) => {
     if (event.key === 'Backspace') {
       event.preventDefault();
       const nextDigits = [...safeDigits];
@@ -106,7 +116,10 @@ export default function OtpCodeInput({
   };
 
   return (
-    <div className="otp-code-input" style={{ gridTemplateColumns: `repeat(${length}, minmax(0, 4rem))` }}>
+    <div
+      className={`${extraClasses ?? 'otp-code-input'}`}
+      style={{ gridTemplateColumns: `repeat(${length}, minmax(0, 4rem))` }}
+    >
       {safeDigits.map((digit, index) => (
         <input
           key={index}

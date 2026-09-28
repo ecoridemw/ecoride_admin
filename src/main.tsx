@@ -13,7 +13,9 @@ import { shouldRetryAdminQuery } from './utils/admin-query';
   try {
     document.documentElement.dataset.portalScope = portalScope;
     const stored = localStorage.getItem('admin_theme');
-    const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)')?.matches;
+    const prefersDark = window.matchMedia?.(
+      '(prefers-color-scheme: dark)',
+    )?.matches;
     const shouldUseDark = stored ? stored === 'dark' : Boolean(prefersDark);
     document.documentElement.classList.toggle('dark', shouldUseDark);
   } catch {

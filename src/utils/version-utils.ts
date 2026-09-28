@@ -1,7 +1,10 @@
 /**
  * Utility functions for driver app version comparison, compliance, and SMS update notifications.
  */
-import { DRIVER_APP_STORE_URL, DRIVER_PLAY_STORE_URL } from '@/hooks/use-driver-download-url';
+import {
+  DRIVER_APP_STORE_URL,
+  DRIVER_PLAY_STORE_URL,
+} from '@/hooks/use-driver-download-url';
 // import { useRiderDownloadUrl } from '@/hooks/use-rider-download-url';
 
 export const ANDROID_DRIVER_APP_DOWNLOAD_URL = DRIVER_PLAY_STORE_URL;
@@ -13,7 +16,10 @@ export const IOS_DRIVER_APP_DOWNLOAD_URL = DRIVER_APP_STORE_URL;
  *   0 if v1 === v2
  *   1 if v1 > v2
  */
-export function compareVersions(v1?: string | null, v2?: string | null): number {
+export function compareVersions(
+  v1?: string | null,
+  v2?: string | null,
+): number {
   if (!v1 && !v2) return 0;
   if (!v1) return -1;
   if (!v2) return 1;
@@ -40,7 +46,10 @@ export function compareVersions(v1?: string | null, v2?: string | null): number 
 /**
  * Checks if a driver's app version is below the target required version.
  */
-export function isDriverVersionOutdated(driverVersion: string | null | undefined, minRequiredVersion: string): boolean {
+export function isDriverVersionOutdated(
+  driverVersion: string | null | undefined,
+  minRequiredVersion: string,
+): boolean {
   if (!driverVersion) return true;
   return compareVersions(driverVersion, minRequiredVersion) < 0;
 }
@@ -59,7 +68,11 @@ export function formatAppVersion(version?: string | null): string {
  */
 export function getAppDownloadUrlForPlatform(platform?: string | null): string {
   const norm = (platform || '').toLowerCase();
-  if (norm.includes('ios') || norm.includes('apple') || norm.includes('iphone')) {
+  if (
+    norm.includes('ios') ||
+    norm.includes('apple') ||
+    norm.includes('iphone')
+  ) {
     return IOS_DRIVER_APP_DOWNLOAD_URL;
   }
   return ANDROID_DRIVER_APP_DOWNLOAD_URL;
@@ -83,7 +96,9 @@ export function buildVersionUpdateSmsText({
 }): string {
   const firstName = driverName.split(' ')[0] || 'Driver';
   const downloadUrl = customLink || getAppDownloadUrlForPlatform(platform);
-  const currentVerStr = currentVersion ? ` (v${currentVersion.replace(/^v/i, '')})` : '';
+  const currentVerStr = currentVersion
+    ? ` (v${currentVersion.replace(/^v/i, '')})`
+    : '';
 
   return `Dear ${firstName}, your Ecoride Driver App${currentVerStr} is outdated. Please update to v${requiredVersion.replace(/^v/i, '')} to continue accepting rides: ${downloadUrl}`;
 }

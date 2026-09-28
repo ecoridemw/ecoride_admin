@@ -1,8 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { adminPollingTiers } from '../utils/admin-query';
-import { getCreationDrafts, type CreationDraft, type CreationDraftKind } from '../creation-drafts-api';
+import {
+  getCreationDrafts,
+  type CreationDraft,
+  type CreationDraftKind,
+} from '../creation-drafts-api';
 import { formatDate } from '../utils/formatters';
-import { DataCard, StandardHeadCell, StandardTable, StandardTableHead, TableSurface } from './index';
+import {
+  DataCard,
+  StandardHeadCell,
+  StandardTable,
+  StandardTableHead,
+  TableSurface,
+} from './index';
 
 export function CreationDrafts<T>({
   kind,
@@ -42,7 +52,9 @@ export function CreationDrafts<T>({
             <tr>
               <StandardHeadCell>Draft</StandardHeadCell>
               <StandardHeadCell>Last saved</StandardHeadCell>
-              <StandardHeadCell className="text-right">Actions</StandardHeadCell>
+              <StandardHeadCell className="text-right">
+                Actions
+              </StandardHeadCell>
             </tr>
           </StandardTableHead>
           <tbody className="divide-y divide-border">
@@ -50,11 +62,19 @@ export function CreationDrafts<T>({
               <tr key={draft.id}>
                 <td className="px-4 py-2 text-sm font-medium">
                   {draft.title}
-                  <p className="text-xs text-muted-foreground">Shared with administrators · Not published</p>
+                  <p className="text-xs text-muted-foreground">
+                    Shared with administrators · Not published
+                  </p>
                 </td>
-                <td className="px-4 py-2 text-xs font-mono text-muted-foreground">{formatDate(draft.updatedAt)}</td>
+                <td className="px-4 py-2 text-xs font-mono text-muted-foreground">
+                  {formatDate(draft.updatedAt)}
+                </td>
                 <td className="px-4 py-2 text-right">
-                  <button type="button" className="btn-secondary" onClick={() => onOpen(draft)}>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => onOpen(draft)}
+                  >
                     Continue draft
                   </button>
                 </td>

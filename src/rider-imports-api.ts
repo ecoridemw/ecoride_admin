@@ -11,7 +11,14 @@ export type RiderImportRow = {
   normalizedPhone?: string | null;
   normalizedEmail?: string | null;
   userId?: string | null;
-  status: 'matched' | 'prepared' | 'unmatched' | 'invalid' | 'conflict' | 'duplicate' | 'ineligible';
+  status:
+    | 'matched'
+    | 'prepared'
+    | 'unmatched'
+    | 'invalid'
+    | 'conflict'
+    | 'duplicate'
+    | 'ineligible';
   reason: string;
   duplicateOf?: string | null;
 };
@@ -36,7 +43,13 @@ export async function previewRiderImport(
   rows: ParsedRiderRow[],
   signal?: AbortSignal,
 ): Promise<RiderImportReview> {
-  return (await api.post<RiderImportReview>('/admin/rider-imports/preview', { requestId, rows }, { signal })).data;
+  return (
+    await api.post<RiderImportReview>(
+      '/admin/rider-imports/preview',
+      { requestId, rows },
+      { signal },
+    )
+  ).data;
 }
 export async function prepareRiderImport(
   id: string,
@@ -45,10 +58,13 @@ export async function prepareRiderImport(
   rowIds: string[],
 ): Promise<RiderImportReview> {
   return (
-    await api.post<RiderImportReview>(`/admin/rider-imports/${encodeURIComponent(id)}/prepare`, {
-      requestId,
-      snapshotHash,
-      rowIds,
-    })
+    await api.post<RiderImportReview>(
+      `/admin/rider-imports/${encodeURIComponent(id)}/prepare`,
+      {
+        requestId,
+        snapshotHash,
+        rowIds,
+      },
+    )
   ).data;
 }

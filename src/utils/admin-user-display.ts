@@ -19,7 +19,9 @@ export function getScopeLabel(user: AdminUserSummary) {
   }
 
   if (user.adminRole === 'corporate_admin') {
-    return user.companyName ? `Company: ${user.companyName}` : 'Company not assigned';
+    return user.companyName
+      ? `Company: ${user.companyName}`
+      : 'Company not assigned';
   }
 
   return 'Platform-wide access';

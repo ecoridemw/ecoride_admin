@@ -119,7 +119,9 @@ function EmployeeEditor({
         jobTitle: form.jobTitle || undefined,
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['corporateAdmin', 'employees'] });
+      void queryClient.invalidateQueries({
+        queryKey: ['corporateAdmin', 'employees'],
+      });
       void queryClient.invalidateQueries({ queryKey: ['corporateAdmin'] });
       onClose();
     },
@@ -129,7 +131,11 @@ function EmployeeEditor({
     setForm((current) => ({ ...current, [key]: value }));
 
   return (
-    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
+    <AdminSidePanel
+      labelledBy={panelTitleId + '-1'}
+      onClose={onClose}
+      size="md"
+    >
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -149,7 +155,12 @@ function EmployeeEditor({
                 : 'The phone number is used to link the employee to their Ecoride rider account.'}
             </p>
           </div>
-          <button type="button" className="admin-icon-button" aria-label="Close employee editor" onClick={onClose}>
+          <button
+            type="button"
+            className="admin-icon-button"
+            aria-label="Close employee editor"
+            onClick={onClose}
+          >
             ×
           </button>
         </div>
@@ -175,7 +186,8 @@ function EmployeeEditor({
               { value: 'email', label: 'Verified email' },
             ]}
             onChange={(value) => {
-              if (value === 'phone' || value === 'email') update('linkingMethod', value);
+              if (value === 'phone' || value === 'email')
+                update('linkingMethod', value);
             }}
             className="sm:col-span-2"
           />
@@ -223,14 +235,20 @@ function EmployeeEditor({
         </div>
 
         {mutation.error ? (
-          <p className="text-xs text-red-700">Failed to save employee: {mutation.error.message}</p>
+          <p className="text-xs text-red-700">
+            Failed to save employee: {mutation.error.message}
+          </p>
         ) : null}
 
         <div className="flex justify-end gap-2 pt-2 border-t border-border">
           <button type="button" className="btn-secondary" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn-primary" disabled={mutation.isPending}>
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={mutation.isPending}
+          >
             {mutation.isPending ? 'Saving...' : 'Save employee'}
           </button>
         </div>
@@ -251,7 +269,9 @@ export default function CorporateAdminEmployeesPage() {
     sortOrder: 'asc',
   });
   const [searchInput, setSearchInput] = useState('');
-  const [editingEmployee, setEditingEmployee] = useState<CorporateUser | null | undefined>(undefined);
+  const [editingEmployee, setEditingEmployee] = useState<
+    CorporateUser | null | undefined
+  >(undefined);
 
   const overviewQuery = useQuery({
     queryKey: adminQueryKeys.corporateAdmin.overview({ company: true }),
@@ -275,7 +295,11 @@ export default function CorporateAdminEmployeesPage() {
   const departments = useMemo(
     () =>
       Array.from(
-        new Set((employeesQuery.data?.users ?? []).map((employee) => employee.department).filter(Boolean)),
+        new Set(
+          (employeesQuery.data?.users ?? [])
+            .map((employee) => employee.department)
+            .filter(Boolean),
+        ),
       ).sort() as string[],
     [employeesQuery.data?.users],
   );
@@ -291,7 +315,8 @@ export default function CorporateAdminEmployeesPage() {
   });
 
   const employees = employeesQuery.data?.users ?? [];
-  const setFilter = (values: Partial<EmployeeFilters>) => setFilters((current) => ({ ...current, ...values, page: 1 }));
+  const setFilter = (values: Partial<EmployeeFilters>) =>
+    setFilters((current) => ({ ...current, ...values, page: 1 }));
 
   return (
     <div className="space-y-4">
@@ -300,24 +325,45 @@ export default function CorporateAdminEmployeesPage() {
         subtitle="Manage company eligibility, account linkage, and corporate ride activity."
         right={
           <div className="flex flex-wrap items-center gap-2">
-            <CorporateHelpButton onClick={() => setHelpTopic('travel_policy')} label="Roster Guidance" />
+            <CorporateHelpButton
+              onClick={() => setHelpTopic('travel_policy')}
+              label="Roster Guidance"
+            />
             <button
               type="button"
               className="btn-secondary"
-              onClick={() => void downloadCorporateAdminEmployeesExport(filters)}
+              onClick={() =>
+                void downloadCorporateAdminEmployeesExport(filters)
+              }
             >
               <DownloadOutlinedIcon sx={{ fontSize: 12 }} /> Export CSV
             </button>
-            <button type="button" className="btn-secondary" onClick={() => void downloadCsvTemplate()}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => void downloadCsvTemplate()}
+            >
               <DownloadOutlinedIcon sx={{ fontSize: 12 }} /> CSV template
             </button>
-            <button type="button" className="btn-secondary" onClick={() => uploadRef.current?.click()}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => uploadRef.current?.click()}
+            >
               <CloudUploadOutlinedIcon sx={{ fontSize: 12 }} /> Import roster
             </button>
-            <button type="button" className="btn-primary" onClick={() => setEditingEmployee(null)}>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setEditingEmployee(null)}
+            >
               <AddOutlinedIcon sx={{ fontSize: 12 }} /> Add employee
             </button>
-            <HiddenFileInput ref={uploadRef} accept=".csv,.xlsx" onFile={(file) => uploadMutation.mutate(file)} />
+            <HiddenFileInput
+              ref={uploadRef}
+              accept=".csv,.xlsx"
+              onFile={(file) => uploadMutation.mutate(file)}
+            />
           </div>
         }
       />
@@ -330,18 +376,24 @@ export default function CorporateAdminEmployeesPage() {
         />
         <MetricCard
           label="Linked accounts"
-          value={employees.filter((employee) => employee.isLinked).length.toLocaleString()}
+          value={employees
+            .filter((employee) => employee.isLinked)
+            .length.toLocaleString()}
           note="on current page"
         />
         <MetricCard
           label="Eligible employees"
-          value={employees.filter((employee) => employee.isActive).length.toLocaleString()}
+          value={employees
+            .filter((employee) => employee.isActive)
+            .length.toLocaleString()}
           note="on current page"
         />
         <MetricCard
           label="Recent imports"
           value={(importsQuery.data?.length ?? 0).toLocaleString()}
-          note={uploadMutation.isPending ? 'Importing roster...' : 'last 50 imports'}
+          note={
+            uploadMutation.isPending ? 'Importing roster...' : 'last 50 imports'
+          }
         />
       </MetricsGrid>
 
@@ -376,7 +428,9 @@ export default function CorporateAdminEmployeesPage() {
               { value: 'true', label: 'Linked' },
               { value: 'false', label: 'Unlinked' },
             ]}
-            onChange={(val) => setFilter({ isMatched: val === '' ? undefined : val === 'true' })}
+            onChange={(val) =>
+              setFilter({ isMatched: val === '' ? undefined : val === 'true' })
+            }
           />
 
           <DataSelector
@@ -387,22 +441,29 @@ export default function CorporateAdminEmployeesPage() {
               { value: 'true', label: 'Eligible' },
               { value: 'false', label: 'Inactive' },
             ]}
-            onChange={(val) => setFilter({ isActive: val === '' ? undefined : val === 'true' })}
+            onChange={(val) =>
+              setFilter({ isActive: val === '' ? undefined : val === 'true' })
+            }
           />
         </div>
 
         {uploadMutation.error ? (
-          <p className="mt-3 text-xs text-red-700">Roster import failed: {uploadMutation.error.message}</p>
+          <p className="mt-3 text-xs text-red-700">
+            Roster import failed: {uploadMutation.error.message}
+          </p>
         ) : null}
 
         <p className="mt-3 text-xs text-muted-foreground">
-          Set <span className="font-mono">linking_method</span> to <span className="font-mono">phone</span> or{' '}
-          <span className="font-mono">email</span> per imported row. Older files default to phone; email-linked rows may
-          leave phone blank.
+          Set <span className="font-mono">linking_method</span> to{' '}
+          <span className="font-mono">phone</span> or{' '}
+          <span className="font-mono">email</span> per imported row. Older files
+          default to phone; email-linked rows may leave phone blank.
         </p>
 
         {employeesQuery.isLoading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Loading employees...</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            Loading employees...
+          </p>
         ) : employees.length === 0 ? (
           <p className="mt-3 rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             No employees match these filters.
@@ -414,36 +475,66 @@ export default function CorporateAdminEmployeesPage() {
                 <tr>
                   <StandardHeadCell>Employee</StandardHeadCell>
                   <StandardHeadCell>Department</StandardHeadCell>
-                  <StandardHeadCell className="w-[260px]">Contact</StandardHeadCell>
+                  <StandardHeadCell className="w-[260px]">
+                    Contact
+                  </StandardHeadCell>
                   <StandardHeadCell>Link by</StandardHeadCell>
                   <StandardHeadCell>Account</StandardHeadCell>
-                  <StandardHeadCell className="text-right">Rides</StandardHeadCell>
-                  <StandardHeadCell className="text-right">Spend</StandardHeadCell>
+                  <StandardHeadCell className="text-right">
+                    Rides
+                  </StandardHeadCell>
+                  <StandardHeadCell className="text-right">
+                    Spend
+                  </StandardHeadCell>
                   <StandardHeadCell>Eligibility</StandardHeadCell>
-                  <StandardHeadCell className="text-right">Actions</StandardHeadCell>
+                  <StandardHeadCell className="text-right">
+                    Actions
+                  </StandardHeadCell>
                 </tr>
               </StandardTableHead>
               <tbody className="divide-y divide-border">
                 {employees.map((employee) => (
-                  <tr key={employee.id} className="hover:bg-muted/40 transition-colors">
+                  <tr
+                    key={employee.id}
+                    className="hover:bg-muted/40 transition-colors"
+                  >
                     <td className="px-4 py-2">
                       <p className="text-xs font-semibold">
                         {employee.firstName} {employee.lastName}
                       </p>
-                      <p className="text-xs text-muted-foreground">{employee.employeeId ?? 'No employee ID'}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {employee.employeeId ?? 'No employee ID'}
+                      </p>
                     </td>
-                    <td className="px-4 py-2 text-xs font-semibold">{employee.department ?? 'Unassigned'}</td>
-                    <td className="px-4 py-2">
-                      <ContactCell email={employee.email} phone={employee.phone} />
+                    <td className="px-4 py-2 text-xs font-semibold">
+                      {employee.department ?? 'Unassigned'}
                     </td>
-                    <td className="px-4 py-2 text-xs font-medium">{toTitleCase(employee.linkingMethod)}</td>
                     <td className="px-4 py-2">
-                      <StatusPill status={toTitleCase(employee.isLinked ? 'linked' : 'unlinked')} />
+                      <ContactCell
+                        email={employee.email}
+                        phone={employee.phone}
+                      />
                     </td>
-                    <td className="px-4 py-2 text-right font-mono text-xs">{employee.totalRides.toLocaleString()}</td>
-                    <td className="px-4 py-2 text-right font-medium">{formatMK(employee.totalSpend)}</td>
+                    <td className="px-4 py-2 text-xs font-medium">
+                      {toTitleCase(employee.linkingMethod)}
+                    </td>
                     <td className="px-4 py-2">
-                      <StatusPill status={employee.isActive ? 'eligible' : 'inactive'} />
+                      <StatusPill
+                        status={toTitleCase(
+                          employee.isLinked ? 'linked' : 'unlinked',
+                        )}
+                      />
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono text-xs">
+                      {employee.totalRides.toLocaleString()}
+                    </td>
+                    <td className="px-4 py-2 text-right font-medium">
+                      {formatMK(employee.totalSpend)}
+                    </td>
+                    <td className="px-4 py-2">
+                      <StatusPill
+                        status={employee.isActive ? 'eligible' : 'inactive'}
+                      />
                     </td>
                     <td className="px-4 py-2 text-right">
                       <button
@@ -467,8 +558,12 @@ export default function CorporateAdminEmployeesPage() {
           totalPages={employeesQuery.data?.totalPages ?? 1}
           canPrev={filters.page > 1}
           canNext={filters.page < (employeesQuery.data?.totalPages ?? 1)}
-          onPrev={() => setFilters((current) => ({ ...current, page: current.page - 1 }))}
-          onNext={() => setFilters((current) => ({ ...current, page: current.page + 1 }))}
+          onPrev={() =>
+            setFilters((current) => ({ ...current, page: current.page - 1 }))
+          }
+          onNext={() =>
+            setFilters((current) => ({ ...current, page: current.page + 1 }))
+          }
           pageSize={filters.pageSize}
           onPageSizeChange={(pageSize) => setFilter({ pageSize })}
           totalCount={employeesQuery.data?.total ?? 0}
@@ -478,10 +573,14 @@ export default function CorporateAdminEmployeesPage() {
       <DataCard className="border-t border-border -mx-5 px-5 pt-5">
         <div>
           <h2 className="text-sm font-semibold">Roster import history</h2>
-          <p className="mt-0 text-xs text-foreground">Most recent CSV and XLSX employee roster uploads.</p>
+          <p className="mt-0 text-xs text-foreground">
+            Most recent CSV and XLSX employee roster uploads.
+          </p>
         </div>
         {importsQuery.isLoading ? (
-          <p className="py-5 text-sm text-muted-foreground">Loading imports...</p>
+          <p className="py-5 text-sm text-muted-foreground">
+            Loading imports...
+          </p>
         ) : (importsQuery.data?.length ?? 0) === 0 ? (
           <p className="mt-3 rounded-md border border-dashed border-border p-5 text-center text-xs text-muted-foreground">
             No roster imports have been recorded.
@@ -500,8 +599,12 @@ export default function CorporateAdminEmployeesPage() {
                   </p>
                 </div>
                 <StatusPill status={item.status} className="w-fit" />
-                <span className="font-mono text-xs text-muted-foreground">{formatDate(item.createdAt)}</span>
-                <span className="text-right text-muted-foreground">{item.totalRows} rows</span>
+                <span className="font-mono text-xs text-muted-foreground">
+                  {formatDate(item.createdAt)}
+                </span>
+                <span className="text-right text-muted-foreground">
+                  {item.totalRows} rows
+                </span>
               </div>
             ))}
           </div>
@@ -517,7 +620,11 @@ export default function CorporateAdminEmployeesPage() {
         />
       ) : null}
 
-      <CorporateHelpPortal topic={helpTopic} isOpen={Boolean(helpTopic)} onClose={() => setHelpTopic(null)} />
+      <CorporateHelpPortal
+        topic={helpTopic}
+        isOpen={Boolean(helpTopic)}
+        onClose={() => setHelpTopic(null)}
+      />
     </div>
   );
 }

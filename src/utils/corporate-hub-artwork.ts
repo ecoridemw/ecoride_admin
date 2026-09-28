@@ -1,4 +1,7 @@
-import type { CorporateHubArtworkTextTones, CorporateHubTextTone } from '../types';
+import type {
+  CorporateHubArtworkTextTones,
+  CorporateHubTextTone,
+} from '../types';
 
 const SAMPLE_WIDTH = 200;
 const SAMPLE_HEIGHT = 100;
@@ -30,14 +33,23 @@ const METRIC_SAMPLE_REGION: NormalizedSampleRegion = {
 
 function srgbChannelToLinear(channel: number): number {
   const normalized = channel / 255;
-  return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+  return normalized <= 0.04045
+    ? normalized / 12.92
+    : ((normalized + 0.055) / 1.055) ** 2.4;
 }
 
 function relativeLuminance(red: number, green: number, blue: number): number {
-  return 0.2126 * srgbChannelToLinear(red) + 0.7152 * srgbChannelToLinear(green) + 0.0722 * srgbChannelToLinear(blue);
+  return (
+    0.2126 * srgbChannelToLinear(red) +
+    0.7152 * srgbChannelToLinear(green) +
+    0.0722 * srgbChannelToLinear(blue)
+  );
 }
 
-function contrastRatio(firstLuminance: number, secondLuminance: number): number {
+function contrastRatio(
+  firstLuminance: number,
+  secondLuminance: number,
+): number {
   const lighter = Math.max(firstLuminance, secondLuminance);
   const darker = Math.min(firstLuminance, secondLuminance);
   return (lighter + 0.05) / (darker + 0.05);
@@ -46,13 +58,21 @@ function contrastRatio(firstLuminance: number, secondLuminance: number): number 
 const TEXT_PRIMARY_LUMINANCE = relativeLuminance(...TEXT_PRIMARY_RGB);
 const WHITE_LUMINANCE = relativeLuminance(...WHITE_RGB);
 
-export function selectCorporateHubTextTone(backgroundLuminance: number): CorporateHubTextTone {
-  const darkContrast = contrastRatio(backgroundLuminance, TEXT_PRIMARY_LUMINANCE);
+export function selectCorporateHubTextTone(
+  backgroundLuminance: number,
+): CorporateHubTextTone {
+  const darkContrast = contrastRatio(
+    backgroundLuminance,
+    TEXT_PRIMARY_LUMINANCE,
+  );
   const lightContrast = contrastRatio(backgroundLuminance, WHITE_LUMINANCE);
   return darkContrast >= lightContrast ? 'dark' : 'light';
 }
 
-function sampleRegionLuminance(pixels: ImageData, region: NormalizedSampleRegion): number {
+function sampleRegionLuminance(
+  pixels: ImageData,
+  region: NormalizedSampleRegion,
+): number {
   const startX = Math.floor(region.x * pixels.width);
   const startY = Math.floor(region.y * pixels.height);
   const endX = Math.ceil((region.x + region.width) * pixels.width);
@@ -63,7 +83,11 @@ function sampleRegionLuminance(pixels: ImageData, region: NormalizedSampleRegion
   for (let y = startY; y < endY; y += 1) {
     for (let x = startX; x < endX; x += 1) {
       const offset = (y * pixels.width + x) * 4;
-      luminanceTotal += relativeLuminance(pixels.data[offset], pixels.data[offset + 1], pixels.data[offset + 2]);
+      luminanceTotal += relativeLuminance(
+        pixels.data[offset],
+        pixels.data[offset + 1],
+        pixels.data[offset + 2],
+      );
       sampledPixels += 1;
     }
   }
@@ -85,18 +109,27 @@ function loadArtwork(file: File): Promise<HTMLImageElement> {
     };
     image.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      reject(new Error('The cropped artwork could not be decoded for contrast analysis.'));
+      reject(
+        new Error(
+          'The cropped artwork could not be decoded for contrast analysis.',
+        ),
+      );
     };
     image.src = objectUrl;
   });
 }
 
-export async function analyzeCorporateHubArtwork(file: File): Promise<CorporateHubArtworkTextTones> {
+export async function analyzeCorporateHubArtwork(
+  file: File,
+): Promise<CorporateHubArtworkTextTones> {
   const image = await loadArtwork(file);
   const canvas = document.createElement('canvas');
   canvas.width = SAMPLE_WIDTH;
   canvas.height = SAMPLE_HEIGHT;
-  const context = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+  const context = canvas.getContext('2d', {
+    alpha: false,
+    willReadFrequently: true,
+  });
   if (!context) {
     throw new Error('This browser does not support artwork contrast analysis.');
   }
@@ -105,7 +138,11 @@ export async function analyzeCorporateHubArtwork(file: File): Promise<CorporateH
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
 
   return {
-    headerTextTone: selectCorporateHubTextTone(sampleRegionLuminance(pixels, HEADER_SAMPLE_REGION)),
-    metricTextTone: selectCorporateHubTextTone(sampleRegionLuminance(pixels, METRIC_SAMPLE_REGION)),
+    headerTextTone: selectCorporateHubTextTone(
+      sampleRegionLuminance(pixels, HEADER_SAMPLE_REGION),
+    ),
+    metricTextTone: selectCorporateHubTextTone(
+      sampleRegionLuminance(pixels, METRIC_SAMPLE_REGION),
+    ),
   };
 }

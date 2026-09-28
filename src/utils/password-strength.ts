@@ -34,7 +34,9 @@ export function calculatePasswordStrength(password: string): number {
 /**
  * Get password strength UI properties
  */
-export function getPasswordStrengthUI(password: string): PasswordStrengthResult {
+export function getPasswordStrengthUI(
+  password: string,
+): PasswordStrengthResult {
   const score = calculatePasswordStrength(password);
 
   switch (score) {

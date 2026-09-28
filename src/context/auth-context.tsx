@@ -36,7 +36,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const storedToken = getStoredAdminToken();
       const storedUser = getStoredAdminUser();
 
-      if (storedToken && isAdminPortalUser(storedUser) && isPortalCompatibleUser(storedUser)) {
+      if (
+        storedToken &&
+        isAdminPortalUser(storedUser) &&
+        isPortalCompatibleUser(storedUser)
+      ) {
         setToken(storedToken);
         setUser(storedUser);
         return;
@@ -81,9 +85,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const expiresAtMs = storedExpiresAt ? Date.parse(storedExpiresAt) : Number.NaN;
+        const expiresAtMs = storedExpiresAt
+          ? Date.parse(storedExpiresAt)
+          : Number.NaN;
 
-        if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now() + 60_000) {
+        if (
+          !Number.isFinite(expiresAtMs) ||
+          expiresAtMs <= Date.now() + 60_000
+        ) {
           const refreshed = await refreshAdminSession(storedRefreshToken);
           if (!isMounted) return;
 
@@ -91,14 +100,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const refreshedUser = await getAdminMe();
           if (!isMounted) return;
 
-          if (!isPortalCompatibleUser(refreshedUser)) throw new Error('Account is not permitted in this portal.');
+          if (!isPortalCompatibleUser(refreshedUser))
+            throw new Error('Account is not permitted in this portal.');
           persistAdminUser(refreshedUser);
           setUser(refreshedUser);
         } else {
           const refreshedUser = await getAdminMe();
           if (!isMounted) return;
 
-          if (!isPortalCompatibleUser(refreshedUser)) throw new Error('Account is not permitted in this portal.');
+          if (!isPortalCompatibleUser(refreshedUser))
+            throw new Error('Account is not permitted in this portal.');
           persistAdminUser(refreshedUser);
           setUser(refreshedUser);
         }
@@ -128,8 +139,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const applyAuthenticatedSession = (response: AuthResponse) => {
-    if (!response.accessToken || !isAdminPortalUser(response.user) || !isPortalCompatibleUser(response.user)) {
-      throw new Error('Access denied. This account is not permitted in this portal.');
+    if (
+      !response.accessToken ||
+      !isAdminPortalUser(response.user) ||
+      !isPortalCompatibleUser(response.user)
+    ) {
+      throw new Error(
+        'Access denied. This account is not permitted in this portal.',
+      );
     }
 
     persistAdminSession(response);
@@ -138,15 +155,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear();
   };
 
-  const login = async (email: string, password: string): Promise<LoginResult> => {
+  const login = async (
+    email: string,
+    password: string,
+  ): Promise<LoginResult> => {
     const response = await apiLogin(email, password);
 
     if (response.requiresTwoFactorVerification) {
       if (!response.loginChallenge) {
-        throw new Error('Login challenge could not be created. Please try again.');
+        throw new Error(
+          'Login challenge could not be created. Please try again.',
+        );
       }
       if (!isPortalCompatibleUser(response.user)) {
-        throw new Error('Access denied. This account is not permitted in this portal.');
+        throw new Error(
+          'Access denied. This account is not permitted in this portal.',
+        );
       }
 
       return {
@@ -187,7 +211,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = (updatedUser: User) => {
     if (!isPortalCompatibleUser(updatedUser)) {
       logout();
-      throw new Error('Access denied. This account is not permitted in this portal.');
+      throw new Error(
+        'Access denied. This account is not permitted in this portal.',
+      );
     }
     setUser(updatedUser);
     persistAdminUser(updatedUser);
@@ -198,7 +224,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         token,
-        isAuthenticated: !!token && isAdminPortalUser(user) && isPortalCompatibleUser(user),
+        isAuthenticated:
+          !!token && isAdminPortalUser(user) && isPortalCompatibleUser(user),
         isLoading,
         login,
         verifyLoginOtp,

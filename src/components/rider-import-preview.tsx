@@ -19,7 +19,9 @@ import { CheckboxField, InputControl } from './form-controls';
 import { DataSelector } from './data-selector';
 
 function importError(error: unknown): string {
-  const response = (error as { response?: { status?: number; data?: { error?: string } } })?.response;
+  const response = (
+    error as { response?: { status?: number; data?: { error?: string } } }
+  )?.response;
   return response && [400, 403, 404, 409, 413].includes(response.status ?? 0)
     ? (response.data?.error ?? 'Check the file and try again.')
     : 'The import could not be completed. Retry the same review to check its status.';
@@ -84,7 +86,11 @@ export function RiderImportPreview({
     const ready =
       rows.length > 0 &&
       (rows.length === next.rows.length || skipped) &&
-      rows.every((row) => row.status === 'matched' || (row.status === 'prepared' && preparation && confirmed));
+      rows.every(
+        (row) =>
+          row.status === 'matched' ||
+          (row.status === 'prepared' && preparation && confirmed),
+      );
     onChange(
       ready
         ? {
@@ -92,7 +98,8 @@ export function RiderImportPreview({
             importSnapshotHash: next.snapshotHash,
             importRowIds: ids,
             recipientCount: rows.length,
-            preparedCount: rows.filter((row) => row.status === 'prepared').length,
+            preparedCount: rows.filter((row) => row.status === 'prepared')
+              .length,
             defaultClaimDays: next.defaultClaimDays,
           }
         : undefined,
@@ -114,7 +121,11 @@ export function RiderImportPreview({
       setMapping(detectRiderColumns(columns));
     } catch (failure) {
       if (current === generation.current)
-        setError(failure instanceof Error ? failure.message : 'The file could not be read.');
+        setError(
+          failure instanceof Error
+            ? failure.message
+            : 'The file could not be read.',
+        );
     } finally {
       if (current === generation.current) working(false);
     }
@@ -131,9 +142,15 @@ export function RiderImportPreview({
     working(true);
     try {
       const rows = parseRiderWorksheet(workbook, sheet, mapping);
-      const next = await previewRiderImport(requestId.current, rows, controller.current.signal);
+      const next = await previewRiderImport(
+        requestId.current,
+        rows,
+        controller.current.signal,
+      );
       if (current !== generation.current) return;
-      const ids = next.rows.filter((row) => row.status === 'matched').map((row) => row.id);
+      const ids = next.rows
+        .filter((row) => row.status === 'matched')
+        .map((row) => row.id);
       setReview(next);
       setSelected(ids);
       setPrepare(false);
@@ -142,7 +159,11 @@ export function RiderImportPreview({
       selection(next, ids, false, false, false);
     } catch (failure) {
       if (current === generation.current)
-        setError(failure instanceof Error && !('response' in failure) ? failure.message : importError(failure));
+        setError(
+          failure instanceof Error && !('response' in failure)
+            ? failure.message
+            : importError(failure),
+        );
     } finally {
       if (current === generation.current) working(false);
     }
@@ -154,9 +175,18 @@ export function RiderImportPreview({
     setError('');
     try {
       const ids = review.rows
-        .filter((row) => selected.includes(row.id) && ['unmatched', 'prepared'].includes(row.status))
+        .filter(
+          (row) =>
+            selected.includes(row.id) &&
+            ['unmatched', 'prepared'].includes(row.status),
+        )
         .map((row) => row.id);
-      const next = await prepareRiderImport(review.id, prepareRequestId.current, review.snapshotHash, ids);
+      const next = await prepareRiderImport(
+        review.id,
+        prepareRequestId.current,
+        review.snapshotHash,
+        ids,
+      );
       if (current !== generation.current) return;
       setReview(next);
       setPreparationConfirmed(true);
@@ -176,16 +206,23 @@ export function RiderImportPreview({
     } catch (failure) {
       setSheet('');
       setMapping(emptyRiderMapping);
-      setError(failure instanceof Error ? failure.message : 'Choose a valid worksheet.');
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : 'Choose a valid worksheet.',
+      );
     }
   };
   const columns = workbook && sheet ? riderSheetColumns(workbook, sheet) : [];
   return (
-    <fieldset disabled={disabled || busy} className="space-y-3 rounded-lg border border-border p-4 bg-muted/20">
+    <fieldset
+      disabled={disabled || busy}
+      className="space-y-3 rounded-lg border border-border p-4 bg-muted/20"
+    >
       <h3 className="text-sm font-semibold">Upload rider list (CSV / XLSX)</h3>
       <p className="text-xs text-muted-foreground">
-        Phone is matched first. When phone is blank, email is used. Preparing an account does not verify it or issue
-        credit.
+        Phone is matched first. When phone is blank, email is used. Preparing an
+        account does not verify it or issue credit.
       </p>
       <InputControl
         type="file"
@@ -203,32 +240,41 @@ export function RiderImportPreview({
           <DataSelector
             label="Worksheet"
             value={sheet}
-            options={workbook.SheetNames.map((value) => ({ value, label: value }))}
+            options={workbook.SheetNames.map((value) => ({
+              value,
+              label: value,
+            }))}
             onChange={chooseSheet}
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            {(Object.keys(mapping) as Array<keyof RiderColumnMapping>).map((key) => (
-              <DataSelector
-                key={key}
-                label={
-                  {
-                    name: 'Full name column',
-                    firstName: 'First name column',
-                    lastName: 'Last name column',
-                    phone: 'Phone column',
-                    email: 'Email column',
-                  }[key]
-                }
-                value={mapping[key]}
-                options={[{ value: '', label: 'Not provided' }, ...columns]}
-                onChange={(value) => {
-                  reset();
-                  setMapping((current) => ({ ...current, [key]: value }));
-                }}
-              />
-            ))}
+            {(Object.keys(mapping) as Array<keyof RiderColumnMapping>).map(
+              (key) => (
+                <DataSelector
+                  key={key}
+                  label={
+                    {
+                      name: 'Full name column',
+                      firstName: 'First name column',
+                      lastName: 'Last name column',
+                      phone: 'Phone column',
+                      email: 'Email column',
+                    }[key]
+                  }
+                  value={mapping[key]}
+                  options={[{ value: '', label: 'Not provided' }, ...columns]}
+                  onChange={(value) => {
+                    reset();
+                    setMapping((current) => ({ ...current, [key]: value }));
+                  }}
+                />
+              ),
+            )}
           </div>
-          <button type="button" className="btn-secondary" onClick={() => void match()}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => void match()}
+          >
             Preview and match riders
           </button>
         </>
@@ -242,10 +288,17 @@ export function RiderImportPreview({
         <>
           <p className="text-xs text-muted-foreground">
             {review.rows.filter((r) => r.status === 'matched').length} matched ·{' '}
-            {review.rows.filter((r) => r.status === 'prepared').length} prepared ·{' '}
-            {review.rows.filter((r) => r.status === 'unmatched').length} unmatched ·{' '}
-            {review.rows.filter((r) => ['conflict', 'invalid', 'ineligible'].includes(r.status)).length} require
-            correction · {review.rows.filter((r) => r.status === 'duplicate').length} duplicates
+            {review.rows.filter((r) => r.status === 'prepared').length} prepared
+            · {review.rows.filter((r) => r.status === 'unmatched').length}{' '}
+            unmatched ·{' '}
+            {
+              review.rows.filter((r) =>
+                ['conflict', 'invalid', 'ineligible'].includes(r.status),
+              ).length
+            }{' '}
+            require correction ·{' '}
+            {review.rows.filter((r) => r.status === 'duplicate').length}{' '}
+            duplicates
           </p>
           <CheckboxField
             label="Prepare unverified rider profiles for selected unmatched entries"
@@ -254,14 +307,20 @@ export function RiderImportPreview({
             onChange={(value) => {
               setPrepare(value);
               const ids = review.rows
-                .filter((r) => r.status === 'matched' || (value && ['unmatched', 'prepared'].includes(r.status)))
+                .filter(
+                  (r) =>
+                    r.status === 'matched' ||
+                    (value && ['unmatched', 'prepared'].includes(r.status)),
+                )
                 .map((r) => r.id);
               setSelected(ids);
               selection(review, ids, value, false, acknowledgeSkipped);
             }}
           />
           {!review.canPrepareAccounts && (
-            <p className="text-xs text-muted-foreground">Account preparation is not enabled for this environment.</p>
+            <p className="text-xs text-muted-foreground">
+              Account preparation is not enabled for this environment.
+            </p>
           )}
           <div
             className="max-h-64 overflow-auto divide-y divide-border rounded-md border border-border"
@@ -269,18 +328,33 @@ export function RiderImportPreview({
             aria-label="Imported rider review"
           >
             {review.rows.map((row) => (
-              <label key={row.id} className="flex items-start gap-3 p-3 text-xs">
+              <label
+                key={row.id}
+                className="flex items-start gap-3 p-3 text-xs"
+              >
                 <InputControl
                   type="checkbox"
                   checked={selected.includes(row.id)}
                   disabled={
                     preparationConfirmed ||
-                    !(row.status === 'matched' || (prepare && ['unmatched', 'prepared'].includes(row.status)))
+                    !(
+                      row.status === 'matched' ||
+                      (prepare &&
+                        ['unmatched', 'prepared'].includes(row.status))
+                    )
                   }
                   onChange={(event) => {
-                    const ids = event.target.checked ? [...selected, row.id] : selected.filter((id) => id !== row.id);
+                    const ids = event.target.checked
+                      ? [...selected, row.id]
+                      : selected.filter((id) => id !== row.id);
                     setSelected(ids);
-                    selection(review, ids, prepare, preparationConfirmed, acknowledgeSkipped);
+                    selection(
+                      review,
+                      ids,
+                      prepare,
+                      preparationConfirmed,
+                      acknowledgeSkipped,
+                    );
                   }}
                 />
                 <span className="min-w-0">
@@ -288,9 +362,15 @@ export function RiderImportPreview({
                     Row {row.rowNumber}: {row.name || 'Name required at setup'}
                   </span>
                   <span className="block text-muted-foreground">
-                    {row.normalizedPhone || row.phone || row.normalizedEmail || row.email} · {row.status}
+                    {row.normalizedPhone ||
+                      row.phone ||
+                      row.normalizedEmail ||
+                      row.email}{' '}
+                    · {row.status}
                   </span>
-                  <span className="block text-muted-foreground">{row.reason}</span>
+                  <span className="block text-muted-foreground">
+                    {row.reason}
+                  </span>
                 </span>
               </label>
             ))}
@@ -308,7 +388,11 @@ export function RiderImportPreview({
               type="button"
               className="btn-secondary"
               disabled={
-                !review.rows.some((r) => selected.includes(r.id) && ['prepared', 'unmatched'].includes(r.status))
+                !review.rows.some(
+                  (r) =>
+                    selected.includes(r.id) &&
+                    ['prepared', 'unmatched'].includes(r.status),
+                )
               }
               onClick={() => void prepareProfiles()}
             >
@@ -317,7 +401,8 @@ export function RiderImportPreview({
           )}
           {preparationConfirmed && (
             <p className="text-xs text-muted-foreground">
-              Profiles prepared. Their awards will await verified claim after admin authorization.
+              Profiles prepared. Their awards will await verified claim after
+              admin authorization.
             </p>
           )}
         </>

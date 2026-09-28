@@ -1,5 +1,8 @@
 /** Coalesces event bursts without replacing server-owned query results. */
-export function createAdminInvalidationQueue(invalidate: (key: readonly unknown[]) => void, delay = 300) {
+export function createAdminInvalidationQueue(
+  invalidate: (key: readonly unknown[]) => void,
+  delay = 300,
+) {
   const pending = new Map<string, readonly unknown[]>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;

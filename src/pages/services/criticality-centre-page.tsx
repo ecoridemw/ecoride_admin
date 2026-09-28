@@ -31,12 +31,17 @@ import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { hasAdminTier } from '../../utils/admin-access';
 import { formatDate, formatMoney } from '../../utils/formatters';
-import type { RefundNotificationMethod, RefundToWalletResult } from '../../types';
+import type {
+  RefundNotificationMethod,
+  RefundToWalletResult,
+} from '../../types';
 import { EcorideSearchIcon } from '@/icons-barrel';
 
 function formatStatus(value: string | null | undefined): string {
   if (!value) return '—';
-  return value.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+  return value
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 function statusPill(status: string | null | undefined) {
@@ -44,7 +49,8 @@ function statusPill(status: string | null | undefined) {
   if (value === 'completed') return 'badge badge-green';
   if (value === 'cancelled') return 'badge badge-red';
   if (value === 'in_progress') return 'badge badge-blue';
-  if (value === 'requested' || value === 'matching' || value === 'accepted') return 'badge badge-yellow';
+  if (value === 'requested' || value === 'matching' || value === 'accepted')
+    return 'badge badge-yellow';
   return 'badge badge-gray';
 }
 
@@ -71,7 +77,8 @@ export default function CriticalityCentrePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [severityFilter, setSeverityFilter] = useState('all');
   const [sortBy, setSortBy] = useState('newest_audit');
-  const [notificationMethod, setNotificationMethod] = useState<RefundNotificationMethod>('sms');
+  const [notificationMethod, setNotificationMethod] =
+    useState<RefundNotificationMethod>('sms');
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   const severityMenu = useDropdownMenu();
@@ -80,7 +87,8 @@ export default function CriticalityCentrePage() {
   const client = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
-  const canApproveDriverRequests = isSuperAdmin || user?.approvalPrivileges?.canApproveDriverRequests === true;
+  const canApproveDriverRequests =
+    isSuperAdmin || user?.approvalPrivileges?.canApproveDriverRequests === true;
 
   const list = useQuery({
     queryKey: ['criticality', status],
@@ -94,8 +102,14 @@ export default function CriticalityCentrePage() {
   });
 
   const refresh = () => client.invalidateQueries({ queryKey: ['criticality'] });
-  const detect = useMutation({ mutationFn: detectCriticalityCases, onSuccess: refresh });
-  const claim = useMutation({ mutationFn: (id: string) => claimCriticalityCase(id), onSuccess: refresh });
+  const detect = useMutation({
+    mutationFn: detectCriticalityCases,
+    onSuccess: refresh,
+  });
+  const claim = useMutation({
+    mutationFn: (id: string) => claimCriticalityCase(id),
+    onSuccess: refresh,
+  });
 
   const showRefundOutcome = (result: RefundToWalletResult) => {
     const delivery =
@@ -108,8 +122,19 @@ export default function CriticalityCentrePage() {
   };
 
   const refund = useMutation({
-    mutationFn: ({ id, method }: { id: string; method: RefundNotificationMethod }) =>
-      refundCriticalityCaseToWallet(id, undefined, 'Service was not honoured', method),
+    mutationFn: ({
+      id,
+      method,
+    }: {
+      id: string;
+      method: RefundNotificationMethod;
+    }) =>
+      refundCriticalityCaseToWallet(
+        id,
+        undefined,
+        'Service was not honoured',
+        method,
+      ),
     onSuccess: (result) => {
       refresh();
       showRefundOutcome(result);
@@ -117,7 +142,13 @@ export default function CriticalityCentrePage() {
   });
 
   const sourceRefund = useMutation({
-    mutationFn: ({ id, method }: { id: string; method: RefundNotificationMethod }) =>
+    mutationFn: ({
+      id,
+      method,
+    }: {
+      id: string;
+      method: RefundNotificationMethod;
+    }) =>
       refundCriticalityCaseToSource(
         id,
         undefined,
@@ -133,19 +164,37 @@ export default function CriticalityCentrePage() {
   });
 
   const withdrawal = useMutation({
-    mutationFn: ({ id, amount, provider }: { id: string; amount: number; provider: string }) =>
-      withdrawCriticalityWallet(id, amount, provider),
+    mutationFn: ({
+      id,
+      amount,
+      provider,
+    }: {
+      id: string;
+      amount: number;
+      provider: string;
+    }) => withdrawCriticalityWallet(id, amount, provider),
     onSuccess: refresh,
   });
 
   const resolve = useMutation({
-    mutationFn: (id: string) => transitionCriticalityCase(id, 'resolved', 'Financial remedy verified.', 'remedied'),
+    mutationFn: (id: string) =>
+      transitionCriticalityCase(
+        id,
+        'resolved',
+        'Financial remedy verified.',
+        'remedied',
+      ),
     onSuccess: refresh,
   });
 
   const actionError = refund.error ?? sourceRefund.error;
   const actionErrorMessage =
-    (actionError as { response?: { data?: { error?: string } }; message?: string } | null)?.response?.data?.error ||
+    (
+      actionError as {
+        response?: { data?: { error?: string } };
+        message?: string;
+      } | null
+    )?.response?.data?.error ||
     (actionError as { message?: string } | null)?.message;
 
   const notificationMethodAvailable =
@@ -153,15 +202,24 @@ export default function CriticalityCentrePage() {
     (notificationMethod === 'sms' && detail.data.phoneVerified) ||
     (notificationMethod === 'push' && !!detail.data.userId) ||
     (notificationMethod === 'email' && !!detail.data.userEmail);
-  const isRegistrationRefund = detail.data?.category === 'driver_registration_fee_refund_required';
-  const canRefundToSource = isRegistrationRefund ? canApproveDriverRequests : isSuperAdmin;
+  const isRegistrationRefund =
+    detail.data?.category === 'driver_registration_fee_refund_required';
+  const canRefundToSource = isRegistrationRefund
+    ? canApproveDriverRequests
+    : isSuperAdmin;
   const canRetrySourceRefund =
-    !detail.data?.refundId || detail.data.refundStatus === 'failed' || detail.data.status === 'action_pending';
-  const canResolveCase = !isRegistrationRefund || detail.data?.refundStatus === 'succeeded';
+    !detail.data?.refundId ||
+    detail.data.refundStatus === 'failed' ||
+    detail.data.status === 'action_pending';
+  const canResolveCase =
+    !isRegistrationRefund || detail.data?.refundStatus === 'succeeded';
 
   const counts = useMemo(
     () => ({
-      open: list.data?.items.filter((x) => !['resolved', 'dismissed'].includes(x.status)).length ?? 0,
+      open:
+        list.data?.items.filter(
+          (x) => !['resolved', 'dismissed'].includes(x.status),
+        ).length ?? 0,
       p1: list.data?.items.filter((x) => x.severity === 'p1').length ?? 0,
     }),
     [list.data],
@@ -195,16 +253,23 @@ export default function CriticalityCentrePage() {
     }
 
     if (severityFilter !== 'all') {
-      items = items.filter((item) => item.severity.toLowerCase() === severityFilter.toLowerCase());
+      items = items.filter(
+        (item) => item.severity.toLowerCase() === severityFilter.toLowerCase(),
+      );
     }
 
     const sorted = [...items].sort((a, b) => {
       if (sortBy === 'oldest_audit') {
-        return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
+        return (
+          new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()
+        );
       }
       if (sortBy === 'severity') {
         const rank: Record<string, number> = { p1: 1, p2: 2, p3: 3, p4: 4 };
-        return (rank[a.severity.toLowerCase()] ?? 99) - (rank[b.severity.toLowerCase()] ?? 99);
+        return (
+          (rank[a.severity.toLowerCase()] ?? 99) -
+          (rank[b.severity.toLowerCase()] ?? 99)
+        );
       }
       if (sortBy === 'amount_desc') {
         return (b.amountAtRisk ?? 0) - (a.amountAtRisk ?? 0);
@@ -219,22 +284,39 @@ export default function CriticalityCentrePage() {
   return (
     <div className="space-y-4">
       <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
-        <ScrollableTabNav className="px-5" items={tabs} activeValue={status} onChange={setStatus} />
+        <ScrollableTabNav
+          className="px-5"
+          items={tabs}
+          activeValue={status}
+          onChange={setStatus}
+        />
       </div>
 
       <PageHeader
         title="Criticality Centre"
         subtitle="Triage, remedy, communicate, verify, and close high-impact operational cases."
         right={
-          <button className="btn btn-secondary text-xs" onClick={() => detect.mutate()} disabled={detect.isPending}>
+          <button
+            className="btn btn-secondary text-xs"
+            onClick={() => detect.mutate()}
+            disabled={detect.isPending}
+          >
             {detect.isPending ? 'Scanning…' : 'Run detectors'}
           </button>
         }
       />
 
       <MetricsGrid>
-        <MetricCard label="Open cases" value={counts.open} note="Crrently unresolved or open cases" />
-        <MetricCard label="Priority 1: Money at risk" value={counts.p1} note="Most risky cases for customer loss" />
+        <MetricCard
+          label="Open cases"
+          value={counts.open}
+          note="Crrently unresolved or open cases"
+        />
+        <MetricCard
+          label="Priority 1: Money at risk"
+          value={counts.p1}
+          note="Most risky cases for customer loss"
+        />
       </MetricsGrid>
 
       {/* Search and Filter Controls */}
@@ -258,7 +340,10 @@ export default function CriticalityCentrePage() {
           <SelectorMenu
             menuRef={severityMenu.menuRef}
             isOpen={severityMenu.isOpen}
-            selectedLabel={severityFilterOptions.find((o) => o.value === severityFilter)?.label ?? 'All Severities'}
+            selectedLabel={
+              severityFilterOptions.find((o) => o.value === severityFilter)
+                ?.label ?? 'All Severities'
+            }
             options={severityFilterOptions}
             onToggle={severityMenu.toggleMenu}
             onSelect={(val) => {
@@ -271,7 +356,10 @@ export default function CriticalityCentrePage() {
           <SelectorMenu
             menuRef={sortMenu.menuRef}
             isOpen={sortMenu.isOpen}
-            selectedLabel={criticalitySortOptions.find((o) => o.value === sortBy)?.label ?? 'Newest (Last Audit)'}
+            selectedLabel={
+              criticalitySortOptions.find((o) => o.value === sortBy)?.label ??
+              'Newest (Last Audit)'
+            }
             options={criticalitySortOptions}
             onToggle={sortMenu.toggleMenu}
             onSelect={(val) => {
@@ -300,13 +388,19 @@ export default function CriticalityCentrePage() {
             <tbody>
               {list.isLoading ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-xs text-muted-foreground">
+                  <td
+                    colSpan={7}
+                    className="p-8 text-center text-xs text-muted-foreground"
+                  >
                     Loading criticality cases…
                   </td>
                 </tr>
               ) : displayedCases.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-xs text-muted-foreground">
+                  <td
+                    colSpan={7}
+                    className="p-8 text-center text-xs text-muted-foreground"
+                  >
                     No criticality cases found matching filters.
                   </td>
                 </tr>
@@ -324,20 +418,33 @@ export default function CriticalityCentrePage() {
                     >
                       {formatDate(item.updatedAt)}
                     </td>
-                    <td className="px-4 py-2 font-semibold">CR-{item.caseNumber}</td>
-                    <td className="px-4 py-3 uppercase font-semibold text-red-600">{item.severity}</td>
-                    <td className="px-4 py-2 capitalize">{item.category.split('_').join(' ')}</td>
+                    <td className="px-4 py-2 font-semibold">
+                      CR-{item.caseNumber}
+                    </td>
+                    <td className="px-4 py-3 uppercase font-semibold text-red-600">
+                      {item.severity}
+                    </td>
+                    <td className="px-4 py-2 capitalize">
+                      {item.category.split('_').join(' ')}
+                    </td>
                     <td className="px-4 py-2">
-                      <div className="font-semibold text-foreground">{item.userName || item.userEmail}</div>
+                      <div className="font-semibold text-foreground">
+                        {item.userName || item.userEmail}
+                      </div>
                       <div className="text-xs text-muted-foreground">
-                        {item.maskedPhone || 'No phone'} · {item.phoneVerified ? 'verified' : 'unverified'}
+                        {item.maskedPhone || 'No phone'} ·{' '}
+                        {item.phoneVerified ? 'verified' : 'unverified'}
                       </div>
                     </td>
                     <td className="px-4 py-2 font-semibold text-foreground">
-                      {item.amountAtRisk == null ? '—' : formatMoney(item.amountAtRisk, item.currency)}
+                      {item.amountAtRisk == null
+                        ? '—'
+                        : formatMoney(item.amountAtRisk, item.currency)}
                     </td>
                     <td className="px-4 py-2 capitalize">
-                      <span className={statusPill(item.status)}>{formatStatus(item.status)}</span>
+                      <span className={statusPill(item.status)}>
+                        {formatStatus(item.status)}
+                      </span>
                     </td>
                   </tr>
                 ))
@@ -348,7 +455,11 @@ export default function CriticalityCentrePage() {
       </>
 
       {selectedId && detail.data ? (
-        <AdminSidePanel labelledBy="criticality-case-title" onClose={() => setParams({})} size="md">
+        <AdminSidePanel
+          labelledBy="criticality-case-title"
+          onClose={() => setParams({})}
+          size="md"
+        >
           <section
             className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
 
@@ -356,51 +467,88 @@ export default function CriticalityCentrePage() {
           >
             <div className="flex justify-between">
               <div>
-                <h2 id="criticality-case-title" className="text-lg font-semibold">
+                <h2
+                  id="criticality-case-title"
+                  className="text-lg font-semibold"
+                >
                   CR-{detail.data.caseNumber}
                 </h2>
-                <p className="text-xs text-muted-foreground">{detail.data.summary}</p>
+                <p className="text-xs text-muted-foreground">
+                  {detail.data.summary}
+                </p>
               </div>
-              <button className="btn-secondary" aria-label="Close case portal" onClick={() => setParams({})}>
+              <button
+                className="btn-secondary"
+                aria-label="Close case portal"
+                onClick={() => setParams({})}
+              >
                 Close
               </button>
             </div>
             <div className="my-4 grid grid-cols-2 gap-3 text-xs">
               <div>
                 <span className="text-muted-foreground">Status</span>
-                <div className="capitalize">{detail.data.status.split('_').join(' ')}</div>
+                <div className="capitalize">
+                  {detail.data.status.split('_').join(' ')}
+                </div>
               </div>
               <div>
                 <span className="text-muted-foreground">Amount</span>
                 <div>
-                  {detail.data.amountAtRisk == null ? '—' : formatMoney(detail.data.amountAtRisk, detail.data.currency)}
+                  {detail.data.amountAtRisk == null
+                    ? '—'
+                    : formatMoney(
+                        detail.data.amountAtRisk,
+                        detail.data.currency,
+                      )}
                 </div>
               </div>
               <div>
                 <span className="text-muted-foreground">Payment</span>
-                <div className="break-all text-xs">{detail.data.paymentId || '—'}</div>
+                <div className="break-all text-xs">
+                  {detail.data.paymentId || '—'}
+                </div>
               </div>
               <div>
                 <span className="text-muted-foreground">Ride</span>
-                <div className="break-all text-xs">{detail.data.rideId || '—'}</div>
+                <div className="break-all text-xs">
+                  {detail.data.rideId || '—'}
+                </div>
               </div>
               {isRegistrationRefund ? (
                 <>
                   <div>
-                    <span className="text-muted-foreground">Fee settlement</span>
-                    <div>{formatStatus(detail.data.registrationFeeSettlementMode)}</div>
+                    <span className="text-muted-foreground">
+                      Fee settlement
+                    </span>
+                    <div>
+                      {formatStatus(detail.data.registrationFeeSettlementMode)}
+                    </div>
                   </div>
                   <div>
                     <span className="text-muted-foreground">Refund</span>
-                    <div>{formatStatus(detail.data.refundStatus ?? detail.data.status)}</div>
+                    <div>
+                      {formatStatus(
+                        detail.data.refundStatus ?? detail.data.status,
+                      )}
+                    </div>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Refund destination</span>
-                    <div>{detail.data.refundMaskedDestination || 'Awaiting destination selection'}</div>
+                    <span className="text-muted-foreground">
+                      Refund destination
+                    </span>
+                    <div>
+                      {detail.data.refundMaskedDestination ||
+                        'Awaiting destination selection'}
+                    </div>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Correction portal</span>
-                    <div>{formatStatus(detail.data.rejectionCorrectionCode)}</div>
+                    <span className="text-muted-foreground">
+                      Correction portal
+                    </span>
+                    <div>
+                      {formatStatus(detail.data.rejectionCorrectionCode)}
+                    </div>
                   </div>
                 </>
               ) : null}
@@ -408,12 +556,16 @@ export default function CriticalityCentrePage() {
 
             {isRegistrationRefund ? (
               <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
-                <p className="font-semibold text-foreground">Driver registration fee rejection</p>
+                <p className="font-semibold text-foreground">
+                  Driver registration fee rejection
+                </p>
                 <p className="mt-1 text-muted-foreground">
-                  {detail.data.rejectionReason || 'No rejection reason was recorded.'}
+                  {detail.data.rejectionReason ||
+                    'No rejection reason was recorded.'}
                 </p>
                 <p className="mt-2 text-muted-foreground">
-                  {detail.data.registrationFeeSettlementMode === 'ledger_deferred'
+                  {detail.data.registrationFeeSettlementMode ===
+                  'ledger_deferred'
                     ? 'Ledger-deferred fee: audit only. Do not disburse or charge a second fee.'
                     : 'Refund to the original payer phone first, or the verified driver phone fallback. Approval and replacement payment stay blocked until this case is reconciled.'}
                 </p>
@@ -422,22 +574,34 @@ export default function CriticalityCentrePage() {
 
             {canRefundToSource && canRetrySourceRefund ? (
               <div className="mt-4 rounded border border-border p-3">
-                <div className="block text-xs font-medium">Notify {isRegistrationRefund ? 'driver' : 'rider'} by</div>
+                <div className="block text-xs font-medium">
+                  Notify {isRegistrationRefund ? 'driver' : 'rider'} by
+                </div>
                 <DataSelector
                   ariaLabel={`Notify ${isRegistrationRefund ? 'driver' : 'rider'} by`}
                   className="mt-1 w-full"
                   value={notificationMethod}
-                  onChange={(value) => setNotificationMethod(value as RefundNotificationMethod)}
+                  onChange={(value) =>
+                    setNotificationMethod(value as RefundNotificationMethod)
+                  }
                   options={[
                     {
                       value: 'sms',
-                      label: detail.data.phoneVerified ? 'SMS' : 'SMS (no verified phone)',
+                      label: detail.data.phoneVerified
+                        ? 'SMS'
+                        : 'SMS (no verified phone)',
                       disabled: !detail.data.phoneVerified,
                     },
-                    { value: 'push', label: 'Push notification', disabled: !detail.data.userId },
+                    {
+                      value: 'push',
+                      label: 'Push notification',
+                      disabled: !detail.data.userId,
+                    },
                     {
                       value: 'email',
-                      label: detail.data.userEmail ? 'Email' : 'Email (no email address)',
+                      label: detail.data.userEmail
+                        ? 'Email'
+                        : 'Email (no email address)',
                       disabled: !detail.data.userEmail,
                     },
                   ]}
@@ -451,15 +615,25 @@ export default function CriticalityCentrePage() {
             ) : null}
 
             <div className="mt-4 flex flex-wrap gap-2">
-              <button className="btn btn-secondary" onClick={() => claim.mutate(detail.data.id)}>
+              <button
+                className="btn btn-secondary"
+                onClick={() => claim.mutate(detail.data.id)}
+              >
                 Claim
               </button>
               {canRefundToSource && canRetrySourceRefund ? (
                 <>
                   <button
                     className="btn btn-primary"
-                    onClick={() => sourceRefund.mutate({ id: detail.data.id, method: notificationMethod })}
-                    disabled={sourceRefund.isPending || !notificationMethodAvailable}
+                    onClick={() =>
+                      sourceRefund.mutate({
+                        id: detail.data.id,
+                        method: notificationMethod,
+                      })
+                    }
+                    disabled={
+                      sourceRefund.isPending || !notificationMethodAvailable
+                    }
                   >
                     {sourceRefund.isPending
                       ? 'Submitting…'
@@ -472,8 +646,15 @@ export default function CriticalityCentrePage() {
                   {!isRegistrationRefund ? (
                     <button
                       className="btn btn-secondary"
-                      onClick={() => refund.mutate({ id: detail.data.id, method: notificationMethod })}
-                      disabled={refund.isPending || !notificationMethodAvailable}
+                      onClick={() =>
+                        refund.mutate({
+                          id: detail.data.id,
+                          method: notificationMethod,
+                        })
+                      }
+                      disabled={
+                        refund.isPending || !notificationMethodAvailable
+                      }
                     >
                       {refund.isPending ? 'Refunding…' : 'Refund to wallet'}
                     </button>
@@ -484,12 +665,22 @@ export default function CriticalityCentrePage() {
                 <button
                   className="btn btn-secondary"
                   onClick={async () => {
-                    const raw = await dialog.prompt('Gross wallet amount to withdraw (5% fee applies)');
+                    const raw = await dialog.prompt(
+                      'Gross wallet amount to withdraw (5% fee applies)',
+                    );
                     if (raw === null) return;
-                    const provider = await dialog.prompt('Provider code: airtel or tnm', 'airtel');
+                    const provider = await dialog.prompt(
+                      'Provider code: airtel or tnm',
+                      'airtel',
+                    );
                     if (provider === null) return;
                     const amount = Number(raw);
-                    if (amount > 0 && provider) withdrawal.mutate({ id: detail.data!.id, amount, provider });
+                    if (amount > 0 && provider)
+                      withdrawal.mutate({
+                        id: detail.data!.id,
+                        amount,
+                        provider,
+                      });
                   }}
                 >
                   Manual wallet withdrawal
@@ -524,14 +715,26 @@ export default function CriticalityCentrePage() {
 
             <h3 className="mt-6 font-semibold">Audit timeline</h3>
             <div className="mt-2 space-y-2">
-              <div key="date-recorded" className="rounded border border-border p-3 text-xs">
+              <div
+                key="date-recorded"
+                className="rounded border border-border p-3 text-xs"
+              >
                 <div className="font-medium capitalize">date recorded</div>
-                <div className="text-xs font-mono text-muted-foreground">{formatDate(detail.data.createdAt)}</div>
+                <div className="text-xs font-mono text-muted-foreground">
+                  {formatDate(detail.data.createdAt)}
+                </div>
               </div>
               {detail.data.events.map((event) => (
-                <div key={event.id} className="rounded border border-border p-3 text-xs">
-                  <div className="font-medium capitalize">{event.eventType.split('_').join(' ')}</div>
-                  <div className="text-xs font-mono text-muted-foreground">{formatDate(event.createdAt)}</div>
+                <div
+                  key={event.id}
+                  className="rounded border border-border p-3 text-xs"
+                >
+                  <div className="font-medium capitalize">
+                    {event.eventType.split('_').join(' ')}
+                  </div>
+                  <div className="text-xs font-mono text-muted-foreground">
+                    {formatDate(event.createdAt)}
+                  </div>
                   {event.note ? <p className="mt-1">{event.note}</p> : null}
                 </div>
               ))}

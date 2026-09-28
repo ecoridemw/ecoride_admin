@@ -7,7 +7,9 @@ function getDownloadFilename(documentUrl: string, fallbackName: string) {
   try {
     const pathname = new URL(documentUrl, window.location.origin).pathname;
     const extension = pathname.match(/\.([a-z0-9]{2,5})$/i)?.[1];
-    return extension ? `${fallbackName}.${extension.toLowerCase()}` : fallbackName;
+    return extension
+      ? `${fallbackName}.${extension.toLowerCase()}`
+      : fallbackName;
   } catch {
     return fallbackName;
   }
@@ -40,7 +42,8 @@ export function DocumentPreviewPortal({
     setDownloadError('');
     try {
       const response = await fetch(documentUrl);
-      if (!response.ok) throw new Error(`Download failed with status ${response.status}.`);
+      if (!response.ok)
+        throw new Error(`Download failed with status ${response.status}.`);
 
       const objectUrl = window.URL.createObjectURL(await response.blob());
       const anchor = document.createElement('a');
@@ -51,7 +54,9 @@ export function DocumentPreviewPortal({
       anchor.remove();
       window.URL.revokeObjectURL(objectUrl);
     } catch {
-      setDownloadError('The license could not be downloaded. Please try again.');
+      setDownloadError(
+        'The license could not be downloaded. Please try again.',
+      );
     } finally {
       setIsDownloading(false);
     }
@@ -60,20 +65,32 @@ export function DocumentPreviewPortal({
   if (!documentUrl || typeof document === 'undefined') return null;
 
   return (
-    <AdminSidePanel labelledBy="document-preview-title" onClose={onClose} size="xl">
+    <AdminSidePanel
+      labelledBy="document-preview-title"
+      onClose={onClose}
+      size="xl"
+    >
       <div
         ref={dialogRef}
         className="relative z-10 flex w-full flex-col overflow-hidden border border-border bg-card text-card-foreground min-h-full"
 
-        aria-describedby={description ? 'document-preview-description' : undefined}
+        aria-describedby={
+          description ? 'document-preview-description' : undefined
+        }
       >
         <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
           <div className="min-w-0">
-            <h2 id="document-preview-title" className="text-base font-semibold text-foreground">
+            <h2
+              id="document-preview-title"
+              className="text-base font-semibold text-foreground"
+            >
               {title}
             </h2>
             {description ? (
-              <p id="document-preview-description" className="mt-1 truncate text-xs text-muted-foreground">
+              <p
+                id="document-preview-description"
+                className="mt-1 truncate text-xs text-muted-foreground"
+              >
                 {description}
               </p>
             ) : null}

@@ -3,10 +3,14 @@ type RequestIdCrypto = Pick<Crypto, 'getRandomValues'> & {
 };
 
 function getBrowserCrypto(): RequestIdCrypto | undefined {
-  return typeof globalThis.crypto === 'undefined' ? undefined : globalThis.crypto;
+  return typeof globalThis.crypto === 'undefined'
+    ? undefined
+    : globalThis.crypto;
 }
 
-export function createRequestId(cryptoApi: RequestIdCrypto | undefined = getBrowserCrypto()): string {
+export function createRequestId(
+  cryptoApi: RequestIdCrypto | undefined = getBrowserCrypto(),
+): string {
   if (typeof cryptoApi?.randomUUID === 'function') {
     return cryptoApi.randomUUID();
   }
@@ -26,9 +30,12 @@ export function createRequestId(cryptoApi: RequestIdCrypto | undefined = getBrow
     ].join('-');
   }
 
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
-    const random = Math.floor(Math.random() * 16);
-    const value = character === 'x' ? random : (random & 0x3) | 0x8;
-    return value.toString(16);
-  });
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(
+    /[xy]/g,
+    (character) => {
+      const random = Math.floor(Math.random() * 16);
+      const value = character === 'x' ? random : (random & 0x3) | 0x8;
+      return value.toString(16);
+    },
+  );
 }

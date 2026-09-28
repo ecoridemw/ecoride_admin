@@ -1,6 +1,9 @@
 import { HubConnectionState, type HubConnection } from '@microsoft/signalr';
 
-type RecoveryConnection = Pick<HubConnection, 'state' | 'start' | 'stop' | 'invoke' | 'onclose'>;
+type RecoveryConnection = Pick<
+  HubConnection,
+  'state' | 'start' | 'stop' | 'invoke' | 'onclose'
+>;
 
 /** Owns initial connection, room membership and recovery with one pending attempt. */
 export function createAdminRealtimeRecovery(
@@ -21,10 +24,19 @@ export function createAdminRealtimeRecovery(
   };
 
   const recover = async () => {
-    if (disposed || connecting || connection.state !== HubConnectionState.Disconnected) return;
+    if (
+      disposed ||
+      connecting ||
+      connection.state !== HubConnectionState.Disconnected
+    )
+      return;
     clearRetry();
     connecting = true;
-    onState(attempted ? HubConnectionState.Reconnecting : HubConnectionState.Connecting);
+    onState(
+      attempted
+        ? HubConnectionState.Reconnecting
+        : HubConnectionState.Connecting,
+    );
     attempted = true;
     try {
       await connection.start();
@@ -43,9 +55,15 @@ export function createAdminRealtimeRecovery(
       await connection.stop();
       if (disposed) return;
       const statusCode =
-        typeof error === 'object' && error !== null && 'statusCode' in error ? error.statusCode : undefined;
+        typeof error === 'object' && error !== null && 'statusCode' in error
+          ? error.statusCode
+          : undefined;
       const message = error instanceof Error ? error.message : '';
-      if (statusCode === 401 || statusCode === 403 || /Unauthorized|Forbidden|session expired/i.test(message)) {
+      if (
+        statusCode === 401 ||
+        statusCode === 403 ||
+        /Unauthorized|Forbidden|session expired/i.test(message)
+      ) {
         onState(HubConnectionState.Disconnected);
         return;
       }

@@ -9,7 +9,12 @@ import type { RiderDetails } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
 import { formatContactValue } from './contact-cell';
-import { MetricCard, MetricsGridFive, StandardTable, StandardHeadCell } from './data-page-primitives';
+import {
+  MetricCard,
+  MetricsGridFive,
+  StandardTable,
+  StandardHeadCell,
+} from './data-page-primitives';
 import { ProfilePicturePortal } from './profile-picture-portal';
 import { WalletAuditDrawer } from './wallet-audit-drawer';
 import { useAuth } from '../context/auth-context';
@@ -49,7 +54,13 @@ function getRideStatusBadge(status: string) {
   return 'badge badge-gray';
 }
 
-export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onClose: () => void }) {
+export function RiderDetailsDialog({
+  riderId,
+  onClose,
+}: {
+  riderId: string;
+  onClose: () => void;
+}) {
   const { user } = useAuth();
   const canAuditWallets = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -65,9 +76,10 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
     queryFn: () => getAdminWalletAudit(riderId, { page: 1, pageSize: 1 }),
     staleTime: 30_000,
   });
-  const [profilePicture, setProfilePicture] = useState<{ url: string | undefined; name: string | undefined } | null>(
-    null,
-  );
+  const [profilePicture, setProfilePicture] = useState<{
+    url: string | undefined;
+    name: string | undefined;
+  } | null>(null);
 
   const isWalletAuditOpen = searchParams.get('walletAudit') === 'true';
 
@@ -129,7 +141,10 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                   type="button"
                   className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full"
                   onClick={() =>
-                    setProfilePicture({ url: riderQuery.data?.profilePictureUrl, name: riderQuery.data?.fullName })
+                    setProfilePicture({
+                      url: riderQuery.data?.profilePictureUrl,
+                      name: riderQuery.data?.fullName,
+                    })
                   }
                   aria-label={`View ${riderQuery.data?.fullName}'s profile picture`}
                 >
@@ -150,17 +165,34 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                 </button>
               )}
               <div>
-                <h2 id="rider-details-title" className="text-lg font-semibold text-foreground">
+                <h2
+                  id="rider-details-title"
+                  className="text-lg font-semibold text-foreground"
+                >
                   {riderQuery.data?.fullName ?? 'Loading rider...'}
                 </h2>
                 <div className="mt-0 flex flex-col items-start gap-2 text-xs text-muted-foreground">
                   <div className="flex flex-row items-start gap-1">
-                    {riderQuery.data?.email && <span>{formatContactValue(riderQuery.data?.email, '-')}</span>}
+                    {riderQuery.data?.email && (
+                      <span>
+                        {formatContactValue(riderQuery.data?.email, '-')}
+                      </span>
+                    )}
                     {riderQuery.data?.phone && <span>·</span>}
-                    {riderQuery.data?.phone && <span>{formatContactValue(riderQuery.data?.phone, '-')}</span>}
+                    {riderQuery.data?.phone && (
+                      <span>
+                        {formatContactValue(riderQuery.data?.phone, '-')}
+                      </span>
+                    )}
                   </div>
                   {riderQuery.data ? (
-                    <span className={riderQuery.data.isActive ? 'badge badge-green' : 'badge badge-red'}>
+                    <span
+                      className={
+                        riderQuery.data.isActive
+                          ? 'badge badge-green'
+                          : 'badge badge-red'
+                      }
+                    >
                       {riderQuery.data.isActive ? 'Active' : 'Inactive'}
                     </span>
                   ) : null}
@@ -180,7 +212,9 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
 
           <div className="flex-1 overflow-y-auto">
             {riderQuery.isLoading ? (
-              <div className="p-5 text-sm text-muted-foreground">Loading rider details...</div>
+              <div className="p-5 text-sm text-muted-foreground">
+                Loading rider details...
+              </div>
             ) : riderQuery.isError ? (
               <div className="p-5 text-sm text-destructive" role="alert">
                 Failed to load rider details.
@@ -189,8 +223,14 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
               <>
                 <div className="p-5">
                   <MetricsGridFive>
-                    <MetricCard label="Total Rides" value={riderQuery.data.totalRides.toLocaleString()} />
-                    <MetricCard label="Total Spent" value={formatMoney(riderQuery.data.totalAmountSpent)} />
+                    <MetricCard
+                      label="Total Rides"
+                      value={riderQuery.data.totalRides.toLocaleString()}
+                    />
+                    <MetricCard
+                      label="Total Spent"
+                      value={formatMoney(riderQuery.data.totalAmountSpent)}
+                    />
                     <MetricCard
                       label="Wallet Balance"
                       value={
@@ -198,7 +238,9 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                           ? '…'
                           : walletQuery.isError
                             ? '—'
-                            : formatMoney(walletQuery.data?.totalDisplayedBalance ?? 0)
+                            : formatMoney(
+                                walletQuery.data?.totalDisplayedBalance ?? 0,
+                              )
                       }
                       note={
                         walletQuery.isLoading ? (
@@ -208,8 +250,14 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                         ) : walletQuery.data ? (
                           <span className="block">
                             <span>
-                              {formatMoney(walletQuery.data.rideHubAvailableBalance)} spendable ·{' '}
-                              {formatMoney(walletQuery.data.rideHubReservedBalance)} reserved
+                              {formatMoney(
+                                walletQuery.data.rideHubAvailableBalance,
+                              )}{' '}
+                              spendable ·{' '}
+                              {formatMoney(
+                                walletQuery.data.rideHubReservedBalance,
+                              )}{' '}
+                              reserved
                             </span>
                             {canAuditWallets ? (
                               <span className="mt-1 block text-[11px] font-medium text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
@@ -219,15 +267,27 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                           </span>
                         ) : undefined
                       }
-                      onClick={canAuditWallets ? () => setWalletAuditOpen(true) : undefined}
+                      onClick={
+                        canAuditWallets
+                          ? () => setWalletAuditOpen(true)
+                          : undefined
+                      }
                     />
-                    <MetricCard label="Joined" value={formatDate(riderQuery.data.createdAt)} />
-                    <MetricCard label="Last Ride" value={formatDate(riderQuery.data.lastRideAt)} />
+                    <MetricCard
+                      label="Joined"
+                      value={formatDate(riderQuery.data.createdAt)}
+                    />
+                    <MetricCard
+                      label="Last Ride"
+                      value={formatDate(riderQuery.data.lastRideAt)}
+                    />
                   </MetricsGridFive>
                 </div>
 
                 <div className="px-5 pb-6">
-                  <h3 className="mb-3 text-xs font-semibold tracking-wider text-muted-foreground">Ride History</h3>
+                  <h3 className="mb-3 text-xs font-semibold tracking-wider text-muted-foreground">
+                    Ride History
+                  </h3>
                   {riderQuery.data.rides.length === 0 ? (
                     <div className="rounded-md border border-dashed border-border px-6 py-12 text-center text-sm text-muted-foreground">
                       No rides found for this rider.
@@ -237,10 +297,18 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                       <StandardTable className="standard-data-table min-w-full table-fixed text-sm">
                         <thead className="table-head-standard">
                           <tr>
-                            <StandardHeadCell className="w-[216px]">Ride Detail</StandardHeadCell>
-                            <StandardHeadCell className="w-[144px]">Timeline</StandardHeadCell>
-                            <StandardHeadCell className="w-[132px]">Route Details</StandardHeadCell>
-                            <StandardHeadCell className="text-right w-[102px]">Fare</StandardHeadCell>
+                            <StandardHeadCell className="w-[216px]">
+                              Ride Detail
+                            </StandardHeadCell>
+                            <StandardHeadCell className="w-[144px]">
+                              Timeline
+                            </StandardHeadCell>
+                            <StandardHeadCell className="w-[132px]">
+                              Route Details
+                            </StandardHeadCell>
+                            <StandardHeadCell className="text-right w-[102px]">
+                              Fare
+                            </StandardHeadCell>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
@@ -263,13 +331,19 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                                       <span className="text-sm font-semibold text-foreground">
                                         {formatStatus(ride.rideType)}
                                       </span>
-                                      <span className={getRideStatusBadge(ride.status)}>
+                                      <span
+                                        className={getRideStatusBadge(
+                                          ride.status,
+                                        )}
+                                      >
                                         {formatStatus(ride.status)}
                                       </span>
                                     </div>
                                     <div className="mt-1 text-xs text-muted-foreground">
                                       {formatStatus(ride.paymentType)}
-                                      {ride.isCorporateRide ? ' • Corporate' : ''}
+                                      {ride.isCorporateRide
+                                        ? ' • Corporate'
+                                        : ''}
                                     </div>
                                     <div className="mt-2 text-xs text-muted-foreground">
                                       Driver: {ride.driverName ?? 'Unassigned'}
@@ -282,21 +356,32 @@ export function RiderDetailsDialog({ riderId, onClose }: { riderId: string; onCl
                                 data-sort-value={ride.requestTime ?? ''}
                                 className="px-4 py-4 text-xs font-mono text-muted-foreground"
                               >
-                                <div>Requested: {formatDate(ride.requestTime)}</div>
-                                <div className="mt-1">Started: {formatDate(ride.startedAt)}</div>
-                                <div className="mt-1">Ended: {formatDate(ride.completedAt)}</div>
+                                <div>
+                                  Requested: {formatDate(ride.requestTime)}
+                                </div>
+                                <div className="mt-1">
+                                  Started: {formatDate(ride.startedAt)}
+                                </div>
+                                <div className="mt-1">
+                                  Ended: {formatDate(ride.completedAt)}
+                                </div>
                                 <div className="mt-2 font-sans font-medium text-foreground">
-                                  {formatDuration(ride.durationSeconds)} • {formatDistance(ride.distanceMeters)}
+                                  {formatDuration(ride.durationSeconds)} •{' '}
+                                  {formatDistance(ride.distanceMeters)}
                                 </div>
                               </td>
                               <td className="px-4 py-4 text-xs text-muted-foreground">
                                 <div className="max-w-[280px] truncate font-medium text-foreground">
                                   {ride.pickupLabel}
                                 </div>
-                                <div className="mt-1 max-w-[280px] truncate">to {ride.dropoffLabel}</div>
+                                <div className="mt-1 max-w-[280px] truncate">
+                                  to {ride.dropoffLabel}
+                                </div>
                               </td>
                               <td className="px-4 py-4 text-right text-xs">
-                                <div className="font-semibold text-foreground">{formatMoney(ride.grossFare)}</div>
+                                <div className="font-semibold text-foreground">
+                                  {formatMoney(ride.grossFare)}
+                                </div>
                                 <div className="mt-1 text-muted-foreground">
                                   Rider payable {formatMoney(ride.actualFare)}
                                 </div>

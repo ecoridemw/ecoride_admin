@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { useMutation } from '@tanstack/react-query';
 import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined';
-import { deleteAdminRide, requestAdminRideDeletionOtp, type AdminLiveRide } from '../api';
+import {
+  deleteAdminRide,
+  requestAdminRideDeletionOtp,
+  type AdminLiveRide,
+} from '../api';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 
 type ApiError = {
@@ -24,7 +28,9 @@ export function RideDeletionDialog({
   onClose: () => void;
   onDeleted: (driverReleasedFromOnTrip: boolean) => void;
 }) {
-  const [otpDigits, setOtpDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
+  const [otpDigits, setOtpDigits] = useState<string[]>(
+    Array(OTP_LENGTH).fill(''),
+  );
   const [emailHint, setEmailHint] = useState('');
   const [error, setError] = useState('');
 
@@ -36,7 +42,9 @@ export function RideDeletionDialog({
       setOtpDigits(Array(OTP_LENGTH).fill(''));
     },
     onError: (mutationError) => {
-      setError(getErrorMessage(mutationError, 'Could not send the verification code.'));
+      setError(
+        getErrorMessage(mutationError, 'Could not send the verification code.'),
+      );
     },
   });
 
@@ -44,7 +52,12 @@ export function RideDeletionDialog({
     mutationFn: () => deleteAdminRide(ride.id, otpDigits.join('')),
     onSuccess: (response) => onDeleted(response.driverReleasedFromOnTrip),
     onError: (mutationError) => {
-      setError(getErrorMessage(mutationError, 'Could not permanently delete this ride.'));
+      setError(
+        getErrorMessage(
+          mutationError,
+          'Could not permanently delete this ride.',
+        ),
+      );
     },
   });
 
@@ -52,65 +65,106 @@ export function RideDeletionDialog({
   const otpCode = otpDigits.join('');
 
   return (
-    <AdminSidePanel labelledBy="delete-ride-title" onClose={onClose} closeDisabled={isBusy} size="sm">
+    <AdminSidePanel
+      labelledBy="delete-ride-title"
+      onClose={onClose}
+      closeDisabled={isBusy}
+      size="sm"
+    >
       <div className="p-6">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40">
             <DeleteForeverOutlinedIcon sx={{ fontSize: 22 }} />
           </span>
           <div>
-            <h2 id="delete-ride-title" className="text-base font-semibold text-foreground">
+            <h2
+              id="delete-ride-title"
+              className="text-base font-semibold text-foreground"
+            >
               Permanently delete ride?
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              This removes the ride and all linked operational, payment, corporate, safety, and financial records. A
-              linked driver currently marked On Trip will be returned Online.
+              This removes the ride and all linked operational, payment,
+              corporate, safety, and financial records. A linked driver
+              currently marked On Trip will be returned Online.
             </p>
           </div>
         </div>
 
         <div className="mt-4 rounded-lg border border-border bg-muted/40 p-3 text-xs">
           <p>
-            <span className="font-semibold">Ride:</span> <span className="font-mono">{ride.id}</span>
+            <span className="font-semibold">Ride:</span>{' '}
+            <span className="font-mono">{ride.id}</span>
           </p>
           <p className="mt-1">
-            <span className="font-semibold">Rider:</span> {ride.riderName || '—'}
+            <span className="font-semibold">Rider:</span>{' '}
+            {ride.riderName || '—'}
           </p>
           <p className="mt-1">
-            <span className="font-semibold">Driver:</span> {ride.driverName || 'Unassigned'}
+            <span className="font-semibold">Driver:</span>{' '}
+            {ride.driverName || 'Unassigned'}
           </p>
         </div>
 
         {emailHint ? (
           <div className="mt-5 space-y-3">
             <p className="text-sm text-muted-foreground">
-              Enter the 6-digit code sent to <span className="font-semibold text-foreground">{emailHint}</span>.
+              Enter the 6-digit code sent to{' '}
+              <span className="font-semibold text-foreground">{emailHint}</span>
+              .
             </p>
-            <OtpCodeInput digits={otpDigits} onDigitsChange={setOtpDigits} autoFocusKey={emailHint} disabled={isBusy} />
+            <OtpCodeInput
+              digits={otpDigits}
+              onDigitsChange={setOtpDigits}
+              autoFocusKey={emailHint}
+              disabled={isBusy}
+              extraClasses="otp-code-input-alt"
+            />
           </div>
         ) : (
           <p className="mt-5 text-sm text-muted-foreground">
-            To continue, send a single-use verification code to your super-admin email.
+            To continue, send a single-use verification code to your super-admin
+            email.
           </p>
         )}
 
         {error ? (
-          <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          <p
+            className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+            role="alert"
+          >
             {error}
           </p>
         ) : null}
 
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" className="btn-secondary" disabled={isBusy} onClick={onClose}>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={isBusy}
+            onClick={onClose}
+          >
             Cancel
           </button>
           {!emailHint ? (
-            <button type="button" className="btn-danger" disabled={isBusy} onClick={() => requestOtp.mutate()}>
-              {requestOtp.isPending ? 'Sending code...' : 'Send verification code'}
+            <button
+              type="button"
+              className="btn-danger"
+              disabled={isBusy}
+              onClick={() => requestOtp.mutate()}
+            >
+              {requestOtp.isPending
+                ? 'Sending code...'
+                : 'Send verification code'}
             </button>
           ) : (
             <>
-              <button type="button" className="btn-secondary" disabled={isBusy} onClick={() => requestOtp.mutate()}>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={isBusy}
+                onClick={() => requestOtp.mutate()}
+              >
                 {requestOtp.isPending ? 'Sending...' : 'Resend code'}
               </button>
               <button
@@ -119,7 +173,9 @@ export function RideDeletionDialog({
                 disabled={isBusy || otpCode.length !== OTP_LENGTH}
                 onClick={() => deleteRide.mutate()}
               >
-                {deleteRide.isPending ? 'Deleting ride...' : 'Permanently delete'}
+                {deleteRide.isPending
+                  ? 'Deleting ride...'
+                  : 'Permanently delete'}
               </button>
             </>
           )}

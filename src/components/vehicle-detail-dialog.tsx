@@ -13,9 +13,18 @@ import { useAuth } from '../context/auth-context';
 import { hasAnyAdminTier } from '../utils/admin-access';
 import { adminQueryKeys } from '../utils/admin-query';
 import { vehicleActionError, vehicleEditRequest } from '../utils/admin-vehicle';
-import { findModelSpec, getCarMakes, getModelsForMake } from '../utils/car-makes-loader';
+import {
+  findModelSpec,
+  getCarMakes,
+  getModelsForMake,
+} from '../utils/car-makes-loader';
 import { getLocalInsuranceCompanies } from '../utils/insurance-companies-loader';
-import { formatDate, formatDateForInput, formatMK, formatStatus } from '../utils/formatters';
+import {
+  formatDate,
+  formatDateForInput,
+  formatMK,
+  formatStatus,
+} from '../utils/formatters';
 import {
   LICENSE_PLATE_COLOR_OPTIONS,
   PASSENGER_CAPACITY_OPTIONS,
@@ -36,7 +45,8 @@ import { InputControl } from './form-controls';
 import { ScrollableTabNav } from './scrollable-tab-nav';
 import { StatusPill } from './status-pill';
 
-export type VehicleDialogView = 'overview' | 'rides' | 'audit' | 'edit' | 'cof' | 'insurance';
+export type VehicleDialogView =
+  'overview' | 'rides' | 'audit' | 'edit' | 'cof' | 'insurance';
 const labelClassName = 'block text-xs font-semibold text-foreground mb-1';
 
 export function VehicleDetailDialog({
@@ -70,7 +80,8 @@ export function VehicleDetailDialog({
   const mutation = useMutation({
     mutationFn: async (
       change:
-        { kind: 'edit'; data: VehicleRequest } | { kind: 'document'; data: UploadVehicleComplianceDocumentRequest },
+        | { kind: 'edit'; data: VehicleRequest }
+        | { kind: 'document'; data: UploadVehicleComplianceDocumentRequest },
     ) => {
       if (!canManage) throw new Error('Vehicle management is not permitted.');
       return await (change.kind === 'edit'
@@ -120,12 +131,22 @@ export function VehicleDetailDialog({
       >
         <header className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 id="vehicle-dialog-title" className="break-words text-sm font-semibold text-foreground">
+            <h2
+              id="vehicle-dialog-title"
+              className="break-words text-sm font-semibold text-foreground"
+            >
               {vehicle.licensePlate} · {vehicle.make} {vehicle.model}
             </h2>
-            <p className="text-xs text-muted-foreground">Vehicle details and history</p>
+            <p className="text-xs text-muted-foreground">
+              Vehicle details and history
+            </p>
           </div>
-          <button type="button" className="btn-secondary" disabled={mutation.isPending} onClick={onClose}>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={mutation.isPending}
+            onClick={onClose}
+          >
             Close
           </button>
         </header>
@@ -141,7 +162,11 @@ export function VehicleDetailDialog({
         ) : (
           <div
             onKeyDown={(event) => {
-              if (!(event.target instanceof HTMLElement) || event.target.getAttribute('role') !== 'tab') return;
+              if (
+                !(event.target instanceof HTMLElement) ||
+                event.target.getAttribute('role') !== 'tab'
+              )
+                return;
               const index = tabs.findIndex((tab) => tab.value === view);
               const next =
                 event.key === 'ArrowRight'
@@ -156,11 +181,16 @@ export function VehicleDetailDialog({
               if (next < 0 || mutation.isPending) return;
               event.preventDefault();
               changeView(tabs[next].value);
-              event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+              event.currentTarget
+                .querySelectorAll<HTMLButtonElement>('[role="tab"]')
+                [next]?.focus();
             }}
           >
             <ScrollableTabNav
-              items={tabs.map((tab) => ({ ...tab, disabled: mutation.isPending }))}
+              items={tabs.map((tab) => ({
+                ...tab,
+                disabled: mutation.isPending,
+              }))}
               activeValue={view}
               onChange={changeView}
               ariaLabel="Vehicle sections"
@@ -168,13 +198,22 @@ export function VehicleDetailDialog({
           </div>
         )}
         {success && (
-          <p role="status" className="rounded-md border border-green-200 bg-green-50 p-3 text-xs text-green-700">
+          <p
+            role="status"
+            className="rounded-md border border-green-200 bg-green-50 p-3 text-xs text-green-700"
+          >
             {success}
           </p>
         )}
         {mutation.isError && (
-          <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-            {vehicleActionError(mutation.error, 'The vehicle could not be updated. Please try again.')}
+          <p
+            role="alert"
+            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+          >
+            {vehicleActionError(
+              mutation.error,
+              'The vehicle could not be updated. Please try again.',
+            )}
           </p>
         )}
         {view === 'edit' && canManage ? (
@@ -189,27 +228,46 @@ export function VehicleDetailDialog({
             vehicle={vehicle}
             documentType={view}
             busy={mutation.isPending}
-            onSubmit={(form) => mutation.mutate({ kind: 'document', data: form })}
+            onSubmit={(form) =>
+              mutation.mutate({ kind: 'document', data: form })
+            }
           />
         ) : activity.isPending ? (
           <p role="status" className="p-4 text-xs text-muted-foreground">
             Loading vehicle history…
           </p>
         ) : activity.isError ? (
-          <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          <div
+            role="alert"
+            className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+          >
             <p>Vehicle history could not be loaded.</p>
-            <button type="button" className="btn-secondary mt-2" onClick={() => void activity.refetch()}>
+            <button
+              type="button"
+              className="btn-secondary mt-2"
+              onClick={() => void activity.refetch()}
+            >
               Retry
             </button>
           </div>
         ) : data ? (
-          <div role="tabpanel" aria-label={tabs.find((tab) => tab.value === view)?.label} className="space-y-4">
+          <div
+            role="tabpanel"
+            aria-label={tabs.find((tab) => tab.value === view)?.label}
+            className="space-y-4"
+          >
             {view === 'overview' && (
               <>
                 <div className="grid grid-cols-2 gap-4">
                   <MetricCard label="Total rides" value={data.totalRides} />
-                  <MetricCard label="Completed rides" value={data.completedRides} />
-                  <MetricCard label="Cancelled rides" value={data.cancelledRides} />
+                  <MetricCard
+                    label="Completed rides"
+                    value={data.completedRides}
+                  />
+                  <MetricCard
+                    label="Cancelled rides"
+                    value={data.cancelledRides}
+                  />
                   <MetricCard
                     label="Completed ride fares"
                     value={formatMK(data.completedFareTotal)}
@@ -225,27 +283,45 @@ export function VehicleDetailDialog({
                     ['Last ride', formatDate(data.lastRideAt)],
                     ['Preferred vehicle', data.isPreferred ? 'Yes' : 'No'],
                     ['Luxury enabled', data.isLuxuryEnabled ? 'Yes' : 'No'],
-                    ['Ownership', data.isFleetVehicle ? 'Fleet vehicle' : 'Driver vehicle'],
+                    [
+                      'Ownership',
+                      data.isFleetVehicle ? 'Fleet vehicle' : 'Driver vehicle',
+                    ],
                     ['Vehicle code', data.vehicleCode || '—'],
                     ['Vehicle ID', vehicle.id],
                   ].map(([label, value]) => (
                     <div key={label} className="min-w-0">
                       <dt className="text-muted-foreground">{label}</dt>
-                      <dd className="mt-1 break-words font-medium text-foreground">{value}</dd>
+                      <dd className="mt-1 break-words font-medium text-foreground">
+                        {value}
+                      </dd>
                     </div>
                   ))}
                 </dl>
-                {data.fleetId && <p className="text-xs text-muted-foreground break-all">Fleet ID: {data.fleetId}</p>}
+                {data.fleetId && (
+                  <p className="text-xs text-muted-foreground break-all">
+                    Fleet ID: {data.fleetId}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">
-                  Ride totals include records assigned to this vehicle, including service with previous drivers. Rides
-                  without a recorded vehicle are excluded.
+                  Ride totals include records assigned to this vehicle,
+                  including service with previous drivers. Rides without a
+                  recorded vehicle are excluded.
                 </p>
                 {canManage && (
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className="btn-secondary" onClick={() => changeView('cof')}>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => changeView('cof')}
+                    >
                       Update COF
                     </button>
-                    <button type="button" className="btn-secondary" onClick={() => changeView('insurance')}>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => changeView('insurance')}
+                    >
                       Update insurance
                     </button>
                   </div>
@@ -254,24 +330,43 @@ export function VehicleDetailDialog({
             )}
             {view === 'rides' && (
               <>
-                <p className="text-xs text-muted-foreground">{data.rides.totalCount} rides recorded for this vehicle</p>
+                <p className="text-xs text-muted-foreground">
+                  {data.rides.totalCount} rides recorded for this vehicle
+                </p>
                 {data.rides.items.length ? (
                   <TableSurface id="table-vehicle-rides">
                     <StandardTable className="w-full min-w-[600px] text-xs">
-                      <caption className="sr-only">Vehicle ride history</caption>
+                      <caption className="sr-only">
+                        Vehicle ride history
+                      </caption>
                       <StandardTableHead>
                         <tr>
-                          <StandardHeadCell className="w-[38%]">Ride / requested</StandardHeadCell>
-                          <StandardHeadCell className="w-[22%]">Status</StandardHeadCell>
-                          <StandardHeadCell className="w-[20%] text-right">Distance</StandardHeadCell>
-                          <StandardHeadCell className="w-[20%] text-right">Fare</StandardHeadCell>
+                          <StandardHeadCell className="w-[38%]">
+                            Ride / requested
+                          </StandardHeadCell>
+                          <StandardHeadCell className="w-[22%]">
+                            Status
+                          </StandardHeadCell>
+                          <StandardHeadCell className="w-[20%] text-right">
+                            Distance
+                          </StandardHeadCell>
+                          <StandardHeadCell className="w-[20%] text-right">
+                            Fare
+                          </StandardHeadCell>
                         </tr>
                       </StandardTableHead>
                       <tbody className="divide-y divide-border">
                         {data.rides.items.map((ride) => (
                           <tr key={ride.id} className="hover:bg-muted/40">
-                            <td data-sort-type="date" data-sort-value={ride.requestedAt ?? ''} className="px-4 py-2">
-                              <span className="block font-mono text-xs" title={ride.id}>
+                            <td
+                              data-sort-type="date"
+                              data-sort-value={ride.requestedAt ?? ''}
+                              className="px-4 py-2"
+                            >
+                              <span
+                                className="block font-mono text-xs"
+                                title={ride.id}
+                              >
                                 {ride.id.slice(0, 8)}
                               </span>
                               <span className="block whitespace-nowrap font-mono text-xs text-muted-foreground">
@@ -284,27 +379,35 @@ export function VehicleDetailDialog({
                               )}
                             </td>
                             <td className="px-4 py-2">
-                              <StatusPill status={ride.status}>{formatStatus(ride.status)}</StatusPill>
+                              <StatusPill status={ride.status}>
+                                {formatStatus(ride.status)}
+                              </StatusPill>
                             </td>
                             <td className="whitespace-nowrap px-4 py-2 text-right">
                               {ride.actualDistanceMeters == null
                                 ? '—'
                                 : `${(ride.actualDistanceMeters / 1000).toFixed(1)} km`}
                             </td>
-                            <td className="px-4 py-2 text-right font-semibold">{formatMK(ride.totalFare)}</td>
+                            <td className="px-4 py-2 text-right font-semibold">
+                              {formatMK(ride.totalFare)}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </StandardTable>
                   </TableSurface>
                 ) : (
-                  <p className="text-xs text-muted-foreground">No rides recorded on this page.</p>
+                  <p className="text-xs text-muted-foreground">
+                    No rides recorded on this page.
+                  </p>
                 )}
                 <DataPagination
                   page={ridePage}
                   totalPages={data.rides.totalPages}
                   canPrev={ridePage > 1 && !activity.isFetching}
-                  canNext={ridePage < data.rides.totalPages && !activity.isFetching}
+                  canNext={
+                    ridePage < data.rides.totalPages && !activity.isFetching
+                  }
                   onPrev={() => setRidePage((page) => page - 1)}
                   onNext={() => setRidePage((page) => page + 1)}
                 />
@@ -313,7 +416,8 @@ export function VehicleDetailDialog({
             {view === 'audit' && (
               <>
                 <p className="text-xs text-muted-foreground">
-                  Recorded vehicle changes and document review decisions. Older actions may predate audit recording.
+                  Recorded vehicle changes and document review decisions. Older
+                  actions may predate audit recording.
                 </p>
                 {data.audit.items.length ? (
                   <TableSurface id="table-vehicle-audit">
@@ -321,31 +425,52 @@ export function VehicleDetailDialog({
                       <caption className="sr-only">Vehicle audit log</caption>
                       <StandardTableHead>
                         <tr>
-                          <StandardHeadCell className="w-[35%]">Event / recorded</StandardHeadCell>
-                          <StandardHeadCell className="w-[25%]">Actor</StandardHeadCell>
-                          <StandardHeadCell className="w-[40%]">Changes</StandardHeadCell>
+                          <StandardHeadCell className="w-[35%]">
+                            Event / recorded
+                          </StandardHeadCell>
+                          <StandardHeadCell className="w-[25%]">
+                            Actor
+                          </StandardHeadCell>
+                          <StandardHeadCell className="w-[40%]">
+                            Changes
+                          </StandardHeadCell>
                         </tr>
                       </StandardTableHead>
                       <tbody className="divide-y divide-border">
                         {data.audit.items.map((entry) => (
                           <tr key={entry.id} className="hover:bg-muted/40">
-                            <td data-sort-type="date" data-sort-value={entry.createdAt ?? ''} className="px-4 py-2">
-                              <span className="block font-semibold">{formatStatus(entry.action)}</span>
+                            <td
+                              data-sort-type="date"
+                              data-sort-value={entry.createdAt ?? ''}
+                              className="px-4 py-2"
+                            >
+                              <span className="block font-semibold">
+                                {formatStatus(entry.action)}
+                              </span>
                               <span className="block font-mono text-muted-foreground">
                                 {formatDate(entry.createdAt)}
                               </span>
                             </td>
                             <td className="px-4 py-2 text-muted-foreground">
-                              {entry.actorName || formatStatus(entry.actorType, 'Unknown actor')}
+                              {entry.actorName ||
+                                formatStatus(entry.actorType, 'Unknown actor')}
                             </td>
                             <td className="px-4 py-2">
                               {entry.changes.length
                                 ? entry.changes.map((change) => (
-                                    <p key={change.field} className="break-words">
+                                    <p
+                                      key={change.field}
+                                      className="break-words"
+                                    >
                                       <span className="font-medium">
-                                        {change.field.replace(/([a-z])([A-Z])/g, '$1 $2')}:{' '}
+                                        {change.field.replace(
+                                          /([a-z])([A-Z])/g,
+                                          '$1 $2',
+                                        )}
+                                        :{' '}
                                       </span>
-                                      {change.before ?? '—'} → {change.after ?? '—'}
+                                      {change.before ?? '—'} →{' '}
+                                      {change.after ?? '—'}
                                     </p>
                                   ))
                                 : '—'}
@@ -356,13 +481,17 @@ export function VehicleDetailDialog({
                     </StandardTable>
                   </TableSurface>
                 ) : (
-                  <p className="text-xs text-muted-foreground">No audit events recorded on this page.</p>
+                  <p className="text-xs text-muted-foreground">
+                    No audit events recorded on this page.
+                  </p>
                 )}
                 <DataPagination
                   page={auditPage}
                   totalPages={data.audit.totalPages}
                   canPrev={auditPage > 1 && !activity.isFetching}
-                  canNext={auditPage < data.audit.totalPages && !activity.isFetching}
+                  canNext={
+                    auditPage < data.audit.totalPages && !activity.isFetching
+                  }
                   onPrev={() => setAuditPage((page) => page - 1)}
                   onNext={() => setAuditPage((page) => page + 1)}
                 />
@@ -385,18 +514,30 @@ function VehicleEditForm({
   onSubmit: (request: VehicleRequest) => void;
 }) {
   const [form, setForm] = useState(() => vehicleEditRequest(vehicle));
-  const makes = getCarMakes().map((make) => ({ value: make.name, label: make.name }));
-  if (!makes.some((make) => make.value === form.make)) makes.unshift({ value: form.make, label: form.make });
-  const models = getModelsForMake(form.make).map((model) => ({ value: model.displayName, label: model.displayName }));
+  const makes = getCarMakes().map((make) => ({
+    value: make.name,
+    label: make.name,
+  }));
+  if (!makes.some((make) => make.value === form.make))
+    makes.unshift({ value: form.make, label: form.make });
+  const models = getModelsForMake(form.make).map((model) => ({
+    value: model.displayName,
+    label: model.displayName,
+  }));
   if (form.model && !models.some((model) => model.value === form.model))
     models.unshift({ value: form.model, label: form.model });
-  const colors: Array<{ value: string; label: string }> = VEHICLE_COLORS.map((color) => ({
-    value: color,
-    label: color,
-  }));
-  if (!colors.some((color) => color.value === form.color)) colors.unshift({ value: form.color, label: form.color });
-  const setField = <K extends keyof VehicleRequest>(key: K, value: VehicleRequest[K]) =>
-    setForm((current) => ({ ...current, [key]: value }));
+  const colors: Array<{ value: string; label: string }> = VEHICLE_COLORS.map(
+    (color) => ({
+      value: color,
+      label: color,
+    }),
+  );
+  if (!colors.some((color) => color.value === form.color))
+    colors.unshift({ value: form.color, label: form.color });
+  const setField = <K extends keyof VehicleRequest>(
+    key: K,
+    value: VehicleRequest[K],
+  ) => setForm((current) => ({ ...current, [key]: value }));
   const vehicleTypes: VehicleRequest['vehicleType'][] = [
     'compact',
     'sedan',
@@ -407,7 +548,12 @@ function VehicleEditForm({
     'other',
     'hatchback',
   ];
-  const plateColors: VehicleRequest['licensePlateColor'][] = ['blackyellow', 'blackwhite', 'redwhite', 'bluewhite'];
+  const plateColors: VehicleRequest['licensePlateColor'][] = [
+    'blackyellow',
+    'blackwhite',
+    'redwhite',
+    'bluewhite',
+  ];
   const selectModel = (model: string) => {
     const spec = findModelSpec(form.make, model);
     const vehicleType = vehicleTypes.find((type) => type === spec?.vehicleType);
@@ -426,7 +572,13 @@ function VehicleEditForm({
   ) => (
     <div>
       <span className={labelClassName}>{label}</span>
-      <DataSelector ariaLabel={label} value={value} options={options} onChange={onChange} disabled={busy} />
+      <DataSelector
+        ariaLabel={label}
+        value={value}
+        options={options}
+        onChange={onChange}
+        disabled={busy}
+      />
     </div>
   );
   return (
@@ -447,8 +599,12 @@ function VehicleEditForm({
         disabled={busy}
         className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-2"
       >
-        <legend className="px-1 text-xs font-semibold text-foreground">Vehicle information</legend>
-        {selector('Make', form.make, makes, (make) => setForm((current) => ({ ...current, make, model: '' })))}
+        <legend className="px-1 text-xs font-semibold text-foreground">
+          Vehicle information
+        </legend>
+        {selector('Make', form.make, makes, (make) =>
+          setForm((current) => ({ ...current, make, model: '' })),
+        )}
         {selector('Model', form.model, models, selectModel)}
         <label>
           <span className={labelClassName}>Year</span>
@@ -461,42 +617,71 @@ function VehicleEditForm({
             onChange={(event) => setField('year', event.target.valueAsNumber)}
           />
         </label>
-        {selector('Color', form.color, colors, (color) => setField('color', color))}
+        {selector('Color', form.color, colors, (color) =>
+          setField('color', color),
+        )}
         <label>
           <span className={labelClassName}>License plate</span>
           <InputControl
             required
             maxLength={20}
             value={form.licensePlate}
-            onChange={(event) => setField('licensePlate', event.target.value.toUpperCase())}
+            onChange={(event) =>
+              setField('licensePlate', event.target.value.toUpperCase())
+            }
           />
         </label>
-        {selector('Plate color', form.licensePlateColor, LICENSE_PLATE_COLOR_OPTIONS, (value) => {
-          const color = plateColors.find((color) => color === value);
-          if (color) setField('licensePlateColor', color);
-        })}
-        {selector('Vehicle type', form.vehicleType, VEHICLE_TYPE_OPTIONS, (value) => {
-          const type = vehicleTypes.find((type) => type === value);
-          if (type) setField('vehicleType', type);
-        })}
+        {selector(
+          'Plate color',
+          form.licensePlateColor,
+          LICENSE_PLATE_COLOR_OPTIONS,
+          (value) => {
+            const color = plateColors.find((color) => color === value);
+            if (color) setField('licensePlateColor', color);
+          },
+        )}
+        {selector(
+          'Vehicle type',
+          form.vehicleType,
+          VEHICLE_TYPE_OPTIONS,
+          (value) => {
+            const type = vehicleTypes.find((type) => type === value);
+            if (type) setField('vehicleType', type);
+          },
+        )}
         {selector(
           'Passenger capacity',
           String(form.capacity),
-          PASSENGER_CAPACITY_OPTIONS.some((option) => option.value === String(form.capacity))
+          PASSENGER_CAPACITY_OPTIONS.some(
+            (option) => option.value === String(form.capacity),
+          )
             ? PASSENGER_CAPACITY_OPTIONS
-            : [...PASSENGER_CAPACITY_OPTIONS, { value: String(form.capacity), label: `${form.capacity} passengers` }],
+            : [
+                ...PASSENGER_CAPACITY_OPTIONS,
+                {
+                  value: String(form.capacity),
+                  label: `${form.capacity} passengers`,
+                },
+              ],
           (value) => setField('capacity', Number(value)),
         )}
       </fieldset>
       <p className="text-xs text-muted-foreground">
-        Catalog rules determine capacity, vehicle type and luxury eligibility when a matching model exists. Editing does
-        not change activation or approve documents.
+        Catalog rules determine capacity, vehicle type and luxury eligibility
+        when a matching model exists. Editing does not change activation or
+        approve documents.
       </p>
       <div className="flex justify-end border-t border-border pt-4">
         <button
           type="submit"
           className="btn-primary"
-          disabled={busy || !form.make.trim() || !form.model.trim() || !form.color.trim() || !form.licensePlate.trim()}
+          disabled={
+            busy ||
+            !form.make.trim() ||
+            !form.model.trim() ||
+            !form.color.trim() ||
+            !form.licensePlate.trim()
+          }
         >
           {busy ? 'Saving…' : 'Save vehicle'}
         </button>
@@ -516,10 +701,16 @@ function VehicleDocumentForm({
   busy: boolean;
   onSubmit: (request: UploadVehicleComplianceDocumentRequest) => void;
 }) {
-  const doc = vehicle.documents?.find((doc) => doc.documentType === documentType);
-  const [number, setNumber] = useState((documentType === 'cof' ? doc?.cofNumber : doc?.insuranceNumber) ?? '');
+  const doc = vehicle.documents?.find(
+    (doc) => doc.documentType === documentType,
+  );
+  const [number, setNumber] = useState(
+    (documentType === 'cof' ? doc?.cofNumber : doc?.insuranceNumber) ?? '',
+  );
   const [expiry, setExpiry] = useState(
-    formatDateForInput(documentType === 'cof' ? doc?.cofExpiryDate : doc?.insuranceExpiryDate).slice(0, 10),
+    formatDateForInput(
+      documentType === 'cof' ? doc?.cofExpiryDate : doc?.insuranceExpiryDate,
+    ).slice(0, 10),
   );
   const [provider, setProvider] = useState(doc?.insuranceProvider ?? '');
   const [file, setFile] = useState<File | null>(null);
@@ -529,7 +720,9 @@ function VehicleDocumentForm({
     queryFn: getInsuranceCompanies,
     enabled: documentType === 'insurance',
   });
-  const options = (insurers.data?.length ? insurers.data : getLocalInsuranceCompanies()).map((company) => ({
+  const options = (
+    insurers.data?.length ? insurers.data : getLocalInsuranceCompanies()
+  ).map((company) => ({
     value: company.code,
     label: company.displayName,
   }));
@@ -537,11 +730,22 @@ function VehicleDocumentForm({
     options.unshift({ value: provider, label: provider });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!file || !number.trim() || !expiry || (documentType === 'insurance' && !provider)) {
+    if (
+      !file ||
+      !number.trim() ||
+      !expiry ||
+      (documentType === 'insurance' && !provider)
+    ) {
       setError('Complete the required fields and choose a document.');
       return;
     }
-    if (documentType === 'cof') onSubmit({ documentType, file, cofNumber: number.trim(), cofExpiryDate: expiry });
+    if (documentType === 'cof')
+      onSubmit({
+        documentType,
+        file,
+        cofNumber: number.trim(),
+        cofExpiryDate: expiry,
+      });
     else
       onSubmit({
         documentType,
@@ -557,12 +761,20 @@ function VehicleDocumentForm({
         Update {documentType === 'cof' ? 'Certificate of Fitness' : 'insurance'}
       </h3>
       <p className="text-xs text-muted-foreground">
-        The replacement will require review. Upload a clear image or PDF with the current document details.
+        The replacement will require review. Upload a clear image or PDF with
+        the current document details.
       </p>
-      <fieldset disabled={busy} className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm">
+      <fieldset
+        disabled={busy}
+        className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm"
+      >
         <label className="block">
           <span className={labelClassName}>Document number</span>
-          <InputControl required value={number} onChange={(event) => setNumber(event.target.value)} />
+          <InputControl
+            required
+            value={number}
+            onChange={(event) => setNumber(event.target.value)}
+          />
         </label>
         <DateInputField
           label="Expiry date"
@@ -573,7 +785,9 @@ function VehicleDocumentForm({
           min={formatDateForInput(new Date().toISOString()).slice(0, 10)}
         />
         {expiry && (
-          <p className="text-xs font-mono text-muted-foreground">Expires {formatDate(expiry).split(',')[0]}</p>
+          <p className="text-xs font-mono text-muted-foreground">
+            Expires {formatDate(expiry).split(',')[0]}
+          </p>
         )}
         {documentType === 'insurance' && (
           <div>
@@ -600,9 +814,17 @@ function VehicleDocumentForm({
               if (!next) return;
               if (
                 next.size > 10 * 1024 * 1024 ||
-                !['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'].includes(next.type)
+                ![
+                  'image/jpeg',
+                  'image/png',
+                  'image/gif',
+                  'image/webp',
+                  'application/pdf',
+                ].includes(next.type)
               ) {
-                setError('Choose a JPEG, PNG, GIF, WebP or PDF smaller than 10 MB.');
+                setError(
+                  'Choose a JPEG, PNG, GIF, WebP or PDF smaller than 10 MB.',
+                );
                 event.target.value = '';
                 return;
               }

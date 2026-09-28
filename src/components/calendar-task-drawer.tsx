@@ -29,10 +29,26 @@ interface CalendarTaskDrawerProps {
 
 type TaskStatus = 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
 
-const taskStatusOptions: Array<{ value: TaskStatus; label: string; description: string }> = [
-  { value: 'scheduled', label: 'Scheduled', description: 'Planned and awaiting execution' },
-  { value: 'in_progress', label: 'In progress', description: 'Actively being worked' },
-  { value: 'completed', label: 'Completed', description: 'Finished and closed out' },
+const taskStatusOptions: Array<{
+  value: TaskStatus;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: 'scheduled',
+    label: 'Scheduled',
+    description: 'Planned and awaiting execution',
+  },
+  {
+    value: 'in_progress',
+    label: 'In progress',
+    description: 'Actively being worked',
+  },
+  {
+    value: 'completed',
+    label: 'Completed',
+    description: 'Finished and closed out',
+  },
   { value: 'cancelled', label: 'Cancelled', description: 'No longer active' },
 ];
 
@@ -60,11 +76,20 @@ function buildDefaultWindow(initialDate?: Date | null) {
   };
 }
 
-export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved }: CalendarTaskDrawerProps) {
+export function CalendarTaskDrawer({
+  mode,
+  taskId,
+  initialDate,
+  onClose,
+  onSaved,
+}: CalendarTaskDrawerProps) {
   const panelTitleId = useId();
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const defaultWindow = useMemo(() => buildDefaultWindow(initialDate), [initialDate]);
+  const defaultWindow = useMemo(
+    () => buildDefaultWindow(initialDate),
+    [initialDate],
+  );
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -77,7 +102,13 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
 
   const assignableAdminsQuery = useQuery({
     queryKey: adminQueryKeys.calendar.assignableAdmins,
-    queryFn: () => getAdminUsers({ page: 1, pageSize: 100, sortBy: 'name', sortOrder: 'asc' }),
+    queryFn: () =>
+      getAdminUsers({
+        page: 1,
+        pageSize: 100,
+        sortBy: 'name',
+        sortOrder: 'asc',
+      }),
   });
 
   const taskQuery = useQuery({
@@ -87,7 +118,10 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
   });
 
   const assignableAdmins = useMemo(
-    () => (assignableAdminsQuery.data?.users ?? []).filter(isAssignableCalendarAdmin),
+    () =>
+      (assignableAdminsQuery.data?.users ?? []).filter(
+        isAssignableCalendarAdmin,
+      ),
     [assignableAdminsQuery.data?.users],
   );
 
@@ -103,8 +137,14 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
     setStatus('scheduled');
     setWatcherAdminIds([]);
 
-    const currentUserRoles = user?.adminRoles?.length ? user.adminRoles : user?.adminRole ? [user.adminRole] : [];
-    const currentUserIsAssignable = currentUserRoles.includes('admin') || currentUserRoles.includes('super_admin');
+    const currentUserRoles = user?.adminRoles?.length
+      ? user.adminRoles
+      : user?.adminRole
+        ? [user.adminRole]
+        : [];
+    const currentUserIsAssignable =
+      currentUserRoles.includes('admin') ||
+      currentUserRoles.includes('super_admin');
 
     if (user?.id && currentUserIsAssignable) {
       setOwnerAdminId(user.id);
@@ -114,7 +154,14 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
     if (assignableAdmins.length > 0 && !ownerAdminId) {
       setOwnerAdminId(assignableAdmins[0].id);
     }
-  }, [assignableAdmins, defaultWindow.endAt, defaultWindow.startAt, mode, ownerAdminId, user]);
+  }, [
+    assignableAdmins,
+    defaultWindow.endAt,
+    defaultWindow.startAt,
+    mode,
+    ownerAdminId,
+    user,
+  ]);
 
   useEffect(() => {
     if (!taskQuery.data) {
@@ -127,7 +174,9 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
     setEndAt(formatDateTimeLocal(taskQuery.data.endAt));
     setStatus(taskQuery.data.status as TaskStatus);
     setOwnerAdminId(taskQuery.data.ownerAdminId);
-    setWatcherAdminIds(taskQuery.data.watchers.map((watcher) => watcher.adminUserId));
+    setWatcherAdminIds(
+      taskQuery.data.watchers.map((watcher) => watcher.adminUserId),
+    );
   }, [taskQuery.data]);
 
   const mutation = useMutation({
@@ -168,8 +217,12 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
     },
     onSuccess: async (task) => {
       setErrorMessage(null);
-      await queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.all });
-      await queryClient.invalidateQueries({ queryKey: adminQueryKeys.calendar.task(task.id) });
+      await queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.calendar.all,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.calendar.task(task.id),
+      });
       onSaved?.(task);
     },
     onError: (error: Error) => {
@@ -184,7 +237,9 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
 
   const toggleWatcher = (adminId: string) => {
     setWatcherAdminIds((current) =>
-      current.includes(adminId) ? current.filter((watcherId) => watcherId !== adminId) : [...current, adminId],
+      current.includes(adminId)
+        ? current.filter((watcherId) => watcherId !== adminId)
+        : [...current, adminId],
     );
   };
 
@@ -192,14 +247,23 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
 
   return (
     <>
-      <AdminSidePanel labelledBy={panelTitleId} onClose={onClose} closeDisabled={mutation.isPending} size="md">
+      <AdminSidePanel
+        labelledBy={panelTitleId}
+        onClose={onClose}
+        closeDisabled={mutation.isPending}
+        size="md"
+      >
         <div className="flex items-center justify-between border-b border-border px-6 py-4 dark:border-gray-700">
           <div>
-            <h2 id={panelTitleId} className="text-lg font-semibold text-foreground dark:text-gray-100">
+            <h2
+              id={panelTitleId}
+              className="text-lg font-semibold text-foreground dark:text-gray-100"
+            >
               {titleLabel}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground dark:text-muted-foreground">
-              Plan internal work on the shared operations calendar without leaving the page.
+              Plan internal work on the shared operations calendar without
+              leaving the page.
             </p>
           </div>
           <button
@@ -208,8 +272,18 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
             className="rounded p-1 text-muted-foreground hover:bg-gray-100 hover:text-foreground dark:text-muted-foreground dark:hover:bg-gray-800"
             aria-label="Close panel"
           >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            <svg
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
@@ -298,7 +372,9 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
               value={ownerAdminId}
               onChange={(value) => {
                 setOwnerAdminId(value);
-                setWatcherAdminIds((current) => current.filter((watcherId) => watcherId !== value));
+                setWatcherAdminIds((current) =>
+                  current.filter((watcherId) => watcherId !== value),
+                );
               }}
               options={assignableAdmins.map((admin) => ({
                 value: admin.id,
@@ -310,16 +386,22 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
               label="Status *"
               value={status}
               onChange={(value) => setStatus(value as TaskStatus)}
-              options={taskStatusOptions.map(({ value, label }) => ({ value, label }))}
+              options={taskStatusOptions.map(({ value, label }) => ({
+                value,
+                label,
+              }))}
             />
           </div>
 
           <div>
             <div className="mb-2 flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-medium text-gray-700 dark:text-gray-300">Watchers</p>
+                <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                  Watchers
+                </p>
                 <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-                  Optional collaborators who should see this task in their calendar feed.
+                  Optional collaborators who should see this task in their
+                  calendar feed.
                 </p>
               </div>
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-white/5 dark:text-white/70">
@@ -372,11 +454,17 @@ export function CalendarTaskDrawer({ mode, taskId, initialDate, onClose, onSaved
             <button
               type="submit"
               disabled={
-                mutation.isPending || assignableAdminsQuery.isLoading || (mode === 'edit' && taskQuery.isLoading)
+                mutation.isPending ||
+                assignableAdminsQuery.isLoading ||
+                (mode === 'edit' && taskQuery.isLoading)
               }
               className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {mutation.isPending ? 'Saving…' : mode === 'edit' ? 'Save Task' : 'Create Task'}
+              {mutation.isPending
+                ? 'Saving…'
+                : mode === 'edit'
+                  ? 'Save Task'
+                  : 'Create Task'}
             </button>
           </div>
         </form>

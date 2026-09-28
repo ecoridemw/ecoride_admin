@@ -39,13 +39,17 @@ export function ScrollableTabNav<Value extends string>({
     <div data-tour="page-tabs" className={joinClasses('min-w-0', className)}>
       <div className="admin-hide-scrollbar overflow-x-auto overscroll-x-contain">
         <div
-          className={joinClasses('tab-list tab-list-standard min-w-max pb-0', tabsClassName)}
+          className={joinClasses(
+            'tab-list tab-list-standard min-w-max pb-0',
+            tabsClassName,
+          )}
           role="tablist"
           aria-label={ariaLabel}
         >
           {items.map((item) => {
             const isActive = item.value === activeValue;
-            const showCount = item.count !== undefined && (showZeroCount || item.count > 0);
+            const showCount =
+              item.count !== undefined && (showZeroCount || item.count > 0);
 
             return (
               <button
@@ -57,21 +61,33 @@ export function ScrollableTabNav<Value extends string>({
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => onChange(item.value)}
                 onKeyDown={(event) => {
-                  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                  if (
+                    !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
+                      event.key,
+                    )
+                  )
+                    return;
                   event.preventDefault();
                   const enabled = items.filter((entry) => !entry.disabled);
-                  const index = enabled.findIndex((entry) => entry.value === item.value);
+                  const index = enabled.findIndex(
+                    (entry) => entry.value === item.value,
+                  );
                   const nextIndex =
                     event.key === 'Home'
                       ? 0
                       : event.key === 'End'
                         ? enabled.length - 1
-                        : (index + (event.key === 'ArrowRight' ? 1 : -1) + enabled.length) % enabled.length;
+                        : (index +
+                            (event.key === 'ArrowRight' ? 1 : -1) +
+                            enabled.length) %
+                          enabled.length;
                   const next = enabled[nextIndex];
                   if (!next) return;
                   onChange(next.value);
                   const buttons =
-                    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+                    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                      'button:not(:disabled)',
+                    );
                   buttons?.[nextIndex]?.focus();
                 }}
                 className={joinClasses(
@@ -83,7 +99,11 @@ export function ScrollableTabNav<Value extends string>({
                   buttonClassName,
                 )}
               >
-                {item.icon ? <span className="mr-2 inline-flex items-center">{item.icon}</span> : null}
+                {item.icon ? (
+                  <span className="mr-2 inline-flex items-center">
+                    {item.icon}
+                  </span>
+                ) : null}
                 <span>{item.label}</span>
                 {showCount ? (
                   <span

@@ -49,8 +49,15 @@ import { useAuth } from '../../context/auth-context';
 import { hasAdminTier, hasAnyAdminTier } from '../../utils/admin-access';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
-import { getCarMakes, getModelsForMake, findModelSpec } from '../../utils/car-makes-loader';
-import { getInsuranceDisplayName, getLocalInsuranceCompanies } from '../../utils/insurance-companies-loader';
+import {
+  getCarMakes,
+  getModelsForMake,
+  findModelSpec,
+} from '../../utils/car-makes-loader';
+import {
+  getInsuranceDisplayName,
+  getLocalInsuranceCompanies,
+} from '../../utils/insurance-companies-loader';
 import { toUpperCase } from '../../utils/input-formatters';
 import {
   LICENSE_PLATE_COLOR_OPTIONS,
@@ -59,8 +66,15 @@ import {
 } from '../../utils/selector-options';
 import { VEHICLE_COLORS } from '../../utils/vehicle-colors';
 import { formatDate, formatMK } from '../../utils/formatters';
-import { isDriverVersionOutdated, formatAppVersion, getAppDownloadUrlForPlatform } from '../../utils/version-utils';
-import { VehicleDetailDialog, type VehicleDialogView } from '../../components/vehicle-detail-dialog';
+import {
+  isDriverVersionOutdated,
+  formatAppVersion,
+  getAppDownloadUrlForPlatform,
+} from '../../utils/version-utils';
+import {
+  VehicleDetailDialog,
+  type VehicleDialogView,
+} from '../../components/vehicle-detail-dialog';
 import { RowActionsMenu } from '../../components/row-actions-menu';
 import { vehicleActionError } from '../../utils/admin-vehicle';
 import { EcorideStarIcon } from '@/icons-barrel';
@@ -125,8 +139,10 @@ function getPlateColorTokens(raw?: string | null): [string, string] | null {
 // for the license plate display on the driver report PDF
 function getLicensePlatePalette(raw?: string | null) {
   const tokens = getPlateColorTokens(raw);
-  const borderAndTextColor = parsePlateColorToken(tokens?.[0]) ?? plateColorLookup.black;
-  const backgroundColor = parsePlateColorToken(tokens?.[1]) ?? plateColorLookup.yellow;
+  const borderAndTextColor =
+    parsePlateColorToken(tokens?.[0]) ?? plateColorLookup.black;
+  const backgroundColor =
+    parsePlateColorToken(tokens?.[1]) ?? plateColorLookup.yellow;
 
   return {
     backgroundColor,
@@ -145,7 +161,10 @@ function splitLicensePlateLines(licensePlate?: string | null) {
 }
 
 function getLicensePlateWidth(lines: string[]) {
-  const longestLineLength = lines.reduce((longest, line) => Math.max(longest, line.length), 0);
+  const longestLineLength = lines.reduce(
+    (longest, line) => Math.max(longest, line.length),
+    0,
+  );
   const relativeWidth = longestLineLength <= 4 ? 1 : longestLineLength / 4;
   return Math.min(240, 120 * Math.sqrt(relativeWidth));
 }
@@ -155,7 +174,9 @@ function getLicensePlateWidth(lines: string[]) {
 function formatLicensePlateColorLabel(raw?: string | null) {
   if (!raw) return 'Plate color unavailable';
 
-  const fromOptions = LICENSE_PLATE_COLOR_OPTIONS.find((option) => option.value === raw)?.label;
+  const fromOptions = LICENSE_PLATE_COLOR_OPTIONS.find(
+    (option) => option.value === raw,
+  )?.label;
   if (fromOptions) return fromOptions;
 
   const tokens = getPlateColorTokens(raw);
@@ -228,7 +249,8 @@ export default function DriverDetailPage() {
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
 
   // Multi-driver scroll support: navigate(/drivers/:id, { state: { driverIds: [...] } })
-  const driverIds = (location.state as { driverIds?: string[] } | null)?.driverIds ?? [];
+  const driverIds =
+    (location.state as { driverIds?: string[] } | null)?.driverIds ?? [];
   const currentIndex = driverIds.indexOf(id ?? '');
   const hasPrev = currentIndex > 0;
   const hasNext = currentIndex !== -1 && currentIndex < driverIds.length - 1;
@@ -241,7 +263,8 @@ export default function DriverDetailPage() {
   const [hasVehicleDraft, setHasVehicleDraft] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
-  const [rejectionCorrectionCode, setRejectionCorrectionCode] = useState<DriverRegistrationCorrectionCode>('support');
+  const [rejectionCorrectionCode, setRejectionCorrectionCode] =
+    useState<DriverRegistrationCorrectionCode>('support');
   const [error, setError] = useState('');
   const [isDownloadingReport, setIsDownloadingReport] = useState(false);
   const [showActivityModal, setShowActivityModal] = useState(false);
@@ -267,7 +290,8 @@ export default function DriverDetailPage() {
     queryKey: adminQueryKeys.configs.driverAppVersionPolicy,
     queryFn: getDriverAppVersionPolicy,
   });
-  const currentDriverAppVersion = driverAppVersionPolicy?.currentVersion.trim() || null;
+  const currentDriverAppVersion =
+    driverAppVersionPolicy?.currentVersion.trim() || null;
 
   useEffect(() => {
     setLicensePreviewFailed(false);
@@ -281,7 +305,13 @@ export default function DriverDetailPage() {
 
   const activityQuery = useQuery({
     queryKey: ['driverActivity', id, activityPage],
-    queryFn: () => getLiveRides({ page: activityPage, pageSize: 20, liveOnly: false, driverId: driver?.id }),
+    queryFn: () =>
+      getLiveRides({
+        page: activityPage,
+        pageSize: 20,
+        liveOnly: false,
+        driverId: driver?.id,
+      }),
     enabled: showActivityModal && !!driver?.id,
     staleTime: 30_000,
   });
@@ -299,11 +329,14 @@ export default function DriverDetailPage() {
   });
 
   const corporateEnrollmentMutation = useMutation({
-    mutationFn: (isCorporateDriver: boolean) => updateDriver(id!, { isCorporateDriver }),
+    mutationFn: (isCorporateDriver: boolean) =>
+      updateDriver(id!, { isCorporateDriver }),
     onSuccess: (updatedDriver, isCorporateDriver) => {
       queryClient.setQueryData(['driver', id], updatedDriver);
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.corporate.requests });
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.corporate.requests,
+      });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all });
       setError('');
       setToastMsg(
@@ -341,7 +374,8 @@ export default function DriverDetailPage() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: (reason: string) => rejectDriver(id!, reason, rejectionCorrectionCode),
+    mutationFn: (reason: string) =>
+      rejectDriver(id!, reason, rejectionCorrectionCode),
     onSuccess: (updatedDriver) => {
       queryClient.invalidateQueries({ queryKey: ['driver', id] });
       queryClient.invalidateQueries({ queryKey: ['pendingDrivers'] });
@@ -377,7 +411,9 @@ export default function DriverDetailPage() {
       firstName: driver?.firstName,
       lastName: driver?.lastName,
       licenseNumber: driver?.licenseNumber,
-      licenseExpiry: driver?.licenseExpiry ? new Date(driver.licenseExpiry).toISOString().split('T')[0] : '',
+      licenseExpiry: driver?.licenseExpiry
+        ? new Date(driver.licenseExpiry).toISOString().split('T')[0]
+        : '',
       isCorporateDriver: Boolean(driver?.isCorporateDriver),
     });
     setIsEditing(true);
@@ -399,8 +435,13 @@ export default function DriverDetailPage() {
   if (loadError || !driver) {
     return (
       <div className="text-center py-12">
-        <h2 className="text-xl font-semibold text-foreground">Driver not found</h2>
-        <Link to="/drivers" className="text-primary-600 hover:text-primary-800 mt-2 inline-block">
+        <h2 className="text-xl font-semibold text-foreground">
+          Driver not found
+        </h2>
+        <Link
+          to="/drivers"
+          className="text-primary-600 hover:text-primary-800 mt-2 inline-block"
+        >
           ← Back to drivers
         </Link>
       </div>
@@ -483,8 +524,18 @@ export default function DriverDetailPage() {
             className="rounded p-1 text-blue-700 hover:bg-blue-100 disabled:opacity-30 dark:text-blue-300 dark:hover:bg-blue-900"
             aria-label="Previous driver"
           >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            <svg
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M15 19l-7-7 7-7"
+              />
             </svg>
           </button>
           <span className="flex-1 text-center text-blue-700 dark:text-blue-300">
@@ -496,8 +547,18 @@ export default function DriverDetailPage() {
             className="rounded p-1 text-blue-700 hover:bg-blue-100 disabled:opacity-30 dark:text-blue-300 dark:hover:bg-blue-900"
             aria-label="Next driver"
           >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            <svg
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 5l7 7-7 7"
+              />
             </svg>
           </button>
         </div>
@@ -515,7 +576,11 @@ export default function DriverDetailPage() {
           <div className="flex items-center gap-2">
             <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center">
               {driver.profilePictureUrl ? (
-                <img src={driver.profilePictureUrl} alt="" className="w-16 h-16 rounded-full object-cover" />
+                <img
+                  src={driver.profilePictureUrl}
+                  alt=""
+                  className="w-16 h-16 rounded-full object-cover"
+                />
               ) : (
                 <span className="text-primary-700 font-semibold text-xl">
                   {driver.firstName[0]}
@@ -530,15 +595,25 @@ export default function DriverDetailPage() {
               />
               {/* Status and Approval Pills */}
               <div className="flex flex-wrap items-center gap-2 mt-1">
-                <span className={`badge ${getStatusBadge(driver.status)}`}>{getStatusLabel(driver.status)}</span>
-                <span className={`badge ${getApprovalBadge(driver.approvalStatus).class}`}>
+                <span className={`badge ${getStatusBadge(driver.status)}`}>
+                  {getStatusLabel(driver.status)}
+                </span>
+                <span
+                  className={`badge ${getApprovalBadge(driver.approvalStatus).class}`}
+                >
                   {getApprovalBadge(driver.approvalStatus).label}
                 </span>
-                <span className={`badge ${isRegistrationFeePaid ? 'badge-green' : 'badge-yellow'}`}>
+                <span
+                  className={`badge ${isRegistrationFeePaid ? 'badge-green' : 'badge-yellow'}`}
+                >
                   {isRegistrationFeePaid ? 'Fee Paid' : 'Fee Unpaid'}
                 </span>
-                {!driver.isActive && <span className="badge badge-red">Inactive</span>}
-                <span className={`badge ${activeCorporatePreferences.length > 0 ? 'badge-blue' : 'badge-gray'}`}>
+                {!driver.isActive && (
+                  <span className="badge badge-red">Inactive</span>
+                )}
+                <span
+                  className={`badge ${activeCorporatePreferences.length > 0 ? 'badge-blue' : 'badge-gray'}`}
+                >
                   {activeCorporatePreferences.length > 0
                     ? `Preferred by ${activeCorporatePreferences.length} corporate${activeCorporatePreferences.length === 1 ? '' : 's'}`
                     : 'No Corporate Priority'}
@@ -546,7 +621,10 @@ export default function DriverDetailPage() {
                 {/* App version pill */}
                 {(() => {
                   const isOutdated = currentDriverAppVersion
-                    ? isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion)
+                    ? isDriverVersionOutdated(
+                        driver.appVersion,
+                        currentDriverAppVersion,
+                      )
                     : null;
                   return (
                     <span
@@ -588,7 +666,11 @@ export default function DriverDetailPage() {
           <button
             type="button"
             className="btn-secondary"
-            onClick={() => navigate(`/drivers/${encodeURIComponent(driver.id)}/live-tracking`)}
+            onClick={() =>
+              navigate(
+                `/drivers/${encodeURIComponent(driver.id)}/live-tracking`,
+              )
+            }
           >
             View Live Map
           </button>
@@ -626,7 +708,9 @@ export default function DriverDetailPage() {
                 <>
                   <button
                     onClick={() => {
-                      navigate('/pending-drivers', { state: { addToBatch: driver.id } });
+                      navigate('/pending-drivers', {
+                        state: { addToBatch: driver.id },
+                      });
                     }}
                     className="btn-secondary"
                   >
@@ -635,16 +719,24 @@ export default function DriverDetailPage() {
                   <button
                     onClick={() => {
                       if (!isRegistrationFeePaid) {
-                        setError('Registration fee must be paid before approval.');
+                        setError(
+                          'Registration fee must be paid before approval.',
+                        );
                         return;
                       }
 
-                      if (confirm('Approve this driver? They will be able to log in and accept rides.')) {
+                      if (
+                        confirm(
+                          'Approve this driver? They will be able to log in and accept rides.',
+                        )
+                      ) {
                         approveMutation.mutate();
                       }
                     }}
                     className="btn-green"
-                    disabled={approveMutation.isPending || !isRegistrationFeePaid}
+                    disabled={
+                      approveMutation.isPending || !isRegistrationFeePaid
+                    }
                   >
                     {approveMutation.isPending ? 'Approving...' : 'Approve'}
                   </button>
@@ -657,7 +749,9 @@ export default function DriverDetailPage() {
                   </button>
                 </>
               ) : (
-                <span className="text-xs text-muted-foreground">Super admin approval required</span>
+                <span className="text-xs text-muted-foreground">
+                  Super admin approval required
+                </span>
               )}
             </>
           )}
@@ -666,10 +760,14 @@ export default function DriverDetailPage() {
               Edit
             </button>
           )}
-          {driver.approvalStatus === 'approved' && driver.isActive && isSuperAdmin ? (
+          {driver.approvalStatus === 'approved' &&
+          driver.isActive &&
+          isSuperAdmin ? (
             <button
               onClick={() => {
-                if (confirm('Are you sure you want to deactivate this driver?')) {
+                if (
+                  confirm('Are you sure you want to deactivate this driver?')
+                ) {
                   deactivateMutation.mutate();
                 }
               }}
@@ -678,7 +776,9 @@ export default function DriverDetailPage() {
             >
               Deactivate
             </button>
-          ) : driver.approvalStatus === 'approved' && !driver.isActive && isSuperAdmin ? (
+          ) : driver.approvalStatus === 'approved' &&
+            !driver.isActive &&
+            isSuperAdmin ? (
             <button
               onClick={() => activateMutation.mutate()}
               className="btn-green"
@@ -692,22 +792,44 @@ export default function DriverDetailPage() {
 
       {/* Activity Modal */}
       {showActivityModal && (
-        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setShowActivityModal(false)} size="xl">
-          <div className="relative mx-auto mt-8 mb-8 w-full bg-white min-h-full" onClick={(e) => e.stopPropagation()}>
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-1'}
+          onClose={() => setShowActivityModal(false)}
+          size="xl"
+        >
+          <div
+            className="relative mx-auto mt-8 mb-8 w-full bg-white min-h-full"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
               <div>
-                <h3 id={panelTitleId + '-1'} className="text-sm font-semibold text-foreground">
+                <h3
+                  id={panelTitleId + '-1'}
+                  className="text-sm font-semibold text-foreground"
+                >
                   Driver Activity
                 </h3>
-                <p className="text-xs text-muted-foreground">{driver?.fullName} — all rides</p>
+                <p className="text-xs text-muted-foreground">
+                  {driver?.fullName} — all rides
+                </p>
               </div>
               <button
                 type="button"
                 className="text-muted-foreground hover:text-muted-foreground"
                 onClick={() => setShowActivityModal(false)}
               >
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                <svg
+                  className="h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
                 </svg>
               </button>
             </div>
@@ -716,9 +838,13 @@ export default function DriverDetailPage() {
               {activityQuery.isLoading ? (
                 <p className="text-xs text-muted-foreground">Loading rides…</p>
               ) : activityQuery.isError ? (
-                <p className="text-xs text-red-600">Failed to load ride activity.</p>
+                <p className="text-xs text-red-600">
+                  Failed to load ride activity.
+                </p>
               ) : !activityQuery.data?.rides.length ? (
-                <p className="text-xs text-muted-foreground">No rides found for this driver.</p>
+                <p className="text-xs text-muted-foreground">
+                  No rides found for this driver.
+                </p>
               ) : (
                 <>
                   <div className="admin-table-surface overflow-x-auto">
@@ -751,12 +877,17 @@ export default function DriverDetailPage() {
                       <tbody className="divide-y divide-gray-200">
                         {activityQuery.data.rides.map((ride) => (
                           <tr key={ride.id} className="hover:bg-gray-50">
-                            <td className="px-4 py-2 text-foreground">{ride.riderName || '—'}</td>
+                            <td className="px-4 py-2 text-foreground">
+                              {ride.riderName || '—'}
+                            </td>
                             <td className="px-4 py-2">
                               <span
                                 className={`badge ${ride.status?.toLowerCase() === 'completed' ? 'badge-green' : ride.status?.toLowerCase() === 'cancelled' ? 'badge-red' : ride.status?.toLowerCase() === 'in_progress' ? 'badge-blue' : 'badge-gray'}`}
                               >
-                                {ride.status?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}
+                                {ride.status
+                                  ?.replace(/_/g, ' ')
+                                  .replace(/\b\w/g, (c) => c.toUpperCase()) ||
+                                  '—'}
                               </span>
                             </td>
                             <td
@@ -767,7 +898,10 @@ export default function DriverDetailPage() {
                               {formatDate(ride.requestedAt)}
                             </td>
                             <td className="px-4 py-2 text-muted-foreground">
-                              {ride.rideType?.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'}
+                              {ride.rideType
+                                ?.replace(/_/g, ' ')
+                                .replace(/\b\w/g, (c) => c.toUpperCase()) ||
+                                '—'}
                             </td>
                             <td className="px-4 py-2 text-muted-foreground truncate max-w-[200px]">
                               {ride.pickupLabel || '—'}
@@ -787,7 +921,8 @@ export default function DriverDetailPage() {
                   {(activityQuery.data.totalPages ?? 1) > 1 && (
                     <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
                       <span>
-                        Page {activityQuery.data.page} of {activityQuery.data.totalPages}
+                        Page {activityQuery.data.page} of{' '}
+                        {activityQuery.data.totalPages}
                       </span>
                       <div className="flex gap-2">
                         <button
@@ -800,7 +935,9 @@ export default function DriverDetailPage() {
                         </button>
                         <button
                           type="button"
-                          disabled={activityPage >= (activityQuery.data.totalPages ?? 1)}
+                          disabled={
+                            activityPage >= (activityQuery.data.totalPages ?? 1)
+                          }
                           onClick={() => setActivityPage((p) => p + 1)}
                           className="rounded-full border border-gray-300 px-2 py-0.5 disabled:opacity-40 hover:bg-gray-50"
                         >
@@ -818,47 +955,67 @@ export default function DriverDetailPage() {
 
       {/* Reject Modal */}
       {showRejectModal && (
-        <AdminSidePanel labelledBy={panelTitleId + '-2'} onClose={() => setShowRejectModal(false)} size="md">
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-2'}
+          onClose={() => setShowRejectModal(false)}
+          size="md"
+        >
           <div
             className="w-full space-y-4 overflow-y-auto border border-border bg-card p-6 text-card-foreground min-h-full"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3 id={panelTitleId + '-2'} className="text-sm font-semibold text-foreground mb-2">
+            <h3
+              id={panelTitleId + '-2'}
+              className="text-sm font-semibold text-foreground mb-2"
+            >
               Reject Driver Registration
             </h3>
             <p className="text-xs text-muted-foreground mb-4">
-              Choose the correction portal and explain what the driver must fix. The financial outcome below is applied
-              immediately.
+              Choose the correction portal and explain what the driver must fix.
+              The financial outcome below is applied immediately.
             </p>
             <div>
-              <label className="block text-xs font-semibold text-foreground mb-1">Correction required</label>
+              <label className="block text-xs font-semibold text-foreground mb-1">
+                Correction required
+              </label>
               <DataSelector
                 ariaLabel="Registration correction required"
                 className="w-full"
                 value={rejectionCorrectionCode}
-                onChange={(value) => setRejectionCorrectionCode(value as DriverRegistrationCorrectionCode)}
+                onChange={(value) =>
+                  setRejectionCorrectionCode(
+                    value as DriverRegistrationCorrectionCode,
+                  )
+                }
                 options={registrationCorrectionOptions}
               />
             </div>
             <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
-              <p className="font-semibold text-foreground">Registration fee outcome</p>
+              <p className="font-semibold text-foreground">
+                Registration fee outcome
+              </p>
               {driver.registrationFeeStatus !== 'paid' ? (
                 <p className="mt-1 text-muted-foreground">
-                  No fee was paid, so no refund or ledger change will be created.
+                  No fee was paid, so no refund or ledger change will be
+                  created.
                 </p>
               ) : driver.registrationFeeSettlementMode === 'ledger_deferred' ? (
                 <p className="mt-1 text-muted-foreground">
-                  The fee remains a single owing ledger balance. No refund or replacement fee is required.
+                  The fee remains a single owing ledger balance. No refund or
+                  replacement fee is required.
                 </p>
               ) : (
                 <p className="mt-1 text-red-700">
-                  MWK {(driver.registrationFeeAmountMwk ?? 0).toLocaleString()} will be disbursed to the original payer
-                  phone, with the verified driver phone as fallback. The driver must pay again after correcting and
-                  resubmitting.
+                  MWK {(driver.registrationFeeAmountMwk ?? 0).toLocaleString()}{' '}
+                  will be disbursed to the original payer phone, with the
+                  verified driver phone as fallback. The driver must pay again
+                  after correcting and resubmitting.
                 </p>
               )}
             </div>
-            <label className="block text-xs font-semibold text-foreground mb-1">Reason sent to driver</label>
+            <label className="block text-xs font-semibold text-foreground mb-1">
+              Reason sent to driver
+            </label>
             <TextAreaControl
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
@@ -899,40 +1056,56 @@ export default function DriverDetailPage() {
       <div className="grid grid-cols-2 md:grid-cols-3 gap-0 mb-4 -mx-5 border-t border-border">
         {/* Personal Info */}
         <div className="card">
-          <h2 className="text-sm font-semibold text-foreground mb-2">Personal Information</h2>
+          <h2 className="text-sm font-semibold text-foreground mb-2">
+            Personal Information
+          </h2>
           {isEditing ? (
             <form onSubmit={handleUpdate} className="space-y-4">
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs font-medium text-muted-foreground mb-1">First Name</label>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
+                    First Name
+                  </label>
                   <InputControl
                     type="text"
                     value={editForm.firstName || ''}
-                    onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, firstName: e.target.value })
+                    }
                     className="input"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-muted-foreground mb-1">Last Name</label>
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
+                    Last Name
+                  </label>
                   <InputControl
                     type="text"
                     value={editForm.lastName || ''}
-                    onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, lastName: e.target.value })
+                    }
                     className="input"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">Email</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  Email
+                </label>
                 <InputControl
                   type="email"
                   value={editForm.email || ''}
-                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, email: e.target.value })
+                  }
                   className="input"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">Phone</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  Phone
+                </label>
                 <PhoneInputControl
                   aria-label="Phone number"
                   value={editForm.phone || ''}
@@ -946,21 +1119,38 @@ export default function DriverDetailPage() {
                   <InputControl
                     type="checkbox"
                     checked={Boolean(editForm.isCorporateDriver)}
-                    onChange={(e) => setEditForm({ ...editForm, isCorporateDriver: e.target.checked })}
+                    onChange={(e) =>
+                      setEditForm({
+                        ...editForm,
+                        isCorporateDriver: e.target.checked,
+                      })
+                    }
                     className="h-4 w-4"
                   />
                   <div>
-                    <div className="text-xs font-medium text-foreground">Corporate driver</div>
-                    <div className="text-xs text-muted-foreground">Receives corporate ride requests</div>
+                    <div className="text-xs font-medium text-foreground">
+                      Corporate driver
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Receives corporate ride requests
+                    </div>
                   </div>
                 </label>
               </div>
 
               <div className="flex gap-2">
-                <button type="submit" className="btn-primary" disabled={updateMutation.isPending}>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={updateMutation.isPending}
+                >
                   Save
                 </button>
-                <button type="button" onClick={() => setIsEditing(false)} className="btn-secondary">
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(false)}
+                  className="btn-secondary"
+                >
                   Cancel
                 </button>
               </div>
@@ -973,11 +1163,17 @@ export default function DriverDetailPage() {
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Phone</dt>
-                <dd className="text-xs text-foreground">{driver.phone || '-'}</dd>
+                <dd className="text-xs text-foreground">
+                  {driver.phone || '-'}
+                </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">National ID / Passport</dt>
-                <dd className="text-xs text-foreground font-mono">{driver.nationalId || '-'}</dd>
+                <dt className="text-xs text-muted-foreground">
+                  National ID / Passport
+                </dt>
+                <dd className="text-xs text-foreground font-mono">
+                  {driver.nationalId || '-'}
+                </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">KYC Status</dt>
@@ -985,15 +1181,20 @@ export default function DriverDetailPage() {
                   <span
                     className={`badge ${driver.kycStatus === 'verified' ? 'badge-green' : driver.kycStatus === 'rejected' ? 'badge-red' : 'badge-yellow'}`}
                   >
-                    {driver.kycStatus.charAt(0).toUpperCase() + driver.kycStatus.slice(1)}
+                    {driver.kycStatus.charAt(0).toUpperCase() +
+                      driver.kycStatus.slice(1)}
                   </span>
                 </dd>
               </div>
 
               <div>
-                <dt className="text-xs text-muted-foreground">Registration Fee</dt>
+                <dt className="text-xs text-muted-foreground">
+                  Registration Fee
+                </dt>
                 <dd className="flex flex-wrap items-center gap-2">
-                  <span className={`badge ${isRegistrationFeePaid ? 'badge-green' : 'badge-yellow'}`}>
+                  <span
+                    className={`badge ${isRegistrationFeePaid ? 'badge-green' : 'badge-yellow'}`}
+                  >
                     {isRegistrationFeePaid ? 'Paid' : 'Unpaid'}
                   </span>
                   {driver.registrationFeeAmountMwk != null && (
@@ -1002,39 +1203,54 @@ export default function DriverDetailPage() {
                     </span>
                   )}
                   {driver.registrationFeePaidAt && (
-                    <span className="text-xs text-muted-foreground">{formatDate(driver.registrationFeePaidAt)}</span>
-                  )}
-                  {driver.registrationFeeSettlementMode && (
-                    <span className="badge badge-gray">{driver.registrationFeeSettlementMode.replace(/_/g, ' ')}</span>
-                  )}
-                  {driver.registrationFeeRefundStatus && driver.registrationFeeRefundStatus !== 'not_required' && (
-                    <span
-                      className={`badge ${driver.registrationFeeRefundStatus === 'succeeded' ? 'badge-green' : driver.registrationFeeRefundStatus === 'failed' ? 'badge-red' : 'badge-yellow'}`}
-                    >
-                      Refund {driver.registrationFeeRefundStatus.replace(/_/g, ' ')}
+                    <span className="text-xs text-muted-foreground">
+                      {formatDate(driver.registrationFeePaidAt)}
                     </span>
                   )}
+                  {driver.registrationFeeSettlementMode && (
+                    <span className="badge badge-gray">
+                      {driver.registrationFeeSettlementMode.replace(/_/g, ' ')}
+                    </span>
+                  )}
+                  {driver.registrationFeeRefundStatus &&
+                    driver.registrationFeeRefundStatus !== 'not_required' && (
+                      <span
+                        className={`badge ${driver.registrationFeeRefundStatus === 'succeeded' ? 'badge-green' : driver.registrationFeeRefundStatus === 'failed' ? 'badge-red' : 'badge-yellow'}`}
+                      >
+                        Refund{' '}
+                        {driver.registrationFeeRefundStatus.replace(/_/g, ' ')}
+                      </span>
+                    )}
                   {driver.registrationFeeRefundMaskedDestination && (
                     <span className="text-xs text-muted-foreground">
-                      Destination {driver.registrationFeeRefundMaskedDestination}
+                      Destination{' '}
+                      {driver.registrationFeeRefundMaskedDestination}
                     </span>
                   )}
                   {driver.registrationFeeNotes && (
-                    <span className="w-full text-xs text-muted-foreground">*{driver.registrationFeeNotes}</span>
+                    <span className="w-full text-xs text-muted-foreground">
+                      *{driver.registrationFeeNotes}
+                    </span>
                   )}
                 </dd>
               </div>
 
               <div>
-                <dt className="text-xs text-muted-foreground">Corporate Driver</dt>
+                <dt className="text-xs text-muted-foreground">
+                  Corporate Driver
+                </dt>
                 <dd>
-                  <span className={`badge ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}>
+                  <span
+                    className={`badge ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}
+                  >
                     {driver.isCorporateDriver ? 'Yes' : 'No'}
                   </span>
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Corporate favourites</dt>
+                <dt className="text-xs text-muted-foreground">
+                  Corporate favourites
+                </dt>
                 <dd className="mt-1 space-y-2">
                   {activeCorporatePreferences.length === 0 ? (
                     <span className="text-xs text-muted-foreground">
@@ -1046,8 +1262,12 @@ export default function DriverDetailPage() {
                         key={preference.companyId}
                         className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-xs text-blue-900"
                       >
-                        <div className="font-semibold">{preference.companyName}</div>
-                        <div className="mt-0.5 text-blue-700">Added {formatDate(preference.addedAt)}</div>
+                        <div className="font-semibold">
+                          {preference.companyName}
+                        </div>
+                        <div className="mt-0.5 text-blue-700">
+                          Added {formatDate(preference.addedAt)}
+                        </div>
                       </div>
                     ))
                   )}
@@ -1059,43 +1279,62 @@ export default function DriverDetailPage() {
 
         {/* License Info */}
         <div className="card">
-          <h2 className="text-sm font-semibold text-foreground mb-2">License Information</h2>
+          <h2 className="text-sm font-semibold text-foreground mb-2">
+            License Information
+          </h2>
           {isEditing ? (
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">License Number</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  License Number
+                </label>
                 <InputControl
                   type="text"
                   value={editForm.licenseNumber || ''}
-                  onChange={(e) => setEditForm({ ...editForm, licenseNumber: e.target.value })}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, licenseNumber: e.target.value })
+                  }
                   className="input"
                 />
               </div>
               <DateInputField
                 label="License Expiry"
                 value={editForm.licenseExpiry || ''}
-                onChange={(value) => setEditForm({ ...editForm, licenseExpiry: value })}
+                onChange={(value) =>
+                  setEditForm({ ...editForm, licenseExpiry: value })
+                }
                 inputClassName="input"
               />
             </div>
           ) : (
             <dl className="space-y-2">
               <div>
-                <dt className="text-xs text-muted-foreground">License Number</dt>
-                <dd className="text-xs text-foreground font-mono">{driver.licenseNumber}</dd>
+                <dt className="text-xs text-muted-foreground">
+                  License Number
+                </dt>
+                <dd className="text-xs text-foreground font-mono">
+                  {driver.licenseNumber}
+                </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">License Expiry</dt>
+                <dt className="text-xs text-muted-foreground">
+                  License Expiry
+                </dt>
                 <dd className="text-xs text-foreground">
                   {formatDate(driver.licenseExpiry)}
-                  {new Date(driver.licenseExpiry) < new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) && (
-                    <span className="badge badge-yellow ml-2">Expiring Soon</span>
+                  {new Date(driver.licenseExpiry) <
+                    new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) && (
+                    <span className="badge badge-yellow ml-2">
+                      Expiring Soon
+                    </span>
                   )}
                 </dd>
               </div>
 
               <div>
-                <dt className="text-xs text-muted-foreground">License Document</dt>
+                <dt className="text-xs text-muted-foreground">
+                  License Document
+                </dt>
                 <dd className="text-foreground">
                   {driver.licenseUrl ? (
                     <div className="space-y-2 pt-1">
@@ -1120,9 +1359,13 @@ export default function DriverDetailPage() {
                       </div>
                     </div>
                   ) : driver.hasLicenseOnFile ? (
-                    <span className="text-muted-foreground">License on file</span>
+                    <span className="text-muted-foreground">
+                      License on file
+                    </span>
                   ) : (
-                    <span className="text-muted-foreground">No license uploaded</span>
+                    <span className="text-muted-foreground">
+                      No license uploaded
+                    </span>
                   )}
                 </dd>
               </div>
@@ -1132,13 +1375,21 @@ export default function DriverDetailPage() {
 
         {/* Performance Info */}
         <div className="card">
-          <h2 className="text-sm font-semibold text-foreground mb-2">Performance</h2>
+          <h2 className="text-sm font-semibold text-foreground mb-2">
+            Performance
+          </h2>
           <dl className="space-y-2">
             <div className="flex items-center justify-between">
               <dt className="text-xs text-muted-foreground">Rating</dt>
               <dd className="flex items-center gap-1">
-                <EcorideStarIcon className="text-yellow-400" sx={{ fontSize: 16 }} aria-hidden="true" />
-                <span className="text-xs font-semibold">{driver.rating.toFixed(2)}</span>
+                <EcorideStarIcon
+                  className="text-yellow-400"
+                  sx={{ fontSize: 16 }}
+                  aria-hidden="true"
+                />
+                <span className="text-xs font-semibold">
+                  {driver.rating.toFixed(2)}
+                </span>
               </dd>
             </div>
             <div className="flex items-center justify-between">
@@ -1150,23 +1401,37 @@ export default function DriverDetailPage() {
               <dd
                 className={`text-xs font-semibold ${(driver.totalEarnings ?? 0) > 0 ? 'text-emerald-600' : (driver.totalEarnings ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
               >
-                MWK {driver.totalEarnings.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                MWK{' '}
+                {driver.totalEarnings.toLocaleString('en-US', {
+                  minimumFractionDigits: 2,
+                })}
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">Current Net Position</dt>
+              <dt className="text-xs text-muted-foreground">
+                Current Net Position
+              </dt>
               <dd
                 className={`text-xs font-semibold ${(driver.currentNetBalance ?? 0) > 0 ? 'text-emerald-600' : (driver.currentNetBalance ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
               >
-                MWK {Math.abs(driver.currentNetBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                MWK{' '}
+                {Math.abs(driver.currentNetBalance ?? 0).toLocaleString(
+                  'en-US',
+                  { minimumFractionDigits: 2 },
+                )}
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">Mature Available</dt>
+              <dt className="text-xs text-muted-foreground">
+                Mature Available
+              </dt>
               <dd
                 className={`text-xs font-semibold ${(driver.matureAvailableBalance ?? 0) > 0 ? 'text-emerald-600' : (driver.matureAvailableBalance ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
               >
-                MWK {(driver.matureAvailableBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                MWK{' '}
+                {(driver.matureAvailableBalance ?? 0).toLocaleString('en-US', {
+                  minimumFractionDigits: 2,
+                })}
               </dd>
             </div>
             <div className="flex items-center justify-between">
@@ -1174,19 +1439,30 @@ export default function DriverDetailPage() {
               <dd
                 className={`text-xs font-semibold ${(driver.pendingDisbursementAmount ?? 0) > 0 ? 'text-emerald-600' : (driver.pendingDisbursementAmount ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
               >
-                MWK {(driver.pendingDisbursementAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                MWK{' '}
+                {(driver.pendingDisbursementAmount ?? 0).toLocaleString(
+                  'en-US',
+                  { minimumFractionDigits: 2 },
+                )}
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">Lifetime Disbursed</dt>
+              <dt className="text-xs text-muted-foreground">
+                Lifetime Disbursed
+              </dt>
               <dd
                 className={`text-xs font-semibold ${(driver.lifetimeDisbursedAmount ?? 0) > 0 ? 'text-emerald-600' : (driver.lifetimeDisbursedAmount ?? 0) > 0 ? 'text-orange-600' : 'text-foreground'}`}
               >
-                MWK {(driver.lifetimeDisbursedAmount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                MWK{' '}
+                {(driver.lifetimeDisbursedAmount ?? 0).toLocaleString('en-US', {
+                  minimumFractionDigits: 2,
+                })}
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">Default Payout Method</dt>
+              <dt className="text-xs text-muted-foreground">
+                Default Payout Method
+              </dt>
               <dd className="text-xs font-semibold capitalize">
                 {driver.defaultPayoutMethodMasked
                   ? `${(driver.defaultPayoutMethodType ?? '').replace(/_/g, ' ')} ${driver.defaultPayoutMethodMasked}`
@@ -1194,18 +1470,29 @@ export default function DriverDetailPage() {
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">Financial Status</dt>
+              <dt className="text-xs text-muted-foreground">
+                Financial Status
+              </dt>
               <dd className="text-xs font-semibold capitalize">
-                {(driver.financialPositionStatus ?? 'settled').replace(/_/g, ' ')}
+                {(driver.financialPositionStatus ?? 'settled').replace(
+                  /_/g,
+                  ' ',
+                )}
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-xs text-muted-foreground">Kilometres Driven</dt>
-              <dd className="text-xs font-semibold">{(driver.totalKilometres ?? 0).toFixed(1)} km</dd>
+              <dt className="text-xs text-muted-foreground">
+                Kilometres Driven
+              </dt>
+              <dd className="text-xs font-semibold">
+                {(driver.totalKilometres ?? 0).toFixed(1)} km
+              </dd>
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-xs text-muted-foreground">Hours Driven</dt>
-              <dd className="text-xs font-semibold">{(driver.totalHours ?? 0).toFixed(1)} hrs</dd>
+              <dd className="text-xs font-semibold">
+                {(driver.totalHours ?? 0).toFixed(1)} hrs
+              </dd>
             </div>
           </dl>
         </div>
@@ -1213,44 +1500,73 @@ export default function DriverDetailPage() {
         {/* App Version & Device Intelligence */}
         <div className="card">
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-sm font-semibold text-foreground">App Version & Device Intelligence</h2>
+            <h2 className="text-sm font-semibold text-foreground">
+              App Version & Device Intelligence
+            </h2>
           </div>
           <dl className="space-y-2">
             <div>
-              <dt className="text-xs text-muted-foreground">Installed Driver App Version</dt>
-              <dd className="text-xs font-mono font-semibold text-foreground">{formatAppVersion(driver.appVersion)}</dd>
+              <dt className="text-xs text-muted-foreground">
+                Installed Driver App Version
+              </dt>
+              <dd className="text-xs font-mono font-semibold text-foreground">
+                {formatAppVersion(driver.appVersion)}
+              </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Reference Current Version</dt>
+              <dt className="text-xs text-muted-foreground">
+                Reference Current Version
+              </dt>
               <dd className="text-xs font-mono font-semibold text-foreground">
-                {currentDriverAppVersion ? formatAppVersion(currentDriverAppVersion) : 'Policy unavailable'}
+                {currentDriverAppVersion
+                  ? formatAppVersion(currentDriverAppVersion)
+                  : 'Policy unavailable'}
               </dd>
               <span className="mt-1 badge badge-blue">
-                {(driver.platform || 'Android').toLowerCase().includes('ios') ? 'iOS Platform' : 'Android Platform'}
+                {(driver.platform || 'Android').toLowerCase().includes('ios')
+                  ? 'iOS Platform'
+                  : 'Android Platform'}
               </span>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Version Compliance Status</dt>
+              <dt className="text-xs text-muted-foreground">
+                Version Compliance Status
+              </dt>
               <dd className="mt-1">
                 {!currentDriverAppVersion ? (
                   <span className="badge badge-gray">Policy unavailable</span>
-                ) : isDriverVersionOutdated(driver.appVersion, currentDriverAppVersion) ? (
-                  <span className="badge badge-red">Outdated &lt; v{currentDriverAppVersion}</span>
+                ) : isDriverVersionOutdated(
+                    driver.appVersion,
+                    currentDriverAppVersion,
+                  ) ? (
+                  <span className="badge badge-red">
+                    Outdated &lt; v{currentDriverAppVersion}
+                  </span>
                 ) : (
                   <span className="badge badge-green">Up to Date</span>
                 )}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Device Hardware / Model</dt>
-              <dd className="text-xs text-foreground font-medium">{driver.deviceModel || '—'}</dd>
+              <dt className="text-xs text-muted-foreground">
+                Device Hardware / Model
+              </dt>
+              <dd className="text-xs text-foreground font-medium">
+                {driver.deviceModel || '—'}
+              </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Operating System</dt>
-              <dd className="text-xs text-foreground font-medium">{driver.operatingSystem || '—'}</dd>
+              <dt className="text-xs text-muted-foreground">
+                Operating System
+              </dt>
+              <dd className="text-xs text-foreground font-medium">
+                {driver.operatingSystem || '—'}
+              </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">App Download Link ({driver.platform || 'Android'})</dt>
+              <dt className="text-xs text-muted-foreground">
+                App Download Link ({driver.platform || 'Android'})
+              </dt>
               <dd className="break-all text-xs underline">
                 <a
                   href={getAppDownloadUrlForPlatform(driver.platform)}
@@ -1264,27 +1580,43 @@ export default function DriverDetailPage() {
             </div>
           </dl>
           <div className="pt-3 flex gap-3">
-            <button type="button" className="btn-secondary w-auto text-xs" onClick={() => setShowSmsDialog(true)}>
+            <button
+              type="button"
+              className="btn-secondary w-auto text-xs"
+              onClick={() => setShowSmsDialog(true)}
+            >
               Send App Update Enforcement SMS
             </button>
           </div>
         </div>
 
         {/* Access Restrictions & Deactivation Controls */}
-        <div className={`card ${driver.isAccessRestricted ? 'border-red-500 bg-red-50/30' : 'border-emerald-500'}`}>
+        <div
+          className={`card ${driver.isAccessRestricted ? 'border-red-500 bg-red-50/30' : 'border-emerald-500'}`}
+        >
           <div className="flex items-center justify-between mb-2">
-            <h2 className="text-sm font-semibold text-foreground">Access & Arbitrary Restriction Controls</h2>
+            <h2 className="text-sm font-semibold text-foreground">
+              Access & Arbitrary Restriction Controls
+            </h2>
           </div>
           <dl className="space-y-2">
             <div>
               <dt className="text-xs text-muted-foreground">Access Status</dt>
-              <span className={`badge ${driver.isAccessRestricted ? 'badge-green' : 'badge-red'}`}>
-                {driver.isAccessRestricted ? 'Access Restricted' : 'Unrestricted Access'}
+              <span
+                className={`badge ${driver.isAccessRestricted ? 'badge-green' : 'badge-red'}`}
+              >
+                {driver.isAccessRestricted
+                  ? 'Access Restricted'
+                  : 'Unrestricted Access'}
               </span>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Account Activation Status</dt>
-              <span className={`badge ${driver.isActive ? 'badge-green' : 'badge-red'}`}>
+              <dt className="text-xs text-muted-foreground">
+                Account Activation Status
+              </dt>
+              <span
+                className={`badge ${driver.isActive ? 'badge-green' : 'badge-red'}`}
+              >
                 {driver.isActive ? 'Active Account' : 'Deactivated'}
               </span>
               {/* <dd className="font-semibold text-foreground">
@@ -1296,40 +1628,53 @@ export default function DriverDetailPage() {
                 <span className="block">Corporate Enrolment Status</span>
               </dt>
               <dd className="mt-0">
-                <span className={`badge whitespace-nowrap ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}>
-                  {driver.isCorporateDriver ? 'Corporate Enabled' : 'Standard Driver'}
+                <span
+                  className={`badge whitespace-nowrap ${driver.isCorporateDriver ? 'badge-blue' : 'badge-gray'}`}
+                >
+                  {driver.isCorporateDriver
+                    ? 'Corporate Enabled'
+                    : 'Standard Driver'}
                 </span>
                 <span className="mt-2 block max-w-xl text-xs leading-relaxed text-muted-foreground">
-                  *Enrolled drivers can receive eligible corporate requests. Company-specific priority assignments are
-                  managed separately.
+                  *Enrolled drivers can receive eligible corporate requests.
+                  Company-specific priority assignments are managed separately.
                 </span>
               </dd>
             </div>
             {driver.isAccessRestricted && (
               <>
                 <div>
-                  <dt className="text-xs text-muted-foreground">Active Restriction Reason</dt>
+                  <dt className="text-xs text-muted-foreground">
+                    Active Restriction Reason
+                  </dt>
                   <dd className="font-semibold text-red-700">
-                    {driver.restrictionReason || 'Arbitrary Administrative Hold'}
+                    {driver.restrictionReason ||
+                      'Arbitrary Administrative Hold'}
                   </dd>
                 </div>
                 {driver.accessRestriction?.restrictedCapabilities && (
                   <div>
-                    <dt className="text-xs text-muted-foreground">Blocked Capabilities</dt>
+                    <dt className="text-xs text-muted-foreground">
+                      Blocked Capabilities
+                    </dt>
                     <dd className="mt-1 flex flex-wrap gap-1">
-                      {driver.accessRestriction.restrictedCapabilities.map((cap) => (
-                        <span
-                          key={cap}
-                          className="inline-block rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-800"
-                        >
-                          {cap.replace(/_/g, ' ')}
-                        </span>
-                      ))}
+                      {driver.accessRestriction.restrictedCapabilities.map(
+                        (cap) => (
+                          <span
+                            key={cap}
+                            className="inline-block rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-800"
+                          >
+                            {cap.replace(/_/g, ' ')}
+                          </span>
+                        ),
+                      )}
                     </dd>
                   </div>
                 )}
                 <div>
-                  <dt className="text-xs text-muted-foreground">Restriction Expiry / Duration</dt>
+                  <dt className="text-xs text-muted-foreground">
+                    Restriction Expiry / Duration
+                  </dt>
                   <dd className="text-foreground">
                     {driver.accessRestriction?.restrictedUntil
                       ? formatDate(driver.accessRestriction.restrictedUntil)
@@ -1343,8 +1688,15 @@ export default function DriverDetailPage() {
           <div className="flex flex-row gap-3 pt-3">
             <button
               type="button"
-              className={driver.isCorporateDriver ? 'btn-danger w-auto text-xs' : 'btn-green w-auto text-xs'}
-              disabled={corporateEnrollmentMutation.isPending || driver.approvalStatus !== 'approved'}
+              className={
+                driver.isCorporateDriver
+                  ? 'btn-danger w-auto text-xs'
+                  : 'btn-green w-auto text-xs'
+              }
+              disabled={
+                corporateEnrollmentMutation.isPending ||
+                driver.approvalStatus !== 'approved'
+              }
               onClick={() => {
                 const enableCorporate = !driver.isCorporateDriver;
                 const action = enableCorporate ? 'enable' : 'disable';
@@ -1353,7 +1705,9 @@ export default function DriverDetailPage() {
                   : 'This driver will stop receiving corporate ride requests. Existing company assignment records will remain available.';
 
                 if (
-                  confirm(`Are you sure you want to ${action} corporate enrolment for ${driver.fullName}? ${effect}`)
+                  confirm(
+                    `Are you sure you want to ${action} corporate enrolment for ${driver.fullName}? ${effect}`,
+                  )
                 ) {
                   corporateEnrollmentMutation.mutate(enableCorporate);
                 }
@@ -1367,15 +1721,22 @@ export default function DriverDetailPage() {
             </button>
             {driver.approvalStatus !== 'approved' ? (
               <p className="text-center text-[11px] text-muted-foreground">
-                Corporate enrolment can be changed after the driver profile is approved.
+                Corporate enrolment can be changed after the driver profile is
+                approved.
               </p>
             ) : null}
             <button
               type="button"
-              className={driver.isAccessRestricted ? 'btn-green w-auto text-xs' : 'btn-danger w-auto text-xs'}
+              className={
+                driver.isAccessRestricted
+                  ? 'btn-green w-auto text-xs'
+                  : 'btn-danger w-auto text-xs'
+              }
               onClick={() => setShowRestrictDialog(true)}
             >
-              {driver.isAccessRestricted ? 'Lift Access Restriction' : 'Restrict Access / Block'}
+              {driver.isAccessRestricted
+                ? 'Lift Access Restriction'
+                : 'Restrict Access / Block'}
             </button>
           </div>
         </div>
@@ -1386,30 +1747,44 @@ export default function DriverDetailPage() {
 
         {/* Timestamps */}
         <div className="card">
-          <h2 className="text-sm font-semibold text-foreground mb-2">Account</h2>
+          <h2 className="text-sm font-semibold text-foreground mb-2">
+            Account
+          </h2>
           <dl className="space-y-2">
             <div>
-              <dt className="text-xs text-muted-foreground">Registered (SAST)</dt>
-              <dd className="text-xs font-mono font-medium text-foreground">{formatDate(driver.createdAt)}</dd>
+              <dt className="text-xs text-muted-foreground">
+                Registered (SAST)
+              </dt>
+              <dd className="text-xs font-mono font-medium text-foreground">
+                {formatDate(driver.createdAt)}
+              </dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">Last Updated</dt>
-              <dd className="text-xs font-mono text-foreground">{formatDate(driver.updatedAt)}</dd>
+              <dd className="text-xs font-mono text-foreground">
+                {formatDate(driver.updatedAt)}
+              </dd>
             </div>
             {driver.approvalStatus === 'approved' && driver.approvedAt && (
               <div>
                 <dt className="text-xs text-muted-foreground">Approved At</dt>
-                <dd className="text-xs font-mono text-foreground">{formatDate(driver.approvedAt)}</dd>
+                <dd className="text-xs font-mono text-foreground">
+                  {formatDate(driver.approvedAt)}
+                </dd>
               </div>
             )}
             {driver.approvalStatus === 'rejected' && driver.rejectedAt && (
               <>
                 <div>
                   <dt className="text-xs text-muted-foreground">Rejected At</dt>
-                  <dd className="text-xs font-mono text-foreground">{formatDate(driver.rejectedAt)}</dd>
+                  <dd className="text-xs font-mono text-foreground">
+                    {formatDate(driver.rejectedAt)}
+                  </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted-foreground">Rejection Reason</dt>
+                  <dt className="text-xs text-muted-foreground">
+                    Rejection Reason
+                  </dt>
                   <dd className="text-red-600">{driver.rejectionReason}</dd>
                 </div>
               </>
@@ -1422,7 +1797,10 @@ export default function DriverDetailPage() {
       <div className="card -mx-5 -my-4">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold text-foreground">Vehicles</h2>
-          <button onClick={() => setShowAddVehicle(true)} className="btn-secondary text-xs">
+          <button
+            onClick={() => setShowAddVehicle(true)}
+            className="btn-secondary text-xs"
+          >
             {hasVehicleDraft ? 'Continue Vehicle Draft' : '+ Add Vehicle'}
           </button>
         </div>
@@ -1430,11 +1808,17 @@ export default function DriverDetailPage() {
         {driver.vehicles.length > 0 ? (
           <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
             {driver.vehicles.map((vehicle) => (
-              <VehicleCard key={vehicle.id} vehicle={vehicle} driverId={driver.id} />
+              <VehicleCard
+                key={vehicle.id}
+                vehicle={vehicle}
+                driverId={driver.id}
+              />
             ))}
           </div>
         ) : (
-          <p className="text-muted-foreground text-xs">No vehicles registered</p>
+          <p className="text-muted-foreground text-xs">
+            No vehicles registered
+          </p>
         )}
 
         {/* Add Vehicle Modal */}
@@ -1502,7 +1886,11 @@ export default function DriverDetailPage() {
         {toastMsg && (
           <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-xl backdrop-blur-md">
             <span>✓ {toastMsg}</span>
-            <button type="button" className="text-emerald-400 hover:text-white" onClick={() => setToastMsg(null)}>
+            <button
+              type="button"
+              className="text-emerald-400 hover:text-white"
+              onClick={() => setToastMsg(null)}
+            >
               ✕
             </button>
           </div>
@@ -1535,7 +1923,11 @@ function DocumentPreview({
   }
 
   if (previewFailed) {
-    return <p className="text-xs text-muted-foreground">Preview not available. Use the link below.</p>;
+    return (
+      <p className="text-xs text-muted-foreground">
+        Preview not available. Use the link below.
+      </p>
+    );
   }
 
   return (
@@ -1548,7 +1940,13 @@ function DocumentPreview({
 }
 
 // Vehicle Card Component with Compliance Documents & Approval Buttons
-function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string }) {
+function VehicleCard({
+  vehicle,
+  driverId,
+}: {
+  vehicle: Vehicle;
+  driverId: string;
+}) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
@@ -1561,14 +1959,22 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
   const [rejectingDocId, setRejectingDocId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [docError, setDocError] = useState('');
-  const [documentPreviewFailures, setDocumentPreviewFailures] = useState<Record<string, boolean>>({});
+  const [documentPreviewFailures, setDocumentPreviewFailures] = useState<
+    Record<string, boolean>
+  >({});
 
   const refreshVehicle = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.byId(driverId) }),
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.drivers.byId(driverId),
+      }),
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all }),
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.vehicles.activity(vehicle.id) }),
-      queryClient.invalidateQueries({ queryKey: adminQueryKeys.compliance.pendingDocuments }),
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.vehicles.activity(vehicle.id),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.compliance.pendingDocuments,
+      }),
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all }),
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.all }),
     ]);
@@ -1580,7 +1986,9 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
     },
     onSuccess: async (_, active) => {
       await refreshVehicle();
-      setActionMessage(active ? 'Vehicle reactivated.' : 'Vehicle deactivated.');
+      setActionMessage(
+        active ? 'Vehicle reactivated.' : 'Vehicle deactivated.',
+      );
     },
   });
   const changeStatus = () => {
@@ -1598,8 +2006,15 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
 
   // Document approval / rejection mutation
   const approveDocMutation = useMutation({
-    mutationFn: (variables: { id: string; approved: boolean; rejectionReason?: string }) =>
-      approveDocument(variables.id, { approved: variables.approved, rejectionReason: variables.rejectionReason }),
+    mutationFn: (variables: {
+      id: string;
+      approved: boolean;
+      rejectionReason?: string;
+    }) =>
+      approveDocument(variables.id, {
+        approved: variables.approved,
+        rejectionReason: variables.rejectionReason,
+      }),
     onSuccess: async () => {
       await refreshVehicle();
       setRejectingDocId(null);
@@ -1607,11 +2022,20 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
       setDocError('');
     },
     onError: (err: Error) =>
-      setDocError(vehicleActionError(err, 'The document review could not be saved. Please try again.')),
+      setDocError(
+        vehicleActionError(
+          err,
+          'The document review could not be saved. Please try again.',
+        ),
+      ),
   });
 
   const handleApproveDoc = (docId: string) => {
-    if (confirm('Approve this document? The driver will be marked as compliant for this document.')) {
+    if (
+      confirm(
+        'Approve this document? The driver will be marked as compliant for this document.',
+      )
+    ) {
       approveDocMutation.mutate({ id: docId, approved: true });
     }
   };
@@ -1621,22 +2045,34 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
       setDocError('Please provide a reason for rejection');
       return;
     }
-    approveDocMutation.mutate({ id: docId, approved: false, rejectionReason: rejectReason });
+    approveDocMutation.mutate({
+      id: docId,
+      approved: false,
+      rejectionReason: rejectReason,
+    });
   };
 
   const markPreviewFailed = (previewKey: string) => {
-    setDocumentPreviewFailures((current) => ({ ...current, [previewKey]: true }));
+    setDocumentPreviewFailures((current) => ({
+      ...current,
+      [previewKey]: true,
+    }));
   };
 
   // Helper function to get compliance status badge
   const getStatusBadge = (doc: VehicleDocument | undefined) => {
     const status =
-      doc?.isExpired || (doc?.daysUntilExpiry != null && doc.daysUntilExpiry < 0) ? 'expired' : doc?.status;
+      doc?.isExpired ||
+      (doc?.daysUntilExpiry != null && doc.daysUntilExpiry < 0)
+        ? 'expired'
+        : doc?.status;
     switch (status) {
       case 'valid':
         return <span className="badge badge-green text-xs">Valid</span>;
       case 'expiring_soon':
-        return <span className="badge badge-yellow text-xs">Expiring Soon</span>;
+        return (
+          <span className="badge badge-yellow text-xs">Expiring Soon</span>
+        );
       case 'expired':
         return <span className="badge badge-red text-xs">Expired</span>;
       case 'pending_review':
@@ -1652,12 +2088,16 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
 
     return (
       <div className="mt-2">
-        {docError && rejectingDocId === doc.id && <p className="text-xs text-red-600 mb-1">{docError}</p>}
+        {docError && rejectingDocId === doc.id && (
+          <p className="text-xs text-red-600 mb-1">{docError}</p>
+        )}
 
         {rejectingDocId === doc.id ? (
           // Inline reject form
           <div className="p-2 bg-red-50 border border-red-200 rounded-lg space-y-2">
-            <p className="text-xs text-red-600 font-medium">Rejection reason:</p>
+            <p className="text-xs text-red-600 font-medium">
+              Rejection reason:
+            </p>
             <TextAreaControl
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
@@ -1705,7 +2145,9 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
                 </button>
               </>
             ) : (
-              <span className="text-xs text-muted-foreground">Super admin approval required</span>
+              <span className="text-xs text-muted-foreground">
+                Super admin approval required
+              </span>
             )}
           </div>
         )}
@@ -1714,10 +2156,15 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
   };
 
   // Find COF and Insurance documents
-  const cofDoc = vehicle.documents?.find((document) => document.documentType === 'cof');
-  const insuranceDoc = vehicle.documents?.find((document) => document.documentType === 'insurance');
+  const cofDoc = vehicle.documents?.find(
+    (document) => document.documentType === 'cof',
+  );
+  const insuranceDoc = vehicle.documents?.find(
+    (document) => document.documentType === 'insurance',
+  );
   const insuranceProviderName =
-    insuranceDoc?.insuranceProviderDisplayName?.trim() || getInsuranceDisplayName(insuranceDoc?.insuranceProvider);
+    insuranceDoc?.insuranceProviderDisplayName?.trim() ||
+    getInsuranceDisplayName(insuranceDoc?.insuranceProvider);
 
   return (
     <article
@@ -1727,15 +2174,21 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <LicensePlateDisplay licensePlate={vehicle.licensePlate} licensePlateColor={vehicle.licensePlateColor} />
+          <LicensePlateDisplay
+            licensePlate={vehicle.licensePlate}
+            licensePlateColor={vehicle.licensePlateColor}
+          />
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-foreground break-words">
               {vehicle.year} {vehicle.make} {vehicle.model}
             </h3>
             <p className="text-xs text-muted-foreground">
-              {vehicle.color} · {vehicle.vehicleType} · {vehicle.capacity} passengers
+              {vehicle.color} · {vehicle.vehicleType} · {vehicle.capacity}{' '}
+              passengers
             </p>
-            <span className={`badge mt-2 ${vehicle.isActive ? 'badge-green' : 'badge-red'}`}>
+            <span
+              className={`badge mt-2 ${vehicle.isActive ? 'badge-green' : 'badge-red'}`}
+            >
               {vehicle.isActive ? 'Active' : 'Inactive'}
             </span>
           </div>
@@ -1747,14 +2200,18 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
                 label: 'Edit vehicle',
                 onSelect: () => {
                   vehicleCardRef.current
-                    ?.querySelector<HTMLButtonElement>('button[aria-label="More actions"]')
+                    ?.querySelector<HTMLButtonElement>(
+                      'button[aria-label="More actions"]',
+                    )
                     ?.focus();
                   setDialogView('edit');
                 },
                 disabled: statusMutation.isPending,
               },
               {
-                label: vehicle.isActive ? 'Deactivate vehicle' : 'Reactivate vehicle',
+                label: vehicle.isActive
+                  ? 'Deactivate vehicle'
+                  : 'Reactivate vehicle',
                 onSelect: changeStatus,
                 disabled: statusMutation.isPending,
                 tone: vehicle.isActive ? 'danger' : 'default',
@@ -1766,10 +2223,16 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
       <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-3">
         <div className="flex flex-wrap gap-4 text-xs">
           <span>
-            <strong className="text-foreground">{vehicle.totalRides ?? '—'}</strong> rides
+            <strong className="text-foreground">
+              {vehicle.totalRides ?? '—'}
+            </strong>{' '}
+            rides
           </span>
           <span>
-            <strong className="text-foreground">{vehicle.completedRides ?? '—'}</strong> completed
+            <strong className="text-foreground">
+              {vehicle.completedRides ?? '—'}
+            </strong>{' '}
+            completed
           </span>
         </div>
         <button
@@ -1792,8 +2255,14 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
         </p>
       )}
       {statusMutation.isError && (
-        <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-          {vehicleActionError(statusMutation.error, 'Vehicle status could not be updated. Please try again.')}
+        <p
+          role="alert"
+          className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+        >
+          {vehicleActionError(
+            statusMutation.error,
+            'Vehicle status could not be updated. Please try again.',
+          )}
         </p>
       )}
       {docError && (
@@ -1815,14 +2284,18 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
         >
           {vehicle.complianceStatus === 'documents_expired' &&
             'Documents expired — this vehicle is not eligible for rides'}
-          {vehicle.complianceStatus === 'documents_expiring' && 'Documents expiring soon - Renewal required'}
-          {vehicle.complianceStatus === 'pending_documents' && 'Documents pending review or missing'}
+          {vehicle.complianceStatus === 'documents_expiring' &&
+            'Documents expiring soon - Renewal required'}
+          {vehicle.complianceStatus === 'pending_documents' &&
+            'Documents pending review or missing'}
         </div>
       )}
 
       {/* Compliance Status Banner */}
       {vehicle.complianceStatus && vehicle.complianceStatus == 'compliant' && (
-        <div className={`mt-3 px-3 py-2 rounded text-xs font-medium bg-green-100 text-green-700`}>
+        <div
+          className={`mt-3 px-3 py-2 rounded text-xs font-medium bg-green-100 text-green-700`}
+        >
           Documents are compliant and reviewed
         </div>
       )}
@@ -1834,12 +2307,20 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
           <div className="p-3 bg-muted/50 rounded-lg min-w-0">
             {/* Title */}
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-muted-foreground">Certificate of Fitness</span>
+              <span className="text-xs font-semibold text-muted-foreground">
+                Certificate of Fitness
+              </span>
             </div>
             {/* Status Badge */}
-            <div className="flex flex-wrap items-center gap-2">{getStatusBadge(cofDoc)}</div>
+            <div className="flex flex-wrap items-center gap-2">
+              {getStatusBadge(cofDoc)}
+            </div>
             {canManage && (
-              <button type="button" className="btn-secondary mt-2 text-xs" onClick={() => setDialogView('cof')}>
+              <button
+                type="button"
+                className="btn-secondary mt-2 text-xs"
+                onClick={() => setDialogView('cof')}
+              >
                 Update COF
               </button>
             )}
@@ -1854,27 +2335,32 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
                     </p>
                   )}
                   {cofDoc.rejectionReason && (
-                    <p className="text-red-600 font-semibold">Rejected: {cofDoc.rejectionReason}</p>
-                  )}
-                  <p>Number: {cofDoc.cofNumber || 'N/A'}</p>
-                  <p>Expires: {formatDate(cofDoc.cofExpiryDate).split(',')[0]}</p>
-                  {cofDoc.daysUntilExpiry !== undefined && cofDoc.daysUntilExpiry !== null && (
-                    <p
-                      className={
-                        cofDoc.daysUntilExpiry <= 14
-                          ? 'text-red-600 font-medium'
-                          : cofDoc.daysUntilExpiry <= 60
-                            ? 'text-amber-600'
-                            : ''
-                      }
-                    >
-                      {cofDoc.isExpired
-                        ? 'Expired'
-                        : cofDoc.daysUntilExpiry === 0
-                          ? 'Expires today'
-                          : `${cofDoc.daysUntilExpiry} days remaining`}
+                    <p className="text-red-600 font-semibold">
+                      Rejected: {cofDoc.rejectionReason}
                     </p>
                   )}
+                  <p>Number: {cofDoc.cofNumber || 'N/A'}</p>
+                  <p>
+                    Expires: {formatDate(cofDoc.cofExpiryDate).split(',')[0]}
+                  </p>
+                  {cofDoc.daysUntilExpiry !== undefined &&
+                    cofDoc.daysUntilExpiry !== null && (
+                      <p
+                        className={
+                          cofDoc.daysUntilExpiry <= 14
+                            ? 'text-red-600 font-medium'
+                            : cofDoc.daysUntilExpiry <= 60
+                              ? 'text-amber-600'
+                              : ''
+                        }
+                      >
+                        {cofDoc.isExpired
+                          ? 'Expired'
+                          : cofDoc.daysUntilExpiry === 0
+                            ? 'Expires today'
+                            : `${cofDoc.daysUntilExpiry} days remaining`}
+                      </p>
+                    )}
                 </div>
                 <div className="flex w-full max-w-[296px] flex-col items-start space-y-2">
                   <DocumentPreview
@@ -1902,23 +2388,33 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
                 {renderDocActions(cofDoc)}
               </div>
             ) : (
-              <p className="pt-2 text-xs text-muted-foreground">No COF document uploaded</p>
+              <p className="pt-2 text-xs text-muted-foreground">
+                No COF document uploaded
+              </p>
             )}
           </div>
 
           {/* Insurance Document */}
           <div className="p-3 bg-muted/50 rounded-lg min-w-0">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-muted-foreground">Insurance Badge</span>
+              <span className="text-xs font-semibold text-muted-foreground">
+                Insurance Badge
+              </span>
             </div>
             <div className="flex flex-wrap items-center justify-start gap-2">
               {getStatusBadge(insuranceDoc)}
               {insuranceDoc ? (
-                <span className="badge badge-gray text-xs">Provider: {insuranceProviderName}</span>
+                <span className="badge badge-gray text-xs">
+                  Provider: {insuranceProviderName}
+                </span>
               ) : null}
             </div>
             {canManage && (
-              <button type="button" className="btn-secondary mt-2 text-xs" onClick={() => setDialogView('insurance')}>
+              <button
+                type="button"
+                className="btn-secondary mt-2 text-xs"
+                onClick={() => setDialogView('insurance')}
+              >
                 Update insurance
               </button>
             )}
@@ -1928,37 +2424,46 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
                   {insuranceDoc.approvedAt && (
                     <p className="text-green-600 font-semibold">
                       Approved {formatDate(insuranceDoc.approvedAt)}
-                      {insuranceDoc.approvedByName && ` by ${insuranceDoc.approvedByName}`}
+                      {insuranceDoc.approvedByName &&
+                        ` by ${insuranceDoc.approvedByName}`}
                     </p>
                   )}
                   {insuranceDoc.rejectionReason && (
-                    <p className="text-red-600 font-semibold">Rejected: {insuranceDoc.rejectionReason}</p>
-                  )}
-                  <p>Number: {insuranceDoc.insuranceNumber || 'N/A'}</p>
-                  <p>Expires: {formatDate(insuranceDoc.insuranceExpiryDate).split(',')[0]}</p>
-                  {insuranceDoc.daysUntilExpiry !== undefined && insuranceDoc.daysUntilExpiry !== null && (
-                    <p
-                      className={
-                        insuranceDoc.daysUntilExpiry <= 14
-                          ? 'text-red-600 font-medium'
-                          : insuranceDoc.daysUntilExpiry <= 60
-                            ? 'text-amber-600'
-                            : ''
-                      }
-                    >
-                      {insuranceDoc.isExpired
-                        ? 'Expired'
-                        : insuranceDoc.daysUntilExpiry === 0
-                          ? 'Expires today'
-                          : `${insuranceDoc.daysUntilExpiry} days remaining`}
+                    <p className="text-red-600 font-semibold">
+                      Rejected: {insuranceDoc.rejectionReason}
                     </p>
                   )}
+                  <p>Number: {insuranceDoc.insuranceNumber || 'N/A'}</p>
+                  <p>
+                    Expires:{' '}
+                    {formatDate(insuranceDoc.insuranceExpiryDate).split(',')[0]}
+                  </p>
+                  {insuranceDoc.daysUntilExpiry !== undefined &&
+                    insuranceDoc.daysUntilExpiry !== null && (
+                      <p
+                        className={
+                          insuranceDoc.daysUntilExpiry <= 14
+                            ? 'text-red-600 font-medium'
+                            : insuranceDoc.daysUntilExpiry <= 60
+                              ? 'text-amber-600'
+                              : ''
+                        }
+                      >
+                        {insuranceDoc.isExpired
+                          ? 'Expired'
+                          : insuranceDoc.daysUntilExpiry === 0
+                            ? 'Expires today'
+                            : `${insuranceDoc.daysUntilExpiry} days remaining`}
+                      </p>
+                    )}
                 </div>
                 <div className="flex w-full max-w-[296px] flex-col items-start space-y-2">
                   <DocumentPreview
                     src={insuranceDoc.insurancePictureUrl}
                     alt="Insurance document preview"
-                    previewFailed={Boolean(documentPreviewFailures[insuranceDoc.id])}
+                    previewFailed={Boolean(
+                      documentPreviewFailures[insuranceDoc.id],
+                    )}
                     onError={() => markPreviewFailed(insuranceDoc.id)}
                     frameClassName="w-full"
                     aspectClassName="aspect-square"
@@ -1980,16 +2485,20 @@ function VehicleCard({ vehicle, driverId }: { vehicle: Vehicle; driverId: string
                 {renderDocActions(insuranceDoc)}
               </div>
             ) : (
-              <p className="pt-2 text-xs text-muted-foreground">No insurance document uploaded</p>
+              <p className="pt-2 text-xs text-muted-foreground">
+                No insurance document uploaded
+              </p>
             )}
           </div>
         </div>
       </div>
-      {!vehicle.isActive && (!vehicle.hasValidCof || !vehicle.hasValidInsurance) && (
-        <p className="text-xs text-muted-foreground">
-          To reactivate, update any expired or missing documents above and have them approved.
-        </p>
-      )}
+      {!vehicle.isActive &&
+        (!vehicle.hasValidCof || !vehicle.hasValidInsurance) && (
+          <p className="text-xs text-muted-foreground">
+            To reactivate, update any expired or missing documents above and
+            have them approved.
+          </p>
+        )}
       {dialogView && (
         <VehicleDetailDialog
           vehicle={vehicle}
@@ -2050,7 +2559,9 @@ function getAddVehicleDraftKey(driverId: string) {
   return `ecoride_admin:add_vehicle_draft:${driverId}`;
 }
 
-function isLicensePlateColor(value: unknown): value is VehicleRequest['licensePlateColor'] {
+function isLicensePlateColor(
+  value: unknown,
+): value is VehicleRequest['licensePlateColor'] {
   return LICENSE_PLATE_COLOR_OPTIONS.some((option) => option.value === value);
 }
 
@@ -2071,12 +2582,19 @@ function normalizeVehicleDraftForm(raw: unknown): VehicleRequest {
     model: typeof source.model === 'string' ? source.model : defaults.model,
     year: Number.isFinite(parsedYear) ? parsedYear : defaults.year,
     color: typeof source.color === 'string' ? source.color : defaults.color,
-    licensePlate: typeof source.licensePlate === 'string' ? source.licensePlate : defaults.licensePlate,
+    licensePlate:
+      typeof source.licensePlate === 'string'
+        ? source.licensePlate
+        : defaults.licensePlate,
     licensePlateColor: isLicensePlateColor(source.licensePlateColor)
       ? source.licensePlateColor
       : defaults.licensePlateColor,
-    vehicleType: isVehicleType(source.vehicleType) ? source.vehicleType : defaults.vehicleType,
-    capacity: Number.isFinite(parsedCapacity) ? parsedCapacity : defaults.capacity,
+    vehicleType: isVehicleType(source.vehicleType)
+      ? source.vehicleType
+      : defaults.vehicleType,
+    capacity: Number.isFinite(parsedCapacity)
+      ? parsedCapacity
+      : defaults.capacity,
   };
 }
 
@@ -2087,9 +2605,18 @@ function normalizeCofDraftData(raw: unknown): VehicleDocumentRequest {
   const source = raw as Partial<VehicleDocumentRequest>;
   return {
     documentType: 'cof',
-    cofNumber: typeof source.cofNumber === 'string' ? source.cofNumber : defaults.cofNumber,
-    cofExpiryDate: typeof source.cofExpiryDate === 'string' ? source.cofExpiryDate : defaults.cofExpiryDate,
-    cofPictureUrl: typeof source.cofPictureUrl === 'string' ? source.cofPictureUrl : defaults.cofPictureUrl,
+    cofNumber:
+      typeof source.cofNumber === 'string'
+        ? source.cofNumber
+        : defaults.cofNumber,
+    cofExpiryDate:
+      typeof source.cofExpiryDate === 'string'
+        ? source.cofExpiryDate
+        : defaults.cofExpiryDate,
+    cofPictureUrl:
+      typeof source.cofPictureUrl === 'string'
+        ? source.cofPictureUrl
+        : defaults.cofPictureUrl,
   };
 }
 
@@ -2100,17 +2627,28 @@ function normalizeInsuranceDraftData(raw: unknown): VehicleDocumentRequest {
   const source = raw as Partial<VehicleDocumentRequest>;
   return {
     documentType: 'insurance',
-    insuranceNumber: typeof source.insuranceNumber === 'string' ? source.insuranceNumber : defaults.insuranceNumber,
+    insuranceNumber:
+      typeof source.insuranceNumber === 'string'
+        ? source.insuranceNumber
+        : defaults.insuranceNumber,
     insuranceProvider:
-      typeof source.insuranceProvider === 'string' ? source.insuranceProvider : defaults.insuranceProvider,
+      typeof source.insuranceProvider === 'string'
+        ? source.insuranceProvider
+        : defaults.insuranceProvider,
     insuranceExpiryDate:
-      typeof source.insuranceExpiryDate === 'string' ? source.insuranceExpiryDate : defaults.insuranceExpiryDate,
+      typeof source.insuranceExpiryDate === 'string'
+        ? source.insuranceExpiryDate
+        : defaults.insuranceExpiryDate,
     insurancePictureUrl:
-      typeof source.insurancePictureUrl === 'string' ? source.insurancePictureUrl : defaults.insurancePictureUrl,
+      typeof source.insurancePictureUrl === 'string'
+        ? source.insurancePictureUrl
+        : defaults.insurancePictureUrl,
   };
 }
 
-function hasAddVehicleDraftContent(draft: Pick<AddVehicleDraft, 'form' | 'cofData' | 'insuranceData'>) {
+function hasAddVehicleDraftContent(
+  draft: Pick<AddVehicleDraft, 'form' | 'cofData' | 'insuranceData'>,
+) {
   const { form, cofData, insuranceData } = draft;
   return Boolean(
     form.make ||
@@ -2136,7 +2674,8 @@ function readAddVehicleDraft(driverId: string): AddVehicleDraft | null {
     const form = normalizeVehicleDraftForm(parsed.form);
     const cofData = normalizeCofDraftData(parsed.cofData);
     const insuranceData = normalizeInsuranceDraftData(parsed.insuranceData);
-    const selectedMake = typeof parsed.selectedMake === 'string' ? parsed.selectedMake : form.make;
+    const selectedMake =
+      typeof parsed.selectedMake === 'string' ? parsed.selectedMake : form.make;
 
     return {
       version: ADD_VEHICLE_DRAFT_VERSION,
@@ -2145,14 +2684,20 @@ function readAddVehicleDraft(driverId: string): AddVehicleDraft | null {
       includeComplianceDocs: Boolean(parsed.includeComplianceDocs),
       cofData,
       insuranceData,
-      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
+      savedAt:
+        typeof parsed.savedAt === 'string'
+          ? parsed.savedAt
+          : new Date().toISOString(),
     };
   } catch {
     return null;
   }
 }
 
-function writeAddVehicleDraft(driverId: string, draft: Omit<AddVehicleDraft, 'version' | 'savedAt'>) {
+function writeAddVehicleDraft(
+  driverId: string,
+  draft: Omit<AddVehicleDraft, 'version' | 'savedAt'>,
+) {
   if (typeof window === 'undefined') return false;
 
   try {
@@ -2193,14 +2738,22 @@ function AddVehicleModal({
   const panelTitleId = useId();
   const dialog = useAdminDialog();
   const initialDraft = useMemo(() => readAddVehicleDraft(driverId), [driverId]);
-  const [form, setForm] = useState<VehicleRequest>(() => initialDraft?.form ?? createEmptyVehicleForm());
+  const [form, setForm] = useState<VehicleRequest>(
+    () => initialDraft?.form ?? createEmptyVehicleForm(),
+  );
   const [error, setError] = useState('');
-  const [draftStatus, setDraftStatus] = useState(initialDraft ? 'Draft restored' : '');
+  const [draftStatus, setDraftStatus] = useState(
+    initialDraft ? 'Draft restored' : '',
+  );
   const [includeComplianceDocs, setIncludeComplianceDocs] = useState(
     () => initialDraft?.includeComplianceDocs ?? false,
   );
-  const [selectedMake, setSelectedMake] = useState(() => initialDraft?.selectedMake ?? initialDraft?.form.make ?? '');
-  const [cofData, setCofData] = useState<VehicleDocumentRequest>(() => initialDraft?.cofData ?? createEmptyCofData());
+  const [selectedMake, setSelectedMake] = useState(
+    () => initialDraft?.selectedMake ?? initialDraft?.form.make ?? '',
+  );
+  const [cofData, setCofData] = useState<VehicleDocumentRequest>(
+    () => initialDraft?.cofData ?? createEmptyCofData(),
+  );
   const [insuranceData, setInsuranceData] = useState<VehicleDocumentRequest>(
     () => initialDraft?.insuranceData ?? createEmptyInsuranceData(),
   );
@@ -2236,27 +2789,47 @@ function AddVehicleModal({
     return getModelsForMake(selectedMake);
   }, [selectedMake]);
 
-  const makeOptions = carMakes.map((make) => ({ value: make.id, label: make.name }));
-  const modelOptions = carModels.map((model) => ({ value: model.displayName, label: model.displayName }));
-  const vehicleColorOptions = VEHICLE_COLORS.map((color) => ({ value: color, label: color }));
+  const makeOptions = carMakes.map((make) => ({
+    value: make.id,
+    label: make.name,
+  }));
+  const modelOptions = carModels.map((model) => ({
+    value: model.displayName,
+    label: model.displayName,
+  }));
+  const vehicleColorOptions = VEHICLE_COLORS.map((color) => ({
+    value: color,
+    label: color,
+  }));
   const insuranceProviderOptions = insuranceCompanies.map((company) => ({
     value: company.code,
     label: company.displayName,
   }));
 
-  const selectedMakeLabel = makeOptions.find((option) => option.value === selectedMake)?.label ?? 'Select Make';
+  const selectedMakeLabel =
+    makeOptions.find((option) => option.value === selectedMake)?.label ??
+    'Select Make';
   const selectedModelLabel =
     modelOptions.find((option) => option.value === form.model)?.label ??
     (selectedMake ? 'Select Model' : 'Select Make first');
-  const selectedColorLabel = vehicleColorOptions.find((option) => option.value === form.color)?.label ?? 'Select Color';
+  const selectedColorLabel =
+    vehicleColorOptions.find((option) => option.value === form.color)?.label ??
+    'Select Color';
   const licensePlateColorLabel =
-    LICENSE_PLATE_COLOR_OPTIONS.find((option) => option.value === form.licensePlateColor)?.label ?? 'Black / Yellow';
-  const vehicleTypeLabel = VEHICLE_TYPE_OPTIONS.find((option) => option.value === form.vehicleType)?.label ?? 'Sedan';
+    LICENSE_PLATE_COLOR_OPTIONS.find(
+      (option) => option.value === form.licensePlateColor,
+    )?.label ?? 'Black / Yellow';
+  const vehicleTypeLabel =
+    VEHICLE_TYPE_OPTIONS.find((option) => option.value === form.vehicleType)
+      ?.label ?? 'Sedan';
   const capacityLabel =
-    PASSENGER_CAPACITY_OPTIONS.find((option) => option.value === String(form.capacity))?.label ?? '4 passengers';
+    PASSENGER_CAPACITY_OPTIONS.find(
+      (option) => option.value === String(form.capacity),
+    )?.label ?? '4 passengers';
   const insuranceProviderLabel =
-    insuranceProviderOptions.find((option) => option.value === (insuranceData.insuranceProvider || ''))?.label ??
-    'Select Provider';
+    insuranceProviderOptions.find(
+      (option) => option.value === (insuranceData.insuranceProvider || ''),
+    )?.label ?? 'Select Provider';
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -2276,7 +2849,14 @@ function AddVehicleModal({
     }, 250);
 
     return () => window.clearTimeout(timer);
-  }, [cofData, driverId, form, includeComplianceDocs, insuranceData, selectedMake]);
+  }, [
+    cofData,
+    driverId,
+    form,
+    includeComplianceDocs,
+    insuranceData,
+    selectedMake,
+  ]);
 
   const persistDraftNow = () => {
     const draft = {
@@ -2339,9 +2919,17 @@ function AddVehicleModal({
       return;
     }
 
-    const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
+    const validTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/gif',
+      'image/webp',
+      'application/pdf',
+    ];
     if (!validTypes.includes(file.type)) {
-      setFileError('Only images (JPEG, PNG, GIF, WebP) or PDF files are allowed');
+      setFileError(
+        'Only images (JPEG, PNG, GIF, WebP) or PDF files are allowed',
+      );
       setFile(null);
       if (inputRef.current) inputRef.current.value = '';
       return;
@@ -2350,7 +2938,10 @@ function AddVehicleModal({
     setFile(file);
   };
 
-  const updateVehicleField = (field: keyof VehicleRequest, value: string | number) => {
+  const updateVehicleField = (
+    field: keyof VehicleRequest,
+    value: string | number,
+  ) => {
     setForm((current) => ({ ...current, [field]: value }));
   };
 
@@ -2383,7 +2974,9 @@ function AddVehicleModal({
             'other',
           ];
           const normalizedVehicleType = String(spec.vehicleType).toLowerCase();
-          nextVehicle.vehicleType = allowedVehicleTypes.includes(normalizedVehicleType as VehicleRequest['vehicleType'])
+          nextVehicle.vehicleType = allowedVehicleTypes.includes(
+            normalizedVehicleType as VehicleRequest['vehicleType'],
+          )
             ? (normalizedVehicleType as VehicleRequest['vehicleType'])
             : 'other';
           nextVehicle.capacity = spec.capacity;
@@ -2457,12 +3050,16 @@ function AddVehicleModal({
     setError('');
 
     if (!form.make || !form.model || !form.color) {
-      setError('Vehicle make, model and color are required when adding a vehicle.');
+      setError(
+        'Vehicle make, model and color are required when adding a vehicle.',
+      );
       return;
     }
 
     if (includeComplianceDocs) {
-      const wantsCof = Boolean(cofData.cofNumber || cofData.cofExpiryDate || cofFile);
+      const wantsCof = Boolean(
+        cofData.cofNumber || cofData.cofExpiryDate || cofFile,
+      );
       const wantsInsurance = Boolean(
         insuranceData.insuranceNumber ||
         insuranceData.insuranceProvider ||
@@ -2472,7 +3069,9 @@ function AddVehicleModal({
 
       if (wantsCof) {
         if (!cofData.cofNumber || !cofData.cofExpiryDate) {
-          setError('COF number and expiry date are required when uploading COF.');
+          setError(
+            'COF number and expiry date are required when uploading COF.',
+          );
           return;
         }
         if (!cofFile) {
@@ -2486,8 +3085,14 @@ function AddVehicleModal({
       }
 
       if (wantsInsurance) {
-        if (!insuranceData.insuranceNumber || !insuranceData.insuranceProvider || !insuranceData.insuranceExpiryDate) {
-          setError('Insurance number, provider and expiry date are required when uploading Insurance.');
+        if (
+          !insuranceData.insuranceNumber ||
+          !insuranceData.insuranceProvider ||
+          !insuranceData.insuranceExpiryDate
+        ) {
+          setError(
+            'Insurance number, provider and expiry date are required when uploading Insurance.',
+          );
           return;
         }
         if (!insuranceFile) {
@@ -2505,23 +3110,46 @@ function AddVehicleModal({
   };
 
   return (
-    <AdminSidePanel labelledBy={panelTitleId + '-3'} onClose={handleClose} size="xl">
-      <div className="mx-4 w-full overflow-y-auto bg-white p-4 min-h-full" onClick={(event) => event.stopPropagation()}>
+    <AdminSidePanel
+      labelledBy={panelTitleId + '-3'}
+      onClose={handleClose}
+      size="xl"
+    >
+      <div
+        className="mx-4 w-full overflow-y-auto bg-white p-4 min-h-full"
+        onClick={(event) => event.stopPropagation()}
+      >
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h3 id={panelTitleId + '-3'} className="text-sm font-semibold text-foreground">
+            <h3
+              id={panelTitleId + '-3'}
+              className="text-sm font-semibold text-foreground"
+            >
               Add Vehicle
             </h3>
             <p className="text-xs text-muted-foreground">
-              Capture vehicle information and optionally upload compliance documents now.
+              Capture vehicle information and optionally upload compliance
+              documents now.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {draftStatus ? <span className="text-xs text-muted-foreground">{draftStatus}</span> : null}
-            <button type="button" onClick={persistDraftNow} className="btn-secondary text-xs">
+            {draftStatus ? (
+              <span className="text-xs text-muted-foreground">
+                {draftStatus}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              onClick={persistDraftNow}
+              className="btn-secondary text-xs"
+            >
               Save draft
             </button>
-            <button type="button" onClick={clearDraft} className="btn-secondary text-xs">
+            <button
+              type="button"
+              onClick={clearDraft}
+              className="btn-secondary text-xs"
+            >
               Clear draft
             </button>
           </div>
@@ -2536,12 +3164,16 @@ function AddVehicleModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="card">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-foreground">Vehicle Information</h2>
+              <h2 className="text-sm font-semibold text-foreground">
+                Vehicle Information
+              </h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">Make *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  Make *
+                </label>
                 <SelectorMenu
                   menuRef={makeMenu.menuRef}
                   isOpen={makeMenu.isOpen}
@@ -2557,7 +3189,9 @@ function AddVehicleModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">Model *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  Model *
+                </label>
                 <SelectorMenu
                   menuRef={modelMenu.menuRef}
                   isOpen={modelMenu.isOpen}
@@ -2572,17 +3206,23 @@ function AddVehicleModal({
                   disabled={!selectedMake}
                 />
                 {!selectedMake ? (
-                  <p className="mt-1 text-xs text-muted-foreground">Select a make first to see models</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Select a make first to see models
+                  </p>
                 ) : null}
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">Year *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  Year *
+                </label>
                 <InputControl
                   type="number"
                   required
                   value={form.year}
-                  onChange={(e) => updateVehicleField('year', parseInt(e.target.value, 10))}
+                  onChange={(e) =>
+                    updateVehicleField('year', parseInt(e.target.value, 10))
+                  }
                   className="input"
                   min={2000}
                   max={new Date().getFullYear() + 1}
@@ -2590,7 +3230,9 @@ function AddVehicleModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">Color *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  Color *
+                </label>
                 <SelectorMenu
                   menuRef={colorMenu.menuRef}
                   isOpen={colorMenu.isOpen}
@@ -2606,20 +3248,31 @@ function AddVehicleModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">License Plate *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  License Plate *
+                </label>
                 <InputControl
                   type="text"
                   required
                   value={form.licensePlate}
-                  onChange={(e) => updateVehicleField('licensePlate', toUpperCase(e.target.value))}
+                  onChange={(e) =>
+                    updateVehicleField(
+                      'licensePlate',
+                      toUpperCase(e.target.value),
+                    )
+                  }
                   className="input"
                   placeholder="ABC 123 GP"
                 />
-                <p className="mt-1 text-xs text-muted-foreground">Auto-formatted to UPPERCASE</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Auto-formatted to UPPERCASE
+                </p>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">License Plate Color *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  License Plate Color *
+                </label>
                 <SelectorMenu
                   menuRef={licensePlateColorMenu.menuRef}
                   isOpen={licensePlateColorMenu.isOpen}
@@ -2627,7 +3280,10 @@ function AddVehicleModal({
                   options={LICENSE_PLATE_COLOR_OPTIONS}
                   onToggle={licensePlateColorMenu.toggleMenu}
                   onSelect={(value) => {
-                    updateVehicleField('licensePlateColor', value as VehicleRequest['licensePlateColor']);
+                    updateVehicleField(
+                      'licensePlateColor',
+                      value as VehicleRequest['licensePlateColor'],
+                    );
                     licensePlateColorMenu.closeMenu();
                   }}
                   wrapperClassName="w-full"
@@ -2635,7 +3291,9 @@ function AddVehicleModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">Vehicle Type *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  Vehicle Type *
+                </label>
                 <SelectorMenu
                   menuRef={vehicleTypeMenu.menuRef}
                   isOpen={vehicleTypeMenu.isOpen}
@@ -2643,18 +3301,25 @@ function AddVehicleModal({
                   options={VEHICLE_TYPE_OPTIONS}
                   onToggle={vehicleTypeMenu.toggleMenu}
                   onSelect={(value) => {
-                    updateVehicleField('vehicleType', value as VehicleRequest['vehicleType']);
+                    updateVehicleField(
+                      'vehicleType',
+                      value as VehicleRequest['vehicleType'],
+                    );
                     vehicleTypeMenu.closeMenu();
                   }}
                   wrapperClassName="w-full"
                 />
                 {selectedMake && form.model ? (
-                  <p className="mt-1 text-xs text-green-600">Auto-selected based on model</p>
+                  <p className="mt-1 text-xs text-green-600">
+                    Auto-selected based on model
+                  </p>
                 ) : null}
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">Passenger Capacity *</label>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  Passenger Capacity *
+                </label>
                 <SelectorMenu
                   menuRef={capacityMenu.menuRef}
                   isOpen={capacityMenu.isOpen}
@@ -2668,7 +3333,9 @@ function AddVehicleModal({
                   wrapperClassName="w-full"
                 />
                 {selectedMake && form.model ? (
-                  <p className="mt-1 text-xs text-green-600">Auto-selected based on model</p>
+                  <p className="mt-1 text-xs text-green-600">
+                    Auto-selected based on model
+                  </p>
                 ) : null}
               </div>
             </div>
@@ -2677,8 +3344,12 @@ function AddVehicleModal({
           <div className="card">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-foreground">Compliance Documents</h2>
-                <p className="text-xs text-muted-foreground">Certificate of Fitness & Insurance Badge</p>
+                <h2 className="text-sm font-semibold text-foreground">
+                  Compliance Documents
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Certificate of Fitness & Insurance Badge
+                </p>
               </div>
               <label className="flex items-center gap-2 cursor-pointer">
                 <InputControl
@@ -2687,7 +3358,9 @@ function AddVehicleModal({
                   onChange={(e) => setIncludeComplianceDocs(e.target.checked)}
                   className="w-4 h-4 text-primary-600 rounded focus:ring-primary-500"
                 />
-                <span className="text-xs text-muted-foreground">Add documents now</span>
+                <span className="text-xs text-muted-foreground">
+                  Add documents now
+                </span>
               </label>
             </div>
 
@@ -2695,7 +3368,12 @@ function AddVehicleModal({
               <div className="space-y-6">
                 <div className="rounded-lg border border-border bg-gray-50 p-4">
                   <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-foreground">
-                    <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg
+                      className="w-5 h-5 text-blue-600"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -2707,12 +3385,17 @@ function AddVehicleModal({
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-medium text-muted-foreground mb-1">COF Number</label>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">
+                        COF Number
+                      </label>
                       <InputControl
                         type="text"
                         value={cofData.cofNumber || ''}
                         onChange={(e) =>
-                          setCofData((current) => ({ ...current, cofNumber: toUpperCase(e.target.value) }))
+                          setCofData((current) => ({
+                            ...current,
+                            cofNumber: toUpperCase(e.target.value),
+                          }))
                         }
                         className="input"
                         placeholder="COF-123456"
@@ -2721,7 +3404,12 @@ function AddVehicleModal({
                     <DateInputField
                       label="COF Expiry Date"
                       value={cofData.cofExpiryDate || ''}
-                      onChange={(value) => setCofData((current) => ({ ...current, cofExpiryDate: value }))}
+                      onChange={(value) =>
+                        setCofData((current) => ({
+                          ...current,
+                          cofExpiryDate: value,
+                        }))
+                      }
                       inputClassName="input"
                       min={new Date().toISOString().split('T')[0]}
                     />
@@ -2734,11 +3422,20 @@ function AddVehicleModal({
                         type="file"
                         accept="image/*,application/pdf"
                         onChange={(e) =>
-                          validateAndSetFile(e.target.files?.[0], setCofFile, setCofUploadError, cofInputRef)
+                          validateAndSetFile(
+                            e.target.files?.[0],
+                            setCofFile,
+                            setCofUploadError,
+                            cofInputRef,
+                          )
                         }
                         className="input"
                       />
-                      {cofUploadError ? <p className="mt-1 text-xs text-red-600">{cofUploadError}</p> : null}
+                      {cofUploadError ? (
+                        <p className="mt-1 text-xs text-red-600">
+                          {cofUploadError}
+                        </p>
+                      ) : null}
                       <p className="mt-1 text-xs text-muted-foreground">
                         This will be uploaded after the vehicle is created.
                       </p>
@@ -2748,7 +3445,12 @@ function AddVehicleModal({
 
                 <div className="rounded-lg border border-border bg-gray-50 p-4">
                   <h3 className="mb-3 flex items-center gap-2 text-md font-medium text-foreground">
-                    <svg className="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg
+                      className="w-5 h-5 text-green-600"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -2760,19 +3462,26 @@ function AddVehicleModal({
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-medium text-muted-foreground mb-1">Insurance Number</label>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">
+                        Insurance Number
+                      </label>
                       <InputControl
                         type="text"
                         value={insuranceData.insuranceNumber || ''}
                         onChange={(e) =>
-                          setInsuranceData((current) => ({ ...current, insuranceNumber: toUpperCase(e.target.value) }))
+                          setInsuranceData((current) => ({
+                            ...current,
+                            insuranceNumber: toUpperCase(e.target.value),
+                          }))
                         }
                         className="input"
                         placeholder="INS-123456"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-muted-foreground mb-1">Insurance Provider</label>
+                      <label className="block text-xs font-medium text-muted-foreground mb-1">
+                        Insurance Provider
+                      </label>
                       <SelectorMenu
                         menuRef={insuranceProviderMenu.menuRef}
                         isOpen={insuranceProviderMenu.isOpen}
@@ -2780,7 +3489,10 @@ function AddVehicleModal({
                         options={insuranceProviderOptions}
                         onToggle={insuranceProviderMenu.toggleMenu}
                         onSelect={(value) => {
-                          setInsuranceData((current) => ({ ...current, insuranceProvider: value }));
+                          setInsuranceData((current) => ({
+                            ...current,
+                            insuranceProvider: value,
+                          }));
                           insuranceProviderMenu.closeMenu();
                         }}
                         wrapperClassName="w-full"
@@ -2789,7 +3501,12 @@ function AddVehicleModal({
                     <DateInputField
                       label="Insurance Expiry Date"
                       value={insuranceData.insuranceExpiryDate || ''}
-                      onChange={(value) => setInsuranceData((current) => ({ ...current, insuranceExpiryDate: value }))}
+                      onChange={(value) =>
+                        setInsuranceData((current) => ({
+                          ...current,
+                          insuranceExpiryDate: value,
+                        }))
+                      }
                       inputClassName="input"
                       min={new Date().toISOString().split('T')[0]}
                     />
@@ -2812,7 +3529,9 @@ function AddVehicleModal({
                         className="input"
                       />
                       {insuranceUploadError ? (
-                        <p className="mt-1 text-xs text-red-600">{insuranceUploadError}</p>
+                        <p className="mt-1 text-xs text-red-600">
+                          {insuranceUploadError}
+                        </p>
                       ) : null}
                     </div>
                   </div>
@@ -2820,24 +3539,33 @@ function AddVehicleModal({
 
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
                   <p className="text-xs text-amber-800">
-                    <strong>Note:</strong> Documents added here will require admin approval before the driver can go
-                    online. Drivers must have valid COF and Insurance documents to accept rides.
+                    <strong>Note:</strong> Documents added here will require
+                    admin approval before the driver can go online. Drivers must
+                    have valid COF and Insurance documents to accept rides.
                   </p>
                 </div>
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Compliance documents can be added later. Drivers cannot go online until documents are uploaded and
-                approved.
+                Compliance documents can be added later. Drivers cannot go
+                online until documents are uploaded and approved.
               </p>
             )}
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={handleClose} className="btn-secondary">
+            <button
+              type="button"
+              onClick={handleClose}
+              className="btn-secondary"
+            >
               Cancel
             </button>
-            <button type="submit" className="btn-primary" disabled={mutation.isPending}>
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={mutation.isPending}
+            >
               {mutation.isPending ? 'Adding...' : 'Add Vehicle'}
             </button>
           </div>

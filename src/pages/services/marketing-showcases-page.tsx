@@ -1,6 +1,13 @@
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { InputControl, TextAreaControl } from '../../components/form-controls';
-import { useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type InputHTMLAttributes,
+} from 'react';
 import type React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -31,7 +38,10 @@ import {
   TableSurface,
 } from '../../components';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
-import type { MarketingShowcaseCard, SaveMarketingShowcaseRequest } from '../../types';
+import type {
+  MarketingShowcaseCard,
+  SaveMarketingShowcaseRequest,
+} from '../../types';
 import { formatDate } from '../../utils/formatters';
 import {
   formatMarketingImageBytes,
@@ -41,13 +51,24 @@ import {
 } from '../../utils/marketing-showcase-image';
 import { MarketingShowcaseImageCropDialog } from '../../components/marketing-showcase-image-crop-dialog';
 import { MarketingShowcaseDeleteDialog } from '../../components/marketing-showcase-delete-dialog';
-import { EcorideAddIcon, EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
+import {
+  EcorideAddIcon,
+  EcorideCloseIcon,
+  EcorideSearchIcon,
+} from '@/icons-barrel';
 
 const inputClass =
   'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50 transition-colors';
 const labelClass = 'block space-y-1 text-xs font-medium text-muted-foreground';
 
-const routes = ['/', '/promotions', '/referrals', '/activity', '/account', '/corporate'];
+const routes = [
+  '/',
+  '/promotions',
+  '/referrals',
+  '/activity',
+  '/account',
+  '/corporate',
+];
 
 const defaults: SaveMarketingShowcaseRequest = {
   heroText: '{sessionGreeting}',
@@ -61,7 +82,8 @@ const defaults: SaveMarketingShowcaseRequest = {
   audienceCompanyIds: [],
 };
 
-const CREATE_MARKETING_SHOWCASE_DRAFT_KEY = 'ecoride_draft_create_marketing_showcase';
+const CREATE_MARKETING_SHOWCASE_DRAFT_KEY =
+  'ecoride_draft_create_marketing_showcase';
 const CREATE_MARKETING_SHOWCASE_DRAFT_VERSION = 1;
 
 export interface CreateMarketingShowcaseDraft {
@@ -70,7 +92,9 @@ export interface CreateMarketingShowcaseDraft {
   savedAt: string;
 }
 
-function hasMarketingShowcaseDraftContent(form: SaveMarketingShowcaseRequest): boolean {
+function hasMarketingShowcaseDraftContent(
+  form: SaveMarketingShowcaseRequest,
+): boolean {
   return Boolean(
     (form.heroText && form.heroText !== defaults.heroText) ||
     (form.supportingText && form.supportingText !== defaults.supportingText) ||
@@ -94,7 +118,9 @@ function hasMarketingShowcaseDraftContent(form: SaveMarketingShowcaseRequest): b
 function readCreateMarketingShowcaseDraft(): CreateMarketingShowcaseDraft | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(CREATE_MARKETING_SHOWCASE_DRAFT_KEY);
+    const raw = window.localStorage.getItem(
+      CREATE_MARKETING_SHOWCASE_DRAFT_KEY,
+    );
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<CreateMarketingShowcaseDraft>;
     if (!parsed.form) return null;
@@ -104,14 +130,19 @@ function readCreateMarketingShowcaseDraft(): CreateMarketingShowcaseDraft | null
         ...defaults,
         ...parsed.form,
       },
-      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
+      savedAt:
+        typeof parsed.savedAt === 'string'
+          ? parsed.savedAt
+          : new Date().toISOString(),
     };
   } catch {
     return null;
   }
 }
 
-function writeCreateMarketingShowcaseDraft(form: SaveMarketingShowcaseRequest): boolean {
+function writeCreateMarketingShowcaseDraft(
+  form: SaveMarketingShowcaseRequest,
+): boolean {
   if (typeof window === 'undefined') return false;
   try {
     window.localStorage.setItem(
@@ -144,12 +175,15 @@ type AudienceFilter = 'all' | 'allRiders' | 'selectedCompanies';
 function statusOf(card: MarketingShowcaseCard): ShowcaseStatus {
   const now = Date.now();
   if (!card.isActive) return 'Inactive';
-  if (card.startsAt && new Date(card.startsAt).getTime() > now) return 'Scheduled';
+  if (card.startsAt && new Date(card.startsAt).getTime() > now)
+    return 'Scheduled';
   if (card.endsAt && new Date(card.endsAt).getTime() <= now) return 'Expired';
   return 'Active';
 }
 
-function statusTone(status: ShowcaseStatus): 'success' | 'info' | 'warning' | 'danger' {
+function statusTone(
+  status: ShowcaseStatus,
+): 'success' | 'info' | 'warning' | 'danger' {
   switch (status) {
     case 'Active':
       return 'success';
@@ -179,16 +213,27 @@ const FALLBACK_COLOR_MAP: Record<string, string> = {
   black: '#000000',
 };
 
-function displayColor(value: string | undefined, options: Array<{ name: string; value: string }>, fallback: string) {
+function displayColor(
+  value: string | undefined,
+  options: Array<{ name: string; value: string }>,
+  fallback: string,
+) {
   if (!value) return fallback;
-  const resolved = options.find((option) => option.name === value)?.value ?? FALLBACK_COLOR_MAP[value] ?? value;
+  const resolved =
+    options.find((option) => option.name === value)?.value ??
+    FALLBACK_COLOR_MAP[value] ??
+    value;
   if (/^#[0-9a-f]{8}$/i.test(resolved)) return `#${resolved.slice(3)}`;
   return resolved;
 }
 
 function personalized(value: string | undefined) {
   if (!value) return '';
-  return value.split('{firstName}').join('Paul').split('{sessionGreeting}').join('Welcome to Ecoride, Paul!');
+  return value
+    .split('{firstName}')
+    .join('Paul')
+    .split('{sessionGreeting}')
+    .join('Welcome to Ecoride, Paul!');
 }
 
 export interface RiderAppWidgetCardPreviewProps {
@@ -219,7 +264,8 @@ export function RiderAppWidgetCardPreview({
   showGuideLines = false,
   className = '',
 }: RiderAppWidgetCardPreviewProps) {
-  const bgStartToken = card.backgroundStartColorToken ?? card.backgroundStartColor;
+  const bgStartToken =
+    card.backgroundStartColorToken ?? card.backgroundStartColor;
   const bgEndToken = card.backgroundEndColorToken ?? card.backgroundEndColor;
   const textColorToken = card.textColorToken ?? card.textColor;
 
@@ -242,9 +288,15 @@ export function RiderAppWidgetCardPreview({
       }
     >
       {hasImage && (
-        <img className="absolute inset-0 h-full w-full object-cover" src={imageUrl} alt="Marketing preview" />
+        <img
+          className="absolute inset-0 h-full w-full object-cover"
+          src={imageUrl}
+          alt="Marketing preview"
+        />
       )}
-      {hasImage && <div className="absolute inset-0 bg-black/40 backdrop-blur-[0.5px]" />}
+      {hasImage && (
+        <div className="absolute inset-0 bg-black/40 backdrop-blur-[0.5px]" />
+      )}
 
       {showGuideLines && (
         <div
@@ -269,9 +321,13 @@ export function RiderAppWidgetCardPreview({
 
         <div className="mt-auto space-y-0.5">
           {card.eyebrowText && (
-            <p className="text-[9px] font-semibold uppercase tracking-wider opacity-90">{card.eyebrowText}</p>
+            <p className="text-[9px] font-semibold uppercase tracking-wider opacity-90">
+              {card.eyebrowText}
+            </p>
           )}
-          <h4 className="line-clamp-2 text-xs sm:text-sm font-semibold leading-snug">{personalized(card.heroText)}</h4>
+          <h4 className="line-clamp-2 text-xs sm:text-sm font-semibold leading-snug">
+            {personalized(card.heroText)}
+          </h4>
           {card.supportingText && (
             <p className="line-clamp-2 text-[10px] sm:text-[11px] font-medium opacity-85 leading-snug pt-0.5">
               {personalized(card.supportingText)}
@@ -294,10 +350,14 @@ function contrastRatio(foreground: string, background: string) {
     const color = hex.replace('#', '').slice(-6);
     const channels = [0, 2, 4]
       .map((index) => parseInt(color.slice(index, index + 2), 16) / 255)
-      .map((value) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+      .map((value) =>
+        value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
+      );
     return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
   };
-  const [a, b] = [luminance(foreground), luminance(background)].sort((x, y) => y - x);
+  const [a, b] = [luminance(foreground), luminance(background)].sort(
+    (x, y) => y - x,
+  );
   return (a + 0.05) / (b + 0.05);
 }
 
@@ -308,7 +368,8 @@ function toRequest(card: MarketingShowcaseCard): SaveMarketingShowcaseRequest {
     eyebrowText: card.eyebrowText,
     heroText: card.heroText,
     supportingText: card.supportingText,
-    backgroundStartColor: card.backgroundStartColorToken ?? card.backgroundStartColor,
+    backgroundStartColor:
+      card.backgroundStartColorToken ?? card.backgroundStartColor,
     backgroundEndColor: card.backgroundEndColorToken ?? card.backgroundEndColor,
     textColor: card.textColorToken ?? card.textColor,
     action: card.action,
@@ -359,12 +420,17 @@ export default function MarketingShowcasesPage() {
   const endColorMenu = useDropdownMenu();
   const textColorMenu = useDropdownMenu();
 
-  const [editing, setEditing] = useState<MarketingShowcaseCard | 'new' | null>(null);
+  const [editing, setEditing] = useState<MarketingShowcaseCard | 'new' | null>(
+    null,
+  );
   const [form, setForm] = useState<SaveMarketingShowcaseRequest>(defaults);
   const [draftStatus, setDraftStatus] = useState('');
   const [image, setImage] = useState<File | null>(null);
-  const [imageDetails, setImageDetails] = useState<ProcessedMarketingImage | null>(null);
-  const [cropSource, setCropSource] = useState<MarketingImageSource | null>(null);
+  const [imageDetails, setImageDetails] =
+    useState<ProcessedMarketingImage | null>(null);
+  const [cropSource, setCropSource] = useState<MarketingImageSource | null>(
+    null,
+  );
   const [deleting, setDeleting] = useState<MarketingShowcaseCard | null>(null);
   const [deleteError, setDeleteError] = useState('');
   const [removeImage, setRemoveImage] = useState(false);
@@ -372,7 +438,12 @@ export default function MarketingShowcasesPage() {
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   const previewUrl = useMemo(
-    () => (image ? URL.createObjectURL(image) : editing !== 'new' ? editing?.imageUrl : undefined),
+    () =>
+      image
+        ? URL.createObjectURL(image)
+        : editing !== 'new'
+          ? editing?.imageUrl
+          : undefined,
     [image, editing],
   );
 
@@ -421,7 +492,9 @@ export default function MarketingShowcasesPage() {
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['marketingShowcases'] });
-    queryClient.invalidateQueries({ queryKey: ['adminCountMarketingShowcases'] });
+    queryClient.invalidateQueries({
+      queryKey: ['adminCountMarketingShowcases'],
+    });
   };
 
   const save = useMutation({
@@ -430,7 +503,10 @@ export default function MarketingShowcasesPage() {
       let card =
         editing === 'new'
           ? await createMarketingShowcase({ ...form, isActive: false })
-          : await updateMarketingShowcase(editing!.id, { ...form, isActive: image ? false : requestedActive });
+          : await updateMarketingShowcase(editing!.id, {
+              ...form,
+              isActive: image ? false : requestedActive,
+            });
 
       if (removeImage && editing !== 'new') {
         await removeMarketingShowcaseImage(card.id);
@@ -439,7 +515,10 @@ export default function MarketingShowcasesPage() {
         card = await uploadMarketingShowcaseImage(card.id, image);
       }
       if (requestedActive && !card.isActive) {
-        card = await updateMarketingShowcase(card.id, { ...form, isActive: true });
+        card = await updateMarketingShowcase(card.id, {
+          ...form,
+          isActive: true,
+        });
       }
       return card;
     },
@@ -457,10 +536,16 @@ export default function MarketingShowcasesPage() {
       if (imageInputRef.current) imageInputRef.current.value = '';
       setError('');
     },
-    onError: (reason) => setError(reason instanceof Error ? reason.message : 'Unable to save showcase'),
+    onError: (reason) =>
+      setError(
+        reason instanceof Error ? reason.message : 'Unable to save showcase',
+      ),
   });
 
-  const deactivate = useMutation({ mutationFn: deactivateMarketingShowcase, onSuccess: refresh });
+  const deactivate = useMutation({
+    mutationFn: deactivateMarketingShowcase,
+    onSuccess: refresh,
+  });
   const permanentlyDelete = useMutation({
     mutationFn: deleteMarketingShowcase,
     onSuccess: () => {
@@ -469,7 +554,11 @@ export default function MarketingShowcasesPage() {
       setDeleteError('');
     },
     onError: (reason) => {
-      setDeleteError(reason instanceof Error ? reason.message : 'Unable to delete this showcase.');
+      setDeleteError(
+        reason instanceof Error
+          ? reason.message
+          : 'Unable to delete this showcase.',
+      );
     },
   });
 
@@ -518,7 +607,11 @@ export default function MarketingShowcasesPage() {
     try {
       setCropSource(await prepareMarketingImageSource(file));
     } catch (selectionError) {
-      setError(selectionError instanceof Error ? selectionError.message : 'Unable to read the selected image.');
+      setError(
+        selectionError instanceof Error
+          ? selectionError.message
+          : 'Unable to read the selected image.',
+      );
     }
   };
 
@@ -542,8 +635,10 @@ export default function MarketingShowcasesPage() {
         `${card.heroText} ${card.supportingText} ${card.badgeText ?? ''} ${card.eyebrowText ?? ''}`.toLowerCase();
       const matchesSearch = searchTarget.includes(search.toLowerCase());
       const cardStatus = statusOf(card).toLowerCase();
-      const matchesStatus = statusFilter === 'all' || cardStatus === statusFilter;
-      const matchesAudience = audienceFilter === 'all' || card.audienceMode === audienceFilter;
+      const matchesStatus =
+        statusFilter === 'all' || cardStatus === statusFilter;
+      const matchesAudience =
+        audienceFilter === 'all' || card.audienceMode === audienceFilter;
       return matchesSearch && matchesStatus && matchesAudience;
     });
   }, [cards, search, statusFilter, audienceFilter]);
@@ -556,11 +651,18 @@ export default function MarketingShowcasesPage() {
     }, {});
   }, [cards]);
 
-  const background = displayColor(form.backgroundStartColor, colorOptions, '#2563EB');
+  const background = displayColor(
+    form.backgroundStartColor,
+    colorOptions,
+    '#2563EB',
+  );
   const foreground = displayColor(form.textColor, colorOptions, '#FFFFFF');
   const contrast = Math.min(
     contrastRatio(foreground, background),
-    contrastRatio(foreground, displayColor(form.backgroundEndColor, colorOptions, background)),
+    contrastRatio(
+      foreground,
+      displayColor(form.backgroundEndColor, colorOptions, background),
+    ),
   );
   const imagePresent = Boolean(previewUrl && !removeImage);
   const canPublish = imagePresent || contrast >= 4.5;
@@ -604,9 +706,21 @@ export default function MarketingShowcasesPage() {
 
       {/* Metrics Grid */}
       <MetricsGrid>
-        <MetricCard label="Total Showcases" value={cards.length} note="all registered cards" />
-        <MetricCard label="Active Showcases" value={counts.active ?? 0} note="currently live on app" />
-        <MetricCard label="Scheduled" value={counts.scheduled ?? 0} note="pending start date" />
+        <MetricCard
+          label="Total Showcases"
+          value={cards.length}
+          note="all registered cards"
+        />
+        <MetricCard
+          label="Active Showcases"
+          value={counts.active ?? 0}
+          note="currently live on app"
+        />
+        <MetricCard
+          label="Scheduled"
+          value={counts.scheduled ?? 0}
+          note="pending start date"
+        />
         <MetricCard
           label="Inactive / Expired"
           value={(counts.inactive ?? 0) + (counts.expired ?? 0)}
@@ -636,7 +750,10 @@ export default function MarketingShowcasesPage() {
               </div>
 
               {/* New */}
-              <button onClick={() => openModal()} className="btn-green flex items-center gap-2">
+              <button
+                onClick={() => openModal()}
+                className="btn-green flex items-center gap-2"
+              >
                 <EcorideAddIcon sx={{ fontSize: 16 }} />
                 New showcase
               </button>
@@ -728,13 +845,18 @@ export default function MarketingShowcasesPage() {
         ) : filtered.length === 0 ? (
           <div className="card py-12 text-center">
             <div className="mb-3 text-4xl">📢</div>
-            <h3 className="mb-1 text-lg font-medium text-foreground">No marketing showcases found</h3>
+            <h3 className="mb-1 text-lg font-medium text-foreground">
+              No marketing showcases found
+            </h3>
             <p className="mb-4 text-sm text-muted-foreground">
               {search || statusFilter !== 'all' || audienceFilter !== 'all'
                 ? 'Try adjusting your search criteria or filters.'
                 : 'Create your first marketing showcase card to display in the rider app carousel.'}
             </p>
-            <button onClick={() => openModal()} className="btn-green mx-auto flex items-center gap-2">
+            <button
+              onClick={() => openModal()}
+              className="btn-green mx-auto flex items-center gap-2"
+            >
               <EcorideAddIcon sx={{ fontSize: 16 }} />
               Create Showcase
             </button>
@@ -746,7 +868,9 @@ export default function MarketingShowcasesPage() {
                 {filtered.map((card) => {
                   const status = statusOf(card);
                   const tone = statusTone(status);
-                  const sponsor = companies.find((c) => c.id === card.sponsorCompanyId);
+                  const sponsor = companies.find(
+                    (c) => c.id === card.sponsorCompanyId,
+                  );
                   return (
                     <div
                       key={card.id}
@@ -755,10 +879,17 @@ export default function MarketingShowcasesPage() {
                     >
                       <div className="flex items-start justify-between gap-3 mb-2">
                         <div className="space-y-1.5 flex-1 min-w-0">
-                          <RiderAppWidgetCardPreview card={card} colorOptions={colorOptions} className="max-w-sm" />
+                          <RiderAppWidgetCardPreview
+                            card={card}
+                            colorOptions={colorOptions}
+                            className="max-w-sm"
+                          />
                           {sponsor && (
                             <p className="text-[11px] text-muted-foreground pt-0.5">
-                              Sponsored by <span className="font-semibold text-foreground">{sponsor.companyName}</span>
+                              Sponsored by{' '}
+                              <span className="font-semibold text-foreground">
+                                {sponsor.companyName}
+                              </span>
                             </p>
                           )}
                         </div>
@@ -776,17 +907,37 @@ export default function MarketingShowcasesPage() {
                             </strong>
                           </span>
                           <span>
-                            Order: <strong className="text-foreground">{card.displayOrder}</strong>
+                            Order:{' '}
+                            <strong className="text-foreground">
+                              {card.displayOrder}
+                            </strong>
                           </span>
                         </div>
-                        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                        <div
+                          className="flex items-center gap-2"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <RowActionsMenu
                             items={[
-                              { label: 'Edit Showcase', onSelect: () => openModal(card) },
+                              {
+                                label: 'Edit Showcase',
+                                onSelect: () => openModal(card),
+                              },
                               card.isActive
-                                ? { label: 'Deactivate', tone: 'danger', onSelect: () => deactivate.mutate(card.id) }
-                                : { label: 'Activate / Edit', onSelect: () => openModal(card) },
-                              { label: 'Delete permanently', tone: 'danger', onSelect: () => confirmDelete(card) },
+                                ? {
+                                    label: 'Deactivate',
+                                    tone: 'danger',
+                                    onSelect: () => deactivate.mutate(card.id),
+                                  }
+                                : {
+                                    label: 'Activate / Edit',
+                                    onSelect: () => openModal(card),
+                                  },
+                              {
+                                label: 'Delete permanently',
+                                tone: 'danger',
+                                onSelect: () => confirmDelete(card),
+                              },
                             ]}
                           />
                         </div>
@@ -801,29 +952,47 @@ export default function MarketingShowcasesPage() {
                 <StandardTable>
                   <StandardTableHead>
                     <tr>
-                      <StandardHeadCell className="w-[340px] min-w-[340px]">In-App Showcase Preview</StandardHeadCell>
+                      <StandardHeadCell className="w-[340px] min-w-[340px]">
+                        In-App Showcase Preview
+                      </StandardHeadCell>
                       <StandardHeadCell>Status</StandardHeadCell>
                       <StandardHeadCell>Target Audience</StandardHeadCell>
                       <StandardHeadCell>Priority Order</StandardHeadCell>
-                      <StandardHeadCell className="w-[300px]">Schedule</StandardHeadCell>
-                      <StandardHeadCell className="w-[132px]">Media</StandardHeadCell>
-                      <StandardHeadCell className="text-right">Actions</StandardHeadCell>
+                      <StandardHeadCell className="w-[300px]">
+                        Schedule
+                      </StandardHeadCell>
+                      <StandardHeadCell className="w-[132px]">
+                        Media
+                      </StandardHeadCell>
+                      <StandardHeadCell className="text-right">
+                        Actions
+                      </StandardHeadCell>
                     </tr>
                   </StandardTableHead>
                   <tbody className="divide-y divide-border">
                     {filtered.map((card) => {
                       const status = statusOf(card);
                       const tone = statusTone(status);
-                      const sponsor = companies.find((c) => c.id === card.sponsorCompanyId);
+                      const sponsor = companies.find(
+                        (c) => c.id === card.sponsorCompanyId,
+                      );
                       return (
-                        <tr key={card.id} className="hover:bg-muted/40 transition-colors">
+                        <tr
+                          key={card.id}
+                          className="hover:bg-muted/40 transition-colors"
+                        >
                           <td className="p-3">
                             <div className="space-y-1.5 w-[320px] max-w-full">
-                              <RiderAppWidgetCardPreview card={card} colorOptions={colorOptions} />
+                              <RiderAppWidgetCardPreview
+                                card={card}
+                                colorOptions={colorOptions}
+                              />
                               {sponsor && (
                                 <p className="text-[11px] text-muted-foreground pl-0.5">
                                   Sponsored by{' '}
-                                  <span className="font-semibold text-foreground">{sponsor.companyName}</span>
+                                  <span className="font-semibold text-foreground">
+                                    {sponsor.companyName}
+                                  </span>
                                 </p>
                               )}
                             </div>
@@ -839,7 +1008,9 @@ export default function MarketingShowcasesPage() {
                             ) : (
                               <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground bg-muted px-2 py-0.5 rounded">
                                 {card.audienceCompanyIds.length}{' '}
-                                {card.audienceCompanyIds.length === 1 ? 'company' : 'companies'}
+                                {card.audienceCompanyIds.length === 1
+                                  ? 'company'
+                                  : 'companies'}
                               </span>
                             )}
                           </td>
@@ -853,8 +1024,18 @@ export default function MarketingShowcasesPage() {
                             data-sort-value={card.startsAt ?? ''}
                             className="p-3 text-xs font-mono text-muted-foreground"
                           >
-                            <div>From: {formatDate(card.startsAt, { emptyText: 'Immediate' })}</div>
-                            <div>Until: {formatDate(card.endsAt, { emptyText: 'No expiry' })}</div>
+                            <div>
+                              From:{' '}
+                              {formatDate(card.startsAt, {
+                                emptyText: 'Immediate',
+                              })}
+                            </div>
+                            <div>
+                              Until:{' '}
+                              {formatDate(card.endsAt, {
+                                emptyText: 'No expiry',
+                              })}
+                            </div>
                           </td>
                           <td className="p-3">
                             {card.imageUrl ? (
@@ -864,17 +1045,34 @@ export default function MarketingShowcasesPage() {
                                 className="h-9 w-16 object-cover rounded border border-border"
                               />
                             ) : (
-                              <span className="text-xs text-muted-foreground italic">Color card</span>
+                              <span className="text-xs text-muted-foreground italic">
+                                Color card
+                              </span>
                             )}
                           </td>
                           <td className="p-3 text-right">
                             <RowActionsMenu
                               items={[
-                                { label: 'Edit Showcase', onSelect: () => openModal(card) },
+                                {
+                                  label: 'Edit Showcase',
+                                  onSelect: () => openModal(card),
+                                },
                                 card.isActive
-                                  ? { label: 'Deactivate', tone: 'danger', onSelect: () => deactivate.mutate(card.id) }
-                                  : { label: 'Activate / Edit', onSelect: () => openModal(card) },
-                                { label: 'Delete permanently', tone: 'danger', onSelect: () => confirmDelete(card) },
+                                  ? {
+                                      label: 'Deactivate',
+                                      tone: 'danger',
+                                      onSelect: () =>
+                                        deactivate.mutate(card.id),
+                                    }
+                                  : {
+                                      label: 'Activate / Edit',
+                                      onSelect: () => openModal(card),
+                                    },
+                                {
+                                  label: 'Delete permanently',
+                                  tone: 'danger',
+                                  onSelect: () => confirmDelete(card),
+                                },
                               ]}
                             />
                           </td>
@@ -891,14 +1089,23 @@ export default function MarketingShowcasesPage() {
 
       {/* Showcase Editor Modal Dialog */}
       {editing && (
-        <AdminSidePanel labelledBy="showcase-title" onClose={closeModal} size="xl">
+        <AdminSidePanel
+          labelledBy="showcase-title"
+          onClose={closeModal}
+          size="xl"
+        >
           <div className="bg-card text-card-foreground border border-border w-full overflow-hidden flex flex-col my-auto min-h-full">
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted/20">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 id="showcase-title" className="text-lg font-semibold text-foreground">
-                    {editing === 'new' ? 'New Marketing Showcase' : 'Edit Marketing Showcase'}
+                  <h2
+                    id="showcase-title"
+                    className="text-lg font-semibold text-foreground"
+                  >
+                    {editing === 'new'
+                      ? 'New Marketing Showcase'
+                      : 'Edit Marketing Showcase'}
                   </h2>
                   {editing === 'new' && draftStatus && (
                     <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-muted text-muted-foreground">
@@ -907,7 +1114,8 @@ export default function MarketingShowcasesPage() {
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Configure copy, targeting rules, colors, and media for rider app home carousel.
+                  Configure copy, targeting rules, colors, and media for rider
+                  app home carousel.
                 </p>
               </div>
               <button
@@ -925,7 +1133,9 @@ export default function MarketingShowcasesPage() {
               onSubmit={(event: FormEvent) => {
                 event.preventDefault();
                 if (form.isActive && !canPublish) {
-                  setError('Text contrast must be at least 4.5:1 for a colour-only card.');
+                  setError(
+                    'Text contrast must be at least 4.5:1 for a colour-only card.',
+                  );
                   return;
                 }
                 save.mutate();
@@ -959,7 +1169,9 @@ export default function MarketingShowcasesPage() {
                         rows={2}
                         placeholder="e.g. Enjoy 20% off your next 5 rides with Ecoride Fast"
                         value={form.heroText}
-                        onChange={(event) => setForm({ ...form, heroText: event.target.value })}
+                        onChange={(event) =>
+                          setForm({ ...form, heroText: event.target.value })
+                        }
                       />
                     </label>
 
@@ -972,7 +1184,12 @@ export default function MarketingShowcasesPage() {
                         rows={2}
                         placeholder="e.g. Valid across all cities. Use code SAVE20 at checkout."
                         value={form.supportingText}
-                        onChange={(event) => setForm({ ...form, supportingText: event.target.value })}
+                        onChange={(event) =>
+                          setForm({
+                            ...form,
+                            supportingText: event.target.value,
+                          })
+                        }
                       />
                     </label>
                   </div>
@@ -989,15 +1206,25 @@ export default function MarketingShowcasesPage() {
                           menuRef={startColorMenu.menuRef}
                           isOpen={startColorMenu.isOpen}
                           selectedLabel={
-                            colorOptions.find((c) => c.name === form.backgroundStartColor)?.name ??
+                            colorOptions.find(
+                              (c) => c.name === form.backgroundStartColor,
+                            )?.name ??
                             form.backgroundStartColor ??
                             'Select start color'
                           }
-                          selectedColorSwatch={displayColor(form.backgroundStartColor, colorOptions, '#2563EB')}
+                          selectedColorSwatch={displayColor(
+                            form.backgroundStartColor,
+                            colorOptions,
+                            '#2563EB',
+                          )}
                           options={colorOptions.map((color) => ({
                             value: color.name,
                             label: `${color.name} (${color.value})`,
-                            colorSwatch: displayColor(color.name, colorOptions, color.value),
+                            colorSwatch: displayColor(
+                              color.name,
+                              colorOptions,
+                              color.value,
+                            ),
                           }))}
                           onToggle={startColorMenu.toggleMenu}
                           onSelect={(value) => {
@@ -1014,13 +1241,19 @@ export default function MarketingShowcasesPage() {
                           menuRef={endColorMenu.menuRef}
                           isOpen={endColorMenu.isOpen}
                           selectedLabel={
-                            colorOptions.find((c) => c.name === form.backgroundEndColor)?.name ??
+                            colorOptions.find(
+                              (c) => c.name === form.backgroundEndColor,
+                            )?.name ??
                             form.backgroundEndColor ??
                             'Select end color (optional)'
                           }
                           selectedColorSwatch={
                             form.backgroundEndColor
-                              ? displayColor(form.backgroundEndColor, colorOptions, '#1E40AF')
+                              ? displayColor(
+                                  form.backgroundEndColor,
+                                  colorOptions,
+                                  '#1E40AF',
+                                )
                               : undefined
                           }
                           options={[
@@ -1028,12 +1261,19 @@ export default function MarketingShowcasesPage() {
                             ...colorOptions.map((color) => ({
                               value: color.name,
                               label: `${color.name} (${color.value})`,
-                              colorSwatch: displayColor(color.name, colorOptions, color.value),
+                              colorSwatch: displayColor(
+                                color.name,
+                                colorOptions,
+                                color.value,
+                              ),
                             })),
                           ]}
                           onToggle={endColorMenu.toggleMenu}
                           onSelect={(value) => {
-                            setForm({ ...form, backgroundEndColor: value || undefined });
+                            setForm({
+                              ...form,
+                              backgroundEndColor: value || undefined,
+                            });
                             endColorMenu.closeMenu();
                           }}
                           wrapperClassName="w-full"
@@ -1046,15 +1286,24 @@ export default function MarketingShowcasesPage() {
                           menuRef={textColorMenu.menuRef}
                           isOpen={textColorMenu.isOpen}
                           selectedLabel={
-                            colorOptions.find((c) => c.name === form.textColor)?.name ??
+                            colorOptions.find((c) => c.name === form.textColor)
+                              ?.name ??
                             form.textColor ??
                             'Select text color'
                           }
-                          selectedColorSwatch={displayColor(form.textColor, colorOptions, '#FFFFFF')}
+                          selectedColorSwatch={displayColor(
+                            form.textColor,
+                            colorOptions,
+                            '#FFFFFF',
+                          )}
                           options={colorOptions.map((color) => ({
                             value: color.name,
                             label: `${color.name} (${color.value})`,
-                            colorSwatch: displayColor(color.name, colorOptions, color.value),
+                            colorSwatch: displayColor(
+                              color.name,
+                              colorOptions,
+                              color.value,
+                            ),
                           }))}
                           onToggle={textColorMenu.toggleMenu}
                           onSelect={(value) => {
@@ -1079,7 +1328,9 @@ export default function MarketingShowcasesPage() {
                           menuRef={sponsorCompanyMenu.menuRef}
                           isOpen={sponsorCompanyMenu.isOpen}
                           selectedLabel={
-                            companies.find((c) => c.id === form.sponsorCompanyId)?.companyName ?? 'No sponsor'
+                            companies.find(
+                              (c) => c.id === form.sponsorCompanyId,
+                            )?.companyName ?? 'No sponsor'
                           }
                           options={[
                             { value: '', label: 'No sponsor' },
@@ -1090,7 +1341,10 @@ export default function MarketingShowcasesPage() {
                           ]}
                           onToggle={sponsorCompanyMenu.toggleMenu}
                           onSelect={(value) => {
-                            setForm({ ...form, sponsorCompanyId: value || undefined });
+                            setForm({
+                              ...form,
+                              sponsorCompanyId: value || undefined,
+                            });
                             sponsorCompanyMenu.closeMenu();
                           }}
                           wrapperClassName="w-full"
@@ -1102,16 +1356,24 @@ export default function MarketingShowcasesPage() {
                         <SelectorMenu
                           menuRef={audienceModeMenu.menuRef}
                           isOpen={audienceModeMenu.isOpen}
-                          selectedLabel={form.audienceMode === 'allRiders' ? 'All riders' : 'Selected companies'}
+                          selectedLabel={
+                            form.audienceMode === 'allRiders'
+                              ? 'All riders'
+                              : 'Selected companies'
+                          }
                           options={[
                             { value: 'allRiders', label: 'All riders' },
-                            { value: 'selectedCompanies', label: 'Selected companies' },
+                            {
+                              value: 'selectedCompanies',
+                              label: 'Selected companies',
+                            },
                           ]}
                           onToggle={audienceModeMenu.toggleMenu}
                           onSelect={(value) => {
                             setForm({
                               ...form,
-                              audienceMode: value as SaveMarketingShowcaseRequest['audienceMode'],
+                              audienceMode:
+                                value as SaveMarketingShowcaseRequest['audienceMode'],
                               audienceCompanyIds: [],
                             });
                             audienceModeMenu.closeMenu();
@@ -1124,24 +1386,34 @@ export default function MarketingShowcasesPage() {
                     {form.audienceMode === 'selectedCompanies' && (
                       <fieldset className="grid max-h-36 gap-2 overflow-y-auto rounded-md border border-border p-3 sm:grid-cols-2 bg-muted/20">
                         <legend className="px-1 text-xs font-medium text-muted-foreground">
-                          Audience Companies ({form.audienceCompanyIds.length} selected)
+                          Audience Companies ({form.audienceCompanyIds.length}{' '}
+                          selected)
                         </legend>
                         {companies.map((company) => (
-                          <label key={company.id} className="flex items-center gap-2 text-xs cursor-pointer">
+                          <label
+                            key={company.id}
+                            className="flex items-center gap-2 text-xs cursor-pointer"
+                          >
                             <InputControl
                               type="checkbox"
                               className="rounded border-border text-primary focus:ring-primary/30"
-                              checked={form.audienceCompanyIds.includes(company.id)}
+                              checked={form.audienceCompanyIds.includes(
+                                company.id,
+                              )}
                               onChange={(event) =>
                                 setForm({
                                   ...form,
                                   audienceCompanyIds: event.target.checked
                                     ? [...form.audienceCompanyIds, company.id]
-                                    : form.audienceCompanyIds.filter((id) => id !== company.id),
+                                    : form.audienceCompanyIds.filter(
+                                        (id) => id !== company.id,
+                                      ),
                                 })
                               }
                             />
-                            <span className="text-foreground font-medium">{company.companyName}</span>
+                            <span className="text-foreground font-medium">
+                              {company.companyName}
+                            </span>
                           </label>
                         ))}
                       </fieldset>
@@ -1154,8 +1426,16 @@ export default function MarketingShowcasesPage() {
                       4. Geofencing & Qualification Rules
                     </h3>
                     <div className="grid gap-3 sm:grid-cols-3">
-                      {field('Latitude', 'targetLatitude', { type: 'number', step: 'any', placeholder: '-15.7861' })}
-                      {field('Longitude', 'targetLongitude', { type: 'number', step: 'any', placeholder: '35.0058' })}
+                      {field('Latitude', 'targetLatitude', {
+                        type: 'number',
+                        step: 'any',
+                        placeholder: '-15.7861',
+                      })}
+                      {field('Longitude', 'targetLongitude', {
+                        type: 'number',
+                        step: 'any',
+                        placeholder: '35.0058',
+                      })}
                       {field('Radius (Meters)', 'targetRadiusMeters', {
                         type: 'number',
                         min: 1,
@@ -1164,13 +1444,37 @@ export default function MarketingShowcasesPage() {
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                      {field('Min Rating', 'minRating', { type: 'number', min: 0, max: 5, step: 0.01 })}
-                      {field('Max Rating', 'maxRating', { type: 'number', min: 0, max: 5, step: 0.01 })}
-                      {field('Min Rides', 'minCompletedRides', { type: 'number', min: 0 })}
-                      {field('Max Rides', 'maxCompletedRides', { type: 'number', min: 0 })}
-                      {field('Min Spend (MWK)', 'minTotalSpentMwk', { type: 'number', min: 0 })}
-                      {field('Max Spend (MWK)', 'maxTotalSpentMwk', { type: 'number', min: 0 })}
-                      {field('Display Order', 'displayOrder', { type: 'number' })}
+                      {field('Min Rating', 'minRating', {
+                        type: 'number',
+                        min: 0,
+                        max: 5,
+                        step: 0.01,
+                      })}
+                      {field('Max Rating', 'maxRating', {
+                        type: 'number',
+                        min: 0,
+                        max: 5,
+                        step: 0.01,
+                      })}
+                      {field('Min Rides', 'minCompletedRides', {
+                        type: 'number',
+                        min: 0,
+                      })}
+                      {field('Max Rides', 'maxCompletedRides', {
+                        type: 'number',
+                        min: 0,
+                      })}
+                      {field('Min Spend (MWK)', 'minTotalSpentMwk', {
+                        type: 'number',
+                        min: 0,
+                      })}
+                      {field('Max Spend (MWK)', 'maxTotalSpentMwk', {
+                        type: 'number',
+                        min: 0,
+                      })}
+                      {field('Display Order', 'displayOrder', {
+                        type: 'number',
+                      })}
                     </div>
                   </div>
 
@@ -1188,7 +1492,9 @@ export default function MarketingShowcasesPage() {
                         onChange={(value) =>
                           setForm({
                             ...form,
-                            startsAt: value ? new Date(value).toISOString() : undefined,
+                            startsAt: value
+                              ? new Date(value).toISOString()
+                              : undefined,
                           })
                         }
                       />
@@ -1200,7 +1506,9 @@ export default function MarketingShowcasesPage() {
                         onChange={(value) =>
                           setForm({
                             ...form,
-                            endsAt: value ? new Date(value).toISOString() : undefined,
+                            endsAt: value
+                              ? new Date(value).toISOString()
+                              : undefined,
                           })
                         }
                       />
@@ -1230,8 +1538,12 @@ export default function MarketingShowcasesPage() {
                               ...form,
                               action: value
                                 ? {
-                                    type: value as 'internalRoute' | 'externalUrl',
-                                    target: value === 'internalRoute' ? '/' : 'https://',
+                                    type: value as
+                                      'internalRoute' | 'externalUrl',
+                                    target:
+                                      value === 'internalRoute'
+                                        ? '/'
+                                        : 'https://',
                                   }
                                 : undefined,
                             });
@@ -1247,10 +1559,19 @@ export default function MarketingShowcasesPage() {
                             menuRef={riderRouteMenu.menuRef}
                             isOpen={riderRouteMenu.isOpen}
                             selectedLabel={form.action.target || '/'}
-                            options={routes.map((route) => ({ value: route, label: route }))}
+                            options={routes.map((route) => ({
+                              value: route,
+                              label: route,
+                            }))}
                             onToggle={riderRouteMenu.toggleMenu}
                             onSelect={(value) => {
-                              setForm({ ...form, action: { type: 'internalRoute', target: value } });
+                              setForm({
+                                ...form,
+                                action: {
+                                  type: 'internalRoute',
+                                  target: value,
+                                },
+                              });
                               riderRouteMenu.closeMenu();
                             }}
                             wrapperClassName="w-full"
@@ -1266,7 +1587,13 @@ export default function MarketingShowcasesPage() {
                             placeholder="https://..."
                             value={form.action.target}
                             onChange={(event) =>
-                              setForm({ ...form, action: { type: 'externalUrl', target: event.target.value } })
+                              setForm({
+                                ...form,
+                                action: {
+                                  type: 'externalUrl',
+                                  target: event.target.value,
+                                },
+                              })
                             }
                           />
                         </label>
@@ -1293,7 +1620,8 @@ export default function MarketingShowcasesPage() {
                         }}
                       />
                       <span className="block text-[11px] font-normal text-muted-foreground mt-1">
-                        Select an image to crop to 2:1 ratio (1200×600 px recommended).
+                        Select an image to crop to 2:1 ratio (1200×600 px
+                        recommended).
                       </span>
                     </label>
 
@@ -1301,10 +1629,12 @@ export default function MarketingShowcasesPage() {
                       <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <span className="min-w-0">
-                            <span className="block truncate text-xs font-semibold text-foreground">{image.name}</span>
+                            <span className="block truncate text-xs font-semibold text-foreground">
+                              {image.name}
+                            </span>
                             <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                              {imageDetails.width}×{imageDetails.height} px · {formatMarketingImageBytes(image.size)} ·
-                              WebP
+                              {imageDetails.width}×{imageDetails.height} px ·{' '}
+                              {formatMarketingImageBytes(image.size)} · WebP
                             </span>
                           </span>
                           <div className="flex flex-wrap gap-2">
@@ -1315,7 +1645,11 @@ export default function MarketingShowcasesPage() {
                             >
                               Choose another
                             </button>
-                            <button type="button" className="btn-secondary" onClick={clearSelectedImage}>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              onClick={clearSelectedImage}
+                            >
                               Clear selected image
                             </button>
                           </div>
@@ -1334,7 +1668,9 @@ export default function MarketingShowcasesPage() {
                           type="checkbox"
                           className="rounded border-border text-primary focus:ring-primary/30"
                           checked={removeImage}
-                          onChange={(event) => setRemoveImage(event.target.checked)}
+                          onChange={(event) =>
+                            setRemoveImage(event.target.checked)
+                          }
                         />
                         Remove current image
                       </label>
@@ -1345,7 +1681,9 @@ export default function MarketingShowcasesPage() {
                         type="checkbox"
                         className="rounded border-border text-primary focus:ring-primary/30"
                         checked={form.isActive}
-                        onChange={(event) => setForm({ ...form, isActive: event.target.checked })}
+                        onChange={(event) =>
+                          setForm({ ...form, isActive: event.target.checked })
+                        }
                       />
                       Publish card active after saving
                     </label>
@@ -1385,14 +1723,20 @@ export default function MarketingShowcasesPage() {
                       )}
                     </div>
                     <div className="flex items-center gap-3">
-                      <button type="button" className="btn-secondary text-sm" onClick={closeModal}>
+                      <button
+                        type="button"
+                        className="btn-secondary text-sm"
+                        onClick={closeModal}
+                      >
                         Cancel
                       </button>
                       <button
                         disabled={save.isPending}
                         className="btn-green flex items-center gap-2 text-sm font-semibold disabled:opacity-50"
                       >
-                        {save.isPending ? 'Saving showcase...' : 'Save showcase'}
+                        {save.isPending
+                          ? 'Saving showcase...'
+                          : 'Save showcase'}
                       </button>
                     </div>
                   </div>
@@ -1423,10 +1767,14 @@ export default function MarketingShowcasesPage() {
 
                   <div className="space-y-1 bg-muted/40 rounded-lg p-3 border border-border">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Color-only Contrast:</span>
+                      <span className="text-muted-foreground">
+                        Color-only Contrast:
+                      </span>
                       <strong
                         className={
-                          !imagePresent && contrast < 4.5 ? 'text-destructive font-semibold' : 'text-foreground'
+                          !imagePresent && contrast < 4.5
+                            ? 'text-destructive font-semibold'
+                            : 'text-foreground'
                         }
                       >
                         {contrast.toFixed(2)}:1
@@ -1434,11 +1782,13 @@ export default function MarketingShowcasesPage() {
                     </div>
                     {!imagePresent && contrast < 4.5 && (
                       <p className="text-[11px] text-destructive">
-                        Publishing blocked: Contrast is below minimum W3C 4.5:1 ratio for text readability.
+                        Publishing blocked: Contrast is below minimum W3C 4.5:1
+                        ratio for text readability.
                       </p>
                     )}
                     <p className="text-[11px] text-muted-foreground">
-                      Dashed guide marks centered text-safe boundary. Images will cover fill with auto overlay.
+                      Dashed guide marks centered text-safe boundary. Images
+                      will cover fill with auto overlay.
                     </p>
                   </div>
                 </aside>

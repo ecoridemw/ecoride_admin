@@ -26,7 +26,8 @@ import { formatDate, formatMK } from '../../utils/formatters';
 import { adminPollingTiers } from '../../utils/admin-query';
 
 type Tab = 'guests' | 'shifts' | 'safety';
-const tomorrow = () => new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+const tomorrow = () =>
+  new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
 
 export default function CorporateAdminWorkforcePage() {
   const client = useQueryClient();
@@ -74,7 +75,11 @@ export default function CorporateAdminWorkforcePage() {
   });
 
   const guestMutation = useMutation({
-    mutationFn: () => createCorporateGuest({ ...guest, expiresAt: new Date(guest.expiresAt).toISOString() }),
+    mutationFn: () =>
+      createCorporateGuest({
+        ...guest,
+        expiresAt: new Date(guest.expiresAt).toISOString(),
+      }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['corporate', 'guests'] });
       setGuest((x) => ({ ...x, guestName: '', guestPhone: '' }));
@@ -98,7 +103,8 @@ export default function CorporateAdminWorkforcePage() {
           },
         ],
       }),
-    onSuccess: () => void client.invalidateQueries({ queryKey: ['corporate', 'manifests'] }),
+    onSuccess: () =>
+      void client.invalidateQueries({ queryKey: ['corporate', 'manifests'] }),
   });
 
   const incidentMutation = useMutation({
@@ -108,7 +114,10 @@ export default function CorporateAdminWorkforcePage() {
         incidentType: 'dispatcher_escalation',
         summary: 'Company dispatcher requested a duty-of-care follow-up.',
       }),
-    onSuccess: () => void client.invalidateQueries({ queryKey: ['corporate', 'duty-of-care'] }),
+    onSuccess: () =>
+      void client.invalidateQueries({
+        queryKey: ['corporate', 'duty-of-care'],
+      }),
   });
 
   const active = duty.data?.activeRides ?? [];
@@ -121,7 +130,13 @@ export default function CorporateAdminWorkforcePage() {
         right={
           <CorporateHelpButton
             onClick={() =>
-              setHelpTopic(tab === 'guests' ? 'guest_trips' : tab === 'shifts' ? 'shift_manifests' : 'duty_of_care')
+              setHelpTopic(
+                tab === 'guests'
+                  ? 'guest_trips'
+                  : tab === 'shifts'
+                    ? 'shift_manifests'
+                    : 'duty_of_care',
+              )
             }
             label="Workforce Guidance"
           />
@@ -132,13 +147,18 @@ export default function CorporateAdminWorkforcePage() {
         <MetricCard
           label="Active guest links"
           value={(guests.data ?? [])
-            .filter((x) => x.status === 'invited' && new Date(x.expiresAt) > new Date())
+            .filter(
+              (x) =>
+                x.status === 'invited' && new Date(x.expiresAt) > new Date(),
+            )
             .length.toLocaleString()}
           note="time-limited access"
         />
         <MetricCard
           label="Upcoming manifests"
-          value={(manifests.data ?? []).filter((x) => new Date(x.serviceDate) >= new Date()).length.toLocaleString()}
+          value={(manifests.data ?? [])
+            .filter((x) => new Date(x.serviceDate) >= new Date())
+            .length.toLocaleString()}
           note="scheduled staff transport"
         />
         <MetricCard
@@ -148,7 +168,9 @@ export default function CorporateAdminWorkforcePage() {
         />
         <MetricCard
           label="Open incidents"
-          value={(duty.data?.incidents ?? []).filter((x) => x.status !== 'resolved').length.toLocaleString()}
+          value={(duty.data?.incidents ?? [])
+            .filter((x) => x.status !== 'resolved')
+            .length.toLocaleString()}
           note="with audit history"
         />
       </MetricsGrid>
@@ -169,10 +191,14 @@ export default function CorporateAdminWorkforcePage() {
           <DataCard>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">Book for a visitor</h2>
-              <CorporateHelpButton onClick={() => setHelpTopic('guest_trips')} label="Help" />
+              <CorporateHelpButton
+                onClick={() => setHelpTopic('guest_trips')}
+                label="Help"
+              />
             </div>
             <p className="mt-0 text-xs text-foreground">
-              The guest receives a time-limited SMS link. No permanent rider account is required.
+              The guest receives a time-limited SMS link. No permanent rider
+              account is required.
             </p>
             <form
               className="mt-4 grid gap-3"
@@ -197,7 +223,9 @@ export default function CorporateAdminWorkforcePage() {
                   type={key === 'guestPhone' ? 'tel' : 'text'}
                   required={key !== 'pickupInstructions'}
                   value={String(guest[key as keyof typeof guest])}
-                  onChange={(value) => setGuest((current) => ({ ...current, [key]: value }))}
+                  onChange={(value) =>
+                    setGuest((current) => ({ ...current, [key]: value }))
+                  }
                 />
               ))}
               <div className="grid grid-cols-2 gap-2">
@@ -205,27 +233,48 @@ export default function CorporateAdminWorkforcePage() {
                   label="Spend cap (MWK)"
                   min={1}
                   value={guest.spendCap}
-                  onChange={(value) => setGuest((current) => ({ ...current, spendCap: value ?? 0 }))}
+                  onChange={(value) =>
+                    setGuest((current) => ({
+                      ...current,
+                      spendCap: value ?? 0,
+                    }))
+                  }
                 />
                 <DateInputField
                   label="Link expires"
                   type="datetime-local"
                   value={guest.expiresAt}
-                  onChange={(value) => setGuest((x) => ({ ...x, expiresAt: value }))}
+                  onChange={(value) =>
+                    setGuest((x) => ({ ...x, expiresAt: value }))
+                  }
                 />
               </div>
-              <button className="btn-primary mt-1" disabled={guestMutation.isPending}>
-                {guestMutation.isPending ? 'Sending…' : 'Create & send SMS voucher'}
+              <button
+                className="btn-primary mt-1"
+                disabled={guestMutation.isPending}
+              >
+                {guestMutation.isPending
+                  ? 'Sending…'
+                  : 'Create & send SMS voucher'}
               </button>
-              {guestMutation.error ? <p className="text-xs text-red-700">{guestMutation.error.message}</p> : null}
+              {guestMutation.error ? (
+                <p className="text-xs text-red-700">
+                  {guestMutation.error.message}
+                </p>
+              ) : null}
             </form>
           </DataCard>
 
           <DataCard>
-            <h2 className="text-sm font-semibold">Visitor trips &amp; vouchers</h2>
+            <h2 className="text-sm font-semibold">
+              Visitor trips &amp; vouchers
+            </h2>
             <div className="mt-3 divide-y divide-border">
               {(guests.data ?? []).map((x) => (
-                <div key={x.id} className="grid gap-2 py-3 text-sm md:grid-cols-[minmax(0,1fr)_150px_130px]">
+                <div
+                  key={x.id}
+                  className="grid gap-2 py-3 text-sm md:grid-cols-[minmax(0,1fr)_150px_130px]"
+                >
                   <div>
                     <p className="font-medium">
                       {x.guestName} · {x.guestPhone}
@@ -237,7 +286,10 @@ export default function CorporateAdminWorkforcePage() {
                   <div>
                     <p className="font-medium">{formatMK(x.spendCap)}</p>
                     <p className="text-xs text-muted-foreground">
-                      until <span className="font-mono">{formatDate(x.expiresAt)}</span>
+                      until{' '}
+                      <span className="font-mono">
+                        {formatDate(x.expiresAt)}
+                      </span>
                     </p>
                   </div>
                   <StatusPill status={x.status} />
@@ -253,7 +305,10 @@ export default function CorporateAdminWorkforcePage() {
           <DataCard>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">Publish shift manifest</h2>
-              <CorporateHelpButton onClick={() => setHelpTopic('shift_manifests')} label="Help" />
+              <CorporateHelpButton
+                onClick={() => setHelpTopic('shift_manifests')}
+                label="Help"
+              />
             </div>
             <form
               className="mt-4 grid gap-3"
@@ -275,45 +330,70 @@ export default function CorporateAdminWorkforcePage() {
                   label={label}
                   required
                   value={String(manifest[key as keyof typeof manifest])}
-                  onChange={(value) => setManifest((current) => ({ ...current, [key]: value }))}
+                  onChange={(value) =>
+                    setManifest((current) => ({ ...current, [key]: value }))
+                  }
                 />
               ))}
               <DateInputField
                 label="Service time"
                 type="datetime-local"
                 value={manifest.serviceDate}
-                onChange={(value) => setManifest((x) => ({ ...x, serviceDate: value }))}
+                onChange={(value) =>
+                  setManifest((x) => ({ ...x, serviceDate: value }))
+                }
               />
               <div className="grid grid-cols-2 gap-2">
                 <NumberInputField
                   label="Pickup window (mins)"
                   value={manifest.pickupWindowMinutes}
-                  onChange={(value) => setManifest((current) => ({ ...current, pickupWindowMinutes: value ?? 0 }))}
+                  onChange={(value) =>
+                    setManifest((current) => ({
+                      ...current,
+                      pickupWindowMinutes: value ?? 0,
+                    }))
+                  }
                 />
                 <NumberInputField
                   label="Cancel cutoff (mins)"
                   value={manifest.cancellationCutoffMinutes}
                   onChange={(value) =>
-                    setManifest((current) => ({ ...current, cancellationCutoffMinutes: value ?? 0 }))
+                    setManifest((current) => ({
+                      ...current,
+                      cancellationCutoffMinutes: value ?? 0,
+                    }))
                   }
                 />
               </div>
-              <button className="btn-primary mt-1" disabled={manifestMutation.isPending}>
-                {manifestMutation.isPending ? 'Publishing...' : 'Publish shift manifest'}
+              <button
+                className="btn-primary mt-1"
+                disabled={manifestMutation.isPending}
+              >
+                {manifestMutation.isPending
+                  ? 'Publishing...'
+                  : 'Publish shift manifest'}
               </button>
             </form>
           </DataCard>
 
           <DataCard>
-            <h2 className="text-sm font-semibold">Shift schedules &amp; routes</h2>
+            <h2 className="text-sm font-semibold">
+              Shift schedules &amp; routes
+            </h2>
             <div className="mt-3 divide-y divide-border">
               {(manifests.data ?? []).map((x) => (
-                <div key={x.id} className="flex items-center justify-between gap-3 py-3">
+                <div
+                  key={x.id}
+                  className="flex items-center justify-between gap-3 py-3"
+                >
                   <div>
                     <p className="text-sm font-medium">{x.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      <span className="font-mono">{formatDate(x.serviceDate)}</span> · {x.stops.length} stops · progress
-                      stop {x.currentStopIndex + 1}
+                      <span className="font-mono">
+                        {formatDate(x.serviceDate)}
+                      </span>{' '}
+                      · {x.stops.length} stops · progress stop{' '}
+                      {x.currentStopIndex + 1}
                     </p>
                   </div>
                   <StatusPill status={x.status} />
@@ -331,26 +411,39 @@ export default function CorporateAdminWorkforcePage() {
               <div>
                 <h2 className="text-sm font-semibold">Live company rides</h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Real-time locations visible to authorized company safety dispatchers.
+                  Real-time locations visible to authorized company safety
+                  dispatchers.
                 </p>
               </div>
-              <CorporateHelpButton onClick={() => setHelpTopic('duty_of_care')} label="Safety Help" />
+              <CorporateHelpButton
+                onClick={() => setHelpTopic('duty_of_care')}
+                label="Safety Help"
+              />
             </div>
 
             <div className="mt-3 divide-y divide-border">
               {active.map((x) => (
-                <div key={x.id} className="flex items-center justify-between gap-3 py-3">
+                <div
+                  key={x.id}
+                  className="flex items-center justify-between gap-3 py-3"
+                >
                   <div>
                     <p className="text-sm font-medium">
                       {x.employee} · {x.driver ?? 'Matching driver'}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {x.status}
-                      {x.latitude != null ? ` · GPS: ${x.latitude.toFixed(4)}, ${x.longitude?.toFixed(4)}` : ''}
+                      {x.latitude != null
+                        ? ` · GPS: ${x.latitude.toFixed(4)}, ${x.longitude?.toFixed(4)}`
+                        : ''}
                     </p>
                   </div>
                   <button
-                    className={x.overdue ? 'btn-primary py-1 px-3 text-xs' : 'btn-secondary py-1 px-3 text-xs'}
+                    className={
+                      x.overdue
+                        ? 'btn-primary py-1 px-3 text-xs'
+                        : 'btn-secondary py-1 px-3 text-xs'
+                    }
                     disabled={incidentMutation.isPending}
                     onClick={() => incidentMutation.mutate({ rideId: x.id })}
                   >
@@ -359,18 +452,24 @@ export default function CorporateAdminWorkforcePage() {
                 </div>
               ))}
               {active.length === 0 && (
-                <p className="py-6 text-center text-xs text-muted-foreground">No active company rides at this time.</p>
+                <p className="py-6 text-center text-xs text-muted-foreground">
+                  No active company rides at this time.
+                </p>
               )}
             </div>
           </DataCard>
 
           <DataCard>
-            <h2 className="text-sm font-semibold">Incident workflow &amp; audit history</h2>
+            <h2 className="text-sm font-semibold">
+              Incident workflow &amp; audit history
+            </h2>
             <div className="mt-3 divide-y divide-border">
               {(duty.data?.incidents ?? []).map((x) => (
                 <div key={x.id} className="py-3">
                   <div className="flex justify-between gap-2">
-                    <p className="text-sm font-medium">{x.incidentType.replace(/_/g, ' ')}</p>
+                    <p className="text-sm font-medium">
+                      {x.incidentType.replace(/_/g, ' ')}
+                    </p>
                     <StatusPill status={x.status} />
                   </div>
                   <p className="mt-0 text-xs text-foreground">{x.summary}</p>
@@ -381,7 +480,11 @@ export default function CorporateAdminWorkforcePage() {
         </div>
       ) : null}
 
-      <CorporateHelpPortal topic={helpTopic} isOpen={Boolean(helpTopic)} onClose={() => setHelpTopic(null)} />
+      <CorporateHelpPortal
+        topic={helpTopic}
+        isOpen={Boolean(helpTopic)}
+        onClose={() => setHelpTopic(null)}
+      />
     </div>
   );
 }

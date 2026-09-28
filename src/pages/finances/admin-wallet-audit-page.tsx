@@ -1,5 +1,8 @@
 import { WalletAllocationPanel } from '../../components/wallet-allocation-panel';
-import { AdminPeriodSelector, useAdminPeriod } from '../../components/admin-period-selector';
+import {
+  AdminPeriodSelector,
+  useAdminPeriod,
+} from '../../components/admin-period-selector';
 import type { StandardTableSort } from '../../components/data-page-primitives';
 import { InputControl } from '../../components/form-controls';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -69,14 +72,18 @@ export default function AdminWalletAuditPage() {
   const { user } = useAuth();
   const canAuditWallets = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const [allocationOpen, setAllocationOpen] = useState(false);
-  const [allocationWallet, setAllocationWallet] = useState<AdminWalletSearchItem | null>(null);
+  const [allocationWallet, setAllocationWallet] =
+    useState<AdminWalletSearchItem | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const deferredSearch = useDeferredValue(searchInput);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [sortBy, setSortBy] = useState<SortOptionValue>('activity_desc');
-  const [openActionsWalletId, setOpenActionsWalletId] = useState<string | null>(null);
-  const [selectedWallet, setSelectedWallet] = useState<AdminWalletSearchItem | null>(null);
+  const [openActionsWalletId, setOpenActionsWalletId] = useState<string | null>(
+    null,
+  );
+  const [selectedWallet, setSelectedWallet] =
+    useState<AdminWalletSearchItem | null>(null);
 
   const sortMenu = useDropdownMenu();
   const { period, setPeriod, bounds } = useAdminPeriod();
@@ -110,7 +117,9 @@ export default function AdminWalletAuditPage() {
   const wallets = data?.wallets ?? [];
   const handleSortChange = (next: StandardTableSort) => {
     const value = `${next.key}_${next.direction === 'ascending' ? 'asc' : 'desc'}`;
-    const option = walletSortOptions.find((candidate) => candidate.value === value);
+    const option = walletSortOptions.find(
+      (candidate) => candidate.value === value,
+    );
     if (option) {
       setSortBy(option.value);
       setPage(1);
@@ -120,7 +129,10 @@ export default function AdminWalletAuditPage() {
   if (!canAuditWallets) {
     return (
       <div className="space-y-4">
-        <PageHeader title="Wallet Audit" subtitle="This workspace is available to finance administrators." />
+        <PageHeader
+          title="Wallet Audit"
+          subtitle="This workspace is available to finance administrators."
+        />
         <div className="admin-panel p-8 text-center text-xs text-muted-foreground">
           You do not have permission to inspect user wallets.
         </div>
@@ -158,7 +170,14 @@ export default function AdminWalletAuditPage() {
           <MetricCard
             icon={<AccountBalanceWalletOutlinedIcon sx={{ fontSize: 16 }} />}
             label="Gross Circulating Wallet Balance"
-            value={metrics ? formatMoney(metrics.grossCirculatingWalletBalance, metrics.currency) : '—'}
+            value={
+              metrics
+                ? formatMoney(
+                    metrics.grossCirculatingWalletBalance,
+                    metrics.currency,
+                  )
+                : '—'
+            }
             note="positive RideHub balances"
           />
           <MetricCard
@@ -170,7 +189,11 @@ export default function AdminWalletAuditPage() {
           <MetricCard
             icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
             label="Total P2P Volume"
-            value={metrics ? formatMoney(metrics.totalP2pVolume, metrics.currency) : '—'}
+            value={
+              metrics
+                ? formatMoney(metrics.totalP2pVolume, metrics.currency)
+                : '—'
+            }
             note="completed zero-fee transfers"
           />
         </MetricsGrid>
@@ -216,7 +239,10 @@ export default function AdminWalletAuditPage() {
               <SelectorMenu
                 menuRef={sortMenu.menuRef}
                 isOpen={sortMenu.isOpen}
-                selectedLabel={walletSortOptions.find((o) => o.value === sortBy)?.label ?? 'Sort wallets'}
+                selectedLabel={
+                  walletSortOptions.find((o) => o.value === sortBy)?.label ??
+                  'Sort wallets'
+                }
                 options={walletSortOptions}
                 onToggle={sortMenu.toggleMenu}
                 onSelect={(val) => {
@@ -245,7 +271,10 @@ export default function AdminWalletAuditPage() {
               Loading wallets…
             </div>
           ) : walletsQuery.isError ? (
-            <div className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700" role="alert">
+            <div
+              className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-700"
+              role="alert"
+            >
               Wallet search is currently unavailable.
             </div>
           ) : wallets.length === 0 ? (
@@ -268,7 +297,9 @@ export default function AdminWalletAuditPage() {
                       >
                         {wallet.walletHandle}
                       </button>
-                      <p className="truncate text-xs font-medium text-foreground">{wallet.name}</p>
+                      <p className="truncate text-xs font-medium text-foreground">
+                        {wallet.name}
+                      </p>
                       <ContactCell
                         email={wallet.email}
                         phone={wallet.phone}
@@ -277,14 +308,20 @@ export default function AdminWalletAuditPage() {
                       />
                     </div>
                     <div className="flex flex-col items-end gap-2">
-                      <StatusPill status={wallet.isActive ? 'active' : 'inactive'}>
+                      <StatusPill
+                        status={wallet.isActive ? 'active' : 'inactive'}
+                      >
                         {wallet.isActive ? 'Active' : 'Inactive'}
                       </StatusPill>
                       <RowActionsMenu
                         open={openActionsWalletId === wallet.userId}
                         onOpenChange={(open) =>
                           setOpenActionsWalletId((curr) =>
-                            open ? wallet.userId : curr === wallet.userId ? null : curr,
+                            open
+                              ? wallet.userId
+                              : curr === wallet.userId
+                                ? null
+                                : curr,
                           )
                         }
                         items={[
@@ -307,7 +344,9 @@ export default function AdminWalletAuditPage() {
                     <div>
                       <dt className="text-muted-foreground">Total</dt>
                       <dd className="font-medium text-foreground">
-                        {wallet.totalDisplayedBalance === undefined ? '—' : formatMoney(wallet.totalDisplayedBalance)}
+                        {wallet.totalDisplayedBalance === undefined
+                          ? '—'
+                          : formatMoney(wallet.totalDisplayedBalance)}
                       </dd>
                     </div>
                     <div>
@@ -318,7 +357,9 @@ export default function AdminWalletAuditPage() {
                     </div>
                     <div>
                       <dt className="text-muted-foreground">Spendable</dt>
-                      <dd className="font-medium text-foreground">{formatMoney(wallet.availableBalance)}</dd>
+                      <dd className="font-medium text-foreground">
+                        {formatMoney(wallet.availableBalance)}
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-muted-foreground">Last Activity</dt>
@@ -340,26 +381,48 @@ export default function AdminWalletAuditPage() {
                   >
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell className="cursor-pointer select-none py-2 w-[120px]" sortKey="handle">
+                        <StandardHeadCell
+                          className="cursor-pointer select-none py-2 w-[120px]"
+                          sortKey="handle"
+                        >
                           Wallet handle
                         </StandardHeadCell>
-                        <StandardHeadCell className="cursor-pointer select-none py-2 min-w-[160px]" sortKey="name">
+                        <StandardHeadCell
+                          className="cursor-pointer select-none py-2 min-w-[160px]"
+                          sortKey="name"
+                        >
                           User
                         </StandardHeadCell>
-                        <StandardHeadCell className="py-2 text-left w-[184px]">Contact</StandardHeadCell>
-                        <StandardHeadCell className="cursor-pointer select-none py-2 w-[124px]" sortKey="activity">
+                        <StandardHeadCell className="py-2 text-left w-[184px]">
+                          Contact
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          className="cursor-pointer select-none py-2 w-[124px]"
+                          sortKey="activity"
+                        >
                           Last activity
                         </StandardHeadCell>
-                        <StandardHeadCell className="cursor-pointer select-none text-right py-2" sortKey="balance">
+                        <StandardHeadCell
+                          className="cursor-pointer select-none text-right py-2"
+                          sortKey="balance"
+                        >
                           Total
                         </StandardHeadCell>
-                        <StandardHeadCell className="cursor-pointer select-none text-right py-2" sortKey="reserved">
+                        <StandardHeadCell
+                          className="cursor-pointer select-none text-right py-2"
+                          sortKey="reserved"
+                        >
                           Reserved
                         </StandardHeadCell>
-                        <StandardHeadCell className="cursor-pointer select-none text-right py-2" sortKey="spendable">
+                        <StandardHeadCell
+                          className="cursor-pointer select-none text-right py-2"
+                          sortKey="spendable"
+                        >
                           Spendable
                         </StandardHeadCell>
-                        <StandardHeadCell className="text-left py-2">Status</StandardHeadCell>
+                        <StandardHeadCell className="text-left py-2">
+                          Status
+                        </StandardHeadCell>
                         <StandardHeadCell className="sticky-actions-head w-[100px] text-right py-2">
                           Actions
                         </StandardHeadCell>
@@ -413,7 +476,9 @@ export default function AdminWalletAuditPage() {
                             {formatMoney(wallet.availableBalance)}
                           </td>
                           <td className="px-4 py-2 whitespace-nowrap">
-                            <StatusPill status={wallet.isActive ? 'active' : 'inactive'}>
+                            <StatusPill
+                              status={wallet.isActive ? 'active' : 'inactive'}
+                            >
                               {wallet.isActive ? 'Active' : 'Inactive'}
                             </StatusPill>
                           </td>
@@ -426,7 +491,11 @@ export default function AdminWalletAuditPage() {
                               open={openActionsWalletId === wallet.userId}
                               onOpenChange={(open) =>
                                 setOpenActionsWalletId((curr) =>
-                                  open ? wallet.userId : curr === wallet.userId ? null : curr,
+                                  open
+                                    ? wallet.userId
+                                    : curr === wallet.userId
+                                      ? null
+                                      : curr,
                                 )
                               }
                               items={[
@@ -467,13 +536,20 @@ export default function AdminWalletAuditPage() {
               canPrev={data.page > 1}
               canNext={data.page < data.totalPages}
               onPrev={() => setPage((current) => Math.max(1, current - 1))}
-              onNext={() => setPage((current) => Math.min(data.totalPages, current + 1))}
+              onNext={() =>
+                setPage((current) => Math.min(data.totalPages, current + 1))
+              }
             />
           ) : null}
         </DataCard>
       </div>
 
-      {selectedWallet ? <WalletAuditDrawer wallet={selectedWallet} onClose={() => setSelectedWallet(null)} /> : null}
+      {selectedWallet ? (
+        <WalletAuditDrawer
+          wallet={selectedWallet}
+          onClose={() => setSelectedWallet(null)}
+        />
+      ) : null}
       {allocationOpen && (
         <WalletAllocationPanel
           key={allocationWallet?.userId ?? 'new-allocation'}

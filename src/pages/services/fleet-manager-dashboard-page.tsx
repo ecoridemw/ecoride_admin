@@ -1,6 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { getFleetManagerDashboard } from '../../api';
-import { PageHeader, ResponsiveDataSurface, StandardTable } from '../../components';
+import {
+  PageHeader,
+  ResponsiveDataSurface,
+  StandardTable,
+} from '../../components';
 import type { FleetManagerDashboardStats } from '../../types';
 import { formatDate } from '../../utils/formatters';
 
@@ -26,7 +30,9 @@ export default function FleetManagerDashboardPage() {
   if (error) {
     return (
       <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <p className="text-red-600">Failed to load dashboard: {(error as Error).message}</p>
+        <p className="text-red-600">
+          Failed to load dashboard: {(error as Error).message}
+        </p>
       </div>
     );
   }
@@ -40,7 +46,10 @@ export default function FleetManagerDashboardPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <PageHeader title="Fleet Dashboard" subtitle={`${stats.fleetName} (${stats.fleetCode})`} />
+          <PageHeader
+            title="Fleet Dashboard"
+            subtitle={`${stats.fleetName} (${stats.fleetCode})`}
+          />
         </div>
       </div>
 
@@ -50,7 +59,12 @@ export default function FleetManagerDashboardPage() {
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
             <div className="flex-shrink-0 bg-blue-100 rounded-lg p-3">
-              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                className="w-6 h-6 text-blue-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -60,12 +74,20 @@ export default function FleetManagerDashboardPage() {
               </svg>
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-muted-foreground">Drivers</p>
-              <p className="text-2xl font-semibold text-foreground">{stats.totalDrivers}</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Drivers
+              </p>
+              <p className="text-2xl font-semibold text-foreground">
+                {stats.totalDrivers}
+              </p>
               <div className="flex items-center mt-1 space-x-2 text-xs">
-                <span className="text-green-600">{stats.onlineDrivers} online</span>
+                <span className="text-green-600">
+                  {stats.onlineDrivers} online
+                </span>
                 <span className="text-muted-foreground">•</span>
-                <span className="text-muted-foreground">{stats.offlineDrivers} offline</span>
+                <span className="text-muted-foreground">
+                  {stats.offlineDrivers} offline
+                </span>
               </div>
             </div>
           </div>
@@ -75,7 +97,12 @@ export default function FleetManagerDashboardPage() {
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
             <div className="flex-shrink-0 bg-green-100 rounded-lg p-3">
-              <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                className="w-6 h-6 text-green-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -91,9 +118,15 @@ export default function FleetManagerDashboardPage() {
               </svg>
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-muted-foreground">Vehicles</p>
-              <p className="text-2xl font-semibold text-foreground">{stats.totalVehicles}</p>
-              <p className="text-xs text-muted-foreground mt-1">{stats.activeVehicles} active</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Vehicles
+              </p>
+              <p className="text-2xl font-semibold text-foreground">
+                {stats.totalVehicles}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {stats.activeVehicles} active
+              </p>
             </div>
           </div>
         </div>
@@ -102,7 +135,12 @@ export default function FleetManagerDashboardPage() {
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
             <div className="flex-shrink-0 bg-purple-100 rounded-lg p-3">
-              <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                className="w-6 h-6 text-purple-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -112,9 +150,15 @@ export default function FleetManagerDashboardPage() {
               </svg>
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-muted-foreground">Trips Today</p>
-              <p className="text-2xl font-semibold text-foreground">{stats.totalTripsToday}</p>
-              <p className="text-xs text-muted-foreground mt-1">{stats.totalTripsThisMonth} this month</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Trips Today
+              </p>
+              <p className="text-2xl font-semibold text-foreground">
+                {stats.totalTripsToday}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {stats.totalTripsThisMonth} this month
+              </p>
             </div>
           </div>
         </div>
@@ -123,7 +167,12 @@ export default function FleetManagerDashboardPage() {
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
             <div className="flex-shrink-0 bg-yellow-100 rounded-lg p-3">
-              <svg className="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                className="w-6 h-6 text-yellow-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -133,8 +182,12 @@ export default function FleetManagerDashboardPage() {
               </svg>
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-muted-foreground">Earnings Today</p>
-              <p className="text-2xl font-semibold text-foreground">MWK {stats.totalEarningsToday.toLocaleString()}</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Earnings Today
+              </p>
+              <p className="text-2xl font-semibold text-foreground">
+                MWK {stats.totalEarningsToday.toLocaleString()}
+              </p>
               <p className="text-xs text-muted-foreground mt-1">
                 MWK {stats.totalEarningsThisMonth.toLocaleString()} this month
               </p>
@@ -147,7 +200,9 @@ export default function FleetManagerDashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Weekly Stats */}
         <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="text-lg font-semibold text-foreground mb-4">This Week</h3>
+          <h3 className="text-lg font-semibold text-foreground mb-4">
+            This Week
+          </h3>
           <div className="space-y-4">
             <div className="flex justify-between items-center">
               <span className="text-muted-foreground">Total Trips</span>
@@ -155,14 +210,18 @@ export default function FleetManagerDashboardPage() {
             </div>
             <div className="flex justify-between items-center">
               <span className="text-muted-foreground">Total Earnings</span>
-              <span className="font-semibold">MWK {stats.totalEarningsThisWeek.toLocaleString()}</span>
+              <span className="font-semibold">
+                MWK {stats.totalEarningsThisWeek.toLocaleString()}
+              </span>
             </div>
           </div>
         </div>
 
         {/* Monthly Stats */}
         <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="text-lg font-semibold text-foreground mb-4">This Month</h3>
+          <h3 className="text-lg font-semibold text-foreground mb-4">
+            This Month
+          </h3>
           <div className="space-y-4">
             <div className="flex justify-between items-center">
               <span className="text-muted-foreground">Total Trips</span>
@@ -170,7 +229,9 @@ export default function FleetManagerDashboardPage() {
             </div>
             <div className="flex justify-between items-center">
               <span className="text-muted-foreground">Total Earnings</span>
-              <span className="font-semibold">MWK {stats.totalEarningsThisMonth.toLocaleString()}</span>
+              <span className="font-semibold">
+                MWK {stats.totalEarningsThisMonth.toLocaleString()}
+              </span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-muted-foreground">Commission (20%)</span>
@@ -183,23 +244,31 @@ export default function FleetManagerDashboardPage() {
 
         {/* Pending Items */}
         <div className="bg-white rounded-lg shadow p-6">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Pending Items</h3>
+          <h3 className="text-lg font-semibold text-foreground mb-4">
+            Pending Items
+          </h3>
           <div className="space-y-4">
             <div className="flex justify-between items-center">
               <span className="text-muted-foreground">Pending Drivers</span>
-              <span className={`font-semibold ${stats.pendingDrivers > 0 ? 'text-orange-600' : ''}`}>
+              <span
+                className={`font-semibold ${stats.pendingDrivers > 0 ? 'text-orange-600' : ''}`}
+              >
                 {stats.pendingDrivers}
               </span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-muted-foreground">Vehicle Requests</span>
-              <span className={`font-semibold ${stats.pendingVehicleRequests > 0 ? 'text-orange-600' : ''}`}>
+              <span
+                className={`font-semibold ${stats.pendingVehicleRequests > 0 ? 'text-orange-600' : ''}`}
+              >
                 {stats.pendingVehicleRequests}
               </span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-muted-foreground">Deactivated Drivers</span>
-              <span className={`font-semibold ${stats.deactivatedDrivers > 0 ? 'text-red-600' : ''}`}>
+              <span
+                className={`font-semibold ${stats.deactivatedDrivers > 0 ? 'text-red-600' : ''}`}
+              >
                 {stats.deactivatedDrivers}
               </span>
             </div>
@@ -210,10 +279,14 @@ export default function FleetManagerDashboardPage() {
       {/* Recent Rides */}
       <div className="bg-white rounded-lg shadow">
         <div className="px-6 py-4 border-b border-border">
-          <h3 className="text-lg font-semibold text-foreground">Recent Rides</h3>
+          <h3 className="text-lg font-semibold text-foreground">
+            Recent Rides
+          </h3>
         </div>
         {stats.recentRides.length === 0 ? (
-          <div className="px-6 py-4 text-center text-muted-foreground">No recent rides</div>
+          <div className="px-6 py-4 text-center text-muted-foreground">
+            No recent rides
+          </div>
         ) : (
           <ResponsiveDataSurface
             className="border-0 bg-transparent shadow-none"
@@ -221,19 +294,29 @@ export default function FleetManagerDashboardPage() {
               <div key={ride.rideId} className="admin-mobile-data-card">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground">{ride.driverName}</p>
-                    <p className="mt-1 text-xs font-mono text-muted-foreground">{formatDate(ride.completedAt)}</p>
+                    <p className="text-sm font-semibold text-foreground">
+                      {ride.driverName}
+                    </p>
+                    <p className="mt-1 text-xs font-mono text-muted-foreground">
+                      {formatDate(ride.completedAt)}
+                    </p>
                   </div>
-                  <p className="text-sm font-semibold text-foreground">MWK {ride.fare.toLocaleString()}</p>
+                  <p className="text-sm font-semibold text-foreground">
+                    MWK {ride.fare.toLocaleString()}
+                  </p>
                 </div>
                 <div className="mt-3 grid gap-3">
                   <div>
                     <p className="admin-mobile-stat-label">Pickup</p>
-                    <p className="admin-mobile-stat-value">{ride.pickupAddress}</p>
+                    <p className="admin-mobile-stat-value">
+                      {ride.pickupAddress}
+                    </p>
                   </div>
                   <div>
                     <p className="admin-mobile-stat-label">Dropoff</p>
-                    <p className="admin-mobile-stat-value">{ride.dropoffAddress}</p>
+                    <p className="admin-mobile-stat-value">
+                      {ride.dropoffAddress}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -243,10 +326,18 @@ export default function FleetManagerDashboardPage() {
                 <StandardTable className="standard-data-table min-w-full table-fixed divide-y divide-gray-200">
                   <thead className="bg-teal-600/80 text-white">
                     <tr>
-                      <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Driver</th>
-                      <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Pickup</th>
-                      <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Dropoff</th>
-                      <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">Fare</th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
+                        Driver
+                      </th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
+                        Pickup
+                      </th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
+                        Dropoff
+                      </th>
+                      <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
+                        Fare
+                      </th>
                       <th className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
                         Completed
                       </th>

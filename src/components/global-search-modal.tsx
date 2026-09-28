@@ -1,9 +1,19 @@
 import { AdminSidePanel } from './admin-side-panel';
 import { useId } from 'react';
-import { useState, useEffect, useRef, useMemo, type KeyboardEvent } from 'react';
+import {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  type KeyboardEvent,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 import { isCorporatePortal } from '../config/portal-scope';
-import { getSearchItems, highlightAndScrollToTable, type SearchItem } from '../utils/search-registry';
+import {
+  getSearchItems,
+  highlightAndScrollToTable,
+  type SearchItem,
+} from '../utils/search-registry';
 import { SearchInputControl } from './form-controls';
 import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
 import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined';
@@ -33,7 +43,9 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
       const titleMatch = item.title.toLowerCase().includes(trimmed);
       const descMatch = item.description.toLowerCase().includes(trimmed);
       const pathMatch = item.path.toLowerCase().includes(trimmed);
-      const keywordMatch = item.keywords.some((kw) => kw.toLowerCase().includes(trimmed));
+      const keywordMatch = item.keywords.some((kw) =>
+        kw.toLowerCase().includes(trimmed),
+      );
       return titleMatch || descMatch || pathMatch || keywordMatch;
     });
   }, [query, searchItems]);
@@ -69,7 +81,10 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
     onClose();
     const currentPath = `${window.location.pathname}${window.location.search}`;
 
-    if (currentPath === item.path || window.location.pathname === item.path.split('?')[0]) {
+    if (
+      currentPath === item.path ||
+      window.location.pathname === item.path.split('?')[0]
+    ) {
       if (item.category === 'table' && item.targetElementId) {
         highlightAndScrollToTable(item.targetElementId);
       }
@@ -86,10 +101,14 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
   const handleInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev < filteredResults.length - 1 ? prev + 1 : 0));
+      setSelectedIndex((prev) =>
+        prev < filteredResults.length - 1 ? prev + 1 : 0,
+      );
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev > 0 ? prev - 1 : filteredResults.length - 1));
+      setSelectedIndex((prev) =>
+        prev > 0 ? prev - 1 : filteredResults.length - 1,
+      );
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (filteredResults[selectedIndex]) {
@@ -112,7 +131,11 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
   if (!isOpen) return null;
 
   return (
-    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
+    <AdminSidePanel
+      labelledBy={panelTitleId + '-1'}
+      onClose={onClose}
+      size="md"
+    >
       <h2 id={panelTitleId + '-1'} className="sr-only">
         Search pages and tables
       </h2>
@@ -141,7 +164,9 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
         <div ref={listRef} className="max-h-[60vh] overflow-y-auto p-3">
           {filteredResults.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground space-y-1">
-              <p className="font-semibold text-foreground">No pages or tables found</p>
+              <p className="font-semibold text-foreground">
+                No pages or tables found
+              </p>
               <p className="text-xs">No entries matching &quot;{query}&quot;</p>
             </div>
           ) : (
@@ -153,7 +178,9 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                   onClick={() => handleSelectResult(item)}
                   onMouseEnter={() => setSelectedIndex(index)}
                   className={`group flex items-center justify-between gap-3 rounded-lg p-3 cursor-pointer transition-colors ${
-                    isSelected ? 'bg-primary/10 text-primary border' : 'hover:bg-muted/60 text-foreground'
+                    isSelected
+                      ? 'bg-primary/10 text-primary border'
+                      : 'hover:bg-muted/60 text-foreground'
                   } ${
                     item.category === 'table'
                       ? 'border-blue-600 dark:border-blue-400'
@@ -176,7 +203,9 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm truncate">{item.title}</span>
+                        <span className="font-semibold text-sm truncate">
+                          {item.title}
+                        </span>
                         <span
                           className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
                             item.category === 'table'
@@ -187,10 +216,14 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
                           {item.category === 'table' ? 'Table' : 'Page'}
                         </span>
                       </div>
-                      <p className="text-xs text-muted-foreground truncate mt-0.5">{item.description}</p>
+                      <p className="text-xs text-muted-foreground truncate mt-0.5">
+                        {item.description}
+                      </p>
                     </div>
                   </div>
-                  <span className="text-[11px] font-mono text-muted-foreground/70 hidden sm:inline">{item.path}</span>
+                  <span className="text-[11px] font-mono text-muted-foreground/70 hidden sm:inline">
+                    {item.path}
+                  </span>
                 </div>
               );
             })
@@ -201,16 +234,27 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
         <div className="flex items-center justify-between border-t border-border p-3 bg-muted/20 text-xs text-muted-foreground">
           <div className="flex items-center gap-3">
             <span>
-              <kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">↑↓</kbd> Navigate
+              <kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">
+                ↑↓
+              </kbd>{' '}
+              Navigate
             </span>
             <span>
-              <kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">↵</kbd> Select
+              <kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">
+                ↵
+              </kbd>{' '}
+              Select
             </span>
             <span>
-              <kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">ESC</kbd> Close
+              <kbd className="rounded border bg-muted-fg-bg-color px-2 py-0.5 font-mono">
+                ESC
+              </kbd>{' '}
+              Close
             </span>
           </div>
-          <span className="font-semibold text-[11px]">Ecoride Command Search</span>
+          <span className="font-semibold text-[11px]">
+            Ecoride Command Search
+          </span>
         </div>
       </div>
     </AdminSidePanel>

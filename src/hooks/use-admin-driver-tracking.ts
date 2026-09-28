@@ -3,7 +3,11 @@ import { HubConnectionState } from '@microsoft/signalr';
 import { useQuery } from '@tanstack/react-query';
 import { getAdminDriverTrackingSnapshot } from '../api';
 import { useSignalR } from '../context/signal-r-context';
-import type { AdminDriverCoordinate, AdminDriverLocationUpdated, AdminDriverTrackingSnapshot } from '../types';
+import type {
+  AdminDriverCoordinate,
+  AdminDriverLocationUpdated,
+  AdminDriverTrackingSnapshot,
+} from '../types';
 import { adminQueryKeys, shouldRetryAdminQuery } from '../utils/admin-query';
 import {
   mergeAdminDriverTrackingEvent,
@@ -14,7 +18,8 @@ import {
 const MAX_BREADCRUMB_POINTS = 1_000;
 const BREADCRUMB_RETENTION_MS = 30 * 60 * 1_000;
 
-export type DriverTrackingConnectionStatus = 'connecting' | 'live' | 'reconnecting' | 'disconnected' | 'error';
+export type DriverTrackingConnectionStatus =
+  'connecting' | 'live' | 'reconnecting' | 'disconnected' | 'error';
 
 export interface DriverBreadcrumbPoint extends AdminDriverCoordinate {
   timestamp: string;
@@ -45,18 +50,25 @@ function getConnectionStatus(
   subscriptionError: string | null,
 ): DriverTrackingConnectionStatus {
   if (subscriptionError) return 'error';
-  if (connectionState === HubConnectionState.Reconnecting) return 'reconnecting';
-  if (connectionState === HubConnectionState.Connected) return subscribed ? 'live' : 'connecting';
+  if (connectionState === HubConnectionState.Reconnecting)
+    return 'reconnecting';
+  if (connectionState === HubConnectionState.Connected)
+    return subscribed ? 'live' : 'connecting';
   if (connectionState === HubConnectionState.Connecting) return 'connecting';
   return 'disconnected';
 }
 
-export function useAdminDriverTracking(driverId: string | undefined): UseAdminDriverTrackingResult {
+export function useAdminDriverTracking(
+  driverId: string | undefined,
+): UseAdminDriverTrackingResult {
   const { connection, connectionState, isConnected } = useSignalR();
-  const [latestEvent, setLatestEvent] = useState<AdminDriverLocationUpdated | null>(null);
+  const [latestEvent, setLatestEvent] =
+    useState<AdminDriverLocationUpdated | null>(null);
   const [breadcrumbs, setBreadcrumbs] = useState<DriverBreadcrumbPoint[]>([]);
   const [subscribed, setSubscribed] = useState(false);
-  const [subscriptionError, setSubscriptionError] = useState<string | null>(null);
+  const [subscriptionError, setSubscriptionError] = useState<string | null>(
+    null,
+  );
   const [ignoredEventCount, setIgnoredEventCount] = useState(0);
   const lastTimestampRef = useRef(0);
   const activeRideIdRef = useRef<string | null>(null);
@@ -83,11 +95,18 @@ export function useAdminDriverTracking(driverId: string | undefined): UseAdminDr
 
   useEffect(() => {
     if (query.data) {
-      const snapshotTimestamp = query.data.location?.timestamp ? Date.parse(query.data.location.timestamp) : 0;
+      const snapshotTimestamp = query.data.location?.timestamp
+        ? Date.parse(query.data.location.timestamp)
+        : 0;
       if (Number.isFinite(snapshotTimestamp)) {
-        lastTimestampRef.current = Math.max(lastTimestampRef.current, snapshotTimestamp);
+        lastTimestampRef.current = Math.max(
+          lastTimestampRef.current,
+          snapshotTimestamp,
+        );
       }
-      const latestEventTimestamp = latestEvent ? Date.parse(latestEvent.timestamp) : 0;
+      const latestEventTimestamp = latestEvent
+        ? Date.parse(latestEvent.timestamp)
+        : 0;
       if (!latestEvent || snapshotTimestamp >= latestEventTimestamp) {
         activeRideIdRef.current = query.data.activeRide?.rideId ?? null;
       }
@@ -123,13 +142,22 @@ export function useAdminDriverTracking(driverId: string | undefined): UseAdminDr
       activeRideIdRef.current = event.rideId;
       setLatestEvent(event);
       setBreadcrumbs((current) => {
-        const nextPoint: DriverBreadcrumbPoint = { ...event.location, timestamp: event.timestamp };
+        const nextPoint: DriverBreadcrumbPoint = {
+          ...event.location,
+          timestamp: event.timestamp,
+        };
         if (rideChanged) return [nextPoint];
 
         const cutoff = timestamp - BREADCRUMB_RETENTION_MS;
-        const retained = current.filter((point) => Date.parse(point.timestamp) >= cutoff);
+        const retained = current.filter(
+          (point) => Date.parse(point.timestamp) >= cutoff,
+        );
         const previous = retained[retained.length - 1];
-        if (previous && previous.latitude === nextPoint.latitude && previous.longitude === nextPoint.longitude) {
+        if (
+          previous &&
+          previous.latitude === nextPoint.latitude &&
+          previous.longitude === nextPoint.longitude
+        ) {
           return retained;
         }
         return [...retained, nextPoint].slice(-MAX_BREADCRUMB_POINTS);
@@ -152,9 +180,17 @@ export function useAdminDriverTracking(driverId: string | undefined): UseAdminDr
     };
 
     connection.on('AdminDriverLocationUpdated', handleLocationUpdated);
-    connection.on('AdminDriverTrackingStateChanged', handleTrackingStateChanged);
+    connection.on(
+      'AdminDriverTrackingStateChanged',
+      handleTrackingStateChanged,
+    );
     const subscribe = async () => {
-      if (disposed || subscribing || connection.state !== HubConnectionState.Connected) return;
+      if (
+        disposed ||
+        subscribing ||
+        connection.state !== HubConnectionState.Connected
+      )
+        return;
       if (retryTimer !== undefined) clearTimeout(retryTimer);
       subscribing = true;
       try {
@@ -170,7 +206,9 @@ export function useAdminDriverTracking(driverId: string | undefined): UseAdminDr
           setSubscribed(false);
           setSubscriptionError(getErrorMessage(error));
           const message = error instanceof Error ? error.message : '';
-          if (!/Forbidden|Unauthorized|not found|Invalid driver/i.test(message)) {
+          if (
+            !/Forbidden|Unauthorized|not found|Invalid driver/i.test(message)
+          ) {
             retryTimer = setTimeout(() => {
               void subscribe();
             }, 30_000);
@@ -188,10 +226,15 @@ export function useAdminDriverTracking(driverId: string | undefined): UseAdminDr
       if (retryTimer !== undefined) clearTimeout(retryTimer);
       if (subscribeRef.current === subscribe) subscribeRef.current = null;
       connection.off('AdminDriverLocationUpdated', handleLocationUpdated);
-      connection.off('AdminDriverTrackingStateChanged', handleTrackingStateChanged);
+      connection.off(
+        'AdminDriverTrackingStateChanged',
+        handleTrackingStateChanged,
+      );
       setSubscribed(false);
       if (connection.state === HubConnectionState.Connected) {
-        void connection.invoke('UnsubscribeDriverTracking', driverId).catch(() => undefined);
+        void connection
+          .invoke('UnsubscribeDriverTracking', driverId)
+          .catch(() => undefined);
       }
     };
   }, [connection, driverId, isConnected, query.refetch]);
@@ -203,15 +246,26 @@ export function useAdminDriverTracking(driverId: string | undefined): UseAdminDr
   }, [query]);
 
   return {
-    snapshot: useMemo(() => mergeAdminDriverTrackingEvent(query.data, latestEvent), [latestEvent, query.data]),
+    snapshot: useMemo(
+      () => mergeAdminDriverTrackingEvent(query.data, latestEvent),
+      [latestEvent, query.data],
+    ),
     breadcrumbs,
-    connectionStatus: getConnectionStatus(connectionState, subscribed, subscriptionError),
+    connectionStatus: getConnectionStatus(
+      connectionState,
+      subscribed,
+      subscriptionError,
+    ),
     subscriptionError,
     ignoredEventCount,
     isLoading: query.isLoading,
     isRefetching: query.isRefetching,
     error:
-      query.error instanceof Error ? query.error : query.error ? new Error('Unable to load driver tracking.') : null,
+      query.error instanceof Error
+        ? query.error
+        : query.error
+          ? new Error('Unable to load driver tracking.')
+          : null,
     resync,
   };
 }

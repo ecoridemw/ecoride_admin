@@ -1,6 +1,12 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
-import { MapContainer, Marker, Polyline, Tooltip, useMapEvents } from 'react-leaflet';
+import {
+  MapContainer,
+  Marker,
+  Polyline,
+  Tooltip,
+  useMapEvents,
+} from 'react-leaflet';
 import AdminBasemapLayer from './admin-basemap-layer';
 import { useDarkMode } from '../../hooks/use-dark-mode';
 import type { AdminDriverTrackingSnapshot } from '../../types';
@@ -17,7 +23,9 @@ interface DriverTrackingMapProps {
   overviewRequest?: number;
 }
 
-function createCurrentDriverIcon(snapshot: AdminDriverTrackingSnapshot): L.DivIcon {
+function createCurrentDriverIcon(
+  snapshot: AdminDriverTrackingSnapshot,
+): L.DivIcon {
   const heading = snapshot.location?.heading ?? 0;
   return L.divIcon({
     className: 'admin-driver-marker-shell',
@@ -66,12 +74,21 @@ function MapViewController({
   });
 
   useEffect(() => {
-    if (!activeRideId || fittedRideIdRef.current === activeRideId || initialFitPoints.length < 2) return;
+    if (
+      !activeRideId ||
+      fittedRideIdRef.current === activeRideId ||
+      initialFitPoints.length < 2
+    )
+      return;
 
     programmaticViewRef.current = true;
     fittedRideIdRef.current = activeRideId;
     skipNextFollowRef.current = true;
-    map.fitBounds(initialFitPoints, { animate: false, maxZoom: 16, padding: [48, 48] });
+    map.fitBounds(initialFitPoints, {
+      animate: false,
+      maxZoom: 16,
+      padding: [48, 48],
+    });
     programmaticViewRef.current = false;
   }, [activeRideId, initialFitPoints, map]);
 
@@ -80,7 +97,11 @@ function MapViewController({
     handledOverviewRequest.current = overviewRequest;
     if (initialFitPoints.length < 1) return;
     programmaticViewRef.current = true;
-    map.fitBounds(initialFitPoints, { animate: false, maxZoom: 16, padding: [48, 48] });
+    map.fitBounds(initialFitPoints, {
+      animate: false,
+      maxZoom: 16,
+      padding: [48, 48],
+    });
     programmaticViewRef.current = false;
   }, [overviewRequest, initialFitPoints, map]);
 
@@ -89,7 +110,8 @@ function MapViewController({
       skipNextFollowRef.current = false;
       return;
     }
-    if (followDriver && currentPosition) map.panTo(currentPosition, { animate: false });
+    if (followDriver && currentPosition)
+      map.panTo(currentPosition, { animate: false });
   }, [currentPosition, followDriver, map]);
 
   return null;
@@ -105,27 +127,42 @@ function DriverTrackingMap({
   const isDarkMode = useDarkMode();
   const tileConfig = getLeafletTileConfig(isDarkMode);
   const currentPosition = snapshot.location
-    ? ([snapshot.location.latitude, snapshot.location.longitude] as [number, number])
+    ? ([snapshot.location.latitude, snapshot.location.longitude] as [
+        number,
+        number,
+      ])
     : null;
   const initialCenter =
     currentPosition ??
     (snapshot.activeRide
-      ? ([snapshot.activeRide.pickup.latitude, snapshot.activeRide.pickup.longitude] as [number, number])
+      ? ([
+          snapshot.activeRide.pickup.latitude,
+          snapshot.activeRide.pickup.longitude,
+        ] as [number, number])
       : ([-13.962, 33.779] as [number, number]));
   const routePoints = useMemo(
     () => decodeGooglePolyline(snapshot.activeRide?.routePolyline),
     [snapshot.activeRide?.routePolyline],
   );
   const breadcrumbPoints = useMemo(
-    () => breadcrumbs.map((point) => [point.latitude, point.longitude] as [number, number]),
+    () =>
+      breadcrumbs.map(
+        (point) => [point.latitude, point.longitude] as [number, number],
+      ),
     [breadcrumbs],
   );
   const initialFitPoints = useMemo(() => {
     if (!snapshot.activeRide) return currentPosition ? [currentPosition] : [];
     return [
       ...(currentPosition ? [currentPosition] : []),
-      [snapshot.activeRide.pickup.latitude, snapshot.activeRide.pickup.longitude] as [number, number],
-      [snapshot.activeRide.destination.latitude, snapshot.activeRide.destination.longitude] as [number, number],
+      [
+        snapshot.activeRide.pickup.latitude,
+        snapshot.activeRide.pickup.longitude,
+      ] as [number, number],
+      [
+        snapshot.activeRide.destination.latitude,
+        snapshot.activeRide.destination.longitude,
+      ] as [number, number],
       ...routePoints,
     ];
   }, [currentPosition, routePoints, snapshot.activeRide]);
@@ -148,19 +185,30 @@ function DriverTrackingMap({
       />
 
       {routePoints.length > 1 && (
-        <Polyline positions={routePoints} pathOptions={{ color: '#dc2626', opacity: 0.78, weight: 5 }} />
+        <Polyline
+          positions={routePoints}
+          pathOptions={{ color: '#dc2626', opacity: 0.78, weight: 5 }}
+        />
       )}
       {breadcrumbPoints.length > 1 && (
         <Polyline
           positions={breadcrumbPoints}
-          pathOptions={{ color: '#0891b2', dashArray: '5 7', opacity: 0.9, weight: 4 }}
+          pathOptions={{
+            color: '#0891b2',
+            dashArray: '5 7',
+            opacity: 0.9,
+            weight: 4,
+          }}
         />
       )}
 
       {snapshot.activeRide && (
         <>
           <Marker
-            position={[snapshot.activeRide.pickup.latitude, snapshot.activeRide.pickup.longitude]}
+            position={[
+              snapshot.activeRide.pickup.latitude,
+              snapshot.activeRide.pickup.longitude,
+            ]}
             icon={createEndpointIcon('pickup')}
             keyboard
             title={`Pickup: ${snapshot.activeRide.pickupLabel}`}
@@ -168,11 +216,16 @@ function DriverTrackingMap({
           >
             <Tooltip direction="top" offset={[0, -14]} opacity={1}>
               <p className="font-semibold text-foreground">Pickup</p>
-              <p className="text-xs text-muted-foreground">{snapshot.activeRide.pickupLabel}</p>
+              <p className="text-xs text-muted-foreground">
+                {snapshot.activeRide.pickupLabel}
+              </p>
             </Tooltip>
           </Marker>
           <Marker
-            position={[snapshot.activeRide.destination.latitude, snapshot.activeRide.destination.longitude]}
+            position={[
+              snapshot.activeRide.destination.latitude,
+              snapshot.activeRide.destination.longitude,
+            ]}
             icon={createEndpointIcon('destination')}
             keyboard
             title={`Destination: ${snapshot.activeRide.destinationLabel}`}
@@ -180,7 +233,9 @@ function DriverTrackingMap({
           >
             <Tooltip direction="top" offset={[0, -14]} opacity={1}>
               <p className="font-semibold text-foreground">Destination</p>
-              <p className="text-xs text-muted-foreground">{snapshot.activeRide.destinationLabel}</p>
+              <p className="text-xs text-muted-foreground">
+                {snapshot.activeRide.destinationLabel}
+              </p>
             </Tooltip>
           </Marker>
         </>
@@ -197,9 +252,12 @@ function DriverTrackingMap({
           alt={`${snapshot.driver.displayName}, ${formatStatus(snapshot.driver.operationalState)}`}
         >
           <Tooltip direction="top" offset={[0, -22]} opacity={1}>
-            <p className="font-semibold text-foreground">{snapshot.driver.displayName}</p>
+            <p className="font-semibold text-foreground">
+              {snapshot.driver.displayName}
+            </p>
             <p className="text-xs text-muted-foreground">
-              {formatStatus(snapshot.driver.operationalState)} · {formatStatus(snapshot.driver.status)}
+              {formatStatus(snapshot.driver.operationalState)} ·{' '}
+              {formatStatus(snapshot.driver.status)}
             </p>
           </Tooltip>
         </Marker>

@@ -1,5 +1,8 @@
 import type { CorporateReportingQuery } from '../types';
-import { getCorporatePeriodQuery, type CorporatePeriodPreset } from '../utils/corporate-reporting';
+import {
+  getCorporatePeriodQuery,
+  type CorporatePeriodPreset,
+} from '../utils/corporate-reporting';
 import { DateRangeTabs } from './date-range-tabs';
 
 const presets: Array<{ value: CorporatePeriodPreset; label: string }> = [
@@ -31,7 +34,8 @@ export function CorporatePeriodControls({
       to={query.to}
       onTabChange={(nextPreset) => {
         onPresetChange(nextPreset);
-        if (nextPreset !== 'custom') onQueryChange(getCorporatePeriodQuery(nextPreset));
+        if (nextPreset !== 'custom')
+          onQueryChange(getCorporatePeriodQuery(nextPreset));
       }}
       onRangeChange={(range) => onQueryChange({ ...query, ...range })}
     />

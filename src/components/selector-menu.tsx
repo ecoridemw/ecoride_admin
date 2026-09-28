@@ -1,4 +1,11 @@
-import { useId, useRef, useState, useEffect, type KeyboardEvent, type RefObject } from 'react';
+import {
+  useId,
+  useRef,
+  useState,
+  useEffect,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
 
 export interface SelectorMenuOption {
   value: string;
@@ -58,7 +65,9 @@ export function SelectorMenu({
   const visibleOptions = options.filter(
     (option) =>
       !searchPlaceholder ||
-      `${option.label} ${option.description ?? ''}`.toLowerCase().includes(search.toLowerCase().trim()),
+      `${option.label} ${option.description ?? ''}`
+        .toLowerCase()
+        .includes(search.toLowerCase().trim()),
   );
   const menuId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -82,17 +91,21 @@ export function SelectorMenu({
     }
   }, [isOpen, align, menuRef]);
 
-  const resolvedAlign = align ?? (isCompact ? 'right' : autoAlignRight ? 'right' : 'left');
+  const resolvedAlign =
+    align ?? (isCompact ? 'right' : autoAlignRight ? 'right' : 'left');
 
   const focusOption = (index: number, direction: 1 | -1 = 1) => {
     if (visibleOptions.length === 0) return;
     let candidate = (index + visibleOptions.length) % visibleOptions.length;
     for (let attempt = 0; attempt < visibleOptions.length; attempt += 1) {
       if (!visibleOptions[candidate]?.disabled) {
-        window.requestAnimationFrame(() => optionRefs.current[candidate]?.focus());
+        window.requestAnimationFrame(() =>
+          optionRefs.current[candidate]?.focus(),
+        );
         return;
       }
-      candidate = (candidate + direction + visibleOptions.length) % visibleOptions.length;
+      candidate =
+        (candidate + direction + visibleOptions.length) % visibleOptions.length;
     }
   };
 
@@ -109,10 +122,17 @@ export function SelectorMenu({
       setSearch('');
       onToggle();
     }
-    focusOption(event.key === 'ArrowUp' ? visibleOptions.length - 1 : 0, event.key === 'ArrowUp' ? -1 : 1);
+    focusOption(
+      event.key === 'ArrowUp' ? visibleOptions.length - 1 : 0,
+      event.key === 'ArrowUp' ? -1 : 1,
+    );
   };
 
-  const handleOptionKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number, value: string) => {
+  const handleOptionKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+    value: string,
+  ) => {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -132,7 +152,10 @@ export function SelectorMenu({
     }
     if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
-      focusOption(event.key === 'Home' ? 0 : visibleOptions.length - 1, event.key === 'Home' ? 1 : -1);
+      focusOption(
+        event.key === 'Home' ? 0 : visibleOptions.length - 1,
+        event.key === 'Home' ? 1 : -1,
+      );
       return;
     }
     if (event.key === 'Enter' || event.key === ' ') {
@@ -143,7 +166,10 @@ export function SelectorMenu({
   };
 
   return (
-    <div ref={menuRef} className={joinClasses('relative min-w-0', wrapperClassName)}>
+    <div
+      ref={menuRef}
+      className={joinClasses('relative min-w-0', wrapperClassName)}
+    >
       <button
         ref={triggerRef}
         type="button"
@@ -180,7 +206,12 @@ export function SelectorMenu({
           stroke="currentColor"
           viewBox="0 0 24 24"
         >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M19 9l-7 7-7-7"
+          />
         </svg>
       </button>
 
@@ -216,7 +247,11 @@ export function SelectorMenu({
               }}
             />
           ) : null}
-          <div id={menuId} role="listbox" aria-label={ariaLabel ?? selectedLabel}>
+          <div
+            id={menuId}
+            role="listbox"
+            aria-label={ariaLabel ?? selectedLabel}
+          >
             {visibleOptions.map((option, index) => (
               <button
                 key={option.value}
@@ -229,8 +264,13 @@ export function SelectorMenu({
                   onSelect(option.value);
                   triggerRef.current?.focus();
                 }}
-                onKeyDown={(event) => handleOptionKeyDown(event, index, option.value)}
-                className={joinClasses('selector-option flex items-center gap-2', optionClassName)}
+                onKeyDown={(event) =>
+                  handleOptionKeyDown(event, index, option.value)
+                }
+                className={joinClasses(
+                  'selector-option flex items-center gap-2',
+                  optionClassName,
+                )}
                 role="option"
                 aria-selected={option.value === selectedValue}
                 aria-disabled={option.disabled || undefined}
@@ -244,9 +284,13 @@ export function SelectorMenu({
                   />
                 ) : null}
                 <div className="flex flex-col min-w-0 flex-1 text-left">
-                  <span className="text-xs font-semibold text-foreground truncate">{option.label}</span>
+                  <span className="text-xs font-semibold text-foreground truncate">
+                    {option.label}
+                  </span>
                   {showDescriptions && option.description ? (
-                    <span className="text-xs text-muted-foreground truncate">{option.description}</span>
+                    <span className="text-xs text-muted-foreground truncate">
+                      {option.description}
+                    </span>
                   ) : null}
                 </div>
               </button>

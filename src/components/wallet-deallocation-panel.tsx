@@ -24,7 +24,9 @@ import {
 } from '../wallet-deallocations-api';
 
 function operationError(error: unknown) {
-  const response = (error as { response?: { status?: number; data?: { error?: string } } })?.response;
+  const response = (
+    error as { response?: { status?: number; data?: { error?: string } } }
+  )?.response;
   return response?.status && [400, 403, 409, 429].includes(response.status)
     ? (response.data?.error ?? 'Check the review and try again.')
     : 'The request could not be completed. Retry the same review to check its status.';
@@ -67,11 +69,14 @@ export function WalletDeallocationPanel({
     enabled: !!operationId,
   });
   const refresh = async (operation: WalletDeallocation) => {
-    cache.setQueryData(['adminWallets', 'deallocation', operation.id], operation);
+    cache.setQueryData(
+      ['adminWallets', 'deallocation', operation.id],
+      operation,
+    );
     setOperationId(operation.id);
     await Promise.all(
-      [['adminWallets'], ['riders'], ['rider'], ['adminSpecialRewards']].map((queryKey) =>
-        cache.invalidateQueries({ queryKey }),
+      [['adminWallets'], ['riders'], ['rider'], ['adminSpecialRewards']].map(
+        (queryKey) => cache.invalidateQueries({ queryKey }),
       ),
     );
   };
@@ -102,13 +107,26 @@ export function WalletDeallocationPanel({
       }),
     onSuccess: refresh,
   });
-  const approve = useMutation({ mutationFn: () => approveWalletDeallocation(operationId!), onSuccess: refresh });
+  const approve = useMutation({
+    mutationFn: () => approveWalletDeallocation(operationId!),
+    onSuccess: refresh,
+  });
   const reconcile = useMutation({
     mutationFn: (apply: boolean) => reconcileWalletGrants(userId!, apply),
     onSuccess: () => cache.invalidateQueries({ queryKey: ['adminWallets'] }),
   });
-  const busy = preview.isPending || sendOtp.isPending || submit.isPending || approve.isPending || reconcile.isPending;
-  const failure = preview.error || sendOtp.error || submit.error || approve.error || reconcile.error;
+  const busy =
+    preview.isPending ||
+    sendOtp.isPending ||
+    submit.isPending ||
+    approve.isPending ||
+    reconcile.isPending;
+  const failure =
+    preview.error ||
+    sendOtp.error ||
+    submit.error ||
+    approve.error ||
+    reconcile.error;
   const edit = () => {
     setRequestId(createRequestId());
     preview.reset();
@@ -125,10 +143,14 @@ export function WalletDeallocationPanel({
     approve.reset();
   };
   const filtered = (grants.data ?? []).filter((g) =>
-    `${g.name} ${g.id} ${g.userId}`.toLowerCase().includes(search.toLowerCase()),
+    `${g.name} ${g.id} ${g.userId}`
+      .toLowerCase()
+      .includes(search.toLowerCase()),
   );
   const rows = filtered.slice((page - 1) * 20, page * 20);
-  const selected = Object.entries(amounts).filter(([, amount]) => amount !== '');
+  const selected = Object.entries(amounts).filter(
+    ([, amount]) => amount !== '',
+  );
   const invalidAmounts = selected.some(
     ([id, amount]) =>
       !Number.isFinite(Number(amount)) ||
@@ -136,17 +158,26 @@ export function WalletDeallocationPanel({
       Number(amount) > (grants.data?.find((g) => g.id === id)?.available ?? 0),
   );
   const operation = review.data;
-  const total = operation?.items.reduce((sum, item) => sum + item.amount, 0) ?? 0;
-  const expired = operation ? new Date(operation.expiresAt).getTime() <= Date.now() : false;
+  const total =
+    operation?.items.reduce((sum, item) => sum + item.amount, 0) ?? 0;
+  const expired = operation
+    ? new Date(operation.expiresAt).getTime() <= Date.now()
+    : false;
   return (
-    <AdminSidePanel size="lg" labelledBy="wallet-deallocation-title" onClose={onClose} closeDisabled={busy}>
+    <AdminSidePanel
+      size="lg"
+      labelledBy="wallet-deallocation-title"
+      onClose={onClose}
+      closeDisabled={busy}
+    >
       <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
         <div>
           <h2 id="wallet-deallocation-title" className="text-lg font-semibold">
             Deallocate unused ride credit
           </h2>
           <p className="text-xs text-muted-foreground">
-            Only unused, unreserved credit issued by an administrator is eligible.
+            Only unused, unreserved credit issued by an administrator is
+            eligible.
           </p>
         </div>
         <button
@@ -161,7 +192,10 @@ export function WalletDeallocationPanel({
       </header>
       <div className="space-y-5 p-5">
         {failure && (
-          <p role="alert" className="rounded-md border border-destructive p-3 text-xs text-destructive">
+          <p
+            role="alert"
+            className="rounded-md border border-destructive p-3 text-xs text-destructive"
+          >
             {operationError(failure)}
           </p>
         )}
@@ -194,22 +228,32 @@ export function WalletDeallocationPanel({
                 }}
               />
               <p className="text-xs text-muted-foreground">
-                Newest 500 grants. Open a rider’s wallet audit to inspect their complete selection. Historical grants
-                require a reconciliation report before deallocation.
+                Newest 500 grants. Open a rider’s wallet audit to inspect their
+                complete selection. Historical grants require a reconciliation
+                report before deallocation.
               </p>
               {userId && (
-                <button type="button" className="btn-secondary" onClick={() => reconcile.mutate(false)}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => reconcile.mutate(false)}
+                >
                   Preview reconciliation report
                 </button>
               )}
               {reconcile.data && (
-                <button type="button" className="btn-secondary" onClick={() => reconcile.mutate(true)}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => reconcile.mutate(true)}
+                >
                   Save reconciliation report
                 </button>
               )}
               {reconcile.data && (
                 <p role="status" className="text-xs">
-                  Reconciliation: {reconcile.data.status}. {reconcile.data.detail}
+                  Reconciliation: {reconcile.data.status}.{' '}
+                  {reconcile.data.detail}
                 </p>
               )}
               {grants.isPending ? (
@@ -220,31 +264,41 @@ export function WalletDeallocationPanel({
                 <>
                   {filtered.length === 0 && (
                     <p className="text-xs">
-                      No attributed grants found. Open the rider’s wallet audit to reconcile historical credit.
+                      No attributed grants found. Open the rider’s wallet audit
+                      to reconcile historical credit.
                     </p>
                   )}
                   <div className="divide-y divide-border">
                     {rows.map((grant) => (
                       <div key={grant.id} className="space-y-2 py-3 text-xs">
                         <p className="font-medium">
-                          {grant.name} · {grant.campaignId ? 'Campaign credit' : 'Admin allocation'} ·{' '}
-                          {formatDate(grant.issuedAt)}
+                          {grant.name} ·{' '}
+                          {grant.campaignId
+                            ? 'Campaign credit'
+                            : 'Admin allocation'}{' '}
+                          · {formatDate(grant.issuedAt)}
                         </p>
                         <p>
-                          Issued {formatMoney(grant.issued)} · Spent {formatMoney(grant.consumed)} · Reserved{' '}
-                          {formatMoney(grant.reserved)} · Deallocated {formatMoney(grant.deallocated)}
+                          Issued {formatMoney(grant.issued)} · Spent{' '}
+                          {formatMoney(grant.consumed)} · Reserved{' '}
+                          {formatMoney(grant.reserved)} · Deallocated{' '}
+                          {formatMoney(grant.deallocated)}
                         </p>
                         <p>
-                          Net credit {formatMoney(grant.issued - grant.deallocated)} · Available to deallocate{' '}
+                          Net credit{' '}
+                          {formatMoney(grant.issued - grant.deallocated)} ·
+                          Available to deallocate{' '}
                           <strong>{formatMoney(grant.available)}</strong>
                         </p>
                         <p className="break-all font-mono text-muted-foreground">
                           Grant {grant.id}
-                          {grant.campaignId && ` · Campaign ${grant.campaignId}`}
+                          {grant.campaignId &&
+                            ` · Campaign ${grant.campaignId}`}
                         </p>
                         {!grant.canDeallocate ? (
                           <p className="text-muted-foreground">
-                            Unavailable: credit is reserved/spent or deallocation has not been enabled for this grant.
+                            Unavailable: credit is reserved/spent or
+                            deallocation has not been enabled for this grant.
                           </p>
                         ) : (
                           <div className="flex items-end gap-2">
@@ -256,7 +310,10 @@ export function WalletDeallocationPanel({
                               max={grant.available}
                               value={amounts[grant.id] ?? ''}
                               onChange={(value) => {
-                                setAmounts((old) => ({ ...old, [grant.id]: value }));
+                                setAmounts((old) => ({
+                                  ...old,
+                                  [grant.id]: value,
+                                }));
                                 edit();
                               }}
                             />
@@ -264,7 +321,10 @@ export function WalletDeallocationPanel({
                               type="button"
                               className="btn-secondary"
                               onClick={() => {
-                                setAmounts((old) => ({ ...old, [grant.id]: String(grant.available) }));
+                                setAmounts((old) => ({
+                                  ...old,
+                                  [grant.id]: String(grant.available),
+                                }));
                                 edit();
                               }}
                             >
@@ -300,23 +360,37 @@ export function WalletDeallocationPanel({
               />
               <p className="text-xs">
                 {selected.length} grants selected ·{' '}
-                {formatMoney(selected.reduce((sum, [, value]) => sum + (Number(value) || 0), 0))}
+                {formatMoney(
+                  selected.reduce(
+                    (sum, [, value]) => sum + (Number(value) || 0),
+                    0,
+                  ),
+                )}
               </p>
               {invalidAmounts && (
                 <p role="alert" className="text-xs text-destructive">
-                  Each amount must be positive and no greater than its grant’s available credit.
+                  Each amount must be positive and no greater than its grant’s
+                  available credit.
                 </p>
               )}
               <button
                 type="submit"
                 className="btn-primary"
-                disabled={busy || grants.isFetching || grants.isError || selected.length === 0 || invalidAmounts}
+                disabled={
+                  busy ||
+                  grants.isFetching ||
+                  grants.isError ||
+                  selected.length === 0 ||
+                  invalidAmounts
+                }
               >
                 {preview.isPending ? 'Freezing review…' : 'Review deallocation'}
               </button>
             </fieldset>
             {!canAuthorize && (
-              <p className="text-xs">A super administrator must create and authorize a deallocation.</p>
+              <p className="text-xs">
+                A super administrator must create and authorize a deallocation.
+              </p>
             )}
           </form>
         )}
@@ -340,8 +414,11 @@ export function WalletDeallocationPanel({
                   >
                     <span className="font-medium">{item.reason}</span>
                     <span className="mt-1 block">
-                      {formatMoney(item.items.reduce((sum, i) => sum + i.amount, 0))} · {item.status.replace(/_/g, ' ')}{' '}
-                      · {formatDate(item.createdAt)}
+                      {formatMoney(
+                        item.items.reduce((sum, i) => sum + i.amount, 0),
+                      )}{' '}
+                      · {item.status.replace(/_/g, ' ')} ·{' '}
+                      {formatDate(item.createdAt)}
                     </span>
                   </button>
                 ))}
@@ -351,7 +428,12 @@ export function WalletDeallocationPanel({
         )}
         {operationId && (
           <>
-            <button type="button" className="btn-secondary" disabled={busy} onClick={back}>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={busy}
+              onClick={back}
+            >
               Back to grants
             </button>
             {review.isPending ? (
@@ -366,38 +448,54 @@ export function WalletDeallocationPanel({
                     aria-label="Immutable deallocation review"
                   >
                     <h3 className="font-semibold">
-                      {operation.status === 'completed' ? 'Credit deallocated' : 'Review before authorization'}
+                      {operation.status === 'completed'
+                        ? 'Credit deallocated'
+                        : 'Review before authorization'}
                     </h3>
                     <p>{operation.reason}</p>
                     <p>
-                      {operation.items.length} grants · <strong>{formatMoney(total)}</strong>
+                      {operation.items.length} grants ·{' '}
+                      <strong>{formatMoney(total)}</strong>
                     </p>
                     <p className="text-xs">
-                      Status: {operation.status.replace(/_/g, ' ')} · Expires {formatDate(operation.expiresAt)}
+                      Status: {operation.status.replace(/_/g, ' ')} · Expires{' '}
+                      {formatDate(operation.expiresAt)}
                     </p>
                     <p className="text-xs">
-                      Availability is checked again when executing. If it decreased, the operation fails and a new
-                      review is required.
+                      Availability is checked again when executing. If it
+                      decreased, the operation fails and a new review is
+                      required.
                     </p>
                     {operation.requiresApproval && (
-                      <p className="text-xs">A different super administrator must approve after OTP verification.</p>
+                      <p className="text-xs">
+                        A different super administrator must approve after OTP
+                        verification.
+                      </p>
                     )}
                   </section>
                   <div className="divide-y divide-border">
                     {operation.items.map((item) => (
-                      <div className="space-y-1 py-3 text-xs" key={item.grantId}>
+                      <div
+                        className="space-y-1 py-3 text-xs"
+                        key={item.grantId}
+                      >
                         <p className="break-all font-mono">
                           Rider {item.userId} · Grant {item.grantId}
                         </p>
                         <p>
-                          Remove {formatMoney(item.amount)} · Reviewed available {formatMoney(item.available)}
+                          Remove {formatMoney(item.amount)} · Reviewed available{' '}
+                          {formatMoney(item.available)}
                         </p>
                         <p>
-                          Issued {formatMoney(item.issued)} · Spent {formatMoney(item.consumed)} · Reserved{' '}
-                          {formatMoney(item.reserved)} · Previously deallocated {formatMoney(item.deallocated)}
+                          Issued {formatMoney(item.issued)} · Spent{' '}
+                          {formatMoney(item.consumed)} · Reserved{' '}
+                          {formatMoney(item.reserved)} · Previously deallocated{' '}
+                          {formatMoney(item.deallocated)}
                         </p>
                         {item.ledgerId && (
-                          <p className="break-all font-mono text-muted-foreground">Debit ledger {item.ledgerId}</p>
+                          <p className="break-all font-mono text-muted-foreground">
+                            Debit ledger {item.ledgerId}
+                          </p>
                         )}
                       </div>
                     ))}
@@ -407,52 +505,69 @@ export function WalletDeallocationPanel({
                       This review expired. Create a new review.
                     </p>
                   )}
-                  {operation.status === 'preview' && !expired && canAuthorize && operation.actorId === user?.id && (
-                    <div className="space-y-3">
-                      <button type="button" className="btn-secondary" disabled={busy} onClick={() => sendOtp.mutate()}>
-                        {sendOtp.isPending
-                          ? 'Sending code…'
-                          : otp
-                            ? 'Resend verification code'
-                            : 'Send admin verification code'}
-                      </button>
-                      {otp && (
-                        <>
-                          <p className="text-xs">
-                            Code sent to {otp.destinationMasked}. Expires {formatDate(otp.expiresAt)}.
-                          </p>
-                          <OtpCodeInput
-                            digits={digits}
-                            onDigitsChange={setDigits}
-                            autoFocusKey={otp.otpId}
-                            disabled={busy}
-                          />
-                          <button
-                            type="button"
-                            className="btn-primary"
-                            disabled={busy || digits.join('').length !== OTP_LENGTH}
-                            onClick={() => submit.mutate()}
-                          >
-                            {operation.requiresApproval
-                              ? 'Verify and request approval'
-                              : `Verify and deallocate ${formatMoney(total)}`}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  )}
+                  {operation.status === 'preview' &&
+                    !expired &&
+                    canAuthorize &&
+                    operation.actorId === user?.id && (
+                      <div className="space-y-3">
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          disabled={busy}
+                          onClick={() => sendOtp.mutate()}
+                        >
+                          {sendOtp.isPending
+                            ? 'Sending code…'
+                            : otp
+                              ? 'Resend verification code'
+                              : 'Send admin verification code'}
+                        </button>
+                        {otp && (
+                          <>
+                            <p className="text-xs">
+                              Code sent to {otp.destinationMasked}. Expires{' '}
+                              {formatDate(otp.expiresAt)}.
+                            </p>
+                            <OtpCodeInput
+                              digits={digits}
+                              onDigitsChange={setDigits}
+                              autoFocusKey={otp.otpId}
+                              disabled={busy}
+                              extraClasses="otp-code-input-alt"
+                            />
+                            <button
+                              type="button"
+                              className="btn-primary"
+                              disabled={
+                                busy || digits.join('').length !== OTP_LENGTH
+                              }
+                              onClick={() => submit.mutate()}
+                            >
+                              {operation.requiresApproval
+                                ? 'Verify and request approval'
+                                : `Verify and deallocate ${formatMoney(total)}`}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
                   {operation.status === 'awaiting_approval' &&
                     !expired &&
                     canAuthorize &&
                     operation.actorId !== user?.id && (
-                      <button type="button" className="btn-primary" disabled={busy} onClick={() => approve.mutate()}>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        disabled={busy}
+                        onClick={() => approve.mutate()}
+                      >
                         Approve and deallocate {formatMoney(total)}
                       </button>
                     )}
                   {operation.status === 'completed' && (
                     <p role="status" className="text-xs">
-                      The debit and audit record are saved. Notifications are queued separately and cannot repeat the
-                      debit.
+                      The debit and audit record are saved. Notifications are
+                      queued separately and cannot repeat the debit.
                     </p>
                   )}
                 </>

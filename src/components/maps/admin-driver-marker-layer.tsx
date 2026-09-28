@@ -11,11 +11,16 @@ interface AdminDriverMarkerLayerProps {
 
 function formatLocationAge(timestamp: string | null): string {
   if (!timestamp) return 'Age unavailable';
-  const ageSeconds = Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 1_000));
+  const ageSeconds = Math.max(
+    0,
+    Math.floor((Date.now() - Date.parse(timestamp)) / 1_000),
+  );
   if (!Number.isFinite(ageSeconds)) return 'Age unavailable';
   if (ageSeconds < 60) return `${ageSeconds}s ago`;
   const ageMinutes = Math.floor(ageSeconds / 60);
-  return ageMinutes < 60 ? `${ageMinutes}m ago` : `${Math.floor(ageMinutes / 60)}h ago`;
+  return ageMinutes < 60
+    ? `${ageMinutes}m ago`
+    : `${Math.floor(ageMinutes / 60)}h ago`;
 }
 
 function createDriverIcon(driver: AdminDriverMapLocation): L.DivIcon {
@@ -27,12 +32,18 @@ function createDriverIcon(driver: AdminDriverMapLocation): L.DivIcon {
   });
 }
 
-function AdminDriverMarkerLayer({ drivers, onSelectDriver }: AdminDriverMarkerLayerProps) {
+function AdminDriverMarkerLayer({
+  drivers,
+  onSelectDriver,
+}: AdminDriverMarkerLayerProps) {
   return drivers.map((driver) => {
     const status = formatStatus(driver.operationalState);
-    const updatedAt = formatDate(driver.locationUpdatedAtUtc, { emptyText: 'Timestamp unavailable' });
+    const updatedAt = formatDate(driver.locationUpdatedAtUtc, {
+      emptyText: 'Timestamp unavailable',
+    });
     const locationAge = formatLocationAge(driver.locationUpdatedAtUtc);
-    const isReconcilingRide = driver.operationalState === 'engaged' && !driver.activeRideId;
+    const isReconcilingRide =
+      driver.operationalState === 'engaged' && !driver.activeRideId;
 
     return (
       <Marker
@@ -48,16 +59,28 @@ function AdminDriverMarkerLayer({ drivers, onSelectDriver }: AdminDriverMarkerLa
       >
         <Tooltip direction="top" offset={[0, -18]} opacity={1}>
           <div className="min-w-[170px] text-xs">
-            <p className="font-semibold text-foreground">{driver.displayName}</p>
+            <p className="font-semibold text-foreground">
+              {driver.displayName}
+            </p>
             <p className="text-muted-foreground">
               {status} · {formatStatus(driver.status)}
             </p>
-            {driver.rideStatus && <p className="text-muted-foreground">Ride: {formatStatus(driver.rideStatus)}</p>}
-            {isReconcilingRide && <p className="text-muted-foreground">Ride assignment is reconciling</p>}
+            {driver.rideStatus && (
+              <p className="text-muted-foreground">
+                Ride: {formatStatus(driver.rideStatus)}
+              </p>
+            )}
+            {isReconcilingRide && (
+              <p className="text-muted-foreground">
+                Ride assignment is reconciling
+              </p>
+            )}
             <p className="mt-1 text-muted-foreground">
               Updated {locationAge} · {updatedAt}
             </p>
-            <p className="mt-1 font-medium text-foreground">Select to open live tracking</p>
+            <p className="mt-1 font-medium text-foreground">
+              Select to open live tracking
+            </p>
           </div>
         </Tooltip>
       </Marker>

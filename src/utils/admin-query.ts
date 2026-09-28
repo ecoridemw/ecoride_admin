@@ -8,8 +8,15 @@ export const adminPollingTiers = {
   slow: 5 * 60_000,
 } as const;
 
-export function shouldRetryAdminQuery(failureCount: number, error: unknown): boolean {
-  if (failureCount >= 1 || !axios.isAxiosError(error) || axios.isCancel(error)) {
+export function shouldRetryAdminQuery(
+  failureCount: number,
+  error: unknown,
+): boolean {
+  if (
+    failureCount >= 1 ||
+    !axios.isAxiosError(error) ||
+    axios.isCancel(error)
+  ) {
     return false;
   }
 
@@ -30,7 +37,10 @@ export const adminQueryKeys = {
     summary: ['adminShell', 'summary'] as const,
     pendingApprovals: ['adminShell', 'pendingApprovals'] as const,
     pendingDocuments: ['adminShell', 'pendingDocuments'] as const,
-    pendingCorporateRequests: ['adminShell', 'pendingCorporateRequests'] as const,
+    pendingCorporateRequests: [
+      'adminShell',
+      'pendingCorporateRequests',
+    ] as const,
     pendingVehicleRequests: ['adminShell', 'pendingVehicleRequests'] as const,
     upcomingCalendar: ['adminShell', 'upcomingCalendar'] as const,
   },
@@ -41,8 +51,10 @@ export const adminQueryKeys = {
     all: ['drivers'] as const,
     list: (query: unknown) => ['drivers', query] as const,
     byId: (id: string | undefined) => ['driver', id] as const,
-    mapLocations: (query: unknown) => ['drivers', 'mapLocations', query] as const,
-    trackingSnapshot: (id: string | undefined) => ['drivers', 'trackingSnapshot', id] as const,
+    mapLocations: (query: unknown) =>
+      ['drivers', 'mapLocations', query] as const,
+    trackingSnapshot: (id: string | undefined) =>
+      ['drivers', 'trackingSnapshot', id] as const,
     pending: ['pendingDrivers'] as const,
     pendingCount: ['pendingDriversCount'] as const,
   },
@@ -57,18 +69,21 @@ export const adminQueryKeys = {
   },
   corporate: {
     requests: ['corporateDriverRequests'] as const,
-    requestsByStatus: (status: string) => ['corporateDriverRequests', status] as const,
+    requestsByStatus: (status: string) =>
+      ['corporateDriverRequests', status] as const,
     pendingRequestsCount: ['corporateDriverRequestsCount', 'pending'] as const,
   },
   vehicles: {
     activity: (id: string) => ['vehicleActivity', id] as const,
-    activityPage: (id: string, pages: unknown) => ['vehicleActivity', id, pages] as const,
+    activityPage: (id: string, pages: unknown) =>
+      ['vehicleActivity', id, pages] as const,
     requests: ['vehicleRequests'] as const,
     requestsByScope: (scope: string) => ['vehicleRequests', scope] as const,
   },
   dashboard: {
     liveRides: ['adminLiveRides'] as const,
-    mapPositions: (limit: number, liveOnly: boolean) => ['adminRideMapPositions', limit, liveOnly] as const,
+    mapPositions: (limit: number, liveOnly: boolean) =>
+      ['adminRideMapPositions', limit, liveOnly] as const,
     pulse: ['adminPulse'] as const,
     growthFinance: (days: number) => ['adminGrowthFinance', days] as const,
     promoStats: (days: number) => ['adminPromoStats', days] as const,
@@ -79,45 +94,70 @@ export const adminQueryKeys = {
     pricing: ['pricingRules'] as const,
     catalogue: ['configCatalogue'] as const,
     paymentProviders: ['paymentProviders'] as const,
-    systemChangelog: (key: string | null) => ['systemConfigChangelog', key] as const,
-    pricingChangelog: (id: string | null) => ['pricingRuleChangelog', id] as const,
+    systemChangelog: (key: string | null) =>
+      ['systemConfigChangelog', key] as const,
+    pricingChangelog: (id: string | null) =>
+      ['pricingRuleChangelog', id] as const,
     driverAppVersionPolicy: ['driverAppVersionPolicy'] as const,
     mapsLimits: ['googleMapsLimits'] as const,
     singleSystem: (key: string) => ['systemConfig', key] as const,
   },
   messages: {
     all: ['adminMessages'] as const,
-    list: (limit: number, offset: number) => ['adminMessages', 'list', limit, offset] as const,
+    list: (limit: number, offset: number) =>
+      ['adminMessages', 'list', limit, offset] as const,
     unreadCount: ['adminMessages', 'unreadCount'] as const,
-    campaigns: (page: number, pageSize: number) => ['adminMessages', 'campaigns', page, pageSize] as const,
-    campaign: (campaignId: string | null) => ['adminMessages', 'campaign', campaignId] as const,
-    recipients: (audience: string, search: string, includeInactive: boolean, page: number) =>
-      ['adminMessages', 'recipients', audience, search, includeInactive, page] as const,
+    campaigns: (page: number, pageSize: number) =>
+      ['adminMessages', 'campaigns', page, pageSize] as const,
+    campaign: (campaignId: string | null) =>
+      ['adminMessages', 'campaign', campaignId] as const,
+    recipients: (
+      audience: string,
+      search: string,
+      includeInactive: boolean,
+      page: number,
+    ) =>
+      [
+        'adminMessages',
+        'recipients',
+        audience,
+        search,
+        includeInactive,
+        page,
+      ] as const,
   },
   finances: {
-    overview: (fromUtc: string | undefined, toUtc: string | undefined) => ['financeOverview', fromUtc, toUtc] as const,
+    overview: (fromUtc: string | undefined, toUtc: string | undefined) =>
+      ['financeOverview', fromUtc, toUtc] as const,
     ledger: (
       category: string,
       filter: string | undefined,
       fromUtc: string | undefined,
       toUtc: string | undefined,
       page: number,
-    ) => ['adminFinanceLedger', category, filter, fromUtc, toUtc, page] as const,
-    driverDetail: (reference: string | null | undefined, fromUtc: string | undefined, toUtc: string | undefined) =>
-      ['driverLedgerDetail', reference, fromUtc, toUtc] as const,
+    ) =>
+      ['adminFinanceLedger', category, filter, fromUtc, toUtc, page] as const,
+    driverDetail: (
+      reference: string | null | undefined,
+      fromUtc: string | undefined,
+      toUtc: string | undefined,
+    ) => ['driverLedgerDetail', reference, fromUtc, toUtc] as const,
   },
   wallets: {
     all: ['adminWallets'] as const,
     search: (query: unknown) => ['adminWallets', 'search', query] as const,
-    audit: (userId: string | null, filters: unknown) => ['adminWallets', 'audit', userId, filters] as const,
+    audit: (userId: string | null, filters: unknown) =>
+      ['adminWallets', 'audit', userId, filters] as const,
   },
   calendar: {
     all: ['adminCalendar'] as const,
     range: (fromDate: string, toDate: string, status: string) =>
       ['adminCalendar', 'range', fromDate, toDate, status] as const,
-    window: (fromDate: string, toDate: string) => ['adminCalendar', 'window', fromDate, toDate] as const,
+    window: (fromDate: string, toDate: string) =>
+      ['adminCalendar', 'window', fromDate, toDate] as const,
     upcoming: (limit: number) => ['adminCalendar', 'upcoming', limit] as const,
-    meeting: (meetingId: string) => ['adminCalendar', 'meeting', meetingId] as const,
+    meeting: (meetingId: string) =>
+      ['adminCalendar', 'meeting', meetingId] as const,
     task: (taskId: string) => ['adminCalendar', 'task', taskId] as const,
     pendingDrivers: ['adminCalendar', 'pendingDrivers'] as const,
     assignableAdmins: ['adminCalendar', 'assignableAdmins'] as const,
@@ -128,20 +168,27 @@ export const adminQueryKeys = {
     companies: ['companies'] as const,
     companyUsers: (companyId: string) => ['companyUsers', companyId] as const,
     csvImports: (companyId: string) => ['csvImports', companyId] as const,
-    overview: (query: unknown) => ['corporateAdmin', 'overview', query] as const,
+    overview: (query: unknown) =>
+      ['corporateAdmin', 'overview', query] as const,
     rides: (query: unknown) => ['corporateAdmin', 'rides', query] as const,
-    employees: (query: unknown) => ['corporateAdmin', 'employees', query] as const,
-    spending: (query: unknown) => ['corporateAdmin', 'spending', query] as const,
+    employees: (query: unknown) =>
+      ['corporateAdmin', 'employees', query] as const,
+    spending: (query: unknown) =>
+      ['corporateAdmin', 'spending', query] as const,
     drivers: (query: unknown) => ['corporateAdmin', 'drivers', query] as const,
     allocatedDrivers: ['corporateAdmin', 'allocatedDrivers'] as const,
     policy: ['corporateAdmin', 'policy'] as const,
     costCentres: ['corporateAdmin', 'costCentres'] as const,
     budgets: ['corporateAdmin', 'budgets'] as const,
-    approvals: (status: string) => ['corporateAdmin', 'approvals', status] as const,
+    approvals: (status: string) =>
+      ['corporateAdmin', 'approvals', status] as const,
     billing: ['corporateAdmin', 'billing'] as const,
-    billingRange: (query: unknown) => ['corporateAdmin', 'billing', query] as const,
+    billingRange: (query: unknown) =>
+      ['corporateAdmin', 'billing', query] as const,
     sustainability: ['corporateAdmin', 'sustainability'] as const,
-    sustainabilityRange: (query: unknown) => ['corporateAdmin', 'sustainability', query] as const,
-    anomalies: (status: string) => ['corporateAdmin', 'anomalies', status] as const,
+    sustainabilityRange: (query: unknown) =>
+      ['corporateAdmin', 'sustainability', query] as const,
+    anomalies: (status: string) =>
+      ['corporateAdmin', 'anomalies', status] as const,
   },
 } as const;

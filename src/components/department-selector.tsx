@@ -26,7 +26,9 @@ export function DepartmentSelector({
 
   // Clean & deduplicate departments
   const uniqueDepts = useMemo(() => {
-    const list = departments.map((d) => d?.trim()).filter((d): d is string => Boolean(d));
+    const list = departments
+      .map((d) => d?.trim())
+      .filter((d): d is string => Boolean(d));
     return Array.from(new Set(list)).sort();
   }, [departments]);
 
@@ -46,7 +48,11 @@ export function DepartmentSelector({
     return opts;
   }, [uniqueDepts]);
 
-  const selectedLabel = value ? value : uniqueDepts.length > 0 ? placeholder : 'No departments loaded';
+  const selectedLabel = value
+    ? value
+    : uniqueDepts.length > 0
+      ? placeholder
+      : 'No departments loaded';
 
   const handleSelect = (selectedValue: string) => {
     dropdown.closeMenu();
@@ -89,10 +95,18 @@ export function DepartmentSelector({
             }}
             autoFocus
           />
-          <button type="button" className="btn-primary py-1.5 px-3 text-xs" onClick={handleCustomSubmit}>
+          <button
+            type="button"
+            className="btn-primary py-1.5 px-3 text-xs"
+            onClick={handleCustomSubmit}
+          >
             Set
           </button>
-          <button type="button" className="btn-secondary py-1.5 px-2 text-xs" onClick={() => setIsCustomMode(false)}>
+          <button
+            type="button"
+            className="btn-secondary py-1.5 px-2 text-xs"
+            onClick={() => setIsCustomMode(false)}
+          >
             Cancel
           </button>
         </div>

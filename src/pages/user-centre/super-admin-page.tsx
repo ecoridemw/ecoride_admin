@@ -2,7 +2,11 @@ import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { AdminUserDetailsDialog } from '../../components/admin-user-details-dialog';
-import { getAdminRoleLabel, getScopeLabel, getApprovalPrivilegeLabels } from '../../utils/admin-user-display';
+import {
+  getAdminRoleLabel,
+  getScopeLabel,
+  getApprovalPrivilegeLabels,
+} from '../../utils/admin-user-display';
 import { InputControl } from '../../components/form-controls';
 import { useState, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -26,7 +30,11 @@ import {
 } from '../../components';
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
-import type { AdminApprovalPrivileges, AdminUserSummary, ListAdminUsersQuery } from '../../types';
+import type {
+  AdminApprovalPrivileges,
+  AdminUserSummary,
+  ListAdminUsersQuery,
+} from '../../types';
 import { hasAdminTier } from '../../utils/admin-access';
 import { formatDate } from '../../utils/formatters';
 import { EcorideAddIcon, EcorideSearchIcon } from '@/icons-barrel';
@@ -62,7 +70,10 @@ function getInitials(user: AdminUserSummary) {
   return `${firstInitial}${lastInitial}`.trim() || fallback.toUpperCase();
 }
 
-function hasAdminRole(user: AdminUserSummary, role: AdminUserSummary['adminRole']) {
+function hasAdminRole(
+  user: AdminUserSummary,
+  role: AdminUserSummary['adminRole'],
+) {
   return user.adminRole === role || user.adminRoles?.includes(role) === true;
 }
 
@@ -80,10 +91,16 @@ export default function SuperAdminPage() {
     sortOrder: 'desc',
   });
   const [searchInput, setSearchInput] = useState('');
-  const [selectedAdminUser, setSelectedAdminUser] = useState<AdminUserSummary | null>(null);
-  const [editingAdminUser, setEditingAdminUser] = useState<AdminUserSummary | null>(null);
-  const [openActionsAdminId, setOpenActionsAdminId] = useState<string | null>(null);
-  const [activeCategory, setActiveCategory] = useState<'all' | 'normal' | 'fleet' | 'corporate'>('all');
+  const [selectedAdminUser, setSelectedAdminUser] =
+    useState<AdminUserSummary | null>(null);
+  const [editingAdminUser, setEditingAdminUser] =
+    useState<AdminUserSummary | null>(null);
+  const [openActionsAdminId, setOpenActionsAdminId] = useState<string | null>(
+    null,
+  );
+  const [activeCategory, setActiveCategory] = useState<
+    'all' | 'normal' | 'fleet' | 'corporate'
+  >('all');
   const [privilegeForm, setPrivilegeForm] = useState<AdminApprovalPrivileges>({
     canApproveDriverRequests: false,
     canApproveVehicleRequests: false,
@@ -114,24 +131,41 @@ export default function SuperAdminPage() {
     });
   }, [data?.users, activeCategory]);
 
-  const tabs: ScrollableTabNavItem<'all' | 'normal' | 'fleet' | 'corporate'>[] = [
-    { value: 'all', label: 'All Admins', count: data?.users.length ?? 0 },
-    {
-      value: 'normal',
-      label: 'Normal',
-      count: data?.users.filter((u) => u.adminRole === 'super_admin' || u.adminRole === 'admin').length ?? 0,
-    },
-    { value: 'fleet', label: 'Fleet', count: data?.users.filter((u) => u.adminRole === 'fleet_manager').length ?? 0 },
-    {
-      value: 'corporate',
-      label: 'Corporate',
-      count: data?.users.filter((u) => u.adminRole === 'corporate_admin').length ?? 0,
-    },
-  ];
+  const tabs: ScrollableTabNavItem<'all' | 'normal' | 'fleet' | 'corporate'>[] =
+    [
+      { value: 'all', label: 'All Admins', count: data?.users.length ?? 0 },
+      {
+        value: 'normal',
+        label: 'Normal',
+        count:
+          data?.users.filter(
+            (u) => u.adminRole === 'super_admin' || u.adminRole === 'admin',
+          ).length ?? 0,
+      },
+      {
+        value: 'fleet',
+        label: 'Fleet',
+        count:
+          data?.users.filter((u) => u.adminRole === 'fleet_manager').length ??
+          0,
+      },
+      {
+        value: 'corporate',
+        label: 'Corporate',
+        count:
+          data?.users.filter((u) => u.adminRole === 'corporate_admin').length ??
+          0,
+      },
+    ];
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Parameters<typeof updateAdminUser>[1] }) =>
-      updateAdminUser(id, data),
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: Parameters<typeof updateAdminUser>[1];
+    }) => updateAdminUser(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
       setSelectedAdminUser(null);
@@ -145,7 +179,9 @@ export default function SuperAdminPage() {
   }
 
   const adminRoleFilterLabel =
-    adminRoleFilterOptions.find((option) => option.value === (query.adminRole ?? ''))?.label ?? 'All admin tiers';
+    adminRoleFilterOptions.find(
+      (option) => option.value === (query.adminRole ?? ''),
+    )?.label ?? 'All admin tiers';
 
   const handleSearch = (event: React.FormEvent) => {
     event.preventDefault();
@@ -159,27 +195,41 @@ export default function SuperAdminPage() {
   const handleAdminRoleFilter = (value: string) => {
     setQuery((previous) => ({
       ...previous,
-      adminRole: value ? (value as ListAdminUsersQuery['adminRole']) : undefined,
+      adminRole: value
+        ? (value as ListAdminUsersQuery['adminRole'])
+        : undefined,
       page: 1,
     }));
   };
 
-  const canManageAdminUser = (adminUser: AdminUserSummary) => adminUser.id !== user?.id;
+  const canManageAdminUser = (adminUser: AdminUserSummary) =>
+    adminUser.id !== user?.id;
 
   const openPrivilegeEditor = (adminUser: AdminUserSummary) => {
     setEditingAdminUser(adminUser);
     setSelectedAdminUser(null);
     setPrivilegeForm({
-      canApproveDriverRequests: adminUser.approvalPrivileges?.canApproveDriverRequests ?? false,
-      canApproveVehicleRequests: adminUser.approvalPrivileges?.canApproveVehicleRequests ?? false,
-      canApproveDocumentRequests: adminUser.approvalPrivileges?.canApproveDocumentRequests ?? false,
+      canApproveDriverRequests:
+        adminUser.approvalPrivileges?.canApproveDriverRequests ?? false,
+      canApproveVehicleRequests:
+        adminUser.approvalPrivileges?.canApproveVehicleRequests ?? false,
+      canApproveDocumentRequests:
+        adminUser.approvalPrivileges?.canApproveDocumentRequests ?? false,
     });
   };
 
   const elevateToSuperAdmin = async (adminUser: AdminUserSummary) => {
     if (!canManageAdminUser(adminUser)) return;
-    if (!(await dialog.confirm(`Elevate ${adminUser.fullName || adminUser.email} to super admin?`))) return;
-    updateMutation.mutate({ id: adminUser.id, data: { adminRole: 'super_admin' } });
+    if (
+      !(await dialog.confirm(
+        `Elevate ${adminUser.fullName || adminUser.email} to super admin?`,
+      ))
+    )
+      return;
+    updateMutation.mutate({
+      id: adminUser.id,
+      data: { adminRole: 'super_admin' },
+    });
   };
 
   const saveApprovalPrivileges = () => {
@@ -201,8 +251,13 @@ export default function SuperAdminPage() {
       onSelect: () => openPrivilegeEditor(adminUser),
     },
     {
-      label: hasAdminRole(adminUser, 'super_admin') ? 'Already Super Admin' : 'Elevate to Super Admin',
-      disabled: !canManageAdminUser(adminUser) || hasAdminRole(adminUser, 'super_admin') || updateMutation.isPending,
+      label: hasAdminRole(adminUser, 'super_admin')
+        ? 'Already Super Admin'
+        : 'Elevate to Super Admin',
+      disabled:
+        !canManageAdminUser(adminUser) ||
+        hasAdminRole(adminUser, 'super_admin') ||
+        updateMutation.isPending,
       onSelect: () => elevateToSuperAdmin(adminUser),
     },
   ];
@@ -243,11 +298,17 @@ export default function SuperAdminPage() {
           <div className="w-full flex">
             <div className="flex flex-col md:flex-row gap-2 w-full">
               {/* BTN */}
-              <button onClick={() => navigate('/grant-admin')} className="btn-green flex items-center gap-2">
+              <button
+                onClick={() => navigate('/grant-admin')}
+                className="btn-green flex items-center gap-2"
+              >
                 <EcorideAddIcon sx={{ fontSize: 20 }} />
                 Grant Admin Access
               </button>
-              <form onSubmit={handleSearch} className="w-full md:w-3/4 lg:w-3/4">
+              <form
+                onSubmit={handleSearch}
+                className="w-full md:w-3/4 lg:w-3/4"
+              >
                 <div className="relative w-full">
                   <InputControl
                     type="text"
@@ -299,9 +360,15 @@ export default function SuperAdminPage() {
                   <div className="flex items-start gap-3">
                     <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
                       {adminUser.profilePictureUrl ? (
-                        <img src={adminUser.profilePictureUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
+                        <img
+                          src={adminUser.profilePictureUrl}
+                          alt=""
+                          className="w-10 h-10 rounded-full object-cover"
+                        />
                       ) : (
-                        <span className="text-primary-700 font-medium text-xs">{getInitials(adminUser)}</span>
+                        <span className="text-primary-700 font-medium text-xs">
+                          {getInitials(adminUser)}
+                        </span>
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -311,7 +378,9 @@ export default function SuperAdminPage() {
                             <p className="truncate text-sm font-medium text-foreground">
                               {adminUser.fullName || adminUser.email}
                             </p>
-                            <span className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}>
+                            <span
+                              className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}
+                            >
                               {getAdminRoleLabel(adminUser.adminRole)}
                             </span>
                           </div>
@@ -320,7 +389,11 @@ export default function SuperAdminPage() {
                           open={openActionsAdminId === adminUser.id}
                           onOpenChange={(open) =>
                             setOpenActionsAdminId((current) =>
-                              open ? adminUser.id : current === adminUser.id ? null : current,
+                              open
+                                ? adminUser.id
+                                : current === adminUser.id
+                                  ? null
+                                  : current,
                             )
                           }
                           items={getAdminActions(adminUser)}
@@ -333,12 +406,16 @@ export default function SuperAdminPage() {
                         secondaryClassName="text-xs text-muted-foreground truncate"
                         fallbackText="-"
                       />
-                      <p className="mt-2 text-xs text-muted-foreground">{getScopeLabel(adminUser)}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {getScopeLabel(adminUser)}
+                      </p>
                       <p className="mt-2 text-xs text-muted-foreground">
                         {getApprovalPrivilegeLabels(adminUser).join(', ')}
                       </p>
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <span className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}>
+                        <span
+                          className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}
+                        >
                           {adminUser.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </div>
@@ -358,7 +435,8 @@ export default function SuperAdminPage() {
                     sortMode="server"
                     sort={{
                       key: query.sortBy ?? 'created_at',
-                      direction: query.sortOrder === 'asc' ? 'ascending' : 'descending',
+                      direction:
+                        query.sortOrder === 'asc' ? 'ascending' : 'descending',
                     }}
                     onSortChange={(next) => {
                       const key = next.key;
@@ -372,7 +450,8 @@ export default function SuperAdminPage() {
                         setQuery((current) => ({
                           ...current,
                           sortBy: key,
-                          sortOrder: next.direction === 'ascending' ? 'asc' : 'desc',
+                          sortOrder:
+                            next.direction === 'ascending' ? 'asc' : 'desc',
                           page: 1,
                         }));
                     }}
@@ -385,18 +464,33 @@ export default function SuperAdminPage() {
                         <StandardHeadCell sortKey="role" className="w-[160px]">
                           Tier
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[220px]">Scope</StandardHeadCell>
-                        <StandardHeadCell className="w-[220px]">Approval Privileges</StandardHeadCell>
-                        <StandardHeadCell sortKey="status" className="w-[130px]">
+                        <StandardHeadCell className="w-[220px]">
+                          Scope
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[220px]">
+                          Approval Privileges
+                        </StandardHeadCell>
+                        <StandardHeadCell
+                          sortKey="status"
+                          className="w-[130px]"
+                        >
                           Status
                         </StandardHeadCell>
-                        <StandardHeadCell sortKey="created_at" className="w-[190px]">
+                        <StandardHeadCell
+                          sortKey="created_at"
+                          className="w-[190px]"
+                        >
                           Created
                         </StandardHeadCell>
-                        <StandardHeadCell sortKey="last_session" className="w-[210px]">
+                        <StandardHeadCell
+                          sortKey="last_session"
+                          className="w-[210px]"
+                        >
                           Last Admin Session
                         </StandardHeadCell>
-                        <StandardHeadCell className="sticky-actions-head w-[80px] text-right">Actions</StandardHeadCell>
+                        <StandardHeadCell className="sticky-actions-head w-[80px] text-right">
+                          Actions
+                        </StandardHeadCell>
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border">
@@ -405,7 +499,9 @@ export default function SuperAdminPage() {
                           key={adminUser.id}
                           className="cursor-pointer hover:bg-gray-50"
                           onClick={() => setSelectedAdminUser(adminUser)}
-                          onLongPress={() => setOpenActionsAdminId(adminUser.id)}
+                          onLongPress={() =>
+                            setOpenActionsAdminId(adminUser.id)
+                          }
                         >
                           <td className="px-4 py-2 whitespace-nowrap">
                             <div className="flex items-center gap-3">
@@ -417,7 +513,9 @@ export default function SuperAdminPage() {
                                     className="w-10 h-10 rounded-full object-cover"
                                   />
                                 ) : (
-                                  <span className="text-primary-700 font-medium text-xs">{getInitials(adminUser)}</span>
+                                  <span className="text-primary-700 font-medium text-xs">
+                                    {getInitials(adminUser)}
+                                  </span>
                                 )}
                               </div>
                               <div className="min-w-0">
@@ -435,7 +533,9 @@ export default function SuperAdminPage() {
                             </div>
                           </td>
                           <td className="px-4 py-2 whitespace-nowrap">
-                            <span className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}>
+                            <span
+                              className={`badge ${getAdminRoleBadge(adminUser.adminRole)}`}
+                            >
                               {getAdminRoleLabel(adminUser.adminRole)}
                             </span>
                           </td>
@@ -446,7 +546,9 @@ export default function SuperAdminPage() {
                             {getApprovalPrivilegeLabels(adminUser).join(', ')}
                           </td>
                           <td className="px-4 py-2 whitespace-nowrap">
-                            <span className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}>
+                            <span
+                              className={`badge ${adminUser.isActive ? 'badge-green' : 'badge-gray'}`}
+                            >
                               {adminUser.isActive ? 'Active' : 'Inactive'}
                             </span>
                           </td>
@@ -469,7 +571,11 @@ export default function SuperAdminPage() {
                               open={openActionsAdminId === adminUser.id}
                               onOpenChange={(open) =>
                                 setOpenActionsAdminId((current) =>
-                                  open ? adminUser.id : current === adminUser.id ? null : current,
+                                  open
+                                    ? adminUser.id
+                                    : current === adminUser.id
+                                      ? null
+                                      : current,
                                 )
                               }
                               items={getAdminActions(adminUser)}
@@ -499,7 +605,9 @@ export default function SuperAdminPage() {
                     d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
                   />
                 </svg>
-                <h3 className="mt-2 text-xs font-medium text-foreground">No admin users found</h3>
+                <h3 className="mt-2 text-xs font-medium text-foreground">
+                  No admin users found
+                </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {query.search || query.adminRole || activeCategory !== 'all'
                     ? 'Try adjusting your search or filters.'
@@ -517,18 +625,29 @@ export default function SuperAdminPage() {
               <div className="flex items-center justify-between p-4 border-t border-border">
                 <p className="text-xs text-muted-foreground">
                   Showing {(data.page - 1) * data.pageSize + 1} to{' '}
-                  {Math.min(data.page * data.pageSize, data.totalCount)} of {data.totalCount} admin users
+                  {Math.min(data.page * data.pageSize, data.totalCount)} of{' '}
+                  {data.totalCount} admin users
                 </p>
                 <div className="flex gap-2">
                   <button
-                    onClick={() => setQuery((previous) => ({ ...previous, page: (previous.page ?? 1) - 1 }))}
+                    onClick={() =>
+                      setQuery((previous) => ({
+                        ...previous,
+                        page: (previous.page ?? 1) - 1,
+                      }))
+                    }
                     disabled={!data.hasPreviousPage}
                     className="btn-secondary disabled:opacity-50"
                   >
                     Previous
                   </button>
                   <button
-                    onClick={() => setQuery((previous) => ({ ...previous, page: (previous.page ?? 1) + 1 }))}
+                    onClick={() =>
+                      setQuery((previous) => ({
+                        ...previous,
+                        page: (previous.page ?? 1) + 1,
+                      }))
+                    }
                     disabled={!data.hasNextPage}
                     className="btn-secondary disabled:opacity-50"
                   >
@@ -575,17 +694,28 @@ export default function SuperAdminPage() {
       )}
 
       {editingAdminUser && typeof document !== 'undefined' && (
-        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setEditingAdminUser(null)} size="sm">
-          <div className="w-full bg-white p-5 min-h-full" onClick={(event) => event.stopPropagation()}>
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-1'}
+          onClose={() => setEditingAdminUser(null)}
+          size="sm"
+        >
+          <div
+            className="w-full bg-white p-5 min-h-full"
+            onClick={(event) => event.stopPropagation()}
+          >
             <div className="mb-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Edit Approval Privileges
               </p>
-              <h3 id={panelTitleId + '-1'} className="text-lg font-semibold text-foreground">
+              <h3
+                id={panelTitleId + '-1'}
+                className="text-lg font-semibold text-foreground"
+              >
                 {editingAdminUser.fullName || editingAdminUser.email}
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                Keep this user as an admin while delegating specific review workflows.
+                Keep this user as an admin while delegating specific review
+                workflows.
               </p>
             </div>
 
@@ -594,33 +724,47 @@ export default function SuperAdminPage() {
                 checked={privilegeForm.canApproveDriverRequests}
                 label="Approve driver registrations"
                 onChange={(checked) =>
-                  setPrivilegeForm((previous) => ({ ...previous, canApproveDriverRequests: checked }))
+                  setPrivilegeForm((previous) => ({
+                    ...previous,
+                    canApproveDriverRequests: checked,
+                  }))
                 }
               />
               <PrivilegeCheckbox
                 checked={privilegeForm.canApproveVehicleRequests}
                 label="Approve vehicle requests"
                 onChange={(checked) =>
-                  setPrivilegeForm((previous) => ({ ...previous, canApproveVehicleRequests: checked }))
+                  setPrivilegeForm((previous) => ({
+                    ...previous,
+                    canApproveVehicleRequests: checked,
+                  }))
                 }
               />
               <PrivilegeCheckbox
                 checked={privilegeForm.canApproveDocumentRequests}
                 label="Approve vehicle documents"
                 onChange={(checked) =>
-                  setPrivilegeForm((previous) => ({ ...previous, canApproveDocumentRequests: checked }))
+                  setPrivilegeForm((previous) => ({
+                    ...previous,
+                    canApproveDocumentRequests: checked,
+                  }))
                 }
               />
             </div>
 
             {updateMutation.error && (
               <p className="mt-3 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700">
-                {(updateMutation.error as Error).message || 'Failed to update admin user.'}
+                {(updateMutation.error as Error).message ||
+                  'Failed to update admin user.'}
               </p>
             )}
 
             <div className="mt-5 flex gap-3">
-              <button type="button" onClick={() => setEditingAdminUser(null)} className="flex-1 btn-secondary text-xs">
+              <button
+                type="button"
+                onClick={() => setEditingAdminUser(null)}
+                className="flex-1 btn-secondary text-xs"
+              >
                 Cancel
               </button>
               <button

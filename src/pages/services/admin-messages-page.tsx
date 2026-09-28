@@ -53,7 +53,10 @@ function resolveInitiator(message: AdminMessageItem) {
   return 'System';
 }
 
-function mergeMessages(apiMessages: AdminMessageItem[], liveMessages: AdminMessageItem[]) {
+function mergeMessages(
+  apiMessages: AdminMessageItem[],
+  liveMessages: AdminMessageItem[],
+) {
   const merged = new Map<string, AdminMessageItem>();
 
   for (const message of liveMessages) {
@@ -65,26 +68,39 @@ function mergeMessages(apiMessages: AdminMessageItem[], liveMessages: AdminMessa
   }
 
   return Array.from(merged.values()).sort(
-    (left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
+    (left, right) =>
+      new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
   );
 }
 
 function campaignStatusPill(status: string) {
   if (status === 'completed') return 'badge badge-green';
-  if (status === 'failed' || status === 'failed_to_queue') return 'badge badge-red';
+  if (status === 'failed' || status === 'failed_to_queue')
+    return 'badge badge-red';
   if (status === 'partially_failed') return 'badge badge-yellow';
   return 'badge badge-blue';
 }
 
 function SentCampaigns() {
-  const [sort, setSort] = useState({ key: 'created_at', direction: 'descending' as 'ascending' | 'descending' });
+  const [sort, setSort] = useState({
+    key: 'created_at',
+    direction: 'descending' as 'ascending' | 'descending',
+  });
   const [page, setPage] = useState(1);
-  const [expandedCampaignId, setExpandedCampaignId] = useState<string | null>(null);
+  const [expandedCampaignId, setExpandedCampaignId] = useState<string | null>(
+    null,
+  );
   const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
   const pageSize = 50;
   const campaignsQuery = useQuery({
     queryKey: [...adminQueryKeys.messages.campaigns(page, pageSize), sort],
-    queryFn: () => getAdminMessageCampaigns(page, pageSize, sort.key, sort.direction === 'ascending' ? 'asc' : 'desc'),
+    queryFn: () =>
+      getAdminMessageCampaigns(
+        page,
+        pageSize,
+        sort.key,
+        sort.direction === 'ascending' ? 'asc' : 'desc',
+      ),
     refetchInterval: adminPollingTiers.standard,
   });
   const detailQuery = useQuery({
@@ -92,12 +108,16 @@ function SentCampaigns() {
     queryFn: () => getAdminMessageCampaign(expandedCampaignId!),
     enabled: Boolean(expandedCampaignId),
     refetchInterval: (query) =>
-      query.state.data && ['queued', 'processing'].includes(query.state.data.status)
+      query.state.data &&
+      ['queued', 'processing'].includes(query.state.data.status)
         ? adminPollingTiers.standard
         : false,
   });
   const campaigns = campaignsQuery.data?.items ?? [];
-  const totalPages = Math.max(1, Math.ceil((campaignsQuery.data?.total ?? 0) / pageSize));
+  const totalPages = Math.max(
+    1,
+    Math.ceil((campaignsQuery.data?.total ?? 0) / pageSize),
+  );
 
   return (
     <DataCard>
@@ -111,8 +131,12 @@ function SentCampaigns() {
         </div>
       ) : campaigns.length === 0 ? (
         <div className="rounded-md border border-dashed border-border p-10 text-center">
-          <p className="text-sm font-medium text-foreground">No custom messages sent yet</p>
-          <p className="mt-1 text-xs text-muted-foreground">Compose a message to selected drivers or riders.</p>
+          <p className="text-sm font-medium text-foreground">
+            No custom messages sent yet
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Compose a message to selected drivers or riders.
+          </p>
         </div>
       ) : (
         <TableSurface id="table-admin-sent-messages">
@@ -154,7 +178,11 @@ function SentCampaigns() {
                   <Fragment key={campaign.id}>
                     <tr
                       className="cursor-pointer text-xs hover:bg-muted/40"
-                      onClick={() => setExpandedCampaignId((current) => (current === campaign.id ? null : campaign.id))}
+                      onClick={() =>
+                        setExpandedCampaignId((current) =>
+                          current === campaign.id ? null : campaign.id,
+                        )
+                      }
                     >
                       <td
                         data-sort-type="date"
@@ -164,99 +192,162 @@ function SentCampaigns() {
                         {formatDateTime(campaign.createdAt)}
                       </td>
                       <td className="px-4 py-2">
-                        <p className="truncate font-semibold text-foreground">{campaign.title}</p>
-                        <p className="truncate text-[11px] text-muted-foreground">{campaign.body}</p>
+                        <p className="truncate font-semibold text-foreground">
+                          {campaign.title}
+                        </p>
+                        <p className="truncate text-[11px] text-muted-foreground">
+                          {campaign.body}
+                        </p>
                       </td>
-                      <td className="px-4 py-2 text-foreground">{campaign.recipientCount}</td>
-                      <td className="px-4 py-2 uppercase text-muted-foreground">{campaign.channels.join(', ')}</td>
+                      <td className="px-4 py-2 text-foreground">
+                        {campaign.recipientCount}
+                      </td>
+                      <td className="px-4 py-2 uppercase text-muted-foreground">
+                        {campaign.channels.join(', ')}
+                      </td>
                       <td className="px-4 py-2 text-muted-foreground">
-                        {campaign.acceptedCount > 0 ? `${campaign.acceptedCount} sent · ` : ''}
-                        {campaign.queuedCount > 0 ? `${campaign.queuedCount} queued · ` : ''}
-                        {campaign.acceptedCount === 0 && campaign.queuedCount === 0 ? '0 sent · ' : ''}
-                        {campaign.skippedCount} skipped · {campaign.failedCount} failed
+                        {campaign.acceptedCount > 0
+                          ? `${campaign.acceptedCount} sent · `
+                          : ''}
+                        {campaign.queuedCount > 0
+                          ? `${campaign.queuedCount} queued · `
+                          : ''}
+                        {campaign.acceptedCount === 0 &&
+                        campaign.queuedCount === 0
+                          ? '0 sent · '
+                          : ''}
+                        {campaign.skippedCount} skipped · {campaign.failedCount}{' '}
+                        failed
                       </td>
                       <td className="px-4 py-2">
                         <span className={campaignStatusPill(campaign.status)}>
                           {toTitleCase(campaign.status.replace(/_/g, ' '))}
                         </span>
                       </td>
-                      <td className="px-4 py-2 text-muted-foreground">{campaign.createdByName}</td>
+                      <td className="px-4 py-2 text-muted-foreground">
+                        {campaign.createdByName}
+                      </td>
                     </tr>
                     {expanded ? (
                       <tr className="bg-muted/30">
                         <td colSpan={7} className="p-4">
                           <div className="space-y-3">
                             <div className="rounded-md border border-border bg-background p-3">
-                              <p className="text-xs font-semibold text-foreground">{campaign.title}</p>
-                              <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">{campaign.body}</p>
+                              <p className="text-xs font-semibold text-foreground">
+                                {campaign.title}
+                              </p>
+                              <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
+                                {campaign.body}
+                              </p>
                             </div>
                             {detailQuery.isLoading ? (
-                              <p className="text-xs text-muted-foreground">Loading delivery history...</p>
+                              <p className="text-xs text-muted-foreground">
+                                Loading delivery history...
+                              </p>
                             ) : detailQuery.data ? (
                               <TableSurface>
                                 <StandardTable className="w-full min-w-[800px] table-fixed text-xs">
                                   <StandardTableHead>
                                     <tr>
-                                      <StandardHeadCell className="w-[120px]">Recipient</StandardHeadCell>
-                                      <StandardHeadCell className="w-[120px]">Audience</StandardHeadCell>
-                                      <StandardHeadCell className="w-[120px]">Channel</StandardHeadCell>
-                                      <StandardHeadCell className="w-[160px]">Destination</StandardHeadCell>
-                                      <StandardHeadCell className="w-[120px]">Status</StandardHeadCell>
-                                      <StandardHeadCell className="w-[200px]">Attempted</StandardHeadCell>
+                                      <StandardHeadCell className="w-[120px]">
+                                        Recipient
+                                      </StandardHeadCell>
+                                      <StandardHeadCell className="w-[120px]">
+                                        Audience
+                                      </StandardHeadCell>
+                                      <StandardHeadCell className="w-[120px]">
+                                        Channel
+                                      </StandardHeadCell>
+                                      <StandardHeadCell className="w-[160px]">
+                                        Destination
+                                      </StandardHeadCell>
+                                      <StandardHeadCell className="w-[120px]">
+                                        Status
+                                      </StandardHeadCell>
+                                      <StandardHeadCell className="w-[200px]">
+                                        Attempted
+                                      </StandardHeadCell>
                                     </tr>
                                   </StandardTableHead>
                                   <tbody className="divide-y divide-border">
-                                    {detailQuery.data.deliveries.map((delivery) => (
-                                      <tr key={delivery.id}>
-                                        <td className="px-4 py-2 text-foreground">
-                                          {delivery.audience === 'rider' && delivery.userId ? (
-                                            <button
-                                              type="button"
-                                              className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                                              onClick={(event) => {
-                                                event.stopPropagation();
-                                                setSelectedRiderId(delivery.userId);
-                                              }}
+                                    {detailQuery.data.deliveries.map(
+                                      (delivery) => (
+                                        <tr key={delivery.id}>
+                                          <td className="px-4 py-2 text-foreground">
+                                            {delivery.audience === 'rider' &&
+                                            delivery.userId ? (
+                                              <button
+                                                type="button"
+                                                className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                                                onClick={(event) => {
+                                                  event.stopPropagation();
+                                                  setSelectedRiderId(
+                                                    delivery.userId,
+                                                  );
+                                                }}
+                                              >
+                                                {delivery.recipientName}
+                                              </button>
+                                            ) : (
+                                              delivery.recipientName
+                                            )}
+                                          </td>
+                                          <td className="px-4 py-2 capitalize text-muted-foreground">
+                                            {delivery.audience}
+                                          </td>
+                                          <td className="px-4 py-2 uppercase text-muted-foreground">
+                                            {delivery.channel}
+                                          </td>
+                                          <td className="px-4 py-2 font-mono text-muted-foreground">
+                                            {toTitleCase(
+                                              delivery.destinationMasked ?? '—',
+                                            )}
+                                          </td>
+                                          <td className="px-4 py-2">
+                                            <span
+                                              className={campaignStatusPill(
+                                                delivery.status,
+                                              )}
                                             >
-                                              {delivery.recipientName}
-                                            </button>
-                                          ) : (
-                                            delivery.recipientName
-                                          )}
-                                        </td>
-                                        <td className="px-4 py-2 capitalize text-muted-foreground">
-                                          {delivery.audience}
-                                        </td>
-                                        <td className="px-4 py-2 uppercase text-muted-foreground">
-                                          {delivery.channel}
-                                        </td>
-                                        <td className="px-4 py-2 font-mono text-muted-foreground">
-                                          {toTitleCase(delivery.destinationMasked ?? '—')}
-                                        </td>
-                                        <td className="px-4 py-2">
-                                          <span className={campaignStatusPill(delivery.status)}>
-                                            {toTitleCase(delivery.status.replace(/_/g, ' '))}
-                                          </span>
-                                          {delivery.failureCode ? (
-                                            <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                                              {delivery.failureCode.replace(/_/g, ' ')}
+                                              {toTitleCase(
+                                                delivery.status.replace(
+                                                  /_/g,
+                                                  ' ',
+                                                ),
+                                              )}
                                             </span>
-                                          ) : null}
-                                        </td>
-                                        <td
-                                          data-sort-type="date"
-                                          data-sort-value={delivery.attemptedAt ?? ''}
-                                          className="px-4 py-2 font-mono text-muted-foreground"
-                                        >
-                                          {delivery.attemptedAt ? formatDateTime(delivery.attemptedAt) : '—'}
-                                        </td>
-                                      </tr>
-                                    ))}
+                                            {delivery.failureCode ? (
+                                              <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                                                {delivery.failureCode.replace(
+                                                  /_/g,
+                                                  ' ',
+                                                )}
+                                              </span>
+                                            ) : null}
+                                          </td>
+                                          <td
+                                            data-sort-type="date"
+                                            data-sort-value={
+                                              delivery.attemptedAt ?? ''
+                                            }
+                                            className="px-4 py-2 font-mono text-muted-foreground"
+                                          >
+                                            {delivery.attemptedAt
+                                              ? formatDateTime(
+                                                  delivery.attemptedAt,
+                                                )
+                                              : '—'}
+                                          </td>
+                                        </tr>
+                                      ),
+                                    )}
                                   </tbody>
                                 </StandardTable>
                               </TableSurface>
                             ) : detailQuery.isError ? (
-                              <p className="text-xs text-red-600">Unable to load delivery history.</p>
+                              <p className="text-xs text-red-600">
+                                Unable to load delivery history.
+                              </p>
                             ) : null}
                           </div>
                         </td>
@@ -278,7 +369,10 @@ function SentCampaigns() {
         onNext={() => setPage((current) => Math.min(totalPages, current + 1))}
       />
       {selectedRiderId ? (
-        <RiderDetailsDialog riderId={selectedRiderId} onClose={() => setSelectedRiderId(null)} />
+        <RiderDetailsDialog
+          riderId={selectedRiderId}
+          onClose={() => setSelectedRiderId(null)}
+        />
       ) : null}
     </DataCard>
   );
@@ -295,80 +389,95 @@ export default function AdminMessagesPage() {
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const focusedMessageId = searchParams.get('messageId');
-  const [expandedMessageId, setExpandedMessageId] = useState<string | null>(focusedMessageId);
+  const [expandedMessageId, setExpandedMessageId] = useState<string | null>(
+    focusedMessageId,
+  );
   const [filter, setFilter] = useState<MessageFilter>('all');
   const [view, setView] = useState<'inbox' | 'sent'>('inbox');
   const [composeOpen, setComposeOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
-  const { notifications, markNotificationRead, markAllNotificationsRead } = useSignalR();
+  const { notifications, markNotificationRead, markAllNotificationsRead } =
+    useSignalR();
   const messageQueryKey = adminQueryKeys.messages.list(PAGE_LIMIT, 0);
   const unreadCountQueryKey = adminQueryKeys.messages.unreadCount;
 
   const markMessageReadLocally = (messageId: string) => {
     let changed = false;
 
-    queryClient.setQueryData<AdminMessagesResponse>(messageQueryKey, (current) => {
-      if (!current) return current;
+    queryClient.setQueryData<AdminMessagesResponse>(
+      messageQueryKey,
+      (current) => {
+        if (!current) return current;
 
-      const items = current.items.map((message) => {
-        if (message.messageId !== messageId || message.isReadByMe) {
-          return message;
-        }
+        const items = current.items.map((message) => {
+          if (message.messageId !== messageId || message.isReadByMe) {
+            return message;
+          }
 
-        changed = true;
+          changed = true;
 
-        return {
-          ...message,
-          isReadByMe: true,
-          readCount: message.readCount + 1,
-        };
-      });
+          return {
+            ...message,
+            isReadByMe: true,
+            readCount: message.readCount + 1,
+          };
+        });
 
-      return changed ? { ...current, items } : current;
-    });
+        return changed ? { ...current, items } : current;
+      },
+    );
 
     if (changed) {
-      queryClient.setQueryData<AdminCountResponse>(unreadCountQueryKey, (current) => {
-        if (!current) return current;
-        return {
-          ...current,
-          count: Math.max(0, current.count - 1),
-        };
-      });
+      queryClient.setQueryData<AdminCountResponse>(
+        unreadCountQueryKey,
+        (current) => {
+          if (!current) return current;
+          return {
+            ...current,
+            count: Math.max(0, current.count - 1),
+          };
+        },
+      );
     }
 
     markNotificationRead(messageId);
   };
 
   const markAllMessagesReadLocally = () => {
-    queryClient.setQueryData<AdminMessagesResponse>(messageQueryKey, (current) => {
-      if (!current) return current;
+    queryClient.setQueryData<AdminMessagesResponse>(
+      messageQueryKey,
+      (current) => {
+        if (!current) return current;
 
-      let changed = false;
-      const items = current.items.map((message) => {
-        if (message.isReadByMe) {
-          return message;
-        }
+        let changed = false;
+        const items = current.items.map((message) => {
+          if (message.isReadByMe) {
+            return message;
+          }
 
-        changed = true;
+          changed = true;
 
+          return {
+            ...message,
+            isReadByMe: true,
+            readCount: message.readCount + 1,
+          };
+        });
+
+        return changed ? { ...current, items } : current;
+      },
+    );
+
+    queryClient.setQueryData<AdminCountResponse>(
+      unreadCountQueryKey,
+      (current) => {
+        if (!current) return current;
         return {
-          ...message,
-          isReadByMe: true,
-          readCount: message.readCount + 1,
+          ...current,
+          count: 0,
         };
-      });
-
-      return changed ? { ...current, items } : current;
-    });
-
-    queryClient.setQueryData<AdminCountResponse>(unreadCountQueryKey, (current) => {
-      if (!current) return current;
-      return {
-        ...current,
-        count: 0,
-      };
-    });
+      },
+    );
 
     markAllNotificationsRead();
   };
@@ -406,7 +515,9 @@ export default function AdminMessagesPage() {
     },
   });
 
-  const apiMessages = canUseAdminMessageApi ? (messagesQuery.data?.items ?? []) : [];
+  const apiMessages = canUseAdminMessageApi
+    ? (messagesQuery.data?.items ?? [])
+    : [];
   const fallbackMessages = useMemo<AdminMessageItem[]>(
     () =>
       notifications.map((notification) => ({
@@ -432,7 +543,10 @@ export default function AdminMessagesPage() {
     [notifications],
   );
 
-  const messages = useMemo(() => mergeMessages(apiMessages, fallbackMessages), [apiMessages, fallbackMessages]);
+  const messages = useMemo(
+    () => mergeMessages(apiMessages, fallbackMessages),
+    [apiMessages, fallbackMessages],
+  );
 
   useEffect(() => {
     if (!focusedMessageId) return;
@@ -442,7 +556,9 @@ export default function AdminMessagesPage() {
   useEffect(() => {
     if (!expandedMessageId) return;
 
-    const expandedMessage = messages.find((message) => message.messageId === expandedMessageId);
+    const expandedMessage = messages.find(
+      (message) => message.messageId === expandedMessageId,
+    );
     if (!expandedMessage || expandedMessage.isReadByMe) {
       return;
     }
@@ -506,30 +622,45 @@ export default function AdminMessagesPage() {
   }, [messages, isCorporateAdmin, user]);
 
   const unreadCount = useMemo(
-    () => scopedMessages.reduce((count, item) => count + (item.isReadByMe ? 0 : 1), 0),
+    () =>
+      scopedMessages.reduce(
+        (count, item) => count + (item.isReadByMe ? 0 : 1),
+        0,
+      ),
     [scopedMessages],
   );
   const urgentCount = useMemo(
     () =>
-      scopedMessages.filter((message) => ['high', 'critical'].includes((message.severity ?? '').toLowerCase())).length,
+      scopedMessages.filter((message) =>
+        ['high', 'critical'].includes((message.severity ?? '').toLowerCase()),
+      ).length,
     [scopedMessages],
   );
   const systemCount = useMemo(
-    () => scopedMessages.filter((message) => (message.postedByName ?? '').toLowerCase() === 'system').length,
+    () =>
+      scopedMessages.filter(
+        (message) => (message.postedByName ?? '').toLowerCase() === 'system',
+      ).length,
     [scopedMessages],
   );
   const resolvedCount = scopedMessages.length - unreadCount;
 
   const filteredMessages = useMemo(() => {
-    if (filter === 'api_errors') return scopedMessages.filter((message) => message.type === 'api_error');
-    if (filter === 'unread') return scopedMessages.filter((message) => !message.isReadByMe);
+    if (filter === 'api_errors')
+      return scopedMessages.filter((message) => message.type === 'api_error');
+    if (filter === 'unread')
+      return scopedMessages.filter((message) => !message.isReadByMe);
     if (filter === 'system')
-      return scopedMessages.filter((message) => (message.postedByName ?? '').toLowerCase() === 'system');
+      return scopedMessages.filter(
+        (message) => (message.postedByName ?? '').toLowerCase() === 'system',
+      );
     return scopedMessages;
   }, [filter, scopedMessages]);
 
   const onSelectMessage = (message: AdminMessageItem) => {
-    setExpandedMessageId((current) => (current === message.messageId ? null : message.messageId));
+    setExpandedMessageId((current) =>
+      current === message.messageId ? null : message.messageId,
+    );
   };
 
   return (
@@ -557,11 +688,17 @@ export default function AdminMessagesPage() {
                 className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-teal-100 px-3 text-xs font-medium text-teal-800 hover:bg-teal-200 disabled:opacity-50"
               >
                 <DoneAllOutlinedIcon sx={{ fontSize: 16 }} />
-                {apiMessages.length > 0 && markAllReadMutation.isPending ? 'Marking...' : 'Mark All Read'}
+                {apiMessages.length > 0 && markAllReadMutation.isPending
+                  ? 'Marking...'
+                  : 'Mark All Read'}
               </button>
             ) : null}
             {canUseAdminMessageApi ? (
-              <button type="button" className="btn-blue" onClick={() => setComposeOpen(true)}>
+              <button
+                type="button"
+                className="btn-blue"
+                onClick={() => setComposeOpen(true)}
+              >
                 Compose Message
               </button>
             ) : null}
@@ -666,7 +803,8 @@ export default function AdminMessagesPage() {
 
             {messagesQuery.isError ? (
               <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
-                Unable to load archived messages. Showing live session notifications when available.
+                Unable to load archived messages. Showing live session
+                notifications when available.
               </div>
             ) : null}
 
@@ -676,11 +814,18 @@ export default function AdminMessagesPage() {
               </div>
             ) : filteredMessages.length === 0 ? (
               <div className="rounded-md border border-dashed border-border p-10 text-center">
-                <p className="text-sm font-medium text-foreground">No messages yet</p>
-                <p className="mt-1 text-xs text-muted-foreground">Messages posted to admins will appear here.</p>
+                <p className="text-sm font-medium text-foreground">
+                  No messages yet
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Messages posted to admins will appear here.
+                </p>
               </div>
             ) : (
-              <div id="table-admin-messages" className="overflow-hidden rounded-md border border-border">
+              <div
+                id="table-admin-messages"
+                className="overflow-hidden rounded-md border border-border"
+              >
                 {filteredMessages.map((message) => {
                   const isExpanded = expandedMessageId === message.messageId;
                   const postedBy = resolveInitiator(message);
@@ -690,16 +835,27 @@ export default function AdminMessagesPage() {
                       key={message.messageId}
                       className={`border-b border-border bg-white dark:bg-slate-950 p-4 last:border-b-0 ${!message.isReadByMe ? 'bg-muted/30' : ''}`}
                     >
-                      <button type="button" onClick={() => onSelectMessage(message)} className="w-full text-left">
+                      <button
+                        type="button"
+                        onClick={() => onSelectMessage(message)}
+                        className="w-full text-left"
+                      >
                         <div className="flex items-start justify-between gap-4">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              {!message.isReadByMe ? <span className="h-2.5 w-2.5 rounded-full bg-teal-600" /> : null}
-                              <p className="truncate text-sm font-semibold text-foreground">{message.title}</p>
+                              {!message.isReadByMe ? (
+                                <span className="h-2.5 w-2.5 rounded-full bg-teal-600" />
+                              ) : null}
+                              <p className="truncate text-sm font-semibold text-foreground">
+                                {message.title}
+                              </p>
                             </div>
-                            <p className="mt-1 text-xs text-muted-foreground">Posted by {postedBy}</p>
                             <p className="mt-1 text-xs text-muted-foreground">
-                              Read by {message.readByOtherAdminsCount} other admin
+                              Posted by {postedBy}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              Read by {message.readByOtherAdminsCount} other
+                              admin
                               {message.readByOtherAdminsCount === 1 ? '' : 's'}
                               {message.recipientCount > 0
                                 ? ` · ${message.readCount}/${message.recipientCount} total`
@@ -715,9 +871,12 @@ export default function AdminMessagesPage() {
                       {isExpanded ? (
                         <div className="mt-4 whitespace-pre-wrap break-words rounded-md border border-border bg-background p-4 text-xs text-foreground">
                           {message.message}
-                          {message.type === 'api_error' && typeof message.metadata?.occurredAtUtc === 'string' ? (
+                          {message.type === 'api_error' &&
+                          typeof message.metadata?.occurredAtUtc ===
+                            'string' ? (
                             <p className="mt-2 text-xs font-mono text-muted-foreground">
-                              Occurred: {formatDateTime(message.metadata.occurredAtUtc)}
+                              Occurred:{' '}
+                              {formatDateTime(message.metadata.occurredAtUtc)}
                             </p>
                           ) : null}
                         </div>

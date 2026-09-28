@@ -16,7 +16,9 @@ const periods: Array<{ value: AdminPeriodPreset; label: string }> = [
   { value: 'custom', label: 'Custom' },
 ];
 
-export function useAdminPeriod(initial: AdminPeriodSelection = allAdminPeriods) {
+export function useAdminPeriod(
+  initial: AdminPeriodSelection = allAdminPeriods,
+) {
   const [period, setPeriod] = useState(initial);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {

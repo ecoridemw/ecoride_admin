@@ -1,4 +1,7 @@
-import { AdminPeriodSelector, useAdminPeriod } from '../../components/admin-period-selector';
+import {
+  AdminPeriodSelector,
+  useAdminPeriod,
+} from '../../components/admin-period-selector';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useId } from 'react';
 import { RouteSnapshotImage } from '../../components/route-snapshot-image';
@@ -17,7 +20,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { getAdminFinanceLedger, getDriverLedgerDetail, getFinanceOverview } from '../../api';
+import {
+  getAdminFinanceLedger,
+  getDriverLedgerDetail,
+  getFinanceOverview,
+} from '../../api';
 import {
   DataCard,
   DataCardHeader,
@@ -49,12 +56,17 @@ import { adminQueryKeys } from '../../utils/admin-query';
 import { EcorideCloseIcon, EcorideSearchIcon } from '@/icons-barrel';
 import { Link } from 'react-router-dom';
 
-type FinanceChartMode = 'driverEarnings' | 'revenueTypes' | 'discountsBreakdown';
+type FinanceChartMode =
+  'driverEarnings' | 'revenueTypes' | 'discountsBreakdown';
 type FinanceRevenueView = 'all' | 'fast' | 'luxury' | 'corporate';
 type FinanceDiscountView = 'amount' | 'count';
 type FinanceLedgerCategory = 'rides' | 'riders' | 'drivers';
 
-const chartModeOptions: Array<{ value: FinanceChartMode; label: string; description: string }> = [
+const chartModeOptions: Array<{
+  value: FinanceChartMode;
+  label: string;
+  description: string;
+}> = [
   {
     value: 'driverEarnings',
     label: 'Driver Earnings',
@@ -73,7 +85,11 @@ const chartModeOptions: Array<{ value: FinanceChartMode; label: string; descript
 ];
 
 // For the revenue types view, we allow drilling down into specific fare types to see their contribution to total rides and revenue. This array defines the available options for that drill-down.
-const revenueViewOptions: Array<{ value: FinanceRevenueView; label: string; description: string }> = [
+const revenueViewOptions: Array<{
+  value: FinanceRevenueView;
+  label: string;
+  description: string;
+}> = [
   {
     value: 'all',
     label: 'All ride fares',
@@ -96,7 +112,11 @@ const revenueViewOptions: Array<{ value: FinanceRevenueView; label: string; desc
   },
 ];
 
-const ledgerCategoryOptions: Array<{ value: FinanceLedgerCategory; label: string; description: string }> = [
+const ledgerCategoryOptions: Array<{
+  value: FinanceLedgerCategory;
+  label: string;
+  description: string;
+}> = [
   {
     value: 'rides',
     label: 'Ride Activity',
@@ -115,7 +135,10 @@ const ledgerCategoryOptions: Array<{ value: FinanceLedgerCategory; label: string
 ];
 
 // The ledger filters depend on the selected category, so we define them in a separate constant. When the user switches categories, we'll check if the current filter is valid for the new category and reset it to 'all' if not.
-const ledgerFilters: Record<FinanceLedgerCategory, Array<{ value: string; label: string }>> = {
+const ledgerFilters: Record<
+  FinanceLedgerCategory,
+  Array<{ value: string; label: string }>
+> = {
   rides: [
     { value: 'all', label: 'All ride fares' },
     { value: 'fast', label: 'Fast fares' },
@@ -149,10 +172,19 @@ const pieColors: Record<string, string> = {
   full_fare: '#22c55e',
 };
 
-const fallbackPieColors = ['#2563eb', '#8b5cf6', '#14b8a6', '#f59e0b', '#ef4444', '#06b6d4'];
+const fallbackPieColors = [
+  '#2563eb',
+  '#8b5cf6',
+  '#14b8a6',
+  '#f59e0b',
+  '#ef4444',
+  '#06b6d4',
+];
 
 function getPieSliceColor(slice: FinanceBreakdownSlice, index: number) {
-  return pieColors[slice.key] ?? fallbackPieColors[index % fallbackPieColors.length];
+  return (
+    pieColors[slice.key] ?? fallbackPieColors[index % fallbackPieColors.length]
+  );
 }
 
 function formatCompactMoney(amount: number) {
@@ -239,7 +271,11 @@ function getStatusClasses(status: string) {
     return 'bg-red-100 text-red-700';
   }
 
-  if (normalized.includes('pending') || normalized.includes('processing') || normalized.includes('progress')) {
+  if (
+    normalized.includes('pending') ||
+    normalized.includes('processing') ||
+    normalized.includes('progress')
+  ) {
     // return 'bg-yellow-50 text-yellow-700 border border-yellow-200';
     return 'bg-yellow-100 text-yellow-700';
   }
@@ -302,7 +338,9 @@ function getPaymentMethodLabel(item: AdminFinanceLedgerItem) {
   const normalizedProvider = item.providerCode?.toLowerCase();
   const isUuidProvider = Boolean(
     normalizedProvider &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(normalizedProvider),
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+      normalizedProvider,
+    ),
   );
 
   if (
@@ -345,11 +383,18 @@ export default function FinancesPage() {
 
   const isAdminTier = hasAnyAdminTier(user, ['admin', 'super_admin']);
 
-  const { period, setPeriod, bounds } = useAdminPeriod({ preset: 'month', from: '', to: '' });
-  const [chartMode, setChartMode] = useState<FinanceChartMode>('driverEarnings');
+  const { period, setPeriod, bounds } = useAdminPeriod({
+    preset: 'month',
+    from: '',
+    to: '',
+  });
+  const [chartMode, setChartMode] =
+    useState<FinanceChartMode>('driverEarnings');
   const [revenueView, setRevenueView] = useState<FinanceRevenueView>('all');
-  const [discountView, setDiscountView] = useState<FinanceDiscountView>('amount');
-  const [ledgerCategory, setLedgerCategory] = useState<FinanceLedgerCategory>('rides');
+  const [discountView, setDiscountView] =
+    useState<FinanceDiscountView>('amount');
+  const [ledgerCategory, setLedgerCategory] =
+    useState<FinanceLedgerCategory>('rides');
   const [ledgerFilter, setLedgerFilter] = useState('all');
   const [ledgerSearchTerm, setLedgerSearchTerm] = useState('');
   const [ledgerPage, setLedgerPage] = useState(1);
@@ -357,18 +402,23 @@ export default function FinancesPage() {
     key: 'created_at',
     direction: 'descending' as 'ascending' | 'descending',
   });
-  const [driverLedgerTarget, setDriverLedgerTarget] = useState<AdminFinanceLedgerItem | null>(null);
+  const [driverLedgerTarget, setDriverLedgerTarget] =
+    useState<AdminFinanceLedgerItem | null>(null);
   const chartModeMenu = useDropdownMenu();
   const revenueViewMenu = useDropdownMenu();
   const ledgerCategoryMenu = useDropdownMenu();
   const ledgerFilterMenu = useDropdownMenu();
 
   const availableLedgerFilters = ledgerFilters[ledgerCategory];
-  const ledgerFilterLabel = availableLedgerFilters.find((option) => option.value === ledgerFilter)?.label ?? 'All';
+  const ledgerFilterLabel =
+    availableLedgerFilters.find((option) => option.value === ledgerFilter)
+      ?.label ?? 'All';
 
   // Reset ledger filter to 'all' if the current filter is not valid for the newly selected category
   useEffect(() => {
-    if (!availableLedgerFilters.some((option) => option.value === ledgerFilter)) {
+    if (
+      !availableLedgerFilters.some((option) => option.value === ledgerFilter)
+    ) {
       setLedgerFilter(availableLedgerFilters[0]?.value ?? 'all');
     }
   }, [availableLedgerFilters, ledgerFilter]);
@@ -379,7 +429,10 @@ export default function FinancesPage() {
   // Fetch the finance overview data, which includes headline metrics and data for the charts
   // This is the main query that drives the content of the page. The ledger query is separate since it has its own pagination and filtering state.
   const overviewQuery = useQuery<FinanceOverviewResponse>({
-    queryKey: [...adminQueryKeys.finances.overview(fromUtc, toUtc), unboundedFrom],
+    queryKey: [
+      ...adminQueryKeys.finances.overview(fromUtc, toUtc),
+      unboundedFrom,
+    ],
     queryFn: () => getFinanceOverview({ fromUtc, toUtc, unboundedFrom }),
     enabled: isAdminTier && !bounds.error,
     staleTime: 30_000,
@@ -389,7 +442,13 @@ export default function FinancesPage() {
   // This query is paginated and can be kept in the background while the user interacts with the overview data.
   const ledgerQuery = useQuery<AdminFinanceLedgerResponse>({
     queryKey: [
-      ...adminQueryKeys.finances.ledger(ledgerCategory, ledgerFilter, fromUtc, toUtc, ledgerPage),
+      ...adminQueryKeys.finances.ledger(
+        ledgerCategory,
+        ledgerFilter,
+        fromUtc,
+        toUtc,
+        ledgerPage,
+      ),
       unboundedFrom,
       ledgerSearchTerm,
       ledgerSort,
@@ -412,7 +471,14 @@ export default function FinancesPage() {
   });
 
   const driverDetailQuery = useQuery<DriverLedgerDetailResponse>({
-    queryKey: [...adminQueryKeys.finances.driverDetail(driverLedgerTarget?.reference, fromUtc, toUtc), unboundedFrom],
+    queryKey: [
+      ...adminQueryKeys.finances.driverDetail(
+        driverLedgerTarget?.reference,
+        fromUtc,
+        toUtc,
+      ),
+      unboundedFrom,
+    ],
     queryFn: () =>
       getDriverLedgerDetail({
         driverId: driverLedgerTarget!.reference!,
@@ -420,20 +486,34 @@ export default function FinancesPage() {
         toUtc,
         unboundedFrom,
       }),
-    enabled: isAdminTier && !bounds.error && Boolean(driverLedgerTarget?.reference),
+    enabled:
+      isAdminTier && !bounds.error && Boolean(driverLedgerTarget?.reference),
     staleTime: 30_000,
   });
 
   // Derive commonly used values from the overview query for easier access
   const overview = overviewQuery.data;
-  const revenueMetric = overview ? getMetric(overview.headlineMetrics, 'total_revenue') : null;
-  const disbursementMetric = overview ? getMetric(overview.headlineMetrics, 'driver_disbursements') : null;
+  const revenueMetric = overview
+    ? getMetric(overview.headlineMetrics, 'total_revenue')
+    : null;
+  const disbursementMetric = overview
+    ? getMetric(overview.headlineMetrics, 'driver_disbursements')
+    : null;
 
   // Derive labels for the currently selected options
-  const chartModeLabel = chartModeOptions.find((option) => option.value === chartMode)?.label ?? 'Driver Earnings';
-  const revenueViewLabel = revenueViewOptions.find((option) => option.value === revenueView)?.label ?? 'All ride fares';
-  const ledgerCategoryLabel = ledgerCategoryOptions.find((option) => option.value === ledgerCategory)?.label ?? 'Rides';
-  const totalLedgerPages = Math.max(1, Math.ceil((ledgerQuery.data?.totalCount ?? 0) / 12));
+  const chartModeLabel =
+    chartModeOptions.find((option) => option.value === chartMode)?.label ??
+    'Driver Earnings';
+  const revenueViewLabel =
+    revenueViewOptions.find((option) => option.value === revenueView)?.label ??
+    'All ride fares';
+  const ledgerCategoryLabel =
+    ledgerCategoryOptions.find((option) => option.value === ledgerCategory)
+      ?.label ?? 'Rides';
+  const totalLedgerPages = Math.max(
+    1,
+    Math.ceil((ledgerQuery.data?.totalCount ?? 0) / 12),
+  );
   const filteredLedgerItems = ledgerQuery.data?.items ?? [];
 
   // Transform the revenue vs disbursements data into a format suitable for the area chart,
@@ -473,16 +553,23 @@ export default function FinancesPage() {
       const focusSlice =
         revenueView === 'all'
           ? null
-          : (overview.revenueTypes.slices.find((slice) => slice.key === revenueView) ?? null);
+          : (overview.revenueTypes.slices.find(
+              (slice) => slice.key === revenueView,
+            ) ?? null);
 
       return {
-        title: revenueView === 'all' ? 'All ride fares' : `${focusSlice?.label ?? 'Revenue'} fares`,
+        title:
+          revenueView === 'all'
+            ? 'All ride fares'
+            : `${focusSlice?.label ?? 'Revenue'} fares`,
         subtitle:
           revenueView === 'all'
             ? 'Fast, luxury, and corporate contributions in the selected window.'
             : `${focusSlice?.count ?? 0} rides in focus across the selected revenue slice.`,
         totalLabel: formatMoney(
-          revenueView === 'all' ? overview.revenueTypes.totalRideFares : (focusSlice?.value ?? 0),
+          revenueView === 'all'
+            ? overview.revenueTypes.totalRideFares
+            : (focusSlice?.value ?? 0),
         ),
         data: overview.revenueTypes.slices,
         activeKey: revenueView === 'all' ? null : revenueView,
@@ -524,9 +611,15 @@ export default function FinancesPage() {
     const total = discountSlices.reduce((sum, slice) => sum + slice.value, 0);
 
     return {
-      title: discountView === 'amount' ? 'Discounted vs full-fare revenue' : 'Discounted vs full-fare ride count',
+      title:
+        discountView === 'amount'
+          ? 'Discounted vs full-fare revenue'
+          : 'Discounted vs full-fare ride count',
       subtitle: `Total discount value ${formatMoney(overview.discountsBreakdown.totalDiscountValue)}. Click the chart to switch views.`,
-      totalLabel: discountView === 'amount' ? formatMoney(total) : `${total.toLocaleString()} rides`,
+      totalLabel:
+        discountView === 'amount'
+          ? formatMoney(total)
+          : `${total.toLocaleString()} rides`,
       data: discountSlices,
       activeKey: null as string | null,
       clickable: true,
@@ -534,8 +627,14 @@ export default function FinancesPage() {
   }, [chartMode, discountView, overview, revenueView]);
 
   const hasPieValues = pieState.data.some((slice) => slice.value > 0);
-  const pieCenterLabel = chartMode === 'discountsBreakdown' && discountView === 'count' ? 'Rides' : 'Earnings';
-  const pieTotalValue = pieState.data.reduce((sum, slice) => sum + slice.value, 0);
+  const pieCenterLabel =
+    chartMode === 'discountsBreakdown' && discountView === 'count'
+      ? 'Rides'
+      : 'Earnings';
+  const pieTotalValue = pieState.data.reduce(
+    (sum, slice) => sum + slice.value,
+    0,
+  );
   const pieCenterValue =
     chartMode === 'discountsBreakdown' && discountView === 'count'
       ? pieTotalValue.toLocaleString()
@@ -544,7 +643,10 @@ export default function FinancesPage() {
   if (!isAdminTier) {
     return (
       <div className="admin-panel p-6">
-        <PageHeader title="Finances" subtitle="Financial reporting and payout oversight." />
+        <PageHeader
+          title="Finances"
+          subtitle="Financial reporting and payout oversight."
+        />
         <p className="mt-2 text-muted-foreground">
           Access denied. This page is only available to admin and super_admin.
         </p>
@@ -570,15 +672,24 @@ export default function FinancesPage() {
     </div>
   );
 
-  if (bounds.error || overviewQuery.isLoading || overviewQuery.isError || !overview) {
+  if (
+    bounds.error ||
+    overviewQuery.isLoading ||
+    overviewQuery.isError ||
+    !overview
+  ) {
     return (
       <div className="space-y-4">
         {periodHeader}
         {bounds.error ? null : overviewQuery.isError ? (
-          <div className="text-xs text-red-600">Failed to load finance data.</div>
+          <div className="text-xs text-red-600">
+            Failed to load finance data.
+          </div>
         ) : (
           <div className="text-xs text-muted-foreground">
-            {overviewQuery.isLoading ? 'Loading finance overview…' : 'Finance data is unavailable.'}
+            {overviewQuery.isLoading
+              ? 'Loading finance overview…'
+              : 'Finance data is unavailable.'}
           </div>
         )}
       </div>
@@ -599,7 +710,10 @@ export default function FinancesPage() {
                 label={metric.label}
                 value={formatMoney(metric.currentValue, metric.currency)}
                 deltaPercent={metric.deltaPercent}
-                previousValue={formatMoney(metric.previousValue, metric.currency)}
+                previousValue={formatMoney(
+                  metric.previousValue,
+                  metric.currency,
+                )}
                 count={metric.count}
               />
             ))}
@@ -613,11 +727,19 @@ export default function FinancesPage() {
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2.2fr)_minmax(300px,0.9fr)] pt-5 -mx-5 px-5 border-t border-border">
           <DataCard className="border-r border-border -mt-5 pt-5 pr-5 -mb-4">
             <div className="flex flex-col gap-2">
-              <h2 className="text-sm font-semibold text-foreground">Revenue vs. Disbursements · selected period</h2>
+              <h2 className="text-sm font-semibold text-foreground">
+                Revenue vs. Disbursements · selected period
+              </h2>
               <div className="rounded-2xl bg-muted-fg-bg-color py-2 text-xs text-foreground">
                 <span className="mx-2">
-                  Revenue {revenueMetric ? formatCompactMoney(revenueMetric.currentValue) : '0'} • Disbursed{' '}
-                  {disbursementMetric ? formatCompactMoney(disbursementMetric.currentValue) : '0'}
+                  Revenue{' '}
+                  {revenueMetric
+                    ? formatCompactMoney(revenueMetric.currentValue)
+                    : '0'}{' '}
+                  • Disbursed{' '}
+                  {disbursementMetric
+                    ? formatCompactMoney(disbursementMetric.currentValue)
+                    : '0'}
                 </span>
               </div>
             </div>
@@ -625,18 +747,53 @@ export default function FinancesPage() {
             {/* Chart */}
             <div className="mt-4 h-[360px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={trendSeries} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <AreaChart
+                  data={trendSeries}
+                  margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                >
                   <defs>
-                    <linearGradient id="financeRevenueFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#2c9c8e" stopOpacity={0.22} />
-                      <stop offset="100%" stopColor="#2c9c8e" stopOpacity={0.03} />
+                    <linearGradient
+                      id="financeRevenueFill"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="0%"
+                        stopColor="#2c9c8e"
+                        stopOpacity={0.22}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="#2c9c8e"
+                        stopOpacity={0.03}
+                      />
                     </linearGradient>
-                    <linearGradient id="financeDisbursementFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#ef4444" stopOpacity={0.18} />
-                      <stop offset="100%" stopColor="#ef4444" stopOpacity={0.02} />
+                    <linearGradient
+                      id="financeDisbursementFill"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="0%"
+                        stopColor="#ef4444"
+                        stopOpacity={0.18}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="#ef4444"
+                        stopOpacity={0.02}
+                      />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="var(--admin-chart-grid)" strokeDasharray="3 3" vertical={false} />
+                  <CartesianGrid
+                    stroke="var(--admin-chart-grid)"
+                    strokeDasharray="3 3"
+                    vertical={false}
+                  />
                   <XAxis
                     dataKey="dayLabel"
                     tickLine={false}
@@ -652,7 +809,9 @@ export default function FinancesPage() {
                     tickMargin={8}
                     width={58}
                     tick={{ fill: '#9ca3af', fontSize: 12 }}
-                    tickFormatter={(value: number) => formatCompactMoney(Number(value))}
+                    tickFormatter={(value: number) =>
+                      formatCompactMoney(Number(value))
+                    }
                   />
                   <Tooltip
                     content={({ active, payload, label }) => {
@@ -660,22 +819,35 @@ export default function FinancesPage() {
                         return null;
                       }
 
-                      const revenueValue = Number(payload.find((entry) => entry.dataKey === 'revenue')?.value ?? 0);
+                      const revenueValue = Number(
+                        payload.find((entry) => entry.dataKey === 'revenue')
+                          ?.value ?? 0,
+                      );
                       const disbursementValue = Number(
-                        payload.find((entry) => entry.dataKey === 'disbursements')?.value ?? 0,
+                        payload.find(
+                          (entry) => entry.dataKey === 'disbursements',
+                        )?.value ?? 0,
                       );
 
                       return (
                         <div className="rounded-2xl border border-border bg-white px-4 py-2 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
-                          <div className="text-xs font-semibold text-foreground">{label}</div>
+                          <div className="text-xs font-semibold text-foreground">
+                            {label}
+                          </div>
                           <div className="mt-2 space-y-1 text-xs text-muted-foreground">
                             <div className="flex items-center justify-between gap-4">
                               <span className="text-[#2c9c8e]">Revenue</span>
-                              <span className="font-semibold text-foreground">{formatMoney(revenueValue)}</span>
+                              <span className="font-semibold text-foreground">
+                                {formatMoney(revenueValue)}
+                              </span>
                             </div>
                             <div className="flex items-center justify-between gap-4">
-                              <span className="text-[#ef4444]">Disbursements</span>
-                              <span className="font-semibold text-foreground">{formatMoney(disbursementValue)}</span>
+                              <span className="text-[#ef4444]">
+                                Disbursements
+                              </span>
+                              <span className="font-semibold text-foreground">
+                                {formatMoney(disbursementValue)}
+                              </span>
                             </div>
                           </div>
                         </div>
@@ -705,7 +877,9 @@ export default function FinancesPage() {
           <DataCard>
             <div className="flex flex-col gap-2 pl-5">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <h2 className="text-sm font-semibold text-foreground">Earnings Composition</h2>
+                <h2 className="text-sm font-semibold text-foreground">
+                  Earnings Composition
+                </h2>
               </div>
 
               <div className="flex flex-col min-w-[300px] gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -750,15 +924,22 @@ export default function FinancesPage() {
                 className={`relative mx-auto h-[220px] w-full max-w-[220px] min-w-0 flex-none 2xl:h-[200px] 2xl:max-w-[200px] ${pieState.clickable ? 'cursor-pointer' : ''}`}
                 onClick={() => {
                   if (chartMode === 'discountsBreakdown') {
-                    setDiscountView((current) => (current === 'amount' ? 'count' : 'amount'));
+                    setDiscountView((current) =>
+                      current === 'amount' ? 'count' : 'amount',
+                    );
                   }
                 }}
                 role={pieState.clickable ? 'button' : undefined}
                 tabIndex={pieState.clickable ? 0 : undefined}
                 onKeyDown={(event) => {
-                  if (pieState.clickable && (event.key === 'Enter' || event.key === ' ')) {
+                  if (
+                    pieState.clickable &&
+                    (event.key === 'Enter' || event.key === ' ')
+                  ) {
                     event.preventDefault();
-                    setDiscountView((current) => (current === 'amount' ? 'count' : 'amount'));
+                    setDiscountView((current) =>
+                      current === 'amount' ? 'count' : 'amount',
+                    );
                   }
                 }}
               >
@@ -784,7 +965,8 @@ export default function FinancesPage() {
                           return null;
                         }
 
-                        const entry = payload[0]?.payload as FinanceBreakdownSlice | undefined;
+                        const entry = payload[0]?.payload as
+                          FinanceBreakdownSlice | undefined;
                         if (!entry || typeof entry.label !== 'string') {
                           return null;
                         }
@@ -792,14 +974,20 @@ export default function FinancesPage() {
                         // For the discounts breakdown in count view, we want to show ride counts instead of revenue values in the tooltip
                         return (
                           <div className="z-[2000] rounded-2xl border border-border bg-white px-4 py-2 shadow-[0_24px_60px_-40px_rgba(15,23,42,0.45)]">
-                            <div className="text-xs font-semibold text-foreground">{entry.label}</div>
+                            <div className="text-xs font-semibold text-foreground">
+                              {entry.label}
+                            </div>
                             <div className="mt-2 text-xs text-muted-foreground">
                               <div className="flex items-center justify-between gap-4">
                                 <span>
-                                  {chartMode === 'discountsBreakdown' && discountView === 'count' ? 'Rides' : 'Value'}
+                                  {chartMode === 'discountsBreakdown' &&
+                                  discountView === 'count'
+                                    ? 'Rides'
+                                    : 'Value'}
                                 </span>
                                 <span className="font-semibold text-foreground">
-                                  {chartMode === 'discountsBreakdown' && discountView === 'count'
+                                  {chartMode === 'discountsBreakdown' &&
+                                  discountView === 'count'
                                     ? `${entry.value.toLocaleString()} rides`
                                     : formatMoney(entry.value)}
                                 </span>
@@ -807,7 +995,10 @@ export default function FinancesPage() {
                               <div className="mt-1 flex items-center justify-between gap-4">
                                 <span>Share</span>
                                 <span className="font-semibold text-foreground">
-                                  {formatSlicePercentage(entry.value, pieTotalValue)}
+                                  {formatSlicePercentage(
+                                    entry.value,
+                                    pieTotalValue,
+                                  )}
                                 </span>
                               </div>
                             </div>
@@ -833,7 +1024,12 @@ export default function FinancesPage() {
                           <Cell
                             key={slice.key}
                             fill={getPieSliceColor(slice, index)}
-                            fillOpacity={pieState.activeKey && pieState.activeKey !== slice.key ? 0.3 : 1}
+                            fillOpacity={
+                              pieState.activeKey &&
+                              pieState.activeKey !== slice.key
+                                ? 0.3
+                                : 1
+                            }
                           />
                         ))}
                       </Pie>
@@ -843,22 +1039,33 @@ export default function FinancesPage() {
 
                 {/* Center Label */}
                 <div className="z-[1] pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <div className="text-xs text-muted-foreground">{pieCenterLabel}</div>
-                  <div className="mt-0 text-2xl font-semibold text-foreground">{pieCenterValue}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {pieCenterLabel}
+                  </div>
+                  <div className="mt-0 text-2xl font-semibold text-foreground">
+                    {pieCenterValue}
+                  </div>
                 </div>
               </div>
 
               {/* Legend */}
               <div className="z-[2] grid w-full min-w-0 grid-cols-1 gap-1 self-center">
                 {pieState.data.map((slice, index) => (
-                  <div key={slice.key} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0">
+                  <div
+                    key={slice.key}
+                    className="flex items-start gap-3 py-2 first:pt-0 last:pb-0"
+                  >
                     <div className="flex min-w-0 items-start gap-3">
                       <span
                         className="mt-0.5 h-10 w-1 flex-none rounded-0"
-                        style={{ backgroundColor: getPieSliceColor(slice, index) }}
+                        style={{
+                          backgroundColor: getPieSliceColor(slice, index),
+                        }}
                       />
                       <div className="min-w-0">
-                        <div className="text-xs text-muted-foreground">{slice.label}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {slice.label}
+                        </div>
                         <div className="text-xl font-semibold text-foreground">
                           {formatSlicePercentage(slice.value, pieTotalValue)}
                         </div>
@@ -880,10 +1087,12 @@ export default function FinancesPage() {
             <div>
               <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-foreground">Recent Financial Transactions</h2>
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Recent Financial Transactions
+                  </h2>
                   <p className="text-xs text-muted-foreground">
-                    A ledger of recent financial activity across the platform, including ride payments, driver payouts,
-                    and adjustments.
+                    A ledger of recent financial activity across the platform,
+                    including ride payments, driver payouts, and adjustments.
                   </p>
                   <Link
                     to="/finances/transactions"
@@ -901,7 +1110,10 @@ export default function FinancesPage() {
                     onToggle={ledgerCategoryMenu.toggleMenu}
                     onSelect={(value) => {
                       setLedgerCategory(value as FinanceLedgerCategory);
-                      setLedgerFilter(ledgerFilters[value as FinanceLedgerCategory][0]?.value ?? 'all');
+                      setLedgerFilter(
+                        ledgerFilters[value as FinanceLedgerCategory][0]
+                          ?.value ?? 'all',
+                      );
                       setLedgerPage(1);
                       ledgerCategoryMenu.closeMenu();
                     }}
@@ -931,7 +1143,9 @@ export default function FinancesPage() {
                 </div>
 
                 <div className="w-full md:w-72">
-                  <label className="mb-1 block text-xs text-foreground">Filter by</label>
+                  <label className="mb-1 block text-xs text-foreground">
+                    Filter by
+                  </label>
                   <SelectorMenu
                     menuRef={ledgerFilterMenu.menuRef}
                     isOpen={ledgerFilterMenu.isOpen}
@@ -951,10 +1165,14 @@ export default function FinancesPage() {
           </DataCardHeader>
 
           {ledgerQuery.isLoading ? (
-            <div className="p-4 text-xs text-muted-foreground">Loading ledger entries…</div>
+            <div className="p-4 text-xs text-muted-foreground">
+              Loading ledger entries…
+            </div>
           ) : ledgerQuery.isError ? (
             <div className="p-4">
-              <div className="text-xs text-red-600">Failed to load finance ledger.</div>
+              <div className="text-xs text-red-600">
+                Failed to load finance ledger.
+              </div>
               <div className="mt-2 text-xs text-muted-foreground">
                 {String((ledgerQuery.error as Error)?.message ?? '')}
               </div>
@@ -973,15 +1191,22 @@ export default function FinancesPage() {
                       key={item.id}
                       className={`admin-mobile-data-card ${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer hover:bg-gray-50 transition-colors' : ''}`}
                       onClick={() => {
-                        if (ledgerCategory === 'drivers' && ledgerFilter === 'due_owing') {
+                        if (
+                          ledgerCategory === 'drivers' &&
+                          ledgerFilter === 'due_owing'
+                        ) {
                           setDriverLedgerTarget(item);
                         }
                       }}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-foreground">{item.subject}</p>
-                          <p className="mt-1 text-xs font-mono text-muted-foreground">{formatDate(item.createdAt)}</p>
+                          <p className="text-xs font-semibold text-foreground">
+                            {item.subject}
+                          </p>
+                          <p className="mt-1 text-xs font-mono text-muted-foreground">
+                            {formatDate(item.createdAt)}
+                          </p>
                         </div>
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${getStatusClasses(item.status)}`}
@@ -990,7 +1215,11 @@ export default function FinancesPage() {
                         </span>
                       </div>
 
-                      {item.detail ? <p className="mt-3 text-xs text-muted-foreground">{item.detail}</p> : null}
+                      {item.detail ? (
+                        <p className="mt-3 text-xs text-muted-foreground">
+                          {item.detail}
+                        </p>
+                      ) : null}
 
                       <div className="mt-3 grid grid-cols-2 gap-3">
                         <div>
@@ -999,20 +1228,28 @@ export default function FinancesPage() {
                         </div>
                         <div>
                           <p className="admin-mobile-stat-label">Amount</p>
-                          <p className={`admin-mobile-stat-value font-semibold ${getLedgerAmountClasses(item)}`}>
+                          <p
+                            className={`admin-mobile-stat-value font-semibold ${getLedgerAmountClasses(item)}`}
+                          >
                             {formatLedgerAmount(item)}
                           </p>
                         </div>
                         {ledgerCategory === 'rides' ? (
                           <div className="col-span-2">
-                            <p className="admin-mobile-stat-label">Payment Method</p>
-                            <p className="admin-mobile-stat-value">{getPaymentMethodLabel(item)}</p>
+                            <p className="admin-mobile-stat-label">
+                              Payment Method
+                            </p>
+                            <p className="admin-mobile-stat-value">
+                              {getPaymentMethodLabel(item)}
+                            </p>
                           </div>
                         ) : null}
                         {item.reference ? (
                           <div className="col-span-2">
                             <p className="admin-mobile-stat-label">Reference</p>
-                            <p className="admin-mobile-stat-value">{item.reference}</p>
+                            <p className="admin-mobile-stat-value">
+                              {item.reference}
+                            </p>
                           </div>
                         ) : null}
                       </div>
@@ -1030,23 +1267,41 @@ export default function FinancesPage() {
                       >
                         <StandardTableHead>
                           <tr>
-                            <StandardHeadCell sortKey="created_at" className="w-[110px]">
+                            <StandardHeadCell
+                              sortKey="created_at"
+                              className="w-[110px]"
+                            >
                               Date
                             </StandardHeadCell>
-                            <StandardHeadCell sortKey="subject" className="w-[390px]">
+                            <StandardHeadCell
+                              sortKey="subject"
+                              className="w-[390px]"
+                            >
                               Subject
                             </StandardHeadCell>
-                            <StandardHeadCell sortKey="type" className="w-[90px]">
+                            <StandardHeadCell
+                              sortKey="type"
+                              className="w-[90px]"
+                            >
                               Type
                             </StandardHeadCell>
-                            <StandardHeadCell sortKey="amount" className="w-[120px]">
+                            <StandardHeadCell
+                              sortKey="amount"
+                              className="w-[120px]"
+                            >
                               Amount
                             </StandardHeadCell>
-                            <StandardHeadCell sortKey="status" className="w-[90px]">
+                            <StandardHeadCell
+                              sortKey="status"
+                              className="w-[90px]"
+                            >
                               Status
                             </StandardHeadCell>
                             {ledgerCategory === 'rides' ? (
-                              <StandardHeadCell sortKey="payment_type" className="w-[180px]">
+                              <StandardHeadCell
+                                sortKey="payment_type"
+                                className="w-[180px]"
+                              >
                                 Payment Method
                               </StandardHeadCell>
                             ) : null}
@@ -1058,7 +1313,10 @@ export default function FinancesPage() {
                               key={item.id}
                               className={`${ledgerCategory === 'drivers' && ledgerFilter === 'due_owing' ? 'cursor-pointer transition-colors hover:bg-muted/40' : 'hover:bg-muted/40'}`}
                               onClick={() => {
-                                if (ledgerCategory === 'drivers' && ledgerFilter === 'due_owing') {
+                                if (
+                                  ledgerCategory === 'drivers' &&
+                                  ledgerFilter === 'due_owing'
+                                ) {
                                   setDriverLedgerTarget(item);
                                 }
                               }}
@@ -1071,16 +1329,24 @@ export default function FinancesPage() {
                                 <div>{formatDate(item.createdAt)}</div>
                               </td>
                               <td className="px-4 py-2 align-top">
-                                <div className="text-xs font-semibold text-foreground">{item.subject}</div>
+                                <div className="text-xs font-semibold text-foreground">
+                                  {item.subject}
+                                </div>
                                 {item.detail ? (
-                                  <div className="mt-0 max-w-[540px] text-xs text-muted-foreground">{item.detail}</div>
+                                  <div className="mt-0 max-w-[540px] text-xs text-muted-foreground">
+                                    {item.detail}
+                                  </div>
                                 ) : null}
                                 {item.reference ? (
-                                  <div className="mt-0 text-xs text-muted-foreground">Ref: {item.reference}</div>
+                                  <div className="mt-0 text-xs text-muted-foreground">
+                                    Ref: {item.reference}
+                                  </div>
                                 ) : null}
                               </td>
                               <td className="px-4 py-2 align-top">
-                                <div className="text-xs text-foreground">{item.type}</div>
+                                <div className="text-xs text-foreground">
+                                  {item.type}
+                                </div>
                               </td>
                               <td
                                 className={`px-4 py-2 align-top text-xs font-semibold ${getLedgerAmountClasses(item)}`}
@@ -1112,15 +1378,22 @@ export default function FinancesPage() {
               {/* Pagination */}
               <div className="flex flex-col gap-3 px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-xs text-muted-foreground">
-                  Showing {ledgerQuery.data?.items.length ? (ledgerPage - 1) * 12 + 1 : 0}–
-                  {Math.min(ledgerPage * 12, ledgerQuery.data?.totalCount ?? 0)} of {ledgerQuery.data?.totalCount ?? 0}
+                  Showing{' '}
+                  {ledgerQuery.data?.items.length
+                    ? (ledgerPage - 1) * 12 + 1
+                    : 0}
+                  –
+                  {Math.min(ledgerPage * 12, ledgerQuery.data?.totalCount ?? 0)}{' '}
+                  of {ledgerQuery.data?.totalCount ?? 0}
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     className="btn-secondary"
                     disabled={ledgerPage <= 1}
-                    onClick={() => setLedgerPage((current) => Math.max(1, current - 1))}
+                    onClick={() =>
+                      setLedgerPage((current) => Math.max(1, current - 1))
+                    }
                   >
                     Prev
                   </button>
@@ -1131,7 +1404,11 @@ export default function FinancesPage() {
                     type="button"
                     className="btn-secondary"
                     disabled={ledgerPage >= totalLedgerPages}
-                    onClick={() => setLedgerPage((current) => Math.min(totalLedgerPages, current + 1))}
+                    onClick={() =>
+                      setLedgerPage((current) =>
+                        Math.min(totalLedgerPages, current + 1),
+                      )
+                    }
                   >
                     Next
                   </button>
@@ -1144,7 +1421,11 @@ export default function FinancesPage() {
 
       {/* Driver Ledger Detail Overlay */}
       {driverLedgerTarget !== null ? (
-        <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={() => setDriverLedgerTarget(null)} size="xl">
+        <AdminSidePanel
+          labelledBy={panelTitleId + '-1'}
+          onClose={() => setDriverLedgerTarget(null)}
+          size="xl"
+        >
           {/* Backdrop */}
 
           {/* Sheet */}
@@ -1152,7 +1433,10 @@ export default function FinancesPage() {
             {/* Header */}
             <div className="flex items-start justify-between gap-4 border-b border-gray-100 pb-4">
               <div>
-                <h2 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
+                <h2
+                  id={panelTitleId + '-1'}
+                  className="text-base font-semibold text-foreground"
+                >
                   {toTitleCase(driverLedgerTarget.subject)}
                 </h2>
                 <div className="mt-1 flex items-center gap-2">
@@ -1161,8 +1445,11 @@ export default function FinancesPage() {
                   >
                     {driverLedgerTarget.status}
                   </span>
-                  <span className={`text-xs font-semibold ${getLedgerAmountClasses(driverLedgerTarget)}`}>
-                    {formatLedgerAmount(driverLedgerTarget)} {driverLedgerTarget.currency}
+                  <span
+                    className={`text-xs font-semibold ${getLedgerAmountClasses(driverLedgerTarget)}`}
+                  >
+                    {formatLedgerAmount(driverLedgerTarget)}{' '}
+                    {driverLedgerTarget.currency}
                   </span>
                 </div>
               </div>
@@ -1179,25 +1466,41 @@ export default function FinancesPage() {
             {/* Body */}
             <div className="flex-1 overflow-y-auto space-y-4 pr-1">
               {driverDetailQuery.isLoading ? (
-                <div className="p-6 text-xs text-muted-foreground">Loading ledger detail…</div>
+                <div className="p-6 text-xs text-muted-foreground">
+                  Loading ledger detail…
+                </div>
               ) : driverDetailQuery.isError ? (
-                <div className="p-6 text-xs text-red-600">Failed to load ledger detail.</div>
+                <div className="p-6 text-xs text-red-600">
+                  Failed to load ledger detail.
+                </div>
               ) : driverDetailQuery.data ? (
                 <>
                   {/* Summary Cards */}
                   <MetricsGrid>
-                    <MetricCard label="Total Rides" value={driverDetailQuery.data.totalRides.toLocaleString()} />
+                    <MetricCard
+                      label="Total Rides"
+                      value={driverDetailQuery.data.totalRides.toLocaleString()}
+                    />
                     <MetricCard
                       label="Gross Fare"
-                      value={formatMoney(driverDetailQuery.data.grossFareTotal, driverDetailQuery.data.currency)}
+                      value={formatMoney(
+                        driverDetailQuery.data.grossFareTotal,
+                        driverDetailQuery.data.currency,
+                      )}
                     />
                     <MetricCard
                       label="Actual Fare"
-                      value={formatMoney(driverDetailQuery.data.actualFareTotal, driverDetailQuery.data.currency)}
+                      value={formatMoney(
+                        driverDetailQuery.data.actualFareTotal,
+                        driverDetailQuery.data.currency,
+                      )}
                     />
                     <MetricCard
                       label="Net Entitled"
-                      value={formatMoney(driverDetailQuery.data.netEntitledTotal, driverDetailQuery.data.currency)}
+                      value={formatMoney(
+                        driverDetailQuery.data.netEntitledTotal,
+                        driverDetailQuery.data.currency,
+                      )}
                     />
                     <MetricCard
                       label="Mature Available"
@@ -1208,7 +1511,10 @@ export default function FinancesPage() {
                     />
                     <MetricCard
                       label="Payout Reserved"
-                      value={formatMoney(driverDetailQuery.data.pendingReservedAmount, driverDetailQuery.data.currency)}
+                      value={formatMoney(
+                        driverDetailQuery.data.pendingReservedAmount,
+                        driverDetailQuery.data.currency,
+                      )}
                     />
                     <MetricCard
                       label="Lifetime Disbursed"
@@ -1220,10 +1526,14 @@ export default function FinancesPage() {
                   </MetricsGrid>
 
                   <div className="pt-0">
-                    <h3 className="mb-2 text-sm font-semibold">Payout History</h3>
+                    <h3 className="mb-2 text-sm font-semibold">
+                      Payout History
+                    </h3>
                     <div className="space-y-2">
                       {driverDetailQuery.data.disbursements.length === 0 ? (
-                        <p className="py-3 text-xs text-muted-foreground">No payouts in this period.</p>
+                        <p className="py-3 text-xs text-muted-foreground">
+                          No payouts in this period.
+                        </p>
                       ) : (
                         driverDetailQuery.data.disbursements.map((payout) => (
                           <div
@@ -1232,10 +1542,13 @@ export default function FinancesPage() {
                           >
                             <div>
                               <div className="text-xs font-semibold capitalize">
-                                {payout.source.replace(/_/g, ' ')} · {payout.methodType.replace(/_/g, ' ')}
+                                {payout.source.replace(/_/g, ' ')} ·{' '}
+                                {payout.methodType.replace(/_/g, ' ')}
                               </div>
                               <div className="text-xs text-muted-foreground">
-                                {payout.maskedAccountNumber} · {payout.reference ?? formatDate(payout.createdAtUtc)}
+                                {payout.maskedAccountNumber} ·{' '}
+                                {payout.reference ??
+                                  formatDate(payout.createdAtUtc)}
                               </div>
                             </div>
                             <div className="text-right">
@@ -1256,37 +1569,64 @@ export default function FinancesPage() {
 
                   {/* Ride Transactions Table */}
                   <div className="pt-0">
-                    <h3 className="mb-2 text-sm font-semibold">Ride Transactions</h3>
+                    <h3 className="mb-2 text-sm font-semibold">
+                      Ride Transactions
+                    </h3>
                     {driverDetailQuery.data.rides.length === 0 ? (
-                      <p className="py-6 text-center text-xs text-muted-foreground">No rides in this period.</p>
+                      <p className="py-6 text-center text-xs text-muted-foreground">
+                        No rides in this period.
+                      </p>
                     ) : (
                       <div className="admin-table-surface overflow-x-auto rounded-xl border border-gray-100">
                         <StandardTable className="standard-data-table min-w-full text-xs">
                           <StandardTableHead>
                             <tr>
-                              <StandardHeadCell className="w-[200px] text-left">Ride</StandardHeadCell>
-                              <StandardHeadCell className="w-[180px] text-left">Timeline</StandardHeadCell>
-                              <StandardHeadCell className="w-[200px] text-left">Route</StandardHeadCell>
-                              <StandardHeadCell className="w-[110px] text-right">Gross Fare</StandardHeadCell>
-                              <StandardHeadCell className="w-[110px] text-right">Actual Fare</StandardHeadCell>
-                              <StandardHeadCell className="w-[110px] text-right">Net Entitled</StandardHeadCell>
+                              <StandardHeadCell className="w-[200px] text-left">
+                                Ride
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[180px] text-left">
+                                Timeline
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[200px] text-left">
+                                Route
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[110px] text-right">
+                                Gross Fare
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[110px] text-right">
+                                Actual Fare
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[110px] text-right">
+                                Net Entitled
+                              </StandardHeadCell>
                               <StandardHeadCell className="w-[130px] text-right">
                                 Est Corporate Earnings
                               </StandardHeadCell>
-                              <StandardHeadCell className="w-[110px] text-right">Cash Collected</StandardHeadCell>
-                              <StandardHeadCell className="w-[110px] text-right">Balance</StandardHeadCell>
+                              <StandardHeadCell className="w-[110px] text-right">
+                                Cash Collected
+                              </StandardHeadCell>
+                              <StandardHeadCell className="w-[110px] text-right">
+                                Balance
+                              </StandardHeadCell>
                             </tr>
                           </StandardTableHead>
                           <tbody>
                             {driverDetailQuery.data.rides.map((ride) => {
-                              const rideBalance = ride.netEntitled - ride.cashCollected;
+                              const rideBalance =
+                                ride.netEntitled - ride.cashCollected;
                               const isCorporateRide = ride.isCorporateRide;
                               const rowClassName = isCorporateRide
                                 ? 'border-t border-[#2196F3] bg-[#2196F3]'
                                 : 'border-t border-gray-100';
-                              const textClassName = isCorporateRide ? 'text-white' : 'text-muted-foreground';
-                              const subTextClassName = isCorporateRide ? 'text-white/90' : 'text-muted-foreground';
-                              const mutedTextClassName = isCorporateRide ? 'text-white/80' : 'text-muted-foreground';
+                              const textClassName = isCorporateRide
+                                ? 'text-white'
+                                : 'text-muted-foreground';
+                              const subTextClassName = isCorporateRide
+                                ? 'text-white/90'
+                                : 'text-muted-foreground';
+                              const mutedTextClassName = isCorporateRide
+                                ? 'text-white/80'
+                                : 'text-muted-foreground';
                               const balanceClassName =
                                 rideBalance > 0
                                   ? isCorporateRide
@@ -1301,7 +1641,9 @@ export default function FinancesPage() {
                                       : 'text-muted-foreground';
                               return (
                                 <tr key={ride.rideId} className={rowClassName}>
-                                  <td className={`px-4 py-2 text-xs ${subTextClassName}`}>
+                                  <td
+                                    className={`px-4 py-2 text-xs ${subTextClassName}`}
+                                  >
                                     <div className="flex items-start gap-3">
                                       {ride.routeSnapshotUrl ? (
                                         <RouteSnapshotImage
@@ -1316,16 +1658,23 @@ export default function FinancesPage() {
                                         </div>
                                       )}
                                       <div>
-                                        <div className={`text-xs font-semibold capitalize ${textClassName}`}>
+                                        <div
+                                          className={`text-xs font-semibold capitalize ${textClassName}`}
+                                        >
                                           {ride.rideType.replace(/_/g, ' ')}
                                         </div>
-                                        <div className={`mt-1 text-[11px] ${subTextClassName}`}>
-                                          {ride.riderName ?? 'Rider unavailable'}
+                                        <div
+                                          className={`mt-1 text-[11px] ${subTextClassName}`}
+                                        >
+                                          {ride.riderName ??
+                                            'Rider unavailable'}
                                         </div>
                                         <div
                                           className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${isCorporateRide ? 'bg-white/15 text-white' : 'bg-gray-100 text-muted-foreground'}`}
                                         >
-                                          {isCorporateRide ? 'Corporate ride' : 'Standard ride'}
+                                          {isCorporateRide
+                                            ? 'Corporate ride'
+                                            : 'Standard ride'}
                                         </div>
                                       </div>
                                     </div>
@@ -1335,37 +1684,66 @@ export default function FinancesPage() {
                                     data-sort-value={ride.startedAt ?? ''}
                                     className={`px-4 py-2 text-xs font-mono ${subTextClassName}`}
                                   >
-                                    <div>Started {formatDate(ride.startedAt)}</div>
-                                    <div className={`mt-1 text-[11px] ${mutedTextClassName}`}>
+                                    <div>
+                                      Started {formatDate(ride.startedAt)}
+                                    </div>
+                                    <div
+                                      className={`mt-1 text-[11px] ${mutedTextClassName}`}
+                                    >
                                       Ended {formatDate(ride.completedAt)}
                                     </div>
-                                    <div className={`mt-2 text-[11px] font-medium ${textClassName}`}>
-                                      {formatDurationSeconds(ride.durationSeconds)} •{' '}
-                                      {formatDistanceMeters(ride.distanceMeters)}
+                                    <div
+                                      className={`mt-2 text-[11px] font-medium ${textClassName}`}
+                                    >
+                                      {formatDurationSeconds(
+                                        ride.durationSeconds,
+                                      )}{' '}
+                                      •{' '}
+                                      {formatDistanceMeters(
+                                        ride.distanceMeters,
+                                      )}
                                     </div>
                                   </td>
-                                  <td className={`px-4 py-2 text-xs ${subTextClassName}`}>
-                                    <div className="max-w-[220px] truncate">{ride.pickupLabel ?? 'Pickup'}</div>
-                                    <div className={`mt-1 max-w-[220px] truncate text-[11px] ${mutedTextClassName}`}>
+                                  <td
+                                    className={`px-4 py-2 text-xs ${subTextClassName}`}
+                                  >
+                                    <div className="max-w-[220px] truncate">
+                                      {ride.pickupLabel ?? 'Pickup'}
+                                    </div>
+                                    <div
+                                      className={`mt-1 max-w-[220px] truncate text-[11px] ${mutedTextClassName}`}
+                                    >
                                       to {ride.dropoffLabel ?? 'Dropoff'}
                                     </div>
                                   </td>
-                                  <td className={`px-4 py-2 text-right text-xs ${textClassName}`}>
+                                  <td
+                                    className={`px-4 py-2 text-right text-xs ${textClassName}`}
+                                  >
                                     {formatMoney(ride.grossFare)}
                                   </td>
-                                  <td className={`px-4 py-2 text-right text-xs ${textClassName}`}>
+                                  <td
+                                    className={`px-4 py-2 text-right text-xs ${textClassName}`}
+                                  >
                                     {formatMoney(ride.actualFare)}
                                   </td>
-                                  <td className={`px-4 py-2 text-right text-xs ${textClassName}`}>
+                                  <td
+                                    className={`px-4 py-2 text-right text-xs ${textClassName}`}
+                                  >
                                     {formatMoney(ride.netEntitled)}
                                   </td>
-                                  <td className={`px-4 py-2 text-right text-xs ${textClassName}`}>
+                                  <td
+                                    className={`px-4 py-2 text-right text-xs ${textClassName}`}
+                                  >
                                     {formatMoney(ride.estCorporateEarnings)}
                                   </td>
-                                  <td className={`px-4 py-2 text-right text-xs ${textClassName}`}>
+                                  <td
+                                    className={`px-4 py-2 text-right text-xs ${textClassName}`}
+                                  >
                                     {formatMoney(ride.cashCollected)}
                                   </td>
-                                  <td className={`px-4 py-2 text-right text-xs font-semibold ${balanceClassName}`}>
+                                  <td
+                                    className={`px-4 py-2 text-right text-xs font-semibold ${balanceClassName}`}
+                                  >
                                     {rideBalance > 0 ? '+' : ''}
                                     {formatMoney(rideBalance)}
                                   </td>
@@ -1375,28 +1753,44 @@ export default function FinancesPage() {
                           </tbody>
                           <tfoot className="border-t border-border bg-gray-50">
                             <tr>
-                              <td colSpan={3} className="px-4 py-2 text-xs font-semibold text-muted-foreground">
+                              <td
+                                colSpan={3}
+                                className="px-4 py-2 text-xs font-semibold text-muted-foreground"
+                              >
                                 Total
                               </td>
                               <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
-                                {formatMoney(driverDetailQuery.data.grossFareTotal)}
+                                {formatMoney(
+                                  driverDetailQuery.data.grossFareTotal,
+                                )}
                               </td>
                               <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
-                                {formatMoney(driverDetailQuery.data.actualFareTotal)}
+                                {formatMoney(
+                                  driverDetailQuery.data.actualFareTotal,
+                                )}
                               </td>
                               <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
-                                {formatMoney(driverDetailQuery.data.netEntitledTotal)}
+                                {formatMoney(
+                                  driverDetailQuery.data.netEntitledTotal,
+                                )}
                               </td>
                               <td className="px-4 py-2 text-right text-xs font-semibold text-blue-600">
-                                {formatMoney(driverDetailQuery.data.estCorporateEarningsTotal)}
+                                {formatMoney(
+                                  driverDetailQuery.data
+                                    .estCorporateEarningsTotal,
+                                )}
                               </td>
                               <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
-                                {formatMoney(driverDetailQuery.data.cashCollectedTotal)}
+                                {formatMoney(
+                                  driverDetailQuery.data.cashCollectedTotal,
+                                )}
                               </td>
                               <td
                                 className={`px-4 py-2 text-right text-xs font-semibold ${driverDetailQuery.data.netBalance > 0 ? 'text-orange-600' : 'text-red-600'}`}
                               >
-                                {driverDetailQuery.data.netBalance > 0 ? '+' : ''}
+                                {driverDetailQuery.data.netBalance > 0
+                                  ? '+'
+                                  : ''}
                                 {formatMoney(driverDetailQuery.data.netBalance)}
                               </td>
                             </tr>

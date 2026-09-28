@@ -6,7 +6,10 @@ interface FluidLayoutProps {
   className?: string; // Optional: allows you to add extra tailwind classes if needed
 }
 
-export const FluidLayout: React.FC<FluidLayoutProps> = ({ children, className = '' }) => {
+export const FluidLayout: React.FC<FluidLayoutProps> = ({
+  children,
+  className = '',
+}) => {
   return (
     <div className={`fluid-background-container ${className}`}>
       {/* This overlay adds a subtle noise texture if you want 
@@ -23,7 +26,9 @@ export const FluidLayout: React.FC<FluidLayoutProps> = ({ children, className = 
       />
 
       {/* The actual page content (Login form, etc) */}
-      <div style={{ zIndex: 1, position: 'relative', width: '100%' }}>{children}</div>
+      <div style={{ zIndex: 1, position: 'relative', width: '100%' }}>
+        {children}
+      </div>
     </div>
   );
 };

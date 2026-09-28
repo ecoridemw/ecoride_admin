@@ -42,18 +42,29 @@ import AllTransactionsPage from './pages/finances/all-transactions-page';
 import CriticalityCentrePage from './pages/services/criticality-centre-page';
 import AdminWalletAuditPage from './pages/finances/admin-wallet-audit-page';
 import { getPrimaryAdminRole, hasAnyAdminTier } from './utils/admin-access';
-import { isCorporatePortal, isExpectedCorporateHost, isPortalCompatibleUser } from './config/portal-scope';
+import {
+  isCorporatePortal,
+  isExpectedCorporateHost,
+  isPortalCompatibleUser,
+} from './config/portal-scope';
 import { CorporateReportingProvider } from './context/corporate-reporting-context';
 import { AuthenticatedPageTourProvider } from './tours/page-tour-provider';
 
-function DeploymentConfigurationGate({ children }: { children: React.ReactNode }) {
+function DeploymentConfigurationGate({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   if (isCorporatePortal && !isExpectedCorporateHost()) {
     return (
       <main className="min-h-screen flex items-center justify-center bg-slate-950 p-5 text-white">
         <section className="max-w-lg rounded-2xl border border-red-400/30 bg-slate-900 p-5 text-center shadow-2xl">
-          <h1 className="text-xl font-semibold">Corporate portal configuration error</h1>
+          <h1 className="text-xl font-semibold">
+            Corporate portal configuration error
+          </h1>
           <p className="mt-3 text-sm text-slate-300">
-            This corporate build is not running on its configured hostname. Access has been disabled.
+            This corporate build is not running on its configured hostname.
+            Access has been disabled.
           </p>
         </section>
       </main>
@@ -64,7 +75,9 @@ function DeploymentConfigurationGate({ children }: { children: React.ReactNode }
 
 function CorporatePortalRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  return isCorporatePortal && isExpectedCorporateHost() && isPortalCompatibleUser(user) ? (
+  return isCorporatePortal &&
+    isExpectedCorporateHost() &&
+    isPortalCompatibleUser(user) ? (
     children
   ) : (
     <Navigate to="/" replace />
@@ -73,19 +86,30 @@ function CorporatePortalRoute({ children }: { children: React.ReactNode }) {
 
 function OperationsPortalRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  return !isCorporatePortal && isPortalCompatibleUser(user) ? children : <Navigate to="/" replace />;
+  return !isCorporatePortal && isPortalCompatibleUser(user) ? (
+    children
+  ) : (
+    <Navigate to="/" replace />
+  );
 }
 
 function AdminTierRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  return !isCorporatePortal && hasAnyAdminTier(user, ['admin', 'super_admin']) ? children : <Navigate to="/" replace />;
+  return !isCorporatePortal &&
+    hasAnyAdminTier(user, ['admin', 'super_admin']) ? (
+    children
+  ) : (
+    <Navigate to="/" replace />
+  );
 }
 
 function GrantAdminRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const role = getPrimaryAdminRole(user);
   const canGrant = isCorporatePortal
-    ? isExpectedCorporateHost() && role === 'corporate_admin' && Boolean(user?.companyId)
+    ? isExpectedCorporateHost() &&
+      role === 'corporate_admin' &&
+      Boolean(user?.companyId)
     : role === 'super_admin';
   return canGrant ? children : <Navigate to="/" replace />;
 }

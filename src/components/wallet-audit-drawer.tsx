@@ -10,7 +10,12 @@ import { getAdminWalletAudit } from '../api';
 import { useDropdownMenu } from '../hooks/use-dropdown-menu';
 import type { AdminWalletSearchItem } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
-import { dateStrToUtcIsoStart, formatDate, formatMoney, formatStatus } from '../utils/formatters';
+import {
+  dateStrToUtcIsoStart,
+  formatDate,
+  formatMoney,
+  formatStatus,
+} from '../utils/formatters';
 import { DateInputField } from './date-controls';
 import {
   DataPagination,
@@ -41,14 +46,18 @@ function utcEndOfDay(value: string): string | undefined {
   if (!value) return undefined;
   const [year, month, day] = value.split('-').map(Number);
   if (!year || !month || !day) return undefined;
-  return new Date(Date.UTC(year, month - 1, day, 23, 59, 59, 999)).toISOString();
+  return new Date(
+    Date.UTC(year, month - 1, day, 23, 59, 59, 999),
+  ).toISOString();
 }
 
 export function WalletAuditDrawer({
   wallet,
   onClose,
 }: {
-  wallet: Pick<AdminWalletSearchItem, 'userId' | 'name' | 'email' | 'phone'> & { walletHandle?: string };
+  wallet: Pick<AdminWalletSearchItem, 'userId' | 'name' | 'email' | 'phone'> & {
+    walletHandle?: string;
+  };
   onClose: () => void;
 }) {
   const [deallocationOpen, setDeallocationOpen] = useState(false);
@@ -71,7 +80,8 @@ export function WalletAuditDrawer({
     queryKey: adminQueryKeys.wallets.audit(wallet.userId, auditFilters),
     queryFn: () =>
       getAdminWalletAudit(wallet.userId, {
-        transactionType: transactionType === 'all' ? undefined : transactionType,
+        transactionType:
+          transactionType === 'all' ? undefined : transactionType,
         fromUtc: auditFilters.fromUtc,
         toUtc: auditFilters.toUtc,
         page,
@@ -114,7 +124,10 @@ export function WalletAuditDrawer({
       <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 id="wallet-audit-title" className="text-lg font-semibold text-foreground">
+            <h2
+              id="wallet-audit-title"
+              className="text-lg font-semibold text-foreground"
+            >
               {audit?.walletHandle ?? wallet.walletHandle} Wallet Audit
             </h2>
             {/* <span className="badge badge-blue font-mono text-sm">{audit?.walletHandle ?? wallet.walletHandle}</span> */}
@@ -123,30 +136,50 @@ export function WalletAuditDrawer({
             </StatusPill>
           </div>
           <p className="mt-0 text-xs text-muted-foreground">
-            {audit?.name ?? wallet.name} · {audit?.email ?? wallet.email ?? 'No email'} ·{' '}
+            {audit?.name ?? wallet.name} ·{' '}
+            {audit?.email ?? wallet.email ?? 'No email'} ·{' '}
             {audit?.phone ?? wallet.phone ?? 'No phone'}
           </p>
         </div>
-        <button type="button" onClick={onClose} className="admin-icon-button" aria-label="Close wallet audit">
+        <button
+          type="button"
+          onClick={onClose}
+          className="admin-icon-button"
+          aria-label="Close wallet audit"
+        >
           <CloseOutlinedIcon sx={{ fontSize: 16 }} />
         </button>
       </header>
 
       <div className="flex-1 space-y-4 overflow-y-auto p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="btn-green" onClick={() => setAllocationOpen(true)}>
+          <button
+            type="button"
+            className="btn-green"
+            onClick={() => setAllocationOpen(true)}
+          >
             Allocate user wallet funds
           </button>
-          <button type="button" className="btn-secondary" onClick={() => setDeallocationOpen(true)}>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setDeallocationOpen(true)}
+          >
             Inspect / deallocate unused admin credit
           </button>
         </div>
         {auditQuery.isLoading && !audit ? (
-          <div className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground" role="status">
+          <div
+            className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground"
+            role="status"
+          >
             Loading wallet audit…
           </div>
         ) : auditQuery.isError ? (
-          <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+          <div
+            className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+            role="alert"
+          >
             The wallet audit could not be loaded.
           </div>
         ) : audit ? (
@@ -160,13 +193,29 @@ export function WalletAuditDrawer({
                   label="Cash available to transfer or withdraw"
                   value={formatMoney(audit.rideHubAvailableBalance)}
                 />
-                <MetricCard label="RideHub balance" value={formatMoney(audit.rideHubBalance)} />
-                <MetricCard label="RideHub reserved" value={formatMoney(audit.rideHubReservedBalance)} />
-                <MetricCard label="Referral balance" value={formatMoney(audit.referralBalance)} />
-                <MetricCard label="Referral reserved" value={formatMoney(audit.referralReservedBalance)} />
+                <MetricCard
+                  label="RideHub balance"
+                  value={formatMoney(audit.rideHubBalance)}
+                />
+                <MetricCard
+                  label="RideHub reserved"
+                  value={formatMoney(audit.rideHubReservedBalance)}
+                />
+                <MetricCard
+                  label="Referral balance"
+                  value={formatMoney(audit.referralBalance)}
+                />
+                <MetricCard
+                  label="Referral reserved"
+                  value={formatMoney(audit.referralReservedBalance)}
+                />
                 <MetricCard
                   label="Ride credit (non-withdrawable)"
-                  value={audit.restrictedCreditBalance == null ? '—' : formatMoney(audit.restrictedCreditBalance)}
+                  value={
+                    audit.restrictedCreditBalance == null
+                      ? '—'
+                      : formatMoney(audit.restrictedCreditBalance)
+                  }
                 />
                 <MetricCard
                   label="Ride credit reserved"
@@ -176,7 +225,10 @@ export function WalletAuditDrawer({
                       : formatMoney(audit.restrictedCreditReservedBalance)
                   }
                 />
-                <MetricCard label="Total" value={formatMoney(audit.totalDisplayedBalance)} />
+                <MetricCard
+                  label="Total"
+                  value={formatMoney(audit.totalDisplayedBalance)}
+                />
               </MetricsGrid>
             </section>
 
@@ -190,17 +242,27 @@ export function WalletAuditDrawer({
             >
               <div className="flex items-start gap-2">
                 {audit.isReconciled ? (
-                  <VerifiedOutlinedIcon sx={{ fontSize: 16 }} className="mt-0.5 text-green-700" />
+                  <VerifiedOutlinedIcon
+                    sx={{ fontSize: 16 }}
+                    className="mt-0.5 text-green-700"
+                  />
                 ) : (
-                  <WarningAmberOutlinedIcon sx={{ fontSize: 16 }} className="mt-0.5 text-amber-700" />
+                  <WarningAmberOutlinedIcon
+                    sx={{ fontSize: 16 }}
+                    className="mt-0.5 text-amber-700"
+                  />
                 )}
                 <div>
                   <p className="text-sm font-semibold text-foreground">
-                    {audit.isReconciled ? 'Ledger reconciled' : 'Ledger variance requires review'}
+                    {audit.isReconciled
+                      ? 'Ledger reconciled'
+                      : 'Ledger variance requires review'}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     Latest ledger balance:{' '}
-                    {audit.latestLedgerBalance == null ? 'No ledger entries' : formatMoney(audit.latestLedgerBalance)}
+                    {audit.latestLedgerBalance == null
+                      ? 'No ledger entries'
+                      : formatMoney(audit.latestLedgerBalance)}
                     {' · '}Variance: {formatMoney(audit.reconciliationVariance)}
                   </p>
                 </div>
@@ -212,23 +274,45 @@ export function WalletAuditDrawer({
                 Financial Breakdown
               </h3>
               <MetricsGrid extraClass="border-0 pt-2">
-                <MetricCard label="Top-ups" value={formatMoney(audit.breakdown.topUps)} />
-                <MetricCard label="P2P sent" value={formatMoney(audit.breakdown.p2pSent)} />
-                <MetricCard label="P2P received" value={formatMoney(audit.breakdown.p2pReceived)} />
-                <MetricCard label="Ride spend" value={formatMoney(audit.breakdown.rideSpend)} />
-                <MetricCard label="Refunds" value={formatMoney(audit.breakdown.refunds)} />
-                <MetricCard label="Withdrawals" value={formatMoney(audit.breakdown.withdrawals)} />
+                <MetricCard
+                  label="Top-ups"
+                  value={formatMoney(audit.breakdown.topUps)}
+                />
+                <MetricCard
+                  label="P2P sent"
+                  value={formatMoney(audit.breakdown.p2pSent)}
+                />
+                <MetricCard
+                  label="P2P received"
+                  value={formatMoney(audit.breakdown.p2pReceived)}
+                />
+                <MetricCard
+                  label="Ride spend"
+                  value={formatMoney(audit.breakdown.rideSpend)}
+                />
+                <MetricCard
+                  label="Refunds"
+                  value={formatMoney(audit.breakdown.refunds)}
+                />
+                <MetricCard
+                  label="Withdrawals"
+                  value={formatMoney(audit.breakdown.withdrawals)}
+                />
               </MetricsGrid>
             </section>
 
-            <section className="space-y-3" aria-labelledby="wallet-trail-heading">
+            <section
+              className="space-y-3"
+              aria-labelledby="wallet-trail-heading"
+            >
               <div className="flex flex-col gap-2 lg:flex-row lg:items-end">
                 <div className="min-w-0 flex-1">
                   <h3 id="wallet-trail-heading" className={HEADING_CLASS}>
                     Audit Trail
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Complete chronological wallet ledger with server-side filters.
+                    Complete chronological wallet ledger with server-side
+                    filters.
                   </p>
                 </div>
                 <SelectorMenu
@@ -236,8 +320,9 @@ export function WalletAuditDrawer({
                   isOpen={transactionTypeMenu.isOpen}
                   selectedValue={transactionType}
                   selectedLabel={
-                    transactionTypeOptions.find((option) => option.value === transactionType)?.label ??
-                    'All transaction types'
+                    transactionTypeOptions.find(
+                      (option) => option.value === transactionType,
+                    )?.label ?? 'All transaction types'
                   }
                   options={transactionTypeOptions}
                   onToggle={transactionTypeMenu.toggleMenu}
@@ -279,12 +364,24 @@ export function WalletAuditDrawer({
                   <StandardTable className="min-w-[900px] text-sm">
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell className="w-[112px]">Occurred</StandardHeadCell>
-                        <StandardHeadCell className="w-[168px]">Type</StandardHeadCell>
-                        <StandardHeadCell className="w-[272px]">Description</StandardHeadCell>
-                        <StandardHeadCell className="text-right">Amount</StandardHeadCell>
-                        <StandardHeadCell className="text-right">Balance After</StandardHeadCell>
-                        <StandardHeadCell className="w-[160px]">References</StandardHeadCell>
+                        <StandardHeadCell className="w-[112px]">
+                          Occurred
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[168px]">
+                          Type
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[272px]">
+                          Description
+                        </StandardHeadCell>
+                        <StandardHeadCell className="text-right">
+                          Amount
+                        </StandardHeadCell>
+                        <StandardHeadCell className="text-right">
+                          Balance After
+                        </StandardHeadCell>
+                        <StandardHeadCell className="w-[160px]">
+                          References
+                        </StandardHeadCell>
                       </tr>
                     </StandardTableHead>
                     <tbody className="divide-y divide-border">
@@ -298,13 +395,17 @@ export function WalletAuditDrawer({
                             {formatDate(transaction.createdAt)}
                           </td>
                           <td className="px-4 py-2">
-                            <StatusPill status={transaction.type}>{formatStatus(transaction.type)}</StatusPill>
+                            <StatusPill status={transaction.type}>
+                              {formatStatus(transaction.type)}
+                            </StatusPill>
                           </td>
                           <td className="px-4 py-2 text-xs text-foreground">
                             {transaction.description}
                             {transaction.metadata ? (
                               <details className="mt-1 text-muted-foreground">
-                                <summary className="cursor-pointer select-none">Ledger Metadata</summary>
+                                <summary className="cursor-pointer select-none">
+                                  Ledger Metadata
+                                </summary>
                                 <pre className="mt-1 max-w-xs whitespace-pre-wrap break-all rounded bg-muted p-2 font-mono text-[10px]">
                                   {transaction.metadata}
                                 </pre>
@@ -313,19 +414,33 @@ export function WalletAuditDrawer({
                           </td>
                           <td
                             className={`px-4 py-2 text-right text-xs font-semibold ${
-                              transaction.amount >= 0 ? 'text-green-600' : 'text-red-600'
+                              transaction.amount >= 0
+                                ? 'text-green-600'
+                                : 'text-red-600'
                             }`}
                           >
-                            {formatMoney(transaction.amount, transaction.currency)}
+                            {formatMoney(
+                              transaction.amount,
+                              transaction.currency,
+                            )}
                           </td>
                           <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
-                            {formatMoney(transaction.balanceAfter, transaction.currency)}
+                            {formatMoney(
+                              transaction.balanceAfter,
+                              transaction.currency,
+                            )}
                           </td>
                           <td className="px-4 py-2 text-xs text-muted-foreground">
                             <p className="font-mono">ID {transaction.id}</p>
-                            {transaction.rideId ? <p className="font-mono">Ride {transaction.rideId}</p> : null}
+                            {transaction.rideId ? (
+                              <p className="font-mono">
+                                Ride {transaction.rideId}
+                              </p>
+                            ) : null}
                             {transaction.paymentId ? (
-                              <p className="font-mono">Payment {transaction.paymentId}</p>
+                              <p className="font-mono">
+                                Payment {transaction.paymentId}
+                              </p>
                             ) : null}
                           </td>
                         </tr>
@@ -343,7 +458,9 @@ export function WalletAuditDrawer({
                 canPrev={audit.page > 1}
                 canNext={audit.page < audit.totalPages}
                 onPrev={() => setPage((current) => Math.max(1, current - 1))}
-                onNext={() => setPage((current) => Math.min(audit.totalPages, current + 1))}
+                onNext={() =>
+                  setPage((current) => Math.min(audit.totalPages, current + 1))
+                }
               />
             </section>
           </>

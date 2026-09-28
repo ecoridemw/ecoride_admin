@@ -1,5 +1,11 @@
 import * as XLSX from 'xlsx';
-import { defaultPhoneCountry, phoneDigits, splitPhoneNumber, joinPhoneNumber, phoneCountries } from './phone-countries';
+import {
+  defaultPhoneCountry,
+  phoneDigits,
+  splitPhoneNumber,
+  joinPhoneNumber,
+  phoneCountries,
+} from './phone-countries';
 
 /**
  * Normalizes an uploaded rider phone number to E.164.
@@ -8,7 +14,10 @@ import { defaultPhoneCountry, phoneDigits, splitPhoneNumber, joinPhoneNumber, ph
  * If an explicit international code is prepended (e.g. +234999965600 or 00234999965600),
  * it preserves that country code.
  */
-export function normalizeUploadedRiderPhone(rawPhone: unknown, defaultDialCode = '+265'): string {
+export function normalizeUploadedRiderPhone(
+  rawPhone: unknown,
+  defaultDialCode = '+265',
+): string {
   if (rawPhone === null || rawPhone === undefined) return '';
   const str = String(rawPhone).trim();
   if (!str) return '';
@@ -29,7 +38,9 @@ export function normalizeUploadedRiderPhone(rawPhone: unknown, defaultDialCode =
   // If number starts with 0 (e.g. 0992432160)
   if (str.startsWith('0')) {
     const national = digits.replace(/^0+/, '');
-    const dial = defaultDialCode.startsWith('+') ? defaultDialCode : `+${defaultDialCode}`;
+    const dial = defaultDialCode.startsWith('+')
+      ? defaultDialCode
+      : `+${defaultDialCode}`;
     return `${dial}${national}`;
   }
 
@@ -40,14 +51,20 @@ export function normalizeUploadedRiderPhone(rawPhone: unknown, defaultDialCode =
 
   // If 9 digits (typical Malawi national number where leading zero was truncated by Excel)
   if (digits.length === 9) {
-    const dial = defaultDialCode.startsWith('+') ? defaultDialCode : `+${defaultDialCode}`;
+    const dial = defaultDialCode.startsWith('+')
+      ? defaultDialCode
+      : `+${defaultDialCode}`;
     return `${dial}${digits}`;
   }
 
   // Check if starts with any known country code (longer than 10 digits)
   if (digits.length > 10) {
-    const longestCodesFirst = [...phoneCountries].sort((a, b) => b.dialCode.length - a.dialCode.length);
-    const country = longestCodesFirst.find((item) => digits.startsWith(item.dialCode.slice(1)));
+    const longestCodesFirst = [...phoneCountries].sort(
+      (a, b) => b.dialCode.length - a.dialCode.length,
+    );
+    const country = longestCodesFirst.find((item) =>
+      digits.startsWith(item.dialCode.slice(1)),
+    );
     if (country) {
       return `+${digits}`;
     }
@@ -69,36 +86,68 @@ export interface ParsedRiderRow {
   parseError?: string;
 }
 
-export type RiderColumnMapping = { name: string; firstName: string; lastName: string; phone: string; email: string };
-export const emptyRiderMapping: RiderColumnMapping = { name: '', firstName: '', lastName: '', phone: '', email: '' };
+export type RiderColumnMapping = {
+  name: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email: string;
+};
+export const emptyRiderMapping: RiderColumnMapping = {
+  name: '',
+  firstName: '',
+  lastName: '',
+  phone: '',
+  email: '',
+};
 const MAX_ROWS = 10_000;
 
 export async function readRiderWorkbook(file: File): Promise<XLSX.WorkBook> {
   if (!/\.(csv|xlsx|xls)$/i.test(file.name) || file.size > 10 * 1024 * 1024)
     throw new Error('Choose a CSV or Excel file no larger than 10 MB.');
-  return XLSX.read(await file.arrayBuffer(), { type: 'array', sheetRows: MAX_ROWS + 2, cellFormula: true });
+  return XLSX.read(await file.arrayBuffer(), {
+    type: 'array',
+    sheetRows: MAX_ROWS + 2,
+    cellFormula: true,
+  });
 }
 
-export function riderSheetColumns(workbook: XLSX.WorkBook, sheet: string): Array<{ value: string; label: string }> {
+export function riderSheetColumns(
+  workbook: XLSX.WorkBook,
+  sheet: string,
+): Array<{ value: string; label: string }> {
   const worksheet = workbook.Sheets[sheet];
   if (!worksheet?.['!ref']) return [];
   const range = XLSX.utils.decode_range(worksheet['!ref']);
-  if (range.e.c - range.s.c > 100) throw new Error('Choose a sheet with at most 101 columns.');
+  if (range.e.c - range.s.c > 100)
+    throw new Error('Choose a sheet with at most 101 columns.');
   const headers = [];
   for (let column = range.s.c; column <= range.e.c; column++) {
-    const value = XLSX.utils.format_cell(worksheet[XLSX.utils.encode_cell({ r: range.s.r, c: column })] ?? {});
-    headers.push({ value: String(column), label: value.trim() || `Column ${column + 1}` });
+    const value = XLSX.utils.format_cell(
+      worksheet[XLSX.utils.encode_cell({ r: range.s.r, c: column })] ?? {},
+    );
+    headers.push({
+      value: String(column),
+      label: value.trim() || `Column ${column + 1}`,
+    });
   }
   return headers;
 }
 
-export function detectRiderColumns(columns: Array<{ value: string; label: string }>): RiderColumnMapping {
-  const find = (pattern: RegExp) => columns.find((column) => pattern.test(column.label.trim()))?.value ?? '';
+export function detectRiderColumns(
+  columns: Array<{ value: string; label: string }>,
+): RiderColumnMapping {
+  const find = (pattern: RegExp) =>
+    columns.find((column) => pattern.test(column.label.trim()))?.value ?? '';
   return {
-    name: find(/^(rider( name)?|name|full[ _-]*name|passenger|user|customer)$/i),
+    name: find(
+      /^(rider( name)?|name|full[ _-]*name|passenger|user|customer)$/i,
+    ),
     firstName: find(/^first[ _-]*name$/i),
     lastName: find(/^(last[ _-]*name|surname)$/i),
-    phone: find(/^(phone[ _-]*(no\.?|number)?|mobile|cell|telephone|tel|contact)$/i),
+    phone: find(
+      /^(phone[ _-]*(no\.?|number)?|mobile|cell|telephone|tel|contact)$/i,
+    ),
     email: find(/^(e[ _-]*mail([ _-]*address)?)$/i),
   };
 }
@@ -110,10 +159,14 @@ export function parseRiderWorksheet(
 ): ParsedRiderRow[] {
   const worksheet = workbook.Sheets[sheet];
   if (!worksheet?.['!ref']) return [];
-  if (!mapping.phone && !mapping.email) throw new Error('Select a phone or email column.');
+  if (!mapping.phone && !mapping.email)
+    throw new Error('Select a phone or email column.');
   const range = XLSX.utils.decode_range(worksheet['!ref']);
-  const fullRange = XLSX.utils.decode_range(worksheet['!fullref'] ?? worksheet['!ref']);
-  if (fullRange.e.r - range.s.r > MAX_ROWS) throw new Error(`Import at most ${MAX_ROWS.toLocaleString()} rows.`);
+  const fullRange = XLSX.utils.decode_range(
+    worksheet['!fullref'] ?? worksheet['!ref'],
+  );
+  if (fullRange.e.r - range.s.r > MAX_ROWS)
+    throw new Error(`Import at most ${MAX_ROWS.toLocaleString()} rows.`);
   const rows: ParsedRiderRow[] = [];
   for (let r = range.s.r + 1; r <= range.e.r; r++) {
     const errors: string[] = [];
@@ -122,13 +175,21 @@ export function parseRiderWorksheet(
       const cell = worksheet[XLSX.utils.encode_cell({ r, c: Number(column) })];
       if (!cell) return '';
       if (cell.f) errors.push('Replace formulas with explicit values.');
-      if (identity && cell.t === 'n' && (!Number.isSafeInteger(cell.v) || String(cell.v).length > 15))
-        errors.push('Identity digits lost precision; enter the contact as text.');
+      if (
+        identity &&
+        cell.t === 'n' &&
+        (!Number.isSafeInteger(cell.v) || String(cell.v).length > 15)
+      )
+        errors.push(
+          'Identity digits lost precision; enter the contact as text.',
+        );
       return XLSX.utils.format_cell(cell).trim();
     };
     const name = mapping.name
       ? read(mapping.name)
-      : [read(mapping.firstName), read(mapping.lastName)].filter(Boolean).join(' ');
+      : [read(mapping.firstName), read(mapping.lastName)]
+          .filter(Boolean)
+          .join(' ');
     const phone = read(mapping.phone, true);
     const email = read(mapping.email, true);
     if (!name && !phone && !email && !errors.length) continue;
@@ -148,8 +209,16 @@ export function parseRiderWorksheet(
 }
 
 /** Compatibility wrapper; interactive imports expose sheet and column choices. */
-export async function parseRiderSpreadsheet(file: File): Promise<ParsedRiderRow[]> {
+export async function parseRiderSpreadsheet(
+  file: File,
+): Promise<ParsedRiderRow[]> {
   const workbook = await readRiderWorkbook(file);
   const sheet = workbook.SheetNames[0];
-  return sheet ? parseRiderWorksheet(workbook, sheet, detectRiderColumns(riderSheetColumns(workbook, sheet))) : [];
+  return sheet
+    ? parseRiderWorksheet(
+        workbook,
+        sheet,
+        detectRiderColumns(riderSheetColumns(workbook, sheet)),
+      )
+    : [];
 }

@@ -1,5 +1,11 @@
 import { AdminSidePanel } from './admin-side-panel';
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { InputControl } from './form-controls';
 import { EcorideCloseIcon } from '@/icons-barrel';
 import {
@@ -39,7 +45,11 @@ export function DriverDocumentCropDialog({
   onUseOriginal,
 }: DriverDocumentCropDialogProps) {
   const preset = DRIVER_DOCUMENT_PRESETS[presetKey];
-  const [position, setPosition] = useState<DocumentCropPosition>({ x: 0, y: 0, zoom: 1 });
+  const [position, setPosition] = useState<DocumentCropPosition>({
+    x: 0,
+    y: 0,
+    zoom: 1,
+  });
   const [rotation, setRotation] = useState<DocumentRotation>(0);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [processing, setProcessing] = useState(false);
@@ -60,14 +70,22 @@ export function DriverDocumentCropDialog({
   );
 
   const crop = useMemo(
-    () => calculateDocumentCropRect(source.width, source.height, position, preset.aspectRatio, rotation),
+    () =>
+      calculateDocumentCropRect(
+        source.width,
+        source.height,
+        position,
+        preset.aspectRatio,
+        rotation,
+      ),
     [position, preset.aspectRatio, rotation, source.height, source.width],
   );
 
   useEffect(() => {
     const element = viewportRef.current;
     if (!element) return undefined;
-    const update = () => setViewport({ width: element.clientWidth, height: element.clientHeight });
+    const update = () =>
+      setViewport({ width: element.clientWidth, height: element.clientHeight });
     update();
     const observer = new ResizeObserver(update);
     observer.observe(element);
@@ -89,7 +107,8 @@ export function DriverDocumentCropDialog({
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const start = pointerStartRef.current;
-    if (!start || start.pointerId !== event.pointerId || imageScale <= 0) return;
+    if (!start || start.pointerId !== event.pointerId || imageScale <= 0)
+      return;
 
     const horizontalTravel = (effective.width - crop.width) / 2;
     const verticalTravel = (effective.height - crop.height) / 2;
@@ -100,11 +119,23 @@ export function DriverDocumentCropDialog({
       ...current,
       x:
         horizontalTravel > 0
-          ? Math.max(-100, Math.min(100, start.position.x + (sourceDeltaX / horizontalTravel) * 100))
+          ? Math.max(
+              -100,
+              Math.min(
+                100,
+                start.position.x + (sourceDeltaX / horizontalTravel) * 100,
+              ),
+            )
           : 0,
       y:
         verticalTravel > 0
-          ? Math.max(-100, Math.min(100, start.position.y + (sourceDeltaY / verticalTravel) * 100))
+          ? Math.max(
+              -100,
+              Math.min(
+                100,
+                start.position.y + (sourceDeltaY / verticalTravel) * 100,
+              ),
+            )
           : 0,
     }));
   };
@@ -135,10 +166,19 @@ export function DriverDocumentCropDialog({
     setProcessing(true);
     setError('');
     try {
-      const processed = await exportDriverDocumentCrop(source, position, presetKey, rotation);
+      const processed = await exportDriverDocumentCrop(
+        source,
+        position,
+        presetKey,
+        rotation,
+      );
       await onConfirm(processed);
     } catch (cropError) {
-      setError(cropError instanceof Error ? cropError.message : 'Unable to crop this document image.');
+      setError(
+        cropError instanceof Error
+          ? cropError.message
+          : 'Unable to crop this document image.',
+      );
       setProcessing(false);
     }
   };
@@ -149,7 +189,9 @@ export function DriverDocumentCropDialog({
       try {
         await onUseOriginal(source.file);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to use original image.');
+        setError(
+          err instanceof Error ? err.message : 'Failed to use original image.',
+        );
         setProcessing(false);
       }
     }
@@ -189,7 +231,12 @@ export function DriverDocumentCropDialog({
   if (typeof document === 'undefined') return null;
 
   return (
-    <AdminSidePanel labelledBy="driver-doc-crop-title" onClose={onCancel} size="md" closeDisabled={processing}>
+    <AdminSidePanel
+      labelledBy="driver-doc-crop-title"
+      onClose={onCancel}
+      size="md"
+      closeDisabled={processing}
+    >
       <div
         ref={dialogRef}
         className="w-full overflow-y-auto border border-border bg-card p-6 text-card-foreground space-y-4 min-h-full"
@@ -199,10 +246,16 @@ export function DriverDocumentCropDialog({
       >
         <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>
-            <h3 id="driver-doc-crop-title" className="text-base font-semibold text-foreground">
+            <h3
+              id="driver-doc-crop-title"
+              className="text-base font-semibold text-foreground"
+            >
               {preset.title}
             </h3>
-            <p id="driver-doc-crop-description" className="mt-1 text-xs text-muted-foreground">
+            <p
+              id="driver-doc-crop-description"
+              className="mt-1 text-xs text-muted-foreground"
+            >
               {preset.subtitle}
             </p>
           </div>
@@ -230,7 +283,10 @@ export function DriverDocumentCropDialog({
             onPointerCancel={finishPointer}
           >
             {wrapperStyle ? (
-              <div className="pointer-events-none absolute" style={wrapperStyle}>
+              <div
+                className="pointer-events-none absolute"
+                style={wrapperStyle}
+              >
                 <img
                   src={source.objectUrl}
                   alt="Document crop source"
@@ -242,12 +298,18 @@ export function DriverDocumentCropDialog({
             ) : null}
 
             {/* Grid overlay for framing */}
-            <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3" aria-hidden="true">
+            <div
+              className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3"
+              aria-hidden="true"
+            >
               {Array.from({ length: 9 }, (_, index) => (
                 <span key={index} className="border border-white/20" />
               ))}
             </div>
-            <div className="pointer-events-none absolute inset-0 ring-2 ring-inset ring-white/50" aria-hidden="true" />
+            <div
+              className="pointer-events-none absolute inset-0 ring-2 ring-inset ring-white/50"
+              aria-hidden="true"
+            />
           </div>
         </div>
 
@@ -261,7 +323,12 @@ export function DriverDocumentCropDialog({
               onClick={handleRotate}
               title="Rotate 90 degrees clockwise"
             >
-              <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg
+                className="w-4 h-4 text-muted-foreground"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -274,11 +341,22 @@ export function DriverDocumentCropDialog({
             <button
               type="button"
               className="btn-secondary text-xs flex items-center gap-1.5 py-1 px-2.5"
-              disabled={processing || (position.x === 0 && position.y === 0 && position.zoom === 1 && rotation === 0)}
+              disabled={
+                processing ||
+                (position.x === 0 &&
+                  position.y === 0 &&
+                  position.zoom === 1 &&
+                  rotation === 0)
+              }
               onClick={handleReset}
               title="Reset position and zoom"
             >
-              <svg className="w-4 h-4 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg
+                className="w-4 h-4 text-muted-foreground"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -291,7 +369,9 @@ export function DriverDocumentCropDialog({
           </div>
           <span className="text-xs font-medium text-muted-foreground">
             Aspect Ratio:{' '}
-            <span className="text-foreground font-semibold">{preset.aspectRatio === 1 ? '1:1 (Square)' : '16:10'}</span>
+            <span className="text-foreground font-semibold">
+              {preset.aspectRatio === 1 ? '1:1 (Square)' : '16:10'}
+            </span>
           </span>
         </div>
 
@@ -300,7 +380,9 @@ export function DriverDocumentCropDialog({
           <label className="block text-xs font-semibold text-foreground">
             <span className="mb-1 flex items-center justify-between">
               <span>Zoom</span>
-              <span className="font-mono text-muted-foreground">{position.zoom.toFixed(2)}×</span>
+              <span className="font-mono text-muted-foreground">
+                {position.zoom.toFixed(2)}×
+              </span>
             </span>
             <InputControl
               className="w-full accent-[var(--brand)]"
@@ -310,13 +392,20 @@ export function DriverDocumentCropDialog({
               step={0.02}
               value={position.zoom}
               disabled={processing || maxZoom <= 1}
-              onChange={(event) => setPosition((current) => ({ ...current, zoom: Number(event.target.value) }))}
+              onChange={(event) =>
+                setPosition((current) => ({
+                  ...current,
+                  zoom: Number(event.target.value),
+                }))
+              }
             />
           </label>
           <label className="block text-xs font-semibold text-foreground">
             <span className="mb-1 flex items-center justify-between">
               <span>Horizontal Pan</span>
-              <span className="font-mono text-muted-foreground">{Math.round(position.x)}%</span>
+              <span className="font-mono text-muted-foreground">
+                {Math.round(position.x)}%
+              </span>
             </span>
             <InputControl
               className="w-full accent-[var(--brand)]"
@@ -325,13 +414,20 @@ export function DriverDocumentCropDialog({
               max={100}
               value={position.x}
               disabled={processing || effective.width - crop.width < 1}
-              onChange={(event) => setPosition((current) => ({ ...current, x: Number(event.target.value) }))}
+              onChange={(event) =>
+                setPosition((current) => ({
+                  ...current,
+                  x: Number(event.target.value),
+                }))
+              }
             />
           </label>
           <label className="block text-xs font-semibold text-foreground">
             <span className="mb-1 flex items-center justify-between">
               <span>Vertical Pan</span>
-              <span className="font-mono text-muted-foreground">{Math.round(position.y)}%</span>
+              <span className="font-mono text-muted-foreground">
+                {Math.round(position.y)}%
+              </span>
             </span>
             <InputControl
               className="w-full accent-[var(--brand)]"
@@ -340,7 +436,12 @@ export function DriverDocumentCropDialog({
               max={100}
               value={position.y}
               disabled={processing || effective.height - crop.height < 1}
-              onChange={(event) => setPosition((current) => ({ ...current, y: Number(event.target.value) }))}
+              onChange={(event) =>
+                setPosition((current) => ({
+                  ...current,
+                  y: Number(event.target.value),
+                }))
+              }
             />
           </label>
         </div>
@@ -355,7 +456,9 @@ export function DriverDocumentCropDialog({
           </div>
           <div>
             <span className="block text-muted-foreground">Source Size</span>
-            <span className="font-semibold text-foreground">{formatDocumentBytes(source.file.size)}</span>
+            <span className="font-semibold text-foreground">
+              {formatDocumentBytes(source.file.size)}
+            </span>
           </div>
           <div>
             <span className="block text-muted-foreground">Target Frame</span>
@@ -389,7 +492,12 @@ export function DriverDocumentCropDialog({
             ) : null}
           </div>
           <div className="flex gap-2 w-full sm:w-auto justify-end">
-            <button type="button" className="btn-secondary" disabled={processing} onClick={onCancel}>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={processing}
+              onClick={onCancel}
+            >
               Cancel
             </button>
             <button
@@ -400,7 +508,11 @@ export function DriverDocumentCropDialog({
             >
               {processing ? (
                 <>
-                  <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                  <svg
+                    className="animate-spin h-4 w-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
                     <circle
                       className="opacity-25"
                       cx="12"

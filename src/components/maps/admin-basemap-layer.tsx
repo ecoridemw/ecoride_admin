@@ -28,11 +28,20 @@ function AdminBasemapLayer({ isDarkMode }: { isDarkMode: boolean }) {
     queryFn: ({ signal }) => createGoogleTileSession(isDarkMode, signal),
     enabled: provider === 'google' && Boolean(googleMapsTilesApiKey),
     placeholderData: (previous) => previous,
-    staleTime: (query) => Math.max(0, (query.state.data?.expiresAt ?? 0) - query.state.dataUpdatedAt - 60_000),
+    staleTime: (query) =>
+      Math.max(
+        0,
+        (query.state.data?.expiresAt ?? 0) - query.state.dataUpdatedAt - 60_000,
+      ),
     refetchInterval: (query) =>
       query.state.status === 'error'
         ? 60_000
-        : Math.max(1000, (query.state.data?.expiresAt ?? Date.now() + 120_000) - Date.now() - 60_000),
+        : Math.max(
+            1000,
+            (query.state.data?.expiresAt ?? Date.now() + 120_000) -
+              Date.now() -
+              60_000,
+          ),
     retry: 1,
   });
 
@@ -43,20 +52,38 @@ function AdminBasemapLayer({ isDarkMode }: { isDarkMode: boolean }) {
       timer = undefined;
       const bounds = map.getBounds();
       const zoom = Math.round(map.getZoom());
-      const northWest = map.project(bounds.getNorthWest(), zoom).divideBy(256).floor().multiplyBy(256);
-      const southEast = map.project(bounds.getSouthEast(), zoom).divideBy(256).ceil().multiplyBy(256);
+      const northWest = map
+        .project(bounds.getNorthWest(), zoom)
+        .divideBy(256)
+        .floor()
+        .multiplyBy(256);
+      const southEast = map
+        .project(bounds.getSouthEast(), zoom)
+        .divideBy(256)
+        .ceil()
+        .multiplyBy(256);
       const topLeft = map.unproject(northWest, zoom);
       const bottomRight = map.unproject(southEast, zoom);
-      const wrap = (longitude: number) => ((((longitude + 180) % 360) + 360) % 360) - 180;
+      const wrap = (longitude: number) =>
+        ((((longitude + 180) % 360) + 360) % 360) - 180;
       const next = {
         north: Math.min(85.051128, topLeft.lat),
         south: Math.max(-85.051128, bottomRight.lat),
-        east: bottomRight.lng - topLeft.lng >= 360 ? 179.999999 : wrap(bottomRight.lng),
-        west: bottomRight.lng - topLeft.lng >= 360 ? -179.999999 : wrap(topLeft.lng),
+        east:
+          bottomRight.lng - topLeft.lng >= 360
+            ? 179.999999
+            : wrap(bottomRight.lng),
+        west:
+          bottomRight.lng - topLeft.lng >= 360
+            ? -179.999999
+            : wrap(topLeft.lng),
         zoom,
       };
       setViewport((previous) =>
-        previous && Object.entries(next).every(([name, value]) => previous[name as keyof TileViewport] === value)
+        previous &&
+        Object.entries(next).every(
+          ([name, value]) => previous[name as keyof TileViewport] === value,
+        )
           ? previous
           : next,
       );
@@ -76,7 +103,11 @@ function AdminBasemapLayer({ isDarkMode }: { isDarkMode: boolean }) {
     queryKey: ['google-tile-attribution', session.data?.session, viewport],
     queryFn: ({ signal }) => {
       if (!session.data || !viewport) throw new Error('Basemap is not ready.');
-      return getGoogleViewportAttribution(session.data.session, viewport, signal);
+      return getGoogleViewportAttribution(
+        session.data.session,
+        viewport,
+        signal,
+      );
     },
     enabled: provider === 'google' && Boolean(session.data && viewport),
     staleTime: 60_000,
@@ -91,13 +122,20 @@ function AdminBasemapLayer({ isDarkMode }: { isDarkMode: boolean }) {
   const configured =
     provider === 'google'
       ? Boolean(googleMapsTilesApiKey)
-      : provider === 'openstreetmap' && (!isDarkMode || Boolean(cartoBasemapsApiKey));
-  const url = provider === 'google' ? (session.data ? googleTileUrl(session.data.session) : '') : tileConfig.url;
+      : provider === 'openstreetmap' &&
+        (!isDarkMode || Boolean(cartoBasemapsApiKey));
+  const url =
+    provider === 'google'
+      ? session.data
+        ? googleTileUrl(session.data.session)
+        : ''
+      : tileConfig.url;
   useEffect(() => {
     setTileError(false);
   }, [url]);
   const handlers = useMemo(() => ({ tileerror: () => setTileError(true) }), []);
-  const failed = !configured || session.isError || attribution.isError || tileError;
+  const failed =
+    !configured || session.isError || attribution.isError || tileError;
 
   return (
     <>
@@ -105,7 +143,9 @@ function AdminBasemapLayer({ isDarkMode }: { isDarkMode: boolean }) {
         <TileLayer
           ref={tileRef}
           url={url}
-          attribution={provider === 'google' ? googleAttribution : tileConfig.attribution}
+          attribution={
+            provider === 'google' ? googleAttribution : tileConfig.attribution
+          }
           maxZoom={provider === 'google' ? 22 : 19}
           keepBuffer={0}
           eventHandlers={handlers}
@@ -117,7 +157,9 @@ function AdminBasemapLayer({ isDarkMode }: { isDarkMode: boolean }) {
             role="alert"
             className="absolute right-3 top-16 z-[1000] max-w-sm rounded-lg border border-border bg-card p-3 shadow-lg"
           >
-            <p className="text-sm font-medium text-foreground">Basemap unavailable</p>
+            <p className="text-sm font-medium text-foreground">
+              Basemap unavailable
+            </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {configured
                 ? 'Unable to load map tiles. Live overlays remain available.'

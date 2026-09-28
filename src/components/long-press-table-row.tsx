@@ -1,4 +1,8 @@
-import { useRef, type ComponentPropsWithoutRef, type PointerEvent } from 'react';
+import {
+  useRef,
+  type ComponentPropsWithoutRef,
+  type PointerEvent,
+} from 'react';
 
 const LONG_PRESS_DELAY_MS = 550;
 
@@ -38,7 +42,11 @@ export function LongPressTableRow({
   const handlePointerMove = (event: PointerEvent<HTMLTableRowElement>) => {
     onPointerMove?.(event);
     const origin = originRef.current;
-    if (origin && (Math.abs(event.clientX - origin.x) > 8 || Math.abs(event.clientY - origin.y) > 8)) {
+    if (
+      origin &&
+      (Math.abs(event.clientX - origin.x) > 8 ||
+        Math.abs(event.clientY - origin.y) > 8)
+    ) {
       clearTimer();
     }
   };

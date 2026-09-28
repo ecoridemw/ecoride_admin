@@ -2,9 +2,20 @@ import { useId } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { restrictDriverAccess, liftDriverRestriction, sendDriverAppUpdateSms } from '../api';
-import type { DriverCapability, DriverRestrictionReasonType, RestrictDriverAccessRequest } from '../types';
-import { buildVersionUpdateSmsText, isDriverVersionOutdated } from '../utils/version-utils';
+import {
+  restrictDriverAccess,
+  liftDriverRestriction,
+  sendDriverAppUpdateSms,
+} from '../api';
+import type {
+  DriverCapability,
+  DriverRestrictionReasonType,
+  RestrictDriverAccessRequest,
+} from '../types';
+import {
+  buildVersionUpdateSmsText,
+  isDriverVersionOutdated,
+} from '../utils/version-utils';
 import { InputControl, TextAreaControl } from './form-controls';
 import { DataSelector } from './data-selector';
 import { DateInputField } from './date-controls';
@@ -34,11 +45,14 @@ export function RestrictDriverAccessDialog({
 }) {
   const panelTitleId = useId();
   const queryClient = useQueryClient();
-  const [mode, setMode] = useState<'restrict' | 'lift'>(isCurrentlyRestricted ? 'lift' : 'restrict');
+  const [mode, setMode] = useState<'restrict' | 'lift'>(
+    isCurrentlyRestricted ? 'lift' : 'restrict',
+  );
   const normalizedRequiredVersion = requiredAppVersion?.trim() || null;
 
   const [reasonType, setReasonType] = useState<DriverRestrictionReasonType>(
-    normalizedRequiredVersion && isDriverVersionOutdated(currentAppVersion, normalizedRequiredVersion)
+    normalizedRequiredVersion &&
+      isDriverVersionOutdated(currentAppVersion, normalizedRequiredVersion)
       ? 'outdated_app_version'
       : 'arbitrary_block',
   );
@@ -52,9 +66,14 @@ export function RestrictDriverAccessDialog({
 
   const restrictMutation = useMutation({
     mutationFn: async () => {
-      const shouldSendVersionSms = reasonType === 'outdated_app_version' && sendSmsNotice && Boolean(phoneNumber);
+      const shouldSendVersionSms =
+        reasonType === 'outdated_app_version' &&
+        sendSmsNotice &&
+        Boolean(phoneNumber);
       if (shouldSendVersionSms && !normalizedRequiredVersion) {
-        throw new Error('The current driver app-version policy is unavailable. Reload the page before sending SMS.');
+        throw new Error(
+          'The current driver app-version policy is unavailable. Reload the page before sending SMS.',
+        );
       }
 
       const payload: RestrictDriverAccessRequest = {
@@ -62,7 +81,11 @@ export function RestrictDriverAccessDialog({
         isRestricted: true,
         reasonType,
         customReason: customReason.trim() || undefined,
-        restrictedUntil: isIndefinite ? null : restrictedUntil ? new Date(restrictedUntil).toISOString() : null,
+        restrictedUntil: isIndefinite
+          ? null
+          : restrictedUntil
+            ? new Date(restrictedUntil).toISOString()
+            : null,
         restrictionNotes: restrictionNotes.trim() || undefined,
         restrictedCapabilities: capabilities,
       };
@@ -92,11 +115,13 @@ export function RestrictDriverAccessDialog({
       onSuccess?.(`Driver access restricted successfully.`);
       onClose();
     },
-    onError: (err: Error) => setErrorMsg(err.message || 'Failed to restrict driver access.'),
+    onError: (err: Error) =>
+      setErrorMsg(err.message || 'Failed to restrict driver access.'),
   });
 
   const liftMutation = useMutation({
-    mutationFn: () => liftDriverRestriction(driverId, restrictionNotes.trim() || undefined),
+    mutationFn: () =>
+      liftDriverRestriction(driverId, restrictionNotes.trim() || undefined),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['driver', driverId] });
       queryClient.invalidateQueries({ queryKey: ['drivers'] });
@@ -104,7 +129,8 @@ export function RestrictDriverAccessDialog({
       onSuccess?.('Driver access restriction lifted successfully.');
       onClose();
     },
-    onError: (err: Error) => setErrorMsg(err.message || 'Failed to lift driver restriction.'),
+    onError: (err: Error) =>
+      setErrorMsg(err.message || 'Failed to lift driver restriction.'),
   });
 
   const toggleCapability = (cap: DriverCapability) => {
@@ -122,7 +148,11 @@ export function RestrictDriverAccessDialog({
   };
 
   return (
-    <AdminSidePanel labelledBy={panelTitleId + '-1'} onClose={onClose} size="md">
+    <AdminSidePanel
+      labelledBy={panelTitleId + '-1'}
+      onClose={onClose}
+      size="md"
+    >
       <div
         className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
         onClick={(e) => e.stopPropagation()}
@@ -130,10 +160,17 @@ export function RestrictDriverAccessDialog({
         {/* Header */}
         <div className="border-b border-border p-5">
           <div className="flex items-center justify-between">
-            <h3 id={panelTitleId + '-1'} className="text-base font-semibold text-foreground">
-              {mode === 'restrict' ? 'Restrict Driver Access' : 'Lift Access Restriction'}
+            <h3
+              id={panelTitleId + '-1'}
+              className="text-base font-semibold text-foreground"
+            >
+              {mode === 'restrict'
+                ? 'Restrict Driver Access'
+                : 'Lift Access Restriction'}
             </h3>
-            <span className="text-xs font-medium text-muted-foreground">{driverName}</span>
+            <span className="text-xs font-medium text-muted-foreground">
+              {driverName}
+            </span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
             {mode === 'restrict'
@@ -172,7 +209,9 @@ export function RestrictDriverAccessDialog({
 
         <div className="space-y-4 p-5">
           {errorMsg ? (
-            <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">{errorMsg}</div>
+            <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+              {errorMsg}
+            </div>
           ) : null}
 
           {mode === 'lift' ? (
@@ -182,7 +221,9 @@ export function RestrictDriverAccessDialog({
                 {existingReason || 'Arbitrary Administrative Hold'}
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Audit / Resolution Notes</label>
+                <label className="block text-xs font-medium text-foreground mb-1">
+                  Audit / Resolution Notes
+                </label>
                 <TextAreaControl
                   value={restrictionNotes}
                   onChange={(e) => setRestrictionNotes(e.target.value)}
@@ -197,13 +238,30 @@ export function RestrictDriverAccessDialog({
               <DataSelector
                 label="Restriction Reason Category"
                 value={reasonType}
-                onChange={(value) => setReasonType(value as DriverRestrictionReasonType)}
+                onChange={(value) =>
+                  setReasonType(value as DriverRestrictionReasonType)
+                }
                 options={[
-                  { value: 'outdated_app_version', label: 'Outdated App Version (Enforce Upgrade)' },
-                  { value: 'arbitrary_block', label: 'Arbitrary Administrative Block' },
-                  { value: 'compliance_pending', label: 'Compliance / Document Verification Pending' },
-                  { value: 'safety_flag', label: 'Safety / Incident Investigation' },
-                  { value: 'administrative_hold', label: 'Administrative Operations Hold' },
+                  {
+                    value: 'outdated_app_version',
+                    label: 'Outdated App Version (Enforce Upgrade)',
+                  },
+                  {
+                    value: 'arbitrary_block',
+                    label: 'Arbitrary Administrative Block',
+                  },
+                  {
+                    value: 'compliance_pending',
+                    label: 'Compliance / Document Verification Pending',
+                  },
+                  {
+                    value: 'safety_flag',
+                    label: 'Safety / Incident Investigation',
+                  },
+                  {
+                    value: 'administrative_hold',
+                    label: 'Administrative Operations Hold',
+                  },
                   { value: 'other', label: 'Other Custom Reason' },
                 ]}
               />
@@ -228,7 +286,9 @@ export function RestrictDriverAccessDialog({
 
               {/* Restricted Capabilities */}
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Restricted Capabilities</label>
+                <label className="block text-xs font-medium text-foreground mb-1">
+                  Restricted Capabilities
+                </label>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <label className="flex items-center gap-2 rounded border border-border p-2 cursor-pointer hover:bg-muted/40">
                     <InputControl
@@ -237,12 +297,17 @@ export function RestrictDriverAccessDialog({
                       onChange={() => toggleCapability('all')}
                       className="rounded text-primary"
                     />
-                    <span className="font-medium text-foreground">Block All Access</span>
+                    <span className="font-medium text-foreground">
+                      Block All Access
+                    </span>
                   </label>
                   <label className="flex items-center gap-2 rounded border border-border p-2 cursor-pointer hover:bg-muted/40">
                     <InputControl
                       type="checkbox"
-                      checked={capabilities.includes('accept_rides') || capabilities.includes('all')}
+                      checked={
+                        capabilities.includes('accept_rides') ||
+                        capabilities.includes('all')
+                      }
                       disabled={capabilities.includes('all')}
                       onChange={() => toggleCapability('accept_rides')}
                       className="rounded text-primary"
@@ -252,7 +317,10 @@ export function RestrictDriverAccessDialog({
                   <label className="flex items-center gap-2 rounded border border-border p-2 cursor-pointer hover:bg-muted/40">
                     <InputControl
                       type="checkbox"
-                      checked={capabilities.includes('go_online') || capabilities.includes('all')}
+                      checked={
+                        capabilities.includes('go_online') ||
+                        capabilities.includes('all')
+                      }
                       disabled={capabilities.includes('all')}
                       onChange={() => toggleCapability('go_online')}
                       className="rounded text-primary"
@@ -262,7 +330,10 @@ export function RestrictDriverAccessDialog({
                   <label className="flex items-center gap-2 rounded border border-border p-2 cursor-pointer hover:bg-muted/40">
                     <InputControl
                       type="checkbox"
-                      checked={capabilities.includes('payouts') || capabilities.includes('all')}
+                      checked={
+                        capabilities.includes('payouts') ||
+                        capabilities.includes('all')
+                      }
                       disabled={capabilities.includes('all')}
                       onChange={() => toggleCapability('payouts')}
                       className="rounded text-primary"
@@ -274,7 +345,9 @@ export function RestrictDriverAccessDialog({
 
               {/* Duration / Expiry */}
               <div className="space-y-2">
-                <label className="block text-xs font-medium text-foreground">Restriction Duration</label>
+                <label className="block text-xs font-medium text-foreground">
+                  Restriction Duration
+                </label>
                 <div className="flex items-center gap-4 text-xs">
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <InputControl
@@ -283,7 +356,9 @@ export function RestrictDriverAccessDialog({
                       checked={isIndefinite}
                       onChange={() => setIsIndefinite(true)}
                     />
-                    <span>Indefinite (Until manually lifted or app updated)</span>
+                    <span>
+                      Indefinite (Until manually lifted or app updated)
+                    </span>
                   </label>
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <InputControl
@@ -317,9 +392,12 @@ export function RestrictDriverAccessDialog({
                     className="rounded text-blue-600"
                   />
                   <div>
-                    <span className="font-semibold block">Send Enforcement SMS Notification</span>
+                    <span className="font-semibold block">
+                      Send Enforcement SMS Notification
+                    </span>
                     <span className="text-blue-700">
-                      Auto-detects driver&apos;s OS ({platform || 'Android'}) and appends correct download link.
+                      Auto-detects driver&apos;s OS ({platform || 'Android'})
+                      and appends correct download link.
                     </span>
                   </div>
                 </label>
@@ -327,7 +405,9 @@ export function RestrictDriverAccessDialog({
 
               {/* Internal Notes */}
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Internal Admin Notes</label>
+                <label className="block text-xs font-medium text-foreground mb-1">
+                  Internal Admin Notes
+                </label>
                 <TextAreaControl
                   value={restrictionNotes}
                   onChange={(e) => setRestrictionNotes(e.target.value)}
@@ -348,7 +428,9 @@ export function RestrictDriverAccessDialog({
               disabled={liftMutation.isPending}
               className="btn-green"
             >
-              {liftMutation.isPending ? 'Lifting Restriction...' : 'Lift Access Restriction'}
+              {liftMutation.isPending
+                ? 'Lifting Restriction...'
+                : 'Lift Access Restriction'}
             </button>
           ) : (
             <button
@@ -357,7 +439,9 @@ export function RestrictDriverAccessDialog({
               disabled={restrictMutation.isPending}
               className="btn-red"
             >
-              {restrictMutation.isPending ? 'Applying Restriction...' : 'Apply Access Restriction'}
+              {restrictMutation.isPending
+                ? 'Applying Restriction...'
+                : 'Apply Access Restriction'}
             </button>
           )}
           <button type="button" onClick={onClose} className="btn-outline">

@@ -2,7 +2,13 @@ import type { ReactNode } from 'react';
 import Drawer from '@mui/material/Drawer';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
-const widths = { sm: '28rem', md: '36rem', lg: '48rem', xl: '64rem', full: '100vw' };
+const widths = {
+  sm: '28rem',
+  md: '36rem',
+  lg: '48rem',
+  xl: '64rem',
+  full: '100vw',
+};
 
 /** Shared modal surface. MUI owns nesting, focus restoration and scroll locking. */
 export function AdminSidePanel({
@@ -30,7 +36,12 @@ export function AdminSidePanel({
       }}
       transitionDuration={reducedMotion ? 0 : 200}
       slotProps={{
-        backdrop: { sx: { backgroundColor: 'rgba(0, 0, 0, 0.5)', backdropFilter: 'blur(4px)' } },
+        backdrop: {
+          sx: {
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            backdropFilter: 'blur(4px)',
+          },
+        },
         paper: {
           role: 'dialog',
           'aria-modal': true,
