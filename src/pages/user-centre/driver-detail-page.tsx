@@ -247,8 +247,9 @@ export default function DriverDetailPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
+  const canTriggerDisbursement =
+    isSuperAdmin || hasAdminTier(user, 'admin');
 
-  // Multi-driver scroll support: navigate(/drivers/:id, { state: { driverIds: [...] } })
   const driverIds =
     (location.state as { driverIds?: string[] } | null)?.driverIds ?? [];
   const currentIndex = driverIds.indexOf(id ?? '');
@@ -653,11 +654,10 @@ export default function DriverDetailPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {isSuperAdmin && driver.approvalStatus === 'approved' ? (
+          {canTriggerDisbursement ? (
             <button
               type="button"
               className="btn-blue"
-              disabled={!isDriverOwed(driver.currentNetBalance)}
               onClick={() => setShowDisbursementDialog(true)}
             >
               Trigger Disbursement
@@ -1285,6 +1285,22 @@ export default function DriverDetailPage() {
           {isEditing ? (
             <div className="space-y-4">
               <div>
+                <span className="block text-xs font-medium text-muted-foreground mb-1">
+                  Driver ID
+                </span>
+                <span className="block text-xs text-foreground font-mono select-all break-all bg-muted/40 p-2 rounded border border-border">
+                  {driver.id}
+                </span>
+              </div>
+              <div>
+                <span className="block text-xs font-medium text-muted-foreground mb-1">
+                  User ID
+                </span>
+                <span className="block text-xs text-foreground font-mono select-all break-all bg-muted/40 p-2 rounded border border-border">
+                  {driver.userId}
+                </span>
+              </div>
+              <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1">
                   License Number
                 </label>
@@ -1308,6 +1324,22 @@ export default function DriverDetailPage() {
             </div>
           ) : (
             <dl className="space-y-2">
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  Driver ID
+                </dt>
+                <dd className="text-xs text-foreground font-mono select-all break-all">
+                  {driver.id}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  User ID
+                </dt>
+                <dd className="text-xs text-foreground font-mono select-all break-all">
+                  {driver.userId}
+                </dd>
+              </div>
               <div>
                 <dt className="text-xs text-muted-foreground">
                   License Number

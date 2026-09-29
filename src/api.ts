@@ -1223,6 +1223,40 @@ export async function executeTargetedDriverDisbursementRun(
   return response.data;
 }
 
+export async function requestDisbursementOtp(
+  email: string,
+): Promise<{ message: string }> {
+  try {
+    const response = await api.post<{ message: string }>('/auth/request-otp', {
+      email,
+      purpose: 'mfa',
+      appSource: 'admin',
+    });
+    return response.data;
+  } catch (error) {
+    throw toApiError(
+      error,
+      'Unable to send disbursement verification code right now.',
+    );
+  }
+}
+
+export async function verifyDisbursementOtp(
+  email: string,
+  code: string,
+): Promise<{ verified: boolean }> {
+  try {
+    const response = await api.post<{ verified: boolean }>('/auth/verify-otp', {
+      email,
+      code,
+      appSource: 'admin',
+    });
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Unable to verify OTP code right now.');
+  }
+}
+
 export async function downloadManualDisbursementTemplate(): Promise<void> {
   const response = await api.get(
     '/admin/finances/manual-disbursements/template',

@@ -1325,11 +1325,10 @@ export function DriverDisbursementOperations({
                             onSelect: () =>
                               navigate(`/drivers/${driver.driverId}`),
                           },
-                          ...(canManage && driver.position === 'owed'
+                          ...(canManage
                             ? [
                                 {
                                   label: 'Trigger Disbursement',
-                                  disabled: !driver.eligibleForDisbursement,
                                   onSelect: () => setTargetedDrivers([driver]),
                                 },
                               ]
@@ -1452,12 +1451,10 @@ export function DriverDisbursementOperations({
                                     onSelect: () =>
                                       navigate(`/drivers/${driver.driverId}`),
                                   },
-                                  ...(canManage && driver.position === 'owed'
+                                  ...(canManage
                                     ? [
                                         {
                                           label: 'Trigger Disbursement',
-                                          disabled:
-                                            !driver.eligibleForDisbursement,
                                           onSelect: () =>
                                             setTargetedDrivers([driver]),
                                         },

@@ -4,10 +4,13 @@ import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
+import AndroidIcon from '@mui/icons-material/Android';
+import AppleIcon from '@mui/icons-material/Apple';
 import { getAdminWalletAudit, getRider } from '../api';
 import type { RiderDetails } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
+import { formatAppVersion } from '../utils/version-utils';
 import { formatContactValue } from './contact-cell';
 import {
   MetricCard,
@@ -186,15 +189,49 @@ export function RiderDetailsDialog({
                     )}
                   </div>
                   {riderQuery.data ? (
-                    <span
-                      className={
-                        riderQuery.data.isActive
-                          ? 'badge badge-green'
-                          : 'badge badge-red'
-                      }
-                    >
-                      {riderQuery.data.isActive ? 'Active' : 'Inactive'}
-                    </span>
+                    <div className="flex flex-row items-center gap-1.5">
+                      <span
+                        className={
+                          riderQuery.data.isActive
+                            ? 'badge badge-green'
+                            : 'badge badge-red'
+                        }
+                      >
+                        {riderQuery.data.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                      {riderQuery.data.appVersion || riderQuery.data.platform ? (
+                        <span
+                          className="badge badge-gray font-mono inline-flex items-center gap-1"
+                          title={
+                            riderQuery.data.platform
+                              ? `${riderQuery.data.platform.toLowerCase() === 'ios' ? 'iOS' : 'Android'} ${riderQuery.data.appVersion ? formatAppVersion(riderQuery.data.appVersion) : ''}`.trim()
+                              : `App ${riderQuery.data.appVersion ? formatAppVersion(riderQuery.data.appVersion) : '—'}`
+                          }
+                        >
+                          {(() => {
+                            const platform = riderQuery.data.platform?.toLowerCase();
+                            const Icon =
+                              platform === 'android'
+                                ? AndroidIcon
+                                : platform === 'ios'
+                                  ? AppleIcon
+                                  : null;
+                            return Icon ? (
+                              <Icon
+                                sx={{ fontSize: 13 }}
+                                className="text-muted-foreground"
+                                aria-label={platform}
+                              />
+                            ) : null;
+                          })()}
+                          <span>
+                            {riderQuery.data.appVersion
+                              ? formatAppVersion(riderQuery.data.appVersion)
+                              : 'App —'}
+                          </span>
+                        </span>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
               </div>

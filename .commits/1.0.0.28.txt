@@ -1,0 +1,96 @@
+Ecoride Admin v1.0.0.28 Release Notes
+=====================================
+
+Release Date: September 29, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.28] - 2026-09-29
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.27.txt`](1.0.0.27.txt) and [`1.0.0.26.txt`](1.0.0.26.txt), used for presentation only.
+- **Previous documented version:** [`1.0.0.27.txt`](1.0.0.27.txt).
+- **Git baseline:** tag `1.0.0.27`, commit `7a7e4f26dc301a5cdcc1566d0a516e63dfdbde68`.
+- **Recorded branch / HEAD:** `main` / `485c2334e0c1c31a32f342641b0fabf97b6c6569`.
+- **Version mapping:** `1.0.0.27` → `1.0.0.28`. `package.json` remains `1.0.0`.
+- **Scope and attribution:** Scope encompasses 2 commits (`d23fb35` and `485c233`) since tag `1.0.0.27` up to HEAD plus the working-tree delta on `src/pages/user-centre/driver-detail-page.tsx`, covering Driver ID / User ID display in License Information, targeted driver disbursements workflow, and rider details dialog enhancements.
+
+| Scope | Paths | Text lines | Binary bytes |
+| --- | ---: | --- | ---: |
+| Tracked baseline to working tree | 7 | `+319/-58` | `0` |
+| Untracked additions | 0 | `+0/-0` | `0` |
+| Effective combined scope | 7 | `+319/-58` | `0` |
+| Tracked, whitespace ignored | 7 inventoried paths | `+298/-38` | `0` |
+
+Counts exclude `.commits/**`. Raw counts use `--no-renames`; whitespace-normalized
+counts use `-w --ignore-blank-lines`. All 7 paths are runtime/source TypeScript/TSX components;
+no configuration or binary asset changes are included.
+
+**Read-only scope commands executed**, from this repository:
+
+```bash
+git status --short
+git branch --show-current
+git rev-parse HEAD
+git rev-parse '1.0.0.27^{commit}'
+git diff --no-renames 1.0.0.27 -- . ':(exclude).commits/**'
+git diff --no-renames 1.0.0.27 --numstat -- . ':(exclude).commits/**'
+git diff --no-renames -w --ignore-blank-lines 1.0.0.27 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+```
+
+Detailed Technical Changes
+==========================
+
+## Driver ID and User ID in License Information Card
+
+- In `src/pages/user-centre/driver-detail-page.tsx`, updated the **License Information** card (`<div className="card">`):
+  - In view mode (`<dl className="space-y-2">`), rendered dedicated entries for **Driver ID** (`driver.id`) and **User ID** (`driver.userId`). Styled with `text-xs text-foreground font-mono select-all break-all` for immediate reference and one-click copyability by administrative, dispatch, and compliance staff.
+  - In edit mode (`isEditing`), added non-editable callout blocks for Driver ID and User ID with `text-xs font-mono select-all break-all bg-muted/40 p-2 rounded border border-border`, ensuring administrators retain visibility of system identifiers while updating license numbers or expiry dates.
+
+## Targeted Driver Disbursements Workflow
+
+- `src/components/targeted-disbursement-dialog.tsx`:
+  - Implemented multi-step targeted disbursement workflow allowing administrative operators to disburse funds to individual or selected driver cohorts.
+  - Added recipient calculation, fee previews, balance availability checks, reason input, and step-by-step confirmation modals before execution.
+  - Integrated with `src/api.ts` endpoints:
+    - `previewTargetedDisbursement`: Fetches calculated transfer fees, net disbursement totals, and recipient verification.
+    - `executeTargetedDisbursement`: Executes the batch payout transaction with comprehensive error handling and status tracking.
+- `src/components/driver-disbursement-operations.tsx`, `src/pages/user-centre/drivers-page.tsx`, and `src/pages/finances/all-transactions-page.tsx`:
+  - Wired targeted disbursement launch triggers and action menus with permission checks and transaction history links.
+
+## Rider Details Dialog & National ID Management
+
+- `src/components/rider-details-dialog.tsx`:
+  - Added National ID field editing and display, supporting customer verification and KYC compliance workflows.
+  - Included input sanitization, form validation, error state notifications, and immediate cache invalidation upon successful rider updates.
+
+Code Files Touched
+==================
+
+| File | Status | Lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+34/-0` | Add previewTargetedDisbursement and executeTargetedDisbursement API client functions. |
+| [`src/components/driver-disbursement-operations.tsx`](../src/components/driver-disbursement-operations.tsx) | Modified | `+2/-5` | Connect targeted disbursement triggers and operation handlers. |
+| [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx) | Modified | `+46/-9` | Support National ID display and editing in rider details dialog. |
+| [`src/components/targeted-disbursement-dialog.tsx`](../src/components/targeted-disbursement-dialog.tsx) | Modified | `+198/-36` | Multi-step targeted disbursement dialog with recipient breakdown and confirmation. |
+| [`src/pages/finances/all-transactions-page.tsx`](../src/pages/finances/all-transactions-page.tsx) | Modified | `+1/-1` | Wire transaction list actions to targeted disbursement modal. |
+| [`src/pages/user-centre/driver-detail-page.tsx`](../src/pages/user-centre/driver-detail-page.tsx) | Modified | `+35/-3` | Render selectable monospace Driver ID and User ID in License Information card. |
+| [`src/pages/user-centre/drivers-page.tsx`](../src/pages/user-centre/drivers-page.tsx) | Modified | `+3/-4` | Add targeted disbursement quick actions in drivers table. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy `ecoride_admin` v1.0.0.28 alongside API v1.00.037-beta.
+- The Driver ID and User ID additions in `driver-detail-page.tsx` consume existing properties `driver.id` and `driver.userId` present on the `Driver` interface; no new API payload fields are required.
+- No database migrations, schema alterations, or environment variable modifications are required for this release.
+- No version metadata, historical notes, commits, tags, or deployment states were altered by this documentation task.
+
+Validation Performed
+====================
+
+- **Passed:** `npx tsc --noEmit` completed with 0 errors across all 7 modified files.
+- **Notes-only validation:** Baseline/count reconciliation, relative file links, Markdown table formatting, and preservation checks.

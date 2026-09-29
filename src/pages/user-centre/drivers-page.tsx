@@ -166,6 +166,8 @@ export default function DriversPage() {
   const dialog = useAdminDialog();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
+  const canTriggerDisbursement =
+    isSuperAdmin || hasAdminTier(user, 'admin');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1068,13 +1070,10 @@ export default function DriversPage() {
                               label: 'Send Update SMS',
                               onSelect: () => setSmsTarget(driver),
                             },
-                            ...(isSuperAdmin
+                            ...(canTriggerDisbursement
                               ? [
                                   {
                                     label: 'Trigger Disbursement',
-                                    disabled: !isDriverOwed(
-                                      driver.currentNetBalance,
-                                    ),
                                     onSelect: () => openDisbursement(driver),
                                   },
                                 ]

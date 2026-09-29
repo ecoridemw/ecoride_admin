@@ -1,12 +1,17 @@
-import { useId } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { executeTargetedDriverDisbursementRun } from '../api';
+import {
+  executeTargetedDriverDisbursementRun,
+  requestDisbursementOtp,
+  verifyDisbursementOtp,
+} from '../api';
+import { useAuth } from '../context/auth-context';
 import type { DriverFinancialPositionCandidate } from '../types';
 import { formatMoney } from '../utils/formatters';
 import { createRequestId } from '../utils/request-id';
+import OtpCodeInput, { OTP_LENGTH, formatOtpCountdown } from './otp-code-input';
 
 export function TargetedDisbursementDialog({
   drivers,
@@ -19,7 +24,16 @@ export function TargetedDisbursementDialog({
 }) {
   const panelTitleId = useId();
   const queryClient = useQueryClient();
-  const [requestId] = useState(createRequestId);
+  const { user } = useAuth();
+  const adminEmail = user?.email ?? '';
+
+  const [requestId, setRequestId] = useState(createRequestId);
+  const [otpSent, setOtpSent] = useState(false);
+  const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [otpRequestedAt, setOtpRequestedAt] = useState<number | null>(null);
+  const [clock, setClock] = useState<number>(Date.now());
+
   const total = drivers.reduce(
     (sum, driver) => sum + Math.max(0, driver.matureAvailableBalance),
     0,
@@ -27,12 +41,72 @@ export function TargetedDisbursementDialog({
   const ineligible = drivers.filter(
     (driver) => !driver.eligibleForDisbursement,
   );
-  const mutation = useMutation({
-    mutationFn: () =>
-      executeTargetedDriverDisbursementRun(
+
+  const maskedEmail = useMemo(() => {
+    if (!adminEmail) return 'your administrator email';
+    const at = adminEmail.indexOf('@');
+    if (at <= 1) return adminEmail;
+    return `${adminEmail.slice(0, 2)}***${adminEmail.slice(at)}`;
+  }, [adminEmail]);
+
+  const resendAvailableInSeconds = otpRequestedAt
+    ? Math.max(0, Math.ceil((otpRequestedAt + 60 * 1000 - clock) / 1000))
+    : 0;
+
+  useEffect(() => {
+    if (!otpRequestedAt) return undefined;
+    setClock(Date.now());
+    const timerId = window.setInterval(() => {
+      setClock(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timerId);
+  }, [otpRequestedAt]);
+
+  const sendOtpMutation = useMutation({
+    mutationFn: async () => {
+      setOtpError(null);
+      if (!adminEmail) {
+        throw new Error(
+          'Your administrator account is missing an email address.',
+        );
+      }
+      return requestDisbursementOtp(adminEmail);
+    },
+    onSuccess: () => {
+      setOtpSent(true);
+      setDigits(Array(OTP_LENGTH).fill(''));
+      setOtpRequestedAt(Date.now());
+      setOtpError(null);
+    },
+    onError: (err: unknown) => {
+      setOtpError((err as Error).message || 'Failed to send verification code.');
+    },
+  });
+
+  const triggerMutation = useMutation({
+    mutationFn: async () => {
+      setOtpError(null);
+      const code = digits.join('');
+      if (code.length !== OTP_LENGTH) {
+        throw new Error(
+          `Please enter the complete ${OTP_LENGTH}-digit verification code.`,
+        );
+      }
+
+      // Step 1: Verify OTP code
+      const verification = await verifyDisbursementOtp(adminEmail, code);
+      if (!verification.verified) {
+        throw new Error(
+          'Invalid or expired verification code. Please request a new code and try again.',
+        );
+      }
+
+      // Step 2: Execute targeted payout run
+      return executeTargetedDriverDisbursementRun(
         drivers.map((driver) => driver.driverId),
         requestId,
-      ),
+      );
+    },
     onSuccess: async (batch) => {
       await Promise.all([
         queryClient.invalidateQueries({
@@ -52,14 +126,30 @@ export function TargetedDisbursementDialog({
       );
       onClose();
     },
+    onError: (err: unknown) => {
+      setOtpError(
+        (err as Error).message || 'Disbursement payout request failed.',
+      );
+    },
   });
+
+  const busy = sendOtpMutation.isPending || triggerMutation.isPending;
+
+  const handleResetOtp = () => {
+    setOtpSent(false);
+    setDigits(Array(OTP_LENGTH).fill(''));
+    setOtpError(null);
+    setRequestId(createRequestId());
+    sendOtpMutation.reset();
+    triggerMutation.reset();
+  };
 
   return (
     <AdminSidePanel
       labelledBy={panelTitleId + '-1'}
       onClose={onClose}
       size="md"
-      closeDisabled={mutation.isPending}
+      closeDisabled={busy}
     >
       <div
         className="w-full overflow-y-auto bg-white dark:bg-slate-950 min-h-full"
@@ -74,9 +164,9 @@ export function TargetedDisbursementDialog({
             {drivers.length === 1 ? '' : 's'}
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            The system will recalculate each driver’s full mature available
-            balance before reserving funds. Provider initiation does not reduce
-            the ledger until authoritative verification succeeds.
+            The system recalculates each driver’s full mature available balance
+            and validates payout accounts before reserving funds. Administrative
+            OTP verification is required.
           </p>
         </div>
 
@@ -122,7 +212,7 @@ export function TargetedDisbursementDialog({
                     {driver.payoutMethodMasked ?? ''}
                   </div>
                   {!driver.eligibleForDisbursement ? (
-                    <div className="mt-1 text-xs text-red-700">
+                    <div className="mt-1 text-xs text-amber-700 dark:text-amber-400">
                       {driver.ineligibilityReason}
                     </div>
                   ) : null}
@@ -134,38 +224,110 @@ export function TargetedDisbursementDialog({
             ))}
           </div>
 
-          {mutation.isError ? (
-            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-              {(mutation.error as Error).message}
+          {ineligible.length > 0 ? (
+            <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+              <span className="font-semibold">Notice:</span> {ineligible.length}{' '}
+              driver{ineligible.length === 1 ? ' has' : 's have'} eligibility
+              warnings. Authoritative server-side ledger recalculation and
+              gateway safeguards will validate balances and holds before funds
+              are reserved.
             </div>
           ) : null}
-          {ineligible.length > 0 ? (
-            <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              Resolve all eligibility issues before triggering this payout run.
+
+          {otpSent ? (
+            <div className="space-y-3 rounded-md border border-blue-200 bg-blue-50 p-4 dark:border-blue-900/50 dark:bg-blue-950/30">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-blue-950 dark:text-blue-200">
+                  Enter the {OTP_LENGTH}-digit code sent to{' '}
+                  <span className="font-bold">{maskedEmail}</span>.
+                </p>
+                <button
+                  type="button"
+                  disabled={busy || resendAvailableInSeconds > 0}
+                  onClick={() => sendOtpMutation.mutate()}
+                  className="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline disabled:text-muted-foreground disabled:no-underline dark:text-blue-400 dark:hover:text-blue-300"
+                >
+                  {resendAvailableInSeconds > 0
+                    ? `Resend in ${formatOtpCountdown(resendAvailableInSeconds)}`
+                    : 'Resend code'}
+                </button>
+              </div>
+              <OtpCodeInput
+                digits={digits}
+                onDigitsChange={setDigits}
+                autoFocusKey={otpRequestedAt ?? undefined}
+                disabled={busy}
+                extraClasses="otp-code-input-alt"
+              />
+            </div>
+          ) : null}
+
+          {otpError ? (
+            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+              {otpError}
             </div>
           ) : null}
         </div>
 
         <div className="flex flex-row-reverse gap-2 border-t border-border bg-gray-50 p-4 dark:bg-slate-900">
-          <button
-            type="button"
-            className="btn-red"
-            disabled={
-              drivers.length === 0 ||
-              ineligible.length > 0 ||
-              mutation.isPending
-            }
-            onClick={() => mutation.mutate()}
-          >
-            {mutation.isPending
-              ? 'Creating payout run…'
-              : 'Trigger disbursement'}
-          </button>
-          <button type="button" className="btn-outline" onClick={onClose}>
-            Cancel
-          </button>
+          {!otpSent ? (
+            <>
+              <button
+                type="button"
+                className="btn-red"
+                disabled={drivers.length === 0 || busy}
+                onClick={() => sendOtpMutation.mutate()}
+              >
+                {sendOtpMutation.isPending
+                  ? 'Sending verification code…'
+                  : 'Send verification code'}
+              </button>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={onClose}
+                disabled={busy}
+              >
+                Cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn-red"
+                disabled={
+                  drivers.length === 0 ||
+                  digits.join('').length !== OTP_LENGTH ||
+                  busy
+                }
+                onClick={() => triggerMutation.mutate()}
+              >
+                {triggerMutation.isPending
+                  ? 'Processing payout run…'
+                  : 'Trigger disbursement'}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={handleResetOtp}
+                disabled={busy}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={onClose}
+                disabled={busy}
+              >
+                Cancel
+              </button>
+            </>
+          )}
         </div>
       </div>
     </AdminSidePanel>
   );
 }
+
