@@ -1285,6 +1285,22 @@ export default function DriverDetailPage() {
           {isEditing ? (
             <div className="space-y-4">
               <div>
+                <span className="block text-xs font-medium text-muted-foreground mb-1">
+                  Driver ID
+                </span>
+                <span className="block text-xs text-foreground font-mono select-all break-all bg-muted/40 p-2 rounded border border-border">
+                  {driver.id}
+                </span>
+              </div>
+              <div>
+                <span className="block text-xs font-medium text-muted-foreground mb-1">
+                  User ID
+                </span>
+                <span className="block text-xs text-foreground font-mono select-all break-all bg-muted/40 p-2 rounded border border-border">
+                  {driver.userId}
+                </span>
+              </div>
+              <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1">
                   License Number
                 </label>
@@ -1308,6 +1324,22 @@ export default function DriverDetailPage() {
             </div>
           ) : (
             <dl className="space-y-2">
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  Driver ID
+                </dt>
+                <dd className="text-xs text-foreground font-mono select-all break-all">
+                  {driver.id}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  User ID
+                </dt>
+                <dd className="text-xs text-foreground font-mono select-all break-all">
+                  {driver.userId}
+                </dd>
+              </div>
               <div>
                 <dt className="text-xs text-muted-foreground">
                   License Number
