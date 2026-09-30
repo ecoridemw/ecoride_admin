@@ -1,6 +1,9 @@
 import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
 import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
-import type { DriverPerformanceMetric, DriverPerformancePeriod } from '../../types';
+import type {
+  DriverPerformanceMetric,
+  DriverPerformancePeriod,
+} from '../../types';
 import { PhoneInputControl } from '@/components/phone-input-control';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useId } from 'react';
@@ -248,8 +251,7 @@ export default function DriverDetailPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
-  const canTriggerDisbursement =
-    isSuperAdmin || hasAdminTier(user, 'admin');
+  const canTriggerDisbursement = isSuperAdmin || hasAdminTier(user, 'admin');
 
   const driverIds =
     (location.state as { driverIds?: string[] } | null)?.driverIds ?? [];
@@ -269,7 +271,10 @@ export default function DriverDetailPage() {
     useState<DriverRegistrationCorrectionCode>('support');
   const [error, setError] = useState('');
   const [isDownloadingReport, setIsDownloadingReport] = useState(false);
-  const [activityView, setActivityView] = useState<{ metric: DriverPerformanceMetric; period: DriverPerformancePeriod } | null>(null);
+  const [activityView, setActivityView] = useState<{
+    metric: DriverPerformanceMetric;
+    period: DriverPerformancePeriod;
+  } | null>(null);
   const [showSuspension, setShowSuspension] = useState(false);
   const [licensePreviewFailed, setLicensePreviewFailed] = useState(false);
   const [showLicensePortal, setShowLicensePortal] = useState(false);
@@ -695,11 +700,25 @@ export default function DriverDetailPage() {
             {isDownloadingReport ? 'Downloading…' : 'Download PDF'}
           </button>
 
-          {isSuperAdmin && driver.approvalStatus === 'approved' && (
-            driver.suspendedUntil && new Date(driver.suspendedUntil).getTime() > Date.now()
-              ? <span className="badge badge-red" title={driver.suspensionReason || undefined}>Suspended until {formatDate(driver.suspendedUntil)}</span>
-              : <button type="button" className="btn-danger" onClick={() => setShowSuspension(true)}>Temporarily Suspend</button>
-          )}
+          {isSuperAdmin &&
+            driver.approvalStatus === 'approved' &&
+            (driver.suspendedUntil &&
+            new Date(driver.suspendedUntil).getTime() > Date.now() ? (
+              <span
+                className="badge badge-red"
+                title={driver.suspensionReason || undefined}
+              >
+                Suspended until {formatDate(driver.suspendedUntil)}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={() => setShowSuspension(true)}
+              >
+                Temporarily Suspend
+              </button>
+            ))}
 
           {/* Approval actions for pending drivers */}
           {driver.approvalStatus === 'pending_approval' && (
@@ -791,11 +810,23 @@ export default function DriverDetailPage() {
       </div>
 
       {activityView && (
-        <DriverActivityDrawer key={`${driver.id}-${activityView.metric}-${activityView.period}`}
-          driverId={driver.id} driverName={driver.fullName} profilePictureUrl={driver.profilePictureUrl}
-          metric={activityView.metric} period={activityView.period} onClose={() => setActivityView(null)} />
+        <DriverActivityDrawer
+          key={`${driver.id}-${activityView.metric}-${activityView.period}`}
+          driverId={driver.id}
+          driverName={driver.fullName}
+          profilePictureUrl={driver.profilePictureUrl}
+          metric={activityView.metric}
+          period={activityView.period}
+          onClose={() => setActivityView(null)}
+        />
       )}
-      {showSuspension && <SuspendDriverDialog driverId={driver.id} driverName={driver.fullName} onClose={() => setShowSuspension(false)} />}
+      {showSuspension && (
+        <SuspendDriverDialog
+          driverId={driver.id}
+          driverName={driver.fullName}
+          onClose={() => setShowSuspension(false)}
+        />
+      )}
 
       {/* Reject Modal */}
       {showRejectModal && (
@@ -896,8 +927,11 @@ export default function DriverDetailPage() {
       )}
 
       {/* Driver Info */}
-      <DriverPerformanceCards key={driver.id} driverId={driver.id}
-        onMetricClick={(metric, period) => setActivityView({ metric, period })} />
+      <DriverPerformanceCards
+        key={driver.id}
+        driverId={driver.id}
+        onMetricClick={(metric, period) => setActivityView({ metric, period })}
+      />
       <div className="grid grid-cols-2 md:grid-cols-3 gap-0 mb-4 -mx-5 border-t border-border">
         {/* Personal Info */}
         <div className="card">
@@ -1170,17 +1204,13 @@ export default function DriverDetailPage() {
           ) : (
             <dl className="space-y-2">
               <div>
-                <dt className="text-xs text-muted-foreground">
-                  Driver ID
-                </dt>
+                <dt className="text-xs text-muted-foreground">Driver ID</dt>
                 <dd className="text-xs text-foreground font-mono select-all break-all">
                   {driver.id}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">
-                  User ID
-                </dt>
+                <dt className="text-xs text-muted-foreground">User ID</dt>
                 <dd className="text-xs text-foreground font-mono select-all break-all">
                   {driver.userId}
                 </dd>

@@ -1583,13 +1583,23 @@ export async function getDriver(id: string): Promise<Driver> {
   return response.data;
 }
 
-export async function suspendDriver(id: string, days: number, reason: string): Promise<void> {
-  await api.post(`/admin/drivers/${encodeURIComponent(id)}/suspend`, { days, reason });
+export async function suspendDriver(
+  id: string,
+  days: number,
+  reason: string,
+): Promise<void> {
+  await api.post(`/admin/drivers/${encodeURIComponent(id)}/suspend`, {
+    days,
+    reason,
+  });
 }
 
 export async function getDriverPerformanceRides(
-  id: string, period: DriverPerformancePeriod, metric: DriverPerformanceMetric,
-  page: number, signal?: AbortSignal,
+  id: string,
+  period: DriverPerformancePeriod,
+  metric: DriverPerformanceMetric,
+  page: number,
+  signal?: AbortSignal,
 ): Promise<DriverPerformanceRides> {
   const response = await api.get<DriverPerformanceRides>(
     `/admin/drivers/${encodeURIComponent(id)}/performance/rides`,

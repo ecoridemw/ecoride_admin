@@ -79,7 +79,9 @@ export function TargetedDisbursementDialog({
       setOtpError(null);
     },
     onError: (err: unknown) => {
-      setOtpError((err as Error).message || 'Failed to send verification code.');
+      setOtpError(
+        (err as Error).message || 'Failed to send verification code.',
+      );
     },
   });
 
@@ -330,4 +332,3 @@ export function TargetedDisbursementDialog({
     </AdminSidePanel>
   );
 }
-

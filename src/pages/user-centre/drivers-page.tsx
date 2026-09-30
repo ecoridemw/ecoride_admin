@@ -167,8 +167,7 @@ export default function DriversPage() {
   const dialog = useAdminDialog();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
-  const canTriggerDisbursement =
-    isSuperAdmin || hasAdminTier(user, 'admin');
+  const canTriggerDisbursement = isSuperAdmin || hasAdminTier(user, 'admin');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -224,7 +223,9 @@ export default function DriversPage() {
   );
   const [disbursementDriver, setDisbursementDriver] =
     useState<DriverFinancialPositionCandidate | null>(null);
-  const [suspendTarget, setSuspendTarget] = useState<DriverSummary | null>(null);
+  const [suspendTarget, setSuspendTarget] = useState<DriverSummary | null>(
+    null,
+  );
   const [restrictTarget, setRestrictTarget] = useState<DriverSummary | null>(
     null,
   );
@@ -846,10 +847,7 @@ export default function DriversPage() {
                     <StandardHeadCell className="w-[90px]">
                       Profile
                     </StandardHeadCell>
-                    <StandardHeadCell
-                      className="w-[54px]"
-                      sortKey="vehicles"
-                    >
+                    <StandardHeadCell className="w-[54px]" sortKey="vehicles">
                       <span className="inline-flex items-center justify-end gap-1 w-full whitespace-nowrap">
                         Vehicles
                         <span className="text-[10px]">
@@ -1068,12 +1066,27 @@ export default function DriversPage() {
                                 : 'Restrict Access / Deactivate',
                               onSelect: () => setRestrictTarget(driver),
                             },
-                            ...(isSuperAdmin && driver.approvalStatus === 'approved' ? [{
-                              label: driver.suspendedUntil && new Date(driver.suspendedUntil).getTime() > Date.now()
-                                ? `Suspended until ${formatDate(driver.suspendedUntil)}` : 'Temporarily Suspend',
-                              disabled: Boolean(driver.suspendedUntil && new Date(driver.suspendedUntil).getTime() > Date.now()),
-                              onSelect: () => setSuspendTarget(driver),
-                            }] : []),
+                            ...(isSuperAdmin &&
+                            driver.approvalStatus === 'approved'
+                              ? [
+                                  {
+                                    label:
+                                      driver.suspendedUntil &&
+                                      new Date(
+                                        driver.suspendedUntil,
+                                      ).getTime() > Date.now()
+                                        ? `Suspended until ${formatDate(driver.suspendedUntil)}`
+                                        : 'Temporarily Suspend',
+                                    disabled: Boolean(
+                                      driver.suspendedUntil &&
+                                      new Date(
+                                        driver.suspendedUntil,
+                                      ).getTime() > Date.now(),
+                                    ),
+                                    onSelect: () => setSuspendTarget(driver),
+                                  },
+                                ]
+                              : []),
                             {
                               label: 'Send Update SMS',
                               onSelect: () => setSmsTarget(driver),
@@ -1187,7 +1200,13 @@ export default function DriversPage() {
           onClose={() => setDisbursementDriver(null)}
         />
       ) : null}
-      {suspendTarget && <SuspendDriverDialog driverId={suspendTarget.id} driverName={suspendTarget.fullName} onClose={() => setSuspendTarget(null)} />}
+      {suspendTarget && (
+        <SuspendDriverDialog
+          driverId={suspendTarget.id}
+          driverName={suspendTarget.fullName}
+          onClose={() => setSuspendTarget(null)}
+        />
+      )}
       {restrictTarget ? (
         <RestrictDriverAccessDialog
           driverId={restrictTarget.id}

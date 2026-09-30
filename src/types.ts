@@ -341,7 +341,8 @@ export interface GoogleMapsServiceUsage {
 }
 
 export type DriverPerformancePeriod = 'today' | 'week' | 'month' | 'all';
-export type DriverPerformanceMetric = 'activity' | 'effectiveness' | 'cancellation' | 'acceptance';
+export type DriverPerformanceMetric =
+  'activity' | 'effectiveness' | 'cancellation' | 'acceptance';
 
 export interface DriverPerformanceRide {
   rideId: string;
@@ -372,7 +373,6 @@ export interface DriverPerformanceRides {
   pageSize: number;
   totalPages: number;
 }
-
 
 export interface DriverPerformance {
   driverId: string;

@@ -769,7 +769,9 @@ export default function AdminMessagesPage() {
                 value={resolvedCount}
               />
               <MetricCard
-                icon={<AccountBalanceWalletOutlinedIcon sx={{ fontSize: 16 }} />}
+                icon={
+                  <AccountBalanceWalletOutlinedIcon sx={{ fontSize: 16 }} />
+                }
                 label="AfricasTalking Balance"
                 value={
                   providerBalanceQuery.isLoading

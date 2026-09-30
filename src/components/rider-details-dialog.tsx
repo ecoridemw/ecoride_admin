@@ -81,7 +81,8 @@ export function RiderDetailsDialog({
   });
   const conversionQuery = useQuery({
     queryKey: [...adminQueryKeys.riders.byId(riderId), 'conversion'],
-    queryFn: ({ signal }) => getRideActivity({ riderId, page: 1, pageSize: 1, scope: 'all' }, signal),
+    queryFn: ({ signal }) =>
+      getRideActivity({ riderId, page: 1, pageSize: 1, scope: 'all' }, signal),
     staleTime: 30_000,
   });
   const [profilePicture, setProfilePicture] = useState<{
@@ -204,7 +205,8 @@ export function RiderDetailsDialog({
                       >
                         {riderQuery.data.isActive ? 'Active' : 'Inactive'}
                       </span>
-                      {riderQuery.data.appVersion || riderQuery.data.platform ? (
+                      {riderQuery.data.appVersion ||
+                      riderQuery.data.platform ? (
                         <span
                           className="badge badge-gray font-mono inline-flex items-center gap-1"
                           title={
@@ -214,7 +216,8 @@ export function RiderDetailsDialog({
                           }
                         >
                           {(() => {
-                            const platform = riderQuery.data.platform?.toLowerCase();
+                            const platform =
+                              riderQuery.data.platform?.toLowerCase();
                             const Icon =
                               platform === 'android'
                                 ? AndroidIcon
@@ -266,7 +269,9 @@ export function RiderDetailsDialog({
                 <div className="p-5">
                   <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span>Joined: {formatDate(riderQuery.data.createdAt)}</span>
-                    <span>Last ride: {formatDate(riderQuery.data.lastRideAt)}</span>
+                    <span>
+                      Last ride: {formatDate(riderQuery.data.lastRideAt)}
+                    </span>
                   </div>
                   <MetricsGridFive>
                     <MetricCard
@@ -321,16 +326,47 @@ export function RiderDetailsDialog({
                     />
                     <MetricCard
                       label="Ride Requests"
-                      value={conversionQuery.isPending ? '…' : conversionQuery.isError ? '—' : conversionQuery.data.metrics.requestedRideCount.toLocaleString()}
+                      value={
+                        conversionQuery.isPending
+                          ? '…'
+                          : conversionQuery.isError
+                            ? '—'
+                            : conversionQuery.data.metrics.requestedRideCount.toLocaleString()
+                      }
                       note="All time"
                     />
                     <MetricCard
                       label="Conversion Rate"
-                      value={conversionQuery.isPending ? '…' : conversionQuery.isError || conversionQuery.data.metrics.conversionRatePercent == null ? '—' : `${conversionQuery.data.metrics.conversionRatePercent.toFixed(1)}%`}
-                      note={conversionQuery.isPending ? 'Loading conversion…' : conversionQuery.isError ? 'Unable to load conversion' : `${conversionQuery.data.metrics.requestedRideCount} requests / ${conversionQuery.data.metrics.estimatedIntentCount} estimates`}
+                      value={
+                        conversionQuery.isPending
+                          ? '…'
+                          : conversionQuery.isError ||
+                              conversionQuery.data.metrics
+                                .conversionRatePercent == null
+                            ? '—'
+                            : `${conversionQuery.data.metrics.conversionRatePercent.toFixed(1)}%`
+                      }
+                      note={
+                        conversionQuery.isPending
+                          ? 'Loading conversion…'
+                          : conversionQuery.isError
+                            ? 'Unable to load conversion'
+                            : `${conversionQuery.data.metrics.requestedRideCount} requests / ${conversionQuery.data.metrics.estimatedIntentCount} estimates`
+                      }
                     />
                   </MetricsGridFive>
-                  {conversionQuery.isError && <p role="alert" className="mt-3 text-xs text-destructive">Unable to load rider conversion. <button type="button" className="btn-secondary" onClick={() => void conversionQuery.refetch()}>Retry</button></p>}
+                  {conversionQuery.isError && (
+                    <p role="alert" className="mt-3 text-xs text-destructive">
+                      Unable to load rider conversion.{' '}
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => void conversionQuery.refetch()}
+                      >
+                        Retry
+                      </button>
+                    </p>
+                  )}
                 </div>
 
                 <div className="px-5 pb-6">
