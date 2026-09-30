@@ -1,0 +1,111 @@
+Ecoride Admin v1.0.0.29 Release Notes
+=====================================
+
+Release Date: September 29, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.29] - 2026-09-29
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.28.txt`](1.0.0.28.txt) and [`1.0.0.27.txt`](1.0.0.27.txt), used for presentation only.
+- **Previous documented version:** [`1.0.0.28.txt`](1.0.0.28.txt).
+- **Git baseline:** tag `1.0.0.28`, commit `d682b4db2718214eb763d3b2219aa41d57165459`.
+- **Recorded branch / HEAD:** `main` / `d682b4db2718214eb763d3b2219aa41d57165459`.
+- **Version mapping:** `1.0.0.28` → `1.0.0.29`. `package.json` remains `1.0.0`.
+- **Scope and attribution:** Scope encompasses all working-tree changes since tag `1.0.0.28`, delivering the Africa's Talking Wallet Balance metric card integration in the administrative messages portal, typed API client functions, and query caching keys. Only this new release note is written by the notes task; historical notes and all application changes are preserved.
+
+| Scope | Paths | Text lines | Binary bytes |
+| --- | ---: | --- | ---: |
+| Tracked baseline to working tree | 3 | `+99/-22` | `0` |
+| Untracked additions | 0 | `+0/-0` | `0` |
+| Effective combined scope | 3 | `+99/-22` | `0` |
+| Tracked, whitespace ignored | 3 inventoried paths | `+77/-0` | `0` |
+
+Counts exclude `.commits/**`. Raw counts use `--no-renames`; whitespace-normalized
+counts use `-w --ignore-blank-lines`. All 3 paths are runtime/source TypeScript/TSX components;
+no configuration or binary asset changes are included.
+
+**Read-only scope commands executed**, from this repository:
+
+```bash
+git status --short
+git branch --show-current
+git rev-parse HEAD
+git rev-parse '1.0.0.28^{commit}'
+git diff --no-renames 1.0.0.28 -- . ':(exclude).commits/**'
+git diff --no-renames 1.0.0.28 --numstat -- . ':(exclude).commits/**'
+git diff --no-renames -w --ignore-blank-lines 1.0.0.28 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard ':(exclude).commits/**'
+```
+
+Detailed Technical Changes
+==========================
+
+## Africa's Talking Wallet Balance Metric Card Integration
+
+- `src/pages/services/admin-messages-page.tsx`:
+  - Imported `AccountBalanceWalletOutlinedIcon` from `@mui/icons-material/AccountBalanceWalletOutlined` and `MetricsGridFive` from `src/components/data-page-primitives.tsx`.
+  - Added React Query hook `providerBalanceQuery` invoking `getAfricasTalkingBalance()`:
+    - Wired with query key `adminQueryKeys.messages.providerBalance`.
+    - Polling interval set to `adminPollingTiers.standard` (60,000 ms).
+    - Configured with `staleTime: 30_000` to prevent redundant network fetches.
+    - Conditionally enabled strictly when `canUseAdminMessageApi` is true (`hasAnyAdminTier(user, ['admin', 'super_admin'])`), preventing corporate admins from executing platform-infrastructure API calls.
+  - Implemented responsive multi-column metric presentation:
+    - For system administrators (`canUseAdminMessageApi = true`), upgraded the metric row to `MetricsGridFive` (`grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-5`), rendering the 5th card:
+      - **Label:** `"AfricasTalking Balance"`
+      - **Icon:** `<AccountBalanceWalletOutlinedIcon sx={{ fontSize: 16 }} />`
+      - **Value:** Renders `'...'` during query loading, `'Unavailable'` on error status, or the formatted balance string (`providerBalanceQuery.data?.balance || '—'`).
+      - **Note:** Dynamically reflects provider operational context:
+        - `"Provider not configured"` when `status === 'not_configured'`
+        - `"Sandbox / Test Mode"` when `isLive === false`
+        - `"SMS & Airtime Wallet"` during standard live operations
+    - For corporate administrators (`!canUseAdminMessageApi`), preserves the 4-card `MetricsGrid` layout ("Unread Messages", "Urgent Alerts", "System Notifications", "Resolved Issues"), ensuring company-scoped accounts are not exposed to platform billing infrastructure.
+
+## API Client & Query Cache Architecture
+
+- `src/api.ts`:
+  - Defined TypeScript interface `AfricasTalkingBalance`:
+    ```typescript
+    export interface AfricasTalkingBalance {
+      balance: string;
+      currency: string;
+      amount: number;
+      isConfigured: boolean;
+      isLive: boolean;
+      status: 'active' | 'not_configured' | 'mock' | 'error' | string;
+      checkedAt: string;
+    }
+    ```
+  - Implemented client fetcher `getAfricasTalkingBalance(refresh = false): Promise<AfricasTalkingBalance>` dispatching a `GET` request to `/admin/messages/africas-talking-balance` with optional `refresh` parameter.
+- `src/utils/admin-query.ts`:
+  - Added query key identifier `providerBalance: ['adminMessages', 'providerBalance'] as const` under `adminQueryKeys.messages` to enable standard cache hydration, automated polling, and explicit invalidation.
+
+Code Files Touched
+==================
+
+| File | Status | Lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+22/-0` | Add AfricasTalkingBalance interface and getAfricasTalkingBalance API client function. |
+| [`src/pages/services/admin-messages-page.tsx`](../src/pages/services/admin-messages-page.tsx) | Modified | `+76/-22` | Render 5th AfricasTalking Balance metric card in MetricsGridFive with role scoping. |
+| [`src/utils/admin-query.ts`](../src/utils/admin-query.ts) | Modified | `+1/-0` | Register providerBalance query key under adminQueryKeys.messages. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy `ecoride_admin` v1.0.0.29 alongside API v1.00.039-beta.
+- Consumes backend endpoint `GET /api/admin/messages/africas-talking-balance`.
+- Corporate admins (`corporate_admin`) continue seeing the standard 4-metric grid without 403 Forbidden errors or failed API requests due to `enabled: canUseAdminMessageApi`.
+- No database migrations, schema alterations, or environment variable modifications are required for this release.
+- No version metadata, historical notes, commits, tags, or deployment states were altered by this documentation task.
+
+Validation Performed
+====================
+
+- **Passed:** `npx tsc --noEmit` completed with 0 errors across the TypeScript codebase.
+- **Passed:** `npm run qa:page-tours` passed: 31 canonical page keys cover 37 authenticated route entries.
+- **Passed:** `npm run build` compiled client bundle successfully in 1.97s with Vite v8.3.0.
+- **Notes-only validation:** Baseline/count reconciliation, relative file links, Markdown table formatting, and preservation checks.

@@ -341,6 +341,38 @@ export interface GoogleMapsServiceUsage {
 }
 
 export type DriverPerformancePeriod = 'today' | 'week' | 'month' | 'all';
+export type DriverPerformanceMetric = 'activity' | 'effectiveness' | 'cancellation' | 'acceptance';
+
+export interface DriverPerformanceRide {
+  rideId: string;
+  riderName: string;
+  status: string;
+  rideType: string;
+  requestedAt: string;
+  cancelledAt?: string | null;
+  completedAt?: string | null;
+  pickupLabel: string;
+  destinationLabel: string;
+  fare?: number | null;
+  cancellationReason?: string | null;
+  cancellationReasonCode?: string | null;
+  cancelledBy?: string | null;
+  driverAttributedCancellation: boolean;
+  offered: boolean;
+  accepted: boolean;
+  declined: boolean;
+  drivenHours: number;
+  routeSnapshotUrl?: string | null;
+}
+
+export interface DriverPerformanceRides {
+  rides: DriverPerformanceRide[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 
 export interface DriverPerformance {
   driverId: string;
@@ -371,6 +403,9 @@ export interface DriverPerformance {
 }
 
 export interface Driver {
+  suspendedAt?: string | null;
+  suspendedUntil?: string | null;
+  suspensionReason?: string | null;
   id: string;
   userId: string;
   email: string;
@@ -549,6 +584,9 @@ export interface DriverCorporatePreference {
 }
 
 export interface DriverSummary {
+  suspendedAt?: string | null;
+  suspendedUntil?: string | null;
+  suspensionReason?: string | null;
   id: string;
   userId: string;
   email: string;

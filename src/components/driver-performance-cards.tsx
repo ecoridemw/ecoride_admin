@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getDriverPerformance } from '../api';
-import type { DriverPerformancePeriod } from '../types';
+import type { DriverPerformancePeriod, DriverPerformanceMetric } from '../types';
 import { formatMK } from '../utils/formatters';
 import { MetricCard, MetricsGridFive } from './data-page-primitives';
 // import { ScrollableTabNav } from './scrollable-tab-nav';
@@ -14,7 +14,10 @@ const periods: Array<{ value: DriverPerformancePeriod; label: string }> = [
   { value: 'all', label: 'All time' },
 ];
 
-export function DriverPerformanceCards({ driverId }: { driverId: string }) {
+export function DriverPerformanceCards({ driverId, onMetricClick }: {
+  driverId: string;
+  onMetricClick?: (metric: DriverPerformanceMetric, period: DriverPerformancePeriod) => void;
+}) {
   const [period, setPeriod] = useState<DriverPerformancePeriod>('today');
   const query = useQuery({
     queryKey: ['driverPerformance', driverId, period],
@@ -28,7 +31,7 @@ export function DriverPerformanceCards({ driverId }: { driverId: string }) {
 
   return (
     <section
-      className="mb-4 space-y-4"
+      className="mb-4 space-y-4 [&_button:focus-visible]:outline [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-primary"
       aria-label="Driver performance"
       aria-busy={query.isFetching}
     >
@@ -50,6 +53,7 @@ export function DriverPerformanceCards({ driverId }: { driverId: string }) {
         />
         <MetricCard
           label="Effectiveness"
+          onClick={onMetricClick ? () => onMetricClick('effectiveness', period) : undefined}
           value={rate(
             data?.onlineHoursAvailable ? metrics?.effectivenessRate : undefined,
           )}
@@ -61,6 +65,7 @@ export function DriverPerformanceCards({ driverId }: { driverId: string }) {
         />
         <MetricCard
           label="Cancellation rate"
+          onClick={onMetricClick ? () => onMetricClick('cancellation', period) : undefined}
           value={rate(metrics?.cancelRate)}
           note={
             data && metrics
@@ -70,6 +75,7 @@ export function DriverPerformanceCards({ driverId }: { driverId: string }) {
         />
         <MetricCard
           label="Acceptance rate"
+          onClick={onMetricClick ? () => onMetricClick('acceptance', period) : undefined}
           value={rate(metrics?.acceptanceRate)}
           note={
             metrics

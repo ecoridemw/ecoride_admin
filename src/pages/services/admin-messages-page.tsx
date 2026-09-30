@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
+import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
 import DoneAllOutlinedIcon from '@mui/icons-material/DoneAllOutlined';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
@@ -11,6 +12,7 @@ import {
   getAdminMessages,
   getAdminMessageCampaign,
   getAdminMessageCampaigns,
+  getAfricasTalkingBalance,
   markAdminMessageRead,
   markAllAdminMessagesRead,
   type AdminCountResponse,
@@ -24,6 +26,7 @@ import {
   DataPagination,
   MetricCard,
   MetricsGrid,
+  MetricsGridFive,
   PageHeader,
   RiderDetailsDialog,
   SendCustomMessageDialog,
@@ -489,6 +492,14 @@ export default function AdminMessagesPage() {
     enabled: canUseAdminMessageApi,
   });
 
+  const providerBalanceQuery = useQuery({
+    queryKey: adminQueryKeys.messages.providerBalance,
+    queryFn: () => getAfricasTalkingBalance(),
+    refetchInterval: adminPollingTiers.standard,
+    enabled: canUseAdminMessageApi,
+    staleTime: 30_000,
+  });
+
   const markReadMutation = useMutation({
     mutationFn: (messageId: string) => markAdminMessageRead(messageId),
     onMutate: (messageId) => {
@@ -735,28 +746,71 @@ export default function AdminMessagesPage() {
         <SentCampaigns />
       ) : (
         <>
-          <MetricsGrid>
-            <MetricCard
-              icon={<MailOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
-              label="Unread Messages"
-              value={unreadCount}
-            />
-            <MetricCard
-              icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
-              label="Urgent Alerts"
-              value={urgentCount}
-            />
-            <MetricCard
-              icon={<NotificationsNoneOutlinedIcon sx={{ fontSize: 16 }} />}
-              label="System Notifications"
-              value={systemCount}
-            />
-            <MetricCard
-              icon={<CheckOutlinedIcon sx={{ fontSize: 16 }} />}
-              label="Resolved Issues"
-              value={resolvedCount}
-            />
-          </MetricsGrid>
+          {canUseAdminMessageApi ? (
+            <MetricsGridFive>
+              <MetricCard
+                icon={<MailOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="Unread Messages"
+                value={unreadCount}
+              />
+              <MetricCard
+                icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="Urgent Alerts"
+                value={urgentCount}
+              />
+              <MetricCard
+                icon={<NotificationsNoneOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="System Notifications"
+                value={systemCount}
+              />
+              <MetricCard
+                icon={<CheckOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="Resolved Issues"
+                value={resolvedCount}
+              />
+              <MetricCard
+                icon={<AccountBalanceWalletOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="AfricasTalking Balance"
+                value={
+                  providerBalanceQuery.isLoading
+                    ? '...'
+                    : providerBalanceQuery.isError
+                      ? 'Unavailable'
+                      : providerBalanceQuery.data?.balance || '—'
+                }
+                note={
+                  providerBalanceQuery.data?.status === 'not_configured'
+                    ? 'Provider not configured'
+                    : providerBalanceQuery.data?.isLive === false
+                      ? 'Sandbox / Test Mode'
+                      : 'SMS & Airtime Wallet'
+                }
+              />
+            </MetricsGridFive>
+          ) : (
+            <MetricsGrid>
+              <MetricCard
+                icon={<MailOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="Unread Messages"
+                value={unreadCount}
+              />
+              <MetricCard
+                icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="Urgent Alerts"
+                value={urgentCount}
+              />
+              <MetricCard
+                icon={<NotificationsNoneOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="System Notifications"
+                value={systemCount}
+              />
+              <MetricCard
+                icon={<CheckOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="Resolved Issues"
+                value={resolvedCount}
+              />
+            </MetricsGrid>
+          )}
 
           <DataCard>
             <DataCardHeader>

@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import AndroidIcon from '@mui/icons-material/Android';
 import AppleIcon from '@mui/icons-material/Apple';
-import { getAdminWalletAudit, getRider } from '../api';
+import { getAdminWalletAudit, getRideActivity, getRider } from '../api';
 import type { RiderDetails } from '../types';
 import { adminQueryKeys } from '../utils/admin-query';
 import { formatDate, formatMoney, formatStatus } from '../utils/formatters';
@@ -77,6 +77,11 @@ export function RiderDetailsDialog({
   const walletQuery = useQuery({
     queryKey: adminQueryKeys.wallets.audit(riderId, { page: 1, pageSize: 1 }),
     queryFn: () => getAdminWalletAudit(riderId, { page: 1, pageSize: 1 }),
+    staleTime: 30_000,
+  });
+  const conversionQuery = useQuery({
+    queryKey: [...adminQueryKeys.riders.byId(riderId), 'conversion'],
+    queryFn: ({ signal }) => getRideActivity({ riderId, page: 1, pageSize: 1, scope: 'all' }, signal),
     staleTime: 30_000,
   });
   const [profilePicture, setProfilePicture] = useState<{
@@ -259,6 +264,10 @@ export function RiderDetailsDialog({
             ) : riderQuery.data ? (
               <>
                 <div className="p-5">
+                  <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <span>Joined: {formatDate(riderQuery.data.createdAt)}</span>
+                    <span>Last ride: {formatDate(riderQuery.data.lastRideAt)}</span>
+                  </div>
                   <MetricsGridFive>
                     <MetricCard
                       label="Total Rides"
@@ -311,14 +320,17 @@ export function RiderDetailsDialog({
                       }
                     />
                     <MetricCard
-                      label="Joined"
-                      value={formatDate(riderQuery.data.createdAt)}
+                      label="Ride Requests"
+                      value={conversionQuery.isPending ? '…' : conversionQuery.isError ? '—' : conversionQuery.data.metrics.requestedRideCount.toLocaleString()}
+                      note="All time"
                     />
                     <MetricCard
-                      label="Last Ride"
-                      value={formatDate(riderQuery.data.lastRideAt)}
+                      label="Conversion Rate"
+                      value={conversionQuery.isPending ? '…' : conversionQuery.isError || conversionQuery.data.metrics.conversionRatePercent == null ? '—' : `${conversionQuery.data.metrics.conversionRatePercent.toFixed(1)}%`}
+                      note={conversionQuery.isPending ? 'Loading conversion…' : conversionQuery.isError ? 'Unable to load conversion' : `${conversionQuery.data.metrics.requestedRideCount} requests / ${conversionQuery.data.metrics.estimatedIntentCount} estimates`}
                     />
                   </MetricsGridFive>
+                  {conversionQuery.isError && <p role="alert" className="mt-3 text-xs text-destructive">Unable to load rider conversion. <button type="button" className="btn-secondary" onClick={() => void conversionQuery.refetch()}>Retry</button></p>}
                 </div>
 
                 <div className="px-5 pb-6">
