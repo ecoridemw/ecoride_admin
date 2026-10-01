@@ -36,6 +36,7 @@ import FleetManagerDashboardPage from './pages/services/fleet-manager-dashboard-
 import FinancesPage from './pages/finances/finances-page';
 import DisbursementsPage from './pages/finances/disbursements-page';
 import SystemConfigsPage from './pages/settings/system-configs-page';
+import ExternalBalancesPage from './pages/settings/external-balances-page';
 import AdminMessagesPage from './pages/services/admin-messages-page';
 import RidesActivityPage from './pages/rides/rides-activity-page';
 import AllTransactionsPage from './pages/finances/all-transactions-page';
@@ -358,6 +359,14 @@ function AppRoutes() {
           element={
             <OperationsPortalRoute>
               <SystemConfigsPage />
+            </OperationsPortalRoute>
+          }
+        />
+        <Route
+          path="external-balances"
+          element={
+            <OperationsPortalRoute>
+              <ExternalBalancesPage />
             </OperationsPortalRoute>
           }
         />

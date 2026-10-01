@@ -1,6 +1,8 @@
+import { ClickableSelectorTab } from '../../components/clickable-selector-tabs';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
+import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
 import DoneAllOutlinedIcon from '@mui/icons-material/DoneAllOutlined';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
@@ -11,6 +13,7 @@ import {
   getAdminMessages,
   getAdminMessageCampaign,
   getAdminMessageCampaigns,
+  getAfricasTalkingBalance,
   markAdminMessageRead,
   markAllAdminMessagesRead,
   type AdminCountResponse,
@@ -24,8 +27,10 @@ import {
   DataPagination,
   MetricCard,
   MetricsGrid,
+  MetricsGridFive,
   PageHeader,
   RiderDetailsDialog,
+  ScrollableTabNav,
   SendCustomMessageDialog,
   StandardHeadCell,
   StandardTable,
@@ -489,6 +494,25 @@ export default function AdminMessagesPage() {
     enabled: canUseAdminMessageApi,
   });
 
+  // Share the Sent list's first-page cache; its total covers every campaign page.
+  const campaignsCountQuery = useQuery({
+    queryKey: [
+      ...adminQueryKeys.messages.campaigns(1, 50),
+      { key: 'created_at', direction: 'descending' },
+    ],
+    queryFn: () => getAdminMessageCampaigns(1, 50, 'created_at', 'desc'),
+    refetchInterval: adminPollingTiers.standard,
+    enabled: canUseAdminMessageApi,
+  });
+
+  const providerBalanceQuery = useQuery({
+    queryKey: adminQueryKeys.messages.providerBalance,
+    queryFn: () => getAfricasTalkingBalance(),
+    refetchInterval: adminPollingTiers.standard,
+    enabled: canUseAdminMessageApi,
+    staleTime: 30_000,
+  });
+
   const markReadMutation = useMutation({
     mutationFn: (messageId: string) => markAdminMessageRead(messageId),
     onMutate: (messageId) => {
@@ -665,6 +689,44 @@ export default function AdminMessagesPage() {
 
   return (
     <div className="space-y-4">
+
+      {canUseAdminMessageApi ? (
+      // <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+      //   <ScrollableTabNav
+      //     items={tabs}
+      //     className="px-5"
+      //     activeValue={activeTab}
+      //     onChange={setActiveTab}
+      //   />
+      // </div>
+        <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+          <ScrollableTabNav<'inbox' | 'sent'>
+            className="px-5"
+            ariaLabel="Message folders"
+            items={[
+              {
+                value: 'inbox',
+                label: 'Inbox',
+                count:
+                  messagesQuery.data || scopedMessages.length > 0
+                    ? scopedMessages.length
+                    : undefined,
+              },
+              {
+                value: 'sent',
+                label: 'Sent',
+                count: campaignsCountQuery.isError
+                  ? undefined
+                  : campaignsCountQuery.data?.total,
+              },
+            ]}
+            activeValue={view}
+            onChange={setView}
+            showZeroCount
+          />
+        </div>
+      ) : null}
+
       <PageHeader
         title="Messages"
         subtitle="View and manage system communications and admin alerts."
@@ -712,87 +774,94 @@ export default function AdminMessagesPage() {
         </div>
       ) : null}
 
-      {canUseAdminMessageApi ? (
-        <div className="inline-flex w-fit items-center rounded-md border border-border bg-muted-fg-bg-color p-1.5 text-xs">
-          <button
-            type="button"
-            onClick={() => setView('inbox')}
-            className={`h-6 rounded-sm px-4 ${view === 'inbox' ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
-          >
-            Inbox
-          </button>
-          <button
-            type="button"
-            onClick={() => setView('sent')}
-            className={`h-6 rounded-sm px-4 ${view === 'sent' ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
-          >
-            Sent
-          </button>
-        </div>
-      ) : null}
-
       {view === 'sent' && canUseAdminMessageApi ? (
         <SentCampaigns />
       ) : (
         <>
-          <MetricsGrid>
-            <MetricCard
-              icon={<MailOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
-              label="Unread Messages"
-              value={unreadCount}
-            />
-            <MetricCard
-              icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
-              label="Urgent Alerts"
-              value={urgentCount}
-            />
-            <MetricCard
-              icon={<NotificationsNoneOutlinedIcon sx={{ fontSize: 16 }} />}
-              label="System Notifications"
-              value={systemCount}
-            />
-            <MetricCard
-              icon={<CheckOutlinedIcon sx={{ fontSize: 16 }} />}
-              label="Resolved Issues"
-              value={resolvedCount}
-            />
-          </MetricsGrid>
+          {canUseAdminMessageApi ? (
+            <MetricsGridFive>
+              <MetricCard
+                icon={<MailOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="Unread Messages"
+                value={unreadCount}
+              />
+              <MetricCard
+                icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="Urgent Alerts"
+                value={urgentCount}
+              />
+              <MetricCard
+                icon={<NotificationsNoneOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="System Notifications"
+                value={systemCount}
+              />
+              <MetricCard
+                icon={<CheckOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="Resolved Issues"
+                value={resolvedCount}
+              />
+              <MetricCard
+                icon={
+                  <AccountBalanceWalletOutlinedIcon sx={{ fontSize: 16 }} />
+                }
+                label="AfricasTalking Balance"
+                value={
+                  providerBalanceQuery.isLoading
+                    ? '...'
+                    : providerBalanceQuery.isError
+                      ? 'Unavailable'
+                      : providerBalanceQuery.data?.balance || '—'
+                }
+                note={
+                  providerBalanceQuery.data?.status === 'not_configured'
+                    ? 'Provider not configured'
+                    : providerBalanceQuery.data?.isLive === false
+                      ? 'Sandbox / Test Mode'
+                      : 'SMS & Airtime Wallet'
+                }
+              />
+            </MetricsGridFive>
+          ) : (
+            <MetricsGrid>
+              <MetricCard
+                icon={<MailOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="Unread Messages"
+                value={unreadCount}
+              />
+              <MetricCard
+                icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="Urgent Alerts"
+                value={urgentCount}
+              />
+              <MetricCard
+                icon={<NotificationsNoneOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="System Notifications"
+                value={systemCount}
+              />
+              <MetricCard
+                icon={<CheckOutlinedIcon sx={{ fontSize: 16 }} />}
+                label="Resolved Issues"
+                value={resolvedCount}
+              />
+            </MetricsGrid>
+          )}
 
           <DataCard>
             <DataCardHeader>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="inline-flex w-fit items-center rounded-md border border-border bg-muted-fg-bg-color p-1.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setFilter('all')}
-                    className={`rounded-sm px-3 h-5 ${filter === 'all' ? 'bg-background text-foreground' : 'text-foreground'}`}
-                  >
-                    All
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFilter('unread')}
-                    className={`rounded-sm px-3 h-5 ${filter === 'unread' ? 'bg-background text-foreground' : 'text-foreground'}`}
-                  >
-                    Unread
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFilter('system')}
-                    className={`rounded-sm px-3 h-5 ${filter === 'system' ? 'bg-background text-foreground' : 'text-foreground'}`}
-                  >
-                    System
-                  </button>
-                  {canUseAdminMessageApi ? (
-                    <button
-                      type="button"
-                      onClick={() => setFilter('api_errors')}
-                      className={`rounded-sm px-3 h-5 ${filter === 'api_errors' ? 'bg-background text-foreground' : 'text-foreground'}`}
-                    >
-                      API Errors
-                    </button>
-                  ) : null}
-                </div>
+                <ClickableSelectorTab<MessageFilter>
+                  ariaLabel="Message filters"
+                  items={[
+                    { value: 'all', label: 'All' },
+                    { value: 'unread', label: 'Unread' },
+                    { value: 'system', label: 'System' },
+                    ...(canUseAdminMessageApi
+                      ? [{ value: 'api_errors' as const, label: 'API Errors' }]
+                      : []),
+                  ]}
+                  activeValue={filter}
+                  onChange={setFilter}
+                />
 
                 <button type="button" className="btn-secondary">
                   <TuneOutlinedIcon sx={{ fontSize: 16 }} />

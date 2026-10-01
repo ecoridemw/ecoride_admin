@@ -1,0 +1,119 @@
+Ecoride Admin v1.0.0.30 Release Notes
+=====================================
+
+Release Date: September 30, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.30] - 2026-09-30
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.29.txt`](1.0.0.29.txt), selected after comparison with [`1.0.0.28.txt`](1.0.0.28.txt). Reuses setext section headings, technical subsections, file matrix and validation list with Markdown-safe notation.
+- **Previous documented version:** `1.0.0.29`; its note is untracked and no corresponding Git tag or distinct comparison commit is available.
+- **Git baseline:** tag `1.0.0.28`, full commit `d682b4db2718214eb763d3b2219aa41d57165459`.
+- **Recorded branch / HEAD:** `main` / `d682b4db2718214eb763d3b2219aa41d57165459`.
+- **Version mapping:** documented `1.0.0.29` → requested `1.0.0.30`. `package.json` remains `1.0.0`.
+- **Scope and attribution:** Cumulative working-tree scope from `1.0.0.28`, including inherited provider-balance UI already documented in `1.0.0.29`. The suspension, cancelled-trip total, metric drawers and personal rider conversion are the current feature work. No exact incremental diff from `1.0.0.29` is claimed. Only this release note and the companion API note are written by this task.
+
+| Scope | Paths | Text lines | Binary bytes |
+| --- | ---: | --- | ---: |
+| Tracked baseline to working tree | 8 | `+248/-214` | `0` |
+| Untracked additions | 2 | `+504/-0` | `0` |
+| Effective combined scope | 10 | `+752/-214` | `0` |
+| Tracked, whitespace ignored | 8 | `+226/-192` | `0` |
+
+Counts exclude `.commits/**`. Tracked counts use `--no-renames`; normalized counts
+use `-w --ignore-blank-lines`. Untracked additions are counted from their current
+text contents, separately from Git diffs. No binary assets are included.
+
+| Category | Paths | Text lines |
+| --- | ---: | --- |
+| Runtime/source | 10 | `+752/-214` |
+
+Read-only scope commands used for this note (run from the repository root):
+
+```bash
+git status --short
+git branch --show-current
+git rev-parse HEAD
+git rev-parse '1.0.0.28^{commit}'
+git diff --no-renames d682b4db2718214eb763d3b2219aa41d57165459 -- . ':(exclude).commits/**'
+git diff --no-renames d682b4db2718214eb763d3b2219aa41d57165459 --numstat -- . ':(exclude).commits/**'
+git diff --no-renames -w --ignore-blank-lines d682b4db2718214eb763d3b2219aa41d57165459 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+```
+
+Detailed Technical Changes
+==========================
+
+## Temporary Driver Suspension Controls
+
+- The driver detail page and drivers-table row actions expose **Temporarily Suspend** to Super Admins for approved drivers, matching the backend `SuperAdminOnly` boundary. An active suspension displays its deadline instead of permitting another submission.
+- `SuspendDriverDialog` uses the existing `AdminSidePanel`, `DataSelector`, `TextAreaControl` and standard action buttons. Allowed durations are `1`, `3`, `7`, `14` and `28` days; the default is `7`. The reason is trimmed, required and limited to `500` characters, with validation beside the field.
+- `suspendDriver(id, days, reason): Promise<void>` posts to `/admin/drivers/{id}/suspend` through the existing API client. The server determines the actual start/deadline; the form's expected end is informational. New driver fields `suspendedAt`, `suspendedUntil` and `suspensionReason` are optional/nullable for response compatibility.
+- The React Query mutation guards duplicate submission, disables fields/actions and panel dismissal while saving, then invalidates driver detail, driver list and statistics queries before closing. Failure leaves the form open with a safe operation-level error and refresh guidance.
+- Form copy explains that the driver cannot receive or accept new requests during suspension, an existing ride can finish, and normal eligibility still applies after expiry. The UI does not locally change account approval or infer dispatch authority.
+
+## Clickable Driver Performance and Standard Activity Drawer
+
+- `DriverPerformanceCards` accepts `onMetricClick(metric, period)` and wires **Effectiveness**, **Cancellation rate** and **Acceptance rate** to their records. The selected `today`, `week`, `month` or `all` period travels with the action. Focus-visible styling is applied by the owning section rather than changing shared card primitives.
+- `DriverActivityDrawer` replaces the former ad hoc activity modal/table on the driver detail page. **View Activity** opens all-time activity; metric actions open the appropriate metric and period. A driver/metric/period key resets pagination when the selection changes.
+- `getDriverPerformanceRides(id, period, metric, page, signal)` queries `/admin/drivers/{id}/performance/rides` with page size `20` and resolves route snapshot URLs through the existing asset helper. Central types describe the metric discriminator, ride rows and paginated response. React Query keys include driver, period, metric and page and pass abort signals to requests.
+- The drawer's visual reference is [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx): right-side `AdminSidePanel`, avatar/name header, statistical `MetricsGridFive`/`MetricCard` row, standard table surface, `StandardTable`, `StandardHeadCell` and `RouteSnapshotImage`. Shared primitives were not changed. Authorized content differences are driver metrics, driver-relevant ride facts and pagination.
+- Five drawer cards show completed trips/earnings, effectiveness, cancellation, acceptance and on-time statistics. These are read-only statistics. The table shows ride/rider detail, status, cancellation actor/reason/attribution, offer/accept/decline facts where relevant, timeline, route labels and fare. Empty/loading/error states and retry actions are explicit; long result sets use previous/next pagination.
+- Effectiveness details show completed-ride driven hours and explain that online hours come from availability history. Cancellation totals retain the existing reporting definition and are not synonymous with penalized rides. Date rendering uses the existing formatter; reporting windows follow Africa/Blantyre.
+- The driver's Performance definition list now shows **Total Cancelled Trips** beside the existing trip statistics, using `getDriverPerformance(id, 'all')` and its shared query key. It includes loading/failure/retry states and does not treat failed fetches as a zero count.
+
+## Personal Rider Conversion and Metadata Placement
+
+- `RiderDetailsDialog` moves **Joined** and **Last ride** into a compact metadata row above the metrics. Wallet and ride-history presentation remain in the established drawer layout.
+- The freed card positions display **Ride Requests** and **Conversion Rate**. A rider-scoped React Query entry calls the existing `getRideActivity({ riderId, page: 1, pageSize: 1, scope: 'all' }, signal)` endpoint and reads aggregate metrics rather than counting the one returned feed item or duplicating DTO fields.
+- `GetRideActivityQuery.riderId` is additive and serialized into the URL. The API filters both persisted requests and organic estimate intents to that rider. The card displays requests / estimates, loading and failure states, and a dash when conversion is undefined because no estimates exist. Failed requests offer retry.
+- Conversion is the backend's all-time aggregate ratio, not a correlated per-estimate outcome; incomplete historical estimates can produce values above `100%` and are not clamped in the browser.
+
+## Inherited Africa's Talking Balance Card
+
+- The messages page retains `providerBalanceQuery`, `adminQueryKeys.messages.providerBalance` and the typed `getAfricasTalkingBalance(refresh)` client already described in `1.0.0.29`.
+- Admin/Super Admin users receive a fifth statistical card in `MetricsGridFive`; the query uses the standard `60,000 ms` polling tier and `30,000 ms` stale time. Corporate users retain the four-card grid and do not execute the platform provider-balance request.
+- Loading, unavailable, not-configured and sandbox/test states remain visible. Provider credentials are held by the API; none are introduced into the browser bundle by this work.
+
+Code Files Touched
+==================
+
+| File | Category | Status | Baseline-relative lines | Responsibility |
+| --- | --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Runtime/source | Modified | `+46/-0` | Add suspension/metric-detail clients and rider filtering; retain inherited provider-balance client. |
+| [`src/components/driver-activity-drawer.tsx`](../src/components/driver-activity-drawer.tsx) | Runtime/source | New (untracked) | `+357/-0` | Reference-aligned side panel, statistical cards, standard ride table and pagination. |
+| [`src/components/driver-performance-cards.tsx`](../src/components/driver-performance-cards.tsx) | Runtime/source | Modified | `+9/-3` | Wire three metric-card actions to metric and selected reporting period. |
+| [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx) | Runtime/source | Modified | `+17/-5` | Move joined/last-ride metadata above cards and query personal request-to-estimate conversion. |
+| [`src/components/suspend-driver-dialog.tsx`](../src/components/suspend-driver-dialog.tsx) | Runtime/source | New (untracked) | `+147/-0` | Standard side-panel duration/reason form with validation, pending guards and cache invalidation. |
+| [`src/pages/services/admin-messages-page.tsx`](../src/pages/services/admin-messages-page.tsx) | Runtime/source | Modified | `+76/-22` | Inherited role-scoped provider wallet card and polling. |
+| [`src/pages/user-centre/driver-detail-page.tsx`](../src/pages/user-centre/driver-detail-page.tsx) | Runtime/source | Modified | `+51/-183` | Add total cancelled trips, suspension control and shared activity/metric drawer. |
+| [`src/pages/user-centre/drivers-page.tsx`](../src/pages/user-centre/drivers-page.tsx) | Runtime/source | Modified | `+10/-1` | Add Super Admin suspension action to each approved driver row. |
+| [`src/types.ts`](../src/types.ts) | Runtime/source | Modified | `+38/-0` | Add suspension metadata, metric discriminator and paginated ride-detail types. |
+| [`src/utils/admin-query.ts`](../src/utils/admin-query.ts) | Runtime/source | Modified | `+1/-0` | Inherited provider-balance query key. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Pair with API `1.00.040-beta`. Backend migration `183_DriverTemporarySuspension.sql` must precede the new API, followed by the admin deployment. The admin contains no database migration itself. The backend must enforce suspension across all dispatch/acceptance instances before the control is operationally relied upon.
+- New dependencies are `POST /api/admin/drivers/{id}/suspend`, `GET /api/admin/drivers/{id}/performance/rides`, and optional `riderId` filtering on `GET /api/admin/rides/activity`. Existing performance summaries and provider-balance routes are reused. An older API lacks the new suspension/detail endpoints and may ignore the new rider filter, so deploy the companion API before this portal.
+- API migration `182` and the reviewed cancellation backfill are separate operator work. The admin does not execute retrospective deductions or claim that displayed cancelled trips were penalized. The September 30 server inspection remained in preview mode; no penalty application is implied by these notes.
+- Suspension authorization remains server-side `SuperAdminOnly`; metric and rider data use existing admin access boundaries. Optional response fields preserve parsing for older payloads but cannot supply missing backend behavior.
+- No dependency/lockfile, environment, shared component primitive, version metadata, commit, tag or deployment changes were made by the notes task. Earlier `1.0.0.29` build/compatibility statements do not by themselves establish readiness of this expanded candidate.
+
+Validation Performed
+====================
+
+Implementation evidence below was captured earlier in this conversation. Writing
+these notes did not rerun the application build or browser tests.
+
+- **Passed — production build:** `npm run build` ran TypeScript and Vite successfully; the final captured Vite build completed in `2.93s`. The existing large-chunk warning remains. Log: `/tmp/ecoride-admin-suspension-build.log`.
+- **Passed — temporary browser harness:** Actual components rendered against mocked API responses. Checks covered all three metric cards retaining the selected week, all five suspension durations, required-reason validation, submitted duration/reason, rider-specific conversion query and displayed `30.0%` fixture ratio. No uncaught browser page errors were recorded; Vite hot reload emitted a duplicate-root development warning in the temporary harness. Log: `/tmp/ecoride-drawer-qa/result.log`.
+- **Visual inspection:** Desktop cancellation, suspension and rider drawer screenshots were inspected against the rider drawer composition. A `390 px` rider layout was captured. The harness and screenshots are temporary artifacts under `/tmp/ecoride-drawer-qa`, not committed production code or a permanent test suite.
+- **Companion API evidence:** Final non-container run reported `1,315` passed and the same two existing `SpecialRewardTests` failures. See the companion API note for exclusions, format failures, SQL rollback evidence and deployment limits.
+- **Not run:** Production browser actions, real driver suspension, live dispatch/expiry and end-to-end backend-connected acceptance were not exercised by the mocked harness. No admin `test` script is configured. Agent-run lint is explicitly disabled by repository instructions and was not invoked. Earlier page-tour checks in `1.0.0.29` were not rerun for this notes task.
+- **Notes-only checks:** Verified cumulative file/line inventory, relative links, balanced fenced code, table structure, whitespace and preservation of pre-existing files. Markdown received structural checks; no rendered visual preview was available. Only the requested new release notes were added.

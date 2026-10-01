@@ -885,6 +885,7 @@ export default function RidesActivityPage() {
     ],
     queryFn: async ({ signal }) => {
       let totalSpend = 0;
+      let cancelledSpend = 0;
       let inProgressCount = 0;
       let completedCount = 0;
       let activityPage = 1;
@@ -906,17 +907,22 @@ export default function RidesActivityPage() {
         );
         for (const item of response.items) {
           if (item.activityType === 'ride') {
-            totalSpend += getRideFare(item.ride) ?? 0;
             const rideStatus = item.ride.status?.toLowerCase();
             if (rideStatus === 'in_progress') inProgressCount += 1;
-            if (rideStatus === 'completed') completedCount += 1;
+            if (rideStatus === 'completed') {
+              completedCount += 1;
+              totalSpend += getRideFare(item.ride) ?? 0;
+            }
+            if (rideStatus === 'cancelled') {
+              cancelledSpend += getRideFare(item.ride) ?? 0;
+            }
           }
         }
         activityTotalPages = response.totalPages;
         activityPage += 1;
       } while (activityPage <= activityTotalPages);
 
-      return { totalSpend, inProgressCount, completedCount };
+      return { totalSpend, cancelledSpend, inProgressCount, completedCount };
     },
     enabled: !bounds.error,
     refetchInterval: adminPollingTiers.realtime,
@@ -942,18 +948,14 @@ export default function RidesActivityPage() {
   const metricCards = (
     <>
       <MetricCard
-        icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />}
-        label="Ride Requests"
-        value={(metrics?.requestedRideCount ?? 0).toLocaleString()}
-        note="all persisted ride requests in this window"
-      />
-      <MetricCard
         icon={<PaidOutlinedIcon sx={{ fontSize: 16 }} />}
         label="Total Spend"
         value={periodMetrics == null ? '—' : formatMK(periodMetrics.totalSpend)}
         note={
           periodMetricsNotice ??
-          'fare total for all ride requests in this window'
+          (periodMetrics == null
+            ? 'Completed rides only in this window'
+            : `Cancelled rides loss: ${formatMK(periodMetrics.cancelledSpend)}`)
         }
       />
       <MetricCard
@@ -977,6 +979,12 @@ export default function RidesActivityPage() {
           setPage(1);
           setExpandedActivityId(null);
         }}
+      />
+      <MetricCard
+        icon={<RouteOutlinedIcon sx={{ fontSize: 16 }} />}
+        label="Ride Requests"
+        value={(metrics?.requestedRideCount ?? 0).toLocaleString()}
+        note="all persisted ride requests in this window"
       />
       <MetricCard
         icon={<TaskAltOutlinedIcon sx={{ fontSize: 16 }} />}
@@ -1111,7 +1119,7 @@ export default function RidesActivityPage() {
                   setPage(1);
                   setExpandedActivityId(null);
                 }}
-                placeholder="Search rider, driver, or destination"
+                placeholder="Search rider, driver, destination, user ID, or driver ID"
                 className="input-corporate rounded-full"
                 style={{ paddingLeft: '2.6rem' }}
               />

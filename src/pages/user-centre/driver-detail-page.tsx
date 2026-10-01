@@ -1,3 +1,9 @@
+import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
+import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
+import type {
+  DriverPerformanceMetric,
+  DriverPerformancePeriod,
+} from '../../types';
 import { PhoneInputControl } from '@/components/phone-input-control';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useId } from 'react';
@@ -11,8 +17,6 @@ import {
   DateInputField,
   DocumentPreviewPortal,
   PageHeader,
-  StandardTable,
-  StandardHeadCell,
   TargetedDisbursementDialog,
   RestrictDriverAccessDialog,
   SendDriverUpdateSmsDialog,
@@ -20,7 +24,7 @@ import {
 import {
   downloadDriverReportPdf,
   getDriver,
-  getLiveRides,
+  getDriverPerformance,
   updateDriver,
   deactivateDriver,
   activateDriver,
@@ -65,7 +69,7 @@ import {
   VEHICLE_TYPE_OPTIONS,
 } from '../../utils/selector-options';
 import { VEHICLE_COLORS } from '../../utils/vehicle-colors';
-import { formatDate, formatMK } from '../../utils/formatters';
+import { formatDate } from '../../utils/formatters';
 import {
   isDriverVersionOutdated,
   formatAppVersion,
@@ -247,8 +251,7 @@ export default function DriverDetailPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
-  const canTriggerDisbursement =
-    isSuperAdmin || hasAdminTier(user, 'admin');
+  const canTriggerDisbursement = isSuperAdmin || hasAdminTier(user, 'admin');
 
   const driverIds =
     (location.state as { driverIds?: string[] } | null)?.driverIds ?? [];
@@ -268,8 +271,11 @@ export default function DriverDetailPage() {
     useState<DriverRegistrationCorrectionCode>('support');
   const [error, setError] = useState('');
   const [isDownloadingReport, setIsDownloadingReport] = useState(false);
-  const [showActivityModal, setShowActivityModal] = useState(false);
-  const [activityPage, setActivityPage] = useState(1);
+  const [activityView, setActivityView] = useState<{
+    metric: DriverPerformanceMetric;
+    period: DriverPerformancePeriod;
+  } | null>(null);
+  const [showSuspension, setShowSuspension] = useState(false);
   const [licensePreviewFailed, setLicensePreviewFailed] = useState(false);
   const [showLicensePortal, setShowLicensePortal] = useState(false);
   const [showDisbursementDialog, setShowDisbursementDialog] = useState(false);
@@ -285,6 +291,13 @@ export default function DriverDetailPage() {
     queryKey: ['driver', id],
     queryFn: () => getDriver(id!),
     enabled: !!id,
+  });
+
+  const cancelledTripsQuery = useQuery({
+    queryKey: ['driverPerformance', id, 'all'],
+    queryFn: ({ signal }) => getDriverPerformance(id!, 'all', signal),
+    enabled: !!id,
+    staleTime: 30_000,
   });
 
   const { data: driverAppVersionPolicy } = useQuery({
@@ -303,19 +316,6 @@ export default function DriverDetailPage() {
     if (!id) return;
     setHasVehicleDraft(Boolean(readAddVehicleDraft(id)));
   }, [id, showAddVehicle]);
-
-  const activityQuery = useQuery({
-    queryKey: ['driverActivity', id, activityPage],
-    queryFn: () =>
-      getLiveRides({
-        page: activityPage,
-        pageSize: 20,
-        liveOnly: false,
-        driverId: driver?.id,
-      }),
-    enabled: showActivityModal && !!driver?.id,
-    staleTime: 30_000,
-  });
 
   const [editForm, setEditForm] = useState<UpdateDriverRequest>({});
 
@@ -678,8 +678,7 @@ export default function DriverDetailPage() {
             type="button"
             className="btn-secondary"
             onClick={() => {
-              setActivityPage(1);
-              setShowActivityModal(true);
+              setActivityView({ metric: 'activity', period: 'all' });
             }}
           >
             View Activity
@@ -700,6 +699,26 @@ export default function DriverDetailPage() {
           >
             {isDownloadingReport ? 'Downloading…' : 'Download PDF'}
           </button>
+
+          {isSuperAdmin &&
+            driver.approvalStatus === 'approved' &&
+            (driver.suspendedUntil &&
+            new Date(driver.suspendedUntil).getTime() > Date.now() ? (
+              <span
+                className="badge badge-red"
+                title={driver.suspensionReason || undefined}
+              >
+                Suspended until {formatDate(driver.suspendedUntil)}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={() => setShowSuspension(true)}
+              >
+                Temporarily Suspend
+              </button>
+            ))}
 
           {/* Approval actions for pending drivers */}
           {driver.approvalStatus === 'pending_approval' && (
@@ -790,167 +809,23 @@ export default function DriverDetailPage() {
         </div>
       </div>
 
-      {/* Activity Modal */}
-      {showActivityModal && (
-        <AdminSidePanel
-          labelledBy={panelTitleId + '-1'}
-          onClose={() => setShowActivityModal(false)}
-          size="xl"
-        >
-          <div
-            className="relative mx-auto mt-8 mb-8 w-full bg-white min-h-full"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-              <div>
-                <h3
-                  id={panelTitleId + '-1'}
-                  className="text-sm font-semibold text-foreground"
-                >
-                  Driver Activity
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {driver?.fullName} — all rides
-                </p>
-              </div>
-              <button
-                type="button"
-                className="text-muted-foreground hover:text-muted-foreground"
-                onClick={() => setShowActivityModal(false)}
-              >
-                <svg
-                  className="h-5 w-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </div>
-
-            <div className="p-6">
-              {activityQuery.isLoading ? (
-                <p className="text-xs text-muted-foreground">Loading rides…</p>
-              ) : activityQuery.isError ? (
-                <p className="text-xs text-red-600">
-                  Failed to load ride activity.
-                </p>
-              ) : !activityQuery.data?.rides.length ? (
-                <p className="text-xs text-muted-foreground">
-                  No rides found for this driver.
-                </p>
-              ) : (
-                <>
-                  <div className="admin-table-surface overflow-x-auto">
-                    <StandardTable className="standard-data-table min-w-full table-fixed text-xs">
-                      <thead className="bg-teal-600/85 text-white">
-                        <tr>
-                          <th className="w-[160px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                            Rider
-                          </th>
-                          <th className="w-[110px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                            Status
-                          </th>
-                          <StandardHeadCell className="w-[155px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                            Ordered At
-                          </StandardHeadCell>
-                          <th className="w-[120px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                            Ride Type
-                          </th>
-                          <th className="w-[200px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                            Pickup
-                          </th>
-                          <th className="w-[200px] px-4 py-2 text-left text-xs font-semibold uppercase tracking-[0.16em]">
-                            Destination
-                          </th>
-                          <th className="w-[100px] px-4 py-2 text-right text-xs font-semibold uppercase tracking-[0.16em]">
-                            Fare
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-200">
-                        {activityQuery.data.rides.map((ride) => (
-                          <tr key={ride.id} className="hover:bg-gray-50">
-                            <td className="px-4 py-2 text-foreground">
-                              {ride.riderName || '—'}
-                            </td>
-                            <td className="px-4 py-2">
-                              <span
-                                className={`badge ${ride.status?.toLowerCase() === 'completed' ? 'badge-green' : ride.status?.toLowerCase() === 'cancelled' ? 'badge-red' : ride.status?.toLowerCase() === 'in_progress' ? 'badge-blue' : 'badge-gray'}`}
-                              >
-                                {ride.status
-                                  ?.replace(/_/g, ' ')
-                                  .replace(/\b\w/g, (c) => c.toUpperCase()) ||
-                                  '—'}
-                              </span>
-                            </td>
-                            <td
-                              data-sort-type="date"
-                              data-sort-value={ride.requestedAt ?? ''}
-                              className="px-4 py-2 text-xs font-mono text-muted-foreground"
-                            >
-                              {formatDate(ride.requestedAt)}
-                            </td>
-                            <td className="px-4 py-2 text-muted-foreground">
-                              {ride.rideType
-                                ?.replace(/_/g, ' ')
-                                .replace(/\b\w/g, (c) => c.toUpperCase()) ||
-                                '—'}
-                            </td>
-                            <td className="px-4 py-2 text-muted-foreground truncate max-w-[200px]">
-                              {ride.pickupLabel || '—'}
-                            </td>
-                            <td className="px-4 py-2 text-muted-foreground truncate max-w-[200px]">
-                              {ride.destinationLabel || '—'}
-                            </td>
-                            <td className="px-4 py-2 text-right font-semibold text-foreground">
-                              {ride.fare != null ? formatMK(ride.fare) : '—'}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </StandardTable>
-                  </div>
-
-                  {(activityQuery.data.totalPages ?? 1) > 1 && (
-                    <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-                      <span>
-                        Page {activityQuery.data.page} of{' '}
-                        {activityQuery.data.totalPages}
-                      </span>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          disabled={activityPage <= 1}
-                          onClick={() => setActivityPage((p) => p - 1)}
-                          className="rounded-full border border-gray-300 px-2 py-0.5 disabled:opacity-40 hover:bg-gray-50"
-                        >
-                          Prev
-                        </button>
-                        <button
-                          type="button"
-                          disabled={
-                            activityPage >= (activityQuery.data.totalPages ?? 1)
-                          }
-                          onClick={() => setActivityPage((p) => p + 1)}
-                          className="rounded-full border border-gray-300 px-2 py-0.5 disabled:opacity-40 hover:bg-gray-50"
-                        >
-                          Next
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-        </AdminSidePanel>
+      {activityView && (
+        <DriverActivityDrawer
+          key={`${driver.id}-${activityView.metric}-${activityView.period}`}
+          driverId={driver.id}
+          driverName={driver.fullName}
+          profilePictureUrl={driver.profilePictureUrl}
+          metric={activityView.metric}
+          period={activityView.period}
+          onClose={() => setActivityView(null)}
+        />
+      )}
+      {showSuspension && (
+        <SuspendDriverDialog
+          driverId={driver.id}
+          driverName={driver.fullName}
+          onClose={() => setShowSuspension(false)}
+        />
       )}
 
       {/* Reject Modal */}
@@ -1052,7 +927,11 @@ export default function DriverDetailPage() {
       )}
 
       {/* Driver Info */}
-      <DriverPerformanceCards key={driver.id} driverId={driver.id} />
+      <DriverPerformanceCards
+        key={driver.id}
+        driverId={driver.id}
+        onMetricClick={(metric, period) => setActivityView({ metric, period })}
+      />
       <div className="grid grid-cols-2 md:grid-cols-3 gap-0 mb-4 -mx-5 border-t border-border">
         {/* Personal Info */}
         <div className="card">
@@ -1325,17 +1204,13 @@ export default function DriverDetailPage() {
           ) : (
             <dl className="space-y-2">
               <div>
-                <dt className="text-xs text-muted-foreground">
-                  Driver ID
-                </dt>
+                <dt className="text-xs text-muted-foreground">Driver ID</dt>
                 <dd className="text-xs text-foreground font-mono select-all break-all">
                   {driver.id}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">
-                  User ID
-                </dt>
+                <dt className="text-xs text-muted-foreground">User ID</dt>
                 <dd className="text-xs text-foreground font-mono select-all break-all">
                   {driver.userId}
                 </dd>
@@ -1427,6 +1302,29 @@ export default function DriverDetailPage() {
             <div className="flex items-center justify-between">
               <dt className="text-xs text-muted-foreground">Total Trips</dt>
               <dd className="text-xs font-semibold">{driver.totalTrips}</dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-xs text-muted-foreground">
+                Total Cancelled Trips
+              </dt>
+              <dd className="text-xs font-semibold" aria-live="polite">
+                {cancelledTripsQuery.isError ? (
+                  <button
+                    type="button"
+                    className="text-primary-600 underline"
+                    onClick={() => void cancelledTripsQuery.refetch()}
+                    aria-label="Retry loading total cancelled trips"
+                  >
+                    Unavailable · Retry
+                  </button>
+                ) : cancelledTripsQuery.data ? (
+                  cancelledTripsQuery.data.relevantCancelledTrips.toLocaleString(
+                    'en-US',
+                  )
+                ) : (
+                  'Loading…'
+                )}
+              </dd>
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-xs text-muted-foreground">Total Earnings</dt>

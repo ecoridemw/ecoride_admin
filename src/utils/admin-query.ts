@@ -100,6 +100,7 @@ export const adminQueryKeys = {
       ['pricingRuleChangelog', id] as const,
     driverAppVersionPolicy: ['driverAppVersionPolicy'] as const,
     mapsLimits: ['googleMapsLimits'] as const,
+    resendUsage: ['resendUsage'] as const,
     singleSystem: (key: string) => ['systemConfig', key] as const,
   },
   messages: {
@@ -107,6 +108,7 @@ export const adminQueryKeys = {
     list: (limit: number, offset: number) =>
       ['adminMessages', 'list', limit, offset] as const,
     unreadCount: ['adminMessages', 'unreadCount'] as const,
+    providerBalance: ['adminMessages', 'providerBalance'] as const,
     campaigns: (page: number, pageSize: number) =>
       ['adminMessages', 'campaigns', page, pageSize] as const,
     campaign: (campaignId: string | null) =>

@@ -23,31 +23,32 @@ import {
 import { adminQueryKeys, adminPollingTiers } from '../utils/admin-query';
 import { formatDate } from '../utils/formatters';
 import './layout.css';
-import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
-// import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
-// import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
-import MonetizationOnOutlinedIcon from '@mui/icons-material/MonetizationOnOutlined';
-import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
-import LocalTaxiOutlinedIcon from '@mui/icons-material/LocalTaxiOutlined';
-import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
-import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
-// import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
-import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
-import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
-import CommuteOutlinedIcon from '@mui/icons-material/CommuteOutlined';
-import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
-import SettingsSuggestOutlinedIcon from '@mui/icons-material/SettingsSuggestOutlined';
-import MailOutlineOutlinedIcon from '@mui/icons-material/MailOutlineOutlined';
-import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
-import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
-import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
-import KeyboardDoubleArrowLeftOutlinedIcon from '@mui/icons-material/KeyboardDoubleArrowLeftOutlined';
-import KeyboardDoubleArrowRightOutlinedIcon from '@mui/icons-material/KeyboardDoubleArrowRightOutlined';
+import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded';
+// import CalendarTodayRoundedIcon from '@mui/icons-material/CalendarTodayRounded';
+// import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded';
+import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
+import MonetizationOnRoundedIcon from '@mui/icons-material/MonetizationOnRounded';
+import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
+import LocalTaxiRoundedIcon from '@mui/icons-material/LocalTaxiRounded';
+import LocalOfferRoundedIcon from '@mui/icons-material/LocalOfferRounded';
+import CampaignRoundedIcon from '@mui/icons-material/CampaignRounded';
+// import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
+import GroupRoundedIcon from '@mui/icons-material/GroupRounded';
+import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
+import CommuteRoundedIcon from '@mui/icons-material/CommuteRounded';
+import BusinessRoundedIcon from '@mui/icons-material/BusinessRounded';
+import SettingsSuggestRoundedIcon from '@mui/icons-material/SettingsSuggestRounded';
+import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
+import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
+import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
+import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
+import KeyboardDoubleArrowLeftRoundedIcon from '@mui/icons-material/KeyboardDoubleArrowLeftRounded';
+import KeyboardDoubleArrowRightRoundedIcon from '@mui/icons-material/KeyboardDoubleArrowRightRounded';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
-import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded';
 import { usePageRefresh } from '../context/page-refresh-context';
 import { GlobalSearchModal } from './global-search-modal';
 import { SearchInputControl } from './form-controls';
@@ -58,7 +59,7 @@ import {
 } from '@/icons-barrel';
 import {
   CalendarTodayRounded,
-  CurrencyExchangeOutlined,
+  CurrencyExchangeRounded,
   DashboardCustomize,
   Groups2Rounded,
   HailRounded,
@@ -316,7 +317,7 @@ export default function Layout() {
         data-tour="app-navigation"
         className={`
           fixed inset-y-0 left-0 z-[1300] flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden
-          w-64 ${isCollapsed ? 'lg:w-16' : 'lg:w-64'}
+          w-64 ${isCollapsed ? 'lg:w-24' : 'lg:w-64'}
           bg-white text-slate-900 border-r border-border
           lg:static lg:z-auto lg:h-full
           transform transition-all duration-200 ease-in-out
@@ -325,7 +326,12 @@ export default function Layout() {
         `}
       >
         {/* Sidebar Header */}
-        <div className="flex py-5 border-b border-border shrink-0 items-center justify-between px-4 transition-all">
+        <div 
+          className={`
+            flex py-5 border-b border-border shrink-0 
+            items-center justify-between px-4  ${isCollapsed ? 'lg:justify-center' : ''} transition-all
+            `}
+        >
           {!isCollapsed && (
             <div className="flex items-center ml-2 gap-2">
               <div className="h-8 w-8 flex items-center justify-center flex-shrink-0">
@@ -359,12 +365,12 @@ export default function Layout() {
           >
             {isDesktop ? (
               isCollapsed ? (
-                <KeyboardDoubleArrowRightOutlinedIcon sx={{ fontSize: 16 }} />
+                <KeyboardDoubleArrowRightRoundedIcon sx={{ fontSize: 16 }} />
               ) : (
-                <KeyboardDoubleArrowLeftOutlinedIcon sx={{ fontSize: 16 }} />
+                <KeyboardDoubleArrowLeftRoundedIcon sx={{ fontSize: 16 }} />
               )
             ) : (
-              <KeyboardDoubleArrowLeftOutlinedIcon sx={{ fontSize: 16 }} />
+              <KeyboardDoubleArrowLeftRoundedIcon sx={{ fontSize: 16 }} />
             )}
           </button>
         </div>
@@ -383,7 +389,7 @@ export default function Layout() {
                   collapsed={isCollapsed}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(DashboardOutlinedIcon)}
+                  {renderNavIcon(DashboardRoundedIcon)}
                   {!isCollapsed && <span>Dashboard</span>}
                 </SidebarNavLink>
                 <SidebarNavLink
@@ -391,7 +397,7 @@ export default function Layout() {
                   collapsed={isCollapsed}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(BusinessOutlinedIcon)}
+                  {renderNavIcon(BusinessRoundedIcon)}
                   {!isCollapsed && <span>Company Profile</span>}
                 </SidebarNavLink>
                 <SidebarNavLink
@@ -399,7 +405,7 @@ export default function Layout() {
                   collapsed={isCollapsed}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(LocalTaxiOutlinedIcon)}
+                  {renderNavIcon(LocalTaxiRoundedIcon)}
                   {!isCollapsed && <span>Ride History</span>}
                 </SidebarNavLink>
                 <SidebarNavLink
@@ -407,7 +413,7 @@ export default function Layout() {
                   collapsed={isCollapsed}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(MonetizationOnOutlinedIcon)}
+                  {renderNavIcon(MonetizationOnRoundedIcon)}
                   {!isCollapsed && <span>Departmental Spending</span>}
                 </SidebarNavLink>
                 <SidebarNavLink
@@ -415,7 +421,7 @@ export default function Layout() {
                   collapsed={isCollapsed}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(GroupOutlinedIcon)}
+                  {renderNavIcon(GroupRoundedIcon)}
                   {!isCollapsed && <span>Employees</span>}
                 </SidebarNavLink>
                 <SidebarNavLink
@@ -423,11 +429,11 @@ export default function Layout() {
                   collapsed={isCollapsed}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(BadgeOutlinedIcon)}
+                  {renderNavIcon(BadgeRoundedIcon)}
                   {!isCollapsed && <span>Our Drivers</span>}
                 </SidebarNavLink>
                 {/* <SidebarNavLink to="/company-workforce" collapsed={isCollapsed} onClick={() => setMobileMenuOpen(false)}>
-                  {renderNavIcon(CommuteOutlinedIcon)}
+                  {renderNavIcon(CommuteRoundedIcon)}
                   {!isCollapsed && <span>Workforce & Safety</span>}
                 </SidebarNavLink> */}
                 <SidebarNavLink
@@ -435,7 +441,7 @@ export default function Layout() {
                   collapsed={isCollapsed}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(SettingsSuggestOutlinedIcon)}
+                  {renderNavIcon(SettingsSuggestRoundedIcon)}
                   {!isCollapsed && <span>Policies & Budgets</span>}
                 </SidebarNavLink>
                 <SidebarNavLink
@@ -443,7 +449,7 @@ export default function Layout() {
                   collapsed={isCollapsed}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(ReceiptLongOutlinedIcon)}
+                  {renderNavIcon(ReceiptLongRoundedIcon)}
                   {!isCollapsed && <span>Billing & Reports</span>}
                 </SidebarNavLink>
                 <SidebarNavLink
@@ -452,7 +458,7 @@ export default function Layout() {
                   badge={unifiedUnreadCount}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(MailOutlineOutlinedIcon)}
+                  {renderNavIcon(MailOutlineRoundedIcon)}
                   {!isCollapsed && <span>Messages</span>}
                 </SidebarNavLink>
               </div>
@@ -466,7 +472,7 @@ export default function Layout() {
                   collapsed={isCollapsed}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(DashboardOutlinedIcon)}
+                  {renderNavIcon(DashboardRoundedIcon)}
                   {!isCollapsed && <span>Dashboard</span>}
                 </SidebarNavLink>
                 <SidebarNavLink
@@ -475,7 +481,7 @@ export default function Layout() {
                   activeOverride={driversNavActive}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(GroupOutlinedIcon)}
+                  {renderNavIcon(GroupRoundedIcon)}
                   {!isCollapsed && <span>Fleet Drivers</span>}
                 </SidebarNavLink>
                 <SidebarNavLink
@@ -484,7 +490,7 @@ export default function Layout() {
                   badge={pendingVehicleRequestCount}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(BadgeOutlinedIcon)}
+                  {renderNavIcon(BadgeRoundedIcon)}
                   {!isCollapsed && <span>Vehicle Requests</span>}
                 </SidebarNavLink>
                 <SidebarNavLink
@@ -493,7 +499,7 @@ export default function Layout() {
                   badge={unifiedUnreadCount}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  {renderNavIcon(MailOutlineOutlinedIcon)}
+                  {renderNavIcon(MailOutlineRoundedIcon)}
                   {!isCollapsed && <span>Messages</span>}
                 </SidebarNavLink>
               </div>
@@ -555,7 +561,7 @@ export default function Layout() {
                       badge={totalCriticality}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(WarningAmberOutlinedIcon)}
+                      {renderNavIcon(WarningAmberRoundedIcon)}
                       {!isCollapsed && <span>Criticality Centre</span>}
                     </SidebarNavLink>
                   </div>
@@ -640,7 +646,7 @@ export default function Layout() {
                       badge={totalTransactions}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(ReceiptLongOutlinedIcon)}
+                      {renderNavIcon(ReceiptLongRoundedIcon)}
                       {!isCollapsed && <span>Transactions</span>}
                     </SidebarNavLink>
                     <SidebarNavLink
@@ -649,7 +655,7 @@ export default function Layout() {
                       badge={owedOrOwingDriversCount}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(CurrencyExchangeOutlined)}
+                      {renderNavIcon(CurrencyExchangeRounded)}
                       {!isCollapsed && <span>Driver Payments</span>}
                     </SidebarNavLink>
                     <SidebarNavLink
@@ -658,7 +664,7 @@ export default function Layout() {
                       badge={totalWallets}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(AccountBalanceWalletOutlinedIcon)}
+                      {renderNavIcon(AccountBalanceWalletRoundedIcon)}
                       {!isCollapsed && <span>Wallet Audit</span>}
                     </SidebarNavLink>
                   </div>
@@ -734,7 +740,7 @@ export default function Layout() {
                       badge={activePromotions}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(LocalOfferOutlinedIcon)}
+                      {renderNavIcon(LocalOfferRoundedIcon)}
                       {!isCollapsed && <span>Promotions</span>}
                     </SidebarNavLink>
                     <SidebarNavLink
@@ -743,7 +749,7 @@ export default function Layout() {
                       badge={activeMarketingShowcases}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(CampaignOutlinedIcon)}
+                      {renderNavIcon(CampaignRoundedIcon)}
                       {!isCollapsed && <span>Marketing Showcases</span>}
                     </SidebarNavLink>
                     <SidebarNavLink
@@ -752,7 +758,7 @@ export default function Layout() {
                       badge={activeFleets}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(CommuteOutlinedIcon)}
+                      {renderNavIcon(CommuteRoundedIcon)}
                       {!isCollapsed && <span>Fleets</span>}
                     </SidebarNavLink>
                     <SidebarNavLink
@@ -761,7 +767,7 @@ export default function Layout() {
                       badge={totalCompanies}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      {renderNavIcon(BusinessOutlinedIcon)}
+                      {renderNavIcon(BusinessRoundedIcon)}
                       {!isCollapsed && <span>Corporate</span>}
                     </SidebarNavLink>
                   </div>
@@ -793,7 +799,7 @@ export default function Layout() {
                           activeOverride={superAdminNavActive}
                           onClick={() => setMobileMenuOpen(false)}
                         >
-                          {renderNavIcon(ShieldOutlinedIcon)}
+                          {renderNavIcon(ShieldRoundedIcon)}
                           {!isCollapsed && <span>Super Admin</span>}
                         </SidebarNavLink>
                       )}
@@ -804,8 +810,16 @@ export default function Layout() {
                             collapsed={isCollapsed}
                             onClick={() => setMobileMenuOpen(false)}
                           >
-                            {renderNavIcon(SettingsSuggestOutlinedIcon)}
+                            {renderNavIcon(SettingsSuggestRoundedIcon)}
                             {!isCollapsed && <span>System Configs</span>}
+                          </SidebarNavLink>
+                          <SidebarNavLink
+                            to="/external-balances"
+                            collapsed={isCollapsed}
+                            onClick={() => setMobileMenuOpen(false)}
+                          >
+                            {renderNavIcon(TrendingUpRoundedIcon)}
+                            {!isCollapsed && <span>External Balances</span>}
                           </SidebarNavLink>
                           <SidebarNavLink
                             to="/messages"
@@ -813,7 +827,7 @@ export default function Layout() {
                             badge={unifiedUnreadCount}
                             onClick={() => setMobileMenuOpen(false)}
                           >
-                            {renderNavIcon(MailOutlineOutlinedIcon)}
+                            {renderNavIcon(MailOutlineRoundedIcon)}
                             {!isCollapsed && <span>Messages</span>}
                           </SidebarNavLink>
                         </>
@@ -901,7 +915,7 @@ export default function Layout() {
               title="Go back to previous page"
               aria-label="Go back to previous page"
             >
-              <ArrowBackOutlinedIcon sx={{ fontSize: 16 }} />
+              <ArrowBackRoundedIcon sx={{ fontSize: 16 }} />
             </button>
 
             {/* Global Search Bar Input Trigger using SearchInputControl */}
@@ -961,7 +975,7 @@ export default function Layout() {
               aria-label="Replay this page guide"
               title="Replay this page guide"
             >
-              <HelpOutlineOutlinedIcon sx={{ fontSize: 16 }} />
+              <HelpOutlineRoundedIcon sx={{ fontSize: 16 }} />
               <span className="hidden sm:inline">Page guide</span>
             </button>
 

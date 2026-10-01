@@ -1,3 +1,4 @@
+import type { DriverPerformanceMetric, DriverPerformanceRides } from './types';
 import { parseRiderAcquisitionMetrics } from './utils/rider-acquisition';
 import type {
   SpecialRewardRequest,
@@ -56,6 +57,7 @@ import type {
   SendDriverUpdateSmsResponse,
   DriverAppVersionPolicy,
   GoogleMapsPlatformLimitsResponse,
+  ResendUsage,
   ChangeAdminPasswordRequest,
   UpdateAdminMeRequest,
   AdminProfilePictureUploadResponse,
@@ -1582,6 +1584,37 @@ export async function getDriver(id: string): Promise<Driver> {
   return response.data;
 }
 
+export async function suspendDriver(
+  id: string,
+  days: number,
+  reason: string,
+): Promise<void> {
+  await api.post(`/admin/drivers/${encodeURIComponent(id)}/suspend`, {
+    days,
+    reason,
+  });
+}
+
+export async function getDriverPerformanceRides(
+  id: string,
+  period: DriverPerformancePeriod,
+  metric: DriverPerformanceMetric,
+  page: number,
+  signal?: AbortSignal,
+): Promise<DriverPerformanceRides> {
+  const response = await api.get<DriverPerformanceRides>(
+    `/admin/drivers/${encodeURIComponent(id)}/performance/rides`,
+    { params: { period, metric, page, pageSize: 20 }, signal },
+  );
+  return {
+    ...response.data,
+    rides: response.data.rides.map((ride) => ({
+      ...ride,
+      routeSnapshotUrl: resolveApiAssetUrl(ride.routeSnapshotUrl) ?? undefined,
+    })),
+  };
+}
+
 export async function getDriverPerformance(
   id: string,
   period: DriverPerformancePeriod,
@@ -2168,6 +2201,7 @@ export type AdminRideActivityResponse = {
 };
 
 export type GetRideActivityQuery = {
+  riderId?: string;
   search?: string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
@@ -2271,6 +2305,7 @@ export async function getRideActivity(
   params.set('pageSize', String(pageSize));
   params.set('scope', scope);
   if (query.toExclusive) params.set('toExclusive', 'true');
+  if (query.riderId) params.set('riderId', query.riderId);
   if (status && status.trim().length > 0) {
     params.set('status', status.trim());
   }
@@ -4594,6 +4629,17 @@ export async function getGoogleMapsPlatformLimits(
   return res.data;
 }
 
+export async function getResendUsage(
+  refresh = false,
+  signal?: AbortSignal,
+): Promise<ResendUsage> {
+  const response = await api.get<ResendUsage>(
+    '/admin/external-balances/resend',
+    { params: { refresh }, signal },
+  );
+  return response.data;
+}
+
 export async function confirmSystemChanges(
   payload: ConfirmSystemChangesRequest,
 ): Promise<ConfirmSystemChangesResponse> {
@@ -4616,6 +4662,28 @@ export async function getAdminMessages(
 
 export async function getAdminUnreadMessageCount(): Promise<AdminCountResponse> {
   const res = await api.get<AdminCountResponse>('/admin/messages/unread-count');
+  return res.data;
+}
+
+export interface AfricasTalkingBalance {
+  balance: string;
+  currency: string;
+  amount: number;
+  isConfigured: boolean;
+  isLive: boolean;
+  status: 'active' | 'not_configured' | 'mock' | 'error' | string;
+  checkedAt: string;
+}
+
+export async function getAfricasTalkingBalance(
+  refresh = false,
+): Promise<AfricasTalkingBalance> {
+  const res = await api.get<AfricasTalkingBalance>(
+    '/admin/messages/africas-talking-balance',
+    {
+      params: { refresh },
+    },
+  );
   return res.data;
 }
 

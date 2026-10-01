@@ -52,7 +52,8 @@ import { EcorideArrowRightIcon } from '@/icons-barrel';
 const DASHBOARD_LIVE_ACTIVITY_LIMIT = 20;
 const TOP_STATS_CLASS = 'text-sm font-semibold text-foreground mb-1';
 const TOP_KPI_CLASS_EXTRA = 'flex flex-col justify-between bg-white gap-4 py-4';
-const TOP_PIE_CLASS = "flex-row space-y-2 items-center justify-between bg-white py-4 md:pl-5";
+const TOP_PIE_CLASS =
+  'flex-row space-y-2 items-center justify-between bg-white py-4 md:pl-5';
 
 // Data interfaces
 type DashboardChartMetric =
@@ -629,13 +630,14 @@ export default function DashboardPage() {
       </div> */}
 
       {/* Overview KPIs */}
-      <div className="
+      <div
+        className="
         grid grid-cols-1
         border-t border-border
         divide-y md:divide-y-0 md:divide-x divide-border
         md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,0.7fr)] 
         -mx-5 px-5 gap-0 md:gap-4"
-        >
+      >
         {/* Rides Today */}
         <div className={TOP_KPI_CLASS_EXTRA}>
           <div>

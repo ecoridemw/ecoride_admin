@@ -385,6 +385,19 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     keywords: ['messages', 'notifications', 'sms', 'broadcasts', 'alerts'],
   },
   {
+    id: 'page-external-balances',
+    title: 'External Balances',
+    description:
+      'Resend email allowances, Google Maps quotas and SMS wallet credit.',
+    category: 'page',
+    path: '/external-balances',
+    portalScope: 'operations',
+    keywords: [
+      'resend', 'emails', 'quotas', 'balance',
+      'maps', 'places', 'routes', 'africas talking',
+    ],
+  },
+  {
     id: 'page-criticality-centre',
     title: 'Critical Incidents & Escalations',
     description:

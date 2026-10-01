@@ -437,7 +437,9 @@ export default function AllTransactionsPage() {
                       </td>
                       <td className="px-4 py-2 text-xs">
                         <div className="font-semibold text-foreground">
-                          {toTitleCase(item.providerCode || item.paymentMethod || '—')}
+                          {toTitleCase(
+                            item.providerCode || item.paymentMethod || '—',
+                          )}
                         </div>
                         <div
                           className="max-w-[332px] truncate text-muted-foreground"

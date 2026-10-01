@@ -1,3 +1,4 @@
+import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
@@ -48,7 +49,7 @@ import type {
 } from '../../types';
 import { hasAdminTier } from '../../utils/admin-access';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
-import { formatMK } from '../../utils/formatters';
+import { formatDate, formatMK } from '../../utils/formatters';
 import { isDriverVersionOutdated } from '../../utils/version-utils';
 import { EcorideSearchIcon } from '@/icons-barrel';
 
@@ -166,8 +167,7 @@ export default function DriversPage() {
   const dialog = useAdminDialog();
   const { user } = useAuth();
   const isSuperAdmin = hasAdminTier(user, 'super_admin');
-  const canTriggerDisbursement =
-    isSuperAdmin || hasAdminTier(user, 'admin');
+  const canTriggerDisbursement = isSuperAdmin || hasAdminTier(user, 'admin');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -223,6 +223,9 @@ export default function DriversPage() {
   );
   const [disbursementDriver, setDisbursementDriver] =
     useState<DriverFinancialPositionCandidate | null>(null);
+  const [suspendTarget, setSuspendTarget] = useState<DriverSummary | null>(
+    null,
+  );
   const [restrictTarget, setRestrictTarget] = useState<DriverSummary | null>(
     null,
   );
@@ -589,7 +592,7 @@ export default function DriversPage() {
                   );
                 }
               }}
-              placeholder="Search name, email, phone, or license"
+              placeholder="Search name, email, phone, license, driver ID, or user ID"
               className="input-corporate rounded-full pr-8"
               style={{ paddingLeft: '2.6rem' }}
             />
@@ -844,10 +847,7 @@ export default function DriversPage() {
                     <StandardHeadCell className="w-[90px]">
                       Profile
                     </StandardHeadCell>
-                    <StandardHeadCell
-                      className="w-[54px]"
-                      sortKey="vehicles"
-                    >
+                    <StandardHeadCell className="w-[54px]" sortKey="vehicles">
                       <span className="inline-flex items-center justify-end gap-1 w-full whitespace-nowrap">
                         Vehicles
                         <span className="text-[10px]">
@@ -1066,6 +1066,27 @@ export default function DriversPage() {
                                 : 'Restrict Access / Deactivate',
                               onSelect: () => setRestrictTarget(driver),
                             },
+                            ...(isSuperAdmin &&
+                            driver.approvalStatus === 'approved'
+                              ? [
+                                  {
+                                    label:
+                                      driver.suspendedUntil &&
+                                      new Date(
+                                        driver.suspendedUntil,
+                                      ).getTime() > Date.now()
+                                        ? `Suspended until ${formatDate(driver.suspendedUntil)}`
+                                        : 'Temporarily Suspend',
+                                    disabled: Boolean(
+                                      driver.suspendedUntil &&
+                                      new Date(
+                                        driver.suspendedUntil,
+                                      ).getTime() > Date.now(),
+                                    ),
+                                    onSelect: () => setSuspendTarget(driver),
+                                  },
+                                ]
+                              : []),
                             {
                               label: 'Send Update SMS',
                               onSelect: () => setSmsTarget(driver),
@@ -1179,6 +1200,13 @@ export default function DriversPage() {
           onClose={() => setDisbursementDriver(null)}
         />
       ) : null}
+      {suspendTarget && (
+        <SuspendDriverDialog
+          driverId={suspendTarget.id}
+          driverName={suspendTarget.fullName}
+          onClose={() => setSuspendTarget(null)}
+        />
+      )}
       {restrictTarget ? (
         <RestrictDriverAccessDialog
           driverId={restrictTarget.id}
