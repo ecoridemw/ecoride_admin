@@ -1,4 +1,5 @@
 import { AdminSidePanel } from './admin-side-panel';
+import { ClickableSelectorTab } from './clickable-selector-tabs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -260,21 +261,18 @@ export function SendCustomMessageDialog({
             <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="inline-flex items-center rounded-md border border-border bg-muted-fg-bg-color p-1.5 text-xs">
-                    {(['driver', 'rider'] as Audience[]).map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => {
-                          setAudience(option);
-                          setPage(1);
-                        }}
-                        className={`h-6 rounded-sm px-3 capitalize ${audience === option ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
-                      >
-                        {option}s
-                      </button>
-                    ))}
-                  </div>
+                  <ClickableSelectorTab<Audience>
+                    ariaLabel="Message recipients"
+                    items={[
+                      { value: 'driver', label: 'Drivers' },
+                      { value: 'rider', label: 'Riders' },
+                    ]}
+                    activeValue={audience}
+                    onChange={(nextAudience) => {
+                      setAudience(nextAudience);
+                      setPage(1);
+                    }}
+                  />
                   <span className="text-xs font-semibold text-foreground">
                     {selected.size}/500 selected
                   </span>

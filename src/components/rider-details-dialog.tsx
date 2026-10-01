@@ -148,7 +148,7 @@ export function RiderDetailsDialog({
               {riderQuery.data?.profilePictureUrl ? (
                 <button
                   type="button"
-                  className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full"
+                  className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full"
                   onClick={() =>
                     setProfilePicture({
                       url: riderQuery.data?.profilePictureUrl,
@@ -160,13 +160,13 @@ export function RiderDetailsDialog({
                   <img
                     src={riderQuery.data?.profilePictureUrl}
                     alt=""
-                    className="h-16 w-16 rounded-full object-cover"
+                    className="h-24 w-24 rounded-full object-cover"
                   />
                 </button>
               ) : (
                 <button
                   type="button"
-                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
+                  className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
                   onClick={() => setSelectedRiderId(riderQuery.data?.id)}
                   aria-label={`View ${riderQuery.data?.fullName}`}
                 >
@@ -180,7 +180,16 @@ export function RiderDetailsDialog({
                 >
                   {riderQuery.data?.fullName ?? 'Loading rider...'}
                 </h2>
-                <div className="mt-0 flex flex-col items-start gap-2 text-xs text-muted-foreground">
+                <div className="mt-0 flex flex-col items-start gap-1 text-xs text-muted-foreground">
+                  {/* user id */}
+                  <div className="flex flex-row items-start gap-1">
+                    {riderQuery.data?.id && (
+                      <span>
+                        {riderQuery.data?.id}
+                      </span>
+                    )}
+                  </div>
+                  {/* user email and phone number */}
                   <div className="flex flex-row items-start gap-1">
                     {riderQuery.data?.email && (
                       <span>
@@ -194,6 +203,7 @@ export function RiderDetailsDialog({
                       </span>
                     )}
                   </div>
+                  {/* activity and app badges */}
                   {riderQuery.data ? (
                     <div className="flex flex-row items-center gap-1.5">
                       <span
@@ -268,19 +278,23 @@ export function RiderDetailsDialog({
               <>
                 <div className="p-5">
                   <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    <span>Joined: {formatDate(riderQuery.data.createdAt)}</span>
                     <span>
-                      Last ride: {formatDate(riderQuery.data.lastRideAt)}
+                      Joined: <span className="font-mono text-foreground">{formatDate(riderQuery.data.createdAt)}</span>
+                    </span>
+                    <span>
+                      Last ride: <span className="font-mono text-foreground">{formatDate(riderQuery.data.lastRideAt)}</span>
                     </span>
                   </div>
                   <MetricsGridFive>
                     <MetricCard
                       label="Total Rides"
                       value={riderQuery.data.totalRides.toLocaleString()}
+                      note="All time"
                     />
                     <MetricCard
                       label="Total Spent"
                       value={formatMoney(riderQuery.data.totalAmountSpent)}
+                      note="All time"
                     />
                     <MetricCard
                       label="Wallet Balance"
@@ -300,7 +314,7 @@ export function RiderDetailsDialog({
                           'Failed to load balance'
                         ) : walletQuery.data ? (
                           <span className="block">
-                            <span>
+                            {/* <span>
                               {formatMoney(
                                 walletQuery.data.rideHubAvailableBalance,
                               )}{' '}
@@ -309,7 +323,7 @@ export function RiderDetailsDialog({
                                 walletQuery.data.rideHubReservedBalance,
                               )}{' '}
                               reserved
-                            </span>
+                            </span> */}
                             {canAuditWallets ? (
                               <span className="mt-1 block text-[11px] font-medium text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
                                 View wallet audit →

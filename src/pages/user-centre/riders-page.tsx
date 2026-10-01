@@ -316,7 +316,7 @@ export default function RidersPage() {
                       page: 1,
                     }));
                   }}
-                  placeholder="Search riders by name, email, or phone"
+                  placeholder="Search riders by name, email, phone, or user ID"
                   className="input-corporate rounded-full"
                   style={{ paddingLeft: '2.6rem' }}
                 />

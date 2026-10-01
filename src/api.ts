@@ -57,6 +57,7 @@ import type {
   SendDriverUpdateSmsResponse,
   DriverAppVersionPolicy,
   GoogleMapsPlatformLimitsResponse,
+  ResendUsage,
   ChangeAdminPasswordRequest,
   UpdateAdminMeRequest,
   AdminProfilePictureUploadResponse,
@@ -4626,6 +4627,17 @@ export async function getGoogleMapsPlatformLimits(
     },
   );
   return res.data;
+}
+
+export async function getResendUsage(
+  refresh = false,
+  signal?: AbortSignal,
+): Promise<ResendUsage> {
+  const response = await api.get<ResendUsage>(
+    '/admin/external-balances/resend',
+    { params: { refresh }, signal },
+  );
+  return response.data;
 }
 
 export async function confirmSystemChanges(

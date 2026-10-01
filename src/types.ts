@@ -308,6 +308,21 @@ export interface GoogleMapsQuotaLimit {
   policyNotes: string;
 }
 
+export interface ResendUsage {
+  status: 'live' | 'not_configured' | 'unavailable';
+  message: string;
+  checkedAtUtc: string;
+  quotas: Array<{
+    resource: string;
+    period: string;
+    used: number | null;
+    limit: number | null;
+    isUnlimited: boolean;
+    remaining: number | null;
+    resetsAt: string | null;
+  }>;
+}
+
 export interface GoogleMapsPlatformLimitsResponse {
   dataStatus?: 'live' | 'partial' | 'unavailable';
   credentialStatus?: string;

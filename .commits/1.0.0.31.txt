@@ -1,0 +1,137 @@
+Ecoride Admin v1.0.0.31 Release Notes
+=====================================
+
+Release Date: October 1, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.31] - 2026-10-01
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [`1.0.0.30.txt`](1.0.0.30.txt), selected after reading it and [`1.0.0.29.txt`](1.0.0.29.txt). Reuses the setext sections, technical detail, file matrix and validation format.
+- **Previous documented version:** `1.0.0.30`. No `1.0.0.30` tag is available; the latest available release tag is `1.0.0.28`.
+- **Comparison checkpoint / current HEAD:** `9fce5402a22708c75facf094eea0f061ce2c2629` on branch `main`. This note inventories the exact working-tree increment from that committed source checkpoint, not a claimed tag-to-tag diff from `1.0.0.30`. Already committed features documented in the previous note are not counted again.
+- **Version mapping:** requested `1.0.0.31`; `package.json` remains `1.0.0`. No release metadata, tags or deployment are changed merely to write notes.
+- **Attribution:** External Balances is the new task work. The existing uncommitted rider-details changes were present at task entry and are preserved and identified separately below.
+
+| Scope | Paths | Text lines | Binary bytes |
+| --- | ---: | --- | ---: |
+| Tracked diff | 7 | `+80/-8` | 0 |
+| Untracked additions | 3 | `+662/-0` | 0 |
+| Effective combined scope | 10 | `+742/-8` | 0 |
+
+The scope counts and file matrix above/below record the initial External Balances candidate; the same-date rides-spend and message-selector follow-ups are inventoried separately in the addenda at the end. Counts exclude `.commits/**`; untracked source/test files are counted separately from current text contents. No binary assets are added. Scope commands:
+
+```bash
+git diff --no-renames 9fce5402a22708c75facf094eea0f061ce2c2629 -- . ':(exclude).commits/**'
+git diff --no-renames 9fce5402a22708c75facf094eea0f061ce2c2629 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## External Balances Page and Navigation
+
+- `/external-balances` is an operations-portal route linked under Control Centre and included in global page search. The page and sidebar require `admin` or `super_admin`; backend policies independently enforce the same access boundary.
+- The page composes existing `PageHeader`, `MetricsGrid`, `MetricCard`, `DataCard`, `DataCardHeader`, `ResponsiveDataSurface`, `TableSurface`, `StandardTable`, `StandardHeadCell` and `StatusPill`. Shared primitives and styles are unchanged. System Configs was inspected through Puppeteer to confirm layout conventions.
+- The SMS wallet is the first row. Resources whose usage is unknown are omitted for brevity; measured zero usage remains visible. Desktop presents a provider/resource table with usage, quota period/scope, remaining allowance or wallet credit, status and check time. Phone layouts use the same rows as readable cards without horizontal overflow. Dates use the shared formatter; controls use existing button classes and MUI icons.
+- Four summary cards show monthly email allowance remaining, live SMS wallet credit, Google services with measured request usage, and providers with live data. Refresh is disabled while requests run. Provider failures and missing configuration remain visible independently so one failure does not remove successful provider results.
+
+## Existing Provider Queries and Safe Quota Semantics
+
+- The new typed `getResendUsage(refresh, signal)` requests `/admin/external-balances/resend` through the existing authenticated client, using `adminQueryKeys.configs.resendUsage`. Google Maps and Africa's Talking reuse their existing functions and query keys. Queries have a 60-second freshness window, no focus refresh and no automatic retry; manual refresh checks all three independently.
+- Resend rows show the provider's daily/billing email counters and other available plan allowances. Matching-window remaining counts, unlimited plans, unknown data and reset times are distinguished. Sent and received emails both contribute to usage; an allowance is not a promise that paid overages are disabled.
+- Static Maps, Routes, Places, legacy Places and other discovered Maps services appear when Google returns measured usage. Unknown-usage rows are hidden. Effective quota metrics retain units, durations and dimensions; autocomplete-specific quota names are displayed where reported. Service-wide request counts are not mislabeled as autocomplete-only traffic.
+- Google's rolling 24-hour usage is never subtracted from per-minute/per-user/dimension quota buckets; remaining requests display `Not comparable`. Missing measurements are unknown, not zero. The legacy pre-monitoring payload is rejected unless it includes the live `dataStatus` contract.
+- Africa's Talking uses its current wallet balance/currency only for an active live result. Mock/sandbox and unavailable results do not populate the live balance card, and credit is not converted into a guessed SMS count.
+- A failed refresh marks retained rows as `Refresh failed`, hides stale summary figures and explains that retained values came from the last successful check. Provider diagnostics/check times remain accessible. Credentials and provider calls remain server-side.
+
+## Preserved Existing Rider Details Changes
+
+- The pre-existing user changes in `rider-details-dialog.tsx` expose the rider UUID with name/contact metadata, adjust joined/last-ride date presentation, add all-time metric labels and hide the extra wallet available/reserved text. These edits were not authored, reformatted or reverted by the External Balances task; their `+22/-8` lines are included for honest worktree scope.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [src/api.ts](../src/api.ts) | Modified | `+12/-0` | Typed Resend usage request through the existing authenticated client. |
+| [src/app.tsx](../src/app.tsx) | Modified | `+9/-0` | Operations portal route for External Balances. |
+| [src/components/layout.tsx](../src/components/layout.tsx) | Modified | `+8/-0` | Admin-tier Control Centre navigation entry. |
+| [src/components/rider-details-dialog.tsx](../src/components/rider-details-dialog.tsx) | Modified | `+22/-8` | Preserve existing user edits to rider identity, dates and wallet presentation. |
+| [src/types.ts](../src/types.ts) | Modified | `+15/-0` | Resend snapshot/nullable quota contract. |
+| [src/utils/admin-query.ts](../src/utils/admin-query.ts) | Modified | `+1/-0` | Shared Resend usage query key. |
+| [src/utils/search-registry.ts](../src/utils/search-registry.ts) | Modified | `+13/-0` | Searchable operations page registration. |
+| [scripts/test-external-balances.mjs](../scripts/test-external-balances.mjs) | New | `+272/-0` | Model regressions and isolated Puppeteer desktop/mobile/failure checks. |
+| [src/pages/settings/external-balances-data.ts](../src/pages/settings/external-balances-data.ts) | New | `+113/-0` | Provider rows, explicit unknown states and non-comparable quota periods. |
+| [src/pages/settings/external-balances-page.tsx](../src/pages/settings/external-balances-page.tsx) | New | `+277/-0` | Responsive shared-primitives page with independent provider queries. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Companion backend release: API `1.00.041-beta`. Deploy its additive Resend route first. An older API produces an explicit Resend failure while Maps/SMS can continue independently.
+- No frontend secret, new package, schema migration or rider/driver contract change is required. Existing server credentials are used. Existing Google service-account permissions still govern visibility into project quotas; an API key alone is insufficient.
+- No admin deployment, commit, push or tag is performed. Existing dirty rider-dialog changes remain intact.
+
+Validation Performed
+====================
+
+- `npm ci --no-audit --no-fund` passed without a lockfile change; dependency deprecation notices remain. `npm run build` passed (`tsc && vite build`) with the existing large-chunk warning.
+- `node scripts/test-external-balances.mjs` passed after the final build. Covers non-comparable Google windows, dimension retention, zero vs missing counters, explicit unlimited allowance, old-API rejection and mock wallet suppression, SMS-first ordering and unknown-row filtering while preserving measured zero usage.
+- `ECORIDE_QA_URL=http://127.0.0.1:3031 node scripts/test-external-balances.mjs` passed against a local Vite server with all provider requests mocked and external/SignalR traffic blocked. Desktop (`1440×1000`), mobile (`390×844`), manual refresh and isolated Resend failure were checked. Screenshots were inspected; no page exceptions or mobile horizontal overflow were observed. This does not represent production browser authentication or live GCP/AT validation.
+- A separate read-only server Resend request returned HTTP 200 using the existing key: daily `2/100` and billing-period `29/3000` at the time checked on October 1. No messages were sent.
+- `npm run qa:page-primitives` reports two existing violations: native inputs in untouched `phone-input-control.tsx:74` and `selector-menu.tsx:228`. Both are present in HEAD; no shared primitive was changed to suppress the audit.
+- ESLint was not run, as required by repository instructions. `git diff --check` passed. The API's complete non-container run has 1,379 passes and two known unrelated SpecialReward failures; Docker-dependent integration suites remain unrun locally.
+
+Same-Version Addendum — October 1, 2026: Completed-Ride Spend
+===========================================================
+
+The Rides Activity **Total Spend** card previously accumulated fares for every persisted ride in the selected window, including cancelled and ongoing requests. The existing paginated period query now adds only rides whose status is `completed` to `totalSpend`, and accumulates `cancelledSpend` separately. The note reads **Completed rides only · Cancelled rides spend: MWK …**. Loading and error notices retain precedence over the note.
+
+The same window and normal/corporate scope apply to both sums, independent of table search, status filter and visible page. Existing `getRideFare` semantics remain authoritative, so wallet funding does not reduce fare value. Estimated, requested, accepted, in-progress and expired rows do not contribute to completed spend. Ride-request, completion and in-progress counts are unchanged. No backend route, DTO, payment, schema or shared primitive changes are needed.
+
+The reported two cancelled rides (`MWK 21,229` and `MWK 18,460`) now produce **MWK 0** Total Spend and **Cancelled rides spend: MWK 39,689** in the note.
+
+| File | Status | Additional text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [src/pages/rides/rides-activity-page.tsx](../src/pages/rides/rides-activity-page.tsx) | Modified | `+12/-4` | Completed-only spend and a separate cancelled fare subtotal in the existing metric note. |
+| [scripts/test-rides-activity-spend.mjs](../scripts/test-rides-activity-spend.mjs) | New | `+149/-0` | Execute the actual page query with paginated fixtures and the real fare helper. |
+
+This follow-up adds 2 paths and `+161/-4` lines to the initial 10-path snapshot, making the combined candidate 12 paths and `+903/-12` lines against the same recorded HEAD, excluding notes. No existing user changes are reverted.
+
+Validation: `node scripts/test-rides-activity-spend.mjs` passes the reported cancellation-only case, mixed statuses, normal/corporate scopes, multiple pages, wallet-funded fare selection, empty windows and request-error propagation. `npm run build` passes TypeScript and Vite, retaining the existing large-chunk warning. `git diff --check` passes. Dependencies are unchanged from the preceding successful `npm ci`; ESLint remains intentionally unrun under repository instructions. No backend tests were rerun because this follow-up changes only the admin calculation and its note. No deployment, commit or push was performed.
+
+Same-Version Addendum — October 1, 2026: Message Selectors
+========================================================
+
+The Messages page now uses `ClickableSelectorTab`, the same button-row component used internally by `AdminPeriodSelector`, for **All / Unread / System / API Errors**. The compose panel uses it for **Drivers / Riders**, preserving recipient selection and resetting recipient pagination when the audience changes. Date-specific state and date inputs are not introduced into categorical selectors. Existing API Errors access restrictions remain unchanged.
+
+**Inbox / Sent** now use `ScrollableTabNav`, matching System Configs, with counter badges and keyboard navigation. Inbox counts the deduplicated, currently available inbox items independently of the active message filter; the existing archive request is limited to 200 rows, so this is not an all-history archive total. Sent uses the existing campaign endpoint's full `total`, sharing the Sent list's first-page React Query key and refreshing on the established standard interval. The query is restricted to existing authorized admin tiers and participates in the existing message-query invalidation after composing. Successful zero totals show `0`; unavailable totals are omitted instead of fabricated. Shared selector primitives and backend contracts are unchanged.
+
+| File | Status | Additional text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [src/pages/services/admin-messages-page.tsx](../src/pages/services/admin-messages-page.tsx) | Modified | `+51/-47` | Shared filter/folder controls and existing-query counter badges. |
+| [src/components/send-custom-message-dialog.tsx](../src/components/send-custom-message-dialog.tsx) | Modified | `+13/-15` | Reuse the period selector's categorical button-row component for audience choice. |
+| [scripts/test-message-selectors.mjs](../scripts/test-message-selectors.mjs) | New | `+104/-0` | Isolated Puppeteer checks for filters, badges, keyboard and recipient selection. |
+
+This addendum adds 3 paths and `+168/-62` lines after the rides-spend snapshot. The combined candidate before concurrent icon edits is 15 paths and `+1071/-74` lines against the recorded HEAD, excluding notes. Final inspection also found concurrent user edits switching outlined icons to rounded icons in `src/components/layout.tsx` and `src/pages/rides/rides-activity-page.tsx` (`+59/-59` additional diff lines); these were preserved, not authored or changed by the selector task. Including those observed edits, the worktree snapshot is 15 paths and `+1130/-133` lines. No dependencies, schema, provider credentials or API changes are required.
+
+Validation: `npm run build` passes TypeScript and Vite with the existing large-chunk warning. `ECORIDE_QA_URL=http://127.0.0.1:3031 node scripts/test-message-selectors.mjs` passes and exercises synthetic fixtures with external and SignalR requests blocked: filter results, Sent's full total rather than first-page length, stable folder counts across filters, measured zero and failed-count states, keyboard navigation and audience switching. Desktop and mobile screenshots are captured under `/tmp/ecoride-message-selectors-qa`. No message-send requests are permitted by this harness. `git diff --check` passes. ESLint is intentionally not run under repository instructions; dependencies remain unchanged from the earlier successful `npm ci`. No deployment or commit is performed.
+
+Same-Version Addendum — October 1, 2026: Identity Search Hints
+============================================================
+
+The existing search fields now advertise full UUID support supplied by API `1.00.041-beta`: **Riders** accepts user ID; **Rides Activity** accepts rider/driver user IDs and driver ID; **Drivers** accepts driver ID and linked user ID. Existing search-query plumbing, pagination resets and ordinary text searches are preserved. Identity matching happens on the backend across the filtered result set, not only the loaded browser page. No new frontend query, dependency or API contract is introduced.
+
+| File | Status | Additional text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [src/pages/user-centre/riders-page.tsx](../src/pages/user-centre/riders-page.tsx) | Modified | `+1/-1` | Add user ID to the search hint. |
+| [src/pages/user-centre/drivers-page.tsx](../src/pages/user-centre/drivers-page.tsx) | Modified | `+1/-1` | Advertise driver ID and user ID alongside existing text fields. |
+| [src/pages/rides/rides-activity-page.tsx](../src/pages/rides/rides-activity-page.tsx) | Modified | `+1/-1` | Advertise user ID and driver ID for the combined activity feed. |
+
+Validation: `npm run build` passes TypeScript and Vite with the existing chunk-size warning. The backend's focused identity/list/activity suite passes 98 tests. No browser filtering logic or layout was changed, so the existing browser flows were not rerun for these hint-only edits. Deploy the companion API before relying on ID search. Unrelated concurrent layout edits remain untouched; the full admin `git diff --check` currently reports pre-existing-to-this-follow-up trailing whitespace in `src/components/layout.tsx`, while the three changed search-hint files pass the scoped check. No migrations, deployment, commit or push are performed.

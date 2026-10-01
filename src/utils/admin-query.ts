@@ -100,6 +100,7 @@ export const adminQueryKeys = {
       ['pricingRuleChangelog', id] as const,
     driverAppVersionPolicy: ['driverAppVersionPolicy'] as const,
     mapsLimits: ['googleMapsLimits'] as const,
+    resendUsage: ['resendUsage'] as const,
     singleSystem: (key: string) => ['systemConfig', key] as const,
   },
   messages: {
