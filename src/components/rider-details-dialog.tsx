@@ -322,7 +322,7 @@ export function RiderDetailsDialog({
                               reserved
                             </span> */}
                             {canAuditWallets ? (
-                              <span className="mt-1 block text-[11px] font-medium text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
+                              <span className="block text-xs font-medium underline text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
                                 View wallet audit →
                               </span>
                             ) : null}

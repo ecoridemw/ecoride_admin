@@ -2,6 +2,7 @@ import type { DriverPerformanceMetric, DriverPerformanceRides } from './types';
 import { parseRiderAcquisitionMetrics } from './utils/rider-acquisition';
 import type {
   SpecialRewardRequest,
+  UpdateSpecialRewardRequest,
   SpecialRewardCampaign,
   MatchSpecialRewardRidersRequest,
   MatchSpecialRewardRidersResponse,
@@ -5550,6 +5551,17 @@ export async function getSpecialRewards(signal?: AbortSignal) {
 export async function createSpecialReward(request: SpecialRewardRequest) {
   return (
     await api.post<SpecialRewardCampaign>('/admin/promotions/special', request)
+  ).data;
+}
+export async function updateSpecialReward(
+  id: string,
+  request: UpdateSpecialRewardRequest,
+) {
+  return (
+    await api.put<SpecialRewardCampaign>(
+      `/admin/promotions/special/${encodeURIComponent(id)}`,
+      request,
+    )
   ).data;
 }
 export async function requestSpecialRewardOtp(id: string) {

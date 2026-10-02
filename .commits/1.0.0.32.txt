@@ -1,0 +1,110 @@
+Ecoride Admin v1.0.0.32 Release Notes
+=====================================
+
+Release Date: October 2, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.32] - 2026-10-02
+
+Diff Baseline
+=============
+
+- **Formatting reference and previous documented version:** [`1.0.0.31.txt`](1.0.0.31.txt), following the user’s instruction to use the most recent notes, including its section hierarchy and file matrix.
+- **Comparison tag / peeled commit:** `1.0.0.31` / `867940d41ef29f82ff7817bcb33b96a3f51449c4`. Current HEAD is `fe4e77c77679c4d38164122154d99256346e7aa2` on `main`.
+- **Version mapping:** `1.0.0.31` → requested `1.0.0.32`; `package.json` remains `1.0.0`. The tag is used as a source comparison, not proof of deployment.
+- **Attribution:** this cumulative inventory includes already committed changes after the tag, existing dirty rider-details/rider-directory work, and this task’s reward editor and completed wallet-summary integration. Existing user work was preserved. Only the reward and wallet additions described below were implemented/tested by this task; inherited changes are identified separately.
+
+| Scope | Paths | Text lines | Binary bytes |
+| --- | ---: | --- | ---: |
+| Tracked runtime/source | 20 | `+829/-304` | 0 |
+| Tracked browser checks | 2 | `+82/-8` | 0 |
+| Effective combined scope | 22 | `+911/-312` | 0 |
+| Whitespace-normalized tracked diff | 20 | `+774/-174` | 0 |
+
+Counts exclude `.commits/**`. There are no untracked source/test additions; the two baseline-added shared helper files are already tracked. Scope commands executed:
+
+```bash
+git diff 1.0.0.31 -- . ':(exclude).commits/**'
+git diff 1.0.0.31 --numstat -- . ':(exclude).commits/**'
+git diff 1.0.0.31 -w --ignore-blank-lines --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Green Edit Reward Action and Saving Form
+
+- Add a `btn-green` **Edit reward** action to the existing Reward Details action area for super administrators on non-stopped campaigns. It opens `CampaignEditor` in the existing right-side `AdminSidePanel`.
+- Reuse the exact review panel’s size, surface, spacing and typography, plus `TextInputField`, `SplitDateTimeField`, `useAdminDialog`, existing button classes and inline `rewardError` feedback. The create-reward and normal-promotion forms supplied the control/save references; no shared primitive or theme was changed by this implementation.
+- Edit campaign name and end date. Start date, prize, budget and award count are enabled only when API `canEditTerms` explicitly permits them. Uploaded/targeted award counts remain tied to saved recipients. Existing issued awards are preserved.
+- Explain campaign issuance dates versus issued credit and independent claim deadlines in the form. Edits do not resume paused allocations or restore expired claims/removed credit.
+- Validate required fields, date ordering and budget coverage before saving. Preserve the exact original timestamp when its minute-resolution input is unchanged. Changed local dates are converted to ISO UTC values.
+- `updateSpecialReward(id, request)` calls `PUT /admin/promotions/special/{id}` through the existing authenticated API client, including `expectedTermsHash`. The API rechecks permissions and state, rejects stale edits and returns the refreshed campaign.
+- Disable form inputs and closing while saving; ask before discarding dirty edits using the existing dialog provider. Keep failed input for retry and show safe errors. On success, update `adminSpecialRewards` immediately, refresh reward/draft/wallet queries and clear local verification-code state.
+
+## Rider Wallet Balance Through the List DTO
+
+- Complete the user’s wallet column using **Approach C**: consume `RiderSummary.totalWalletBalance` from the existing riders response. API `1.00.043-beta` supplies `RideHubBalance + ReferralBalance + RestrictedCreditBalance` in its list projection.
+- Keep row rendering in place. Remove the unused audit import/commented per-row query attempt; no row/cell hook or extra wallet-audit HTTP request is introduced.
+- Display measured zero as money and a missing balance from an older API as `—`. Add `wallet_balance` to the typed sort contract and the **Highest wallet balance** selector; the existing column header uses server sorting, with paging reset as before.
+- Existing wallet-audit access controls and drawer behavior remain intact. A summary total does not expose transaction history or introduce a new payment operation.
+
+## Inherited Changes Since the Baseline Tag
+
+- Admin details use a larger panel with profile-picture preview, shared identity headings, scope/privilege badges and reorganized activity metrics. Rider details and wallet audit reuse the added title/subtitle constants; wallet-credit types gain success tones.
+- Rider selection is centralized through a URL-search-parameter helper and reused by ride activity, rider details and audit actors. Clearing a rider also clears the wallet-audit parameter.
+- Ride activity adds pickup-time and average-speed presentation, imports common formatting helpers and changes its duration display. Live tracking presents speed in `km/hr` and uses a green follow action. These existing changes were source-reviewed for this inventory, not newly authored or exhaustively browser-validated here.
+- The login card has a translucent surface; the shared input typography changes from `text-sm` to `text-xs`. Other inherited changes are formatting/table-width adjustments as identified in the file matrix.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [scripts/check-reward-lifecycle.mjs](../scripts/check-reward-lifecycle.mjs) | Modified | `+52/-5` | Desktop/mobile edit, validation, guards, permissions and reward lifecycle fixtures. |
+| [scripts/check-rider-lifecycle.mjs](../scripts/check-rider-lifecycle.mjs) | Modified | `+30/-3` | Wallet-only browser checks alongside preserved lifecycle checks. |
+| [src/api.ts](../src/api.ts) | Modified | `+12/-0` | Typed authenticated reward update request. |
+| [src/components/admin-user-details-dialog.tsx](../src/components/admin-user-details-dialog.tsx) | Modified | `+129/-45` | Inherited larger admin detail panel, identity/photo and activity layout. |
+| [src/components/detail-item.tsx](../src/components/detail-item.tsx) | Modified | `+7/-0` | Inherited optional secondary note value. |
+| [src/components/layout.tsx](../src/components/layout.tsx) | Modified | `+1/-1` | Inherited whitespace-only adjustment. |
+| [src/components/ride-audit-timeline.tsx](../src/components/ride-audit-timeline.tsx) | Modified | `+30/-2` | Inherited rider selection links from audit actors. |
+| [src/components/rider-details-dialog.tsx](../src/components/rider-details-dialog.tsx) | Modified | `+20/-23` | Inherited shared title/navigation and wallet-audit link styling; preserved. |
+| [src/components/shared-classes-2.tsx](../src/components/shared-classes-2.tsx) | Added (tracked) | `+2/-0` | Inherited shared title/subtitle class constants. |
+| [src/components/special-rewards.tsx](../src/components/special-rewards.tsx) | Modified | `+276/-0` | Green edit action, form, validation, dirty/pending guards and cache update. |
+| [src/components/status-pill.tsx](../src/components/status-pill.tsx) | Modified | `+2/-0` | Inherited success tones for admin wallet credits. |
+| [src/components/wallet-audit-drawer.tsx](../src/components/wallet-audit-drawer.tsx) | Modified | `+8/-9` | Inherited shared headings and table widths. |
+| [src/index.css](../src/index.css) | Modified | `+1/-1` | Inherited smaller input typography. |
+| [src/pages/rides/rides-activity-page.tsx](../src/pages/rides/rides-activity-page.tsx) | Modified | `+70/-73` | Inherited pickup column, duration/speed display and shared format/navigation helpers. |
+| [src/pages/root/login-page.tsx](../src/pages/root/login-page.tsx) | Modified | `+1/-1` | Inherited translucent login-card surface. |
+| [src/pages/services/admin-messages-page.tsx](../src/pages/services/admin-messages-page.tsx) | Modified | `+8/-9` | Inherited whitespace/layout formatting. |
+| [src/pages/user-centre/driver-live-tracking-page.tsx](../src/pages/user-centre/driver-live-tracking-page.tsx) | Modified | `+2/-2` | Inherited green follow action and km/hr speed presentation. |
+| [src/pages/user-centre/riders-page.tsx](../src/pages/user-centre/riders-page.tsx) | Modified | `+146/-129` | Summary wallet column and server sorting; completes existing row edits. |
+| [src/types.ts](../src/types.ts) | Modified | `+13/-0` | Optional summary balance, wallet sort key, reward edit request and capability. |
+| [src/utils/common-functions.ts](../src/utils/common-functions.ts) | Added (tracked) | `+29/-0` | Inherited URL-based rider selection helper. |
+| [src/utils/formatters.ts](../src/utils/formatters.ts) | Modified | `+64/-7` | Inherited shared ride formatters and null-handling changes. |
+| [src/utils/search-registry.ts](../src/utils/search-registry.ts) | Modified | `+8/-2` | Inherited keyword-array formatting. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy companion API `1.00.043-beta` before this admin release. The new reward form needs its update route and capability flag; the wallet column needs its balance field and `wallet_balance` server ordering.
+- An older API does not enable financial-term edits and saving produces an error rather than a local-only success. Missing wallet totals remain visibly unknown.
+- No package, schema, configuration, secret, commit, tag, push or deployment change was made by this task. Existing unrelated user edits remain intact.
+
+Validation Performed
+====================
+
+- **Passed:** final `npm run build` (`tsc && vite build`), retaining the existing large-chunk warning. Initial wallet-related TypeScript errors were resolved by removing the unused import and handling absent summary totals.
+- **Passed:** `node scripts/check-reward-lifecycle.mjs`, using local mocked API responses and blocking external requests. Covers desktop `1280×900` and mobile `390×900`, green action styling, published-field locks, name/end saving, draft financial validation, pending guards, discard, role restrictions, stopped rewards, safe errors and pause/resume/stop regressions. Desktop/mobile screenshots under `/tmp/ecoride-reward-editor-qa` were visually inspected.
+- **Passed:** `node scripts/check-rider-lifecycle.mjs --wallet-only`, with local intercepted requests. Checks mixed/zero/missing totals, server wallet-sort requests, desktop/mobile rendering, and absence of per-row wallet-audit requests. The API tests verify the sum and ordering before paging.
+- **Existing check limitation:** running the complete rider-lifecycle script reaches its old **Partial deletion history** assertion, which fails because that text is already commented out in the existing page. That assertion was preserved. The explicit wallet-only mode validates this task without claiming the unrelated lifecycle suite passed.
+- **Companion API:** final build passes; non-container tests report `1,424` passed and two previously recorded prize-limit failures. PostgreSQL integration/legacy container tests remain excluded under workstation rules.
+- **Formatting/whitespace:** current-worktree `git diff --check` passes. Cumulative `git diff 1.0.0.31 --check` reports five inherited trailing-whitespace lines in untouched `rides-activity-page.tsx`; they were not reformatted. ESLint was not run, per repository instructions.
+- **Notes:** file/count inventory, local Markdown links, table structure and fence balance were checked. A rendered Markdown visual preview was not performed. No dependencies were reinstalled or upgraded.
+- **Not run:** production authentication, live API/browser edits, issuance against a production database, and exhaustive visual regression of inherited committed changes.
+
+Local evidence: `/tmp/ecoride-admin-032-build.log`, `/tmp/ecoride-reward-editor-qa.log`, `/tmp/ecoride-rider-wallet-only-qa.log`, `/tmp/ecoride-rider-wallet-qa.log`, and `/tmp/ecoride-rider-wallet-desktop.png`. Temporary files are not release artifacts.

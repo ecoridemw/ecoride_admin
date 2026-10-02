@@ -27,6 +27,7 @@ import {
   activateSpecialReward,
   approveSpecialReward,
   createSpecialReward,
+  updateSpecialReward,
   drawSpecialReward,
   getSpecialRewards,
   pauseSpecialReward,
@@ -42,6 +43,7 @@ import type {
   WalletAudienceMember,
 } from '../types';
 import { useAuth } from '../context/auth-context';
+import { useAdminDialog } from '../context/admin-dialog-context';
 import { hasAdminTier } from '../utils/admin-access';
 import {
   formatDate,
@@ -489,6 +491,256 @@ function CampaignForm({
   );
 }
 
+function CampaignEditor({
+  campaign,
+  onClose,
+  onSaved,
+}: {
+  campaign: SpecialRewardCampaign;
+  onClose: () => void;
+  onSaved: (campaign: SpecialRewardCampaign) => void;
+}) {
+  const dialog = useAdminDialog();
+  const initialStart = formatLocalDateTimeForInput(new Date(campaign.startsAt));
+  const initialEnd = formatLocalDateTimeForInput(new Date(campaign.endsAt));
+  const [name, setName] = useState(campaign.name);
+  const [start, setStart] = useState(initialStart);
+  const [end, setEnd] = useState(initialEnd);
+  const [prize, setPrize] = useState(String(campaign.prize));
+  const [budget, setBudget] = useState(String(campaign.budget));
+  const [awards, setAwards] = useState(String(campaign.maxAwards));
+  const [dateError, setDateError] = useState('');
+  const [budgetError, setBudgetError] = useState('');
+  const canEditTerms = campaign.canEditTerms === true;
+  const fixedRecipients = ['upload', 'targeted'].includes(campaign.rewardType);
+  const dirty =
+    name !== campaign.name ||
+    start !== initialStart ||
+    end !== initialEnd ||
+    prize !== String(campaign.prize) ||
+    budget !== String(campaign.budget) ||
+    awards !== String(campaign.maxAwards);
+  const save = useMutation({
+    mutationFn: () =>
+      updateSpecialReward(campaign.id, {
+        expectedTermsHash: campaign.termsHash,
+        name: name.trim(),
+        endsAt:
+          end === initialEnd ? campaign.endsAt : new Date(end).toISOString(),
+        ...(canEditTerms
+          ? {
+              startsAt:
+                start === initialStart
+                  ? campaign.startsAt
+                  : new Date(start).toISOString(),
+              prize: Number(prize),
+              budget: Number(budget),
+              maxAwards: Number(awards),
+            }
+          : {}),
+      }),
+    onSuccess: onSaved,
+  });
+  const close = async () => {
+    if (save.isPending) return;
+    if (
+      dirty &&
+      !(await dialog.confirm('Discard your unsaved reward changes?', {
+        title: 'Unsaved reward changes',
+        confirmLabel: 'Discard changes',
+      }))
+    )
+      return;
+    onClose();
+  };
+  const dates = (
+    label: string,
+    value: string,
+    setter: (value: string) => void,
+    disabled = false,
+  ) => (
+    <SplitDateTimeField
+      label={label}
+      dateId={`edit-reward-${label === 'Starts at' ? 'start' : 'end'}-date`}
+      timeId={`edit-reward-${label === 'Starts at' ? 'start' : 'end'}-time`}
+      dateValue={value.split('T')[0] ?? ''}
+      timeValue={value.split('T')[1] ?? ''}
+      onDateChange={(date) => {
+        setter(`${date}T${value.split('T')[1] || '00:00'}`);
+        setDateError('');
+      }}
+      onTimeChange={(time) => {
+        setter(`${value.split('T')[0] || ''}T${time}`);
+        setDateError('');
+      }}
+      helperText="Your local time; saved with a UTC offset."
+      dateInputProps={{ required: true, disabled }}
+      timeInputProps={{
+        required: true,
+        disabled,
+        'aria-label': `${label} time`,
+      }}
+    />
+  );
+  return (
+    <AdminSidePanel
+      labelledBy="special-reward-edit-title"
+      onClose={() => void close()}
+      closeDisabled={save.isPending}
+      size="md"
+    >
+      <div className="relative w-full overflow-y-auto bg-white p-4 min-h-full">
+        <div className="flex items-center justify-between mb-4">
+          <h3
+            id="special-reward-edit-title"
+            className="text-base font-semibold text-foreground"
+          >
+            Edit reward
+          </h3>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={save.isPending}
+            onClick={() => void close()}
+          >
+            Close
+          </button>
+        </div>
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (save.isPending) return;
+            const from = new Date(
+              start === initialStart ? campaign.startsAt : start,
+            );
+            const to = new Date(end === initialEnd ? campaign.endsAt : end);
+            if (
+              !Number.isFinite(from.getTime()) ||
+              !Number.isFinite(to.getTime()) ||
+              from >= to ||
+              (end !== initialEnd && to <= new Date()) ||
+              (start !== initialStart && from.getTime() < Date.now() - 300000)
+            ) {
+              setDateError(
+                'Choose an end after the start. Changed dates must be current or future.',
+              );
+              return;
+            }
+            if (
+              canEditTerms &&
+              Number(budget) < Number(prize) * Number(awards)
+            ) {
+              setBudgetError(
+                'The budget must cover the prize for every award.',
+              );
+              return;
+            }
+            setDateError('');
+            setBudgetError('');
+            save.mutate();
+          }}
+        >
+          <fieldset disabled={save.isPending} className="space-y-4">
+            <TextInputField
+              id="edit-reward-name"
+              label="Campaign name"
+              value={name}
+              onChange={setName}
+              required
+              minLength={3}
+              maxLength={120}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <TextInputField
+                id="edit-reward-prize"
+                label="Prize per rider (MWK)"
+                type="number"
+                min="500"
+                step="0.01"
+                required
+                value={prize}
+                onChange={setPrize}
+                disabled={!canEditTerms}
+              />
+              <TextInputField
+                id="edit-reward-budget"
+                label="Budget (MWK)"
+                type="number"
+                min="500"
+                step="0.01"
+                required
+                value={budget}
+                onChange={(value) => {
+                  setBudget(value);
+                  setBudgetError('');
+                }}
+                disabled={!canEditTerms}
+              />
+            </div>
+            {budgetError && (
+              <p role="alert" className="text-xs text-destructive">
+                {budgetError}
+              </p>
+            )}
+            <TextInputField
+              id="edit-reward-awards"
+              label="Award count"
+              type="number"
+              min="1"
+              step="1"
+              required
+              value={awards}
+              onChange={setAwards}
+              disabled={!canEditTerms || fixedRecipients}
+            />
+            <p className="text-xs text-muted-foreground">
+              {canEditTerms
+                ? fixedRecipients
+                  ? 'The award count matches the saved recipient list.'
+                  : 'Financial details can be changed until allocation or authorization.'
+                : 'Prize, budget, award count and start date are locked after allocation or authorization.'}
+            </p>
+            {dates('Starts at', start, setStart, !canEditTerms)}
+            {dates('Ends at', end, setEnd)}
+            {dateError && (
+              <p role="alert" className="text-xs text-destructive">
+                {dateError}
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              The end date controls further issuance. Issued credit and existing
+              claim-link deadlines stay unchanged. Editing does not resume
+              paused allocations or restore expired claims or removed credit.
+            </p>
+            {save.error && (
+              <p role="alert" className="text-xs text-destructive">
+                {rewardError(save.error)}
+              </p>
+            )}
+            <div className="flex justify-end gap-3 pt-4 border-t">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => void close()}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="btn-green"
+                disabled={!dirty || save.isPending}
+              >
+                {save.isPending ? 'Saving…' : 'Save changes'}
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+    </AdminSidePanel>
+  );
+}
+
 function CampaignReview({
   campaign,
   onClose,
@@ -502,6 +754,8 @@ function CampaignReview({
 }) {
   const { user } = useAuth();
   const canManage = hasAdminTier(user, 'super_admin');
+  const cache = useQueryClient();
+  const [editing, setEditing] = useState<SpecialRewardCampaign>();
   const owner = user?.id === campaign.actorId;
   const [otp, setOtp] = useState<WalletAllocationOtp>();
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
@@ -584,6 +838,20 @@ function CampaignReview({
     stop.error ||
     draw.error;
   const expired = new Date(campaign.endsAt).getTime() <= Date.now();
+  if (editing) return (
+    <CampaignEditor
+      campaign={editing}
+      onClose={() => setEditing(undefined)}
+      onSaved={(updated) => {
+        cache.setQueryData<SpecialRewardCampaign[]>(['adminSpecialRewards'], (items) =>
+          items?.map((item) => item.id === updated.id ? updated : item));
+        setEditing(undefined);
+        setOtp(undefined);
+        setDigits(Array(OTP_LENGTH).fill(''));
+        onChanged();
+      }}
+    />
+  );
   return (
     <AdminSidePanel
       labelledBy="special-reward-review-title"
@@ -703,6 +971,14 @@ function CampaignReview({
           )}
         </div>
         <div className="space-y-4 pt-4 mt-4 border-t">
+          {canManage && campaign.status !== 'stopped' && (
+            <button type="button" className="btn-green" disabled={busy} onClick={() => {
+              setConfirmAction(null);
+              setEditing(campaign);
+            }}>
+              Edit reward
+            </button>
+          )}
           {campaign.status === 'draft' && campaign.rewardType !== 'signup' && (
             <p className="text-xs text-muted-foreground">
               {campaign.rewardType === 'raffle'

@@ -20,6 +20,7 @@ import api from '/src/api.ts'; import '/src/index.css';
 const h=React.createElement; window.requests=[];
 const params=new URLSearchParams(location.search);
 let campaign={id:'campaign',actorId:'admin',name:'Welcome reward',rewardType:'signup',prize:5000,budget:10000,maxAwards:2,reservedAmount:5000,reservedAwards:1,creditedCount:1,status:'active',requiresApproval:false,termsHash:'terms',startsAt:'2026-01-01T00:00:00Z',endsAt:'2099-01-01T00:00:00Z',createdAt:'2026-01-01T00:00:00Z',availableCredit:3250,frozenCredit:0,removedCredit:0,rideReservedCredit:0,canResume:false};
+if(params.has('draft')) campaign={...campaign,status:'draft',canEditTerms:true,reservedAmount:0,reservedAwards:0,creditedCount:0};
 let promo={id:'promo',code:'WELCOME',title:'Welcome promo',description:'Ride discount',discountType:'percentage',discountValue:10,minCompletedRidesForPush:0,usageCount:3,totalMaxUses:10,startsAt:campaign.startsAt,expiresAt:campaign.endsAt,isActive:true,isReferralPromo:false,eligibleRideTypes:'all_normal',createdAt:campaign.createdAt};
 api.defaults.adapter=async config=>{
  const body=config.data?JSON.parse(config.data):undefined; const method=config.method; const url=config.url;
@@ -28,7 +29,8 @@ api.defaults.adapter=async config=>{
  else if(url.startsWith('/admin/promotions/special/')) {
   if(params.has('fail')) throw {response:{status:500,data:{error:'internal-secret'}}};
   const action=url.split('/').pop();
-  campaign={...campaign,...(action==='pause'?{status:'paused',frozenCredit:3250,availableCredit:0,canResume:true}:action==='resume'?{status:'active',frozenCredit:0,availableCredit:3250,canResume:false}:{status:'stopped',frozenCredit:0,availableCredit:0,removedCredit:3250,canResume:false})}; data=campaign;
+  if(method==='put') { await new Promise(resolve=>setTimeout(resolve,250)); campaign={...campaign,...body,termsHash:'updated-terms'}; }
+  else campaign={...campaign,...(action==='pause'?{status:'paused',frozenCredit:3250,availableCredit:0,canResume:true}:action==='resume'?{status:'active',frozenCredit:0,availableCredit:3250,canResume:false}:{status:'stopped',frozenCredit:0,availableCredit:0,removedCredit:3250,canResume:false})}; data=campaign;
  }
  else if(url.startsWith('/promotions/admin/all')) data=[promo];
  else if(url.startsWith('/promotions/admin/')) {promo={...promo,...(url.endsWith('/stop')?{isActive:false,stoppedAt:new Date().toISOString()}:body)};data=promo;}
@@ -59,20 +61,51 @@ try {
   };
   const openReward = async query => {
     await page.goto(base + '__rewards' + query); await click('Special');
-    await page.waitForSelector('h3'); await page.click('h3'); await page.waitForSelector('#special-reward-review-title');
+    await page.waitForFunction(() => [...document.querySelectorAll('[aria-label="View reward Welcome reward"]')].some(el => el.getClientRects().length));
+    await page.evaluate(() => [...document.querySelectorAll('[aria-label="View reward Welcome reward"]')].find(el => el.getClientRects().length).click());
+    await page.waitForSelector('#special-reward-review-title');
   };
   const menu = async () => {
     await page.waitForSelector('button[aria-haspopup="menu"]');
     await page.evaluate(() => [...document.querySelectorAll('button[aria-haspopup="menu"]')].find(b => b.getClientRects().length && b.getAttribute('aria-label')?.includes('action')).click());
   };
+  const setInput = async (selector, value) => {
+    await page.$eval(selector, (input, value) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+    }, value);
+  };
+  await fs.mkdir('/tmp/ecoride-reward-editor-qa', {recursive:true});
   for (const width of [1280, 390]) {
     await page.setViewport({ width, height: 900 }); await openReward('');
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim()==='Edit reward').classList.contains('btn-green')), true);
+    await page.screenshot({path:'/tmp/ecoride-reward-editor-qa/details-'+width+'.png'});
+    await click('Edit reward');
+    for(const id of ['prize','budget','awards']) assert.equal(await page.$eval('#edit-reward-'+id, input=>input.disabled), true);
+    assert.equal(await page.$eval('#edit-reward-start-date', input=>input.disabled), true);
+    await setInput('#edit-reward-name','Updated reward');
+    await setInput('#edit-reward-end-date','2100-01-01');
+    await page.screenshot({path:'/tmp/ecoride-reward-editor-qa/edit-'+width+'.png'});
+    await click('Save changes');
+    assert.equal(await page.$eval('#edit-reward-name', input=>input.matches(':disabled')), true);
+    await page.waitForSelector('#special-reward-review-title');
+    await page.waitForFunction(()=>document.body.textContent.includes('Updated reward'));
+    const editRequest=await page.evaluate(()=>window.requests.find(r=>r.method==='put'));
+    assert.equal(editRequest.body.expectedTermsHash,'terms');
+    assert.equal(editRequest.body.name,'Updated reward');
+    assert.equal(editRequest.body.prize,undefined);
+    assert.equal(new Date(editRequest.body.endsAt).getUTCFullYear(),2100);
+    await click('Edit reward'); await setInput('#edit-reward-name','Discard me');
+    await click('Cancel'); await click('Discard changes');
+    await page.waitForSelector('#special-reward-review-title');
+    assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.method==='put').length),1);
     await click('Pause reward'); await click('Cancel');
     assert.equal(await page.evaluate(() => window.requests.some(r => r.method === 'post')), false);
     await click('Pause reward'); await click('Confirm pause'); await click('Resume reward');
     await page.waitForFunction(() => document.body.textContent.includes('Pause reward'));
     await click('Stop reward'); await click('Confirm stop');
-    await page.waitForFunction(() => document.body.textContent.includes('stopped') && ![...document.querySelectorAll('button')].some(b => b.textContent === 'Stop reward'));
+    await page.waitForFunction(() => document.body.textContent.toLowerCase().includes('stopped') && ![...document.querySelectorAll('button')].some(b => b.textContent === 'Stop reward'));
+    assert.equal(await page.evaluate(()=>[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Edit reward')),false);
     assert.deepEqual(await page.evaluate(() => window.requests.filter(r => r.method === 'post').map(r => r.url.split('/').pop())), ['pause','resume','stop']);
     await page.goto(base + '__rewards'); await menu(); await click('Pause promo'); await click('Confirm');
     await page.waitForFunction(() => document.body.textContent.includes('Paused'));
@@ -84,12 +117,26 @@ try {
     assert.equal(await page.$$eval('[role="menuitem"]', nodes => nodes.filter(n => /Resume promo|Stop promo|Edit/.test(n.textContent)).every(n => n.disabled)), true);
   }
   await openReward('?role=admin');
-  assert.equal(await page.evaluate(() => [...document.querySelectorAll('button')].some(b => /^(Pause|Stop|Resume) reward$/.test(b.textContent))), false);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('button')].some(b => /^(Pause|Stop|Resume|Edit) reward$/.test(b.textContent.trim()))), false);
+  await openReward('?draft=1'); await click('Edit reward');
+  await setInput('#edit-reward-prize','7500'); await setInput('#edit-reward-budget','500');
+  await setInput('#edit-reward-awards','3'); await click('Save changes');
+  await page.waitForFunction(()=>document.body.textContent.includes('budget must cover'));
+  assert.equal(await page.evaluate(()=>window.requests.some(r=>r.method==='put')),false);
+  await setInput('#edit-reward-budget','22500'); await click('Save changes');
+  await page.waitForSelector('#special-reward-review-title');
+  const draftRequest=await page.evaluate(()=>window.requests.find(r=>r.method==='put').body);
+  assert.equal(draftRequest.prize,7500); assert.equal(draftRequest.budget,22500); assert.equal(draftRequest.maxAwards,3);
+  assert.equal(draftRequest.startsAt,'2026-01-01T00:00:00Z');
+  await openReward('?fail=1'); await click('Edit reward'); await setInput('#edit-reward-name','Retry reward'); await click('Save changes');
+  await page.waitForSelector('[role="alert"]');
+  assert.equal(await page.$eval('#edit-reward-name',input=>input.value),'Retry reward');
+  assert.equal(await page.evaluate(()=>document.body.textContent.includes('internal-secret')),false);
   await openReward('?fail=1'); await click('Stop reward'); await click('Confirm stop');
   await page.waitForSelector('[role="alert"]');
   assert.equal(await page.evaluate(() => document.body.textContent.includes('internal-secret')), false);
   assert.deepEqual(errors, []);
-  console.log('PASS: desktop/mobile pause, resume, irreversible stop, cancellation, admin permissions, stopped action guards, safe backend errors.');
+  console.log('PASS: desktop/mobile reward editing, locked terms, draft financial validation, saving guards, discard, permissions, safe errors and pause/resume/stop regression checks.');
 } finally {
   if (browser) await browser.close(); await server.close(); await fs.rm(temporary, { recursive: true, force: true });
 }

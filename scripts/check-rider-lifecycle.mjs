@@ -13,8 +13,9 @@ const html = `<html><body><div id="root" style="padding:20px"></div><script type
 import React from 'react';import {createRoot} from 'react-dom/client';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {MemoryRouter} from 'react-router-dom';
+import {AuthContext} from '/src/context/auth-context-state.ts';
 import RidersPage from '/src/pages/user-centre/riders-page.tsx';import '/src/index.css';
-const h=React.createElement;createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:new QueryClient({defaultOptions:{queries:{retry:false}}})},h(MemoryRouter,null,h(RidersPage))));
+const h=React.createElement;createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client:new QueryClient({defaultOptions:{queries:{retry:false}}})},h(AuthContext.Provider,{value:{user:{id:'admin',role:'admin',accountContext:'admin',adminRole:'super_admin'}}},h(MemoryRouter,null,h(RidersPage)))));
 </script></body></html>`;
 const server = await createServer({
   root, configFile: false, envDir: temporary, cacheDir: path.join(temporary, 'cache'),
@@ -41,14 +42,21 @@ try {
     localStorage.setItem('ecoride_admin_expires_at', new Date(Date.now() + 3600000).toISOString());
   });
   let mode = 'partial';
+  const requests = [];
   await page.setRequestInterception(true);
   page.on('request', request => {
     const url = new URL(request.url());
     if (url.origin !== new URL(base).origin) return void request.abort();
     if (!url.pathname.startsWith('/api/')) return void request.continue();
+    requests.push(url);
+    assert.equal(url.pathname, '/api/admin/riders', 'The directory must not issue per-row wallet audit requests');
     const filtered = !!url.searchParams.get('search');
     const body = {
-      riders: [], totalCount: filtered ? 1 : 82, page: 1, pageSize: 100, totalPages: 1,
+      riders: [
+        {id:'mixed',fullName:'Mixed Wallet',totalRides:0,totalAmountSpent:0,isActive:true,totalWalletBalance:1700.25},
+        {id:'zero',fullName:'Zero Wallet',totalRides:0,totalAmountSpent:0,isActive:true,totalWalletBalance:0},
+        {id:'legacy',fullName:'Legacy Wallet',totalRides:0,totalAmountSpent:0,isActive:true},
+      ], totalCount: filtered ? 1 : 82, page: 1, pageSize: 100, totalPages: 1,
       hasNextPage: false, hasPreviousPage: false,
       sessionMetrics: { activityWindowDays: 30, recentlyActiveRiders: 29, activeRiderPercentage: 35.4,
         enabledRiders: 50, androidRiders: 40, iosRiders: 20, otherOrUnknownRiders: 22,
@@ -65,6 +73,24 @@ try {
   await page.setViewport({ width: 1440, height: 1000 });
   await page.goto(base + '__lifecycle_check');
   await page.waitForSelector('[aria-label="Active accounts"]');
+  await page.waitForSelector('#riders-directory tbody tr');
+  const balances = await page.$$eval('#riders-directory tbody tr', rows => rows.map(row => row.cells[5].textContent.trim()));
+  assert.match(balances[0], /1,700/);
+  assert.match(balances[1], /0/);
+  assert.equal(balances[2], '—');
+  await page.evaluate(() => [...document.querySelectorAll('th button')].find(button => button.textContent.includes('Wallet Balance')).click());
+  await page.waitForFunction(() => [...document.querySelectorAll('th[aria-sort="ascending"], th[aria-sort="descending"]')].some(th => th.textContent.includes('Wallet Balance')));
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert(requests.some(url => url.searchParams.get('sortBy') === 'wallet_balance'));
+  if (process.argv.includes('--wallet-only')) {
+    await page.screenshot({path:'/tmp/ecoride-rider-wallet-desktop.png',fullPage:true});
+    await page.setViewport({width:390,height:844});
+    const mobileBalances=await page.$$eval('#riders-directory tbody tr',rows=>rows.map(row=>row.cells[5].textContent.trim()));
+    assert.deepEqual(mobileBalances,balances);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.deepEqual(errors,[]);
+    console.log('PASS: rider summary wallet values, zero/unknown distinction, server wallet sorting, no per-row audit requests, desktop/mobile.');
+  } else {
   assert.equal(await page.$eval('[aria-label="Active accounts"]', el => el.textContent), '29.0%');
   assert.equal(await page.$eval('[aria-label="Permanently deleted accounts"]', el => el.textContent), '18.0%');
   assert(await page.$eval('[aria-label="Active accounts"]', el => el.classList.contains('text-green-700')));
@@ -90,7 +116,8 @@ try {
   assert.equal(await page.$('[aria-label="Active accounts"]'), null);
   assert(await page.evaluate(() => document.body.innerText.includes('Acquisition metrics unavailable')));
   assert.deepEqual(errors, []);
-  console.log('Rider lifecycle browser checks passed: paired values/colors, acquisition percentage, date formatting, partial/full history, global pair under filtering, older API fallback, desktop/mobile.');
+  console.log('Rider browser checks passed: summary wallet values, zero/unknown distinction, server wallet sorting, no per-row requests, lifecycle metrics and desktop/mobile.');
+  }
 } finally {
   await browser?.close();
   await server.close();
