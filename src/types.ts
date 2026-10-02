@@ -868,6 +868,7 @@ export interface ListRidersQuery {
     | 'status'
     | 'rides'
     | 'spent'
+    | 'wallet_balance'
     | 'app_version'
     | 'last_ride'
     | 'last_session';
@@ -885,6 +886,7 @@ export interface RiderSummary {
   isActive: boolean;
   totalRides: number;
   totalAmountSpent: number;
+  totalWalletBalance?: number;
   createdAt: string;
   createdAtSAST: string;
   lastRideAt?: string;
@@ -3003,6 +3005,7 @@ export interface SpecialRewardRequest {
   userIds?: string[];
 }
 export interface SpecialRewardCampaign {
+  canEditTerms?: boolean;
   discountImpactMwk?: number;
   id: string;
   actorId: string;
@@ -3028,6 +3031,16 @@ export interface SpecialRewardCampaign {
   startsAt: string;
   endsAt: string;
   createdAt: string;
+}
+
+export interface UpdateSpecialRewardRequest {
+  expectedTermsHash: string;
+  name: string;
+  endsAt: string;
+  startsAt?: string;
+  prize?: number;
+  budget?: number;
+  maxAwards?: number;
 }
 
 export interface MatchRiderPhoneItem {

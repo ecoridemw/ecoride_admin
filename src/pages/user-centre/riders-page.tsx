@@ -64,6 +64,7 @@ const riderSortOptions = [
   { value: 'name', label: 'Name' },
   { value: 'rides', label: 'Most rides' },
   { value: 'spent', label: 'Highest spend' },
+  { value: 'wallet_balance', label: 'Highest wallet balance' },
   { value: 'app_version', label: 'App Version' },
 ];
 
@@ -373,6 +374,7 @@ export default function RidersPage() {
                     name: 'asc',
                     rides: 'desc',
                     spent: 'desc',
+                    wallet_balance: 'desc',
                     app_version: 'desc',
                     last_session: 'desc',
                   };
@@ -455,6 +457,12 @@ export default function RidersPage() {
                       Total Spent
                     </StandardHeadCell>
                     <StandardHeadCell
+                      sortKey="wallet_balance"
+                      className="w-[120px] text-right"
+                    >
+                      Wallet Balance
+                    </StandardHeadCell>
+                    <StandardHeadCell
                       sortKey="created_at"
                       className="w-[140px]"
                     >
@@ -475,137 +483,146 @@ export default function RidersPage() {
                   </tr>
                 </StandardTableHead>
                 <tbody className="divide-y divide-border">
-                  {riders.map((rider) => (
-                    <LongPressTableRow
-                      key={rider.id}
-                      className="hover:bg-muted/40"
-                      onLongPress={() => setOpenActionsRiderId(rider.id)}
-                    >
-                      <td className="px-4 py-2">
-                        <div className="flex items-center gap-3">
-                          {rider.profilePictureUrl ? (
-                            <button
-                              type="button"
-                              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full"
-                              onClick={() =>
-                                setProfilePicture({
-                                  url: rider.profilePictureUrl!,
-                                  name: rider.fullName,
-                                })
-                              }
-                              aria-label={`View ${rider.fullName}'s profile picture`}
-                            >
-                              <img
-                                src={rider.profilePictureUrl}
-                                alt=""
-                                className="h-10 w-10 rounded-full object-cover"
+                  {riders.map((rider) => {
+                    const riderId = rider.id;
+
+                    return (
+                      <LongPressTableRow
+                        key={riderId}
+                        className="hover:bg-muted/40"
+                        onLongPress={() => setOpenActionsRiderId(riderId)}
+                      >
+                        <td className="px-4 py-2">
+                          <div className="flex items-center gap-3">
+                            {rider.profilePictureUrl ? (
+                              <button
+                                type="button"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full"
+                                onClick={() =>
+                                  setProfilePicture({
+                                    url: rider.profilePictureUrl!,
+                                    name: rider.fullName,
+                                  })
+                                }
+                                aria-label={`View ${rider.fullName}'s profile picture`}
+                              >
+                                <img
+                                  src={rider.profilePictureUrl}
+                                  alt=""
+                                  className="h-10 w-10 rounded-full object-cover"
+                                />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
+                                onClick={() => setSelectedRiderId(riderId)}
+                                aria-label={`View ${rider.fullName}`}
+                              >
+                                {getInitials(rider.fullName)}
+                              </button>
+                            )}
+                            <div className="min-w-0">
+                              <button
+                                type="button"
+                                className="block max-w-full truncate text-left text-sm font-medium text-foreground hover:text-primary"
+                                onClick={() => setSelectedRiderId(riderId)}
+                              >
+                                {rider.fullName}
+                              </button>
+                              <ContactCell
+                                email={rider.email}
+                                phone={rider.phone}
+                                primaryClassName="truncate text-xs text-muted-foreground"
+                                secondaryClassName="truncate text-xs text-muted-foreground"
+                                fallbackText="-"
                               />
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
-                              onClick={() => setSelectedRiderId(rider.id)}
-                              aria-label={`View ${rider.fullName}`}
-                            >
-                              {getInitials(rider.fullName)}
-                            </button>
-                          )}
-                          <div className="min-w-0">
-                            <button
-                              type="button"
-                              className="block max-w-full truncate text-left text-sm font-medium text-foreground hover:text-primary"
-                              onClick={() => setSelectedRiderId(rider.id)}
-                            >
-                              {rider.fullName}
-                            </button>
-                            <ContactCell
-                              email={rider.email}
-                              phone={rider.phone}
-                              primaryClassName="truncate text-xs text-muted-foreground"
-                              secondaryClassName="truncate text-xs text-muted-foreground"
-                              fallbackText="-"
-                            />
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2">
-                        <span className={getRiderStatusBadge(rider.isActive)}>
-                          {rider.isActive ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2">
-                        <PlatformValue
-                          platform={rider.platform}
-                          appVersion={rider.appVersion}
-                        />
-                      </td>
-                      <td className="px-4 py-2 text-right text-xs text-foreground">
-                        {rider.totalRides.toLocaleString()}
-                      </td>
-                      <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
-                        {formatMoney(rider.totalAmountSpent)}
-                      </td>
-                      <td
-                        data-sort-type="date"
-                        data-sort-value={rider.createdAt ?? ''}
-                        className="px-4 py-2 text-xs font-mono text-muted-foreground"
-                      >
-                        {formatDate(rider.createdAt)}
-                      </td>
-                      <td
-                        data-sort-type="date"
-                        data-sort-value={rider.lastRideAt ?? ''}
-                        className="px-4 py-2 text-xs font-mono text-muted-foreground"
-                      >
-                        {formatDate(rider.lastRideAt)}
-                      </td>
-                      <td
-                        data-sort-type="date"
-                        data-sort-value={rider.lastSessionAt ?? ''}
-                        className="px-4 py-2 text-xs font-mono text-muted-foreground"
-                      >
-                        {formatDate(rider.lastSessionAt)}
-                      </td>
-                      <td className="sticky-actions-cell px-4 py-2 text-right">
-                        <RowActionsMenu
-                          open={openActionsRiderId === rider.id}
-                          onOpenChange={(open) =>
-                            setOpenActionsRiderId((current) =>
-                              open
-                                ? rider.id
-                                : current === rider.id
-                                  ? null
-                                  : current,
-                            )
-                          }
-                          items={[
-                            {
-                              label: 'Book a ride',
-                              onSelect: () =>
-                                setBookingRider({
-                                  userId: rider.id,
-                                  name: rider.fullName,
-                                  phone: rider.phone,
-                                }),
-                            },
-                            {
-                              label: 'View Details',
-                              onSelect: () => setSelectedRiderId(rider.id),
-                            },
-                            ...(canAuditWallets
-                              ? [
-                                  {
-                                    label: 'View Wallet',
-                                    onSelect: () => setWalletRider(rider),
-                                  },
-                                ]
-                              : []),
-                          ]}
-                        />
-                      </td>
-                    </LongPressTableRow>
-                  ))}
+                        </td>
+                        <td className="px-4 py-2">
+                          <span className={getRiderStatusBadge(rider.isActive)}>
+                            {rider.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2">
+                          <PlatformValue
+                            platform={rider.platform}
+                            appVersion={rider.appVersion}
+                          />
+                        </td>
+                        <td className="px-4 py-2 text-right text-xs text-foreground">
+                          {rider.totalRides.toLocaleString()}
+                        </td>
+                        <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                          {formatMoney(rider.totalAmountSpent)}
+                        </td>
+                        <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                          {rider.totalWalletBalance == null
+                            ? '—'
+                            : formatMoney(rider.totalWalletBalance)}
+                        </td>
+                        <td
+                          data-sort-type="date"
+                          data-sort-value={rider.createdAt ?? ''}
+                          className="px-4 py-2 text-xs font-mono text-muted-foreground"
+                        >
+                          {formatDate(rider.createdAt)}
+                        </td>
+                        <td
+                          data-sort-type="date"
+                          data-sort-value={rider.lastRideAt ?? ''}
+                          className="px-4 py-2 text-xs font-mono text-muted-foreground"
+                        >
+                          {formatDate(rider.lastRideAt)}
+                        </td>
+                        <td
+                          data-sort-type="date"
+                          data-sort-value={rider.lastSessionAt ?? ''}
+                          className="px-4 py-2 text-xs font-mono text-muted-foreground"
+                        >
+                          {formatDate(rider.lastSessionAt)}
+                        </td>
+                        <td className="sticky-actions-cell px-4 py-2 text-right">
+                          <RowActionsMenu
+                            open={openActionsRiderId === riderId}
+                            onOpenChange={(open) =>
+                              setOpenActionsRiderId((current) =>
+                                open
+                                  ? riderId
+                                  : current === riderId
+                                    ? null
+                                    : current,
+                              )
+                            }
+                            items={[
+                              {
+                                label: 'Book a ride',
+                                onSelect: () =>
+                                  setBookingRider({
+                                    userId: riderId,
+                                    name: rider.fullName,
+                                    phone: rider.phone,
+                                  }),
+                              },
+                              {
+                                label: 'View Details',
+                                onSelect: () => setSelectedRiderId(riderId),
+                              },
+                              ...(canAuditWallets
+                                ? [
+                                    {
+                                      label: 'View Wallet',
+                                      onSelect: () => setWalletRider(rider),
+                                    },
+                                  ]
+                                : []),
+                            ]}
+                          />
+                        </td>
+                      </LongPressTableRow>
+                    );
+                  })}
                 </tbody>
               </StandardTable>
             </TableSurface>

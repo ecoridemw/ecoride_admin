@@ -17,6 +17,7 @@ import { InputControl } from '../../components/form-controls';
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
+import { setSelectedRiderId } from '../../utils/common-functions';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
 // import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined';
@@ -48,7 +49,17 @@ import {
 } from '../../components';
 import type { StandardTableSort } from '../../components/data-page-primitives';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
-import { formatDate, formatMK } from '../../utils/formatters';
+import { 
+  formatDate, 
+  formatMK, 
+  formatMoney, 
+  formatRideType,
+  formatCoordinates,
+  formatDuration,
+  formatDistance,
+  formatYesNo,
+  formatSpeed
+} from '../../utils/formatters';
 import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { EcorideSearchIcon } from '@/icons-barrel';
 import { useAuth } from '../../context/auth-context';
@@ -103,59 +114,6 @@ function statusPill(status: string | null | undefined) {
     return 'badge badge-yellow';
   if (value === 'accepted') return 'badge badge-deep-yellow';
   return 'badge badge-gray';
-}
-
-function formatRideType(value: string | null | undefined): string {
-  if (!value) return '—';
-  return value
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-function formatDistance(distanceMeters: number | null | undefined): string {
-  if (
-    distanceMeters === null ||
-    distanceMeters === undefined ||
-    !Number.isFinite(distanceMeters)
-  )
-    return '—';
-  return `${(distanceMeters / 1000).toFixed(1)} km`;
-}
-
-function formatDuration(seconds: number | null | undefined): string {
-  if (seconds === null || seconds === undefined || !Number.isFinite(seconds))
-    return '—';
-  const minutes = Math.max(1, Math.round(seconds / 60));
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const remainder = minutes % 60;
-  return remainder === 0 ? `${hours} hr` : `${hours} hr ${remainder} min`;
-}
-
-function formatMoney(value: number | null | undefined): string {
-  return value === null || value === undefined ? '—' : formatMK(value);
-}
-
-function formatCoordinates(
-  latitude: number | null | undefined,
-  longitude: number | null | undefined,
-): string {
-  if (
-    latitude === null ||
-    latitude === undefined ||
-    longitude === null ||
-    longitude === undefined ||
-    !Number.isFinite(latitude) ||
-    !Number.isFinite(longitude)
-  ) {
-    return '—';
-  }
-  return `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
-}
-
-function formatYesNo(value: boolean | null | undefined): string {
-  if (value === null || value === undefined) return '—';
-  return value ? 'Yes' : 'No';
 }
 
 function DetailSection({
@@ -297,6 +255,21 @@ function RideDetailsPanel({
       </div>
     );
   const driver = resolvedDriver(ride);
+  
+  const estimatedAverageSpeedKmh = useMemo(() => {
+    const distanceKm = (ride.estimatedDistanceMeters ?? 0) / 1000;
+    const durationHours = (ride.estimatedDurationSeconds ?? 0) / 3600;
+    if (durationHours <= 0) return null;
+    return distanceKm / durationHours;
+  }, [ride.estimatedDistanceMeters, ride.estimatedDurationSeconds]);
+
+  const rideAverageSpeedKmh = useMemo(() => {
+    const distanceKm = (ride.actualDistanceMeters ?? 0) / 1000;
+    const durationHours = (ride.actualDurationSeconds ?? 0) / 3600;
+    if (durationHours <= 0) return null;
+    return distanceKm / durationHours;
+  }, [ride.actualDistanceMeters, ride.actualDurationSeconds]);
+
   return (
     <div className="space-y-5 bg-background/80 p-4">
       <DetailSection title="Identity">
@@ -411,6 +384,11 @@ function RideDetailsPanel({
         <DetailItem
           label="Actual Duration"
           value={formatDuration(ride.actualDurationSeconds)}
+        />
+        <DetailItem
+          label="Average Speed"
+          value={formatSpeed(rideAverageSpeedKmh)}
+          noteValue={formatSpeed(estimatedAverageSpeedKmh)}
         />
       </DetailSection>
 
@@ -790,16 +768,6 @@ export default function RidesActivityPage() {
     null,
   );
   const selectedRiderId = searchParams.get('riderId');
-  const setSelectedRiderId = (riderId: string | null) => {
-    const nextParams = new URLSearchParams(searchParams);
-    if (riderId) {
-      nextParams.set('riderId', riderId);
-    } else {
-      nextParams.delete('riderId');
-      nextParams.delete('walletAudit');
-    }
-    setSearchParams(nextParams, { replace: true });
-  };
   const [ridePendingDeletion, setRidePendingDeletion] =
     useState<AdminLiveRide | null>(null);
   const [ridePendingCompletion, setRidePendingCompletion] =
@@ -944,6 +912,14 @@ export default function RidesActivityPage() {
       ? 'Loading period totals...'
       : undefined;
   const displayedActivity = activityItems;
+
+  const handleSelectRider = (id: string | null) => {
+    setSelectedRiderId({
+      searchParams,
+      setSearchParams,
+      riderId: id,
+    });
+  };
 
   const metricCards = (
     <>
@@ -1189,19 +1165,22 @@ export default function RidesActivityPage() {
                   <StandardHeadCell sortKey="status" className="w-[136px]">
                     Status
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="activity" className="w-[148px]">
+                  <StandardHeadCell sortKey="activity" className="w-[136px]">
                     Initiated At
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="accepted" className="w-[148px]">
+                  <StandardHeadCell sortKey="accepted" className="w-[136px]">
                     Accepted At
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="cancelled" className="w-[148px]">
+                  <StandardHeadCell sortKey="cancelled" className="w-[136px]">
+                    Pickup At
+                  </StandardHeadCell>
+                  <StandardHeadCell sortKey="cancelled" className="w-[136px]">
                     Finalised At
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="ride_type" className="w-[120px]">
+                  <StandardHeadCell sortKey="ride_type" className="w-[102px]">
                     Ride Type
                   </StandardHeadCell>
-                  <StandardHeadCell sortKey="fare" className="w-[120px]">
+                  <StandardHeadCell sortKey="fare" className="w-[114px]">
                     Fare
                   </StandardHeadCell>
                   <StandardHeadCell sortKey="distance" className="w-[102px]">
@@ -1246,7 +1225,7 @@ export default function RidesActivityPage() {
                                 className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                                 onClick={(event) => {
                                   event.stopPropagation();
-                                  setSelectedRiderId(estimate.riderId);
+                                  handleSelectRider(estimate.riderId);
                                 }}
                               >
                                 {estimate.riderName || 'Unknown rider'}
@@ -1272,6 +1251,7 @@ export default function RidesActivityPage() {
                           >
                             {formatDate(item.occurredAt)}
                           </td>
+                          <td className="px-4 py-2 text-muted-foreground">—</td>
                           <td className="px-4 py-2 text-muted-foreground">—</td>
                           <td className="px-4 py-2 text-muted-foreground">—</td>
                           <td className="px-4 py-2 text-muted-foreground">
@@ -1337,6 +1317,16 @@ export default function RidesActivityPage() {
                     ride.completionOutcome == 'ended_early'
                       ? ride.dropoffTime
                       : ride.cancelledAt;
+                  const ridePickupAt =
+                    ride.status == 'completed' ||
+                    ride.completionOutcome == 'ended_early'
+                      ? ride.pickupTime
+                      : '-';
+                  const actualEtaMinutes =
+                    ride.status == 'completed' ||
+                    ride.completionOutcome == 'ended_early'
+                      ? formatDuration(ride.actualDurationSeconds)
+                      : formatDuration(ride.etaMinutes);
 
                   return (
                     <Fragment key={activityId}>
@@ -1354,7 +1344,7 @@ export default function RidesActivityPage() {
                             className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                             onClick={(event) => {
                               event.stopPropagation();
-                              setSelectedRiderId(ride.riderId);
+                              handleSelectRider(ride.riderId);
                             }}
                           >
                             {ride.riderName || 'Unknown rider'}
@@ -1399,6 +1389,13 @@ export default function RidesActivityPage() {
                         </td>
                         <td
                           data-sort-type="date"
+                          data-sort-value={ridePickupAt ?? ''}
+                          className="px-4 py-2 font-mono text-xs text-muted-foreground"
+                        >
+                          {formatDate(ridePickupAt)}
+                        </td>
+                        <td
+                          data-sort-type="date"
                           data-sort-value={rideTerminatedAt ?? ''}
                           className="px-4 py-2 font-mono text-xs text-muted-foreground"
                         >
@@ -1418,7 +1415,7 @@ export default function RidesActivityPage() {
                         <td className="px-4 py-2 text-muted-foreground">
                           {ride.etaMinutes == null
                             ? '—'
-                            : `${ride.etaMinutes}m`}
+                            : actualEtaMinutes}
                         </td>
                         <td className="sticky-actions-cell px-4 py-2 text-right">
                           <RowActionsMenu
@@ -1642,7 +1639,7 @@ export default function RidesActivityPage() {
       {selectedRiderId ? (
         <RiderDetailsDialog
           riderId={selectedRiderId}
-          onClose={() => setSelectedRiderId(null)}
+          onClose={() => handleSelectRider(null)}
         />
       ) : null}
     </div>

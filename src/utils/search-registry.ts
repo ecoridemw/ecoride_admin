@@ -393,8 +393,14 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     path: '/external-balances',
     portalScope: 'operations',
     keywords: [
-      'resend', 'emails', 'quotas', 'balance',
-      'maps', 'places', 'routes', 'africas talking',
+      'resend',
+      'emails',
+      'quotas',
+      'balance',
+      'maps',
+      'places',
+      'routes',
+      'africas talking',
     ],
   },
   {

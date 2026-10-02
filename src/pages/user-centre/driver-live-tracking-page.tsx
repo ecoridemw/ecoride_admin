@@ -170,7 +170,7 @@ export default function DriverLiveTrackingPage() {
           </span>
           <button
             type="button"
-            className="btn-secondary min-h-11 text-xs"
+            className="btn-green text-xs"
             disabled={!activeRide && !snapshot.location}
             onClick={() => {
               setFollowDriver(false);
@@ -257,7 +257,7 @@ export default function DriverLiveTrackingPage() {
                 {snapshot.location?.speed === null ||
                 snapshot.location?.speed === undefined
                   ? '—'
-                  : `${snapshot.location.speed.toFixed(1)} m/s`}
+                  : `${(snapshot.location.speed * 3.6).toFixed(1)} km/hr`}
               </dd>
             </div>
             <div>

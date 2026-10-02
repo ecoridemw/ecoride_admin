@@ -1,7 +1,7 @@
 import { AdminSidePanel } from './admin-side-panel';
 import { useRef, useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getAdminUserActivity } from '../api';
 import type { AdminUserSummary } from '../types';
 import {
@@ -20,6 +20,18 @@ import {
   TableSurface,
   toTitleCase,
 } from './data-page-primitives';
+import { SUBTITLE_STYLE_3, TITLE_STYLE_1 } from './shared-classes-2';
+import { ProfilePicturePortal } from './profile-picture-portal';
+
+function getInitials(name: string | undefined) {
+  if (!name) return '';
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
 
 export function AdminUserDetailsDialog({
   userId,
@@ -40,12 +52,27 @@ export function AdminUserDetailsDialog({
     placeholderData: keepPreviousData,
   });
   const user = query.data?.user ?? initialUser;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [profilePicture, setProfilePicture] = useState<{
+    url: string | undefined;
+    name: string | undefined;
+  } | null>(null);
+
+  const setSelectedAdminId = (nextAdminId: string | undefined) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextAdminId) {
+      nextParams.set('adminId', nextAdminId);
+    } else {
+      nextParams.delete('adminId');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
 
   return (
     <AdminSidePanel
       labelledBy="admin-details-title"
       onClose={onClose}
-      size="md"
+      size="xl"
     >
       <div
         ref={panel}
@@ -54,20 +81,70 @@ export function AdminUserDetailsDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <div className="flex flex-row items-start gap-1">
+            {/* <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Admin Details
-            </p>
-            <h3
-              id="admin-details-title"
-              className="text-xl font-semibold text-foreground"
-            >
-              {user?.fullName || user?.email || 'Admin account'}
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              {user?.email}
-              {user?.phone ? ` - ${user.phone}` : ''}
-            </p>
+            </p> */}
+            {user?.profilePictureUrl ? (
+              <button
+                type="button"
+                className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full"
+                onClick={() =>
+                  setProfilePicture({
+                    url: user?.profilePictureUrl,
+                    name: user?.fullName,
+                  })
+                }
+                aria-label={`View ${user?.fullName}'s profile picture`}
+              >
+                <img
+                  src={user?.profilePictureUrl}
+                  alt=""
+                  className="h-24 w-24 rounded-full object-cover"
+                />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
+                onClick={() => setSelectedAdminId(user?.id)}
+                aria-label={`View ${user?.fullName}`}
+              >
+                {getInitials(user?.fullName)}
+              </button>
+            )}
+            <div className="ml-3 flex flex-col items-start gap-1">
+              <h2 id="admin-details-title" className={TITLE_STYLE_1}>
+                {user?.fullName || user?.email || 'Admin account'}
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {user?.email}
+                {user?.phone ? ` - ${user.phone}` : ''}
+              </p>
+              <div className="flex flex-row items-center gap-1.5">
+                {user && (
+                  <span className={'badge badge-green'}>
+                    {getScopeLabel(user)}
+                  </span>
+                )}
+              </div>
+              {user && query.data && (
+                <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <span>
+                    Joined:{' '}
+                    <span className="font-mono text-foreground">
+                      {formatDate(user.createdAt)}
+                    </span>
+                  </span>
+                  <span>
+                    Last action:{' '}
+                    <span className="font-mono text-foreground">
+                      {formatDate(query.data.lastActionAt)}
+                    </span>
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
           <button
             type="button"
@@ -77,6 +154,19 @@ export function AdminUserDetailsDialog({
             Close
           </button>
         </div>
+        {user && (
+          <div className="mt-4 mb-5">
+            <p className={SUBTITLE_STYLE_3}>Approval Privileges</p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {getApprovalPrivilegeLabels(user).map((label) => (
+                <span key={label} className="badge badge-blue">
+                  {label}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         {query.isLoading && (
           <p className="text-xs text-muted-foreground">
             Loading admin activity…
@@ -97,7 +187,7 @@ export function AdminUserDetailsDialog({
             </button>
           </p>
         )}
-        {user && (
+        {user && query.data && (
           <>
             <MetricsGrid>
               <MetricCard
@@ -108,26 +198,6 @@ export function AdminUserDetailsDialog({
                 label="Status"
                 value={user.isActive ? 'Active' : 'Inactive'}
               />
-              <MetricCard label="Scope" value={getScopeLabel(user)} />
-              <MetricCard label="Created" value={formatDate(user.createdAt)} />
-            </MetricsGrid>
-            <div className="mt-4 rounded-lg border border-border bg-gray-50 p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Approval Privileges
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {getApprovalPrivilegeLabels(user).map((label) => (
-                  <span key={label} className="badge badge-blue">
-                    {label}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </>
-        )}
-        {query.data && (
-          <div className="mt-4 space-y-3">
-            <MetricsGrid>
               <MetricCard
                 label="Recorded actions"
                 value={query.data.totalActions}
@@ -136,19 +206,28 @@ export function AdminUserDetailsDialog({
                 label="Actions in 30 days"
                 value={query.data.recentActions}
               />
+              {/* <MetricCard label="Scope" value={getScopeLabel(user)} /> */}
+              {/* <MetricCard label="Created" value={formatDate(user.createdAt)} /> */}
+            </MetricsGrid>
+          </>
+        )}
+        {query.data && (
+          <div className="mt-4 space-y-4">
+            {/* <MetricsGrid>
+
               <MetricCard
                 label="Last action"
                 value={formatDate(query.data.lastActionAt)}
               />
-            </MetricsGrid>
-            <p className="text-xs font-semibold text-foreground">
-              Admin Actions
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {query.data.canViewAllActions
-                ? 'Existing audit records and admin-authored ride events.'
-                : 'Ride actions visible to your admin role. Broader account history is restricted.'}
-            </p>
+            </MetricsGrid> */}
+            <div className="">
+              <p className={SUBTITLE_STYLE_3}>Admin Actions</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {query.data.canViewAllActions
+                  ? 'Existing audit records and admin-authored ride events.'
+                  : 'Ride actions visible to your admin role. Broader account history is restricted.'}
+              </p>
+            </div>
             <TableSurface>
               <StandardTable className="w-full min-w-[560px] text-xs">
                 <StandardTableHead>
@@ -210,6 +289,11 @@ export function AdminUserDetailsDialog({
         )}
         {actions}
       </div>
+      <ProfilePicturePortal
+        imageUrl={profilePicture?.url ?? null}
+        alt={profilePicture?.name ?? 'Rider'}
+        onClose={() => setProfilePicture(null)}
+      />
     </AdminSidePanel>
   );
 }

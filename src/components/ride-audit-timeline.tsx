@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getRideAuditHistory, type AdminRideAuditEntry } from '../api';
 import { formatDate } from '../utils/formatters';
 import {
@@ -9,6 +9,7 @@ import {
   TableSurface,
   toTitleCase,
 } from './data-page-primitives';
+import { setSelectedRiderId } from '../utils/common-functions';
 
 const stageLabels: Record<string, string> = {
   ride_requested: 'Requested',
@@ -54,6 +55,17 @@ export function RideAuditTimeline({
     queryFn: ({ signal }) => getRideAuditHistory(rideId, signal),
     refetchInterval: 30_000,
   });
+
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const handleSelectRider = (id: string | null) => {
+    setSelectedRiderId({
+      searchParams,
+      setSearchParams,
+      riderId: id,
+    });
+  };
+
   return (
     <div className="space-y-3">
       <p className="text-xs font-semibold text-foreground">
@@ -119,7 +131,23 @@ export function RideAuditTimeline({
                         {entry.actorName || 'Driver'}
                       </Link>
                     ) : (
-                      entry.actorName || entry.actorType || '—'
+                      <button
+                        type="button"
+                        className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handleSelectRider(entry.actorId ?? null);
+                        }}
+                      >
+                        {entry.actorName || entry.actorType || '—'}
+                        {/* {ride.riderName || 'Unknown rider'} */}
+                      </button>
+                      // <Link
+                      //   className={actorLink}
+                      //   to={`/riders/${entry.actorId}`}
+                      // >
+                      //   {entry.actorName || entry.actorType || '—'}
+                      // </Link>
                     )}
                   </td>
                   <td className="px-4 py-2 text-muted-foreground">

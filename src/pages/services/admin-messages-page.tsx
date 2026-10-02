@@ -689,16 +689,15 @@ export default function AdminMessagesPage() {
 
   return (
     <div className="space-y-4">
-
       {canUseAdminMessageApi ? (
-      // <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
-      //   <ScrollableTabNav
-      //     items={tabs}
-      //     className="px-5"
-      //     activeValue={activeTab}
-      //     onChange={setActiveTab}
-      //   />
-      // </div>
+        // <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
+        //   <ScrollableTabNav
+        //     items={tabs}
+        //     className="px-5"
+        //     activeValue={activeTab}
+        //     onChange={setActiveTab}
+        //   />
+        // </div>
         <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
           <ScrollableTabNav<'inbox' | 'sent'>
             className="px-5"
