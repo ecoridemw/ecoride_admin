@@ -108,3 +108,72 @@ Validation Performed
 - **Not run:** production authentication, live API/browser edits, issuance against a production database, and exhaustive visual regression of inherited committed changes.
 
 Local evidence: `/tmp/ecoride-admin-032-build.log`, `/tmp/ecoride-reward-editor-qa.log`, `/tmp/ecoride-rider-wallet-only-qa.log`, `/tmp/ecoride-rider-wallet-qa.log`, and `/tmp/ecoride-rider-wallet-desktop.png`. Temporary files are not release artifacts.
+
+Same-Version Addendum — October 2, 2026: Reward Actions Dropdown
+================================================================
+
+The reward row’s existing `RowActionsMenu` now includes **Edit reward** for super administrators on non-stopped campaigns. Selecting it opens the existing `CampaignEditor` directly through `CampaignReview.initiallyEditing`; **View details** and the detail-panel green edit button retain their existing behavior. Desktop and mobile use the same actions builder, editor, permissions, save route and shared panel controls. No shared component, style or backend contract changes are needed.
+
+This follow-up compares against task-entry HEAD `99e67928441a77820aa9d70ad25bcf358988b8ee` on `main`. The earlier candidate inventory above is retained as historical scope. Additional source/test scope is two files, `+18/-3` lines, excluding this note; no untracked source or binary assets are added. These HEAD-relative counts include a concurrent `+1/-1` removal of the review action area's `mt-4` class, preserved rather than authored by this task.
+
+| File | Status | Additional lines | Responsibility |
+| --- | --- | ---: | --- |
+| [src/components/special-rewards.tsx](../src/components/special-rewards.tsx) | Modified | `+17/-3` | Add the menu action and initialize the existing editor for that entry point. |
+| [scripts/check-reward-lifecycle.mjs](../scripts/check-reward-lifecycle.mjs) | Modified | `+1/-0` | Exercise direct dropdown editing at desktop and mobile widths. |
+
+**Validation:** `npm run build` passes with the existing chunk-size warning. `node scripts/check-reward-lifecycle.mjs` passes dropdown editing, saving, locked terms, draft validation, cancellation, permissions, safe errors and pause/resume/stop regressions using local fixtures. `git diff --check` passes. ESLint was not run, per repository instructions; API tests were not rerun for this frontend-only follow-up. Notes retain valid local links, table structure and balanced fences; no rendered Markdown preview was performed. No commit or deployment was made.
+
+Same-Version Addendum — October 2, 2026: Add More Riders and Edit Reward Budgets
+===============================================================================
+
+This addendum supersedes the earlier allocated-budget lock. **Edit reward** now allows changing the budget and adding recipients to an existing published list reward or raffle. Existing prizes and start dates remain locked after allocation; additional recipient review updates the award count. The original notes and dropdown addendum remain historical evidence.
+
+## Diff Baseline
+
+Version remains `1.0.0.32`, following documented `1.0.0.31`, with the same previously selected formatting reference. Current working-tree comparison is HEAD `99e67928441a77820aa9d70ad25bcf358988b8ee` on `main`, separate from the older release-tag comparison above. This snapshot includes the uncommitted dropdown follow-up and concurrent user styling changes as well as this expansion; it is not an exact expansion-only diff. `package.json` stays unchanged.
+
+| Scope | Paths | Text lines | Binary bytes |
+| --- | ---: | --- | ---: |
+| Tracked source | 6 | `+386/-80` | 0 |
+| Tracked browser checks | 1 | `+31/-2` | 0 |
+| Current HEAD-relative scope | 7 | `+417/-82` | 0 |
+
+Inventory uses `git diff HEAD --numstat` and `git status --short`, excluding `.commits/**`. This records the handoff snapshot while concurrent editing continues. No untracked source or binary assets are added. Concurrent changes to shared class constants, promotion-page layout, allocation-panel headings and reward-panel headings/actions/footer are preserved user work, not attributed to this implementation.
+
+## Detailed Technical Changes
+
+- Add a `btn-green` **Add more riders** button immediately below the editor's **Award count** input. It opens `AdditionalRewardRiders` in the existing `AdminSidePanel`, reusing the established `WalletRecipientSelector`, `RiderImportPreview`, `ClickableSelectorTab`, `TextInputField`, `useAdminDialog` and shared footer/button styles. The existing campaign creation/review and allocation panels are the implementation references; no new shared primitive or theme is introduced.
+- Offer **Select riders** and **Upload list (CSV / XLSX)** using the existing search, import matching and prepared-rider selection flows. Show new/total awards, added credit and the minimum total budget. Selection raises the budget as necessary; administrators can enter a higher total. For example, adding two riders at `MWK 15,000` to a `20`-award, `MWK 300,000` campaign requires `22` awards and at least `MWK 330,000`.
+- `addSpecialRewardRiders` posts the typed request to `/admin/promotions/special/{id}/riders` with a stable request ID, current terms hash, total budget and selected IDs or import references. A retry retains the same request ID until inputs change. Preview errors retain selection and reuse safe inline reward feedback; pending/matching work blocks closing/submitting, and discard uses the existing dialog.
+- Successful review refreshes the campaign and opens the existing `WalletAllocationPanel` for the new batch. Reviewing reserves the additional awards but does not send OTP, submit, approve or issue money. Existing OTP and independent approval remain required. New **Review additional allocation** actions in Reward Details reopen pending batches for later completion.
+- The ordinary editor now submits an enabled budget field even after allocation, with total-award coverage validation. Prize/start and direct award count remain locked. Save other unsaved name/date/prize changes before opening recipient selection; a budget-only change can carry into the new panel.
+- The extra-rider action requires an unexpired published list/raffle campaign in `draw_review`. Paused campaigns must resume first; unpublished and signup campaigns are outside this route. The API independently checks permission, campaign state, stale terms, duplicate recipients and financial limits.
+- Preserve the green details action and dropdown editor entry point. Issued credits and existing claim deadlines remain unchanged. The source contract is additive: `AddSpecialRewardRidersRequest` and optional `SpecialRewardCampaign.additionalAllocationIds`.
+
+## Code Files Touched
+
+| File | Status | HEAD-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [scripts/check-reward-lifecycle.mjs](../scripts/check-reward-lifecycle.mjs) | Modified | `+31/-2` | Retained dropdown check; editable published budget and additional-recipient desktop/mobile flow. |
+| [src/api.ts](../src/api.ts) | Modified | `+6/-0` | Typed additional-rider POST returning campaign and allocation. |
+| [src/components/shared-classes-2.tsx](../src/components/shared-classes-2.tsx) | Modified | `+3/-0` | Concurrent user class constants, preserved and reused. |
+| [src/components/special-rewards.tsx](../src/components/special-rewards.tsx) | Modified | `+334/-58` | Additional-recipient panel, editable budget, allocation review/reopening and retained dropdown work; includes concurrent user presentation changes. |
+| [src/components/wallet-allocation-panel.tsx](../src/components/wallet-allocation-panel.tsx) | Modified | `+5/-4` | Concurrent user allocation-panel heading and close-button styling, preserved. |
+| [src/pages/services/promotions-page.tsx](../src/pages/services/promotions-page.tsx) | Modified | `+27/-18` | Concurrent user promotion-page layout changes, preserved. |
+| [src/types.ts](../src/types.ts) | Modified | `+11/-0` | Additional-recipient request and campaign allocation IDs. |
+
+## Compatibility and Deployment Notes
+
+- Deploy companion API `1.00.043-beta` and all allocation/claim workers before this frontend. The route and worker changes are required for additional allocations; an old worker still restricts issuance to the original draw batch. No frontend dependency/configuration changes or database migrations are needed.
+- The addition uses the existing panel/control design. Concurrent user styling changes are retained; this task introduces no deliberate visual deviation from the shared controls. No commit, tag, push, deployment or live campaign modification was performed.
+
+## Validation Performed
+
+- **Passed:** `npm run build` (`tsc && vite build`), with the existing chunk-size warning.
+- **Passed:** `node scripts/check-reward-lifecycle.mjs` using local intercepted responses at `1280×900` and `390×900`. Checks the green button below award count, two-recipient selection, automatic `MWK 330,000` budget, request IDs/terms/recipients, allocation-review navigation and reopening, and absence of OTP/submit/approve calls during preview. Existing edit/dropdown, validation, permissions, error and pause/resume/stop checks remain passing.
+- **Visual review:** inspected desktop/mobile screenshots `/tmp/ecoride-reward-editor-qa/add-riders-1280.png` and `/tmp/ecoride-reward-editor-qa/add-riders-390.png`. Shared selector and panel controls match their existing source references. CSV/XLSX preview reuses the existing component; this browser extension exercises selected riders, while backend coverage verifies fresh imported prepared riders and claim resolution.
+- **Companion API:** final non-container suite `1,435` passed and the same two existing prize-range cases failed. PostgreSQL/container integration, live approval/delivery and production issuance were not run.
+- **Whitespace:** the initial scoped task check passed. Final `git diff --check` reports concurrent trailing whitespace in shared-class imports in `special-rewards.tsx` and `promotions-page.tsx`, plus an existing promotion-title line; these user edits are preserved rather than reformatted. API/type/browser-script and note edits have no whitespace errors. ESLint was not run under repository instructions.
+- **Notes:** inventory, local links, tables and fences checked; no rendered Markdown visual preview. Earlier wallet-only validation remains historical and was not rerun for this reward-only follow-up.
+
+Local evidence: `/tmp/ecoride-add-riders-build-admin-final.log` and `/tmp/ecoride-add-riders-browser.log`; screenshots are temporary review artifacts.

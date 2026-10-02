@@ -22,7 +22,7 @@ import { ProfilePicturePortal } from './profile-picture-portal';
 import { WalletAuditDrawer } from './wallet-audit-drawer';
 import { useAuth } from '../context/auth-context';
 import { hasAnyAdminTier } from '../utils/admin-access';
-import { TITLE_STYLE_1 } from './shared-classes-2';
+import { LINK_STYLE_1, TITLE_STYLE_1 } from './shared-classes-2';
 import { setSelectedRiderId } from '@/utils/common-functions';
 
 function getInitials(name: string | undefined) {
@@ -322,7 +322,7 @@ export function RiderDetailsDialog({
                               reserved
                             </span> */}
                             {canAuditWallets ? (
-                              <span className="block text-xs font-medium underline text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
+                              <span className={`block ${LINK_STYLE_1}`}>
                                 View wallet audit →
                               </span>
                             ) : null}

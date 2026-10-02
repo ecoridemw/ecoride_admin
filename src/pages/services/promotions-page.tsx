@@ -51,6 +51,12 @@ import {
 } from '../../utils/formatters';
 import { adminQueryKeys } from '../../utils/admin-query';
 import { EcorideSearchIcon } from '@/icons-barrel';
+import { 
+  PANEL_BOTTOM_STYLE, 
+  SUBTITLE_STYLE_3, 
+  SUBTITLE_STYLE_4_SUPER, 
+  GRID_STYLE_PROMOS 
+} from '@/components/shared-classes-2';
 
 // Some important enums and types for the promotions page
 type ModalMode = 'closed' | 'create' | 'edit' | 'view';
@@ -1162,11 +1168,11 @@ function NormalPromotionsPage() {
             onClick={(event) => event.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <h3
                   id={panelTitleId + '-1'}
-                  className="text-base font-semibold text-foreground"
+                  className={SUBTITLE_STYLE_3}
                 >
                   {modalMode === 'create' && 'Create New Promotion'}
                   {modalMode === 'edit' && 'Edit Promotion'}
@@ -1178,7 +1184,7 @@ function NormalPromotionsPage() {
                   </span>
                 )}
               </div>
-              <button
+              {/* <button
                 onClick={closeModal}
                 aria-label="Close"
                 className="text-muted-foreground hover:text-muted-foreground"
@@ -1196,34 +1202,37 @@ function NormalPromotionsPage() {
                     d="M6 18L18 6M6 6l12 12"
                   />
                 </svg>
-              </button>
+              </button> */}
             </div>
 
             {/* View Mode */}
             {modalMode === 'view' && selectedPromotion && (
-              <div className="space-y-4">
+              <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-4xl">
+                  <span className="text-3xl">
                     {selectedPromotion.icon || '🎉'}
                   </span>
                   <div>
-                    <h4 className="text-xl font-semibold text-foreground">
-                      {selectedPromotion.title}
+                    <h4 className={SUBTITLE_STYLE_4_SUPER}>
+                      {selectedPromotion.title} 
+                      <span className="text-xs font-medium ml-2">
+                        {selectedPromotion.code}
+                      </span>
                     </h4>
-                    <code className="text-xs bg-gray-700 text-gray-700 px-2 py-0.5 rounded">
+                    <span
+                      className={`badge ${getStatusBadge(selectedPromotion).className} ml-auto`}
+                    >
+                      {getStatusBadge(selectedPromotion).text}
+                    </span>
+                    {/* <code className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded">
                       {selectedPromotion.code}
-                    </code>
+                    </code> */}
                   </div>
-                  <span
-                    className={`badge ${getStatusBadge(selectedPromotion).className} ml-auto`}
-                  >
-                    {getStatusBadge(selectedPromotion).text}
-                  </span>
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="pb-2 text-xs text-muted-foreground">
                   {selectedPromotion.description}
                 </p>
-                <div className="grid grid-cols-2 gap-2 pt-4 border-t">
+                <div className={GRID_STYLE_PROMOS}>
                   <div>
                     <div className="text-xs text-muted-foreground">
                       Discount
@@ -1318,7 +1327,7 @@ function NormalPromotionsPage() {
                     </div>
                   </div>
                 </div>
-                <div className="flex justify-end gap-3 pt-4 border-t">
+                <div className={PANEL_BOTTOM_STYLE}>
                   <button onClick={closeModal} className="btn-secondary">
                     Close
                   </button>
