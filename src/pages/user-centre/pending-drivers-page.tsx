@@ -33,7 +33,7 @@ import {
   ResponsiveDataSurface,
   RowActionsMenu,
   ScrollableTabNav,
-  SelectorMenu,
+  // SelectorMenu,
   ClickableSelectorTab,
   type ScrollableTabNavItem,
   type RowActionItem,
@@ -79,10 +79,10 @@ const TAB_HEADER_CONFIG: Record<TabType, { title: string; subtitle: string }> =
     },
   };
 
-const reviewStatusOptions = [
-  { value: 'pending', label: 'Pending' },
-  { value: 'reviewed', label: 'Reviewed' },
-];
+// const reviewStatusOptions = [
+//   { value: 'pending', label: 'Pending' },
+//   { value: 'reviewed', label: 'Reviewed' },
+// ];
 
 const registrationCorrectionOptions = [
   { value: 'licence', label: "Driver's licence" },
@@ -157,7 +157,7 @@ export default function PendingDriversPage() {
   const [reviewStatus, setReviewStatus] = useState<ReviewStatus>(
     'pending',
   );
-  const statusMenu = useDropdownMenu();
+  // const statusMenu = useDropdownMenu();
 
   const [rejectingDriverId, setRejectingDriverId] = useState<string | null>(
     null,
