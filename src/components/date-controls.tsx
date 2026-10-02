@@ -109,7 +109,7 @@ export function SplitDateTimeField({
       <label
         htmlFor={dateId}
         className={joinClasses(
-          'mb-1 block text-xs font-medium text-foreground',
+          'mb-1 block text-xs text-foreground',
           labelClassName,
         )}
       >
@@ -140,7 +140,7 @@ export function SplitDateTimeField({
         />
       </div>
       {helperText ? (
-        <p className="mt-1 text-xs text-muted-foreground">{helperText}</p>
+        <p className="mt-1 text-xs text-muted-foreground">*{helperText}</p>
       ) : null}
     </div>
   );

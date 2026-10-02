@@ -22,12 +22,20 @@ const params=new URLSearchParams(location.search);
 let campaign={id:'campaign',actorId:'admin',name:'Welcome reward',rewardType:'signup',prize:5000,budget:10000,maxAwards:2,reservedAmount:5000,reservedAwards:1,creditedCount:1,status:'active',requiresApproval:false,termsHash:'terms',startsAt:'2026-01-01T00:00:00Z',endsAt:'2099-01-01T00:00:00Z',createdAt:'2026-01-01T00:00:00Z',availableCredit:3250,frozenCredit:0,removedCredit:0,rideReservedCredit:0,canResume:false};
 if(params.has('draft')) campaign={...campaign,status:'draft',canEditTerms:true,reservedAmount:0,reservedAwards:0,creditedCount:0};
 if(params.has('list')) campaign={...campaign,rewardType:'upload',status:'draw_review',drawBatchId:'original',prize:15000,budget:300000,maxAwards:20,reservedAwards:20,reservedAmount:300000,creditedCount:20};
-let additional;
+let additional; let savedDraft;
 let promo={id:'promo',code:'WELCOME',title:'Welcome promo',description:'Ride discount',discountType:'percentage',discountValue:10,minCompletedRidesForPush:0,usageCount:3,totalMaxUses:10,startsAt:campaign.startsAt,expiresAt:campaign.endsAt,isActive:true,isReferralPromo:false,eligibleRideTypes:'all_normal',createdAt:campaign.createdAt};
 api.defaults.adapter=async config=>{
  const body=config.data?JSON.parse(config.data):undefined; const method=config.method; const url=config.url;
  window.requests.push({url,body,method}); let data;
- if(url==='/admin/promotions/special') data=[campaign];
+ if(url==='/admin/promotions/special') {
+  if(method==='post') { campaign={...campaign,...body,status:'draft',canEditTerms:true,reservedAwards:0,reservedAmount:0,creditedCount:0}; data=campaign; }
+  else data=[campaign];
+ }
+ else if(url==='/admin/creation-drafts/reward') data=savedDraft?[savedDraft]:[];
+ else if(url==='/admin/creation-drafts/promotion') data=[];
+ else if(url.startsWith('/admin/creation-drafts/reward/') && method==='put') {
+  savedDraft={id:url.split('/').pop(),kind:'reward',title:body.title,payload:body.payload,revision:body.revision+1,createdById:'admin',updatedById:'admin',updatedAt:new Date().toISOString()}; data=savedDraft;
+ }
  else if(url.endsWith('/campaign/riders')) {
   campaign={...campaign,budget:body.budget,maxAwards:22,reservedAwards:22,reservedAmount:330000,termsHash:'expanded',additionalAllocationIds:['additional']};
   additional={id:'additional',actorId:'admin',status:'preview',reason:'Additional reward: Welcome reward',amountPerUser:15000,budget:30000,totalAmount:30000,recipientCount:2,creditedCount:0,failedCount:0,pushAcceptedCount:0,pushPendingCount:0,requiresApproval:true,snapshotHash:'snapshot',createdAt:new Date().toISOString(),expiresAt:campaign.endsAt};
@@ -86,6 +94,38 @@ try {
     }, value);
   };
   await fs.mkdir('/tmp/ecoride-reward-editor-qa', {recursive:true});
+  for (const width of [1280, 390]) {
+    await page.setViewport({width,height:1000});
+    await page.goto(base+'__rewards'); await click('Special'); await click('Create Special Reward');
+    await setInput('#special-reward-name','Weekend signup reward');
+    await setInput('#special-reward-prize','500.03'); await setInput('#special-reward-awards','3');
+    await setInput('#special-reward-budget','1500.09');
+    assert.equal(await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Review campaign for publication').disabled),false);
+    await setInput('#special-reward-prize','5000'); await setInput('#special-reward-awards','5000');
+    await setInput('#special-reward-budget','200000');
+    await setInput('#special-reward-start-date','2098-10-02'); await setInput('#special-reward-end-date','2098-10-04');
+    await page.waitForFunction(()=>[...document.querySelectorAll('[role="alert"]')].some(el=>/covers\s+40\s+awards/.test(el.textContent)));
+    assert.equal(await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Review campaign for publication').disabled),true);
+    await page.$eval('#special-reward-budget',input=>input.form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+    assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.url==='/admin/promotions/special' && r.method==='post').length),0);
+    await page.screenshot({path:'/tmp/ecoride-reward-editor-qa/signup-budget-'+width+'.png',fullPage:true});
+    await click('Save draft');
+    await page.waitForFunction(()=>document.body.textContent.includes('Draft saved and shared'));
+    const saved=await page.evaluate(()=>window.requests.find(r=>r.method==='put'&&r.url.startsWith('/admin/creation-drafts/reward/')));
+    assert.equal(saved.body.payload.awards,'5000'); assert.equal(saved.body.payload.budget,'200000');
+    await click('Close'); await click('Continue draft');
+    assert.equal(await page.$eval('#special-reward-budget',input=>input.value),'200000');
+    assert.equal(await page.$eval('#special-reward-awards',input=>input.value),'5000');
+    await setInput('#special-reward-awards','40');
+    await page.waitForFunction(()=>![...document.querySelectorAll('button')].find(b=>b.textContent==='Review campaign for publication').disabled);
+    await page.screenshot({path:'/tmp/ecoride-reward-editor-qa/signup-ready-'+width+'.png',fullPage:true});
+    await click('Review campaign for publication'); await page.waitForSelector('#special-reward-review-title');
+    const created=await page.evaluate(()=>window.requests.find(r=>r.url==='/admin/promotions/special'&&r.method==='post'));
+    assert.equal(created.body.maxAwards,40); assert.equal(created.body.prize,5000); assert.equal(created.body.budget,200000);
+    assert.equal(created.body.rewardType,'signup'); assert.equal(created.body.creationDraftId,saved.url.split('/').pop());
+    assert.equal(created.body.draftRevision,1);
+    assert.equal(await page.evaluate(()=>window.requests.some(r=>/\/(otp|activate|approve|submit)$/.test(r.url))),false);
+  }
   for (const width of [1280, 390]) {
     await page.setViewport({ width, height: 900 }); await openReward('');
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim()==='Edit reward').classList.contains('btn-green')), true);
@@ -165,7 +205,7 @@ try {
   await page.waitForSelector('[role="alert"]');
   assert.equal(await page.evaluate(() => document.body.textContent.includes('internal-secret')), false);
   assert.deepEqual(errors, []);
-  console.log('PASS: desktop/mobile editing and additional riders, budget expansion, allocation review without issuance, saved allocation reopening, locked issued prizes, validation, permissions and lifecycle regression checks.');
+  console.log('PASS: desktop/mobile signup budget validation, draft save/reopening, forty-award review without issuance, editing and additional riders, permissions and lifecycle regression checks.');
 } finally {
   if (browser) await browser.close(); await server.close(); await fs.rm(temporary, { recursive: true, force: true });
 }

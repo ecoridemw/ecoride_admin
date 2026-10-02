@@ -1,4 +1,5 @@
 import { TextInputField } from './form-controls';
+import { SUBTITLE_STYLE_3 } from './shared-classes-2';
 
 export const walletAudienceRangeFields = [
   ['Balance (MWK)', 'minBalance', 'maxBalance'],
@@ -20,10 +21,10 @@ export function WalletAudienceRanges({
   onChange: (value: WalletAudienceRangesValue) => void;
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-2 sm:grid-cols-2">
       {walletAudienceRangeFields.map(([label, min, max]) => (
-        <fieldset key={min} className="rounded-md border border-border p-3">
-          <legend className="px-1 text-xs font-medium">{label}</legend>
+        <fieldset key={min} className="rounded-[12px] border border-muted bg-muted px-4 pt-2 pb-4">
+          <legend className={SUBTITLE_STYLE_3}>{label}</legend>
           <div className="grid grid-cols-2 gap-2">
             {[min, max].map((key, index) => (
               <TextInputField

@@ -148,6 +148,20 @@ function CampaignForm({
     RiderImportSelection | undefined
   >(initial?.importSelection);
   const [requestId, setRequestId] = useState(createRequestId);
+  const awardCount =
+    kind === 'targeted'
+      ? selectedRiders.length
+      : kind === 'upload'
+        ? (importSelection?.recipientCount ?? 0)
+        : Number(awards);
+  const prizeCents = Math.round(Number(prize) * 100);
+  const budgetCents = Math.round(Number(budget) * 100);
+  const requiredBudget = (prizeCents * awardCount) / 100;
+  const hasAwardTotal =
+    Number.isFinite(requiredBudget) && requiredBudget > 0 &&
+    Number.isInteger(awardCount) && awardCount > 0;
+  const budgetTooLow =
+    hasAwardTotal && budget.trim() !== '' && budgetCents < prizeCents * awardCount;
   const create = useMutation({
     mutationFn: createSpecialReward,
     onSuccess: (value) => onCreated(value.id),
@@ -215,7 +229,7 @@ function CampaignForm({
       closeDisabled={create.isPending || save.isPending || matching}
       size="lg"
     >
-      <header className="flex items-center justify-between border-b border-border p-5">
+      <header className="flex items-center justify-between border-b border-border p-4">
         <h2
           id="special-reward-create-title"
           className="text-base font-semibold"
@@ -232,7 +246,7 @@ function CampaignForm({
         </button>
       </header>
       <form
-        className="space-y-4 p-5"
+        className="space-y-4 p-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (kind === 'upload' && !importSelection) {
@@ -245,6 +259,7 @@ function CampaignForm({
             setDateError('Select at least one rider.');
             return;
           }
+          if (budgetTooLow) return;
           const audience: WalletAudienceFilter = { balanceBasis: 'total' };
           for (const [, min, max] of walletAudienceRangeFields) {
             if (ranges[min]?.trim()) audience[min] = Number(ranges[min]);
@@ -271,12 +286,7 @@ function CampaignForm({
             rewardType: kind,
             prize: Number(prize),
             budget: Number(budget),
-            maxAwards:
-              kind === 'targeted'
-                ? selectedRiders.length
-                : kind === 'upload'
-                  ? (importSelection?.recipientCount ?? 0)
-                  : Number(awards),
+            maxAwards: awardCount,
             startsAt: from.toISOString(),
             endsAt: to.toISOString(),
             audience:
@@ -298,7 +308,7 @@ function CampaignForm({
       >
         <fieldset
           disabled={create.isPending || save.isPending || matching}
-          className="space-y-4"
+          className="space-y-2"
         >
           <ClickableSelectorTab
             items={[
@@ -317,6 +327,7 @@ function CampaignForm({
             ariaLabel="Special reward type"
           />
           <TextInputField
+            id="special-reward-name"
             label="Campaign name"
             value={name}
             required
@@ -327,12 +338,13 @@ function CampaignForm({
               edited();
             }}
           />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <TextInputField
-              label="Fixed prize per rider (MWK 500–unlimited)"
+              id="special-reward-prize"
+              label="Fixed prize per rider (MWK)"
               type="number"
               min="500"
-              step="1"
+              step="0.01"
               required
               value={prize}
               onChange={(value) => {
@@ -352,6 +364,7 @@ function CampaignForm({
               }}
             />
             <TextInputField
+              id="special-reward-awards"
               label={
                 kind === 'raffle'
                   ? 'Number of winners'
@@ -377,9 +390,10 @@ function CampaignForm({
               }}
             />
             <TextInputField
+              id="special-reward-budget"
               label="Total campaign budget (MWK)"
               type="number"
-              min="5000"
+              min="500"
               step="0.01"
               required
               value={budget}
@@ -389,6 +403,21 @@ function CampaignForm({
               }}
             />
           </div>
+          {hasAwardTotal && (
+            <p className="text-xs text-muted-foreground">
+              {awardCount.toLocaleString()} awards × {formatMoney(Number(prize))}{' '}
+              per rider requires {formatMoney(requiredBudget)}. The award count
+              is the number of riders, not an amount of money.
+            </p>
+          )}
+          {budgetTooLow && (
+            <p role="alert" className="text-xs text-destructive">
+              Increase the budget to at least {formatMoney(requiredBudget)} or
+              reduce the award count. Your current budget covers{' '}
+              {Math.max(0, Math.floor(budgetCents / prizeCents)).toLocaleString()}{' '}
+              awards at {formatMoney(Number(prize))} each.
+            </p>
+          )}
           {dateField('Starts at', start, setStart)}
           {dateField('Ends at', end, setEnd)}
 
@@ -425,7 +454,7 @@ function CampaignForm({
             </>
           ) : (
             <section className="space-y-3">
-              <h3 className="text-sm font-semibold">Eligible rider segment</h3>
+              <h3 className={SUBTITLE_STYLE_3}>Eligible rider segment</h3>
               <WalletAudienceRanges
                 value={ranges}
                 onChange={(value) => {
@@ -461,7 +490,7 @@ function CampaignForm({
             >
               {save.isPending ? 'Saving…' : 'Save draft'}
             </button>
-            <button type="submit" className="btn-primary">
+            <button type="submit" className="btn-primary" disabled={budgetTooLow}>
               {create.isPending
                 ? 'Saving review…'
                 : 'Review campaign for publication'}
@@ -478,9 +507,8 @@ function CampaignForm({
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            Saving does not issue credit. Campaign terms cannot be edited after
-            this step. Signup activation or raffle issuance requires admin OTP
-            verification.
+            Saving does not issue credit. Signup activation or raffle issuance
+            requires admin OTP verification and any required approval.
           </p>
         </fieldset>
         {dateError && (
