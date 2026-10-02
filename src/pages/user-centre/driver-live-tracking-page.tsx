@@ -170,7 +170,7 @@ export default function DriverLiveTrackingPage() {
           </span>
           <button
             type="button"
-            className="btn-secondary min-h-11 text-xs"
+            className="btn-green text-xs"
             disabled={!activeRide && !snapshot.location}
             onClick={() => {
               setFollowDriver(false);
