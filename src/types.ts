@@ -3005,6 +3005,7 @@ export interface SpecialRewardRequest {
   userIds?: string[];
 }
 export interface SpecialRewardCampaign {
+  additionalAllocationIds?: string[];
   canEditTerms?: boolean;
   discountImpactMwk?: number;
   id: string;
@@ -3041,6 +3042,16 @@ export interface UpdateSpecialRewardRequest {
   prize?: number;
   budget?: number;
   maxAwards?: number;
+}
+
+export interface AddSpecialRewardRidersRequest {
+  requestId: string;
+  expectedTermsHash: string;
+  budget: number;
+  userIds?: string[];
+  importReviewId?: string;
+  importSnapshotHash?: string;
+  importRowIds?: string[];
 }
 
 export interface MatchRiderPhoneItem {

@@ -21,17 +21,27 @@ const h=React.createElement; window.requests=[];
 const params=new URLSearchParams(location.search);
 let campaign={id:'campaign',actorId:'admin',name:'Welcome reward',rewardType:'signup',prize:5000,budget:10000,maxAwards:2,reservedAmount:5000,reservedAwards:1,creditedCount:1,status:'active',requiresApproval:false,termsHash:'terms',startsAt:'2026-01-01T00:00:00Z',endsAt:'2099-01-01T00:00:00Z',createdAt:'2026-01-01T00:00:00Z',availableCredit:3250,frozenCredit:0,removedCredit:0,rideReservedCredit:0,canResume:false};
 if(params.has('draft')) campaign={...campaign,status:'draft',canEditTerms:true,reservedAmount:0,reservedAwards:0,creditedCount:0};
+if(params.has('list')) campaign={...campaign,rewardType:'upload',status:'draw_review',drawBatchId:'original',prize:15000,budget:300000,maxAwards:20,reservedAwards:20,reservedAmount:300000,creditedCount:20};
+let additional;
 let promo={id:'promo',code:'WELCOME',title:'Welcome promo',description:'Ride discount',discountType:'percentage',discountValue:10,minCompletedRidesForPush:0,usageCount:3,totalMaxUses:10,startsAt:campaign.startsAt,expiresAt:campaign.endsAt,isActive:true,isReferralPromo:false,eligibleRideTypes:'all_normal',createdAt:campaign.createdAt};
 api.defaults.adapter=async config=>{
  const body=config.data?JSON.parse(config.data):undefined; const method=config.method; const url=config.url;
  window.requests.push({url,body,method}); let data;
  if(url==='/admin/promotions/special') data=[campaign];
+ else if(url.endsWith('/campaign/riders')) {
+  campaign={...campaign,budget:body.budget,maxAwards:22,reservedAwards:22,reservedAmount:330000,termsHash:'expanded',additionalAllocationIds:['additional']};
+  additional={id:'additional',actorId:'admin',status:'preview',reason:'Additional reward: Welcome reward',amountPerUser:15000,budget:30000,totalAmount:30000,recipientCount:2,creditedCount:0,failedCount:0,pushAcceptedCount:0,pushPendingCount:0,requiresApproval:true,snapshotHash:'snapshot',createdAt:new Date().toISOString(),expiresAt:campaign.endsAt};
+  data={campaign,allocation:additional};
+ }
  else if(url.startsWith('/admin/promotions/special/')) {
   if(params.has('fail')) throw {response:{status:500,data:{error:'internal-secret'}}};
   const action=url.split('/').pop();
   if(method==='put') { await new Promise(resolve=>setTimeout(resolve,250)); campaign={...campaign,...body,termsHash:'updated-terms'}; }
   else campaign={...campaign,...(action==='pause'?{status:'paused',frozenCredit:3250,availableCredit:0,canResume:true}:action==='resume'?{status:'active',frozenCredit:0,availableCredit:3250,canResume:false}:{status:'stopped',frozenCredit:0,availableCredit:0,removedCredit:3250,canResume:false})}; data=campaign;
  }
+ else if(url==='/admin/wallets/allocations/search') data={items:[{userId:'new-a',name:'New Rider A',balance:0,rating:5,trips:0,spend:0},{userId:'new-b',name:'New Rider B',balance:0,rating:5,trips:0,spend:0}],totalCount:2,page:1,pageSize:20};
+ else if(url==='/admin/wallets/allocations/additional') data=additional;
+ else if(url==='/admin/wallets/allocations/additional/recipients') data={items:[],totalCount:0,page:1,pageSize:20};
  else if(url.startsWith('/promotions/admin/all')) data=[promo];
  else if(url.startsWith('/promotions/admin/')) {promo={...promo,...(url.endsWith('/stop')?{isActive:false,stoppedAt:new Date().toISOString()}:body)};data=promo;}
  else if(url.includes('promo-stats')) data={totalDiscountMwk:0};
@@ -80,8 +90,10 @@ try {
     await page.setViewport({ width, height: 900 }); await openReward('');
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim()==='Edit reward').classList.contains('btn-green')), true);
     await page.screenshot({path:'/tmp/ecoride-reward-editor-qa/details-'+width+'.png'});
+    await click('Close'); await menu();
     await click('Edit reward');
-    for(const id of ['prize','budget','awards']) assert.equal(await page.$eval('#edit-reward-'+id, input=>input.disabled), true);
+    for(const id of ['prize','awards']) assert.equal(await page.$eval('#edit-reward-'+id, input=>input.disabled), true);
+    assert.equal(await page.$eval('#edit-reward-budget',input=>input.disabled),false);
     assert.equal(await page.$eval('#edit-reward-start-date', input=>input.disabled), true);
     await setInput('#edit-reward-name','Updated reward');
     await setInput('#edit-reward-end-date','2100-01-01');
@@ -118,6 +130,23 @@ try {
   }
   await openReward('?role=admin');
   assert.equal(await page.evaluate(() => [...document.querySelectorAll('button')].some(b => /^(Pause|Stop|Resume|Edit) reward$/.test(b.textContent.trim()))), false);
+  for(const width of [1280,390]) {
+    await page.setViewport({width,height:1000}); await openReward('?list=1'); await click('Edit reward');
+    assert.equal(await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Add more riders').classList.contains('btn-green')),true);
+    await click('Add more riders'); await page.waitForSelector('#additional-reward-riders-title');
+    await page.waitForSelector('input[type="checkbox"]');
+    await page.evaluate(()=>[...document.querySelectorAll('input[type="checkbox"]')].forEach(input=>input.click()));
+    await page.waitForFunction(()=>document.querySelector('#additional-reward-budget').value==='330000');
+    await page.screenshot({path:'/tmp/ecoride-reward-editor-qa/add-riders-'+width+'.png',fullPage:true});
+    await click('Review additional awards');
+    await page.waitForFunction(()=>document.body.textContent.includes('Allocation Details'));
+    const addition=await page.evaluate(()=>window.requests.find(r=>r.url.endsWith('/campaign/riders')));
+    assert.deepEqual(addition.body.userIds,['new-a','new-b']); assert.equal(addition.body.budget,330000);
+    assert.equal(addition.body.expectedTermsHash,'terms');
+    assert.equal(await page.evaluate(()=>window.requests.some(r=>/\/(otp|submit|approve)$/.test(r.url))),false);
+    await page.keyboard.press('Escape'); await page.waitForSelector('#special-reward-review-title');
+    await click('Review additional allocation 1'); await page.waitForFunction(()=>document.body.textContent.includes('Allocation Details'));
+  }
   await openReward('?draft=1'); await click('Edit reward');
   await setInput('#edit-reward-prize','7500'); await setInput('#edit-reward-budget','500');
   await setInput('#edit-reward-awards','3'); await click('Save changes');
@@ -136,7 +165,7 @@ try {
   await page.waitForSelector('[role="alert"]');
   assert.equal(await page.evaluate(() => document.body.textContent.includes('internal-secret')), false);
   assert.deepEqual(errors, []);
-  console.log('PASS: desktop/mobile reward editing, locked terms, draft financial validation, saving guards, discard, permissions, safe errors and pause/resume/stop regression checks.');
+  console.log('PASS: desktop/mobile editing and additional riders, budget expansion, allocation review without issuance, saved allocation reopening, locked issued prizes, validation, permissions and lifecycle regression checks.');
 } finally {
   if (browser) await browser.close(); await server.close(); await fs.rm(temporary, { recursive: true, force: true });
 }

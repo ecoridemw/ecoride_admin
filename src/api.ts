@@ -3,6 +3,7 @@ import { parseRiderAcquisitionMetrics } from './utils/rider-acquisition';
 import type {
   SpecialRewardRequest,
   UpdateSpecialRewardRequest,
+  AddSpecialRewardRidersRequest,
   SpecialRewardCampaign,
   MatchSpecialRewardRidersRequest,
   MatchSpecialRewardRidersResponse,
@@ -5563,6 +5564,11 @@ export async function updateSpecialReward(
       request,
     )
   ).data;
+}
+export async function addSpecialRewardRiders(id: string, request: AddSpecialRewardRidersRequest) {
+  return (await api.post<{ campaign: SpecialRewardCampaign; allocation: WalletAllocation }>(
+    `/admin/promotions/special/${encodeURIComponent(id)}/riders`, request,
+  )).data;
 }
 export async function requestSpecialRewardOtp(id: string) {
   return (

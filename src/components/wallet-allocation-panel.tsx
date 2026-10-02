@@ -53,6 +53,9 @@ import { InputControl, TextAreaField, TextInputField } from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { EcorideCloseIcon } from '@/icons-barrel';
 import { createRequestId } from '../utils/request-id';
+import { GRID_STYLE_PROMOS, LINK_STYLE_1, SUBTITLE_STYLE_3 } from './shared-classes-2';
+import { setSelectedRiderId } from '@/utils/common-functions';
+import { useSearchParams } from 'react-router-dom';
 
 type SelectionMode = 'single' | 'multiple' | 'segment' | 'upload';
 
@@ -287,32 +290,40 @@ export function WalletAllocationPanel({
   };
   const isOwner = user?.id === batch?.actorId;
   const expired = !!batch && new Date(batch.expiresAt).getTime() <= Date.now();
+  const [searchParams, setSearchParams] = useSearchParams();  
+  const handleSelectRider = (id: string | null) => {
+    setSelectedRiderId({
+      searchParams,
+      setSearchParams,
+      riderId: id,
+    });
+  };
 
   return (
     <>
       <AdminSidePanel
         labelledBy="allocate-wallet-title"
         onClose={onClose}
-        size="lg"
+        size="xl"
         closeDisabled={busy}
       >
-        <header className="flex items-center justify-between gap-3 px-4 pt-4 mb-4">
+        <header className="flex items-center justify-between gap-2 px-4 pt-4 mb-4">
           <div>
-            <h2 id="allocate-wallet-title" className="text-base font-semibold">
+            <h3 id="allocate-wallet-title" className={SUBTITLE_STYLE_3}>
               {batchId ? 'Allocation Details' : 'Allocate User Wallet Funds'}
-            </h2>
+            </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="text-muted-foreground hover:text-muted-foreground shrink-0"
+            className="admin-icon-button shrink-0"
             aria-label="Close wallet allocation panel"
           >
             <EcorideCloseIcon sx={{ fontSize: 24 }} />
           </button>
         </header>
-        <div className="space-y-4 px-4 pb-4">
+        <div className="space-y-2 px-4 pb-4">
           {!batchId && (
             <button
               type="button"
@@ -347,7 +358,7 @@ export function WalletAllocationPanel({
           )}
           {!batchId && section === 'new' && (
             <form
-              className="space-y-5"
+              className="space-y-4"
               onSubmit={(event) => {
                 event.preventDefault();
                 preview.mutate({
@@ -755,7 +766,7 @@ export function WalletAllocationPanel({
                 batch && (
                   <>
                     <section
-                      className="space-y-4"
+                      className="space-y-2"
                       aria-label="Immutable allocation review"
                     >
                       <div className="flex items-center gap-2">
@@ -772,12 +783,12 @@ export function WalletAllocationPanel({
                         </div>
                         <StatusPill status={batch.status} className="ml-auto" />
                       </div>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="pb-2 text-xs text-muted-foreground">
                         Ecoride ride credit cannot be withdrawn or transferred.
                         Credited riders receive an inbox notice; push and
                         contact delivery are tracked separately.
                       </p>
-                      <div className="grid grid-cols-2 gap-2 pt-4 border-t">
+                      <div className={GRID_STYLE_PROMOS}>
                         {[
                           [
                             'Credit Per Rider',
@@ -826,22 +837,26 @@ export function WalletAllocationPanel({
                           batch after the issuing administrator verifies by OTP.
                         </p>
                       )}
-                      <p className="text-xs text-muted-foreground">
-                        Push accepted means queued for delivery; it does not
-                        confirm display on a handset. Missing-device and failed
-                        pushes retry without issuing more credit.
-                      </p>
                     </section>
                     {recipients.isError ? (
                       <p role="alert">{allocationError(recipients.error)}</p>
                     ) : (
                       recipients.data && (
                         <>
+                          <p className={SUBTITLE_STYLE_3}>
+                            Rider Allocation Table
+                          </p>
+                          <span className="text-xs text-muted-foreground">
+                            <strong>{recipients.data.totalCount.toLocaleString()}</strong> riders
+                            in this allocation. Push accepted means queued for delivery; it does not
+                            confirm display on a handset. Missing-device and failed
+                            pushes retry without issuing more credit.
+                          </span>
                           <TableSurface id="table-allocation-recipients">
                             <StandardTable>
                               <StandardTableHead>
                                 <tr>
-                                  <StandardHeadCell>Rider</StandardHeadCell>
+                                  <StandardHeadCell className="w-[148px]">Rider</StandardHeadCell>
                                   <StandardHeadCell>Wallet</StandardHeadCell>
                                   <StandardHeadCell>Amount</StandardHeadCell>
                                   <StandardHeadCell>Credit</StandardHeadCell>
@@ -859,12 +874,19 @@ export function WalletAllocationPanel({
                                     className="hover:bg-muted/40"
                                   >
                                     <td className="px-4 py-2 text-xs font-medium text-foreground">
-                                      {item.name}
+                                      <button
+                                        type="button"
+                                        className={`text-left ${LINK_STYLE_1}`}
+                                        onClick={() => handleSelectRider(item?.id ?? null)}
+                                        aria-label={`View ${item.name}`}
+                                      >
+                                        {item.name}
+                                      </button>
                                     </td>
                                     <td className="px-4 py-2 whitespace-nowrap">
                                       <button
                                         type="button"
-                                        className="font-mono text-xs font-semibold text-primary hover:underline"
+                                        className={`font-mono ${LINK_STYLE_1}`}
                                         aria-label={`Audit wallet ${item.walletHandle ?? item.name}`}
                                         onClick={() => setInspectedWallet(item)}
                                       >
@@ -913,12 +935,12 @@ export function WalletAllocationPanel({
                                           <StatusPill
                                             status={item.contactStatus}
                                           />
-                                          <p className="mt-1 text-muted-foreground">
+                                          <span className="mt-1 ml-1 text-foreground">
                                             {formatStatus(
-                                              item.contactChannel,
+                                              item.contactChannel?.toLocaleUpperCase() ?? 'NOT SELECTED',
                                               'Not selected',
                                             )}
-                                          </p>
+                                          </span>
                                         </>
                                       ) : (
                                         '—'
