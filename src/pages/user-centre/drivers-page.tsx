@@ -198,7 +198,7 @@ export default function DriversPage() {
   >({
     page: 1,
     pageSize: 100,
-    sortBy: 'created_at',
+    sortBy: 'performance',
     sortOrder: 'desc',
     isActive: true,
     approvalStatus: 'approved',
@@ -437,7 +437,7 @@ export default function DriversPage() {
     currentDriverAppVersion,
   ]);
   const statusValue = query.status ?? '';
-  const sortValue = query.sortBy ?? 'created_at';
+  const sortValue = query.sortBy ?? 'performance';
   const corporateValue =
     query.isCorporateDriver === undefined
       ? ''
@@ -642,7 +642,7 @@ export default function DriversPage() {
             isOpen={sortMenu.isOpen}
             selectedLabel={
               driverSortOptions.find((option) => option.value === sortValue)
-                ?.label ?? 'Newest'
+                ?.label ?? 'Rating (Trips)'
             }
             options={driverSortOptions}
             onToggle={sortMenu.toggleMenu}
@@ -770,7 +770,7 @@ export default function DriversPage() {
               <StandardTable
                 sortMode="server"
                 sort={{
-                  key: query.sortBy ?? 'created_at',
+                  key: query.sortBy ?? 'performance',
                   direction:
                     query.sortOrder === 'asc' ? 'ascending' : 'descending',
                 }}
@@ -814,13 +814,13 @@ export default function DriversPage() {
                     >
                       <span className="inline-flex items-center gap-1">
                         Driver
-                        <span className="text-[10px]">
+                        {/* <span className="text-[10px]">
                           {query.sortBy === 'name'
                             ? query.sortOrder === 'asc'
                               ? '▲'
                               : '▼'
                             : '↕'}
-                        </span>
+                        </span> */}
                       </span>
                     </StandardHeadCell>
                     <StandardHeadCell className="w-[90px] text-left">
@@ -832,56 +832,56 @@ export default function DriversPage() {
                     >
                       <span className="inline-flex items-center gap-1">
                         App Version
-                        <span className="text-[10px]">
+                        {/* <span className="text-[10px]">
                           {query.sortBy === 'app_version'
                             ? query.sortOrder === 'desc'
                               ? '▼'
                               : '▲'
                             : '↕'}
-                        </span>
+                        </span> */}
                       </span>
                     </StandardHeadCell>
-                    <StandardHeadCell className="w-[120px]">
+                    <StandardHeadCell className="w-[102px] text-left">
                       Access Status
                     </StandardHeadCell>
-                    <StandardHeadCell className="w-[90px]">
-                      Profile
+                    <StandardHeadCell className="w-[90px] text-left cursor-pointer select-none">
+                      Driver Type
                     </StandardHeadCell>
-                    <StandardHeadCell className="w-[54px]" sortKey="vehicles">
-                      <span className="inline-flex items-center justify-end gap-1 w-full whitespace-nowrap">
-                        Vehicles
-                        <span className="text-[10px]">
+                    {/* <StandardHeadCell className="w-[54px]" sortKey="vehicles"> */}
+                      {/* <span className="inline-flex items-center justify-end gap-1 w-full whitespace-nowrap"> */}
+                        {/* Vehicles */}
+                        {/* <span className="text-[10px]">
                           {query.sortBy === 'vehicles'
                             ? query.sortOrder === 'desc'
                               ? '▼'
                               : '▲'
                             : '↕'}
-                        </span>
-                      </span>
-                    </StandardHeadCell>
+                        </span> */}
+                      {/* </span> */}
+                    {/* </StandardHeadCell> */}
                     <StandardHeadCell
                       className="w-[110px] text-right cursor-pointer select-none hover:text-foreground"
                       sortKey="performance"
                     >
                       <span className="inline-flex items-center justify-end gap-1 w-full">
                         Rating (Trips)
-                        <span className="text-[10px]">
+                        {/* <span className="text-[10px]">
                           {query.sortBy === 'performance' ||
                           query.sortBy === 'trips'
                             ? query.sortOrder === 'desc'
                               ? '▼'
                               : '▲'
                             : '↕'}
-                        </span>
+                        </span> */}
                       </span>
                     </StandardHeadCell>
-                    <StandardHeadCell className="w-[96px] text-right">
+                    <StandardHeadCell sortKey="earnings" className="w-[120px] text-right">
                       Earnings
                     </StandardHeadCell>
-                    <StandardHeadCell className="w-[132px]">
+                    <StandardHeadCell className="w-[132px] text-left">
                       Financial Position
                     </StandardHeadCell>
-                    <StandardHeadCell className="sticky-actions-head w-[80px] text-right">
+                    <StandardHeadCell className="sticky-actions-head w-[66px] text-right">
                       Actions
                     </StandardHeadCell>
                   </tr>
@@ -1005,16 +1005,16 @@ export default function DriversPage() {
                         </span>
                       </td>
                       {/* Vehicle Count */}
-                      <td className="px-4 py-2 text-right text-xs text-foreground">
+                      {/* <td className="px-4 py-2 text-right text-xs text-foreground">
                         {driver.vehicleCount}
-                      </td>
+                      </td> */}
                       {/* Rating (Trips) */}
                       <td className="px-4 py-2 text-right text-xs">
-                        <div className="inline-flex items-center justify-end gap-1.5 font-medium">
+                        <div className="inline-flex items-center justify-end gap-1 font-medium">
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             ★ {driver.rating.toFixed(2)}
                           </span>
-                          <span className="font-mono text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
                             {driver.totalTrips}
                           </span>
                         </div>
@@ -1344,11 +1344,11 @@ function DriverPlatformValue({
       </div>
       {appVersion && referenceVersion ? (
         isOutdated ? (
-          <span className="inline-flex items-center gap-1 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700 w-max">
+          <span className="text-[10px] font-semibold text-red-600">
             Outdated (&lt; v{referenceVersion})
           </span>
         ) : (
-          <span className="text-[10px] font-medium text-emerald-600">
+          <span className="text-[10px] font-semibold text-emerald-600">
             Current
           </span>
         )

@@ -68,3 +68,4 @@ export {
 } from './data-page-primitives';
 export { RootFeatureItem } from './root-page-primitives';
 export type { RootFeatureItemProps } from './root-page-primitives';
+export { ClickableSelectorTab } from './clickable-selector-tabs';

@@ -28,12 +28,15 @@ api.defaults.adapter=async config=>{
  const body=config.data?JSON.parse(config.data):undefined; const method=config.method; const url=config.url;
  window.requests.push({url,body,method}); let data;
  if(url==='/admin/promotions/special') {
+  if(method==='post' && params.has('createFail')) throw {response:{status:400,data:{error:'Choose a current or future campaign window with UTC offsets and an end after the start.'}}};
+  if(method==='post' && params.has('createUnavailable')) throw {response:{status:500,data:{error:'internal-secret'}}};
   if(method==='post') { campaign={...campaign,...body,status:'draft',canEditTerms:true,reservedAwards:0,reservedAmount:0,creditedCount:0}; data=campaign; }
   else data=[campaign];
  }
  else if(url==='/admin/creation-drafts/reward') data=savedDraft?[savedDraft]:[];
  else if(url==='/admin/creation-drafts/promotion') data=[];
  else if(url.startsWith('/admin/creation-drafts/reward/') && method==='put') {
+  if(params.has('draftFail')) throw {response:{status:409,data:{error:'Another administrator changed this draft. Reload it before saving.'}}};
   savedDraft={id:url.split('/').pop(),kind:'reward',title:body.title,payload:body.payload,revision:body.revision+1,createdById:'admin',updatedById:'admin',updatedAt:new Date().toISOString()}; data=savedDraft;
  }
  else if(url.endsWith('/campaign/riders')) {
@@ -94,6 +97,30 @@ try {
     }, value);
   };
   await fs.mkdir('/tmp/ecoride-reward-editor-qa', {recursive:true});
+  const checkSnackbar = async (tone, title) => {
+    await page.waitForFunction((tone,title)=>{
+      const bar=document.querySelector('[data-action-snackbar="'+tone+'"]');
+      return bar?.textContent.includes(title);
+    },{},tone,title);
+    const box=await page.$eval('[data-action-snackbar]',el=>{
+      const rect=el.getBoundingClientRect(), style=getComputedStyle(el);
+      return {center:rect.x+rect.width/2,viewport:innerWidth,left:rect.left,right:rect.right,bottom:innerHeight-rect.bottom,position:style.position,radius:style.borderRadius,
+        hidden:!!el.closest('[aria-hidden="true"]'),inPanel:!!el.closest('[role="dialog"]'),role:el.getAttribute('role'),classes:el.className,
+        headline:getComputedStyle(el.querySelector('p')).fontSize,description:getComputedStyle(el.querySelectorAll('p')[1]).fontSize,
+        background:style.backgroundColor,foreground:style.color,border:style.borderTopColor,
+        hostAtBody:el.parentElement.parentElement===document.body};
+    });
+    assert.ok(Math.abs(box.center-box.viewport/2)<2,JSON.stringify(box));
+    assert.ok(box.left>=15 && box.right<=box.viewport-15); assert.ok(box.bottom>=15 && box.bottom<30);
+    assert.equal(box.position,'fixed'); assert.equal(box.radius,'12px'); assert.equal(box.hidden,false);
+    assert.equal(box.inPanel,false); assert.equal(box.hostAtBody,true);
+    assert.equal(box.headline,'14px'); assert.equal(box.description,'12px');
+    assert.equal(box.role,tone==='error'?'alert':'status');
+    if(tone==='error') {
+      for(const name of ['bg-red-100','text-red-600','border-red-200']) assert.ok(box.classes.includes(name));
+      assert.equal(box.background,'rgb(254, 226, 226)'); assert.equal(box.foreground,'rgb(220, 38, 38)'); assert.equal(box.border,'rgb(254, 202, 202)');
+    }
+  };
   for (const width of [1280, 390]) {
     await page.setViewport({width,height:1000});
     await page.goto(base+'__rewards'); await click('Special'); await click('Create Special Reward');
@@ -111,21 +138,52 @@ try {
     await page.screenshot({path:'/tmp/ecoride-reward-editor-qa/signup-budget-'+width+'.png',fullPage:true});
     await click('Save draft');
     await page.waitForFunction(()=>document.body.textContent.includes('Draft saved and shared'));
+    await checkSnackbar('info','Draft saved');
     const saved=await page.evaluate(()=>window.requests.find(r=>r.method==='put'&&r.url.startsWith('/admin/creation-drafts/reward/')));
     assert.equal(saved.body.payload.awards,'5000'); assert.equal(saved.body.payload.budget,'200000');
     await click('Close'); await click('Continue draft');
     assert.equal(await page.$eval('#special-reward-budget',input=>input.value),'200000');
     assert.equal(await page.$eval('#special-reward-awards',input=>input.value),'5000');
     await setInput('#special-reward-awards','40');
+    await setInput('#special-reward-start-date','2020-10-02');
+    await click('Review campaign for publication');
+    await checkSnackbar('error','Campaign cannot be reviewed');
+    assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.url==='/admin/promotions/special'&&r.method==='post').length),0);
+    await page.screenshot({path:'/tmp/ecoride-reward-editor-qa/snackbar-start-'+width+'.png',fullPage:true});
+    await click('Review campaign for publication');
+    await checkSnackbar('error','Campaign cannot be reviewed');
+    assert.equal(await page.$$eval('[data-action-snackbar]',els=>els.length),1);
+    await page.waitForFunction(()=>!document.querySelector('[data-action-snackbar]'),{timeout:8000});
+    await setInput('#special-reward-start-date','2098-10-02');
     await page.waitForFunction(()=>![...document.querySelectorAll('button')].find(b=>b.textContent==='Review campaign for publication').disabled);
     await page.screenshot({path:'/tmp/ecoride-reward-editor-qa/signup-ready-'+width+'.png',fullPage:true});
     await click('Review campaign for publication'); await page.waitForSelector('#special-reward-review-title');
+    await checkSnackbar('info','Campaign ready for review');
     const created=await page.evaluate(()=>window.requests.find(r=>r.url==='/admin/promotions/special'&&r.method==='post'));
     assert.equal(created.body.maxAwards,40); assert.equal(created.body.prize,5000); assert.equal(created.body.budget,200000);
     assert.equal(created.body.rewardType,'signup'); assert.equal(created.body.creationDraftId,saved.url.split('/').pop());
     assert.equal(created.body.draftRevision,1);
     assert.equal(await page.evaluate(()=>window.requests.some(r=>/\/(otp|activate|approve|submit)$/.test(r.url))),false);
   }
+  for(const query of ['?createFail=1','?createUnavailable=1','?draftFail=1']) {
+    await page.goto(base+'__rewards'+query); await click('Special'); await click('Create Special Reward');
+    await setInput('#special-reward-name','Weekend signup reward');
+    await setInput('#special-reward-prize','5000'); await setInput('#special-reward-awards','40');
+    await setInput('#special-reward-budget','200000');
+    await setInput('#special-reward-start-date','2098-10-02'); await setInput('#special-reward-end-date','2098-10-04');
+    await click(query.includes('draftFail')?'Save draft':'Review campaign for publication');
+    await checkSnackbar('error',query.includes('draftFail')?'Draft could not be saved':'Campaign review failed');
+    assert.equal(await page.$eval('#special-reward-awards',el=>el.value),'40');
+    assert.equal(await page.evaluate(()=>document.body.textContent.includes('internal-secret')),false);
+    if(query.includes('createFail')) assert.match(await page.$eval('[data-action-snackbar]',el=>el.textContent),/current or future campaign window/);
+    if(query.includes('draftFail')) assert.match(await page.$eval('[data-action-snackbar]',el=>el.textContent),/Another administrator/);
+    await click('Close');
+    await page.waitForFunction(()=>!document.querySelector('[data-action-snackbar-host]'));
+  }
+  if (process.argv.includes('--snackbar-only')) {
+    assert.deepEqual(errors, []);
+    console.log('PASS: desktop/mobile screen-centred error/info snackbars, exact colours/radius/type, stale-date prevention, API errors, repeat/expiry/cleanup and creation/draft actions.');
+  } else {
   for (const width of [1280, 390]) {
     await page.setViewport({ width, height: 900 }); await openReward('');
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim()==='Edit reward').classList.contains('btn-green')), true);
@@ -205,7 +263,8 @@ try {
   await page.waitForSelector('[role="alert"]');
   assert.equal(await page.evaluate(() => document.body.textContent.includes('internal-secret')), false);
   assert.deepEqual(errors, []);
-  console.log('PASS: desktop/mobile signup budget validation, draft save/reopening, forty-award review without issuance, editing and additional riders, permissions and lifecycle regression checks.');
+  console.log('PASS: screen-centred error/info snackbars, stale start prevention, safe action errors, repeat/expiry/cleanup, signup creation, editing and reward lifecycle regressions.');
+  }
 } finally {
   if (browser) await browser.close(); await server.close(); await fs.rm(temporary, { recursive: true, force: true });
 }

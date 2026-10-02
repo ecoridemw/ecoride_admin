@@ -20,7 +20,8 @@ import { saveCreationDraft, type CreationDraft } from '../creation-drafts-api';
 import { RiderImportPreview } from './rider-import-preview';
 import type { RiderImportSelection } from '../rider-imports-api';
 import { WalletRecipientSelector } from './wallet-recipient-selector';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { ActionSnackbar, type ActionSnackbarMessage } from './action-snackbar';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   continueSpecialReward,
@@ -114,15 +115,16 @@ function CampaignForm({
   initialDraft,
   onClose,
   onCreated,
+  onNotice,
 }: {
   initialDraft?: CreationDraft<RewardFormDraft>;
   onClose: () => void;
   onCreated: (id: string) => void;
+  onNotice: (message: ActionSnackbarMessage | null) => void;
 }) {
   const cache = useQueryClient();
   const [draft, setDraft] = useState(initialDraft);
   const [draftId] = useState(() => initialDraft?.id ?? createRequestId());
-  const [savedMessage, setSavedMessage] = useState('');
   const initial = initialDraft?.payload;
 
   const [name, setName] = useState(initial?.name ?? '');
@@ -164,7 +166,17 @@ function CampaignForm({
     hasAwardTotal && budget.trim() !== '' && budgetCents < prizeCents * awardCount;
   const create = useMutation({
     mutationFn: createSpecialReward,
-    onSuccess: (value) => onCreated(value.id),
+    onMutate: () => onNotice(null),
+    onError: (error) => onNotice({
+      tone: 'error', title: 'Campaign review failed', description: rewardError(error),
+    }),
+    onSuccess: (value) => {
+      onCreated(value.id);
+      onNotice({
+        tone: 'info', title: 'Campaign ready for review',
+        description: 'Campaign details saved. No credit has been issued; complete verification and any required approval to publish.',
+      });
+    },
   });
   const save = useMutation({
     mutationFn: () =>
@@ -186,14 +198,22 @@ function CampaignForm({
         },
         draft?.revision ?? 0,
       ),
+    onMutate: () => onNotice(null),
+    onError: (error) => onNotice({
+      tone: 'error', title: 'Draft could not be saved', description: rewardError(error),
+    }),
     onSuccess: (value) => {
       setDraft(value);
-      setSavedMessage('Draft saved and shared with super administrators.');
+      onNotice({
+        tone: 'info', title: 'Draft saved',
+        description: 'Draft saved and shared with super administrators. No credit has been issued.',
+      });
       void cache.invalidateQueries({ queryKey: ['adminCreationDrafts'] });
     },
   });
   const edited = () => {
-    setSavedMessage('');
+    onNotice(null);
+    setDateError('');
     setRequestId(createRequestId());
     create.reset();
   };
@@ -247,19 +267,32 @@ function CampaignForm({
       </header>
       <form
         className="space-y-4 p-4"
+        onInvalidCapture={(event) => {
+          const field = event.target;
+          if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) {
+            onNotice({ tone: 'error', title: 'Check reward details', description: field.validationMessage });
+          }
+        }}
         onSubmit={(event) => {
           event.preventDefault();
+          const rejectReview = (description: string) => {
+            setDateError(description);
+            onNotice({ tone: 'error', title: 'Campaign cannot be reviewed', description });
+          };
           if (kind === 'upload' && !importSelection) {
-            setDateError(
+            rejectReview(
               'Please upload a spreadsheet and match at least one rider.',
             );
             return;
           }
           if (kind === 'targeted' && selectedRiders.length === 0) {
-            setDateError('Select at least one rider.');
+            rejectReview('Select at least one rider.');
             return;
           }
-          if (budgetTooLow) return;
+          if (budgetTooLow) {
+            onNotice({ tone: 'error', title: 'Campaign budget is too low', description: `The budget must cover all ${awardCount.toLocaleString()} awards: ${formatMoney(requiredBudget)}.` });
+            return;
+          }
           const audience: WalletAudienceFilter = { balanceBasis: 'total' };
           for (const [, min, max] of walletAudienceRangeFields) {
             if (ranges[min]?.trim()) audience[min] = Number(ranges[min]);
@@ -272,9 +305,17 @@ function CampaignForm({
             !Number.isFinite(to.getTime()) ||
             from >= to
           ) {
-            setDateError(
+            rejectReview(
               'Enter a valid start and end, with the end after the start.',
             );
+            return;
+          }
+          if (to.getTime() <= Date.now()) {
+            rejectReview('The end date is in the past. Choose a future end date.');
+            return;
+          }
+          if (from.getTime() < Date.now() - 5 * 60 * 1000) {
+            rejectReview('The start time is more than five minutes in the past. Set “Starts at” to the current time or a future time, then review again.');
             return;
           }
           setDateError('');
@@ -420,6 +461,7 @@ function CampaignForm({
           )}
           {dateField('Starts at', start, setStart)}
           {dateField('Ends at', end, setEnd)}
+          {dateError && <p className="text-xs text-destructive">{dateError}</p>}
 
           {kind === 'targeted' ? (
             <WalletRecipientSelector
@@ -496,31 +538,11 @@ function CampaignForm({
                 : 'Review campaign for publication'}
             </button>
           </div>
-          {savedMessage && (
-            <p role="status" className="text-xs text-muted-foreground">
-              {savedMessage}
-            </p>
-          )}
-          {save.error && (
-            <p role="alert" className="text-xs text-destructive">
-              {rewardError(save.error)}
-            </p>
-          )}
           <p className="text-xs text-muted-foreground">
             Saving does not issue credit. Signup activation or raffle issuance
             requires admin OTP verification and any required approval.
           </p>
         </fieldset>
-        {dateError && (
-          <p role="alert" className="text-xs text-destructive">
-            {dateError}
-          </p>
-        )}
-        {create.error && (
-          <p role="alert" className="text-xs text-destructive">
-            {rewardError(create.error)}
-          </p>
-        )}
       </form>
     </AdminSidePanel>
   );
@@ -1321,7 +1343,7 @@ function CampaignReview({
                 </p>
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="btn-green-light"
                   disabled={busy}
                   onClick={() => send.mutate()}
                 >
@@ -1341,7 +1363,7 @@ function CampaignReview({
                     />
                     <button
                       type="button"
-                      className="btn-primary"
+                      className="btn-green-light"
                       disabled={busy || digits.join('').length !== OTP_LENGTH}
                       onClick={() => activate.mutate()}
                     >
@@ -1401,37 +1423,39 @@ function CampaignReview({
           {canManage &&
             campaign.status !== 'stopped' &&
             (confirmAction ? (
-              <div className="space-y-2 rounded-md border border-border p-3">
+              <div className="space-y-2 rounded-md border border-border p-4 gap-2 bg-muted">
                 <p className="text-xs">
                   {confirmAction === 'pause'
                     ? 'Pause this reward? Further awards and unused credited balances will be frozen until resumed.'
                     : 'Stop this reward permanently? Further awards will end and all unused reward credit, including frozen credit, will be removed. This cannot be undone.'}
                 </p>
-                <button
-                  type="button"
-                  className={
-                    confirmAction === 'stop' ? 'btn-red' : 'btn-primary'
-                  }
-                  disabled={busy}
-                  onClick={() =>
-                    confirmAction === 'stop' ? stop.mutate() : pause.mutate()
-                  }
-                >
-                  {busy ? 'Applying…' : `Confirm ${confirmAction}`}
-                </button>{' '}
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={busy}
-                  onClick={() => setConfirmAction(null)}
-                >
-                  Cancel
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className={
+                      confirmAction === 'stop' ? 'btn-red' : 'btn-primary'
+                    }
+                    disabled={busy}
+                    onClick={() =>
+                      confirmAction === 'stop' ? stop.mutate() : pause.mutate()
+                    }
+                  >
+                    {busy ? 'Applying…' : `Confirm ${confirmAction}`}
+                  </button>{' '}
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={busy}
+                    onClick={() => setConfirmAction(null)}
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {canManage && campaign.status !== 'stopped' && (
-                  <button type="button" className="btn-green" disabled={busy} onClick={() => {
+                  <button type="button" className="btn-secondary" disabled={busy} onClick={() => {
                     setConfirmAction(null);
                     setEditing(campaign);
                   }}>
@@ -1442,7 +1466,7 @@ function CampaignReview({
                   campaign.canResume && (
                     <button
                       type="button"
-                      className="btn-primary"
+                      className={resume.isPending ? "btn-primary" : "btn-green-light"}
                       disabled={busy}
                       onClick={() => resume.mutate()}
                     >
@@ -1492,6 +1516,12 @@ function CampaignReview({
 
 export function SpecialRewards() {
   const { user } = useAuth();
+  const noticeSequence = useRef(0);
+  const [notice, setNotice] = useState<(ActionSnackbarMessage & { id: number }) | null>(null);
+  const notify = useCallback((message: ActionSnackbarMessage | null) => {
+    setNotice(message ? { ...message, id: ++noticeSequence.current } : null);
+  }, []);
+  const dismissNotice = useCallback(() => setNotice(null), []);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [from, setFrom] = useState('');
@@ -1877,7 +1907,9 @@ export function SpecialRewards() {
         <CampaignForm
           key={editingDraft?.id ?? 'new'}
           initialDraft={editingDraft}
+          onNotice={notify}
           onClose={() => {
+            dismissNotice();
             setCreating(false);
             setEditingDraft(undefined);
           }}
@@ -1909,6 +1941,7 @@ export function SpecialRewards() {
           }}
         />
       )}
+      {notice && <ActionSnackbar key={notice.id} {...notice} onDismiss={dismissNotice} />}
     </section>
   );
 }

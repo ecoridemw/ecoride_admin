@@ -58,6 +58,7 @@ import {
 import { EcorideSearchIcon } from '@/icons-barrel';
 import { InputControl, TextAreaControl } from './form-controls';
 import { DriverOwingForgivenessDialog } from './driver-owing-forgiveness-dialog';
+import { LINK_STYLE_1 } from './shared-classes-2';
 
 type WorkspaceTab = 'disbursements' | 'positions' | 'batches' | 'manual';
 type PositionView = 'owed' | 'owing';
@@ -608,7 +609,7 @@ export function DriverDisbursementOperations({
   const driverNameLink = (
     driverId: string | null | undefined,
     label: string | null | undefined,
-    className = 'text-sm font-semibold text-foreground',
+    className = `text-sm font-semibold ${LINK_STYLE_1}`,
   ) => {
     const display = label?.trim() || 'Driver';
     if (!driverId) {
@@ -1032,7 +1033,7 @@ export function DriverDisbursementOperations({
                       <tr>
                         <StandardHeadCell
                           sortKey="driver"
-                          className="w-[196px]"
+                          className="w-[172px]"
                         >
                           Driver
                         </StandardHeadCell>
@@ -1040,7 +1041,7 @@ export function DriverDisbursementOperations({
                           sortKey="method"
                           className="w-[120px]"
                         >
-                          Method
+                          Payment method
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="status"
@@ -1050,7 +1051,7 @@ export function DriverDisbursementOperations({
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="reference"
-                          className="w-[224px]"
+                          className="w-[248px]"
                         >
                           Reference
                         </StandardHeadCell>
@@ -1093,7 +1094,7 @@ export function DriverDisbursementOperations({
                                 {formatDate(item.createdAt)}
                               </div>
                             </td>
-                            <td className="px-4 py-2 text-sm capitalize text-muted-foreground">
+                            <td className="px-4 py-2 text-xs capitalize text-muted-foreground">
                               {formatStatus(item.methodType)}
                             </td>
                             <td className="px-4 py-2">
@@ -1592,23 +1593,23 @@ export function DriverDisbursementOperations({
                   <StandardTable>
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell className="w-[240px]">
+                        <StandardHeadCell className="w-[300px]">
                           Settlement window
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[100px]">
+                        <StandardHeadCell className="w-[102px]">
                           Cadence
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[210px]">
+                        <StandardHeadCell className="w-[126px]">
                           Status
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[110px] text-right">
-                          Drivers
+                        <StandardHeadCell className="w-[114px] text-right">
+                          Drivers in batch
                         </StandardHeadCell>
                         <StandardHeadCell className="w-[160px] text-right">
-                          Succeeded
+                          Succeeded batch value
                         </StandardHeadCell>
                         <StandardHeadCell className="w-[160px] text-right">
-                          Failed
+                          Failed batch value
                         </StandardHeadCell>
                         <StandardHeadCell className="sticky-actions-head w-[80px] text-right">
                           Actions
@@ -1623,7 +1624,7 @@ export function DriverDisbursementOperations({
                             data-sort-value={batch.windowStartUtc ?? ''}
                             className="px-4 py-2"
                           >
-                            <div className="text-xs font-mono font-semibold text-foreground">
+                            <div className="text-xs font-mono font-medium text-foreground">
                               {formatDate(batch.windowStartUtc)} –{' '}
                               {formatDate(batch.windowEndUtc)}
                             </div>
@@ -1642,13 +1643,13 @@ export function DriverDisbursementOperations({
                               {formatStatus(batch.status)}
                             </span>
                           </td>
-                          <td className="px-4 py-2 text-right text-sm font-semibold">
+                          <td className="px-4 py-2 text-right text-xs font-semibold">
                             {batch.eligibleDriverCount}
                           </td>
-                          <td className="px-4 py-2 text-right text-sm font-semibold text-emerald-700">
+                          <td className="px-4 py-2 text-right text-xs font-semibold text-emerald-700">
                             {formatMoney(batch.totalSucceededMwk)}
                           </td>
-                          <td className="px-4 py-2 text-right text-sm font-semibold text-red-700">
+                          <td className="px-4 py-2 text-right text-xs font-semibold text-red-700">
                             {formatMoney(batch.totalFailedMwk)}
                           </td>
                           <td className="sticky-actions-cell px-4 py-2 text-right">
