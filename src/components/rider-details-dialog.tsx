@@ -22,6 +22,7 @@ import { ProfilePicturePortal } from './profile-picture-portal';
 import { WalletAuditDrawer } from './wallet-audit-drawer';
 import { useAuth } from '../context/auth-context';
 import { hasAnyAdminTier } from '../utils/admin-access';
+import { TITLE_STYLE_1 } from './shared-classes-2';
 
 function getInitials(name: string | undefined) {
   if (!name) return '';
@@ -125,7 +126,6 @@ export function RiderDetailsDialog({
       nextParams.delete('riderId');
       nextParams.delete('walletAudit');
     }
-
     setSearchParams(nextParams, { replace: true });
   };
 
@@ -176,7 +176,7 @@ export function RiderDetailsDialog({
               <div>
                 <h2
                   id="rider-details-title"
-                  className="text-lg font-semibold text-foreground"
+                  className={TITLE_STYLE_1}
                 >
                   {riderQuery.data?.fullName ?? 'Loading rider...'}
                 </h2>
