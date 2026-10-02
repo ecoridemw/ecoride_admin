@@ -12,34 +12,34 @@ function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-export function formatMoney(amount: number, currency = 'MWK'): string {
+export function formatMoney(amount: number | null, currency = 'MWK'): string {
   try {
     return new Intl.NumberFormat(undefined, {
       style: 'currency',
       currency,
       maximumFractionDigits: 0,
-    }).format(amount);
+    }).format(amount ?? 0);
   } catch {
-    return `${currency} ${amount.toFixed(0)}`;
+    return `${currency} ${(amount ?? 0).toFixed(0)}`;
   }
 }
 
 export function formatMK(value: number | null | undefined): string {
   if (value === null || value === undefined) return NO_VALUE;
 
-  return `MWK ${value.toLocaleString('en-US', {
+  return `MWK ${value?.toLocaleString('en-US', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  })}`;
+  }) ?? NO_VALUE}`;
 }
 
 export function formatMKDecimal(value: number | null | undefined): string {
   if (value === null || value === undefined) return NO_VALUE;
 
-  return `MWK ${value.toLocaleString('en-US', {
+  return `MWK ${value?.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })}`;
+  }) ?? NO_VALUE}`;
 }
 
 export function toChartNumber(value: unknown): number {
@@ -121,4 +121,61 @@ export function dateStrToUtcIsoNextDay(
   if (!year || !month || !day) return undefined;
 
   return new Date(Date.UTC(year, month - 1, day + 1, 0, 0, 0)).toISOString();
+}
+
+export function formatRideType(value: string | null | undefined): string {
+  if (!value) return '—';
+  return value
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+export function formatDistance(distanceMeters: number | null | undefined): string {
+  if (
+    distanceMeters === null ||
+    distanceMeters === undefined ||
+    !Number.isFinite(distanceMeters)
+  )
+    return '—';
+  return `${(distanceMeters / 1000).toFixed(1)} km`;
+}
+
+export function formatDuration(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds))
+    return '—';
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return remainder === 0 ? `${hours} hr` : `${hours} hr ${remainder} min`;
+}
+
+// function formatMoney(value: number | null | undefined): string {
+//   return value === null || value === undefined ? '—' : formatMK(value);
+// }
+export function formatSpeed(kmh: number | null | undefined): string {
+  if (kmh === null || kmh === undefined || !Number.isFinite(kmh)) return '—';
+  return `${kmh.toFixed(1)} km/h`;
+}
+
+export function formatCoordinates(
+  latitude: number | null | undefined,
+  longitude: number | null | undefined,
+): string {
+  if (
+    latitude === null ||
+    latitude === undefined ||
+    longitude === null ||
+    longitude === undefined ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
+  ) {
+    return '—';
+  }
+  return `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+}
+
+export function formatYesNo(value: boolean | null | undefined): string {
+  if (value === null || value === undefined) return '—';
+  return value ? 'Yes' : 'No';
 }

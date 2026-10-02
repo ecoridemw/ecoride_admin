@@ -23,6 +23,7 @@ import { WalletAuditDrawer } from './wallet-audit-drawer';
 import { useAuth } from '../context/auth-context';
 import { hasAnyAdminTier } from '../utils/admin-access';
 import { TITLE_STYLE_1 } from './shared-classes-2';
+import { setSelectedRiderId } from '@/utils/common-functions';
 
 function getInitials(name: string | undefined) {
   if (!name) return '';
@@ -118,15 +119,12 @@ export function RiderDetailsDialog({
     onClose();
   };
 
-  const setSelectedRiderId = (nextRiderId: string | undefined) => {
-    const nextParams = new URLSearchParams(searchParams);
-    if (nextRiderId) {
-      nextParams.set('riderId', nextRiderId);
-    } else {
-      nextParams.delete('riderId');
-      nextParams.delete('walletAudit');
-    }
-    setSearchParams(nextParams, { replace: true });
+  const handleSelectRider = (id: string | null) => {
+    setSelectedRiderId({
+      searchParams,
+      setSearchParams,
+      riderId: id,
+    });
   };
 
   if (typeof document === 'undefined') return null;
@@ -167,27 +165,20 @@ export function RiderDetailsDialog({
                 <button
                   type="button"
                   className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
-                  onClick={() => setSelectedRiderId(riderQuery.data?.id)}
+                  onClick={() => handleSelectRider(riderQuery.data?.id ?? null)}
                   aria-label={`View ${riderQuery.data?.fullName}`}
                 >
                   {getInitials(riderQuery.data?.fullName)}
                 </button>
               )}
               <div>
-                <h2
-                  id="rider-details-title"
-                  className={TITLE_STYLE_1}
-                >
+                <h2 id="rider-details-title" className={TITLE_STYLE_1}>
                   {riderQuery.data?.fullName ?? 'Loading rider...'}
                 </h2>
                 <div className="mt-0 flex flex-col items-start gap-1 text-xs text-muted-foreground">
                   {/* user id */}
                   <div className="flex flex-row items-start gap-1">
-                    {riderQuery.data?.id && (
-                      <span>
-                        {riderQuery.data?.id}
-                      </span>
-                    )}
+                    {riderQuery.data?.id && <span>{riderQuery.data?.id}</span>}
                   </div>
                   {/* user email and phone number */}
                   <div className="flex flex-row items-start gap-1">
@@ -279,10 +270,16 @@ export function RiderDetailsDialog({
                 <div className="p-5">
                   <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span>
-                      Joined: <span className="font-mono text-foreground">{formatDate(riderQuery.data.createdAt)}</span>
+                      Joined:{' '}
+                      <span className="font-mono text-foreground">
+                        {formatDate(riderQuery.data.createdAt)}
+                      </span>
                     </span>
                     <span>
-                      Last ride: <span className="font-mono text-foreground">{formatDate(riderQuery.data.lastRideAt)}</span>
+                      Last ride:{' '}
+                      <span className="font-mono text-foreground">
+                        {formatDate(riderQuery.data.lastRideAt)}
+                      </span>
                     </span>
                   </div>
                   <MetricsGridFive>

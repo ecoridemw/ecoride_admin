@@ -6,6 +6,8 @@ export type StatusPillTone =
 
 const statusToneMap: Record<string, StatusPillTone> = {
   active: 'success',
+  admin_credit: 'success',
+  admin_allocation_credit: 'success',
   approved: 'success',
   completed: 'success',
   eligible: 'success',

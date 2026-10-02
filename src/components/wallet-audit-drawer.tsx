@@ -28,8 +28,7 @@ import {
 } from './data-page-primitives';
 import { SelectorMenu } from './selector-menu';
 import { StatusPill } from './status-pill';
-
-const HEADING_CLASS = 'mb-1 text-sm font-semibold text-foreground';
+import { SUBTITLE_STYLE_3 } from './shared-classes-2';
 
 const transactionTypeOptions = [
   { value: 'all', label: 'All transaction types' },
@@ -185,7 +184,7 @@ export function WalletAuditDrawer({
         ) : audit ? (
           <>
             <section aria-labelledby="wallet-balances-heading">
-              <h3 id="wallet-balances-heading" className={HEADING_CLASS}>
+              <h3 id="wallet-balances-heading" className={SUBTITLE_STYLE_3}>
                 Live Balances and Reservations
               </h3>
               <MetricsGrid extraClass="border-0 pt-2">
@@ -270,7 +269,7 @@ export function WalletAuditDrawer({
             </section>
 
             <section aria-labelledby="wallet-breakdown-heading">
-              <h3 id="wallet-breakdown-heading" className={HEADING_CLASS}>
+              <h3 id="wallet-breakdown-heading" className={SUBTITLE_STYLE_3}>
                 Financial Breakdown
               </h3>
               <MetricsGrid extraClass="border-0 pt-2">
@@ -307,7 +306,7 @@ export function WalletAuditDrawer({
             >
               <div className="flex flex-col gap-2 lg:flex-row lg:items-end">
                 <div className="min-w-0 flex-1">
-                  <h3 id="wallet-trail-heading" className={HEADING_CLASS}>
+                  <h3 id="wallet-trail-heading" className={SUBTITLE_STYLE_3}>
                     Audit Trail
                   </h3>
                   <p className="text-xs text-muted-foreground">
@@ -367,16 +366,16 @@ export function WalletAuditDrawer({
                         <StandardHeadCell className="w-[112px]">
                           Occurred
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[168px]">
+                        <StandardHeadCell className="w-[212px]">
                           Type
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[272px]">
+                        <StandardHeadCell className="w-[224px]">
                           Description
                         </StandardHeadCell>
-                        <StandardHeadCell className="text-right">
+                        <StandardHeadCell className="text-right w-[112px]">
                           Amount
                         </StandardHeadCell>
-                        <StandardHeadCell className="text-right">
+                        <StandardHeadCell className="text-right w-[112px]">
                           Balance After
                         </StandardHeadCell>
                         <StandardHeadCell className="w-[160px]">

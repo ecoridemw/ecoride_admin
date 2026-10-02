@@ -326,7 +326,7 @@ export default function Layout() {
         `}
       >
         {/* Sidebar Header */}
-        <div 
+        <div
           className={`
             flex py-5 border-b border-border shrink-0 
             items-center justify-between px-4  ${isCollapsed ? 'lg:justify-center' : ''} transition-all

@@ -114,10 +114,7 @@ export function AdminUserDetailsDialog({
               </button>
             )}
             <div className="ml-3 flex flex-col items-start gap-1">
-              <h2
-                id="admin-details-title"
-                className={TITLE_STYLE_1}
-              >
+              <h2 id="admin-details-title" className={TITLE_STYLE_1}>
                 {user?.fullName || user?.email || 'Admin account'}
               </h2>
               <p className="text-xs text-muted-foreground">
@@ -126,11 +123,7 @@ export function AdminUserDetailsDialog({
               </p>
               <div className="flex flex-row items-center gap-1.5">
                 {user && (
-                  <span
-                    className={
-                      'badge badge-green'
-                    }
-                  >
+                  <span className={'badge badge-green'}>
                     {getScopeLabel(user)}
                   </span>
                 )}
@@ -138,10 +131,16 @@ export function AdminUserDetailsDialog({
               {user && query.data && (
                 <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <span>
-                    Joined: <span className="font-mono text-foreground">{formatDate(user.createdAt)}</span>
+                    Joined:{' '}
+                    <span className="font-mono text-foreground">
+                      {formatDate(user.createdAt)}
+                    </span>
                   </span>
                   <span>
-                    Last action: <span className="font-mono text-foreground">{formatDate(query.data.lastActionAt)}</span>
+                    Last action:{' '}
+                    <span className="font-mono text-foreground">
+                      {formatDate(query.data.lastActionAt)}
+                    </span>
                   </span>
                 </div>
               )}
@@ -157,9 +156,7 @@ export function AdminUserDetailsDialog({
         </div>
         {user && (
           <div className="mt-4 mb-5">
-            <p className={SUBTITLE_STYLE_3}>
-              Approval Privileges
-            </p>
+            <p className={SUBTITLE_STYLE_3}>Approval Privileges</p>
             <div className="mt-1 flex flex-wrap gap-2">
               {getApprovalPrivilegeLabels(user).map((label) => (
                 <span key={label} className="badge badge-blue">
@@ -224,9 +221,7 @@ export function AdminUserDetailsDialog({
               />
             </MetricsGrid> */}
             <div className="">
-              <p className={SUBTITLE_STYLE_3}>
-                Admin Actions
-              </p>
+              <p className={SUBTITLE_STYLE_3}>Admin Actions</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {query.data.canViewAllActions
                   ? 'Existing audit records and admin-authored ride events.'
