@@ -257,7 +257,7 @@ export default function DriverLiveTrackingPage() {
                 {snapshot.location?.speed === null ||
                 snapshot.location?.speed === undefined
                   ? '—'
-                  : `${snapshot.location.speed.toFixed(1)} m/s`}
+                  : `${(snapshot.location.speed * 3.6).toFixed(1)} km/hr`}
               </dd>
             </div>
             <div>
