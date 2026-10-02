@@ -60,6 +60,7 @@ import { TextInputField } from './form-controls';
 import OtpCodeInput, { OTP_LENGTH } from './otp-code-input';
 import { createRequestId } from '../utils/request-id';
 import { WalletAllocationPanel } from './wallet-allocation-panel';
+import { RewardRecipientsPanel } from './reward-recipients-panel';
 import {
   WalletAudienceRanges,
   walletAudienceRangeFields,
@@ -1057,6 +1058,7 @@ function CampaignReview({
   onChanged: () => void;
   onDraw: (id: string) => void;
 }) {
+  const [reviewingRecipients, setReviewingRecipients] = useState(false);
   const { user } = useAuth();
   const canManage = hasAdminTier(user, 'super_admin');
   const cache = useQueryClient();
@@ -1230,22 +1232,23 @@ function CampaignReview({
               Fixed, non-withdrawable ride credit. Inbox, push and SMS/email
               delivery are tracked separately.
             </p>
-            {campaign.drawBatchId && (
-              <button
-                type="button"
-                className="btn-secondary mb-2"
-                onClick={() => {
-                  if (campaign.drawBatchId) onDraw(campaign.drawBatchId);
+            <button
+              type="button"
+              className="btn-secondary mb-2"
+              disabled={busy}
+              onClick={() => setReviewingRecipients(true)}
+            >
+              View reward recipients
+            </button>
+            {reviewingRecipients && (
+              <RewardRecipientsPanel
+                campaign={campaign}
+                onClose={() => {
+                  setReviewingRecipients(false);
+                  onChanged();
                 }}
-              >
-                View winners, verify or inspect allocation
-              </button>
+              />
             )}
-            {campaign.additionalAllocationIds?.map((id, index) => (
-              <button key={id} type="button" className="btn-secondary mb-2" disabled={busy} onClick={() => onDraw(id)}>
-                Review additional allocation {index + 1}
-              </button>
-            ))}
           </div>
 
           <div className={GRID_STYLE_PROMOS}>
