@@ -332,7 +332,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="rounded-[12px] border border-white shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl pb-6 px-6 sm:pb-6 sm:px-6 pt-4 sm:pt-4">
+          <div className="rounded-[12px] border border-white/15 bg-white/15 shadow-[0_45px_120px_-55px_rgba(15,23,42,0.75)] backdrop-blur-xl pb-6 px-6 sm:pb-6 sm:px-6 pt-4 sm:pt-4">
             <div className="mb-4 flex flex-col items-center justify-center text-center [&>div]:w-full [&>div]:justify-center">
               {!loginChallenge ? (
                 <PageHeader
