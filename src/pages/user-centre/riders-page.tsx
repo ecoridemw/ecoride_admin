@@ -59,6 +59,7 @@ const riderStatusOptions = [
 ];
 
 const riderSortOptions = [
+  { value: 'rating', label: 'Highest rating' },
   { value: 'last_session', label: 'Most recent session' },
   { value: 'created_at', label: 'Newest first' },
   { value: 'name', label: 'Name' },
@@ -107,11 +108,11 @@ function PlatformValue({
 
   return (
     <div
-      className="inline-flex items-center gap-1.5 text-sm text-foreground"
+      className="inline-flex items-center gap-1.5 text-xs text-foreground"
       title={`${normalizedPlatform}${appVersion ? ` ${appVersion}` : ''}`}
     >
       {appVersion ? (
-        <span className="font-medium">v{appVersion.replace(/^v/i, '')}</span>
+        <span className="font-medium font-mono">v{appVersion.replace(/^v/i, '')}</span>
       ) : null}
       <Icon
         sx={{ fontSize: 16 }}
@@ -370,6 +371,7 @@ export default function RidersPage() {
                     undefined
                   >;
                   const nextSortOrder: Record<string, 'asc' | 'desc'> = {
+                    rating: 'desc',
                     created_at: 'desc',
                     name: 'asc',
                     rides: 'desc',
@@ -445,8 +447,14 @@ export default function RidersPage() {
                       App Version
                     </StandardHeadCell>
                     <StandardHeadCell
+                      sortKey="rating"
+                      className="w-[102px] text-right"
+                    >
+                      Rating
+                    </StandardHeadCell>
+                    <StandardHeadCell
                       sortKey="rides"
-                      className="w-[100px] text-right"
+                      className="w-[102px] text-right"
                     >
                       Total Rides
                     </StandardHeadCell>
@@ -464,20 +472,24 @@ export default function RidersPage() {
                     </StandardHeadCell>
                     <StandardHeadCell
                       sortKey="created_at"
-                      className="w-[140px]"
+                      className="w-[132px]"
                     >
                       Joined
                     </StandardHeadCell>
-                    <StandardHeadCell sortKey="last_ride" className="w-[160px]">
+                    <StandardHeadCell 
+                      sortKey="last_ride" 
+                      className="w-[132px]"
+                    >
                       Last Ride
                     </StandardHeadCell>
                     <StandardHeadCell
                       sortKey="last_session"
-                      className="w-[180px]"
+                      className="w-[132px]"
                     >
                       Last Session
                     </StandardHeadCell>
-                    <StandardHeadCell className="sticky-actions-head w-[80px] text-right">
+                    <StandardHeadCell 
+                      className="sticky-actions-head w-[80px] text-right">
                       Actions
                     </StandardHeadCell>
                   </tr>
@@ -540,17 +552,26 @@ export default function RidersPage() {
                             </div>
                           </div>
                         </td>
+                        {/* Active status */}
                         <td className="px-4 py-2">
                           <span className={getRiderStatusBadge(rider.isActive)}>
                             {rider.isActive ? 'Active' : 'Inactive'}
                           </span>
                         </td>
+                        {/* Platform & App Version */}
                         <td className="px-4 py-2">
                           <PlatformValue
                             platform={rider.platform}
                             appVersion={rider.appVersion}
                           />
                         </td>
+                        {/* Rating */}
+                        <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                            ★ {rider.rating == null ? '—' : rider.rating.toFixed(2)}
+                          </span>
+                        </td>
+                        {/* Total Rides */}
                         <td className="px-4 py-2 text-right text-xs text-foreground">
                           {rider.totalRides.toLocaleString()}
                         </td>

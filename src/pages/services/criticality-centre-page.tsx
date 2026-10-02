@@ -30,6 +30,7 @@ import {
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { hasAdminTier } from '../../utils/admin-access';
+import { adminPollingTiers } from '../../utils/admin-query';
 import { formatDate, formatMoney } from '../../utils/formatters';
 import type {
   RefundNotificationMethod,
@@ -93,6 +94,12 @@ export default function CriticalityCentrePage() {
   const list = useQuery({
     queryKey: ['criticality', status],
     queryFn: () => getCriticalityCases({ status, pageSize: 100 }),
+  });
+
+  const allCasesQuery = useQuery({
+    queryKey: ['criticality', 'all'],
+    queryFn: () => getCriticalityCases({ status: 'all', pageSize: 100 }),
+    refetchInterval: adminPollingTiers.standard,
   });
 
   const detail = useQuery({
@@ -214,27 +221,78 @@ export default function CriticalityCentrePage() {
   const canResolveCase =
     !isRegistrationRefund || detail.data?.refundStatus === 'succeeded';
 
+  const allCases =
+    allCasesQuery.data?.items ??
+    (status === 'all' ? list.data?.items : undefined) ??
+    [];
+
   const counts = useMemo(
     () => ({
-      open:
-        list.data?.items.filter(
-          (x) => !['resolved', 'dismissed'].includes(x.status),
-        ).length ?? 0,
-      p1: list.data?.items.filter((x) => x.severity === 'p1').length ?? 0,
+      open: allCases.filter(
+        (x) => !['resolved', 'dismissed'].includes(x.status),
+      ).length,
+      p1: allCases.filter((x) => x.severity === 'p1').length,
     }),
-    [list.data],
+    [allCases],
   );
 
-  const tabs: ScrollableTabNavItem<string>[] = [
-    { value: 'all', label: 'All Cases' },
-    { value: 'new', label: 'New' },
-    { value: 'assigned', label: 'Assigned' },
-    { value: 'investigating', label: 'Investigating' },
-    { value: 'action_pending', label: 'Action Pending' },
-    { value: 'waiting_external', label: 'Waiting External' },
-    { value: 'verifying', label: 'Verifying' },
-    { value: 'resolved', label: 'Resolved' },
-  ];
+  const tabs: ScrollableTabNavItem<string>[] = useMemo(() => {
+    const hasData = Boolean(
+      allCasesQuery.data || (status === 'all' && list.data),
+    );
+
+    const getCount = (targetStatus: string) => {
+      if (!hasData) return undefined;
+      return allCases.filter(
+        (x) => (x.status ?? '').toLowerCase() === targetStatus,
+      ).length;
+    };
+
+    return [
+      {
+        value: 'all',
+        label: 'All Cases',
+        count: hasData
+          ? (allCasesQuery.data?.totalCount ?? allCases.length)
+          : undefined,
+      },
+      {
+        value: 'new',
+        label: 'New',
+        count: getCount('new'),
+      },
+      {
+        value: 'assigned',
+        label: 'Assigned',
+        count: getCount('assigned'),
+      },
+      {
+        value: 'investigating',
+        label: 'Investigating',
+        count: getCount('investigating'),
+      },
+      {
+        value: 'action_pending',
+        label: 'Action Pending',
+        count: getCount('action_pending'),
+      },
+      {
+        value: 'waiting_external',
+        label: 'Waiting External',
+        count: getCount('waiting_external'),
+      },
+      {
+        value: 'verifying',
+        label: 'Verifying',
+        count: getCount('verifying'),
+      },
+      {
+        value: 'resolved',
+        label: 'Resolved',
+        count: getCount('resolved'),
+      },
+    ];
+  }, [allCases, allCasesQuery.data, list.data, status]);
 
   const displayedCases = useMemo(() => {
     let items = list.data?.items ?? [];

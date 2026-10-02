@@ -1,0 +1,131 @@
+Ecoride Admin v1.0.0.34 Release Notes
+=====================================
+
+Release Date: October 2, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.34] - 2026-10-02
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [1.0.0.33.txt](1.0.0.33.txt), selected after inspecting it and [1.0.0.32.txt](1.0.0.32.txt). Retain the section order, technical subsections, file matrix and validation layout.
+- **Previous documented version / comparison tag:** `1.0.0.33`, peeled commit `518a9bdda698ce7ffb9b635477567153a7718b02`. Current HEAD is `899c33189f01dc38aaea610077a3e22cebc0dadf` on `main`.
+- **Version mapping:** `1.0.0.33` → requested `1.0.0.34`. This includes committed changes after the tag and current uncommitted work. `package.json` remains `1.0.0`; no version metadata or tags are changed.
+- **Attribution:** includes the reward funding validation and snackbar implementation, plus preserved concurrent user presentation changes. The scheduled-ride inclusion fix belongs to the companion API; no admin ride-page source change is necessary.
+
+| Scope | Paths | Text lines | Binary bytes |
+| --- | ---: | --- | ---: |
+| Tracked runtime/source | 4 | `+161/-88` | 0 |
+| Tracked browser checks | 1 | `+102/-3` | 0 |
+| Tracked total | 5 | `+263/-91` | 0 |
+| Untracked runtime addition | 1 | `+67/-0` | 0 |
+| Effective candidate scope | 6 | `+330/-91` | 0 |
+| Whitespace-normalized tracked scope | 5 | `+243/-71` | 0 |
+
+Counts exclude `.commits/**`. The source inventory was captured at 2026-10-02 13:30:44 UTC during active user editing; subsequent changes are outside this snapshot. In particular, concurrent changes to `src/pages/user-centre/riders-page.tsx` appeared after capture and are not included or validated by this note. Commands executed:
+
+```bash
+git rev-parse '1.0.0.33^{commit}'
+git diff 1.0.0.33 -- . ':(exclude).commits/**'
+git diff 1.0.0.33 --numstat -- . ':(exclude).commits/**'
+git diff -w 1.0.0.33 --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Reward Funding and Campaign Window Validation
+
+- `CampaignForm` calculates the required budget from the effective recipient count: entered awards for signup/raffle, selected riders for targeted rewards, and matched recipient count for imports. Compare integer cents to avoid fractional-currency rounding errors.
+- Explain that award count means riders, show `award count × prize`, and display the minimum required budget and affordable award count beside the fields. Disable publication review for an insufficient budget and retain the submission guard. Partial forms can still be saved as drafts.
+- The confirmed weekend example is `40 × MWK 5,000 = MWK 200,000`; entering `5,000` awards requires `MWK 25,000,000`. Align the budget input minimum with `MWK 500`, allow prize increments of `0.01`, and remove the misleading unlimited-prize label.
+- Before review, reject invalid/reversed dates, an expired end, or a start more than five minutes in the past. Keep date feedback beside the controls and show the action failure in the snackbar. Preserve the entered dates and require the administrator to correct them; do not silently reschedule a campaign. The API remains authoritative.
+- Keep the existing `AdminSidePanel`, `TextInputField`, `SplitDateTimeField`, recipient/import components and verification/approval flow. Saving for review does not issue credit.
+
+## Screen-Centred Action Snackbar
+
+- Add the standalone [ActionSnackbar](../src/components/action-snackbar.tsx) component with `tone`, `title`, `description`, `onDismiss` and an optional duration defaulting to `6,000` milliseconds. Initial adoption is limited to the create-reward panel's review and draft-save actions.
+- Render into a dedicated `document.body` portal, centred at the bottom of the viewport with a safe-area-aware margin. Use the existing MUI snackbar layer and icon barrel. Error styling follows the requested `bg-red-100`, `text-red-600`, `border-red-200`, `12px` radius, `text-sm` headline and `text-xs` description, arranged as an icon beside stacked text.
+- Information feedback uses the established white surface, border and foreground tokens with an information icon. Error/info live regions use `alert`/`status` and assertive/polite announcements. The snackbar does not move focus or intercept pointer actions; its portal is appended after modal effects so it is not hidden with background content.
+- `SpecialRewards` owns message state and a sequence key so repeated messages restart their timer and successful review feedback survives the creation panel closing. Editing/closing clears feedback; unmounting removes the portal and timer. Preserve field validation while replacing operation-level inline failures with safe `rewardError` descriptions.
+- Surface review/save failures, native form-validation failures, draft-save success and successful transition to campaign review. Do not expose server exceptions or infrastructure details. SignalR negotiation/timeout behavior is unchanged.
+
+## Scheduled Rides in the Selected Period
+
+- Companion API [1.00.043-beta](../../ecoride/.commits/1.00.043-beta.txt) includes a ride when either its request time or scheduled time falls within the selected period. A ride scheduled for `04-10-2026, 08:30:00` can therefore appear in that day's scope even if requested earlier.
+- The existing rides activity page already sends Malawi business-period bounds with `toExclusive: true` for both the table and period-total queries. Both consume the updated API predicate. A ride matching both timestamps is counted once within a query; status/scope filters and pagination still apply. Separate periods can legitimately contain the same ride under different timestamps.
+- Existing scheduled-time display, request-time sorting, estimate filtering and page layout are preserved. No additional client-side filtering or response field is introduced.
+
+## Preserved User Presentation Changes
+
+- Date labels use regular weight and helper text gains an asterisk. Wallet audience range fields use shared `SUBTITLE_STYLE_3`, tighter gaps, muted surfaces and `12px` corners. Reward creation uses tighter heading/form spacing and the shared eligible-segment heading.
+- Reward confirmation actions are grouped in a padded muted block. Verification, activation and idle resume actions use `btn-green-light`; the detail-panel **Edit reward** action currently uses `btn-secondary`.
+- Shared CSS adds translucent brand/corporate/green colors and `btn-green-light`. Existing green, blue and red button classes now use translucent backgrounds, semantic foreground text and standard borders, with their former explicit border/radius overrides commented out. These are concurrent user changes with application-wide reach, not changes authored by the release-notes task.
+- The requested snackbar is the deliberate new feedback treatment. Existing panel/input components are reused; the other visual differences above are preserved user edits.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [scripts/check-reward-lifecycle.mjs](../scripts/check-reward-lifecycle.mjs) | Modified | `+102/-3` | Creation/draft fixtures, funding/date validation, snackbar interaction and responsive checks; focused mode. |
+| [src/components/action-snackbar.tsx](../src/components/action-snackbar.tsx) | New, untracked | `+67/-0` | Reusable viewport-level error/info portal, live region and timer lifecycle. |
+| [src/components/date-controls.tsx](../src/components/date-controls.tsx) | Modified | `+2/-2` | Preserved user label weight and helper marker. |
+| [src/components/special-rewards.tsx](../src/components/special-rewards.tsx) | Modified | `+132/-71` | Funding/window guards, action feedback ownership and preserved panel/button presentation. |
+| [src/components/wallet-audience-ranges.tsx](../src/components/wallet-audience-ranges.tsx) | Modified | `+4/-3` | Preserved user range-field layout and headings. |
+| [src/index.css](../src/index.css) | Modified | `+23/-12` | Preserved shared translucent action colors and button treatments. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy companion API `1.00.043-beta` to obtain scheduled-time period inclusion and corrected creation-draft JSON handling. Admin-only deployment cannot fix the server's draft serializer or period predicate. Existing routes and DTO shapes remain compatible.
+- No frontend dependencies, configuration, database migration or application version metadata are changed. Reward authorization, OTP, independent approval and issuance remain separate from draft/review actions.
+- No live campaign was published, production data changed, deployment performed, or Git commit/tag/push created by this work.
+
+Validation Performed
+====================
+
+- **Earlier implementation evidence:** `npm run build` passed with the existing large-chunk warning; log `/tmp/ecoride-snackbar-build-final.log`. This notes task did not rerun the admin build. Concurrent presentation edits continued after the check, so it does not establish validation of every latest shared-button style.
+- **Earlier focused browser checks passed:** `node scripts/check-reward-lifecycle.mjs --snackbar-only`, using intercepted responses at `1280×1000` and `390×1000`. Cover funding, fractional cents, partial draft reopening, stale-start prevention before POST, create/save success, safe `400`/`409`/`500` failures, repeated messages, expiry, cleanup, viewport placement, exact error colors/radius/type and live-region accessibility. Log `/tmp/ecoride-snackbar-focused.log`.
+- **Earlier full browser run failed:** an existing assertion still requires `btn-green` on **Edit reward**, while concurrent user edits use `btn-secondary`. The assertion and user styling were preserved; the focused pass is not a full-suite pass.
+- **Earlier visual inspection:** desktop/mobile snackbar screenshots under `/tmp/ecoride-reward-editor-qa`, including `snackbar-start-1280.png` and `snackbar-start-390.png`. Temporary evidence is not part of the release inventory.
+- **Scheduled-period validation:** performed in the companion API and recorded in its notes. No admin rides UI implementation changed and no live production query was exercised.
+- **Notes checks:** inventory/counts, local links, table/fence structure and scoped whitespace verified. No rendered Markdown visual preview was performed. ESLint was not run, per repository instructions.
+
+Same-Version Addendum — October 2, 2026: Rider Rating Column Integration
+======================================================================
+
+## Scope and Behavior
+
+- Extend `RiderSummary` with optional nullable `rating` for mixed-version deployment, and add `rating` to `ListRidersQuery.sortBy`. The existing `getRiders` response/request path needs no extra request or mapper.
+- Preserve the user-added Rating header, two-decimal cell and missing-value em dash, along with all concurrent table widths and comments. Add **Highest rating** to the existing selector and default it to descending order; header sorting uses the companion API's server-side sort. Reuse `StandardHeadCell` and the existing selector/table shell. No additional visual treatment is introduced.
+- This captures the rider-page changes excluded from the initial snapshot above. At this addendum's capture, the additional baseline-relative scope against `1.0.0.33` is two tracked paths, `+28/-5`: `src/types.ts` (`+2/-0`) and `src/pages/user-centre/riders-page.tsx` (`+26/-5`). Of the rider-page changes, this integration adds only the selector option and descending default; the column/layout edits are user-authored. Concurrent driver-page edits are outside this documented increment.
+
+## Compatibility and Validation
+
+- Requires companion API `1.00.043-beta` for returned ratings and correct global sorting. Older servers can omit `rating`, displayed as an em dash. No new dependencies or schema changes.
+- **Passed:** `npm run build` (`tsc && vite build`), with the existing chunk-size warning; `/tmp/ecoride-034-rider-rating-build.log`. This verifies the new typed column integration but does not rerun the earlier browser suite.
+- **API coverage passed:** 102 admin service cases, including decimal/default rating values, both directions, stable ties and pagination. No live deployed endpoint or new browser visual preview was exercised. Lint was not run, per repository instructions.
+
+Same-Version Addendum — October 2, 2026: Driver Auto-Rating Configuration
+=======================================================================
+
+## Scope and Behavior
+
+- Keep admin `1.0.0.34`, using `1.0.0.33.txt` as the established formatting reference. The comparison remains tag `1.0.0.33` / `518a9bdda698ce7ffb9b635477567153a7718b02`; HEAD is `899c33189f01dc38aaea610077a3e22cebc0dadf` on `main`.
+- This increment changes only [src/pages/settings/system-configs-page.tsx](../src/pages/settings/system-configs-page.tsx): `+4/-4`, identical when whitespace-normalized. There are no untracked additions, binary assets, dependency or package-version changes in this increment. Earlier rider/reward work retains its separate inventories; concurrent driver/rider presentation changes remain user-authored.
+- Reuse the exact `ConfigValueInput` disbursement branches for `DriverAutoRating:Cadence`, `WeeklyRunDay` and `RunLocalTime`. `DataSelector` provides hourly/daily/weekly and weekday options; `DateInputField` provides the existing time control. Preserve the system-config panel, fields, spacing, focus and action treatment; no deliberate visual deviation.
+- Require super-admin capability for all `DriverAutoRating:` keys in the existing catalogue/edit-action filtering. The companion API independently enforces this requirement and validates settings.
+- The API catalogue exposes enable/dry-run toggles, cadence, time, timezone, weekday, activation timestamp and batch size. Default processing is daily at 19:00 Malawi time, from migration activation onward. No new admin page or manual backfill button is added; use the companion operator script to review historical effects.
+
+## Compatibility and Validation
+
+- Deploy companion [API 1.00.043-beta](../../ecoride/.commits/1.00.043-beta.txt), migration `184` and updated workers for the settings and behavior. The admin controls alone do not schedule ratings. Operator instructions are in the [auto-rating guide](../../ecoride/docs/operations/backfill-driver-auto-ratings.md).
+- **Passed:** `npm run build` (`tsc && vite build`), retaining the existing chunk-size warning; `/tmp/ecoride-auto-rating-admin-build.log`. No dependency install/update, lint, production action, commit, tag or deployment.
+- **Reference review:** compared all three inputs with the adjacent disbursement implementation in the same file and preserved their exact components/properties. API tests cover configuration catalogue defaults and permission/value guards. No new browser visual preview was performed.
+- **Notes:** same-version history preserved; local links, table/fence structure, scope/counts and whitespace checked. No rendered Markdown preview was performed.

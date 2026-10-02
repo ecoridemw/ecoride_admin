@@ -34,6 +34,7 @@ import {
   RowActionsMenu,
   ScrollableTabNav,
   SelectorMenu,
+  ClickableSelectorTab,
   type ScrollableTabNavItem,
   type RowActionItem,
 } from '../../components';
@@ -117,6 +118,8 @@ function DocImagePreview({ src, alt }: { src?: string | null; alt: string }) {
   );
 }
 
+type ReviewStatus = 'pending' | 'reviewed';
+
 export default function PendingDriversPage() {
   const panelTitleId = useId();
   const dialog = useAdminDialog();
@@ -151,7 +154,7 @@ export default function PendingDriversPage() {
     }
     return 'drivers';
   });
-  const [reviewStatus, setReviewStatus] = useState<'pending' | 'reviewed'>(
+  const [reviewStatus, setReviewStatus] = useState<ReviewStatus>(
     'pending',
   );
   const statusMenu = useDropdownMenu();
@@ -1289,7 +1292,7 @@ export default function PendingDriversPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {/* Scrollable Tabs */}
       <div className="mb-0 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between border-b border-border -mx-5 pb-5">
         <ScrollableTabNav
@@ -1299,6 +1302,21 @@ export default function PendingDriversPage() {
           onChange={setActiveTab}
         />
       </div>
+      
+      {activeTab !== 'documents' && (
+        <div className="pt-2">
+          <ClickableSelectorTab<ReviewStatus>
+            ariaLabel="Message filters"
+            items={[
+              { value: 'pending', label: 'Pending' },
+              { value: 'reviewed', label: 'Reviewed' },
+              // { value: 'system', label: 'System' },
+            ]}
+            activeValue={reviewStatus}
+            onChange={(value) => setReviewStatus(value as ReviewStatus)}
+          />
+        </div>
+      )}
 
       {/* Header */}
       <PageHeader
@@ -1327,25 +1345,6 @@ export default function PendingDriversPage() {
               />
             </div>
           </form>
-
-          {activeTab !== 'documents' && (
-            <SelectorMenu
-              menuRef={statusMenu.menuRef}
-              isOpen={statusMenu.isOpen}
-              selectedLabel={
-                reviewStatusOptions.find(
-                  (option) => option.value === reviewStatus,
-                )?.label ?? 'Pending'
-              }
-              options={reviewStatusOptions}
-              onToggle={statusMenu.toggleMenu}
-              onSelect={(value) => {
-                setReviewStatus(value as 'pending' | 'reviewed');
-                statusMenu.closeMenu();
-              }}
-              wrapperClassName="w-full md:w-36"
-            />
-          )}
 
           <div className="grid w-full gap-2 md:w-auto md:grid-cols-2">
             <DateInputField

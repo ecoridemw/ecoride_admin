@@ -17,10 +17,12 @@
   --primary: 0 100% 50%;
   --destructive: 0 84% 60%;
   --brand: #ef4444;
+  --brand-light: #ef444443;
   --brand-transparent: #ef44443a;
   --brand-hover: #dc2626;
   --brand-white: #fffffff6;
   --corporate-brand: #2196f3;
+  --corporate-brand-light: #2195f340;
   --corporate-brand-hover: #1d7ddc;
   --focus-ring: rgba(255, 0, 0, 0.24);
   --chart-primary: #2c9c8e;
@@ -51,6 +53,8 @@
   --red-card-bg: #ef4444;
   --green-card-bg: #22c55e;
   --green-card-bg-hover: #188f43;
+  --green-card-bg-light: #02bf5e41;
+  --green-card-bg-hover-light: #0e84393b;
   --teal-card-bg: #2c9c8e;
   --teal-card-bg-hover: #1f6e65;
   --admin-chart-grid: #d1d5db;
@@ -879,24 +883,31 @@ input[type='datetime-local'] {
 }
 
 .btn-green {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-green-600 bg-green-600 text-white px-3 h-9 font-medium leading-none hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
-  background-color: var(--green-card-bg);
-  border-color: var(--green-card-bg-hover);
-  border-radius: var(--admin-radius);
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-green-600 text-foreground px-3 h-9 font-medium leading-none hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  background-color: var(--green-card-bg-light);
+  /* border-color: var(--muted);
+  border-radius: var(--admin-radius); */
+}
+
+.btn-green-light {
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border bg-green-600 text-foreground px-3 h-9 font-medium leading-none hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  background-color: var(--green-card-bg-light);
+  /* border-color: var(--muted);
+  border-radius: var(--admin-radius); */
 }
 
 .btn-blue {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-medium leading-none hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
-  background-color: var(--corporate-brand);
-  border-color: var(--corporate-brand-hover);
-  border-radius: var(--admin-radius);
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border text-foreground px-3 h-9 font-medium leading-none hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  background-color: var(--corporate-brand-light);
+  /* border-color: var(--corporate-brand-hover);
+  border-radius: var(--admin-radius); */
 }
 
 .btn-red {
-  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] text-white px-3 h-9 font-medium leading-none hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
-  background-color: var(--brand);
-  border-color: var(--brand-hover);
-  border-radius: var(--admin-radius);
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap border-[1px] border-border text-foreground px-3 h-9 font-medium leading-none hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs;
+  background-color: var(--brand-light);
+  /* border-color: var(--brand-hover);
+  border-radius: var(--admin-radius); */
 }
 
 .btn-login {

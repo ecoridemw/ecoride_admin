@@ -84,7 +84,7 @@ function requiresSuperAdminConfig(
   key: string,
   category?: string | null,
 ): boolean {
-  return category === 'Disbursements' || key === 'Safety:DistressPhoneNumber';
+  return category === 'Disbursements' || key.startsWith('DriverAutoRating:') || key === 'Safety:DistressPhoneNumber';
 }
 
 function validateConfigValue(
@@ -161,7 +161,7 @@ function ConfigValueInput({
     );
   }
 
-  if (configKey === 'Disbursements:Cadence') {
+  if (configKey === 'Disbursements:Cadence' || configKey === 'DriverAutoRating:Cadence') {
     return (
       <DataSelector
         ariaLabel="Configuration value"
@@ -176,7 +176,7 @@ function ConfigValueInput({
     );
   }
 
-  if (configKey === 'Disbursements:WeeklyRunDay') {
+  if (configKey === 'Disbursements:WeeklyRunDay' || configKey === 'DriverAutoRating:WeeklyRunDay') {
     return (
       <DataSelector
         ariaLabel="Configuration value"
@@ -198,7 +198,7 @@ function ConfigValueInput({
     );
   }
 
-  if (configKey === 'Disbursements:RunLocalTime') {
+  if (configKey === 'Disbursements:RunLocalTime' || configKey === 'DriverAutoRating:RunLocalTime') {
     return (
       <DateInputField
         label="Configuration value"

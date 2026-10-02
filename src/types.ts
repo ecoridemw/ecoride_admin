@@ -869,6 +869,7 @@ export interface ListRidersQuery {
     | 'rides'
     | 'spent'
     | 'wallet_balance'
+    | 'rating'
     | 'app_version'
     | 'last_ride'
     | 'last_session';
@@ -876,6 +877,7 @@ export interface ListRidersQuery {
 }
 
 export interface RiderSummary {
+  rating?: number | null;
   id: string;
   email?: string | null;
   phone?: string;

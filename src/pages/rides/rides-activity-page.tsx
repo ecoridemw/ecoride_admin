@@ -1318,8 +1318,14 @@ export default function RidesActivityPage() {
                       ? ride.dropoffTime
                       : ride.cancelledAt;
                   const ridePickupAt =
-                    ride.status == 'completed' ||
-                    ride.completionOutcome == 'ended_early'
+                    [
+                      'in_progress',
+                      'awaiting_payment',
+                      'awaiting_additional_payment',
+                      'driver_arrived',
+                      'completed',
+                    ].includes(ride.status.toLowerCase())
+                    || ride.completionOutcome == 'ended_early'
                       ? ride.pickupTime
                       : '-';
                   const actualEtaMinutes =
