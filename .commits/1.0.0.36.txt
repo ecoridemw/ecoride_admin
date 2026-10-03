@@ -104,3 +104,38 @@ Validation Performed
 - **Passed:** extended `node scripts/check-ride-audit.mjs`: metric rank direction, overall rank/score, existing audit/forgiveness flows, and explicit assertion that no `/ranks` request is issued. Updated the local performance fixture to contain complete metrics.
 - Desktop and `390 px` drawer screenshots were captured and inspected against the existing reference. The narrow viewport check confirms no document-level horizontal overflow. All browser API traffic used local fixtures; no real driver operations or emails.
 - CRLF-aware whitespace and release-note source/link checks completed. No rendered release-note preview or production browser test.
+
+## Same-version addendum — October 3, 2026: complete cash rides without wallet credit
+
+### Diff Baseline
+
+- Formatting reference: [1.0.0.34.txt](1.0.0.34.txt). Version remains `1.0.0.36`; previous documented release remains `1.0.0.35`. Preserve all earlier release sections and their separately dated evidence.
+- Branch `main`; clean task-entry checkpoint `ef6fd172b1127880cb1cd7a699d76186668b3110`. Inspected `git status --short`, `git rev-parse HEAD`, `git branch --show-current` and the scoped source diff.
+- Two tracked source paths: `+23/-2`. One new browser-check file: `+61/-0`. Effective task scope: three paths, `+84/-2`, no binary changes; `.commits/**` excluded.
+
+### Detailed Technical Changes
+
+- Add **Remove applied wallet credit and collect cash** above the cash-received field in the existing `RideCompletionDialog`. It starts unchecked and is visible only for cash rides. Checked requests include `removeWalletCredit: true` through the existing `adminCompleteRide` client; no extra query or endpoint is introduced.
+- Explain that wallet credit returns to its source balances subject to reward rules, cash due increases, and discounts/debt remain unchanged. The existing blank-cash summary indicates that the final recalculated cash fare excludes wallet credit. Explicit cash input retains its existing meaning and shortfall/change behavior.
+- Reuse `AdminSidePanel`, `CheckboxField`, `NumberInputField` and `TextAreaField`, following the exact completion panel shell and the wallet checkbox in `admin-ride-booking-dialog.tsx`. Existing hierarchy, action placement, colors, spacing, dismissal and error treatment remain; only the requested control and explanatory text are added. No shared primitive changes or deliberate visual deviations.
+- Disable the checkbox during submission, retain the choice after API failure and preserve normal retry behavior. Backend authorization, settlement, amount calculation and audit persistence remain authoritative.
+
+### Code Files Touched
+
+| File | Status | Task-only lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+1/-0` | Add optional completion request flag. |
+| [`src/components/ride-completion-dialog.tsx`](../src/components/ride-completion-dialog.tsx) | Modified | `+22/-2` | Shared checkbox, explanation, pending guard and cash summary. |
+| [`scripts/check-ride-completion.mjs`](../scripts/check-ride-completion.mjs) | New | `+61/-0` | Fully intercepted local browser scenarios and viewport screenshots. |
+
+### Compatibility and Deployment Notes
+
+- Requires the companion API `1.00.045-beta` wallet-to-cash addendum. Deploy the API first: older APIs may silently ignore this new flag. Existing clients and unchecked submissions retain their previous behavior.
+- No package/version bump, new dependency, environment key, system config, schema change or mobile change. No production action, commit, tag, push or deployment.
+
+### Validation Performed
+
+- **Passed:** `npm run build` (TypeScript and Vite), retaining the existing bundle-size warning. No lint under repository instructions.
+- **Passed:** `node scripts/check-ride-completion.mjs`: unchecked request compatibility, checked payload, blank and explicit cash, pending guard, API failure/retry and cash-only visibility. All API requests are intercepted local fixtures and off-origin requests are blocked.
+- Desktop (`1440 px`) and narrow (`390 px`) screenshots inspected against the existing completion panel; no document-level horizontal overflow. Browser screenshots: `/tmp/ecoride-wallet-cash-desktop.png` and `/tmp/ecoride-wallet-cash-mobile.png`.
+- Task-only source/whitespace and release-note link checks completed. No live production browser write or rendered release-note preview. Companion API focused validation: **41 passed**; see [API notes](../../ecoride/.commits/1.00.045-beta.txt).

@@ -2426,6 +2426,7 @@ export async function adminReassignRide(
 export type AdminCompleteRideRequest = {
   reason: string;
   cashReceived?: number;
+  removeWalletCredit?: boolean;
 };
 
 export type AdminCompleteRideResponse = {
