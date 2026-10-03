@@ -1,3 +1,9 @@
+import { useState } from 'react';
+import type { AdminRideRating } from '../types';
+import { useAuth } from '../context/auth-context';
+import { hasAdminTier } from '../utils/admin-access';
+import { RatingForgivenessDialog } from './rating-forgiveness-dialog';
+import { AdminUserDetailsDialog } from './admin-user-details-dialog';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getRideAuditHistory, type AdminRideAuditEntry } from '../api';
@@ -23,6 +29,16 @@ const stageLabels: Record<string, string> = {
   admin_redispatch: 'Re-dispatch',
   ride_dispatch_retry: 'Dispatch retry',
   auto_match_ttl_exceeded: 'Dispatch expired',
+  ride_rated: 'Ride rated',
+  rider_rating_forgiven: 'Forgiven rider rating',
+  rating_forgiveness_applied: 'Rating forgiveness',
+  low_rider_rating_review_pending: 'Rating review flagged',
+  low_rider_rating_email_sent: 'Review email sent',
+  rider_rated_by_driver: 'Rider rated by driver',
+  driver_auto_rated: 'Automatic driver rating',
+  ride_ended_early: 'Ended early',
+  early_end_penalty_applied: 'Automatic early-end penalty',
+  driver_cancellation_penalty_applied: 'Driver cancellation penalty',
 };
 const actorLink =
   'font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300';
@@ -46,10 +62,14 @@ function Description({ entry }: { entry: AdminRideAuditEntry }) {
 export function RideAuditTimeline({
   rideId,
   onAdminSelected,
+  showRatings = false,
 }: {
   rideId: string;
   onAdminSelected: (id: string) => void;
+  showRatings?: boolean;
 }) {
+  const { user } = useAuth();
+  const [forgiving, setForgiving] = useState<AdminRideRating>();
   const query = useQuery({
     queryKey: ['rideAuditHistory', rideId],
     queryFn: ({ signal }) => getRideAuditHistory(rideId, signal),
@@ -68,6 +88,43 @@ export function RideAuditTimeline({
 
   return (
     <div className="space-y-3">
+      {forgiving && <RatingForgivenessDialog rating={forgiving} onClose={() => setForgiving(undefined)} />}
+      {showRatings && query.data && (
+        <div className="space-y-3">
+          <p className="text-xs font-semibold text-foreground">Ride Ratings</p>
+          {query.data.ratings === undefined ? (
+            <p className="text-xs text-muted-foreground">Rating summaries are unavailable.</p>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {(['rider_to_driver', 'driver_to_rider'] as const).map((direction) => {
+                const ratings = query.data.ratings?.filter((rating) => rating.direction === direction) ?? [];
+                return (
+                  <div key={direction} className="space-y-1 text-xs">
+                    <p className="text-muted-foreground">
+                      {direction === 'rider_to_driver' ? 'Driver rating (from rider / system)' : 'Rider rating (from driver)'}
+                    </p>
+                    {ratings.length === 0 ? <p className="font-semibold text-foreground">—</p> : ratings.map((rating) => (
+                      <div key={rating.eventId} className="space-y-1">
+                        <p className="font-semibold text-foreground">
+                          {rating.rating}/5{rating.source === 'automatic' ? ' · Automatic' : ''}{rating.forgiven ? ' · Forgiven' : ''}
+                          {rating.targetName ? ` · ${rating.targetName}` : ''}
+                        </p>
+                        <p className="text-muted-foreground">{formatDate(rating.occurredAt)}</p>
+                        {rating.comment && <p className="whitespace-pre-wrap break-words text-muted-foreground">{rating.comment}</p>}
+                        {rating.reasons && <p className="break-words text-muted-foreground">Reasons: {rating.reasons}</p>}
+                        {rating.reviewRequired && <p className="text-muted-foreground">Flagged for follow-up</p>}
+                        {rating.source === 'driver' && rating.rating < 4 && !rating.forgiven && hasAdminTier(user, 'super_admin') && (
+                          <button type="button" className="btn-green text-xs" onClick={() => setForgiving(rating)}>Forgive rating</button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
       <p className="text-xs font-semibold text-foreground">
         Ride Audit Timeline
       </p>
@@ -130,7 +187,7 @@ export function RideAuditTimeline({
                       >
                         {entry.actorName || 'Driver'}
                       </Link>
-                    ) : (
+                    ) : entry.actorId && entry.actorType !== 'system' ? (
                       <button
                         type="button"
                         className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
@@ -142,12 +199,8 @@ export function RideAuditTimeline({
                         {entry.actorName || entry.actorType || '—'}
                         {/* {ride.riderName || 'Unknown rider'} */}
                       </button>
-                      // <Link
-                      //   className={actorLink}
-                      //   to={`/riders/${entry.actorId}`}
-                      // >
-                      //   {entry.actorName || entry.actorType || '—'}
-                      // </Link>
+                    ) : (
+                      <span>{entry.actorType === 'system' ? 'System' : entry.actorName || entry.actorType || '—'}</span>
                     )}
                   </td>
                   <td className="px-4 py-2 text-muted-foreground">
@@ -161,4 +214,12 @@ export function RideAuditTimeline({
       )}
     </div>
   );
+}
+
+export function RideRatingDetails({ rideId }: { rideId: string }) {
+  const [adminId, setAdminId] = useState<string>();
+  return <div className="space-y-5 bg-background/80 p-4">
+    <RideAuditTimeline rideId={rideId} onAdminSelected={setAdminId} showRatings />
+    {adminId && <AdminUserDetailsDialog userId={adminId} onClose={() => setAdminId(undefined)} />}
+  </div>;
 }

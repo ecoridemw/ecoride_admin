@@ -1,0 +1,106 @@
+Ecoride Admin v1.0.0.36 Release Notes
+=====================================
+
+Release Date: October 3, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.36] - 2026-10-03
+
+Diff Baseline
+=============
+
+- Formatting reference: [1.0.0.34.txt](1.0.0.34.txt). Previous documented version: [1.0.0.35.txt](1.0.0.35.txt).
+- Branch `main`; comparison commit `ee63ded494effce80b860c312ab58440bebacc81`. The earlier rating-visibility addendum moves from `1.0.0.35` into this combined candidate with forgiveness and comment details. Earlier dispatch/configuration content remains in `1.0.0.35`.
+- Tracked scope: 9 paths, `+187/-28`. New text files: 1, `+33/-0`. Effective scope: 10 paths, `+220/-28`. No binary changes; release notes excluded.
+- Counts are a current checkpoint-relative snapshot, not a reconstructed tag delta. Concurrent user edits in the rider/driver list pages and shared drawer presentation are preserved and included rather than attributed solely to rating implementation. `package.json` version remains unchanged.
+
+```bash
+git diff ee63ded494effce80b860c312ab58440bebacc81 --numstat -- . ':(exclude).commits/**'
+git status --short
+git ls-files --others --exclude-standard
+```
+
+Detailed Technical Changes
+==========================
+
+### Ratings and comments across admin
+
+- Add typed current ratings to the existing audit endpoint client and given/received/automatic summaries to rider rides. Driver activity receives batched rating summaries from the API without per-row network calls.
+- Expand an individual ride row into `RideRatingDetails`, reusing the rides activity detail shell and `RideAuditTimeline`. Both rider and driver drawers show given/received stars and open full comments, selected reasons, recipients, dates and audit events on demand.
+- Mark automatic driver ratings and forgiven rider feedback explicitly. Show a follow-up flag for new low driver-to-rider ratings. Never attribute system-awarded stars to the rider as submitted feedback.
+- Display both directions on completed and ended-early ride details, including ended-early rides awaiting payment. Keep manual, automatic, replacement, forgiveness and penalty history separate from the current rating summary.
+- Render system actors as text rather than a rider-navigation action; retain established actor/recipient navigation and authorized admin detail panels. Missing summaries use the existing unavailable state.
+
+### Forgiveness action and shared UI
+
+- Offer `Forgive rating` for unforgiven driver-submitted rider ratings below `4`, only to super administrators. The API independently enforces permission, eligibility and idempotency.
+- `RatingForgivenessDialog` uses `AdminSidePanel`, `TextAreaField`, shared `btn-green`/`btn-secondary` actions and `ActionSnackbar`. Require a reason of at least `3` characters, limit it to `1000`, prevent duplicate submissions and prevent closing during persistence.
+- On success, invalidate queries so scores, current feedback and audit details refresh. On failure, retain the form and show safe operation-level feedback through the existing bottom-screen snackbar; no raw infrastructure error is exposed.
+- Original design references: `rider-details-dialog.tsx`, `driver-activity-drawer.tsx`, `rides-activity-page.tsx` and `ride-audit-timeline.tsx`. Reuse `AdminSidePanel`, `StandardTable`, existing spacing/color roles and the expandable row shell. Added content and expansion behavior implement the requested wider details; concurrent drawer metric/width edits remain intact. No independent visual redesign was introduced.
+- Concurrent user list work combines rating and ride count and adopts `LINK_STYLE_1` for rider/driver names. Those source changes are retained in this candidate.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/types.ts`](../src/types.ts) | Modified | `+19/-0` | Shared rating contract and rider/driver activity summary fields. |
+| [`src/api.ts`](../src/api.ts) | Modified | `+7/-3` | Typed audit response and forgiveness POST client. |
+| [`src/components/ride-audit-timeline.tsx`](../src/components/ride-audit-timeline.tsx) | Modified | `+68/-7` | Both-direction feedback, comments, review state, forgiveness entry and event labels. |
+| [`src/components/rating-forgiveness-dialog.tsx`](../src/components/rating-forgiveness-dialog.tsx) | New | `+33/-0` | Reasoned confirmation, mutation, pending guard and shared error snackbar. |
+| [`src/components/rider-details-dialog.tsx`](../src/components/rider-details-dialog.tsx) | Modified | `+23/-2` | Per-ride given/received/automatic summaries and expandable details. |
+| [`src/components/driver-activity-drawer.tsx`](../src/components/driver-activity-drawer.tsx) | Modified | `+18/-5` | Driver activity feedback and expanded details; retained shared-file presentation changes. |
+| [`src/pages/rides/rides-activity-page.tsx`](../src/pages/rides/rides-activity-page.tsx) | Modified | `+4/-0` | Rating details for completed and ended-early rides. |
+| [`scripts/check-ride-audit.mjs`](../scripts/check-ride-audit.mjs) | Modified | `+35/-3` | Mocked browser coverage for both drawers, events and forgiveness retry/refresh. |
+| [`src/pages/user-centre/riders-page.tsx`](../src/pages/user-centre/riders-page.tsx) | Modified | `+11/-7` | Concurrent user contribution: combined Rating (Rides) presentation and shared link style. |
+| [`src/pages/user-centre/drivers-page.tsx`](../src/pages/user-centre/drivers-page.tsx) | Modified | `+2/-1` | Concurrent user contribution: shared driver-name link style. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Requires API `1.00.045-beta` for typed feedback, low-rating review flags and `POST /api/admin/ratings/{eventId}/forgive`. Deploy the API before exposing forgiveness actions. Older APIs show summary-unavailable states and cannot perform forgiveness.
+- Production correction of four one-star entries is separately completed and audited by the API work. Admin source is local and has not been deployed. No new environment key, system configuration, schema migration, package dependency, commit, tag or push.
+- Generic forgiveness recalculation preserves a negative difference from the reconstructed feedback-only baseline. It is not a forensic reconstruction of all prior penalties; inspect retained audit history when historical data is incomplete.
+
+Validation Performed
+====================
+
+- **Passed:** `npm run build` (TypeScript and Vite). Existing bundle-size warnings remain. Lint was not run under repository instructions.
+- **Passed:** `node scripts/check-ride-audit.mjs` with mocked network fixtures, both expanded drawers, manual/automatic/replacement/penalty events, comments and forgiveness failure/retry/success refresh. External requests were blocked; no production browser mutation occurred.
+- **Visual review:** rider and driver expanded-detail screenshots inspected against the existing drawer and rides activity references. Nested confirmation uses the shared side panel and snackbar components.
+- **API companion:** final targeted checks **27 passed**; its broad snapshot retains two known reward-test failures. See [API release notes](../../ecoride/.commits/1.00.045-beta.txt) for exact exclusions and limits.
+- CRLF-aware whitespace, source inventory and relative-link checks completed. No rendered release-note preview, live browser email delivery or deployment verification.
+
+## Same-version addendum — October 3, 2026: driver percentile rankings
+
+### Baseline and scope
+
+- Same-version ranking addendum dated October 3, 2026; retain all preceding rating/forgiveness/presence work. Earlier inventories and validation describe their own snapshots. This addendum measures only the approved ranking edits against preserved pre-ranking working-tree file contents, including already-dirty shared files; it is not a claim that Git HEAD was clean.
+- Git inspection used `git diff HEAD --numstat -- . ':(exclude).commits/**'`, `git status --short` and `git ls-files --others --exclude-standard`. Ranking-only counts were reconciled against the pre-edit snapshot at `/tmp/ecoride-ranking-before.json`; that workstation artifact is not a release dependency. Current combined Git diffs also contain the separately documented earlier work and user edits.
+- Formatting reference: [1.0.0.34.txt](1.0.0.34.txt). Branch `main`; committed checkpoint `ee63ded494effce80b860c312ab58440bebacc81`. Version identity remains `1.0.0.36`.
+- Existing-path increment: 3 paths, `+53/-12`. New text files: 0, `+0/-0`. Effective ranking increment: 3 paths, `+53/-12`. No binary changes; `.commits/**` excluded.
+
+### Detailed Technical Changes
+
+- Extend `DriverPerformance` with optional typed `ranks`. Use the existing `getDriverPerformance` query; the standalone ranks endpoint is available for other consumers but is not called from this drawer.
+- Reuse the exact `driver-activity-drawer.tsx` shell, `AdminSidePanel`, `MetricsGridFive` and `MetricCard`. Add percentile/cohort text beneath each of the five existing metric notes without changing its value or definition. Add overall percentile, weighted score, rating percentile, earnings-per-trip percentile, snapshot timestamp and minimum-trip explanation below that grid.
+- Higher percentiles consistently mean better performance, including cancellation. Missing rank data shows unavailable/insufficient-data text rather than a fabricated number. Snapshot metadata explains why cached ranks may lag the live metric values.
+- No shared primitive was changed. The only visual additions are requested ranking text and its explanatory rows; existing drawer/table styling and concurrent user presentation edits remain intact.
+
+### Code Files Touched
+
+| File | Status | Ranking-only lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/types.ts`](../src/types.ts) | Modified | `+18/-0` | Optional rank contract on the current performance response. |
+| [`src/components/driver-activity-drawer.tsx`](../src/components/driver-activity-drawer.tsx) | Modified | `+24/-9` | Metric percentile notes and overall score/rank in the existing drawer. |
+| [`scripts/check-ride-audit.mjs`](../scripts/check-ride-audit.mjs) | Modified | `+11/-3` | Mocked ranks, no-new-request assertion and desktop/mobile screenshots. |
+
+### Compatibility and Validation
+
+- Requires companion API `1.00.045-beta` for optional ranking fields. Older responses remain valid and do not cause extra requests. No package/version/configuration change, production operation, commit, tag, push or deployment.
+- **Passed:** `npm run build` (TypeScript/Vite), with the existing bundle-size warning. No lint, under repository instructions.
+- **Passed:** extended `node scripts/check-ride-audit.mjs`: metric rank direction, overall rank/score, existing audit/forgiveness flows, and explicit assertion that no `/ranks` request is issued. Updated the local performance fixture to contain complete metrics.
+- Desktop and `390 px` drawer screenshots were captured and inspected against the existing reference. The narrow viewport check confirms no document-level horizontal overflow. All browser API traffic used local fixtures; no real driver operations or emails.
+- CRLF-aware whitespace and release-note source/link checks completed. No rendered release-note preview or production browser test.

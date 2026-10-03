@@ -14,23 +14,33 @@ import React from 'react';import {AdminDialogProvider} from '/src/context/admin-
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';import {MemoryRouter} from 'react-router-dom';
 import {AuthContext} from '/src/context/auth-context-state.ts';
 import RidesActivityPage from '/src/pages/rides/rides-activity-page.tsx';
+import {DriverActivityDrawer} from '/src/components/driver-activity-drawer.tsx';
+import {RiderDetailsDialog} from '/src/components/rider-details-dialog.tsx';
 import SuperAdminPage from '/src/pages/user-centre/super-admin-page.tsx';import '/src/index.css';
 const h=React.createElement;const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
-createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client},h(MemoryRouter,null,h(AuthContext.Provider,{value:{user:{id:'admin-1',role:'admin',adminRole:'super_admin',adminRoles:['super_admin'],accountContext:'admin'},isAuthenticated:true}},h(AdminDialogProvider,null,h(location.search.includes('admins')?SuperAdminPage:RidesActivityPage))))));
+createRoot(document.getElementById('root')).render(h(QueryClientProvider,{client},h(MemoryRouter,null,h(AuthContext.Provider,{value:{user:{id:'admin-1',role:'admin',adminRole:'super_admin',adminRoles:['super_admin'],accountContext:'admin'},isAuthenticated:true}},h(AdminDialogProvider,null,location.search.includes('driver')?h(DriverActivityDrawer,{driverId:'driver-1',driverName:'First Driver',metric:'activity',period:'all',onClose:()=>{}}):location.search.includes('rider')?h(RiderDetailsDialog,{riderId:'rider-1',onClose:()=>{}}):h(location.search.includes('admins')?SuperAdminPage:RidesActivityPage))))));
 </script></body></html>`;
 const server=await createServer({root,configFile:false,envDir:temporary,cacheDir:path.join(temporary,'cache'),plugins:[react(),{name:'audit-fixture',configureServer(server){server.middlewares.use('/__audit',async(req,res)=>{res.setHeader('Content-Type','text/html');res.end(await server.transformIndexHtml('/__audit',html));});}}],define:{'import.meta.env.VITE_API_URL':JSON.stringify('/api')},resolve:{alias:{'@':path.join(root,'src')}},server:{host:'127.0.0.1',port:0}});
 let browser;
 try {
  await server.listen();const base=server.resolvedUrls.local[0];browser=await puppeteer.launch({headless:true});const page=await browser.newPage();
- const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const errors=[];const requestPaths=[];page.on('pageerror',e=>errors.push(e.message));
  await page.evaluateOnNewDocument(()=>{localStorage.setItem('ecoride_admin_token','fixture');localStorage.setItem('ecoride_admin_expires_at',new Date(Date.now()+3600000).toISOString());});
  const admin={id:'admin-1',firstName:'Test',lastName:'Admin',fullName:'Test Admin',email:'admin@example.com',adminRole:'super_admin',adminRoles:['super_admin'],isActive:true,createdAt:'2026-08-31T12:00:00Z',approvalPrivileges:{canApproveDriverRequests:true}};
  const ride={id:'ride-1',riderId:'rider-1',riderName:'Test Rider',driverId:'driver-1',driverName:'First Driver',status:'accepted',rideType:'ecoride_fast',paymentType:'cash',paymentStatus:'pending',requestedAt:'2026-09-21T08:00:00Z',createdAt:'2026-09-21T08:00:00Z',dispatchOffers:[{offerId:'offer-1',driverId:'driver-1',driverName:'First Driver',offeredAt:'2026-08-31T12:00:00Z',outcome:'accepted',dispatchRound:1},{offerId:'offer-2',driverId:'driver-2',driverName:'Second Driver',offeredAt:'2026-09-21T12:00:00Z',outcome:'active',dispatchRound:2}],adjustments:[{id:'action-1',action:'admin_reassign',occurredAt:'2026-09-21T12:00:00Z',adminId:admin.id,adminName:admin.fullName,reason:'Vehicle issue',previousDriverId:'driver-1',driverId:'driver-2',outcome:'awaiting_acceptance'}]};
+ const rating={eventId:'rating-real',rating:4,direction:'rider_to_driver',source:'rider',occurredAt:'2026-10-02T17:00:00Z',targetName:'First Driver',comment:'Good ride'};
+ const received={...rating,eventId:'rating-received',rating:1,direction:'driver_to_rider',source:'driver',targetName:'Test Rider',comment:null};
+ let forgivenessAttempts=0;const forgivenessBodies=[];
  const otp=[];const confirmed=[];let searches=0;
- await page.setRequestInterception(true);page.on('request',req=>{const url=new URL(req.url());if(url.origin!==new URL(base).origin)return void req.abort();if(!url.pathname.startsWith('/api/'))return void req.continue();
+ await page.setRequestInterception(true);page.on('request',req=>{const url=new URL(req.url());requestPaths.push(url.pathname);if(url.origin!==new URL(base).origin)return void req.abort();if(!url.pathname.startsWith('/api/'))return void req.continue();
   const reply=(body,status=200)=>void req.respond({status,contentType:'application/json',body:JSON.stringify(body)});
   if(url.pathname==='/api/admin/rides/activity')return reply({items:[{activityType:'ride',occurredAt:ride.createdAt,ride}],metrics:{requestedRideCount:1,estimatedIntentCount:1,conversionRatePercent:100},totalCount:1,page:1,pageSize:100,totalPages:1});
-  if(url.pathname.endsWith('/history'))return reply({timeline:[{id:'requested',eventType:'ride_requested',occurredAt:'2026-08-31T12:00:00Z',description:'Ride was dispatched for 3.0 minutes.'},{id:'accepted',eventType:'ride_accepted',occurredAt:'2026-09-21T12:00:00Z',description:'Ride was accepted by Second Driver.',actorId:'driver-user-2',actorName:'Second Driver',actorType:'driver',driverId:'driver-2'},{id:'reassign',eventType:'admin_reassign',occurredAt:'2026-09-21T11:00:00Z',description:'Reassignment requested.',actorId:'admin-1',actorName:'Test Admin',actorType:'admin'}]});
+  if(url.pathname.endsWith('/history'))return reply({ratings:[rating,received],timeline:[{id:'rating-auto',eventType:'driver_auto_rated',occurredAt:'2026-10-02T16:00:00Z',actorType:'system',description:'System automatically rated the driver 5/5. Superseded by a real rider rating.'},{id:'rating-real',eventType:'ride_rated',occurredAt:rating.occurredAt,actorType:'user',actorId:'rider-1',actorName:'Test Rider',description:'Rider rated the driver 4/5. Replaced the automatic driver rating.'},{id:'rating-received',eventType:'rider_rated_by_driver',occurredAt:rating.occurredAt,actorType:'driver',actorId:'driver-user-1',driverId:'driver-1',actorName:'First Driver',description:'Driver rated the rider 1/5.'},{id:'requested',eventType:'ride_requested',occurredAt:'2026-08-31T12:00:00Z',description:'Ride was dispatched for 3.0 minutes.'},{id:'accepted',eventType:'ride_accepted',occurredAt:'2026-09-21T12:00:00Z',description:'Ride was accepted by Second Driver.',actorId:'driver-user-2',actorName:'Second Driver',actorType:'driver',driverId:'driver-2'},{id:'reassign',eventType:'admin_reassign',occurredAt:'2026-09-21T11:00:00Z',description:'Reassignment requested.',actorId:'admin-1',actorName:'Test Admin',actorType:'admin'}]});
+  if(url.pathname==='/api/admin/riders/rider-1')return reply({id:'rider-1',firstName:'Test',lastName:'Rider',fullName:'Test Rider',isActive:true,totalRides:2,totalAmountSpent:0,createdAt:ride.createdAt,rides:[{rideId:'ride-1',status:'completed',rideType:'ecoride_fast',paymentType:'cash',grossFare:0,actualFare:0,requestTime:ride.createdAt,pickupLabel:'Pickup',dropoffLabel:'Dropoff',driverName:'First Driver',ratingGiven:rating,ratingReceived:received},{rideId:'ride-2',status:'completed',rideType:'ecoride_fast',paymentType:'cash',grossFare:0,actualFare:0,requestTime:ride.createdAt,pickupLabel:'Pickup',dropoffLabel:'Dropoff',automaticDriverRating:{...rating,rating:5,source:'automatic'}}]});
+  if(url.pathname.includes('/wallets/'))return reply({totalDisplayedBalance:0,transactions:[],totalCount:0});
+  if(url.pathname==='/api/admin/ratings/rating-received/forgive'){forgivenessAttempts++;forgivenessBodies.push(JSON.parse(req.postData()));if(forgivenessAttempts===1)return reply({error:'Temporary failure'},503);received.forgiven=true;return reply({after:4});}
+  if(url.pathname.endsWith('/performance/rides'))return reply({rides:[{rideId:'ride-1',riderName:'Test Rider',status:'completed',rideType:'ecoride_fast',requestedAt:ride.createdAt,pickupLabel:'Pickup',destinationLabel:'Dropoff',drivenHours:1,ratings:[rating,received]}],totalCount:1,page:1,pageSize:20,totalPages:1});
+  if(url.pathname.endsWith('/performance'))return reply({ranks:{period:'all',calculatedAt:new Date().toISOString(),status:'ranked',overallPercentile:75,cohortSize:12,score:81.25,minimumCompletedTrips:10,metrics:{earnings:{percentile:80,cohortSize:12},earningsPerTrip:{percentile:60,cohortSize:12},rating:{percentile:90,cohortSize:12},cancellation:{percentile:20,cohortSize:12},acceptance:{percentile:50,cohortSize:12},onTime:{percentile:40,cohortSize:12},effectiveness:{percentile:70,cohortSize:12}}},periodStartUtc:ride.createdAt,periodEndUtc:ride.createdAt,completedTrips:48,earnings:1049956,onlineHoursAvailable:true,relevantCancelledTrips:20,onTimeTrips:40,onTimeEligibleTrips:48,metrics:{drivenHours:52,onlineHours:100,effectivenessRate:0.52,driverCancelledCount:1,cancelRate:0.05,acceptedCount:45,offeredCount:50,acceptanceRate:0.9,onTimeRate:40/48}});
   if(url.pathname==='/api/admin/users')return reply({users:[admin],totalCount:1,page:1,pageSize:10,totalPages:1});
   if(url.pathname.endsWith('/users/admin-1/activity'))return reply({user:admin,totalActions:11,recentActions:9,lastActionAt:'2026-09-21T12:00:00Z',page:Number(url.searchParams.get('page')),pageSize:10,totalCount:11,canViewAllActions:true,actions:[{id:'action-1',action:'admin_reassign',occurredAt:'2026-09-21T12:00:00Z',entityType:'Ride',entityId:'ride-1',description:'Reassignment requested for this ride.'}]});
   if(url.pathname.endsWith('/redispatch-otp')){otp.push(JSON.parse(req.postData()));return reply({challengeId:'redispatch-challenge',emailHint:'ad***@example.com',expiresAt:new Date(Date.now()+300000).toISOString()});}
@@ -40,6 +50,8 @@ try {
  });
  await page.setViewport({width:1440,height:1100});await page.goto(base+'__audit');await page.waitForSelector('[aria-label="More actions"]');
  await page.click('[aria-label="More actions"]');await page.locator('button::-p-text(View Ride Log)').click();await page.waitForFunction(()=>document.body.innerText.includes('Ride was dispatched for'));
+ assert(await page.evaluate(()=>document.body.innerText.includes('Driver rated the rider 1/5.')&&document.body.innerText.includes('Superseded by a real rider rating.')));
+ assert.equal(await page.$$eval('button',els=>els.filter(el=>el.textContent.trim()==='System').length),0);
  assert(!await page.evaluate(()=>document.body.innerText.includes('Payment And Fare')));
  await page.screenshot({path:'/tmp/ecoride-ride-log.png',fullPage:true});
  assert.equal(await page.$$eval('a[href="/drivers/driver-2"]',els=>els.length),3);
@@ -47,8 +59,14 @@ try {
  assert(await page.evaluate(()=>document.body.innerText.includes('Admin Actions')));await page.screenshot({path:'/tmp/ecoride-admin-audit-desktop.png',fullPage:true});
  await page.locator('[role="dialog"] button::-p-text(Next)').click();await page.waitForFunction(()=>document.body.innerText.includes('Page 2'));
  await page.waitForFunction(()=>document.activeElement?.closest('[role="dialog"]') && !document.activeElement.matches(':disabled'));await page.keyboard.press('Escape');await page.waitForSelector('[role="dialog"]',{hidden:true});
+ ride.status='completed';ride.completionOutcome=null;await page.reload();await page.waitForSelector('[aria-label="More actions"]');
  await page.click('[aria-label="More actions"]');await page.locator('button::-p-text(View Details)').click();await page.waitForFunction(()=>document.body.textContent.includes('Re-Assigned At'));
+ await page.waitForFunction(()=>document.body.innerText.includes('Ride Ratings'));assert(await page.evaluate(()=>document.body.innerText.includes('4/5')&&document.body.innerText.includes('1/5')));
  await page.locator('button::-p-text(Test Admin)').click();await page.waitForSelector('[role="dialog"]');await page.keyboard.press('Escape');
+ ride.status='awaiting_payment';ride.completionOutcome='ended_early';await page.reload();await page.waitForSelector('[aria-label="More actions"]');
+ await page.click('[aria-label="More actions"]');await page.locator('button::-p-text(View Details)').click();await page.waitForFunction(()=>document.body.innerText.includes('Ride Ratings'));
+ await page.screenshot({path:'/tmp/ecoride-ride-ratings-details.png',fullPage:true});
+ ride.status='accepted';ride.completionOutcome=null;await page.reload();await page.waitForSelector('[aria-label="More actions"]');
  await page.click('[aria-label="More actions"]');await page.locator('button::-p-text(Re-Dispatch Ride)').click();await page.waitForSelector('textarea');assert.equal(searches,0);
  await page.locator('textarea').fill('Find a replacement driver');await page.locator('button::-p-text(Send verification code)').click();await page.waitForSelector('input[inputmode="numeric"]');
  assert.deepEqual(otp,[{reason:'Find a replacement driver'}]);assert.equal(confirmed.length,0);
@@ -58,5 +76,27 @@ try {
  for (const button of await page.$$('[aria-label="More actions"]')) { if (await button.evaluate(el=>el.getBoundingClientRect().width>0)) { await button.click(); break; } }
  await page.locator('button::-p-text(View Details)').click();await page.waitForFunction(()=>document.body.innerText.includes('Recorded actions')).catch(async error=>{console.error(await page.evaluate(()=>document.body.innerText));console.error(errors);throw error;});
  await page.setViewport({width:390,height:844});await page.screenshot({path:'/tmp/ecoride-admin-audit-mobile.png',fullPage:true});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- assert.deepEqual(errors,[]);console.log('Ride audit browser checks passed: log-only expansion, rounds, driver/admin links, shared admin metrics/history/pagination, full details context, OTP re-dispatch and mobile layout.');
+ await page.goto(base+'__audit?rider');await page.waitForFunction(()=>document.body.innerText.includes('Rating given (to driver): 4/5'));
+ assert(await page.evaluate(()=>document.body.innerText.includes('Rating received (from driver): 1/5')&&document.body.innerText.includes('Rating given (to driver): —')&&document.body.innerText.includes('Automatic driver rating: 5/5')));
+ await page.setViewport({width:1440,height:1100});await page.screenshot({path:'/tmp/ecoride-rider-ratings.png',fullPage:true});
+ await page.locator('button::-p-text(View ratings & comments)').click();await page.waitForFunction(()=>document.body.innerText.includes('Good ride'));
+ await page.locator('button::-p-text(Forgive rating)').click();await page.waitForSelector('textarea');
+ await page.locator('textarea').fill('Approved rating forgiveness');await page.locator('button::-p-text(Confirm forgiveness)').click();
+ await page.waitForFunction(()=>document.body.innerText.includes('Rating forgiveness failed'));
+ await page.locator('button::-p-text(Confirm forgiveness)').click();await page.waitForFunction(()=>document.body.innerText.includes('Forgiven'));
+ assert.equal(forgivenessAttempts,2);assert.deepEqual(forgivenessBodies,[{reason:'Approved rating forgiveness'},{reason:'Approved rating forgiveness'}]);
+ await page.screenshot({path:'/tmp/ecoride-rider-expanded-feedback.png',fullPage:true});
+ await page.goto(base+'__audit?driver');await page.waitForFunction(()=>document.body.innerText.includes('Rating received: 4/5'));
+ assert(await page.evaluate(()=>document.body.innerText.includes('Rating given: 1/5 · Forgiven')));
+ assert(await page.evaluate(()=>document.body.innerText.includes('Overall rank: 75.0th percentile · 12 drivers') && document.body.innerText.includes('Score 81.25/100')));
+ assert(await page.evaluate(()=>Array.from(document.querySelectorAll('span')).find(e=>e.textContent==='Cancellation Rate').parentElement.innerText.includes('20.0th percentile')));
+ assert(!requestPaths.some(p=>p.endsWith('/ranks')),'ranks must arrive with the existing performance request');
+ await page.screenshot({path:'/tmp/ecoride-driver-ranks.png',fullPage:true});
+ await page.setViewport({width:390,height:844});
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'driver ranks must fit the mobile viewport');
+ await page.screenshot({path:'/tmp/ecoride-driver-ranks-mobile.png',fullPage:true});
+ await page.setViewport({width:1440,height:1100});
+ await page.locator('button::-p-text(View ratings & comments)').click();await page.waitForFunction(()=>document.body.innerText.includes('Good ride'));
+ await page.screenshot({path:'/tmp/ecoride-driver-expanded-feedback.png',fullPage:true});
+ assert.deepEqual(errors,[]);console.log('Ride audit browser checks passed: log-only expansion, rounds, driver/admin links, shared admin metrics/history/pagination, full details context, manual/automatic rating logs, completed and ended-early rating summaries, rider drawer rating directions, OTP re-dispatch and mobile layout.');
 } finally {await browser?.close();await server.close();await rm(temporary,{recursive:true,force:true});}

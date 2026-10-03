@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+import { RideRatingDetails } from './ride-audit-timeline';
 import { AdminSidePanel } from './admin-side-panel';
 import { RouteSnapshotImage } from './route-snapshot-image';
 import { useRef, useState } from 'react';
@@ -66,6 +68,8 @@ export function RiderDetailsDialog({
   riderId: string;
   onClose: () => void;
 }) {
+  const [expandedRatings, setExpandedRatings] = useState<Set<string>>(new Set());
+  const toggleRatings = (id: string) => setExpandedRatings(current => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const { user } = useAuth();
   const canAuditWallets = hasAnyAdminTier(user, ['admin', 'super_admin']);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -409,7 +413,8 @@ export function RiderDetailsDialog({
                         </thead>
                         <tbody className="divide-y divide-border">
                           {riderQuery.data.rides.map((ride) => (
-                            <tr key={ride.rideId} className="align-top">
+                            <Fragment key={ride.rideId}>
+                        <tr className="align-top">
                               <td className="px-4 py-4">
                                 <div className="flex items-start gap-3">
                                   {ride.routeSnapshotUrl ? (
@@ -444,9 +449,23 @@ export function RiderDetailsDialog({
                                     <div className="mt-2 text-xs text-muted-foreground">
                                       Driver: {ride.driverName ?? 'Unassigned'}
                                     </div>
+                                    <div className="mt-2 text-xs text-muted-foreground">
+                                      Rating given (to driver): {ride.ratingGiven ? `${ride.ratingGiven.rating}/5` : '—'}
+                                    </div>
+                                    <div className="mt-1 text-xs text-muted-foreground">
+                                      Rating received (from driver): {ride.ratingReceived ? `${ride.ratingReceived.rating}/5${ride.ratingReceived.forgiven ? ' · Forgiven' : ''}` : '—'}
+                                    </div>
+                                    {ride.automaticDriverRating && (
+                                      <div className="mt-1 text-xs text-muted-foreground">
+                                        Automatic driver rating: {ride.automaticDriverRating.rating}/5
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
-                              </td>
+                              <button type="button" className="btn-secondary mt-2 text-xs" aria-expanded={expandedRatings.has(ride.rideId)} onClick={() => toggleRatings(ride.rideId)}>
+                            {expandedRatings.has(ride.rideId) ? 'Hide ratings & comments' : 'View ratings & comments'}
+                          </button>
+                          </td>
                               <td
                                 data-sort-type="date"
                                 data-sort-value={ride.requestTime ?? ''}
@@ -483,6 +502,8 @@ export function RiderDetailsDialog({
                                 </div>
                               </td>
                             </tr>
+                        {expandedRatings.has(ride.rideId) && <tr><td colSpan={4}><RideRatingDetails rideId={ride.rideId} /></td></tr>}
+                        </Fragment>
                           ))}
                         </tbody>
                       </StandardTable>

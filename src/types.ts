@@ -360,6 +360,7 @@ export type DriverPerformanceMetric =
   'activity' | 'effectiveness' | 'cancellation' | 'acceptance';
 
 export interface DriverPerformanceRide {
+  ratings?: AdminRideRating[];
   rideId: string;
   riderName: string;
   status: string;
@@ -389,7 +390,25 @@ export interface DriverPerformanceRides {
   totalPages: number;
 }
 
+export interface MetricPercentile {
+  percentile: number;
+  cohortSize: number;
+}
+export interface DriverRanks {
+  period: string;
+  calculatedAt: string;
+  periodStartUtc: string;
+  periodEndUtc: string;
+  status: 'ranked' | 'insufficient_data';
+  overallPercentile?: number | null;
+  cohortSize: number;
+  score?: number | null;
+  minimumCompletedTrips: number;
+  metrics: Partial<Record<'earnings' | 'earningsPerTrip' | 'rating' | 'cancellation' | 'acceptance' | 'onTime' | 'effectiveness', MetricPercentile | null>>;
+}
+
 export interface DriverPerformance {
+  ranks?: DriverRanks | null;
   driverId: string;
   period: DriverPerformancePeriod;
   timezone: string;
@@ -934,7 +953,25 @@ export interface RidersListResponse {
   hasPreviousPage: boolean;
 }
 
+export interface AdminRideRating {
+  forgiven?: boolean;
+  reviewRequired?: boolean;
+  reasons?: string | null;
+  eventId: string;
+  rating: number;
+  direction: 'rider_to_driver' | 'driver_to_rider';
+  source: 'rider' | 'driver' | 'automatic';
+  occurredAt: string;
+  actorId?: string | null;
+  targetUserId?: string | null;
+  targetName?: string | null;
+  comment?: string | null;
+}
+
 export interface RiderRideSummary {
+  ratingGiven?: AdminRideRating | null;
+  ratingReceived?: AdminRideRating | null;
+  automaticDriverRating?: AdminRideRating | null;
   rideId: string;
   status: string;
   rideType: string;

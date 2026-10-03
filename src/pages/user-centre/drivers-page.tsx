@@ -52,6 +52,7 @@ import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMK } from '../../utils/formatters';
 import { isDriverVersionOutdated } from '../../utils/version-utils';
 import { EcorideSearchIcon } from '@/icons-barrel';
+import { LINK_STYLE_1 } from '../../components/shared-classes-2';
 
 const driverStatusFilterOptions = [
   { value: '', label: 'All statuses' },
@@ -955,7 +956,7 @@ export default function DriversPage() {
                           <div className="min-w-0">
                             <Link
                               to={`/drivers/${driver.id}`}
-                              className="block truncate font-medium text-foreground hover:text-primary"
+                              className={`block truncate ${LINK_STYLE_1}`}
                             >
                               {driver.fullName}
                             </Link>

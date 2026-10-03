@@ -51,6 +51,7 @@ import { formatDate, formatMoney } from '../../utils/formatters';
 import { EcorideSearchIcon } from '@/icons-barrel';
 import { AdminRideBookingDialog } from '../../components/admin-ride-booking-dialog';
 import type { BookingPassenger } from '../../admin-bookings-api';
+import { LINK_STYLE_1 } from '../../components/shared-classes-2';
 
 const riderStatusOptions = [
   { value: 'all', label: 'All riders' },
@@ -448,16 +449,16 @@ export default function RidersPage() {
                     </StandardHeadCell>
                     <StandardHeadCell
                       sortKey="rating"
-                      className="w-[102px] text-right"
+                      className="w-[110px] text-right"
                     >
-                      Rating
+                      Rating (Rides)
                     </StandardHeadCell>
-                    <StandardHeadCell
+                    {/* <StandardHeadCell
                       sortKey="rides"
                       className="w-[102px] text-right"
                     >
                       Total Rides
-                    </StandardHeadCell>
+                    </StandardHeadCell> */}
                     <StandardHeadCell
                       sortKey="spent"
                       className="w-[120px] text-right"
@@ -537,7 +538,7 @@ export default function RidersPage() {
                             <div className="min-w-0">
                               <button
                                 type="button"
-                                className="block max-w-full truncate text-left text-sm font-medium text-foreground hover:text-primary"
+                                className={`block max-w-full ${LINK_STYLE_1}`}
                                 onClick={() => setSelectedRiderId(riderId)}
                               >
                                 {rider.fullName}
@@ -570,11 +571,14 @@ export default function RidersPage() {
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             ★ {rider.rating == null ? '—' : rider.rating.toFixed(2)}
                           </span>
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
+                            {rider.totalRides.toLocaleString()}
+                          </span>
                         </td>
                         {/* Total Rides */}
-                        <td className="px-4 py-2 text-right text-xs text-foreground">
+                        {/* <td className="px-4 py-2 text-right text-xs text-foreground">
                           {rider.totalRides.toLocaleString()}
-                        </td>
+                        </td> */}
                         <td className="px-4 py-2 text-right text-xs font-semibold text-foreground">
                           {formatMoney(rider.totalAmountSpent)}
                         </td>
