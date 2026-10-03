@@ -92,6 +92,16 @@ function validateConfigValue(
   dataType: string,
   value: string,
 ): string | null {
+  if (configKey === 'DriverPresence:OnlinePresenceType' && !['Persist', 'Normal', 'Strict'].includes(value)) {
+    return 'Choose Persist, Normal or Strict.';
+  }
+  if (['Dispatch:FirstRoundMinutes', 'Dispatch:RetryRoundMinutes', 'Dispatch:MaxRedispatches'].includes(configKey)) {
+    const number = Number(value);
+    const retryCount = configKey === 'Dispatch:MaxRedispatches';
+    if (!/^\d+$/.test(value.trim()) || !Number.isInteger(number) || number < (retryCount ? 0 : 1) || number > (retryCount ? 3 : 20)) {
+      return retryCount ? 'Choose 0 to 3 redispatches.' : 'Choose a whole number of minutes from 1 to 20.';
+    }
+  }
   if (configKey === 'DriverPresence:OnlineDurationHours') {
     const hours = Number(value);
     if (
@@ -150,6 +160,19 @@ function ConfigValueInput({
   value: string;
   onChange: (nextValue: string) => void;
 }) {
+  if (configKey === 'DriverPresence:OnlinePresenceType') {
+    return (
+      <DataSelector
+        ariaLabel="Online Presence Type"
+        value={value}
+        onChange={onChange}
+        options={['Persist', 'Normal', 'Strict'].map((mode) => ({
+          value: mode,
+          label: mode,
+        }))}
+      />
+    );
+  }
   if (configKey === 'Safety:DistressPhoneNumber') {
     return (
       <PhoneInputControl
@@ -231,6 +254,10 @@ function ConfigValueInput({
         aria-label="Configuration value"
         type="number"
         step="1"
+        min={configKey === 'Dispatch:MaxRedispatches' ? 0 :
+          ['Dispatch:FirstRoundMinutes', 'Dispatch:RetryRoundMinutes'].includes(configKey) ? 1 : undefined}
+        max={configKey === 'Dispatch:MaxRedispatches' ? 3 :
+          ['Dispatch:FirstRoundMinutes', 'Dispatch:RetryRoundMinutes'].includes(configKey) ? 20 : undefined}
         className="input-corporate"
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -1638,6 +1665,15 @@ export default function SystemConfigsPage() {
                       setConfigForm({ ...configForm, value })
                     }
                   />
+                  {selectedCatalogueEntry && (
+                    configForm.key === 'DriverPresence:OnlinePresenceType' ||
+                    ['Dispatch:FirstRoundMinutes', 'Dispatch:RetryRoundMinutes',
+                      'Dispatch:MaxRedispatches', 'Dispatch:AutomaticRedispatchEnabled'].includes(configForm.key)
+                  ) && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {selectedCatalogueEntry.description}
+                    </p>
+                  )}
                 </div>
                 <div className="mb-4">
                   <label className="mb-2 block text-xs font-semibold text-foreground">

@@ -1,0 +1,96 @@
+Ecoride Admin v1.0.0.35 Release Notes
+========================================
+
+Release Date: October 2, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.35] - 2026-10-02
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [1.0.0.34.txt](1.0.0.34.txt); presentation only.
+- **Previous documented version:** [1.0.0.34.txt](1.0.0.34.txt). **Branch:** `main`. **Comparison commit:** `1dbc49e95f3b5d32715ce237ca29e0cf63c7b36e` (current committed checkpoint).
+- **Version mapping:** `1.0.0.34` → `1.0.0.35`; `package.json` remains `1.0.0`.
+- **Attribution:** Includes the new presence UI plus the already-uncommitted cancellation snackbar from the preceding approved task. The existing `1.0.0.34` note is preserved; its historical addenda are not rewritten. This note inventories the current working-tree increment from that checkpoint, not a re-count of earlier committed release work. Historical notes remain intact.
+- **Tracked scope:** 5 paths, `+153/-113`. **New text files:** 1 paths, `+61/-0`. **Effective scope:** 6 paths, `+214/-113`. No binary changes; `.commits/**` excluded.
+- **Whitespace-normalized tracked scope:** `71` insertions / `31` deletions. Scope captured on October 2, 2026; concurrent edits after capture are outside this inventory.
+
+```bash
+git diff 1dbc49e95f3b5d32715ce237ca29e0cf63c7b36e -- . ':(exclude).commits/**'
+git diff 1dbc49e95f3b5d32715ce237ca29e0cf63c7b36e --numstat -- . ':(exclude).commits/**'
+git diff -w 1dbc49e95f3b5d32715ce237ca29e0cf63c7b36e --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Send Offline in Driver Actions
+
+- Replace the ordinary Deactivate action in the driver detail header and directory menu with **Send Offline**. Use the new `sendDriverOffline(id)` API method, calling `POST /admin/drivers/{id}/send-offline` with an encoded ID.
+- Retain super-admin access, confirmation, pending controls, safe operation feedback and query invalidation. A failed request preserves the record and does not expose the raw API error. This action changes availability; the existing Activate and separate compliance/access controls remain available where applicable.
+- Move the existing **Edit** button immediately after **Download PDF**, keeping its `btn-secondary` styling and existing visibility condition.
+- Reuse `useAdminDialog` / `AdminDialogProvider`, `AdminSidePanel`, `RowActionsMenu`, current page feedback and button classes. Reference implementations are the two existing driver pages and the admin dialog context; no shared primitive, colour, spacing or typography redesign was introduced.
+
+## Presence and Dispatch Settings
+
+- Reuse `DataSelector` in the existing System Configs page for the exact values `Persist`, `Normal`, `Strict` under `DriverPresence:OnlinePresenceType`.
+- Add inline validation for initial/retry duration (`1–20` whole minutes) and maximum redispatches (`0–3`). Existing boolean controls handle the automatic retry switch; API validation remains authoritative.
+- Normal requires manual Online and has a four-hour background idle limit; Strict reduces it to two hours and dispatches only to online drivers. Persist keeps its existing return-online and secondary-offline behavior. Send Offline uses these native rules and does not create a special lock.
+
+## Carried Forward Cancellation Feedback
+
+- Preserve the preceding task’s switch to the shared screen-centred `ActionSnackbar` for cancellation errors. The cancellation form, reason validation and retained ride history remain intact. This file was already modified before the presence implementation.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/api.ts`](../src/api.ts) | Modified | `+4/-0` | Call the dedicated Send Offline endpoint. |
+| [`src/components/ride-cancellation-dialog.tsx`](../src/components/ride-cancellation-dialog.tsx) | Modified | `+100/-93` | Carry forward the prior approved cancellation `ActionSnackbar` work; not changed by this presence task. |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | Modified | `+14/-0` | Reuse `DataSelector` for presence modes and validate dispatch limits. |
+| [`src/pages/user-centre/driver-detail-page.tsx`](../src/pages/user-centre/driver-detail-page.tsx) | Modified | `+22/-13` | Use Send Offline with existing confirmation/feedback and move Edit after Download PDF. |
+| [`src/pages/user-centre/drivers-page.tsx`](../src/pages/user-centre/drivers-page.tsx) | Modified | `+13/-7` | Replace the ordinary Deactivate action with Send Offline and preserve account/compliance controls. |
+| [`scripts/check-driver-presence-actions.mjs`](../scripts/check-driver-presence-actions.mjs) | New | `+61/-0` | Exercise detail/list actions, confirmation, safe failure/retry and desktop/mobile layout with local fixtures. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Requires API `1.00.044-beta` for Send Offline and configuration validation; deploy it before exposing this admin action. A driver on an active ride is rejected by the API.
+- Enable Normal/Strict after driver `1.0.42+94` rollout. Offline dispatch remains possible in Persist/Normal under existing secondary-dispatch settings; Strict is the online-only mode.
+- No package/dependency version, shared component, native client, production configuration, commit, tag or deployment was changed by this admin work.
+
+Validation Performed
+====================
+
+- **Passed:** `npm run build` (TypeScript and Vite). Existing large-bundle warning remains.
+- **Passed:** `node scripts/check-driver-presence-actions.mjs`: detail/list Send Offline, confirmation/cancel, safe server-error feedback and retry, dedicated endpoint, no deactivation request, Edit adjacency, desktop (`1280`) and mobile (`390`) fixtures. All requests are local fixtures; no real driver was changed.
+- **Passed:** Git whitespace checks. Compared the changed UI shell/components against the existing pages and dialog implementation; the requested label/action and button position are the deliberate changes.
+- **Not run:** lint, per repository instruction; production browser session, real driver-device notifications, store builds and live API mutation.
+- Companion API and driver broad-suite limitations are recorded in their release notes; this passing admin build does not establish end-to-end production readiness.
+
+Documentation checks: relative links, table columns, fence balance and tracked/untracked inventories were verified. A rendered Markdown preview was not performed.
+
+Same-Version Addendum — October 3, 2026
+======================================
+
+## Complete dispatch and presence configuration controls
+
+- Keep release identity `1.0.0.35`, `package.json` at `1.0.0`, and comparison commit `1dbc49e95f3b5d32715ce237ca29e0cf63c7b36e` on `main`. Preserve the earlier dated sections and unrelated working-tree changes.
+- Show catalogue guidance immediately below the value field for Online Presence Type and the four new dispatch controls. Reuse the existing `AdminSidePanel`, `DataSelector`, `InputControl` and muted field-help styling in `system-configs-page.tsx`.
+- Keep the exact `Persist`/`Normal`/`Strict` dropdown and existing True/False selector. Add native numeric bounds of `1–20` to both duration fields and `0–3` to the retry count, complementing existing staged-submit validation.
+- The five settings are supplied by the API catalogue and seeded by migration `185`. Existing settings remain editable through the established staging/confirmation flow; this change does not publish configuration or invent client-only settings.
+
+| File | Follow-up lines | Responsibility |
+| --- | ---: | --- |
+| [`src/pages/settings/system-configs-page.tsx`](../src/pages/settings/system-configs-page.tsx) | `+24/-2` | Field guidance, formatted mode selector and numeric bounds. |
+| [`scripts/check-dispatch-presence-configs.mjs`](../scripts/check-dispatch-presence-configs.mjs) | `+57/-0` | New isolated browser check for all five settings and staged edits. |
+
+Follow-up scope: one modified source file and one new browser script, `+81/-2` relative to the saved pre-follow-up working tree; notes excluded. Existing October 2 counts remain snapshots of that date.
+
+**Validation:** `npm run build` passed (existing bundle-size warning); `node scripts/check-dispatch-presence-configs.mjs` passed: five visible settings, defaults, numeric bounds, field help, mode/boolean selections and staged edits without publishing. The checks reuse local fixtures and block external requests. No lint or production action was run. Links and Markdown structure checked; no rendered document preview.

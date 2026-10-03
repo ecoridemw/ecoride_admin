@@ -1817,6 +1817,10 @@ export async function updateDriver(
   return response.data;
 }
 
+export async function sendDriverOffline(id: string): Promise<void> {
+  await api.post(`/admin/drivers/${encodeURIComponent(id)}/send-offline`);
+}
+
 export async function deactivateDriver(id: string): Promise<void> {
   await api.delete(`/admin/drivers/${id}`);
 }

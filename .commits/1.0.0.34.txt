@@ -129,3 +129,42 @@ Same-Version Addendum — October 2, 2026: Driver Auto-Rating Configuration
 - **Passed:** `npm run build` (`tsc && vite build`), retaining the existing chunk-size warning; `/tmp/ecoride-auto-rating-admin-build.log`. No dependency install/update, lint, production action, commit, tag or deployment.
 - **Reference review:** compared all three inputs with the adjacent disbursement implementation in the same file and preserved their exact components/properties. API tests cover configuration catalogue defaults and permission/value guards. No new browser visual preview was performed.
 - **Notes:** same-version history preserved; local links, table/fence structure, scope/counts and whitespace checked. No rendered Markdown preview was performed.
+
+Same-Version Addendum — October 2, 2026: Campaign Recipients and Ride Cancellation
+================================================================================
+
+## Diff Baseline and Scope
+
+- Keep `1.0.0.34`; formatting reference remains [1.0.0.33.txt](1.0.0.33.txt). Earlier dated sections remain unchanged.
+- This increment is compared with task-entry commit `e6d60e72162bf1ea983405e1f7289fdb9d4ca992` on `main`, rather than recounting earlier `1.0.0.33` baseline changes. Concurrent user commits advanced HEAD to `1dbc49e95f3b5d32715ce237ca29e0cf63c7b36e` during implementation and already contain most of this increment.
+- Seven task paths total `+586/-17`: five runtime files `+486/-16`, two browser-check files `+100/-1`. These are text-line counts against the task-entry commit; notes are excluded. No untracked task files remain at capture. Concurrent package/lockfile updates, the XLSX archive and unrelated user edits are excluded from this feature inventory and preserved.
+
+## Detailed Technical Changes
+
+- Replace the original/all additional allocation buttons in reward details with one **View reward recipients** button. Signup rewards no longer expose one header action for every automatically created one-rider batch.
+- `RewardRecipientsPanel` loads `GET /admin/promotions/special/{id}/recipients` in pages of 20 and refreshes every five seconds. The campaign query spans original and additional batches, shows total recipients, and preserves loading, empty and safe retry states. Opening a 40-recipient campaign does not issue 40 allocation requests.
+- Each recipient retains credit, push, contact and claim-deadline information; **Review allocation** opens the existing `WalletAllocationPanel` for that row's batch. Existing wallet audit and unused-credit inspection/deallocation panels remain available. OTP, separate approval and allocation ownership checks stay in the original workflow.
+- Add **Cancel ride** beside reassign/redispatch/delete for `admin` and `super_admin`. Disable completed/cancelled rides, require a trimmed reason of at least three characters, and disable confirmation/dismissal while pending. The API's existing `/admin/rides/{id}/cancel` action preserves the ride, applies its established release/refund behavior and audit event, and applies no cancellation fee. Correct the existing client's response type to the returned `rideId`/`status` fields.
+- Cancellation failure uses the existing screen-level `ActionSnackbar` with safe text. Success closes the panel, refreshes cached queries and uses the ride page's existing notice treatment. No DELETE request is made.
+- **Design references:** [wallet-allocation-panel.tsx](../src/components/wallet-allocation-panel.tsx) supplies the recipient table, row controls, header, padding, status pills and side-panel shell; [ride-completion-dialog.tsx](../src/components/ride-completion-dialog.tsx) and [ride-deletion-dialog.tsx](../src/components/ride-deletion-dialog.tsx) supply the cancellation confirmation layout and danger styling. Reuse `AdminSidePanel`, `StandardTable`, `TableSurface`, `DataPagination`, `RowActionsMenu`, `TextAreaField` and established button classes. Authorized differences are the consolidated entry point, campaign-wide content, row drilldown and cancellation content/icon. No shared primitive or theme changes.
+
+## Code Files Touched
+
+| File | Increment lines | Responsibility |
+| --- | ---: | --- |
+| [src/api.ts](../src/api.ts) | `+17/-2` | Campaign recipient query and correct existing cancellation response typing. |
+| [src/components/special-rewards.tsx](../src/components/special-rewards.tsx) | `+17/-14` | One campaign-review entry point. |
+| [src/components/reward-recipients-panel.tsx](../src/components/reward-recipients-panel.tsx) | `+288/-0` | Paginated combined recipients and original review/wallet drilldowns. |
+| [src/components/ride-cancellation-dialog.tsx](../src/components/ride-cancellation-dialog.tsx) | `+131/-0` | Reason, confirmation, pending guard and safe operation feedback. |
+| [src/pages/rides/rides-activity-page.tsx](../src/pages/rides/rides-activity-page.tsx) | `+33/-0` | Permission/status-gated action and post-cancellation refresh. |
+| [scripts/check-reward-recipients-and-cancellation.mjs](../scripts/check-reward-recipients-and-cancellation.mjs) | `+95/-0` | Fixture-backed browser regression checks. |
+| [scripts/check-reward-lifecycle.mjs](../scripts/check-reward-lifecycle.mjs) | `+5/-1` | Update additional-allocation review navigation to the consolidated view. |
+
+## Compatibility and Validation
+
+- Deploy companion API `1.00.043-beta` before the admin build for the new campaign recipient endpoint. Cancellation uses an existing endpoint. This increment requires no migration, new dependency or version-metadata change.
+- **Passed:** `npm run build` (`tsc && vite build`), retaining the existing large-chunk warning. Log: `/tmp/ecoride-recipients-cancel-admin-build-final.log`.
+- **Passed:** `node scripts/check-reward-recipients-and-cancellation.mjs`: 40 batches behind one button, two-page navigation, absence of per-rider allocation calls, correct allocation drilldown, desktop/mobile rendering, empty/error/retry states, admin-tier and terminal-state restrictions, reason/pending guards, cancellation failure/retry and retained cancelled record. All requests use local fixtures; no real ride was cancelled or reward changed.
+- **Visual review:** inspected desktop/mobile recipient screenshots at `1280×1000` and `390×1000`; the shared table retains horizontal scrolling/sticky actions on narrow screens. Cancellation uses the existing confirmation shell. Screenshots are temporary local evidence, not release assets.
+- **API regression:** 61 relevant cases passed; details and the two previously known excluded prize-range tests are documented in the API addendum. The full legacy reward browser suite was not rerun; its previously recorded unrelated button-style assertion remains outside this task.
+- Scoped whitespace, source inventory and note links checked. No lint, production deployment, tag, push or agent-created Git commit. No rendered Markdown preview was performed.
