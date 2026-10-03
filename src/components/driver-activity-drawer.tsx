@@ -15,6 +15,7 @@ import {
   MetricsGridFive,
   StandardHeadCell,
   StandardTable,
+  StandardTableHead,
 } from './data-page-primitives';
 import { RouteSnapshotImage } from './route-snapshot-image';
 import { StatusPill } from './status-pill';
@@ -66,7 +67,7 @@ export function DriverActivityDrawer({
   const stats = data?.metrics;
   const ranks = data?.ranks;
   const percentile = (value?: { percentile: number; cohortSize: number } | null) => value
-    ? `${value.percentile.toFixed(1)}th percentile · ${value.cohortSize} drivers`
+    ? value.percentile > 50 ? `Top ${value.percentile.toFixed(1)}%` : `Bottom ${(value.percentile).toFixed(1)}%`
     : 'Rank: not enough data';
   const rankedNote = (note: string | undefined, rank?: { percentile: number; cohortSize: number } | null) => <>
     {note}<span className="block">{ranks ? percentile(rank) : 'Rank unavailable'}</span>
@@ -170,14 +171,14 @@ export function DriverActivityDrawer({
                 }
               />
             </MetricsGridFive>
-            <div className="mt-4 space-y-1 text-xs text-muted-foreground">
+            {/* <div className="mt-4 space-y-1 text-xs text-muted-foreground">
               <p className="font-semibold text-foreground">Overall rank: {ranks?.overallPercentile == null
                 ? 'Not enough data' : percentile({ percentile: ranks.overallPercentile, cohortSize: ranks.cohortSize })}</p>
               {ranks && <>
                 <p>Rating: {percentile(ranks.metrics.rating)} · Earnings per trip: {percentile(ranks.metrics.earningsPerTrip)}</p>
                 <p>{ranks.score == null ? 'Score unavailable' : `Score ${ranks.score.toFixed(2)}/100`} · Updated {formatDate(ranks.calculatedAt)} · Higher percentile is better; at least {ranks.minimumCompletedTrips} completed trips required.</p>
               </>}
-            </div>
+            </div> */}
             {summary.isError && (
               <p role="alert" className="mt-3 text-xs text-destructive">
                 Statistics are unavailable.{' '}
@@ -225,7 +226,7 @@ export function DriverActivityDrawer({
               <>
                 <div className="admin-table-surface overflow-x-auto rounded-md border border-border">
                   <StandardTable className="standard-data-table min-w-full table-fixed text-sm">
-                    <thead className="table-head-standard">
+                    <StandardTableHead>
                       <tr>
                         <StandardHeadCell className="w-[216px]">
                           Ride Detail
@@ -240,7 +241,7 @@ export function DriverActivityDrawer({
                           Fare
                         </StandardHeadCell>
                       </tr>
-                    </thead>
+                    </StandardTableHead>
                     <tbody className="divide-y divide-border">
                       {activity.data.rides.map((ride) => (
                         <Fragment key={ride.rideId}>
