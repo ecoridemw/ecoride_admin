@@ -26,7 +26,7 @@ import {
   getDriver,
   getDriverPerformance,
   updateDriver,
-  deactivateDriver,
+  sendDriverOffline,
   activateDriver,
   addVehicle,
   deactivateVehicle,
@@ -244,6 +244,7 @@ function LicensePlateDisplay({
 }
 
 export default function DriverDetailPage() {
+  const dialog = useAdminDialog();
   const panelTitleId = useId();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
@@ -349,11 +350,18 @@ export default function DriverDetailPage() {
     onError: (err: Error) => setError(err.message),
   });
 
-  const deactivateMutation = useMutation({
-    mutationFn: () => deactivateDriver(id!),
+  const sendOfflineMutation = useMutation({
+    mutationFn: () => sendDriverOffline(id!),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['driver', id] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
+      setError('');
+      setToastMsg('Driver sent Offline.');
     },
+    onError: () => setError(
+      'Could not send the driver offline. Check whether they have an active ride and try again.',
+    ),
   });
 
   const activateMutation = useMutation({
@@ -699,6 +707,11 @@ export default function DriverDetailPage() {
           >
             {isDownloadingReport ? 'Downloading…' : 'Download PDF'}
           </button>
+          {driver.approvalStatus === 'approved' && !isEditing && (
+            <button onClick={startEditing} className="btn-secondary">
+              Edit
+            </button>
+          )}
 
           {isSuperAdmin &&
             driver.approvalStatus === 'approved' &&
@@ -774,26 +787,22 @@ export default function DriverDetailPage() {
               )}
             </>
           )}
-          {driver.approvalStatus === 'approved' && !isEditing && (
-            <button onClick={startEditing} className="btn-secondary">
-              Edit
-            </button>
-          )}
+
           {driver.approvalStatus === 'approved' &&
           driver.isActive &&
           isSuperAdmin ? (
             <button
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  confirm('Are you sure you want to deactivate this driver?')
+                  await dialog.confirm('Send this driver offline? Their account remains active and the selected presence policy controls when they can return online.')
                 ) {
-                  deactivateMutation.mutate();
+                  sendOfflineMutation.mutate();
                 }
               }}
               className="btn-danger"
-              disabled={deactivateMutation.isPending}
+              disabled={sendOfflineMutation.isPending}
             >
-              Deactivate
+              {sendOfflineMutation.isPending ? 'Sending Offline…' : 'Send Offline'}
             </button>
           ) : driver.approvalStatus === 'approved' &&
             !driver.isActive &&

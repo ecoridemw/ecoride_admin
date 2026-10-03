@@ -65,6 +65,10 @@ import { EcorideSearchIcon } from '@/icons-barrel';
 import { useAuth } from '../../context/auth-context';
 import { RideDeletionDialog } from '../../components/ride-deletion-dialog';
 import { RideCompletionDialog } from '../../components/ride-completion-dialog';
+import {
+  RideCancellationDialog,
+  canCancelRide,
+} from '../../components/ride-cancellation-dialog';
 import { hasAdminTier, hasAnyAdminTier } from '../../utils/admin-access';
 
 type RideStatusFilter =
@@ -771,6 +775,8 @@ export default function RidesActivityPage() {
   const [ridePendingDeletion, setRidePendingDeletion] =
     useState<AdminLiveRide | null>(null);
   const [ridePendingCompletion, setRidePendingCompletion] =
+    useState<AdminLiveRide | null>(null);
+  const [ridePendingCancellation, setRidePendingCancellation] =
     useState<AdminLiveRide | null>(null);
   const [deletionNotice, setDeletionNotice] = useState('');
   const [trackingError, setTrackingError] = useState('');
@@ -1525,6 +1531,19 @@ export default function RidesActivityPage() {
                                     },
                                   ]
                                 : []),
+                              ...(canCompleteRides
+                                ? [
+                                    {
+                                      label: 'Cancel ride',
+                                      tone: 'danger' as const,
+                                      disabled: !canCancelRide(ride.status),
+                                      onSelect: () => {
+                                        setDeletionNotice('');
+                                        setRidePendingCancellation(ride);
+                                      },
+                                    },
+                                  ]
+                                : []),
                               ...(canDeleteRides
                                 ? [
                                     {
@@ -1595,6 +1614,20 @@ export default function RidesActivityPage() {
               dispatchMode === 'redispatch'
                 ? 'Fresh dispatch started. Previous offers remain in the ride log.'
                 : 'Replacement driver offer requested. Dispatch continues until a driver accepts.',
+            );
+            void queryClient.invalidateQueries();
+          }}
+        />
+      )}
+      {ridePendingCancellation && (
+        <RideCancellationDialog
+          ride={ridePendingCancellation}
+          onClose={() => setRidePendingCancellation(null)}
+          onCancelled={() => {
+            setRidePendingCancellation(null);
+            setExpandedActivityId(null);
+            setDeletionNotice(
+              'Ride cancelled. The ride record remains in history.',
             );
             void queryClient.invalidateQueries();
           }}

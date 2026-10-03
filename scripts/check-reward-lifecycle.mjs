@@ -44,6 +44,7 @@ api.defaults.adapter=async config=>{
   additional={id:'additional',actorId:'admin',status:'preview',reason:'Additional reward: Welcome reward',amountPerUser:15000,budget:30000,totalAmount:30000,recipientCount:2,creditedCount:0,failedCount:0,pushAcceptedCount:0,pushPendingCount:0,requiresApproval:true,snapshotHash:'snapshot',createdAt:new Date().toISOString(),expiresAt:campaign.endsAt};
   data={campaign,allocation:additional};
  }
+ else if(url==='/admin/promotions/special/campaign/recipients') data={items:additional?[{batchId:'additional',recipient:{id:'recipient-a',userId:'new-a',name:'New Rider A',amount:15000,status:'pending',pushStatus:'pending'}}]:[],totalCount:additional?1:0,page:1,pageSize:20};
  else if(url.startsWith('/admin/promotions/special/')) {
   if(params.has('fail')) throw {response:{status:500,data:{error:'internal-secret'}}};
   const action=url.split('/').pop();
@@ -243,7 +244,10 @@ try {
     assert.equal(addition.body.expectedTermsHash,'terms');
     assert.equal(await page.evaluate(()=>window.requests.some(r=>/\/(otp|submit|approve)$/.test(r.url))),false);
     await page.keyboard.press('Escape'); await page.waitForSelector('#special-reward-review-title');
-    await click('Review additional allocation 1'); await page.waitForFunction(()=>document.body.textContent.includes('Allocation Details'));
+    await click('View reward recipients');
+    await page.waitForSelector('#table-allocation-recipients [aria-label="More actions"]');
+    await page.click('#table-allocation-recipients [aria-label="More actions"]');
+    await click('Review allocation'); await page.waitForFunction(()=>document.body.textContent.includes('Allocation Details'));
   }
   await openReward('?draft=1'); await click('Edit reward');
   await setInput('#edit-reward-prize','7500'); await setInput('#edit-reward-budget','500');

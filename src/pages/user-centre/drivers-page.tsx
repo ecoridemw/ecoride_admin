@@ -13,7 +13,7 @@ import AppleIcon from '@mui/icons-material/Apple';
 import ClearOutlinedIcon from '@mui/icons-material/ClearOutlined';
 import {
   activateDriver,
-  deactivateDriver,
+  sendDriverOffline,
   getDriverAppVersionPolicy,
   getDrivers,
   getStats,
@@ -293,12 +293,18 @@ export default function DriversPage() {
     [currentDriverAppVersion],
   );
 
-  const deactivateMutation = useMutation({
-    mutationFn: deactivateDriver,
+  const sendOfflineMutation = useMutation({
+    mutationFn: sendDriverOffline,
+    onMutate: () => {
+      setToastMsg(null);
+      setStatusActionError(null);
+    },
     onSuccess: () => {
+      setToastMsg('Driver sent Offline.');
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.drivers.all });
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats.all });
     },
+    onError: () => setStatusActionError('Could not send this driver offline. Check that they have no active ride and try again.'),
   });
 
   const activateMutation = useMutation({
@@ -1123,16 +1129,16 @@ export default function DriversPage() {
                               : []),
                             driver.isActive
                               ? {
-                                  label: 'Deactivate Driver',
+                                  label: 'Send Offline',
                                   tone: 'danger',
-                                  disabled: deactivateMutation.isPending,
+                                  disabled: !isSuperAdmin || sendOfflineMutation.isPending,
                                   onSelect: async () => {
                                     if (
                                       await dialog.confirm(
-                                        'Deactivate this driver?',
+                                        'Send this driver offline? Their account stays active; the selected presence policy controls returning online.',
                                       )
                                     )
-                                      deactivateMutation.mutate(driver.id);
+                                      sendOfflineMutation.mutate(driver.id);
                                   },
                                 }
                               : {

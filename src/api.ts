@@ -1817,6 +1817,10 @@ export async function updateDriver(
   return response.data;
 }
 
+export async function sendDriverOffline(id: string): Promise<void> {
+  await api.post(`/admin/drivers/${encodeURIComponent(id)}/send-offline`);
+}
+
 export async function deactivateDriver(id: string): Promise<void> {
   await api.delete(`/admin/drivers/${id}`);
 }
@@ -2359,8 +2363,8 @@ export async function createAdminRideTrackingLink(
 export async function adminCancelRide(
   rideId: string,
   body?: { reason?: string },
-): Promise<{ success: boolean }> {
-  const response = await api.post<{ success: boolean }>(
+): Promise<{ rideId: string; status: string }> {
+  const response = await api.post<{ rideId: string; status: string }>(
     `/admin/rides/${rideId}/cancel`,
     body ?? {},
   );
@@ -5453,6 +5457,21 @@ export async function getWalletAllocation(id: string, signal?: AbortSignal) {
     )
   ).data;
 }
+export async function getSpecialRewardRecipients(
+  id: string,
+  page = 1,
+  signal?: AbortSignal,
+) {
+  return (
+    await api.get<
+      AllocationPage<{ batchId: string; recipient: WalletAllocationRecipient }>
+    >(
+      `/admin/promotions/special/${encodeURIComponent(id)}/recipients`,
+      { params: { page, pageSize: 20 }, signal },
+    )
+  ).data;
+}
+
 export async function getWalletAllocationRecipients(
   id: string,
   page = 1,
