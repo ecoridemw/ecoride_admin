@@ -67,7 +67,7 @@ export function DriverActivityDrawer({
   const stats = data?.metrics;
   const ranks = data?.ranks;
   const percentile = (value?: { percentile: number; cohortSize: number } | null) => value
-    ? value.percentile > 50 ? `Top ${value.percentile.toFixed(1)}%` : `Bottom ${(value.percentile).toFixed(1)}%`
+    ? value.percentile > 50 ? `Top ${(100 - value.percentile).toFixed(1)}%` : `Bottom ${(value.percentile).toFixed(1)}%`
     : 'Rank: not enough data';
   const rankedNote = (note: string | undefined, rank?: { percentile: number; cohortSize: number } | null) => <>
     {note}<span className="block">{ranks ? percentile(rank) : 'Rank unavailable'}</span>

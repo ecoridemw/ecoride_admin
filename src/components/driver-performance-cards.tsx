@@ -4,6 +4,7 @@ import { getDriverPerformance } from '../api';
 import type {
   DriverPerformancePeriod,
   DriverPerformanceMetric,
+  MetricPercentile,
 } from '../types';
 import { formatMK } from '../utils/formatters';
 import { MetricCard, MetricsGridFive } from './data-page-primitives';
@@ -35,6 +36,22 @@ export function DriverPerformanceCards({
   });
   const data = query.isError ? undefined : query.data;
   const metrics = data?.metrics;
+  const ranks = data?.ranks;
+  // Match the corresponding metric notes in DriverActivityDrawer.
+  const rankedNote = (note: string, rank?: MetricPercentile | null) => (
+    <>
+      {note}
+      <span className="block">
+        {!ranks
+          ? 'Rank unavailable'
+          : rank
+            ? rank.percentile > 50
+              ? `Top ${(100 - rank.percentile).toFixed(1)}%`
+              : `Bottom ${rank.percentile.toFixed(1)}%`
+            : 'Rank: not enough data'}
+      </span>
+    </>
+  );
   const rate = (value: number | undefined) =>
     value === undefined ? '—' : `${(value * 100).toFixed(1)}%`;
 
@@ -54,11 +71,12 @@ export function DriverPerformanceCards({
         <MetricCard
           label="Earnings / trips"
           value={formatMK(data?.earnings)}
-          note={
+          note={rankedNote(
             data
               ? `${data.completedTrips.toLocaleString()} completed trips`
-              : 'Completed trips'
-          }
+              : 'Completed trips',
+            ranks?.metrics.earnings,
+          )}
         />
         <MetricCard
           label="Effectiveness"
@@ -70,11 +88,12 @@ export function DriverPerformanceCards({
           value={rate(
             data?.onlineHoursAvailable ? metrics?.effectivenessRate : undefined,
           )}
-          note={
+          note={rankedNote(
             metrics
               ? `${metrics.drivenHours.toFixed(1)} h driven / ${data?.onlineHoursAvailable ? `${metrics.onlineHours.toFixed(1)} h online` : 'online hours unavailable'}`
-              : 'Driven hours / online hours'
-          }
+              : 'Driven hours / online hours',
+            ranks?.metrics.effectiveness,
+          )}
         />
         <MetricCard
           label="Cancellation rate"
@@ -84,11 +103,12 @@ export function DriverPerformanceCards({
               : undefined
           }
           value={rate(metrics?.cancelRate)}
-          note={
+          note={rankedNote(
             data && metrics
               ? `${metrics.driverCancelledCount} driver-attributed / ${data.relevantCancelledTrips} cancelled trips`
-              : 'Driver-attributed / cancelled trips'
-          }
+              : 'Driver-attributed / cancelled trips',
+            ranks?.metrics.cancellation,
+          )}
         />
         <MetricCard
           label="Acceptance rate"
@@ -98,20 +118,22 @@ export function DriverPerformanceCards({
               : undefined
           }
           value={rate(metrics?.acceptanceRate)}
-          note={
+          note={rankedNote(
             metrics
               ? `${metrics.acceptedCount} accepted / ${metrics.offeredCount} offered rides`
-              : 'Accepted / offered rides'
-          }
+              : 'Accepted / offered rides',
+            ranks?.metrics.acceptance,
+          )}
         />
         <MetricCard
           label="On time"
           value={rate(metrics?.onTimeRate)}
-          note={
+          note={rankedNote(
             data
               ? `${data.onTimeTrips} / ${data.onTimeEligibleTrips} trips within 110% of baseline duration`
-              : 'Trips within 110% of baseline duration'
-          }
+              : 'Trips within 110% of baseline duration',
+            ranks?.metrics.onTime,
+          )}
         />
       </MetricsGridFive>
       {query.isError ? (
