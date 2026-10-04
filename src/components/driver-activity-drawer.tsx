@@ -105,6 +105,12 @@ export function DriverActivityDrawer({
               <p className="text-xs text-muted-foreground">
                 {titles[metric]} · {periods[period]}
               </p>
+              <p className="font-semibold text-foreground">Overall rank: {ranks?.overallPercentile == null
+                ? 'Not ranking data' : percentile({ percentile: ranks.overallPercentile, cohortSize: ranks.cohortSize })}</p>
+              {/* {ranks && <>
+                <p>Rating: {percentile(ranks.metrics.rating)} · Earnings per trip: {percentile(ranks.metrics.earningsPerTrip)}</p>
+                <p>{ranks.score == null ? 'Score unavailable' : `Score ${ranks.score.toFixed(2)}/100`} · Updated {formatDate(ranks.calculatedAt)} · Higher percentile is better; at least {ranks.minimumCompletedTrips} completed trips required.</p>
+              </>} */}
             </div>
           </div>
           <button
@@ -172,12 +178,7 @@ export function DriverActivityDrawer({
               />
             </MetricsGridFive>
             {/* <div className="mt-4 space-y-1 text-xs text-muted-foreground">
-              <p className="font-semibold text-foreground">Overall rank: {ranks?.overallPercentile == null
-                ? 'Not enough data' : percentile({ percentile: ranks.overallPercentile, cohortSize: ranks.cohortSize })}</p>
-              {ranks && <>
-                <p>Rating: {percentile(ranks.metrics.rating)} · Earnings per trip: {percentile(ranks.metrics.earningsPerTrip)}</p>
-                <p>{ranks.score == null ? 'Score unavailable' : `Score ${ranks.score.toFixed(2)}/100`} · Updated {formatDate(ranks.calculatedAt)} · Higher percentile is better; at least {ranks.minimumCompletedTrips} completed trips required.</p>
-              </>}
+
             </div> */}
             {summary.isError && (
               <p role="alert" className="mt-3 text-xs text-destructive">
