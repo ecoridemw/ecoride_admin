@@ -1237,6 +1237,7 @@ export interface PendingDriversResponse {
 }
 
 export type PromotionDiscountType = 'percentage' | 'fixed' | 'upgrade';
+export type PromotionPaymentMethods = 'all' | 'cash' | 'wallet' | 'mobile_money';
 
 export interface Promotion {
   discountImpactMwk?: number | null;
@@ -1259,6 +1260,7 @@ export interface Promotion {
   stoppedAt?: string;
   isReferralPromo: boolean;
   eligibleRideTypes?: string;
+  eligiblePaymentMethods?: PromotionPaymentMethods;
   createdAt: string;
   updatedAt: string;
 }
@@ -1280,6 +1282,7 @@ export interface CreatePromotionRequest {
   startsAt?: string;
   expiresAt?: string;
   eligibleRideTypes?: string;
+  eligiblePaymentMethods?: PromotionPaymentMethods;
   isReferralPromo?: boolean;
   sendRiderPushOverride?: boolean;
 }
@@ -1298,6 +1301,7 @@ export interface UpdatePromotionRequest {
   expiresAt?: string;
   isActive?: boolean;
   eligibleRideTypes?: string;
+  eligiblePaymentMethods?: PromotionPaymentMethods;
   sendRiderPushOverride?: boolean;
 }
 

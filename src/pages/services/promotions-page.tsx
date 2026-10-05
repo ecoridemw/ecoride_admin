@@ -42,6 +42,7 @@ import type {
   CreatePromotionRequest,
   UpdatePromotionRequest,
   PromotionDiscountType,
+  PromotionPaymentMethods,
 } from '../../types';
 import {
   formatDate,
@@ -85,6 +86,7 @@ interface PromotionFormData {
   startsAt: string;
   expiresAt: string;
   eligibleRideTypes: string;
+  eligiblePaymentMethods: PromotionPaymentMethods;
   isReferralPromo: boolean;
   sendRiderPushOverride: boolean;
 }
@@ -105,6 +107,7 @@ const defaultFormData: PromotionFormData = {
   startsAt: formatLocalDateTimeForInput(new Date()),
   expiresAt: '',
   eligibleRideTypes: 'all_normal',
+  eligiblePaymentMethods: 'all',
   isReferralPromo: false,
   sendRiderPushOverride: true,
 };
@@ -130,7 +133,8 @@ function hasPromotionDraftContent(form: PromotionFormData): boolean {
     form.maxUsesPerUser.trim() ||
     form.totalMaxUses.trim() ||
     form.expiresAt.trim() ||
-    form.isReferralPromo,
+    form.isReferralPromo ||
+    form.eligiblePaymentMethods !== 'all',
   );
 }
 
@@ -218,6 +222,33 @@ const rideTypeOptions: Array<{
     value: 'all',
     label: 'All Rides (Fast, Luxury & Corporate)',
     description: 'Includes all ride types: Fast, Luxury, and Corporate',
+  },
+];
+
+const paymentMethodOptions: Array<{
+  value: PromotionPaymentMethods;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: 'all',
+    label: 'All Payment Methods',
+    description: 'Cash, wallet and mobile money rides',
+  },
+  {
+    value: 'cash',
+    label: 'Cash Only',
+    description: 'Cash rides, including partial wallet payments',
+  },
+  {
+    value: 'wallet',
+    label: 'Wallet Only',
+    description: 'Wallet credit covers the full discounted fare',
+  },
+  {
+    value: 'mobile_money',
+    label: 'Mobile Money Only',
+    description: 'Mobile money rides, including partial wallet payments',
   },
 ];
 
@@ -350,6 +381,7 @@ function NormalPromotionsPage() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const rideTypeMenu = useDropdownMenu();
+  const paymentMethodMenu = useDropdownMenu();
   const discountTypeMenu = useDropdownMenu();
   const statusFilterMenu = useDropdownMenu();
 
@@ -372,6 +404,10 @@ function NormalPromotionsPage() {
     rideTypeOptions.find(
       (option) => option.value === formData.eligibleRideTypes,
     )?.label ?? 'All ride types';
+  const paymentMethodLabel =
+    paymentMethodOptions.find(
+      (option) => option.value === formData.eligiblePaymentMethods,
+    )?.label ?? 'All Payment Methods';
   const discountTypeLabel =
     discountTypeOptions.find((option) => option.value === formData.discountType)
       ?.label ?? 'Percentage (%)';
@@ -542,6 +578,7 @@ function NormalPromotionsPage() {
       startsAt: formatDateForInput(promo.startsAt),
       expiresAt: formatDateForInput(promo.expiresAt),
       eligibleRideTypes: promo.eligibleRideTypes || 'all_normal',
+      eligiblePaymentMethods: promo.eligiblePaymentMethods || 'all',
       isReferralPromo: promo.isReferralPromo,
       sendRiderPushOverride: false,
     });
@@ -610,6 +647,7 @@ function NormalPromotionsPage() {
           ? new Date(formData.expiresAt).toISOString()
           : undefined,
         eligibleRideTypes: formData.eligibleRideTypes,
+        eligiblePaymentMethods: formData.eligiblePaymentMethods,
         isReferralPromo: formData.isReferralPromo,
         sendRiderPushOverride: formData.isReferralPromo
           ? false
@@ -642,6 +680,7 @@ function NormalPromotionsPage() {
           ? new Date(formData.expiresAt).toISOString()
           : undefined,
         eligibleRideTypes: formData.eligibleRideTypes,
+        eligiblePaymentMethods: formData.eligiblePaymentMethods,
         sendRiderPushOverride: formData.sendRiderPushOverride,
       };
       updateMutation.mutate({ id: selectedPromotion.id, data: request });
@@ -1312,6 +1351,20 @@ function NormalPromotionsPage() {
                   </div>
                   <div>
                     <div className="text-xs text-muted-foreground">
+                      Eligible Payment Methods
+                    </div>
+                    <div className="font-medium">
+                      {
+                        paymentMethodOptions.find(
+                          (option) =>
+                            option.value ===
+                            (selectedPromotion.eligiblePaymentMethods || 'all'),
+                        )?.label
+                      }
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">
                       Min Completed Rides For Push
                     </div>
                     <div className="font-medium">
@@ -1687,6 +1740,41 @@ function NormalPromotionsPage() {
                   <p className="text-xs text-muted-foreground mt-1">
                     &quot;All Normal&quot; excludes corporate rides. Use
                     &quot;Corporate Only&quot; for corporate-exclusive promos.
+                  </p>
+                </div>
+
+                {/* Eligible Payment Methods */}
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Eligible Payment Methods
+                  </label>
+                  <div className="w-full">
+                    <SelectorMenu
+                      menuRef={paymentMethodMenu.menuRef}
+                      isOpen={paymentMethodMenu.isOpen}
+                      selectedLabel={paymentMethodLabel}
+                      options={paymentMethodOptions}
+                      onToggle={paymentMethodMenu.toggleMenu}
+                      onSelect={(value) => {
+                        const option = paymentMethodOptions.find(
+                          (item) => item.value === value,
+                        );
+                        if (option) {
+                          setFormData({
+                            ...formData,
+                            eligiblePaymentMethods: option.value,
+                          });
+                        }
+                        paymentMethodMenu.closeMenu();
+                      }}
+                      wrapperClassName="w-full"
+                      ariaLabel="Eligible Payment Methods"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Wallet Only requires wallet credit to cover the full
+                    discounted fare. Partial wallet payments follow the remaining
+                    cash or mobile money method.
                   </p>
                 </div>
 

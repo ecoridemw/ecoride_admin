@@ -139,3 +139,83 @@ Validation Performed
 - **Passed:** `node scripts/check-ride-completion.mjs`: unchecked request compatibility, checked payload, blank and explicit cash, pending guard, API failure/retry and cash-only visibility. All API requests are intercepted local fixtures and off-origin requests are blocked.
 - Desktop (`1440 px`) and narrow (`390 px`) screenshots inspected against the existing completion panel; no document-level horizontal overflow. Browser screenshots: `/tmp/ecoride-wallet-cash-desktop.png` and `/tmp/ecoride-wallet-cash-mobile.png`.
 - Task-only source/whitespace and release-note link checks completed. No live production browser write or rendered release-note preview. Companion API focused validation: **41 passed**; see [API notes](../../ecoride/.commits/1.00.045-beta.txt).
+
+
+## Same-version addendum — 2026-10-04 — Driver detail metric ranks and percentile wording
+
+### Diff Baseline
+
+- Retain candidate `1.0.0.36`; `package.json` remains `1.0.0`. Branch `main`, committed checkpoint `31f19ded6723879e1f2d76b8bf834acaaf8ce6fd`, previous documented version [1.0.0.35.txt](1.0.0.35.txt). Use that well-formed note as the formatting reference after inspecting it and [1.0.0.34.txt](1.0.0.34.txt). Earlier content remains unchanged.
+- During final review, HEAD advanced externally to `545b161fc7d6a3463eadd9fa90ceb9a2bde3e8c3`, which includes both runtime changes; this agent did not create that commit. Counts remain relative to the selected checkpoint above.
+- This task started with a clean admin working tree. Runtime scope against the selected checkpoint: two tracked paths, `+38/-16`; no new runtime files or binaries. Notes are excluded from counts.
+
+### Detailed Technical Changes
+
+- `DriverPerformanceCards`, already embedded in the driver detail page, now adds the corresponding ranking beneath each metric's existing explanatory note: earnings, effectiveness, cancellation, acceptance and on-time performance.
+- Read the existing `getDriverPerformance` response and `driverPerformance` React Query cache for the selected period. No extra endpoint, response fields, request or mirrored state. Preserve period tabs, card interactions, amounts/rates, error handling and existing `MetricCard` / `MetricsGridFive` layout.
+- Match `DriverActivityDrawer`'s block-level rank note and missing-data treatment. Correct both surfaces' high-percentile labels: **Top share = 100 minus percentile**, rather than displaying the percentile itself as a top-share percentage. Keep one-decimal formatting and the existing lower-half `Bottom` convention. The drawer's overall label uses the same corrected formatter. No other deliberate visual deviation from the drawer reference.
+- Production investigation used the user-authorized SSH/psql helpers and a repeatable-read, read-only transaction. Recomputed rankings from trips, events, status intervals and the eligible driver cohort using the current ranking algorithm; ranks themselves reside in per-process API snapshots, not a stored rank column. Rolled back the read transaction and closed the connection; no production records changed.
+- At `2026-10-04 14:39:26 UTC` (`16:39:26 Africa/Blantyre`), the requested driver's all-time calculation had `48` completed trips, an `11`-driver eligible overall cohort, score `58.51` and percentile `95.4545` (admin display **Top 4.5%**, approximately Top 5% with whole-number rounding). Rolling 30 days had `11` completed trips, a `7`-driver overall cohort, score `44.92` and percentile `35.7143` (Rider **Top 65%**, using its existing ceiling rule). These were different periods, not conflicting values for one period. No cohort, score weights, public rank period or Rider algorithm was changed.
+
+### Code Files Touched
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/components/driver-performance-cards.tsx`](../src/components/driver-performance-cards.tsx) | Modified | `+37/-15` | Render all five existing metric ranks on driver detail cards, with corrected top-share wording. |
+| [`src/components/driver-activity-drawer.tsx`](../src/components/driver-activity-drawer.tsx) | Modified | `+1/-1` | Correct overall and metric top-share labels in the reference drawer. |
+
+### Compatibility and Deployment Notes
+
+- Admin-only rendering changes; existing performance/ranking contracts and period-specific cached snapshots remain unchanged. The Rider's rolling-30-day rank is valid and is not overwritten with an all-time metric.
+- Publish the updated admin client for the corrected labels to appear in production. No backend/database migration, dependency installation/update, version increment, commit, tag or deployment was performed.
+
+### Validation Performed
+
+- **Passed:** `npm run build` (`tsc && vite build`), recorded in `/tmp/ecoride-admin-driver-rank-cards-final-build.log`. Vite retains its large-chunk warning.
+- **Passed:** six local React static-render scenarios across the drawer and detail-card components, covering all five metric mappings, missing metric evidence, absent rank payloads and the corrected overall label. The temporary harness (`/tmp/ecoride-admin-rank-render-check.cjs`) stubs query data and surrounding UI primitives; this is not browser/integration or production API-cache verification. The read-only production calculation is `/tmp/ecoride-driver-rank-audit.sql`.
+- **Passed:** scoped diff/whitespace checks, note parsing and source-link/table checks. Source comparison confirms the existing drawer rank-note structure and shared metric primitives were reused.
+- **Not run:** agent lint (explicitly prohibited), browser visual QA or a permanent component suite (no configured test script). No dependencies changed; existing installed tooling was used. No rendered Markdown preview.
+
+
+## Same-version addendum — October 5, 2026: eligible promotion payment methods
+
+### Diff Baseline
+
+- Retain candidate `1.0.0.36`; previous documented version [1.0.0.35.txt](1.0.0.35.txt), formatting reference [1.0.0.34.txt](1.0.0.34.txt), branch `main`, committed comparison checkpoint `545b161fc7d6a3463eadd9fa90ceb9a2bde3e8c3`. `package.json` remains `1.0.0`; preserve all earlier same-version sections and their evidence.
+- Feature scope: 3 paths (2 tracked and 1 untracked), `+208/-1`. Both tracked source files were clean at task entry; the notes already had user edits, which are preserved. Browser checks are a new text file, no binaries; `.commits/**` excluded. Counts are source-checkpoint-relative, not inferred from a release tag.
+
+```bash
+git diff 545b161fc7d6a3463eadd9fa90ceb9a2bde3e8c3 --numstat -- . ':(exclude).commits/**'
+git status --short
+git ls-files --others --exclude-standard
+```
+
+### Detailed Technical Changes
+
+- Add **Eligible Payment Methods** directly below **Eligible Ride Types** in the existing Normal promotion create/edit drawer. Options are **All Payment Methods**, **Cash Only**, **Wallet Only**, **Mobile Money Only**, using typed `PromotionPaymentMethods` values `all`, `cash`, `wallet`, `mobile_money`.
+- Read the exact ride-type selector implementation and reuse `SelectorMenu`, `useDropdownMenu`, `AdminSidePanel`, current form/helper classes and action placement. The requested field and explanatory text are the only form additions; no shared primitive, theme, typography, color, focus/dismissal or layout redesign, and no deliberate visual deviations from the named reference.
+- Send `eligiblePaymentMethods` through existing `createPromotion`/`updatePromotion` clients; no new endpoint or extra domain query. Initialize edit from the saved field, include it in Promotion Details, and default new/legacy promotions or drafts to `all` when absent.
+- Preserve selection in existing local recovery and shared JSON drafts. A restriction alone counts as content so an otherwise empty draft is retained. Continue shared drafts through the existing `CreationDrafts` flow, with older payloads inheriting the unrestricted default.
+- Explain that Wallet Only requires credit covering the full discounted fare; partial wallet payments follow the remaining cash/mobile-money tender. Server enforcement in companion API `1.00.045-beta` remains authoritative for estimates, bookings and confirmed payment changes. No rider or driver code changes are required.
+
+### Code Files Touched
+
+| File | Status | Checkpoint/full-text lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Modified | `+89/-1` | Reuse the ride-type selector pattern in create/edit, persist drafts and display saved restrictions. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+4/-0` | Add typed payment eligibility to existing promotion contracts. |
+| [`scripts/check-promotion-payment-methods.mjs`](../scripts/check-promotion-payment-methods.mjs) | New | `+115/-0` | Local browser fixtures for desktop/mobile, drafts, create/edit payloads, keyboard dismissal and details. |
+
+### Compatibility and Deployment Notes
+
+- Requires the [API payment-eligibility addendum](../../ecoride/.commits/1.00.045-beta.txt) and forward migration `186_PromotionEligiblePaymentMethods.sql`. Apply the migration, deploy the enforcing API across instances, then deploy admin before setting restricted campaigns. An older API ignores this new field and cannot enforce targeting.
+- Existing campaigns receive `all`; older admins omit the field and preserve saved restrictions on update. The existing route/client, notification override, validation/error and draft-publication flows are retained.
+- No dependency installation/update, lockfile change, version increment, mobile change, live campaign write, production deployment, commit, tag or push was performed.
+
+### Validation Performed
+
+- **Passed:** final `npm run build` (`tsc && vite build`), recorded in `/tmp/ecoride-promo-admin-final-build.log`. The existing large-chunk warning remains. Installed project dependencies were reused; no lint under repository instructions.
+- **Passed:** `node scripts/check-promotion-payment-methods.mjs`. Desktop `1440 px` and mobile `390 px` fixture scenarios cover all four options, create/edit payloads, selection-only local recovery, shared save/continue, legacy drafts without the field, details display and keyboard Escape closing the selector while retaining the drawer. All backend requests use the local Axios fixture; no live promotion is created or updated.
+- Captured and inspected `/tmp/ecoride-promo-payments-qa/create-1440.png` and `/tmp/ecoride-promo-payments-qa/create-390.png` against the existing reference form. Details screenshots for both widths are also captured; drawer width assertions pass. Existing responsive date/field layouts and action buttons are retained.
+- **Companion API:** `141` focused tests pass; full permitted suite has `1,671` passed and the two already documented reward-prize-bound failures. Docker-dependent suites and migration execution were excluded under workstation policy; see API notes for commands and formatting limits.
+- Scoped diff/whitespace checks and source-link/table/fence/count checks complete. Earlier note bytes are preserved. No rendered Markdown preview or production browser validation.
