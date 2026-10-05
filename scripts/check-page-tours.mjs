@@ -145,8 +145,8 @@ for (const pageId of manifestPageIds) {
     violations.push(`${registryPath}: manifest page '${pageId}' has no guide definition.`);
 }
 
-if (manifestPageIds.size !== 32) {
-  violations.push(`${registryPath}: expected 32 canonical authenticated page keys; found ${manifestPageIds.size}.`);
+if (manifestPageIds.size !== 33) {
+  violations.push(`${registryPath}: expected 33 canonical authenticated page keys; found ${manifestPageIds.size}.`);
 }
 
 if (violations.length > 0) {

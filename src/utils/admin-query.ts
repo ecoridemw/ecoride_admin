@@ -108,6 +108,7 @@ export const adminQueryKeys = {
     list: (limit: number, offset: number) =>
       ['adminMessages', 'list', limit, offset] as const,
     unreadCount: ['adminMessages', 'unreadCount'] as const,
+    smsActivity: (month: string) => ['adminMessages', 'smsActivity', month] as const,
     providerBalance: ['adminMessages', 'providerBalance'] as const,
     campaigns: (page: number, pageSize: number) =>
       ['adminMessages', 'campaigns', page, pageSize] as const,

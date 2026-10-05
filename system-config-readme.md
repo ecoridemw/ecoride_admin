@@ -41,6 +41,17 @@ The page has two tabs:
 
 General settings are simple key-value pairs used throughout the system.
 
+### Primary Admin Operations Emails
+
+Set **Notify Primary Admin Operations** (`NotifyPrimaryAdminOperations`) in the **Operations** category to a comma-separated list of up to 20 email addresses. Use the existing Stage and verification/confirmation flow. Blank or inactive disables these emails; duplicate addresses receive one copy.
+
+- New driver registrations, compliance submissions, corporate driver enrolments and vehicle requests generate alerts with driver/Pending Approvals links.
+- New criticality cases include their exact case link.
+- Hourly driver totals and five city hotspot images run from **06:00 to 18:00 inclusive**.
+- Outstanding approval reminders run daily at **08:00 and 12:00**.
+
+All times use **Africa/Blantyre (CAT)**. The API owns scheduling, delivery and retries. Counts distinguish available, busy and on-trip drivers; the images use the same hotspot and latest-location data as the dashboard. The API's migration 187, email provider and Hangfire worker must be deployed/enabled first. See the [operations email deployment guide](../ecoride/docs/operations/primary-admin-operations-emails.md).
+
 ### Adding a Configuration
 
 1. Click **"+ Add Configuration"**
@@ -215,3 +226,11 @@ This means:
 | **Schedule holiday pricing** | Create new rule with future Effective From + set Effective Until |
 | **Add new ride type** | Create new rule (would need backend changes for new ride types) |
 | **Compare old vs new pricing** | Keep old rule (inactive) + create new active rule |
+
+### External Balances: month-to-date SMS estimates
+
+The SMS row uses locally recorded live Africa’s Talking acceptances for the current Malawi calendar month. The admin calculates the total, estimated cost at MWK 25/message, remaining messages, and estimated days remaining. Days use the average across calendar days this month including today. These are estimates beside the provider's actual balance; missing history, zero usage, failed refreshes, and unavailable/non-MWK balances are identified explicitly. No SMS aggregates or depletion calculations run on the API. Deploy companion API migration `188_RecordAfricasTalkingSmsUsage.sql`; earlier sends cannot be backfilled. See the [SMS usage deployment guide](../ecoride/docs/operations/sms-monthly-usage.md).
+
+### Page guide runtime
+
+The existing page guide controller now uses React Joyride 3.2.0. Guide cards retain the application's existing buttons, colors, progress, first-visit record and replay action. Seen guides remain seen after the engine change. Nested page/table scrolling reveals partially or fully clipped controls before positioning a step; expanded finance, transaction, disbursement, criticality and external-balance guides cover lower tables and off-screen columns. Vite prebundles Joyride at startup to avoid late dependency discovery; refresh open development tabs after replacing the tour dependency.

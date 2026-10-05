@@ -56,6 +56,7 @@ export const PAGE_TOUR_ROUTE_MANIFEST = [
   { pageId: 'criticality', canonicalPath: '/criticality', aliases: [] },
   { pageId: 'super-admin', canonicalPath: '/super-admin', aliases: [] },
   { pageId: 'system-configs', canonicalPath: '/system-configs', aliases: [] },
+  { pageId: 'external-balances', canonicalPath: '/external-balances', aliases: [] },
   {
     pageId: 'company-profile',
     canonicalPath: '/company-detail',
@@ -130,7 +131,7 @@ function firstAvailableTarget(
     if (typeof document === 'undefined') return null;
     for (const selector of selectors) {
       const element = document.querySelector(selector);
-      if (element instanceof HTMLElement) return element;
+      if (element instanceof HTMLElement && element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden') return element;
     }
     return null;
   };
@@ -659,6 +660,7 @@ const DEFINITIONS: Record<
       'Financial oversight',
       'Track revenue, payouts, fees, and ledger movement across the selected reporting window.',
     ),
+    step('finances', 'period', '#finance-period', 'Choose the reporting period', 'The period controls headline figures, charts and ledger results. Check the dates before comparing totals.'),
     step(
       'finances',
       'metrics',
@@ -673,13 +675,17 @@ const DEFINITIONS: Record<
       'Charts and composition',
       'Compare revenue and disbursements, then review how earnings are composed.',
     ),
+    step('finances', 'category', '#finance-ledger-category', 'Choose the ledger category', 'Switch between ride payments, driver positions and other financial activity. Each category has its own filters.'),
+    step('finances', 'search', '#finance-ledger-filters', 'Find the underlying entries', 'Search recent transactions and filter the selected category before opening a driver ledger.'),
     step(
       'finances',
       'ledger',
-      firstAvailableTarget('#table-finance-overview', PAGE_TABLE, PAGE_CONTENT),
+      firstAvailableTarget('#table-finance-overview', '#finance-ledger .admin-mobile-data-card', '#finance-ledger'),
       'Ledger drill-down',
       'Open a driver ledger for payout history and the ride transactions behind a position.',
     ),
+    step('finances', 'columns', firstAvailableTarget('#table-finance-overview thead th:last-child', '#finance-ledger .admin-mobile-data-card', '#finance-ledger'), 'Read the full ledger', 'Review amount, status and payment method. Wide tables scroll horizontally; mobile cards show the same record details.'),
+    step('finances', 'pagination', '#finance-ledger-pagination', 'Continue through the ledger', 'Check the result count and move between pages without changing the selected period or filters.'),
   ]),
   transactions: definition('transactions', [
     step(
@@ -703,6 +709,8 @@ const DEFINITIONS: Record<
       'Trace fulfilment',
       'Review amount, status, fulfilment, provider reference, and linked criticality case together.',
     ),
+    step('transactions', 'columns', firstAvailableTarget('#table-all-transactions thead th:last-child', '#transactions-workspace'), 'References and fulfilment', 'Follow provider references and linked criticality cases. Scroll across the table to inspect every column before deciding on an action.'),
+    step('transactions', 'pages', firstAvailableTarget('#transactions-pagination', '#transactions-workspace'), 'Review more results', 'Use the page controls beneath the table to inspect the remaining transactions. Sorting and filters apply across the result set.'),
   ]),
   disbursements: definition('disbursements', [
     step(
@@ -733,6 +741,7 @@ const DEFINITIONS: Record<
       'Preview before mutation',
       'Review calculated amounts, references, and audit context before any privileged payout action.',
     ),
+    step('disbursements', 'columns', firstAvailableTarget('[data-tour="page-table"] thead th:last-child', PAGE_FILTERS, PAGE_CONTENT), 'Inspect payout details', 'Check statuses and references across the full table. Execution and retry actions remain subject to your existing permissions.'),
   ]),
   'wallet-audit': definition('wallet-audit', [
     step(
@@ -974,6 +983,8 @@ const DEFINITIONS: Record<
       'Detect and filter',
       'Run detectors when authorised, then filter cases by severity, status, assignment, or search terms.',
     ),
+    step('criticality', 'status', PAGE_TABS, 'Choose the case stage', 'Move between case stages to distinguish new work, investigations, verification and resolved cases.'),
+    step('criticality', 'filters', '#criticality-filters', 'Narrow the queue', 'Search a case or customer, then choose severity and sort order to prioritise the cases that need attention.'),
     step(
       'criticality',
       'cases',
@@ -988,7 +999,7 @@ const DEFINITIONS: Record<
     step(
       'criticality',
       'audit',
-      firstAvailableTarget('#table-criticality-cases', PAGE_DATA, PAGE_CONTENT),
+      firstAvailableTarget('#table-criticality-cases thead th:last-child', '#table-criticality-cases', PAGE_CONTENT),
       'Preserve the audit trail',
       'Record decisions and outcomes in the case timeline rather than resolving issues outside the workflow.',
     ),
@@ -1026,6 +1037,13 @@ const DEFINITIONS: Record<
       'Review privileges',
       'Use row actions to inspect details or edit narrowly scoped approval privileges.',
     ),
+  ]),
+  'external-balances': definition('external-balances', [
+    step('external-balances', 'welcome', PAGE_HEADER, 'External balances', 'Check provider balances, allowances and monitored usage in one place.'),
+    step('external-balances', 'refresh', firstAvailableTarget(PAGE_PRIMARY_ACTION, PAGE_HEADER), 'Refresh provider data', 'Refresh the balances when you need a new provider check. Each resource shows its checked time and availability.'),
+    step('external-balances', 'metrics', PAGE_METRICS, 'Provider summary', 'Read the email allowance, prepaid SMS balance and Google services reporting usage.'),
+    step('external-balances', 'resources', firstAvailableTarget(PAGE_TABLE, PAGE_DATA), 'Compare periods and scope', 'Read usage alongside its period and quota scope. SMS usage covers this month; remaining messages and days are estimates at MWK 25/message beside the actual wallet balance.'),
+    step('external-balances', 'status', firstAvailableTarget('[data-tour="page-table"] thead th:last-child', PAGE_TABLE), 'Check freshness', 'Use each row’s status and checked time before relying on a balance or allowance.'),
   ]),
   'system-configs': definition('system-configs', [
     step(

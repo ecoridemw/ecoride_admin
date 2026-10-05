@@ -1,3 +1,4 @@
+import { loadMonthlySmsUsage, smsMonthWindow } from './external-sms-usage';
 import { useQuery } from '@tanstack/react-query';
 import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined';
 import {
@@ -51,19 +52,24 @@ export default function ExternalBalancesPage() {
     queryKey: adminQueryKeys.messages.providerBalance,
     queryFn: () => getAfricasTalkingBalance(true),
   });
+  const smsUsage = useQuery({
+    ...options,
+    queryKey: adminQueryKeys.messages.smsActivity(smsMonthWindow().fromUtc),
+    queryFn: ({ signal }) => loadMonthlySmsUsage(signal),
+  });
   if (!enabled)
     return (
       <p role="alert">
         External balances are available to administrators only.
       </p>
     );
-  const rows = buildExternalBalanceRows(resend.data, maps.data, sms.data);
+  const rows = buildExternalBalanceRows(resend.data, maps.data, sms.data, smsUsage.data);
   const queries = {
     Resend: resend,
     'Google Maps': maps,
     "Africa's Talking": sms,
   };
-  const fetching = Object.values(queries).some((query) => query.isFetching);
+  const fetching = smsUsage.isFetching || Object.values(queries).some((query) => query.isFetching);
   const status = (row: ExternalBalanceRow) =>
     queries[row.provider].isError
       ? 'Refresh failed'
@@ -92,6 +98,7 @@ export default function ExternalBalancesPage() {
               void resend.refetch();
               void maps.refetch();
               void sms.refetch();
+              void smsUsage.refetch();
             }}
           >
             <RefreshOutlinedIcon sx={{ fontSize: 16 }} />
@@ -171,10 +178,12 @@ export default function ExternalBalancesPage() {
                 <div>
                   <dt>Usage</dt>
                   <dd className="font-medium">{row.used}</dd>
+                  {row.usageDetail && <dd className="mt-1 text-xs text-muted-foreground">{row.usageDetail}</dd>}
                 </div>
                 <div>
                   <dt>Remaining / balance</dt>
                   <dd className="font-medium">{row.remaining}</dd>
+                  {row.remainingDetail && <dd className="mt-1 text-xs text-muted-foreground">{row.remainingDetail}</dd>}
                 </div>
                 <div className="col-span-2">
                   <dt>Quota</dt>
@@ -225,6 +234,7 @@ export default function ExternalBalancesPage() {
                       </td>
                       <td className="p-3 text-sm tabular-nums">
                         {row.used}
+                        {row.usageDetail && <p className="mt-1 text-xs text-muted-foreground">{row.usageDetail}</p>}
                         <p className="mt-1 text-xs text-muted-foreground">
                           {row.period}
                         </p>
@@ -234,6 +244,7 @@ export default function ExternalBalancesPage() {
                       </td>
                       <td className="p-3 text-sm tabular-nums">
                         {row.remaining}
+                        {row.remainingDetail && <p className="mt-1 text-xs text-muted-foreground">{row.remainingDetail}</p>}
                       </td>
                       <td className="p-3">
                         {badge(row)}
@@ -261,6 +272,7 @@ export default function ExternalBalancesPage() {
               successful check.
             </p>
           ))}
+        {smsUsage.isError && <p role="alert">SMS usage: refresh failed. Any retained count and estimates are from the last successful check.</p>}
         {resend.data?.message && <p>Resend: {resend.data.message}</p>}
         {maps.data?.issues?.map((issue, index) => (
           <p key={index}>

@@ -1,262 +1,42 @@
 import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
+  createContext, useCallback, useContext, useEffect, useMemo, useRef,
   type ReactNode,
 } from 'react';
-import {
-  MultiTourKitProvider,
-  Tour,
-  TourStep,
-  useTour,
-  useTours,
-} from '@tour-kit/react';
-import {
-  TourCardHeadless,
-  TourOverlayHeadless,
-} from '@tour-kit/react/headless';
+import { useJoyride, EVENTS, STATUS, type Step, type TooltipRenderProps } from 'react-joyride';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
 import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
-import {
-  resolvePageTour,
-  type PageTourDefinition,
-  type PageTourTarget,
-} from './page-tour-registry';
-import {
-  buildPageTourStorageKey,
-  hasShownPageTour,
-  markPageTourShown,
-} from './page-tour-storage';
+import { resolvePageTour, type PageTourDefinition } from './page-tour-registry';
+import { buildPageTourStorageKey, hasShownPageTour, markPageTourShown } from './page-tour-storage';
+import { pageTourFloatingOptions, revealTourTarget, waitForTourTarget } from './page-tour-visibility';
 
 interface PageTourContextValue {
   canReplay: boolean;
   replayCurrentTour: () => void;
 }
-
-const PageTourContext = createContext<PageTourContextValue>({
-  canReplay: false,
-  replayCurrentTour: () => undefined,
-});
-
+const PageTourContext = createContext<PageTourContextValue>({ canReplay: false, replayCurrentTour: () => undefined });
 const autoStartClaims = new Set<string>();
-const multiTourProviderConfig = { persistence: { enabled: false } };
-const LARGE_TARGET_VIEWPORT_RATIO = 0.5;
-const TOUR_CARD_VIEWPORT_MARGIN = 16;
 
-function isLocalTourHost() {
-  if (typeof window === 'undefined') return true;
-  const hostname = window.location.hostname.toLowerCase();
+function EcorideTourCard({ step: currentStep, index: currentStepIndex, size: totalSteps,
+  isLastStep, backProps, primaryProps, skipProps, tooltipProps }: TooltipRenderProps) {
+  const isFirstStep = currentStepIndex === 0;
+  const title = currentStep.title ?? 'Page guide';
+  const tourContent = currentStep.content;
+  const percentage = totalSteps > 0 ? ((currentStepIndex + 1) / totalSteps) * 100 : 0;
   return (
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    hostname.endsWith('.local')
-  );
-}
-
-interface PinnedTourCardPosition {
-  top: number;
-  left: number;
-}
-
-function resolvePageTourTarget(target: PageTourTarget): HTMLElement | null {
-  if (typeof document === 'undefined') return null;
-  if (typeof target === 'string') {
-    const element = document.querySelector(target);
-    return element instanceof HTMLElement ? element : null;
-  }
-  if (typeof target === 'function') return target();
-  return target.current;
-}
-
-function waitForTourTarget(
-  target: PageTourTarget,
-  timeoutMs = 15_000,
-): Promise<HTMLElement> {
-  const immediate = resolvePageTourTarget(target);
-  if (immediate) return Promise.resolve(immediate);
-
-  return new Promise((resolve, reject) => {
-    if (typeof document === 'undefined') {
-      reject(new Error('Tour targets are unavailable outside the browser.'));
-      return;
-    }
-
-    let settled = false;
-    const finish = (element: HTMLElement) => {
-      if (settled) return;
-      settled = true;
-      observer.disconnect();
-      window.clearTimeout(timeout);
-      resolve(element);
-    };
-    const observer = new MutationObserver(() => {
-      const element = resolvePageTourTarget(target);
-      if (element) finish(element);
-    });
-    const timeout = window.setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      observer.disconnect();
-      reject(
-        new Error('The page guide target did not become available in time.'),
-      );
-    }, timeoutMs);
-    observer.observe(document.body, { childList: true, subtree: true });
-  });
-}
-
-function EcorideTourOverlay() {
-  return (
-    <TourOverlayHeadless
-      className="fixed inset-0 z-[2900]"
-      cutoutClassName="rounded-lg ring-2 ring-[--brand] ring-offset-2 ring-offset-transparent"
-    />
-  );
-}
-
-function EcorideTourCard() {
-  const {
-    currentStep,
-    currentStepIndex,
-    totalSteps,
-    isFirstStep,
-    isLastStep,
-    next,
-    prev,
-    skip,
-  } = useTour();
-  const [pinnedPosition, setPinnedPosition] =
-    useState<PinnedTourCardPosition | null>(null);
-
-  useLayoutEffect(() => {
-    if (!currentStep || currentStep.kind === 'hidden') {
-      setPinnedPosition((current) => (current ? null : current));
-      return undefined;
-    }
-
-    const target = resolvePageTourTarget(currentStep.target as PageTourTarget);
-    if (!target) {
-      setPinnedPosition((current) => (current ? null : current));
-      return undefined;
-    }
-
-    let animationFrame = 0;
-    const portalContent = document.querySelector('[data-tour="page-content"]');
-    const updatePosition = () => {
-      const targetRect = target.getBoundingClientRect();
-      const shouldPin =
-        targetRect.height >= window.innerHeight * LARGE_TARGET_VIEWPORT_RATIO;
-
-      if (!shouldPin) {
-        setPinnedPosition((current) => (current ? null : current));
-        return;
-      }
-
-      const portalRect =
-        portalContent instanceof HTMLElement
-          ? portalContent.getBoundingClientRect()
-          : null;
-      const visibleTop = Math.max(
-        TOUR_CARD_VIEWPORT_MARGIN,
-        portalRect?.top ?? TOUR_CARD_VIEWPORT_MARGIN,
-      );
-      const visibleBottom = Math.max(
-        visibleTop,
-        Math.min(
-          window.innerHeight - TOUR_CARD_VIEWPORT_MARGIN,
-          portalRect?.bottom ?? window.innerHeight - TOUR_CARD_VIEWPORT_MARGIN,
-        ),
-      );
-      const visibleLeft = Math.max(
-        TOUR_CARD_VIEWPORT_MARGIN,
-        portalRect?.left ?? TOUR_CARD_VIEWPORT_MARGIN,
-      );
-      const visibleRight = Math.max(
-        visibleLeft,
-        Math.min(
-          window.innerWidth - TOUR_CARD_VIEWPORT_MARGIN,
-          portalRect?.right ?? window.innerWidth - TOUR_CARD_VIEWPORT_MARGIN,
-        ),
-      );
-      const nextPosition = {
-        top: visibleTop + (visibleBottom - visibleTop) / 2,
-        left: visibleLeft + (visibleRight - visibleLeft) / 2,
-      };
-
-      setPinnedPosition((current) =>
-        current &&
-        Math.abs(current.top - nextPosition.top) < 1 &&
-        Math.abs(current.left - nextPosition.left) < 1
-          ? current
-          : nextPosition,
-      );
-    };
-    const schedulePositionUpdate = () => {
-      window.cancelAnimationFrame(animationFrame);
-      animationFrame = window.requestAnimationFrame(updatePosition);
-    };
-
-    updatePosition();
-    window.addEventListener('resize', schedulePositionUpdate);
-    window.addEventListener('scroll', schedulePositionUpdate, true);
-    const resizeObserver =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(schedulePositionUpdate);
-    resizeObserver?.observe(target);
-    if (portalContent instanceof HTMLElement && portalContent !== target) {
-      resizeObserver?.observe(portalContent);
-    }
-
-    return () => {
-      window.cancelAnimationFrame(animationFrame);
-      window.removeEventListener('resize', schedulePositionUpdate);
-      window.removeEventListener('scroll', schedulePositionUpdate, true);
-      resizeObserver?.disconnect();
-    };
-  }, [currentStep]);
-
-  if (!currentStep || currentStep.kind === 'hidden') return null;
-  const title =
-    typeof currentStep.title === 'string' ? currentStep.title : 'Page guide';
-  const tourContent =
-    typeof currentStep.content === 'string'
-      ? currentStep.content
-      : String(currentStep.content ?? '');
-  const percentage =
-    totalSteps > 0 ? ((currentStepIndex + 1) / totalSteps) * 100 : 0;
-  const pinnedStyle: CSSProperties | undefined = pinnedPosition
-    ? {
-        position: 'fixed',
-        top: pinnedPosition.top,
-        left: pinnedPosition.left,
-        right: 'auto',
-        bottom: 'auto',
-        transform: 'translate(-50%, -50%)',
-        maxHeight: 'calc(100dvh - 2rem)',
-        overflowY: 'auto',
-      }
-    : undefined;
-
-  return (
-    <TourCardHeadless
-      style={pinnedStyle}
+    <div
+      {...tooltipProps}
+      aria-labelledby={`tour-step-title-${currentStep.id}`}
+      style={{ maxHeight: 'calc(100dvh - 2rem)', overflowY: 'auto' }}
       className="z-[3000] w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-2xl"
     >
       <div className="border-b border-border px-4 py-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p aria-live="polite" aria-atomic="true" className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Page guide · {currentStepIndex + 1} of {totalSteps}
             </p>
             <h2
@@ -268,7 +48,7 @@ function EcorideTourCard() {
           </div>
           <button
             type="button"
-            onClick={skip}
+            {...skipProps}
             className="btn-secondary-round shrink-0"
             aria-label="Close page guide"
             title="Close page guide"
@@ -292,14 +72,14 @@ function EcorideTourCard() {
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
-        <button type="button" onClick={skip} className="btn-secondary text-xs">
+        <button type="button" {...skipProps} className="btn-secondary text-xs">
           Skip guide
         </button>
         <div className="flex items-center gap-2">
           {!isFirstStep ? (
             <button
               type="button"
-              onClick={prev}
+              {...backProps}
               className="btn-secondary inline-flex items-center gap-1.5 text-xs"
             >
               <ArrowBackOutlinedIcon sx={{ fontSize: 16 }} />
@@ -308,7 +88,7 @@ function EcorideTourCard() {
           ) : null}
           <button
             type="button"
-            onClick={next}
+            {...primaryProps}
             className="btn-primary inline-flex items-center gap-1.5 text-xs"
           >
             {isLastStep ? (
@@ -325,238 +105,110 @@ function EcorideTourCard() {
           </button>
         </div>
       </div>
-    </TourCardHeadless>
+    </div>
   );
 }
 
-function PageTourRuntime({
-  definition,
-  userId,
-  children,
-}: {
-  definition: PageTourDefinition | null;
-  userId: string;
-  children: ReactNode;
+function PageTourRuntime({ definition, userId, children }: {
+  definition: PageTourDefinition | null; userId: string; children: ReactNode;
 }) {
-  const { start, stop, isActive } = useTour();
-  const { tours, activeTourId } = useTours();
-  const activeTourIdRef = useRef(activeTourId);
-  activeTourIdRef.current = activeTourId;
-  const startRef = useRef(start);
-  startRef.current = start;
-  const registered = Boolean(
-    definition && tours.some((tour) => tour.id === definition.tourId),
-  );
-  const tourConfig = useMemo(
-    () => ({
-      persistence: false,
-      keyboard: true,
-      a11y: {
-        announceSteps: true,
-        ariaLive: 'polite' as const,
-        focusTrap: true,
-        restoreFocus: true,
-        reducedMotion: 'respect' as const,
-      },
-      scroll: {
-        enabled: true,
-        behavior: 'smooth' as const,
-        block: 'center' as const,
-        offset: 16,
-      },
-      spotlight: {
-        enabled: true,
-        padding: 8,
-        borderRadius: 8,
-        animate: true,
-        clickToExit: false,
-      },
-    }),
-    [],
-  );
-
-  const handleTourStart = useCallback(() => {
-    if (definition)
-      markPageTourShown(
-        userId,
-        definition.pageId,
-        definition.revision,
-        'started',
-      );
-  }, [definition, userId]);
-
-  const handleTourComplete = useCallback(() => {
-    if (definition)
-      markPageTourShown(
-        userId,
-        definition.pageId,
-        definition.revision,
-        'completed',
-      );
-  }, [definition, userId]);
-
-  const handleTourSkip = useCallback(() => {
-    if (definition)
-      markPageTourShown(
-        userId,
-        definition.pageId,
-        definition.revision,
-        'skipped',
-      );
-  }, [definition, userId]);
-
-  // Tour Kit registers tours through an effect keyed by the complete tour
-  // object. Keep every registration input referentially stable so a registry
-  // update cannot trigger an unregister/register render loop.
-  const tourSteps = useMemo(
-    () =>
-      definition?.steps.map((tourStep) => (
-        <TourStep
-          key={tourStep.id}
-          id={tourStep.id}
-          target={tourStep.target}
-          title={tourStep.title}
-          content={tourStep.content}
-          placement={tourStep.placement}
-          waitForTarget
-          waitTimeout={15_000}
-          interactive={false}
-        />
-      )) ?? null,
-    [definition],
-  );
-
-  const startDefinition = useCallback(
-    async (activeDefinition: PageTourDefinition) => {
-      const firstStep = activeDefinition.steps[0];
-      if (!firstStep) return;
-      await waitForTourTarget(firstStep.target);
-
-      // The declarative registry updates one render before TourProvider copies
-      // the registered tours into its controller state. Retry briefly through
-      // the latest start callback so a first-visit start cannot fall into that
-      // registration gap and become a silent no-op.
-      const deadline = Date.now() + 2_000;
-      while (Date.now() < deadline) {
-        startRef.current(activeDefinition.tourId, 0);
-        await new Promise<void>((resolve) => window.setTimeout(resolve, 50));
-        if (activeTourIdRef.current === activeDefinition.tourId) return;
-      }
-
-      throw new Error(
-        `Page guide "${activeDefinition.tourId}" did not start after registration.`,
-      );
+  const pending = useRef<AbortController | null>(null);
+  const firstTargetWait = useRef<AbortController | null>(null);
+  const steps = useMemo<Step[]>(() => definition?.steps.map((step) => ({
+    ...step,
+    before: async () => {
+      pending.current?.abort();
+      const controller = new AbortController();
+      pending.current = controller;
+      const target = await waitForTourTarget(step.target, controller.signal);
+      await revealTourTarget(target, controller.signal);
     },
-    [],
-  );
-
-  useEffect(() => {
-    if (!definition || !registered) return undefined;
-    const storageKey = buildPageTourStorageKey(userId, definition.pageId);
-    const claimKey = `${storageKey}:revision:${definition.revision}`;
-    if (
-      hasShownPageTour(userId, definition.pageId, definition.revision) ||
-      autoStartClaims.has(claimKey)
-    ) {
-      return undefined;
-    }
-
-    let cancelled = false;
-    autoStartClaims.add(claimKey);
-    void startDefinition(definition).catch(() => {
-      if (!cancelled) autoStartClaims.delete(claimKey);
-    });
-    return () => {
-      cancelled = true;
-      if (!hasShownPageTour(userId, definition.pageId, definition.revision)) {
-        autoStartClaims.delete(claimKey);
+  })) ?? [], [definition]);
+  const { Tour, controls, state } = useJoyride({
+    steps, continuous: true, tooltipComponent: EcorideTourCard,
+    floatingOptions: pageTourFloatingOptions,
+    options: {
+      skipBeacon: true, skipScroll: true, targetWaitTimeout: 15_000, beforeTimeout: 20_000,
+      blockTargetInteraction: true, closeButtonAction: 'skip', dismissKeyAction: false,
+      overlayClickAction: false, spotlightPadding: 8, spotlightRadius: 8, zIndex: 2900,
+      primaryColor: 'var(--brand)',
+    },
+    styles: { spotlight: { stroke: 'var(--brand)', strokeWidth: 2 } },
+    locale: { back: 'Back', next: 'Next', last: 'Finish', skip: 'Skip guide', close: 'Close page guide' },
+    onEvent: (event) => {
+      if (!definition || !definition.steps.some((step) => step.id === event.step?.id)) return;
+      if (event.type === EVENTS.TOUR_START) markPageTourShown(userId, definition.pageId, definition.revision, 'started');
+      if (event.type === EVENTS.TOUR_END) {
+        pending.current?.abort();
+        markPageTourShown(userId, definition.pageId, definition.revision,
+          event.status === STATUS.FINISHED ? 'completed' : 'skipped');
       }
-    };
-  }, [definition, registered, startDefinition, userId]);
+    },
+  });
+  const controlsRef = useRef(controls);
+  controlsRef.current = controls;
+
+  const startDefinition = useCallback(async (activeDefinition: PageTourDefinition) => {
+    firstTargetWait.current?.abort(); pending.current?.abort();
+    controlsRef.current.reset();
+    const controller = new AbortController(); firstTargetWait.current = controller;
+    const first = activeDefinition.steps[0];
+    if (!first) return;
+    await waitForTourTarget(first.target, controller.signal);
+    if (!controller.signal.aborted) controlsRef.current.start(0);
+  }, []);
 
   useEffect(() => {
+    controlsRef.current.reset();
     if (!definition) return undefined;
-    const storageKey = buildPageTourStorageKey(userId, definition.pageId);
-    const handleStorage = (event: StorageEvent) => {
-      if (
-        event.key === storageKey &&
-        event.newValue &&
-        activeTourIdRef.current === definition.tourId
-      ) {
-        stop();
-      }
+    const claimKey = `${buildPageTourStorageKey(userId, definition.pageId)}:revision:${definition.revision}`;
+    if (!hasShownPageTour(userId, definition.pageId, definition.revision) && !autoStartClaims.has(claimKey)) {
+      autoStartClaims.add(claimKey);
+      void startDefinition(definition).catch(() => autoStartClaims.delete(claimKey));
+    }
+    return () => {
+      firstTargetWait.current?.abort(); pending.current?.abort();
+      controlsRef.current.stop();
+      if (!hasShownPageTour(userId, definition.pageId, definition.revision)) autoStartClaims.delete(claimKey);
     };
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
-  }, [definition, stop, userId]);
+  }, [definition, userId, startDefinition]);
 
   useEffect(() => {
-    return () => {
-      if (definition && activeTourIdRef.current === definition.tourId) stop();
+    const stop = () => { firstTargetWait.current?.abort(); pending.current?.abort(); controlsRef.current.stop(); };
+    const onStorage = (event: StorageEvent) => {
+      if (definition && event.key === buildPageTourStorageKey(userId, definition.pageId) && event.newValue) stop();
     };
-  }, [definition, stop]);
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [definition, userId]);
+
+  useEffect(() => {
+    if (state.status !== STATUS.RUNNING) return undefined;
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); pending.current?.abort(); controls.skip(); return; }
+      if (state.waiting || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement
+        || (event.target instanceof HTMLElement && event.target.isContentEditable)) return;
+      if (event.key === 'ArrowRight') { event.preventDefault(); controls.next(); }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); controls.prev(); }
+    };
+    document.addEventListener('keydown', keydown, true);
+    return () => document.removeEventListener('keydown', keydown, true);
+  }, [controls, state.status, state.waiting]);
 
   const replayCurrentTour = useCallback(() => {
-    if (!definition) return;
-    if (isActive) stop();
-    void startDefinition(definition).catch(() => undefined);
-  }, [definition, isActive, startDefinition, stop]);
-
-  const contextValue = useMemo<PageTourContextValue>(
-    () => ({
-      canReplay: Boolean(definition),
-      replayCurrentTour,
-    }),
-    [definition, replayCurrentTour],
-  );
-
-  return (
-    <PageTourContext.Provider value={contextValue}>
-      {definition ? (
-        <Tour
-          id={definition.tourId}
-          config={tourConfig}
-          onStart={handleTourStart}
-          onComplete={handleTourComplete}
-          onSkip={handleTourSkip}
-        >
-          {tourSteps}
-        </Tour>
-      ) : null}
-      <EcorideTourOverlay />
-      <EcorideTourCard />
-      {children}
-    </PageTourContext.Provider>
-  );
+    if (definition) void startDefinition(definition).catch(() => undefined);
+  }, [definition, startDefinition]);
+  const value = useMemo(() => ({ canReplay: Boolean(definition), replayCurrentTour }), [definition, replayCurrentTour]);
+  return <PageTourContext.Provider value={value}>{Tour}{children}</PageTourContext.Provider>;
 }
 
-export function AuthenticatedPageTourProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function AuthenticatedPageTourProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const location = useLocation();
-  const definition = useMemo(
-    () => (user ? resolvePageTour(location.pathname, user) : null),
-    [location.pathname, user],
-  );
-
-  // Tour Kit Pro requires a license on non-local hosts. Keep unlicensed LAN
-  // development usable without mounting the Pro runtime; hosted production
-  // deployments must provide the licensed Tour Kit runtime separately.
-  if (!user || (import.meta.env.DEV && !isLocalTourHost())) return children;
-
-  return (
-    <MultiTourKitProvider config={multiTourProviderConfig}>
-      {/* Tour effects respond to definition changes; keeping this runtime stable prevents route changes from remounting the app layout. */}
-      <PageTourRuntime definition={definition} userId={user.id}>
-        {children}
-      </PageTourRuntime>
-    </MultiTourKitProvider>
-  );
+  const definition = useMemo(() => user ? resolvePageTour(location.pathname, user) : null, [location.pathname, user]);
+  if (!user) return children;
+  // Keep the runtime and application subtree stable across routes; only reset the tour state.
+  return <PageTourRuntime definition={definition} userId={user.id}>{children}</PageTourRuntime>;
 }
 
-export function usePageTour(): PageTourContextValue {
-  return useContext(PageTourContext);
-}
+export function usePageTour(): PageTourContextValue { return useContext(PageTourContext); }

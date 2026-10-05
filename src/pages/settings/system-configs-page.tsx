@@ -92,6 +92,15 @@ function validateConfigValue(
   dataType: string,
   value: string,
 ): string | null {
+  if (configKey === 'NotifyPrimaryAdminOperations') {
+    if (!value.trim()) return null;
+    const addresses = value.split(',').map((address) => address.trim());
+    if (addresses.length > 20) return 'Enter at most 20 email addresses.';
+    if (addresses.some((address) => address.length > 254 || !/^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/.test(address))) {
+      return 'Enter valid email addresses separated by commas, without display names or empty entries.';
+    }
+    return null;
+  }
   if (configKey === 'DriverPresence:OnlinePresenceType' && !['Persist', 'Normal', 'Strict'].includes(value)) {
     return 'Choose Persist, Normal or Strict.';
   }
@@ -160,6 +169,16 @@ function ConfigValueInput({
   value: string;
   onChange: (nextValue: string) => void;
 }) {
+  if (configKey === 'NotifyPrimaryAdminOperations') {
+    return (
+      <InputControl
+        aria-label="Primary admin operations emails"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="operations@example.com, manager@example.com"
+      />
+    );
+  }
   if (configKey === 'DriverPresence:OnlinePresenceType') {
     return (
       <DataSelector

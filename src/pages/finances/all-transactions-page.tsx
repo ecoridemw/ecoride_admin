@@ -190,7 +190,7 @@ export default function AllTransactionsPage() {
         activity overlaps the movement counts; each payout batch counts once.
       </p>
 
-      <DataCard>
+      <DataCard id="transactions-workspace">
         <DataCardHeader>
           {/* Search, Filter, and Sort Controls */}
           <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -502,6 +502,7 @@ export default function AllTransactionsPage() {
         )}
 
         {!bounds.error && (
+          <div id="transactions-pagination">
           <DataPagination
             page={page}
             pageSize={50}
@@ -519,6 +520,7 @@ export default function AllTransactionsPage() {
               setExpandedId(null);
             }}
           />
+          </div>
         )}
       </DataCard>
     </div>
