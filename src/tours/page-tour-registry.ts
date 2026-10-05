@@ -40,6 +40,7 @@ export const PAGE_TOUR_ROUTE_MANIFEST = [
   },
   { pageId: 'wallet-audit', canonicalPath: '/admin/wallets', aliases: [] },
   { pageId: 'promotions', canonicalPath: '/promotions', aliases: [] },
+  { pageId: 'referrals', canonicalPath: '/referrals', aliases: [] },
   {
     pageId: 'marketing-showcases',
     canonicalPath: '/marketing-showcases',
@@ -795,6 +796,16 @@ const DEFINITIONS: Record<
       'Author carefully',
       'New promotions can target riders and send notifications. Review audience and activation options before saving.',
     ),
+  ]),
+  referrals: definition('referrals', [
+    step('referrals', 'welcome', PAGE_HEADER, 'Referral tracking',
+      'Review referral codes, referrers, invited riders and the rewards already credited.'),
+    step('referrals', 'metrics', PAGE_METRICS, 'All-time referral totals',
+      'These totals cover every referral, independently of table filters and pagination.'),
+    step('referrals', 'filters', firstAvailableTarget(PAGE_FILTERS, PAGE_CONTENT), 'Find referrals',
+      'Search names, codes, phones or wallet handles and filter by status and referral date.'),
+    step('referrals', 'table', firstAvailableTarget('#table-referrals-list', PAGE_TABLE, PAGE_CONTENT), 'Audit a referral',
+      'Sort and page through records, then open details to inspect reward amounts and credit timing.'),
   ]),
   'marketing-showcases': definition('marketing-showcases', [
     step(

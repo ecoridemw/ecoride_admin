@@ -20,6 +20,7 @@ import GrantAdminPage from './pages/user-centre/grant-admin-page';
 import SuperAdminPage from './pages/user-centre/super-admin-page';
 import AccountSettingsPage from './pages/settings/account-settings-page';
 import PromotionsPage from './pages/services/promotions-page';
+import ReferralsPage from './pages/services/referrals-page';
 import MarketingShowcasesPage from './pages/services/marketing-showcases-page';
 import FleetsPage from './pages/services/fleets-page';
 import CorporatePage from './pages/corporate/corporate-page';
@@ -240,6 +241,10 @@ function AppRoutes() {
               <PromotionsPage />
             </OperationsPortalRoute>
           }
+        />
+        <Route
+          path="referrals"
+          element={<AdminTierRoute><ReferralsPage /></AdminTierRoute>}
         />
         <Route
           path="marketing-showcases"

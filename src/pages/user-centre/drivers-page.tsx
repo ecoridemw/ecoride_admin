@@ -1,4 +1,5 @@
 import { SuspendDriverDialog } from '../../components/suspend-driver-dialog';
+import { DriverActivityDrawer } from '../../components/driver-activity-drawer';
 import { useAdminDialog } from '../../context/admin-dialog-context';
 import { InputControl } from '../../components/form-controls';
 import { useEffect, useMemo, useState } from 'react';
@@ -52,6 +53,7 @@ import { adminPollingTiers, adminQueryKeys } from '../../utils/admin-query';
 import { formatDate, formatMK } from '../../utils/formatters';
 import { isDriverVersionOutdated } from '../../utils/version-utils';
 import { EcorideSearchIcon } from '@/icons-barrel';
+import { LINK_STYLE_1 } from '../../components/shared-classes-2';
 
 const driverStatusFilterOptions = [
   { value: '', label: 'All statuses' },
@@ -230,6 +232,7 @@ export default function DriversPage() {
     null,
   );
   const [smsTarget, setSmsTarget] = useState<DriverSummary | null>(null);
+  const [activityDriver, setActivityDriver] = useState<DriverSummary | null>(null);
   const [selectedDriversById, setSelectedDriversById] = useState<
     Map<string, DriverSummary>
   >(new Map());
@@ -896,7 +899,23 @@ export default function DriversPage() {
                   {displayedDrivers.map((driver) => (
                     <LongPressTableRow
                       key={driver.id}
-                      className="hover:bg-muted/40"
+                      className="cursor-pointer hover:bg-muted/40"
+                      tabIndex={0}
+                      aria-label={`View ${driver.fullName}'s activity`}
+                      onClick={(event) => {
+                        if (
+                          event.target instanceof Element &&
+                          event.target.closest('button, a, input, select, textarea, label, [role="button"], [role="menu"]')
+                        ) return;
+                        setActivityDriver(driver);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.target !== event.currentTarget) return;
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          setActivityDriver(driver);
+                        }
+                      }}
                       onLongPress={() => setOpenActionsDriverId(driver.id)}
                     >
                       <td
@@ -955,7 +974,7 @@ export default function DriversPage() {
                           <div className="min-w-0">
                             <Link
                               to={`/drivers/${driver.id}`}
-                              className="block truncate font-medium text-foreground hover:text-primary"
+                              className={`block truncate ${LINK_STYLE_1}`}
                             >
                               {driver.fullName}
                             </Link>
@@ -1195,6 +1214,17 @@ export default function DriversPage() {
           </>
         )}
       </DataCard>
+      {activityDriver && (
+        <DriverActivityDrawer
+          key={activityDriver.id}
+          driverId={activityDriver.id}
+          driverName={activityDriver.fullName}
+          profilePictureUrl={activityDriver.profilePictureUrl}
+          metric="activity"
+          period="all"
+          onClose={() => setActivityDriver(null)}
+        />
+      )}
       <ProfilePicturePortal
         imageUrl={profilePicture?.url ?? null}
         alt={profilePicture?.name ?? 'Driver'}

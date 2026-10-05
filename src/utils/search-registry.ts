@@ -301,6 +301,25 @@ export const SEARCH_REGISTRY: SearchItem[] = [
     ],
   },
   {
+    id: 'page-referrals',
+    title: 'Referrals',
+    description: 'Track referral codes, referrers, referred riders and credited rewards.',
+    category: 'page',
+    path: '/referrals',
+    portalScope: 'operations',
+    keywords: ['referrals', 'referrer', 'invites', 'referral rewards'],
+  },
+  {
+    id: 'table-referrals-list',
+    title: 'Referrals Table',
+    description: 'Search and audit all referral events and reward amounts.',
+    category: 'table',
+    path: '/referrals',
+    targetElementId: 'table-referrals-list',
+    portalScope: 'operations',
+    keywords: ['referrals', 'codes', 'rewards', 'credited', 'pending'],
+  },
+  {
     id: 'page-marketing-showcases',
     title: 'Marketing Showcases',
     description:

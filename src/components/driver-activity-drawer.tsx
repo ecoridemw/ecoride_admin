@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+import { RideRatingDetails } from './ride-audit-timeline';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
@@ -13,6 +15,7 @@ import {
   MetricsGridFive,
   StandardHeadCell,
   StandardTable,
+  StandardTableHead,
 } from './data-page-primitives';
 import { RouteSnapshotImage } from './route-snapshot-image';
 import { StatusPill } from './status-pill';
@@ -45,6 +48,8 @@ export function DriverActivityDrawer({
   period: DriverPerformancePeriod;
   onClose: () => void;
 }) {
+  const [expandedRatings, setExpandedRatings] = useState<Set<string>>(new Set());
+  const toggleRatings = (id: string) => setExpandedRatings(current => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const titleId = useId();
   const [page, setPage] = useState(1);
   const summary = useQuery({
@@ -60,10 +65,17 @@ export function DriverActivityDrawer({
   });
   const data = summary.isError ? undefined : summary.data;
   const stats = data?.metrics;
+  const ranks = data?.ranks;
+  const percentile = (value?: { percentile: number; cohortSize: number } | null) => value
+    ? value.percentile > 50 ? `Top ${(100 - value.percentile).toFixed(1)}%` : `Bottom ${(value.percentile).toFixed(1)}%`
+    : 'Rank: not enough data';
+  const rankedNote = (note: string | undefined, rank?: { percentile: number; cohortSize: number } | null) => <>
+    {note}<span className="block">{ranks ? percentile(rank) : 'Rank unavailable'}</span>
+  </>;
   const rate = (value?: number) =>
     value === undefined ? '—' : `${(value * 100).toFixed(1)}%`;
   return (
-    <AdminSidePanel labelledBy={titleId} onClose={onClose} size="xl">
+    <AdminSidePanel labelledBy={titleId} onClose={onClose} size="full">
       <div className="relative z-10 flex min-h-full w-full flex-col overflow-hidden bg-card text-card-foreground">
         <div className="mt-5 flex items-center justify-between gap-4 px-6">
           <div className="flex items-center gap-2">
@@ -93,6 +105,12 @@ export function DriverActivityDrawer({
               <p className="text-xs text-muted-foreground">
                 {titles[metric]} · {periods[period]}
               </p>
+              <p className="font-semibold text-foreground">Overall rank: {ranks?.overallPercentile == null
+                ? 'Not ranking data' : percentile({ percentile: ranks.overallPercentile, cohortSize: ranks.cohortSize })}</p>
+              {/* {ranks && <>
+                <p>Rating: {percentile(ranks.metrics.rating)} · Earnings per trip: {percentile(ranks.metrics.earningsPerTrip)}</p>
+                <p>{ranks.score == null ? 'Score unavailable' : `Score ${ranks.score.toFixed(2)}/100`} · Updated {formatDate(ranks.calculatedAt)} · Higher percentile is better; at least {ranks.minimumCompletedTrips} completed trips required.</p>
+              </>} */}
             </div>
           </div>
           <button
@@ -114,9 +132,9 @@ export function DriverActivityDrawer({
             )}
             <MetricsGridFive>
               <MetricCard
-                label="Completed Trips"
-                value={data?.completedTrips.toLocaleString() ?? '—'}
-                note={data ? formatMoney(data.earnings) : undefined}
+                label="Earnings on trips"
+                note={rankedNote(`${data?.completedTrips.toLocaleString() ?? '—'} completed trips`, ranks?.metrics.earnings)}
+                value={data ? `${formatMoney(data.earnings)}` : undefined}
               />
               <MetricCard
                 label="Effectiveness"
@@ -125,40 +143,43 @@ export function DriverActivityDrawer({
                     ? stats?.effectivenessRate
                     : undefined,
                 )}
-                note={
+                note={rankedNote(
                   stats
                     ? `${stats.drivenHours.toFixed(1)} h driven / ${data?.onlineHoursAvailable ? `${stats.onlineHours.toFixed(1)} h online` : 'online hours unavailable'}`
-                    : undefined
+                    : undefined, ranks?.metrics.effectiveness)
                 }
               />
               <MetricCard
                 label="Cancellation Rate"
                 value={rate(stats?.cancelRate)}
-                note={
+                note={rankedNote(
                   stats && data
                     ? `${stats.driverCancelledCount} driver-attributed / ${data.relevantCancelledTrips} cancelled`
-                    : undefined
+                    : undefined, ranks?.metrics.cancellation)
                 }
               />
               <MetricCard
                 label="Acceptance Rate"
                 value={rate(stats?.acceptanceRate)}
-                note={
+                note={rankedNote(
                   stats
                     ? `${stats.acceptedCount} accepted / ${stats.offeredCount} offered`
-                    : undefined
+                    : undefined, ranks?.metrics.acceptance)
                 }
               />
               <MetricCard
                 label="On Time"
                 value={rate(stats?.onTimeRate)}
-                note={
+                note={rankedNote(
                   data
                     ? `${data.onTimeTrips} / ${data.onTimeEligibleTrips} eligible trips`
-                    : undefined
+                    : undefined, ranks?.metrics.onTime)
                 }
               />
             </MetricsGridFive>
+            {/* <div className="mt-4 space-y-1 text-xs text-muted-foreground">
+
+            </div> */}
             {summary.isError && (
               <p role="alert" className="mt-3 text-xs text-destructive">
                 Statistics are unavailable.{' '}
@@ -206,7 +227,7 @@ export function DriverActivityDrawer({
               <>
                 <div className="admin-table-surface overflow-x-auto rounded-md border border-border">
                   <StandardTable className="standard-data-table min-w-full table-fixed text-sm">
-                    <thead className="table-head-standard">
+                    <StandardTableHead>
                       <tr>
                         <StandardHeadCell className="w-[216px]">
                           Ride Detail
@@ -221,10 +242,11 @@ export function DriverActivityDrawer({
                           Fare
                         </StandardHeadCell>
                       </tr>
-                    </thead>
+                    </StandardTableHead>
                     <tbody className="divide-y divide-border">
                       {activity.data.rides.map((ride) => (
-                        <tr key={ride.rideId} className="align-top">
+                        <Fragment key={ride.rideId}>
+                        <tr className="align-top">
                           <td className="px-4 py-4">
                             <div className="flex items-start gap-3">
                               {ride.routeSnapshotUrl ? (
@@ -247,6 +269,9 @@ export function DriverActivityDrawer({
                                 <p className="mt-2 text-xs text-muted-foreground">
                                   Rider: {ride.riderName || 'Unknown rider'}
                                 </p>
+                                {(ride.ratings ?? []).map((rating) => <p key={rating.eventId} className="mt-1 text-xs text-muted-foreground">
+                                  {rating.direction === 'driver_to_rider' ? 'Rating given' : 'Rating received'}: {rating.rating}/5{rating.source === 'automatic' ? ' · Automatic' : ''}{rating.forgiven ? ' · Forgiven' : ''}
+                                </p>)}
                                 {metric === 'acceptance' && (
                                   <p className="mt-1 text-xs text-muted-foreground">
                                     {[
@@ -282,6 +307,9 @@ export function DriverActivityDrawer({
                                 )}
                               </div>
                             </div>
+                          <button type="button" className="btn-secondary mt-2 text-xs" aria-expanded={expandedRatings.has(ride.rideId)} onClick={() => toggleRatings(ride.rideId)}>
+                            {expandedRatings.has(ride.rideId) ? 'Hide ratings & comments' : 'View ratings & comments'}
+                          </button>
                           </td>
                           <td
                             className="px-4 py-4 text-xs font-mono text-muted-foreground"
@@ -317,6 +345,8 @@ export function DriverActivityDrawer({
                             {ride.fare == null ? '—' : formatMoney(ride.fare)}
                           </td>
                         </tr>
+                        {expandedRatings.has(ride.rideId) && <tr><td colSpan={4}><RideRatingDetails rideId={ride.rideId} /></td></tr>}
+                        </Fragment>
                       ))}
                     </tbody>
                   </StandardTable>

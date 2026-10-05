@@ -7,7 +7,7 @@ import {
   type AdminCompleteRideResponse,
   type AdminLiveRide,
 } from '../api';
-import { NumberInputField, TextAreaField } from './form-controls';
+import { CheckboxField, NumberInputField, TextAreaField } from './form-controls';
 
 type ApiError = {
   response?: { data?: { error?: string } };
@@ -41,12 +41,14 @@ export function RideCompletionDialog({
   const [reason, setReason] = useState('');
   const [cashReceived, setCashReceived] = useState<number>();
   const [error, setError] = useState('');
+  const [removeWalletCredit, setRemoveWalletCredit] = useState(false);
   const isCash = !ride.paymentType || ride.paymentType.toLowerCase() === 'cash';
 
   const mutation = useMutation({
     mutationFn: () =>
       adminCompleteRide(ride.id, {
         reason: reason.trim(),
+        ...(isCash && removeWalletCredit ? { removeWalletCredit: true } : {}),
         ...(isCash && cashReceived !== undefined ? { cashReceived } : {}),
       }),
     onSuccess: onCompleted,
@@ -126,6 +128,22 @@ export function RideCompletionDialog({
 
         {isCash ? (
           <div>
+            <div className="mb-4 space-y-1">
+              <CheckboxField
+                label="Remove applied wallet credit and collect cash"
+                checked={removeWalletCredit}
+                onChange={(checked) => {
+                  setRemoveWalletCredit(checked);
+                  setError('');
+                }}
+                disabled={mutation.isPending}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                {removeWalletCredit
+                  ? 'Wallet credit will return to its original balances, subject to reward rules. Cash due will increase by the credit removed; discounts and existing debt remain unchanged.'
+                  : `Applied wallet credit: ${formatMoney(ride.referralBalanceUsed ?? 0)}. It will remain applied unless you select this option.`}
+              </p>
+            </div>
             <NumberInputField
               label="Cash received (MWK, optional)"
               value={cashReceived}
@@ -148,7 +166,9 @@ export function RideCompletionDialog({
               aria-live="polite"
             >
               {cashReceived === undefined ? (
-                'Cash collection will equal the final recalculated fare.'
+                removeWalletCredit
+                  ? 'Cash collection will equal the final recalculated fare without wallet credit.'
+                  : 'Cash collection will equal the final recalculated fare.'
               ) : (
                 <>
                   Cash collection to record:{' '}

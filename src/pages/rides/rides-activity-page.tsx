@@ -317,6 +317,10 @@ function RideDetailsPanel({
 
       <DispatchQueue ride={ride} />
 
+      {(ride.status === 'completed' || ride.completionOutcome === 'ended_early') && (
+        <RideAuditTimeline rideId={ride.id} onAdminSelected={setAdminId} showRatings />
+      )}
+
       <DetailSection title="Timeline">
         <DetailItem label="Requested" value={formatDate(ride.requestedAt)} />
         <DetailItem label="Scheduled" value={formatDate(ride.scheduledAt)} />

@@ -360,6 +360,7 @@ export type DriverPerformanceMetric =
   'activity' | 'effectiveness' | 'cancellation' | 'acceptance';
 
 export interface DriverPerformanceRide {
+  ratings?: AdminRideRating[];
   rideId: string;
   riderName: string;
   status: string;
@@ -389,7 +390,25 @@ export interface DriverPerformanceRides {
   totalPages: number;
 }
 
+export interface MetricPercentile {
+  percentile: number;
+  cohortSize: number;
+}
+export interface DriverRanks {
+  period: string;
+  calculatedAt: string;
+  periodStartUtc: string;
+  periodEndUtc: string;
+  status: 'ranked' | 'insufficient_data';
+  overallPercentile?: number | null;
+  cohortSize: number;
+  score?: number | null;
+  minimumCompletedTrips: number;
+  metrics: Partial<Record<'earnings' | 'earningsPerTrip' | 'rating' | 'cancellation' | 'acceptance' | 'onTime' | 'effectiveness', MetricPercentile | null>>;
+}
+
 export interface DriverPerformance {
+  ranks?: DriverRanks | null;
   driverId: string;
   period: DriverPerformancePeriod;
   timezone: string;
@@ -934,7 +953,25 @@ export interface RidersListResponse {
   hasPreviousPage: boolean;
 }
 
+export interface AdminRideRating {
+  forgiven?: boolean;
+  reviewRequired?: boolean;
+  reasons?: string | null;
+  eventId: string;
+  rating: number;
+  direction: 'rider_to_driver' | 'driver_to_rider';
+  source: 'rider' | 'driver' | 'automatic';
+  occurredAt: string;
+  actorId?: string | null;
+  targetUserId?: string | null;
+  targetName?: string | null;
+  comment?: string | null;
+}
+
 export interface RiderRideSummary {
+  ratingGiven?: AdminRideRating | null;
+  ratingReceived?: AdminRideRating | null;
+  automaticDriverRating?: AdminRideRating | null;
   rideId: string;
   status: string;
   rideType: string;
@@ -999,6 +1036,12 @@ export interface AdminShellSummary {
   totalDrivers: number;
   totalRiders: number;
   totalTransactions: number;
+  totalDriverPayments?: number;
+  totalRevenueMwk?: number;
+  totalPromotions?: number;
+  totalMarketingShowcases?: number;
+  totalFleets?: number;
+  totalReferrals?: number;
   totalWallets: number;
   unassignedOpenCriticality: number;
   activePromotions: number;
@@ -1200,6 +1243,7 @@ export interface PendingDriversResponse {
 }
 
 export type PromotionDiscountType = 'percentage' | 'fixed' | 'upgrade';
+export type PromotionPaymentMethods = 'all' | 'cash' | 'wallet' | 'mobile_money';
 
 export interface Promotion {
   discountImpactMwk?: number | null;
@@ -1222,6 +1266,7 @@ export interface Promotion {
   stoppedAt?: string;
   isReferralPromo: boolean;
   eligibleRideTypes?: string;
+  eligiblePaymentMethods?: PromotionPaymentMethods;
   createdAt: string;
   updatedAt: string;
 }
@@ -1243,6 +1288,7 @@ export interface CreatePromotionRequest {
   startsAt?: string;
   expiresAt?: string;
   eligibleRideTypes?: string;
+  eligiblePaymentMethods?: PromotionPaymentMethods;
   isReferralPromo?: boolean;
   sendRiderPushOverride?: boolean;
 }
@@ -1261,6 +1307,7 @@ export interface UpdatePromotionRequest {
   expiresAt?: string;
   isActive?: boolean;
   eligibleRideTypes?: string;
+  eligiblePaymentMethods?: PromotionPaymentMethods;
   sendRiderPushOverride?: boolean;
 }
 
@@ -3087,4 +3134,49 @@ export interface UnmatchedSpecialRewardRiderDto {
 export interface MatchSpecialRewardRidersResponse {
   matched: MatchedSpecialRewardRiderDto[];
   unmatched: UnmatchedSpecialRewardRiderDto[];
+}
+
+export interface AdminReferral {
+  id: string;
+  referralCodeId: string;
+  code: string;
+  codeIsActive: boolean;
+  referrerUserId: string;
+  referrerName: string;
+  referrerPhone?: string | null;
+  referrerWalletHandle?: string | null;
+  referredUserId: string;
+  referredName: string;
+  referredPhone?: string | null;
+  referredWalletHandle?: string | null;
+  status: string;
+  referrerReward: number;
+  referredReward: number;
+  createdAt: string;
+  completedAt?: string | null;
+}
+
+export interface AdminReferralPage {
+  items: AdminReferral[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  summary: {
+    totalReferrals: number;
+    pendingReferrals: number;
+    completedReferrals: number;
+    expiredReferrals: number;
+    rewardsCreditedMwk: number;
+  };
+}
+
+export interface AdminReferralQuery {
+  search?: string;
+  status?: string;
+  fromUtc?: string;
+  toUtc?: string;
+  page: number;
+  pageSize: number;
+  sortBy: string;
+  sortOrder: 'asc' | 'desc';
 }

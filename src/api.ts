@@ -1,4 +1,4 @@
-import type { DriverPerformanceMetric, DriverPerformanceRides } from './types';
+import type { AdminRideRating, DriverPerformanceMetric, DriverPerformanceRides } from './types';
 import { parseRiderAcquisitionMetrics } from './utils/rider-acquisition';
 import type {
   SpecialRewardRequest,
@@ -39,6 +39,8 @@ import type {
   RidersListResponse,
   AdminStats,
   AdminShellSummary,
+  AdminReferralPage,
+  AdminReferralQuery,
   AdminChartsResponse,
   AdminPulse,
   AdminGrowthFinance,
@@ -2426,6 +2428,7 @@ export async function adminReassignRide(
 export type AdminCompleteRideRequest = {
   reason: string;
   cashReceived?: number;
+  removeWalletCredit?: boolean;
 };
 
 export type AdminCompleteRideResponse = {
@@ -2484,6 +2487,13 @@ export async function deleteAdminRide(
 // =====================================================
 // Promotions API
 // =====================================================
+
+export async function getAdminReferrals(
+  query: AdminReferralQuery,
+  signal?: AbortSignal,
+): Promise<AdminReferralPage> {
+  return (await api.get<AdminReferralPage>('/admin/referrals', { params: query, signal })).data;
+}
 
 export async function getPromotions(
   includeInactive = true,
@@ -5384,9 +5394,9 @@ export async function getAdminUserActivity(
 export async function getRideAuditHistory(
   id: string,
   signal?: AbortSignal,
-): Promise<{ timeline: AdminRideAuditEntry[] }> {
+): Promise<{ timeline: AdminRideAuditEntry[]; ratings?: AdminRideRating[] }> {
   return (
-    await api.get<{ timeline: AdminRideAuditEntry[] }>(
+    await api.get<{ timeline: AdminRideAuditEntry[]; ratings?: AdminRideRating[] }>(
       `/admin/rides/${id}/history`,
       { signal },
     )
@@ -5674,4 +5684,8 @@ export async function continueSpecialReward(
       },
     )
   ).data;
+}
+
+export async function forgiveRiderRating(eventId: string, reason: string): Promise<void> {
+  await api.post(`/admin/ratings/${eventId}/forgive`, { reason });
 }
