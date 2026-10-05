@@ -25,6 +25,7 @@ import {
   TableSurface,
   type CorporateHelpTopic,
 } from '../../components';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import {
   formatMK,
   toChartNumber,
@@ -219,7 +220,7 @@ export default function CorporateAdminDepartmentSpendingPage() {
                   <StandardHeadCell className="text-right">
                     Prior period
                   </StandardHeadCell>
-                  <StandardHeadCell className="text-right">
+                  <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                     Actions
                   </StandardHeadCell>
                 </tr>

@@ -49,6 +49,7 @@ import {
   SendDriverUpdateSmsDialog,
   type ScrollableTabNavItem,
 } from '../../components';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
@@ -896,8 +897,8 @@ export default function DriversPage() {
         </div>
 
         {selectedDriverIds.size > 0 && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/90 dark:border-blue-700 dark:bg-blue-50/5 p-3 text-xs text-blue-900 shadow-sm backdrop-blur-sm">
-            <div className="flex items-center gap-3">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/90 dark:border-blue-700 dark:bg-blue-50/5 p-3 text-xs text-blue-900 shadow-sm backdrop-blur-sm">
+            <div className="flex items-center gap-2">
               <span className="text-foreground">
                 {selectedDriverIds.size} driver
                 {selectedDriverIds.size === 1
@@ -1062,7 +1063,7 @@ export default function DriversPage() {
                             : '↕'}
                         </span> */}
                       </span>
-                    </StandardHeadCell>
+                    </StandardHeadCell> 
                     <StandardHeadCell
                       sortKey="earnings"
                       className="w-[120px] text-right"
@@ -1072,7 +1073,7 @@ export default function DriversPage() {
                     <StandardHeadCell className="w-[132px] text-left">
                       Financial Position
                     </StandardHeadCell>
-                    <StandardHeadCell className="sticky-actions-head w-[66px] text-right">
+                    <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                       Actions
                     </StandardHeadCell>
                   </tr>
@@ -1142,7 +1143,7 @@ export default function DriversPage() {
                         />
                       </td>
                       <td className="px-4 py-2">
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2">
                           {driver.profilePictureUrl ? (
                             <button
                               type="button"
@@ -1542,7 +1543,7 @@ export default function DriversPage() {
         />
       ) : null}
       {toastMsg && (
-        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-3 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-xl backdrop-blur-md">
+        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-950/90 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-xl backdrop-blur-md">
           <span>✓ {toastMsg}</span>
           <button
             type="button"
@@ -1554,7 +1555,7 @@ export default function DriversPage() {
         </div>
       )}
       {statusActionError && (
-        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-3 rounded-xl border border-red-300 bg-red-950/90 px-4 py-3 text-xs font-semibold text-red-200 shadow-xl backdrop-blur-md">
+        <div className="fixed bottom-5 right-5 z-[1500] flex items-center gap-2 rounded-xl border border-red-300 bg-red-950/90 px-4 py-3 text-xs font-semibold text-red-200 shadow-xl backdrop-blur-md">
           <span>{statusActionError}</span>
           <button
             type="button"

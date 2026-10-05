@@ -40,6 +40,13 @@ const periods: Record<DriverPerformancePeriod, string> = {
   all: 'All time',
 };
 
+export function statusPill(percentile: number) {
+  const over50 = percentile < 50;
+  if (over50 === true)
+    return 'badge badge-red';
+  return 'badge badge-green';
+}
+
 export function DriverActivityDrawer({
   driverId,
   driverName,
@@ -155,17 +162,25 @@ export function DriverActivityDrawer({
               >
                 {driverName}
               </h2>
+              {ranks?.overallPercentile == null
+                ? 
+                <p className="text-xs text-foreground">
+                  Overall rank:{' '}
+                  'Not ranking data'
+                </p>
+                :
+                <p className={statusPill(ranks.overallPercentile)}>
+                  Overall rank:{' '}
+                  {ranks?.overallPercentile == null
+                    ? 'Not ranking data'
+                    : percentile({
+                        percentile: ranks.overallPercentile,
+                        cohortSize: ranks.cohortSize,
+                      })}
+                </p>
+              }
               <p className="text-xs text-muted-foreground">
                 {titles[metric]} · {periods[period]}
-              </p>
-              <p className="font-semibold text-foreground">
-                Overall rank:{' '}
-                {ranks?.overallPercentile == null
-                  ? 'Not ranking data'
-                  : percentile({
-                      percentile: ranks.overallPercentile,
-                      cohortSize: ranks.cohortSize,
-                    })}
               </p>
               {/* {ranks && <>
                 <p>Rating: {percentile(ranks.metrics.rating)} · Earnings per trip: {percentile(ranks.metrics.earningsPerTrip)}</p>

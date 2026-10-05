@@ -37,6 +37,7 @@ import {
   StandardTableHead,
   TableSurface,
 } from '../../components';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useAuth } from '../../context/auth-context';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import type {
@@ -574,7 +575,7 @@ export default function SuperAdminPage() {
                         >
                           Last Admin Session
                         </StandardHeadCell>
-                        <StandardHeadCell className="sticky-actions-head w-[80px] text-right">
+                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                           Actions
                         </StandardHeadCell>
                       </tr>

@@ -2,6 +2,7 @@ import { WalletDeallocationPanel } from './wallet-deallocation-panel';
 import { WalletAllocationPanel } from './wallet-allocation-panel';
 import { useState } from 'react';
 import { AdminSidePanel } from './admin-side-panel';
+import { RiderDetailsDialog } from './rider-details-dialog';
 import {
   keepPreviousData,
   useQuery,
@@ -9,16 +10,16 @@ import {
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
-import { getAdminWalletAudit } from '../api';
-import { useDropdownMenu } from '../hooks/use-dropdown-menu';
-import type { AdminWalletSearchItem } from '../types';
-import { adminQueryKeys } from '../utils/admin-query';
+import { getAdminWalletAudit } from '@/api';
+import { useDropdownMenu } from '@/hooks/use-dropdown-menu';
+import type { AdminWalletSearchItem } from '@/types';
+import { adminQueryKeys } from '@/utils/admin-query';
 import {
   dateStrToUtcIsoStart,
   formatDate,
   formatMoney,
   formatStatus,
-} from '../utils/formatters';
+} from '@/utils/formatters';
 import { DateInputField } from './date-controls';
 import {
   DataPagination,
@@ -105,6 +106,7 @@ export function WalletAuditDrawer({
       }),
     placeholderData: keepPreviousData,
   });
+  const [isRiderDetailsOpen, setIsRiderDetailsOpen] = useState(false);
 
   const audit = auditQuery.data;
 
@@ -136,7 +138,8 @@ export function WalletAuditDrawer({
   }
 
   return (
-    <AdminSidePanel
+    <>
+      <AdminSidePanel
       size="xl"
       labelledBy="wallet-audit-title"
       onClose={onClose}
@@ -161,7 +164,19 @@ export function WalletAuditDrawer({
             </StatusPill>
           </div>
           <p className="mt-0 text-xs text-muted-foreground">
-            {audit?.name ?? wallet.name} ·{' '}
+            <button
+              type="button"
+              className="text-left font-medium text-blue-600 underline decoration-blue-400 underline-offset-2 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+              onClick={(event) => {
+                event.stopPropagation();
+                setIsRiderDetailsOpen(true);
+              }}
+            >
+              {audit?.name ||
+                wallet.name ||
+                'Unknown rider'}
+            </button>
+            {' · '}
             {audit?.email ?? wallet.email ?? 'No email'} ·{' '}
             {audit?.phone ?? wallet.phone ?? 'No phone'}
           </p>
@@ -555,5 +570,12 @@ export function WalletAuditDrawer({
         ) : null}
       </div>
     </AdminSidePanel>
-  );
+    {isRiderDetailsOpen && (
+      <RiderDetailsDialog
+        riderId={wallet.userId}
+        onClose={() => setIsRiderDetailsOpen(false)}
+      />
+    )}
+  </>
+);
 }

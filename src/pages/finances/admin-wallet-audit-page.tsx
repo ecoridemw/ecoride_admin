@@ -34,6 +34,7 @@ import {
   TableSurface,
   WalletAuditDrawer,
 } from '../../components';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
 import { useAuth } from '../../context/auth-context';
 import type { AdminWalletSearchItem } from '../../types';
@@ -507,7 +508,7 @@ export default function AdminWalletAuditPage() {
                         <StandardHeadCell className="text-left py-2">
                           Status
                         </StandardHeadCell>
-                        <StandardHeadCell className="sticky-actions-head w-[100px] text-right py-2">
+                        <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                           Actions
                         </StandardHeadCell>
                       </tr>

@@ -19,6 +19,7 @@ import {
   StandardTableHead,
   TableSurface,
 } from '../../components';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import type { StandardTableSort } from '../../components/data-page-primitives';
 import { InputControl } from '../../components/form-controls';
 import { useDropdownMenu } from '../../hooks/use-dropdown-menu';
@@ -437,7 +438,7 @@ export default function ReferralsPage() {
                       </StandardHeadCell>
                       <StandardHeadCell
                         sortable={false}
-                        className="sticky-actions-head w-[170px] text-right"
+                        className={TABLE_STYLE_ROW_ACTIONS}
                       >
                         Actions
                       </StandardHeadCell>

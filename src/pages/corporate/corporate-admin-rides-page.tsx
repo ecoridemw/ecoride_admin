@@ -40,6 +40,7 @@ import {
   TextInputField,
   type CorporateHelpTopic,
 } from '../../components';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import type {
   CorporateRideHistoryItem,
   CorporateRideHistoryQuery,
@@ -741,7 +742,7 @@ export default function CorporateAdminRidesPage() {
                       >
                         Fare
                       </StandardHeadCell>
-                      <StandardHeadCell className="sticky-actions-head w-[80px] text-right">
+                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                         Actions
                       </StandardHeadCell>
                     </tr>

@@ -14,6 +14,7 @@ import {
   InputControl,
   TextAreaControl,
 } from '../../components/form-controls';
+import { TABLE_STYLE_ROW_ACTIONS } from '@/components/row-actions-menu';
 import { useEffect, useMemo, useState } from 'react';
 import {
   useQuery,
@@ -1306,7 +1307,7 @@ function NormalPromotionsPage() {
                       <StandardHeadCell className="w-[150px]">
                         Valid Until
                       </StandardHeadCell>
-                      <StandardHeadCell className="sticky-actions-head w-[170px] text-right">
+                      <StandardHeadCell className={TABLE_STYLE_ROW_ACTIONS}>
                         Actions
                       </StandardHeadCell>
                     </tr>
