@@ -162,13 +162,13 @@ function SentCampaigns() {
                 <StandardHeadCell sortKey="recipients" className="w-[120px]">
                   Recipients
                 </StandardHeadCell>
-                <StandardHeadCell sortKey="channels" className="w-[160px]">
+                <StandardHeadCell sortKey="channels" className="w-[120px]">
                   Channels
                 </StandardHeadCell>
-                <StandardHeadCell sortKey="delivery" className="w-[200px]">
+                <StandardHeadCell sortKey="delivery" className="w-[180px]">
                   Delivery
                 </StandardHeadCell>
-                <StandardHeadCell sortKey="status" className="w-[120px]">
+                <StandardHeadCell sortKey="status" className="w-[160px]">
                   Status
                 </StandardHeadCell>
                 <StandardHeadCell sortKey="sender" className="w-[160px]">

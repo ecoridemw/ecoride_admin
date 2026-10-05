@@ -14,7 +14,11 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { isCorporatePortal } from '../config/portal-scope';
 import { usePageTour } from '../tours/page-tour-provider';
-import { getAdminShellSummary, getPendingVehicleRequestsCount } from '../api';
+import {
+  getAdminShellSummary,
+  getAdminUnreadMessageCount,
+  getPendingVehicleRequestsCount,
+} from '../api';
 import {
   getPrimaryAdminRole,
   hasAnyAdminTier,
@@ -196,6 +200,14 @@ export default function Layout() {
     enabled: isFleetManager,
   });
 
+  const { data: inboxUnread } = useQuery({
+    queryKey: adminQueryKeys.messages.unreadCount,
+    queryFn: getAdminUnreadMessageCount,
+    refetchInterval: adminPollingTiers.standard,
+    staleTime: adminPollingTiers.standard,
+    enabled: isAdminTier,
+  });
+
   // Derived state
   const pendingVehicleRequestCount = isFleetManager
     ? (fleetPendingVehicleRequestsCountData?.count ?? 0)
@@ -210,6 +222,7 @@ export default function Layout() {
     : 0;
   const weeklyCalendarEventCount = shellSummary?.upcomingCalendar ?? 0;
   const unifiedUnreadCount = Math.max(unreadMessageCount, unreadCount);
+  const messagesBadgeCount = isAdminTier ? inboxUnread?.count : unreadCount;
   const normalRidesCount = shellSummary?.normalRides ?? 0;
   const corporateRidesCount = shellSummary?.corporateRides ?? 0;
   const totalRevenue = shellSummary?.totalRevenueMwk;
@@ -453,7 +466,7 @@ export default function Layout() {
                 <SidebarNavLink
                   to="/messages"
                   collapsed={isCollapsed}
-                  badge={unifiedUnreadCount}
+                  badge={messagesBadgeCount}
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {renderNavIcon(MailOutlineRoundedIcon)}
@@ -494,7 +507,7 @@ export default function Layout() {
                 <SidebarNavLink
                   to="/messages"
                   collapsed={isCollapsed}
-                  badge={unifiedUnreadCount}
+                  badge={messagesBadgeCount}
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {renderNavIcon(MailOutlineRoundedIcon)}
@@ -803,6 +816,7 @@ export default function Layout() {
                         <SidebarNavLink
                           to="/super-admin"
                           collapsed={isCollapsed}
+                          badge={shellSummary?.totalAdminUsers ?? undefined}
                           activeOverride={superAdminNavActive}
                           onClick={() => setMobileMenuOpen(false)}
                         >
@@ -815,6 +829,7 @@ export default function Layout() {
                           <SidebarNavLink
                             to="/system-configs"
                             collapsed={isCollapsed}
+                            badge={shellSummary?.totalSystemConfigurations}
                             onClick={() => setMobileMenuOpen(false)}
                           >
                             {renderNavIcon(SettingsSuggestRoundedIcon)}
@@ -831,7 +846,7 @@ export default function Layout() {
                           <SidebarNavLink
                             to="/messages"
                             collapsed={isCollapsed}
-                            badge={unifiedUnreadCount}
+                            badge={messagesBadgeCount}
                             onClick={() => setMobileMenuOpen(false)}
                           >
                             {renderNavIcon(MailOutlineRoundedIcon)}

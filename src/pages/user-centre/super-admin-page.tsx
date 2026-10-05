@@ -1,3 +1,4 @@
+import { adminQueryKeys } from '../../utils/admin-query';
 import { useId } from 'react';
 import { AdminSidePanel } from '../../components/admin-side-panel';
 import { useAdminDialog } from '../../context/admin-dialog-context';
@@ -168,6 +169,7 @@ export default function SuperAdminPage() {
     }) => updateAdminUser(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.shell.summary });
       setSelectedAdminUser(null);
       setEditingAdminUser(null);
       setOpenActionsAdminId(null);

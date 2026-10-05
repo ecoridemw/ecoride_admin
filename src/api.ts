@@ -4676,6 +4676,28 @@ export async function getAdminMessages(
   return normalizeAdminMessagesResponse(res.data);
 }
 
+export interface PendingApprovalsReminderResponse {
+  emailId: string;
+  recipientCount: number;
+  status: 'queued';
+}
+
+export async function sendPendingApprovalsReminder(
+  requestId = createRequestId(),
+): Promise<PendingApprovalsReminderResponse> {
+  try {
+    const response = await api.post<PendingApprovalsReminderResponse>(
+      '/admin/operations/pending-approvals-reminder', { requestId },
+    );
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 409) {
+      throw toApiError(error, 'Operations email is not configured.');
+    }
+    throw new Error('Could not queue the operations reminder. Please try again.');
+  }
+}
+
 export async function getAdminUnreadMessageCount(): Promise<AdminCountResponse> {
   const res = await api.get<AdminCountResponse>('/admin/messages/unread-count');
   return res.data;

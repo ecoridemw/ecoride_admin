@@ -25,6 +25,7 @@ import {
   getPendingDocumentsCount,
   getPendingCorporateRequestsCount,
   getPendingVehicleRequestsCount,
+  sendPendingApprovalsReminder,
 } from '../../api';
 import {
   DataSelector,
@@ -390,6 +391,16 @@ export default function PendingDriversPage() {
     queryKey: adminQueryKeys.drivers.byId(contextDriverId ?? undefined),
     queryFn: () => getDriver(contextDriverId!),
     enabled: Boolean(contextDriverId),
+  });
+
+  const reminderMutation = useMutation({
+    mutationFn: () => sendPendingApprovalsReminder(),
+    onSuccess: (response) => {
+      void dialog.alert(
+        `Pending approvals reminder queued for ${response.recipientCount} operations recipient${response.recipientCount === 1 ? '' : 's'}.`,
+      );
+    },
+    onError: (error: Error) => { void dialog.alert(error.message); },
   });
 
   const approveMutation = useMutation({
@@ -1322,6 +1333,16 @@ export default function PendingDriversPage() {
       <PageHeader
         title={TAB_HEADER_CONFIG[activeTab].title}
         subtitle={TAB_HEADER_CONFIG[activeTab].subtitle}
+        right={hasAnyAdminTier(user, ['admin', 'super_admin']) ? (
+          <button
+            type="button"
+            className="btn-green disabled:opacity-50"
+            disabled={reminderMutation.isPending}
+            onClick={() => reminderMutation.mutate()}
+          >
+            {reminderMutation.isPending ? 'Sending reminder…' : 'Send admin email reminder'}
+          </button>
+        ) : undefined}
       />
 
       <div className="mb-4 flex w-full flex-col gap-2">
