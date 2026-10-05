@@ -655,7 +655,7 @@ export default function FinancesPage() {
   }
 
   const periodHeader = (
-    <div className="flex flex-col gap-4 border-b border-border -mx-5 pb-5 px-5">
+    <div id="finance-period" className="flex flex-col gap-4 border-b border-border -mx-5 pb-5 px-5">
       <PageHeader
         title="Financial Oversight"
         subtitle="Track finance health, payouts, and ledger movement across selected windows."
@@ -703,7 +703,7 @@ export default function FinancesPage() {
 
         <div className="flex flex-col items-start justify-between gap-4 2xl:flex-row 2xl:items-end 2xl:gap-4">
           {/* Headline Metrics */}
-          <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+          <div data-tour="page-metrics" className="grid w-full grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
             {overview.headlineMetrics.map((metric) => (
               <FinanceHeadlineCard
                 key={metric.key}
@@ -725,7 +725,7 @@ export default function FinancesPage() {
 
         {/* Left side */}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2.2fr)_minmax(300px,0.9fr)] pt-5 -mx-5 px-5 border-t border-border">
-          <DataCard className="border-r border-border -mt-5 pt-5 pr-5 -mb-4">
+          <DataCard id="finance-overview-chart" className="border-r border-border -mt-5 pt-5 pr-5 -mb-4">
             <div className="flex flex-col gap-2">
               <h2 className="text-sm font-semibold text-foreground">
                 Revenue vs. Disbursements · selected period
@@ -1082,7 +1082,7 @@ export default function FinancesPage() {
       </div>   */}
 
         {/* Ledger Table */}
-        <DataCard className="flex flex-col gap-4 pt-5 -mx-5 px-5 border-t border-border">
+        <DataCard id="finance-ledger" className="flex flex-col gap-4 pt-5 -mx-5 px-5 border-t border-border">
           <DataCardHeader>
             <div>
               <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -1101,7 +1101,7 @@ export default function FinancesPage() {
                     View All Transactions, including unhonoured rides
                   </Link>
                 </div>
-                <div className="w-[335px] pt-2">
+                <div id="finance-ledger-category" className="w-[335px] pt-2">
                   <SelectorMenu
                     menuRef={ledgerCategoryMenu.menuRef}
                     isOpen={ledgerCategoryMenu.isOpen}
@@ -1123,7 +1123,7 @@ export default function FinancesPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-4 md:flex-row md:items-end pt-2">
+              <div id="finance-ledger-filters" className="flex flex-col gap-4 md:flex-row md:items-end pt-2">
                 <div className="relative w-full md:flex-1">
                   <InputControl
                     type="text"
@@ -1376,7 +1376,7 @@ export default function FinancesPage() {
               )}
 
               {/* Pagination */}
-              <div className="flex flex-col gap-3 px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
+              <div id="finance-ledger-pagination" className="flex flex-col gap-3 px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-xs text-muted-foreground">
                   Showing{' '}
                   {ledgerQuery.data?.items.length

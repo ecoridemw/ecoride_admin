@@ -458,33 +458,33 @@ export default function SuperAdminPage() {
                   >
                     <StandardTableHead>
                       <tr>
-                        <StandardHeadCell sortKey="name" className="w-[340px]">
+                        <StandardHeadCell sortKey="name" className="w-[220px]">
                           Admin User
                         </StandardHeadCell>
-                        <StandardHeadCell sortKey="role" className="w-[160px]">
+                        <StandardHeadCell sortKey="role" className="w-[148px]">
                           Tier
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[220px]">
+                        <StandardHeadCell className="w-[200px] text-left">
                           Scope
                         </StandardHeadCell>
-                        <StandardHeadCell className="w-[220px]">
+                        <StandardHeadCell className="w-[200px] text-left">
                           Approval Privileges
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="status"
-                          className="w-[130px]"
+                          className="w-[96px]"
                         >
                           Status
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="created_at"
-                          className="w-[190px]"
+                          className="w-[148px]"
                         >
                           Created
                         </StandardHeadCell>
                         <StandardHeadCell
                           sortKey="last_session"
-                          className="w-[210px]"
+                          className="w-[148px]"
                         >
                           Last Admin Session
                         </StandardHeadCell>

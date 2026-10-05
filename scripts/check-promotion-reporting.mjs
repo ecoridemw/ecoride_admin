@@ -92,6 +92,15 @@ try {
     assert.equal(await metric('Total Redemptions'), '31');
     await click('Clear filters');
     await page.screenshot({ path: path.join(out, 'promotions-'+width+'.png'), fullPage: true });
+    if(width===1440) {
+      const scroll = await page.$eval('#table-promotions-list', el => { el.scrollLeft = el.scrollWidth; return el.scrollWidth > el.clientWidth; });
+      assert.ok(scroll);
+      assert.ok(await page.$eval('#table-promotions-list', el => {
+        const method=el.querySelector('th:nth-child(6)').getBoundingClientRect();
+        const surface=el.getBoundingClientRect(); return method.left >= surface.left && method.right <= surface.right;
+      }));
+      await page.screenshot({ path: path.join(out, 'promotions-right-'+width+'.png'), fullPage: true });
+    }
     await click('Special');
     await page.waitForFunction(() => document.body.textContent.includes('Signup reward'));
     assert.equal(await metric('Discount Impact'), 'MWK 7,250');
@@ -123,7 +132,8 @@ try {
       await page.waitForFunction(() => window.requests.some(r => r.url === '/admin/referrals' && r.params.sortBy === 'referrer_reward'));
     }
     await page.evaluate(() => { window.failReferrals = true; });
-    await click('Refresh Data');
+    if (width === 1440) await page.click('button[title="Refresh page level data"]');
+    else await page.type('input[aria-label="Search referrals"]', 'x');
     await page.waitForFunction(() => document.body.textContent.includes('Unable to load referrals'));
     await page.evaluate(() => { window.failReferrals = false; }); await click('Retry');
     await page.waitForFunction(() => !document.body.textContent.includes('Unable to load referrals'));

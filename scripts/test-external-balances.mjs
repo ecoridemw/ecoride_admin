@@ -16,11 +16,12 @@ const loadTs = async (path) => {
   }).outputText;
   const exports = {};
   new Function('exports', 'require', code)(exports, (name) =>
-    name.includes('formatters') ? formatters : require(name),
+    name.includes('formatters') ? formatters : name.includes('external-sms-usage') ? smsMath : name === '../../api' ? {} : require(name),
   );
   return exports;
 };
 const formatters = await loadTs('src/utils/formatters.ts');
+const smsMath = await loadTs('src/pages/settings/external-sms-usage.ts');
 const { buildExternalBalanceRows } = await loadTs(
   'src/pages/settings/external-balances-data.ts',
 );
@@ -89,6 +90,7 @@ const sms = {
   isConfigured: true,
   balance: 'MWK 145,000.50',
   amount: 145000.5,
+  currency: 'MWK',
   checkedAt: now,
 };
 let rows = buildExternalBalanceRows(resend, maps, sms);
@@ -138,7 +140,24 @@ assert.equal(
   })[1].used,
   '0',
 );
-console.log('External balance data regressions passed.');
+const window = smsMath.smsMonthWindow(new Date('2026-10-04T22:30:00Z'));
+assert.equal(window.fromUtc, '2026-09-30T22:00:00.000Z');
+assert.equal(window.days, 5);
+assert.equal(smsMath.smsMonthWindow(new Date('2026-12-31T22:00:00Z')).fromUtc, '2026-12-31T22:00:00.000Z');
+assert.equal(smsMath.smsMonthWindow(new Date('2028-02-29T12:00:00Z')).days, 29);
+const usage = { ...window, count: 100, trackingStartedAtUtc: window.fromUtc };
+const estimate = smsMath.estimateSmsUsage(usage, { ...sms, amount: 1741.82 });
+assert.deepEqual(estimate, { estimatedCost: 2500, averagePerDay: 20, remainingMessages: 69, remainingDays: 3.45, partialMonth: false });
+assert.equal(smsMath.estimateSmsUsage({ ...usage, count: 0 }, sms).remainingDays, null);
+assert.equal(smsMath.estimateSmsUsage(usage, { ...sms, currency: 'USD' }).remainingMessages, null);
+assert.equal(smsMath.estimateSmsUsage(usage, { ...sms, amount: -5 }).remainingMessages, 0);
+assert.equal(smsMath.estimateSmsUsage({ ...usage, trackingStartedAtUtc: '2026-10-03T00:00:00Z' }, sms).partialMonth, true);
+const smsRow = buildExternalBalanceRows(undefined, undefined, { ...sms, amount: 1741.82 }, usage)[0];
+assert.equal(smsRow.used, '100');
+assert.match(smsRow.remainingDetail, /69 messages/);
+assert.match(smsRow.usageDetail, /2,500/);
+assert.equal(buildExternalBalanceRows(undefined, undefined, sms)[0].used, '—');
+console.log('External balance and month-to-date SMS estimate regressions passed.');
 
 if (!process.env.ECORIDE_QA_URL) process.exit(0);
 const output =
@@ -183,6 +202,8 @@ try {
       } else if (url.pathname.endsWith('/africas-talking-balance')) {
         providerRequests++;
         body = sms;
+      } else if (url.pathname.endsWith('/external-balances/sms-activity')) {
+        body = { sends: [{id:'sms-1',sentAtUtc:new Date().toISOString()}],nextCursor:null,trackingStartedAtUtc:'2026-10-01T00:00:00Z' };
       } else if (url.pathname.includes('summary')) body = {};
       return request.respond({
         status,
@@ -217,6 +238,7 @@ try {
   await page.waitForFunction(() =>
     document.body.innerText.includes('MWK 145,000.50'),
   );
+  await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent === 'Skip guide')?.click());
   assert.match(await page.$eval('body', (node) => node.innerText), /2,440/);
   assert.ok(providerRequests >= 3);
   assert.match(

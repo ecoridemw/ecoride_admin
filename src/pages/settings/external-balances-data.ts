@@ -1,3 +1,4 @@
+import { estimateSmsUsage, type MonthlySmsUsage } from './external-sms-usage';
 import { formatDate } from '../../utils/formatters';
 import type { AfricasTalkingBalance } from '../../api';
 import type {
@@ -12,6 +13,8 @@ export interface ExternalBalanceRow {
   used: string;
   quota: string;
   remaining: string;
+  remainingDetail?: string;
+  usageDetail?: string;
   period: string;
   status: string;
   note: string;
@@ -24,6 +27,7 @@ export function buildExternalBalanceRows(
   resend?: ResendUsage,
   maps?: GoogleMapsPlatformLimitsResponse,
   sms?: AfricasTalkingBalance,
+  smsUsage?: MonthlySmsUsage,
 ): ExternalBalanceRow[] {
   const rows: ExternalBalanceRow[] =
     resend?.status === 'live' && resend.quotas.length
@@ -95,18 +99,27 @@ export function buildExternalBalanceRows(
     });
   }
   const live = sms?.isLive && sms.status === 'active';
+  const estimate = smsUsage ? estimateSmsUsage(smsUsage, sms) : undefined;
+  const remainingDetail = estimate?.remainingMessages != null
+    ? `≈ ${number(estimate.remainingMessages)} messages · ${estimate.remainingDays == null ? 'days unavailable (no sends this month)' : `≈ ${estimate.remainingDays.toLocaleString(undefined, { maximumFractionDigits: 1 })} days left`}`
+    : undefined;
+  const coverage = estimate?.partialMonth
+    ? smsUsage?.trackingStartedAtUtc
+      ? ` Tracking began ${formatDate(smsUsage.trackingStartedAtUtc)}; earlier sends are excluded.`
+      : ' Tracking start is unavailable; this month may be incomplete.'
+    : '';
   rows.unshift({
     id: 'sms',
     provider: "Africa's Talking",
     resource: 'SMS wallet',
-    used: '—',
+    used: smsUsage ? number(smsUsage.count) : '—',
+    usageDetail: estimate ? `≈ MWK ${number(estimate.estimatedCost)} · ${estimate.averagePerDay.toLocaleString(undefined, { maximumFractionDigits: 1 })}/day` : 'SMS usage unavailable',
+    remainingDetail,
     quota: 'Prepaid wallet',
     remaining: live ? sms.balance : 'Unavailable',
-    period: 'Current balance',
+    period: 'SMS sent this month · CAT',
     status: live ? 'Live' : sms?.status === 'mock' ? 'Mock' : 'Unavailable',
-    note: live
-      ? 'Available credit, not a count of remaining messages.'
-      : 'A live wallet balance is not available.',
+    note: `Provider-accepted messages. Estimates use MWK 25/message and the monthly average, including today.${coverage}${!live ? ' A live wallet balance is not available.' : ''}`,
     checkedAt: sms?.checkedAt,
   });
   return rows;

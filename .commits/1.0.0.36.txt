@@ -219,3 +219,54 @@ git ls-files --others --exclude-standard
 - Captured and inspected `/tmp/ecoride-promo-payments-qa/create-1440.png` and `/tmp/ecoride-promo-payments-qa/create-390.png` against the existing reference form. Details screenshots for both widths are also captured; drawer width assertions pass. Existing responsive date/field layouts and action buttons are retained.
 - **Companion API:** `141` focused tests pass; full permitted suite has `1,671` passed and the two already documented reward-prize-bound failures. Docker-dependent suites and migration execution were excluded under workstation policy; see API notes for commands and formatting limits.
 - Scoped diff/whitespace checks and source-link/table/fence/count checks complete. Earlier note bytes are preserved. No rendered Markdown preview or production browser validation.
+
+
+## Same-version addendum — October 5, 2026: promotion reporting, referrals and all-time navigation
+
+### Diff Baseline
+
+- Preserve candidate `1.0.0.36`, previous documented [1.0.0.35.txt](1.0.0.35.txt) and all earlier dated content. Formatting reference: [1.0.0.34.txt](1.0.0.34.txt). Branch `main`, feature-entry comparison `1a895a140f6ca7bea1dcc9b79037ec71f4b14306`; `package.json` remains `1.0.0`.
+- Scope: 11 tracked source/check paths, `+864/-22` against that checkpoint. Two files are new relative to it: the Referrals page and browser check. Release notes are excluded. External checkpoint `072fe12` appeared during the task and already includes most implementation; the agent did not create that commit. The browser-check refinements are measured in the same complete feature comparison, not just the remaining working-tree diff.
+
+```bash
+git diff 1a895a140f6ca7bea1dcc9b79037ec71f4b14306 --numstat -- scripts/check-page-tours.mjs scripts/check-promotion-reporting.mjs src/api.ts src/app.tsx src/components/layout.tsx src/components/special-rewards.tsx src/pages/services/promotions-page.tsx src/pages/services/referrals-page.tsx src/tours/page-tour-registry.ts src/types.ts src/utils/search-registry.ts
+git status --short
+```
+
+### Detailed Technical Changes
+
+- Normal promotions gain **Redemptions**, **Eligible Ride Types** and **Eligible Payment Methods** columns and matching mobile-card values. Use the exact existing selector labels; missing legacy eligibility defaults to **All Normal (Fast & Luxury)** and **All Payment Methods**. The new **Total Redemptions** card sums existing `usageCount` across the entire `getPromotions(true)` response, including inactive/expired/stopped promotions, independent of table filters. No new promo endpoint or counter DTO is invented.
+- Special rewards gain a **Discount Impact** column, mobile value and fifth metric card using existing `discountImpactMwk`. This is lifetime campaign credit consumed on rides; the card sums campaigns in current filters, distinct from their budget or credited awards. Missing evidence shows `—`.
+- Reuse `MetricsGridFive`, `MetricCard`, `StandardTable`, `StandardHeadCell`, `ResponsiveDataSurface`, `TableSurface`, existing status/row-action styling and the exact promotions/rewards reference files. Preserve sorting, row keyboard activation, mobile cards, horizontal scrolling and pinned Actions. No shared primitive/theme/component redesign or deliberate visual deviation; only requested reporting/navigation content is added.
+- Add admin-tier `/referrals`, with a Services sidebar link, global-search page/table entries and a four-step page guide. The typed `getAdminReferrals(query, signal)` uses the existing Axios boundary and React Query. Poll every 60 seconds, pass cancellation and reset page when filters/sort change. Use server pagination/sort; date inputs produce inclusive-start/exclusive-final-day bounds and local validation.
+- Referrals metrics show all-time counts by recorded status and both users' credited rewards independently of table filters. Display API `completed` as **Credited**, because reward issuance can occur immediately at redemption. Use existing date formatting, status badges, safe loading/error/retry/empty states and a read-only `AdminSidePanel` with code state, identities, phone snapshots, wallet handles, amounts, timing and audit IDs.
+- Sidebar **Summary** uses all-time completed-ride revenue; **Transactions** uses the canonical all-time transaction total; **Driver Payments** uses all payout records across dates/statuses. Promotions, Marketing Showcases and Fleets use all records rather than active-only counters; Referrals counts all events. Keep existing operational pending/unread/schedule semantics and show `—` when new API counters are unavailable.
+
+### Code Files Touched
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [`scripts/check-page-tours.mjs`](../scripts/check-page-tours.mjs) | Modified | `+2/-2` | Increase the canonical-page count for the new Referrals route; retain the coverage assertion. |
+| [`scripts/check-promotion-reporting.mjs`](../scripts/check-promotion-reporting.mjs) | New | `+143/-0` | Desktop/mobile fixture checks for metrics, eligibility, sidebar totals and referral interactions. |
+| [`src/api.ts`](../src/api.ts) | Modified | `+9/-0` | Typed, cancellable referral query using the existing Axios boundary. |
+| [`src/app.tsx`](../src/app.tsx) | Modified | `+5/-0` | Add the admin-tier Referrals route. |
+| [`src/components/layout.tsx`](../src/components/layout.tsx) | Modified | `+20/-13` | Referrals navigation and all-time Summary/Transactions/Driver Payments/service badges. |
+| [`src/components/special-rewards.tsx`](../src/components/special-rewards.tsx) | Modified | `+22/-3` | Consumed-credit impact metric, table column and mobile detail. |
+| [`src/pages/services/promotions-page.tsx`](../src/pages/services/promotions-page.tsx) | Modified | `+54/-4` | All-time redemptions and readable eligibility labels in the table/mobile cards. |
+| [`src/pages/services/referrals-page.tsx`](../src/pages/services/referrals-page.tsx) | New | `+528/-0` | Read-only referral metrics, filters, server sorting/paging and shared details drawer. |
+| [`src/tours/page-tour-registry.ts`](../src/tours/page-tour-registry.ts) | Modified | `+11/-0` | Referrals route and four guide steps. |
+| [`src/types.ts`](../src/types.ts) | Modified | `+51/-0` | Additive shell fields and referral query/row/page types. |
+| [`src/utils/search-registry.ts`](../src/utils/search-registry.ts) | Modified | `+19/-0` | Referrals page and table in global search. |
+
+### Compatibility and Deployment Notes
+
+- Deploy companion [API `1.00.045-beta`](../../ecoride/.commits/1.00.045-beta.txt) first for `GET /api/admin/referrals` and the new shell aggregates. See [AdminReferralReporting.md](../../ecoride/docs/api/AdminReferralReporting.md) for query/aggregation semantics. This reporting change needs no new schema migration, dependency/runtime update or version increment.
+- Existing creation/edit/draft/payment eligibility behavior is preserved. No edits to `ecoride_rider` or `ecoride_driver`, no production data writes and no agent-created commit/tag/push/deployment.
+
+### Validation Performed
+
+- **Passed:** `npm run build` (`tsc && vite build`), retaining Vite's existing large-chunk warning (`/tmp/ecoride-reporting-admin-build.log`).
+- **Passed:** `node scripts/check-promotion-reporting.mjs` at 1440px and 390px: selector-label defaults, redemption totals unaffected by search, reward impact, all-time sidebar fixture values, reachable horizontally scrolled columns, referrals status/search/page reset/server sorting, keyboard-open/Escape-close details, failure/retry recovery and no browser runtime errors. Screenshots under `/tmp/ecoride-reporting-qa` were inspected against existing table/card/panel design. Uses local fixtures, not a live API or production login.
+- **Page-tour audit:** `npm run qa:page-tours` retains one pre-existing failure: `/external-balances` lacks a manifest entry. Referrals has its route and guide; the explicit canonical-page assertion increases from 31 to 32. The unrelated existing gap was preserved.
+- **Passed:** companion API build and 23 focused reporting checks. Full permitted backend suite: 1,694 passed and the same two existing reward-limit failures; Docker-dependent suites excluded as required.
+- **Passed:** scoped diff checks and release-note source links, table/fence structure and append-only preservation. **Not run:** lint (explicitly prohibited), Docker-backed integration or live production/browser verification. No rendered Markdown preview.

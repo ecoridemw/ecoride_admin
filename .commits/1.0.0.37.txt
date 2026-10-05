@@ -1,0 +1,101 @@
+Ecoride Admin v1.0.0.37 Release Notes
+====================================
+Release Date: October 5, 2026 — candidate documentation
+
+MAJOR CHANGES
+=============
+
+## [1.0.0.37] - 2026-10-05
+
+Diff Baseline
+=============
+
+- **Formatting reference:** [1.0.0.34.txt](1.0.0.34.txt), selected after comparing prior notes. Preserve release metadata, technical sections, linked file matrix and validation layout.
+- **Previous documented version:** [1.0.0.36.txt](1.0.0.36.txt), tag commit `072fe128dbdff67a3099ca31737870d12cea0b54`. The task delta uses entry/current HEAD `601928566841473cfedfff3098340e27a5acf08a` on `main`; it does not reattribute committed work between the older tag and entry HEAD.
+- **Version mapping:** `1.0.0.36` → requested `1.0.0.37`. `package.json` version remains `1.0.0`; no tag, commit or deployment is created.
+- **Scope:** operations recipient UI, Joyride migration/expanded tours, monthly SMS display and Vite dependency repair. Concurrent user edits in `src/pages/user-centre/super-admin-page.tsx` are preserved and excluded from task counts. Release notes exclude themselves. All counted changes are text.
+
+| Scope | Paths | Text lines |
+| --- | ---: | --- |
+| Tracked changes | 16 | `+419/-770` |
+| Untracked additions | 4 | `+290/-0` |
+| Effective task scope | 20 | `+709/-770` |
+
+Inventory captured at 2026-10-05 10:43:28 UTC. Source scope commands:
+
+```bash
+git diff 601928566841473cfedfff3098340e27a5acf08a -- . ':(exclude).commits/**'
+git diff 601928566841473cfedfff3098340e27a5acf08a --numstat -- . ':(exclude).commits/**'
+git ls-files --others --exclude-standard
+git status --short
+```
+
+Detailed Technical Changes
+==========================
+
+## Operations notification recipients
+
+- Add the **Notify Primary Admin Operations** CSV editor to the existing `SystemConfigsPage` input-selection/validation flow. Reuse `InputControl`, `AdminSidePanel`, existing staging and privileged configuration approval behavior; no new submission architecture or direct publication path.
+- Accept blank to disable and up to 20 comma-separated addresses. Reject invalid or empty entries before staging. Backend validation remains authoritative. Catalogue guidance explains new driver approval/criticality emails, hourly snapshots from 06:00 through 18:00 and pending digests at 08:00/12:00 Africa/Blantyre.
+
+## React Joyride page guides and scrolling
+
+- Remove `@tour-kit/react` and install **`react-joyride@3.2.0`**, compatible with the existing React runtime. Replace the engine in `AuthenticatedPageTourProvider` using the v3 `useJoyride` API. Remove the old development-host/license gate. Routing, authentication and the application subtree remain stable across tour changes.
+- Preserve the exact existing `EcorideTourCard` visual shell: project buttons, icons, progress label/bar, title/content hierarchy, close/skip/back/next/finish actions, colors, rounded border and shadow. Large-target cards remain centered in the visible content area. Deliberate extensions are viewport-bounded card scrolling and fuller target visibility, requested for the long finance pages; no redesign of underlying pages or shared primitives.
+- Keep existing per-user/page revision-1 storage keys and first-visit claims. Previously seen guides remain seen; replay remains available. Clean up pending target waits on route changes, skipping and cross-tab completion. Escape skips; left/right arrows navigate when not waiting or editing text. Joyride owns focus trapping and action events.
+- `waitForTourTarget` resolves rendered targets, skipping hidden responsive copies. `revealTourTarget` scrolls each clipping ancestor vertically and horizontally, including partially clipped elements, and waits for scroll settling before rendering the step. Respect reduced-motion scroll preferences. Oversized targets align to the start; card middleware clamps/centers within the visible page area and tracks scroll/resize.
+- Expand Finance to reporting period, headline metrics, chart, ledger category/search, bottom table, last column and pagination. Extend Transactions, Disbursements and Criticality with more detailed controls/columns. Add External Balances. The registry covers **33 canonical page keys and 39 authenticated routes**.
+- Add stable anchors to existing page wrappers. Transaction pagination uses an actual wrapper target; no shared table/pagination primitive change is needed. Mobile targets fall back to visible cards/workspaces where a desktop table is hidden.
+- Add `optimizeDeps.include: ['react-joyride']` to Vite. The running dev server regenerated its stale bundle, and the transformed Joyride URL returned HTTP 200. Open tabs using the old hash need a refresh; no permanent forced-rebuild flag is added.
+
+## Client-only monthly SMS count and depletion estimate
+
+- Fetch raw accepted Africa’s Talking send IDs/timestamps through the central API layer and existing React Query conventions. Use a Malawi-calendar-month key, a fixed upper bound per refresh, keyset paging, ID deduplication, abort signals and a non-advancing-cursor guard. Cache for 60 seconds without periodic polling; reuse **Refresh balances** and the existing failure presentation.
+- The browser computes the month-to-date total and estimated cost `count × MWK 25`. Average daily use is `count / calendar days this month including today`. Remaining messages are `floor(max(0, live MWK balance) / 25)`; remaining days divide that result by the average daily count. The API performs none of these aggregates/projections.
+- Keep actual provider balance in **Remaining / balance** and add the requested muted estimated messages/days descriptor beneath it. **Usage** shows the recorded count, monthly period, estimated cost and daily average. Reuse existing `DataCard`, `MetricsGrid`, `MetricCard`, `ResponsiveDataSurface`, `StandardTable` and `StatusPill`; preserve columns, refresh behavior and responsive shell.
+- Unknown/missing endpoint data is unavailable rather than zero. No recorded sends means days cannot be projected; non-live/non-MWK balances have no estimate. Failed refreshes retain previous successful values with existing safe feedback. Partial-month history shows when tracking began. The number measures accepted recipient messages, not billable segments or confirmed delivery.
+
+Code Files Touched
+==================
+
+| File | Status | Baseline-relative lines | Responsibility |
+| --- | --- | ---: | --- |
+| [package-lock.json](../package-lock.json) | Modified | `+168/-295` | Lock the requested tour dependency and transitive changes. |
+| [package.json](../package.json) | Modified | `+1/-1` | Replace Tour Kit with pinned React Joyride 3.2.0. |
+| [scripts/check-operations-emails.mjs](../scripts/check-operations-emails.mjs) | New, untracked | `+54/-0` | Mocked settings-panel validation and staging without publication. |
+| [scripts/check-page-tour-runtime.mjs](../scripts/check-page-tour-runtime.mjs) | New, untracked | `+76/-0` | Real Joyride browser regression for scrolling, persistence, keyboard and mobile behavior. |
+| [scripts/check-page-tours.mjs](../scripts/check-page-tours.mjs) | Modified | `+2/-2` | Coverage audit includes External Balances: 33 page keys / 39 routes. |
+| [scripts/test-external-balances.mjs](../scripts/test-external-balances.mjs) | Modified | `+24/-2` | Monthly estimate arithmetic and responsive/provider-failure checks. |
+| [src/api.ts](../src/api.ts) | Modified | `+15/-0` | Central raw SMS activity endpoint and response type. |
+| [src/pages/finances/all-transactions-page.tsx](../src/pages/finances/all-transactions-page.tsx) | Modified | `+3/-1` | Stable workspace and pagination tour anchors. |
+| [src/pages/finances/finances-page.tsx](../src/pages/finances/finances-page.tsx) | Modified | `+7/-7` | Stable period, metrics, chart, category, filter, ledger and pagination anchors. |
+| [src/pages/services/criticality-centre-page.tsx](../src/pages/services/criticality-centre-page.tsx) | Modified | `+1/-1` | Stable case-filter tour anchor. |
+| [src/pages/settings/external-balances-data.ts](../src/pages/settings/external-balances-data.ts) | Modified | `+18/-5` | SMS count/cost and balance descriptor in existing resource rows. |
+| [src/pages/settings/external-balances-page.tsx](../src/pages/settings/external-balances-page.tsx) | Modified | `+14/-2` | Cached SMS facts query, refresh integration and existing responsive cell rendering. |
+| [src/pages/settings/external-sms-usage.ts](../src/pages/settings/external-sms-usage.ts) | New, untracked | `+53/-0` | Client-only CAT month bounds, raw-page counting and MWK 25 estimates. |
+| [src/pages/settings/system-configs-page.tsx](../src/pages/settings/system-configs-page.tsx) | Modified | `+19/-0` | CSV field/validation using the existing staged configuration panel. |
+| [src/tours/page-tour-provider.tsx](../src/tours/page-tour-provider.tsx) | Modified | `+103/-451` | React Joyride runtime retaining the existing guide card and persistence contract. |
+| [src/tours/page-tour-registry.ts](../src/tours/page-tour-registry.ts) | Modified | `+21/-3` | Expanded financial/criticality guide steps and External Balances coverage. |
+| [src/tours/page-tour-visibility.ts](../src/tours/page-tour-visibility.ts) | New, untracked | `+107/-0` | Visibility-aware target wait, nested scrolling and bounded card positioning. |
+| [src/utils/admin-query.ts](../src/utils/admin-query.ts) | Modified | `+1/-0` | Stable month-specific SMS activity query key. |
+| [system-config-readme.md](../system-config-readme.md) | Modified | `+19/-0` | Operations setting, schedules, SMS deployment and tour runtime documentation. |
+| [vite.config.ts](../vite.config.ts) | Modified | `+3/-0` | Prebundle Joyride at dev startup to avoid outdated dependency discovery. |
+
+Compatibility and Deployment Notes
+==================================
+
+- Deploy companion API [1.00.046-beta](../../ecoride/.commits/1.00.046-beta.txt) and migrations **187/188** before enabling recipients or relying on recorded SMS usage. Operations email schedules and delivery are backend-owned. Historical Africa’s Talking sends are not backfilled.
+- Install the updated npm lockfile, then build normally. Joyride replaces Tour Kit throughout the shared controller; previously stored completion records remain compatible. No auth, permission, financial ledger or app-version metadata changes.
+- No live emails, provider SMS, production writes, commits, tags or deployments were performed. See [operations deployment](../../ecoride/docs/operations/primary-admin-operations-emails.md) and [SMS usage semantics](../../ecoride/docs/operations/sms-monthly-usage.md).
+
+Validation Performed
+====================
+
+- **Passed:** `npm run build` (`tsc` and Vite). Existing large-chunk warning remains. No lint or ESLint command was run.
+- **Passed:** `node scripts/check-page-tours.mjs` — 33 page keys / 39 routes.
+- **Passed:** `node scripts/check-page-tour-runtime.mjs` — real browser Joyride first visit, next/back/keyboard, nested vertical/horizontal scrolling, partial-target reveal, completion/reload/replay, Escape, mobile card bounds and route cleanup. Fixtures block all nonlocal requests.
+- **Passed:** `node scripts/check-operations-emails.mjs` — invalid CSV rejected, valid/blank staged in the existing panel, no publication request made.
+- **Passed:** `node scripts/test-external-balances.mjs` — month/year/leap-day bounds, fixed-cost arithmetic, zero usage, negative balance clamp, unsupported currency and partial coverage.
+- **Passed:** mocked desktop/mobile External Balances browser run, retained values on provider failure, no mobile horizontal overflow. Screenshot/code review used the existing page and guide-card implementations as the design references; no unrequested visual redesign.
+- **Passed:** Vite-served transformed Joyride dependency fetch returned HTTP 200 after prebundle refresh; `git -c core.whitespace=cr-at-eol diff --check`.
+- **Not performed:** production browser verification, live providers, real recipient delivery or full route-by-route interactive guide traversal. The route registry audit is comprehensive; runtime scrolling scenarios use a representative long finance/table fixture.

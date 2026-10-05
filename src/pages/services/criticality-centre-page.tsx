@@ -378,7 +378,7 @@ export default function CriticalityCentrePage() {
       </MetricsGrid>
 
       {/* Search and Filter Controls */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div id="criticality-filters" className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <form onSubmit={(e) => e.preventDefault()} className="relative flex-1">
           <InputControl
             type="text"

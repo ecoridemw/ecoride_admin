@@ -4703,6 +4703,21 @@ export async function getAfricasTalkingBalance(
   return res.data;
 }
 
+export interface SmsUsageActivity {
+  sends: { id: string; sentAtUtc: string }[];
+  nextCursor: string | null;
+  trackingStartedAtUtc: string | null;
+}
+
+export async function getSmsUsageActivity(
+  fromUtc: string, toUtc: string, cursor?: string, signal?: AbortSignal,
+): Promise<SmsUsageActivity> {
+  const res = await api.get<SmsUsageActivity>('/admin/external-balances/sms-activity', {
+    params: { fromUtc, toUtc, cursor }, signal,
+  });
+  return res.data;
+}
+
 export async function markAdminMessageRead(
   messageId: string,
 ): Promise<AdminMessageReadResult> {
